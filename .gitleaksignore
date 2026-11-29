@@ -14,3 +14,6 @@ e7a1add34fd6480c3b1bbe74e83cda9fd506ca63:e2e/runtime-sweep/preflight/observabili
 68cd94d8a3c4562cecaafc1b4e51e8fb6e53b4ae:.planning/plans/tingly-wandering-brooks.md:curl-auth-user:342
 68cd94d8a3c4562cecaafc1b4e51e8fb6e53b4ae:.planning/plans/tingly-wandering-brooks.md:curl-auth-user:348
 d6cef86a195a6c85a69df81171662b7f9657f2bf:.planning/phases/47-developer-experience/47-03-SUMMARY.md:curl-auth-user:154
+# Тестовый ключ: самоподписанная пара customreport-test-idp/sp для mock IdP, не секрет.
+806d69a28d87f3e15c60c03a5308cf77b43ee6f7:apps/api/src/modules/auth/__fixtures__/saml/idp-key.pem:private-key:1
+806d69a28d87f3e15c60c03a5308cf77b43ee6f7:apps/api/src/modules/auth/__fixtures__/saml/sp-key.pem:private-key:1
