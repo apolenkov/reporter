@@ -551,7 +551,7 @@ test("concurrent pf_start leaves no forward alive after pf_stop", () => {
     ),
     "#!/bin/bash",
   );
-  // Widen the check-then-start window; a forward listens once it has started its child.
+  // Keep the port check open so the starts overlap.
   writeStub(
     bin,
     "lsof",
@@ -566,7 +566,7 @@ test("concurrent pf_start leaves no forward alive after pf_stop", () => {
     (match) => Number(match[1]),
   );
   try {
-    assert.ok(pids.length > 0, calls);
+    assert.equal(calls.match(/^forwardpid=\d+$/gmu)?.length, 1, calls);
     spawnSync("/bin/sleep", ["0.3"]);
     assert.deepEqual(
       pids.filter((pid) => alive(pid)),
