@@ -3,7 +3,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { useCallback } from "react";
 
-import type { CrossAuthorEntry } from "../../../../period";
+import { ActivityStatusPills, type CrossAuthorEntry } from "../../../../period";
 import type {
   DraftPatch,
   LeadFormLoadedViewModel,
@@ -13,7 +13,6 @@ import { ownedStagesForProject } from "../../../../report-sections";
 import type { RecordVisibility } from "../../../../report-sections/client";
 import {
   type LeadFormBridgeAccordionsActions,
-  ProjectActivitiesAccordion,
   RisksAccordion,
   risksOpenSignal,
 } from "../bridges/lead-form-bridge-accordions";
@@ -33,10 +32,7 @@ export interface LeadOverviewSupportActions
     LeadFormDecisionsActions,
     Pick<
       LeadFormBridgeAccordionsActions,
-      | "onActivityStatusChange"
-      | "onActivityRaiseRequiresRisk"
-      | "onActivityTitleChange"
-      | "onActivityDescriptionChange"
+      "onActivityStatusChange" | "onActivityRaiseRequiresRisk"
     > {
   readonly onProductsChange: (
     next: Extract<DraftPatch, { readonly kind: "products" }>["products"],
@@ -61,12 +57,8 @@ export interface LeadOverviewSupportSectionsProps {
 
 function OverviewStatusEditor({
   viewModel,
-  draftSection,
   actions,
-}: Pick<
-  LeadOverviewSupportSectionsProps,
-  "viewModel" | "draftSection" | "actions"
->) {
+}: Pick<LeadOverviewSupportSectionsProps, "viewModel" | "actions">) {
   return (
     <details
       id="overview-status-editor"
@@ -76,18 +68,20 @@ function OverviewStatusEditor({
         Set statuses
       </summary>
       <LeadFormSyncBridge.Pipeline />
-      {draftSection.activities.length > 0 && (
-        <ProjectActivitiesAccordion
-          groupExpanded
-          activities={viewModel.activityCards}
-          attachedCount={draftSection.activities.length}
-          readOnly={false}
-          onStatusChange={actions.onActivityStatusChange}
-          onRaiseRequiresRisk={actions.onActivityRaiseRequiresRisk}
-          onTitleChange={actions.onActivityTitleChange}
-          onDescriptionChange={actions.onActivityDescriptionChange}
-        />
-      )}
+      {viewModel.activityCards.map((card) => (
+        <div
+          key={card.activityId}
+          className="flex flex-wrap items-center justify-between gap-2 py-2"
+        >
+          <span>{card.displayTitle}</span>
+          <ActivityStatusPills
+            card={card}
+            readOnly={false}
+            onStatusChange={actions.onActivityStatusChange}
+            onRaiseRequiresRisk={actions.onActivityRaiseRequiresRisk}
+          />
+        </div>
+      ))}
     </details>
   );
 }
@@ -143,11 +137,7 @@ export function LeadOverviewSupportSections({
         externalRiskPrefill={actions.riskPrefill}
       >
         {!supportReadOnly && (
-          <OverviewStatusEditor
-            viewModel={viewModel}
-            draftSection={draftSection}
-            actions={actions}
-          />
+          <OverviewStatusEditor viewModel={viewModel} actions={actions} />
         )}
         <RisksAccordion
           summaryOnly

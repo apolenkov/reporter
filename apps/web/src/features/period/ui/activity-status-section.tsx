@@ -140,7 +140,7 @@ interface ActivityPillsProps extends ActivityStatusHandlers {
   readonly card: LeadActivityCard;
 }
 
-function ActivityStatusPills({
+export function ActivityStatusPills({
   card,
   readOnly,
   onStatusChange,

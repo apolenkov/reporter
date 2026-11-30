@@ -75,8 +75,6 @@ function Harness({
   const actions: LeadOverviewSupportActions = {
     onActivityStatusChange: () => undefined,
     onActivityRaiseRequiresRisk: () => undefined,
-    onActivityTitleChange: () => undefined,
-    onActivityDescriptionChange: () => undefined,
     onProductsChange: () => undefined,
     onRisksChange: () => undefined,
     risksAddSignal,
@@ -134,7 +132,7 @@ describe("LeadOverviewSupportSections", () => {
     render(<Harness />);
 
     expect(screen.queryByText("Product Status")).toBeNull();
-    expect(screen.getByText("Project Activities")).not.toBeVisible();
+    expect(screen.queryByText("Project Activities")).toBeNull();
     expect(screen.getByText("Risks & Blockers")).toBeInTheDocument();
     expect(screen.getByText("Decisions")).toBeInTheDocument();
     expect(screen.getByTestId("lead-review-feedback")).toHaveTextContent(
