@@ -7,8 +7,7 @@
 - [x] 3. Validate, count and submit the trimmed draft value; the composer renders
       the submitted character count.
 - [ ] 4. Six repository gates on the reviewed tree; independent review.
-- [ ] 5. Native Enter+click double-submit mutation count (frozen
-      `needs-evidence`) stays open.
+- [x] 5. In the browser, pressing Enter on the submit button followed by a pointer click sent one review-comment operation with the trimmed text and expected risk anchor.
 
 ## Same-tick submission (formerly w503-38-fix)
 

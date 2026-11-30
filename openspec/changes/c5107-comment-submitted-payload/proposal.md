@@ -14,7 +14,7 @@ disagrees with the shared schema that the server applies to the submitted text.
 
 The frozen subclaim "trimming validated text makes payload unsafe/invalid"
 stays rejected: trimming cannot add null bytes or visible content and only
-shortens the value. The same-tick guard from `w503-38-fix` prevents duplicate mutations before React rerenders. A real Enter-plus-click sequence still requires browser evidence.
+shortens the value. The same-tick guard from `w503-38-fix` prevents duplicate mutations before React rerenders. The browser acceptance check covers Enter followed by a pointer click on the submit button.
 
 Backlog: TASK-503.38. Frozen registry:
 `task-503/wave11/tracking/FROZEN-DEFERRED-38.json`.
@@ -49,7 +49,6 @@ None.
 
 ## Non-goals
 
-- Rapid native Enter+click double-submit: no admitted browser chronology, so the
-  frozen `needs-evidence` verdict stays unchanged.
+- Database idempotency across separate clients.
 - No change to the shared review schema, the maximum, the raw draft retention or
   any other text field.
