@@ -16,6 +16,7 @@ import {
   type SetOverviewRecord,
 } from "./overview-record-state";
 import { retryOriginalSave } from "./overview-save-retry";
+import type { RetainedRecordCopy } from "./retained-record-copy";
 import type { ReadyEditor } from "./use-overview-controller";
 import { useOverviewFocusReturn } from "./use-overview-focus-return";
 import { useOverviewRecordSubmission } from "./use-overview-record-submission";
@@ -33,6 +34,23 @@ function closeRecordInput(
   };
 }
 
+function prefillRecordInput(
+  state: OverviewRecordState,
+  copy: RetainedRecordCopy,
+): OverviewRecordState | null {
+  const sameParent =
+    copy.sourceParent.kind === state.parent.kind &&
+    copy.sourceParent.id === state.parent.id;
+  const stageNames = sameParent
+    ? [...copy.input.stageNames]
+    : state.value.stageNames;
+  if (state.kind === "risk" && copy.kind === "risk")
+    return { ...state, value: { ...copy.input, stageNames } };
+  if (state.kind === "decision" && copy.kind === "decision")
+    return { ...state, value: { ...copy.input, stageNames } };
+  return null;
+}
+
 function useRecordOpener({
   editor,
   model,
@@ -47,9 +65,10 @@ function useRecordOpener({
   readonly blocked: boolean;
 }) {
   const rememberFocus = useOverviewFocusReturn(state !== null);
-  return (target: StatusOverviewRecordTarget) => {
+  return (target: StatusOverviewRecordTarget, copy?: RetainedRecordCopy) => {
     if (!editor || state || blocked) return false;
-    const next = createOverviewRecordState(editor, model, target);
+    const empty = createOverviewRecordState(editor, model, target);
+    const next = empty && copy ? prefillRecordInput(empty, copy) : empty;
     if (!next) return false;
     rememberFocus(`add-${target.kind}:${target.unitKind}:${target.unitId}`);
     setState(next);
@@ -117,6 +136,8 @@ export function useOverviewRecordEditor(
     open: (target: StatusOverviewRecordTarget) => {
       open(target);
     },
+    openCopy: (copy: RetainedRecordCopy, target: StatusOverviewRecordTarget) =>
+      open(target, copy),
     submit,
     switchKind: () => switchRecordKind({ editor, model, state, setState }),
     changeRisk: (value: RiskInput) =>
