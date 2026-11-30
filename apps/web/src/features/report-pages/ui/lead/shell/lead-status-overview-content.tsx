@@ -29,6 +29,7 @@ import {
 import { OpenWorkRegister } from "./open-work-register";
 import { openWorkOutsideTimeline } from "./open-work-register-model";
 import { OverviewItemDialogSurface } from "./overview-item-dialog-surface";
+import { RetainedRecordCopyRequest } from "./retained-record-copy-request";
 import {
   type AvailableEditor,
   type ReadyEditor,
@@ -219,6 +220,12 @@ export function LeadStatusOverviewContent({
           )}
           <EditorAvailabilityNotice editor={editor} />
           <OverviewRefreshWarning failed={refreshError} onRetry={onRefresh} />
+          <RetainedRecordCopyRequest
+            editor={readyEditor}
+            model={model}
+            pendingInput={controller.pendingInput}
+            onOpen={controller.record.openCopy}
+          />
           {controller.planPresentation.recovery}
           {controller.recordPresentation.recovery}
           {(dialog.dialog?.detailsOpen === true ||

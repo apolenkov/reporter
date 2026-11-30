@@ -29,17 +29,17 @@ pf_owned() {
 
 # pf_start <name> <svc> <local-port> <remote-port>: background port-forward, pid kept in STATE_DIR.
 # Returns only once the recorded child itself listens on the local port. Check
-# and start run under a per-name mkdir lock (atomic; macOS has no flock), so two
-# callers cannot both start a forward and lose one PID.
+# and start share a per-name lock. Bash noclobber creates the lock file exclusively
+# on both Linux and macOS, so only one caller can start and record the forward.
 pf_start() {
   local lock="$STATE_DIR/pf-$1.lock" held=0
   for _ in $(seq 1 300); do
-    if mkdir "$lock" 2>/dev/null; then held=1; break; fi
+    if ( set -o noclobber; : > "$lock" ) 2>/dev/null; then held=1; break; fi
     sleep 0.1
   done
   [ "$held" = 1 ] || { echo "pf-$1: $lock is held; remove it if no pf_start is running." >&2; exit 1; }
   # Bind the path now: function locals are gone when an exit runs the trap.
-  ( trap "rmdir $(printf '%q' "$lock")" EXIT; pf_start_locked "$@" ) || exit $?
+  ( trap "rm -f -- $(printf '%q' "$lock")" EXIT; pf_start_locked "$@" ) || exit $?
 }
 
 pf_start_locked() {
