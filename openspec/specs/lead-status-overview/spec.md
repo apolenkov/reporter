@@ -283,3 +283,13 @@ a click. The text the lead typed MUST remain in the editor in both cases.
 - **AND** the lead clicks the other Active week radio
 - **THEN** that radio is selected, or it is disabled
 - **AND** the lead's typed text is still in the Description field
+
+### Requirement: Timeline grid omits leading left border on the first column
+
+At intermediate and wide viewports (`md` and up), the 3-column timeline grid MUST NOT render a left border on its first column ("Previously planned"), preserving separator borders between columns without adding an outer border to the container.
+
+#### Scenario: Status overview timeline columns rendered at md
+
+- **WHEN** the status overview timeline header or lineage row renders at `md`
+- **THEN** the first column has no left border
+- **AND** the second and third columns retain `border-l`

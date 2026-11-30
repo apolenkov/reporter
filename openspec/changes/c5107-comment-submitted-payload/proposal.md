@@ -14,8 +14,7 @@ disagrees with the shared schema that the server applies to the submitted text.
 
 The frozen subclaim "trimming validated text makes payload unsafe/invalid"
 stays rejected: trimming cannot add null bytes or visible content and only
-shortens the value. The rapid native double-submit clause is untouched by this
-change and stays open for browser evidence.
+shortens the value. The same-tick guard from `w503-38-fix` prevents duplicate mutations before React rerenders. A real Enter-plus-click sequence still requires browser evidence.
 
 Backlog: TASK-503.38. Frozen registry:
 `task-503/wave11/tracking/FROZEN-DEFERRED-38.json`.
@@ -24,6 +23,7 @@ Backlog: TASK-503.38. Frozen registry:
 
 - The composer counts, validates and gates the text it submits: the draft's
   trimmed value, while the raw draft stays visible and editable.
+- Acquire a synchronous guard before dispatch and release it when the mutation settles.
 - The mutation carries exactly the validated text, without a second
   normalization step.
 - The maximum, the shared schema, stored text and server validation stay

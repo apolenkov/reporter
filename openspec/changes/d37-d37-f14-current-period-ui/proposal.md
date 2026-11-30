@@ -17,7 +17,7 @@ None.
 ### Modified Capabilities
 
 - `client-error-policy`: apply the existing query failure seam to Latest.
-- `admin-settings-ui`: clarify active time validity, persistent numeric descriptions and correction focus.
+- `admin-settings-ui`: clarify active time validity, persistent numeric descriptions, correction focus and preservation of independent draft edits before rerender.
 - `dialog-listbox-a11y`: clarify primary/click activation and vertical viewport bounds.
 - `lead-history-summary`: use status/recency-neutral one-period streak text.
 - `period-scheduler-wiring`: expose the existing frozen-envelope rule in the editor.

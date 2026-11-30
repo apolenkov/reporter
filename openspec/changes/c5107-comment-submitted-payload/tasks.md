@@ -9,3 +9,11 @@
 - [ ] 4. Six repository gates on the reviewed tree; independent review.
 - [ ] 5. Native Enter+click double-submit mutation count (frozen
       `needs-evidence`) stays open.
+
+## Same-tick submission (formerly w503-38-fix)
+
+- [x] Spec delta for `record-comment-save-coordination` (TASK-503.38).
+- [x] RED test: two same-tick submit clicks dispatch only one comment mutation.
+- [x] Implement synchronous ref guard in `use-record-comment-state.ts`.
+- [x] GREEN test: verify unit test passes and prevents double submit.
+- [x] Run repository checks on worktree tree via `run-checks`.

@@ -2,36 +2,38 @@
 
 ## Purpose
 
-Requires the lead draft-save payload to drop rows missing any required text field, so incomplete rows never persist as silent partial data.
+Define which risks and decisions an author can save as drafts and which risks can appear in a published report.
 
 ## Requirements
 
-### Requirement: Draft-save payload drops rows missing any required text field
+### Requirement: Authors can save incomplete risks and decisions as drafts
 
-MUST drop a section's `risks` and `decisions` rows from the draft-save
-payload when any of that record type's required text fields is empty or
-whitespace-only, matching the server's `safeText({min:1})` rejection rule, so
-an in-progress, not-yet-filled-in row never poisons the whole section's
-all-or-nothing save. `sectionToDraftPayload`'s `risks` filter MUST check
-`risk`, `impact`, AND `mitigation` — all three of the record's required text
-fields — the same way the `decisions` filter already checks `text`, `owner`,
-AND `impact`.
+The draft-save payload MUST include a risk or decision with valid primary text, eligible context, explicit risk severity or authoritative decision owner, even when risk impact, mitigation or decision impact is absent; absent detail is null. Invalid primary text and ineligible context MUST NOT be claimed as saved. An existing incomplete row omitted from a replacement MUST cause rejection of the write unless its stable identity is explicitly deleted; the server enforces this for old clients too. Section submission requires complete records. A published report MUST include only risks with a nonblank impact.
 
-#### Scenario: A risk with a blank impact is excluded from the payload
+#### Scenario: An author saves a risk with blank impact as a draft
 
-- **GIVEN** a risk row with non-empty `risk` and `mitigation` text but a
-  whitespace-only `impact`
+- **GIVEN** a risk with valid primary text, eligible context, explicit severity, non-empty mitigation and whitespace-only impact
 - **WHEN** the section is converted via `sectionToDraftPayload`
-- **THEN** that risk is excluded from the payload's `risks` array
-- **AND** it remains in local UI state, unaffected, for the lead to finish
-  filling in
+- **THEN** the risk is included with null impact and remains visibly incomplete until completed
+
+#### Scenario: A report is published while a draft risk has no impact
+
+- **GIVEN** a draft risk whose impact is null
+- **WHEN** an eligible report is published
+- **THEN** the published report excludes that risk and the incomplete draft remains available to its author
 
 #### Scenario: A fully-filled risk is included in the payload
 
 - **WHEN** a risk row has non-empty `risk`, `impact`, and `mitigation`
 - **THEN** it is included in the payload's `risks` array
 
-#### Scenario: The decisions filter is unchanged
+#### Scenario: An author saves a decision with blank impact as a draft
 
-- **WHEN** a decision row is missing any of `text`, `owner`, or `impact`
-- **THEN** it is excluded from the payload's `decisions` array
+- **WHEN** a decision has valid primary text, eligible context and authoritative owner but no impact
+- **THEN** it is included with null impact as an incomplete draft, not presented as complete
+- **AND** missing primary text or invalid context is not represented as saved
+
+#### Scenario: Replacement omits a persisted incomplete row
+
+- **WHEN** an old or new client omits a persisted incomplete row without explicit deletion
+- **THEN** the server rejects the write without committed mutation

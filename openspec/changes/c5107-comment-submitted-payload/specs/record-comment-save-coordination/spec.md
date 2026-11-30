@@ -11,7 +11,7 @@ Empty or invisible-only comments and comments over the limit MUST block mutation
 with concise field feedback. A comment mutation MUST carry exactly the validated
 text, without a second normalization step. Over-limit input MUST remain
 available for correction, and serialized server validation details MUST NOT be
-displayed to the user.
+displayed to the user. The composer MUST synchronously block repeated submissions in the same tick.
 
 #### Scenario: A reviewer pastes an over-limit comment
 
@@ -38,3 +38,10 @@ displayed to the user.
 - **WHEN** the comment mutation returns serialized validation details
 - **THEN** the composer preserves the draft and shows concise user-facing feedback
 - **AND** raw serialized validation output is not rendered
+
+#### Scenario: Two same-tick submits trigger only one mutation
+
+- **GIVEN** a review-comment composer with valid text
+- **WHEN** the submit action is triggered multiple times in the same tick before state re-render
+- **THEN** exactly one comment mutation is dispatched
+- **AND** subsequent same-tick submit calls are ignored by the synchronous guard
