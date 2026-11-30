@@ -53,6 +53,7 @@ export interface StatusOverviewProps {
   readonly onRestorePlan?:
     ((item: StatusOverviewItem, focusKey?: string) => void) | undefined;
   readonly onVerdict?: VerdictHandler | undefined;
+  /** An open editor must be saved or cancelled before another plan can be answered. */
   readonly planActionsBlocked?: boolean | undefined;
   /** Unconfirmed carried continuations; the confirm-all action shows above zero. */
   readonly pendingReviewCount?: number | undefined;
