@@ -124,7 +124,9 @@ function appendOccurrence(
 function pendingRows(lineage: ReturnType<typeof buildStatusOverviewLineage>) {
   return [...lineage.values()]
     .flat()
-    .filter((row) => row.answerState === "pending");
+    .filter(
+      (row) => !row.current && !row.next && row.answerState === "pending",
+    );
 }
 
 export function countPendingPlans(
@@ -145,9 +147,6 @@ export function overviewStatusControlId(item: StatusOverviewItem) {
 export function firstPendingOutcomeId(
   lineage: ReturnType<typeof buildStatusOverviewLineage>,
 ) {
-  const first = pendingRows(lineage)[0];
-  if (first?.current?.needsConfirmation)
-    return overviewStatusControlId(first.current);
-  const plan = first?.priorCommitment;
+  const plan = pendingRows(lineage)[0]?.priorCommitment;
   return plan ? planOutcomeId(plan) : undefined;
 }

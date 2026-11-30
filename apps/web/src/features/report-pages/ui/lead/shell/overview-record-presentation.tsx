@@ -79,11 +79,14 @@ function recordView(
     eligibleStages: overviewRecordEligibleStages(editor, state),
     authorName: editor?.draft.section.authorName ?? "Unavailable",
     errors: state.errors,
-    message: detached
-      ? "This input cannot be saved from this editor. Closing it does not undo an earlier save, which may still finish. Check the report before creating another record."
-      : unresolved
-        ? "The save is not resolved and the report is not editable. Your input is kept here; this editor stays open until the save is resolved. Reload the report if the save needs reconciliation."
-        : (blocked ?? state.message ?? recoveryMessage),
+    message:
+      state.submission?.phase === "diverged"
+        ? state.message
+        : detached
+          ? "This input cannot be saved from this editor. Closing it does not undo an earlier save, which may still finish. Check the report before creating another record."
+          : unresolved
+            ? "The save is not resolved and the report is not editable. Your input is kept here; this editor stays open until the save is resolved. Reload the report if the save needs reconciliation."
+            : (blocked ?? state.message ?? recoveryMessage),
     cancelLabel: detached ? "Close editor" : "Cancel",
     dirty: isRecordInputEdited(state),
     pending: !blocked && !detached && pending,

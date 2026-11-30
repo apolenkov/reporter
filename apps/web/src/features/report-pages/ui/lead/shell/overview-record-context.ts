@@ -59,7 +59,11 @@ export function canCloseSubmittedRecord(
 ): boolean {
   const submission = state.submission;
   if (!submission) return false;
-  if (isRecordScopeDetached(editor, state) || submission.phase === "unresolved")
+  if (
+    isRecordScopeDetached(editor, state) ||
+    submission.phase === "unresolved" ||
+    submission.phase === "diverged"
+  )
     return true;
   return (
     !!editor &&

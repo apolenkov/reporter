@@ -52,12 +52,23 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  const link = await screen.findByRole("link", { name: "1 plan to answer" });
+  await screen.findByRole("link", { name: "1 plan to answer" });
+  expect(screen.getByText("0 of 1 answered")).toBeVisible();
   expect(
-    screen.getByText("Unanswered plans go as Not answered."),
+    within(screen.getByTestId("lead-submit-readiness")).getByText(
+      /Unanswered plans without a continuation/,
+    ),
+  ).toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: /Edit text: Current work/ }),
+  );
+  expect(screen.queryByRole("link", { name: "1 plan to answer" })).toBeNull();
+  expect(
+    screen.getByText("Save or cancel your changes to answer another plan."),
   ).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
-  await user.click(link);
+  await user.click(screen.getByRole("link", { name: "1 plan to answer" }));
   const choices = await screen.findByRole("group", {
     name: /How did it go. Review test plan/,
   });
@@ -66,7 +77,7 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
   );
 });
 
-it("counts a carried plan as unanswered and links to its status until the lead confirms it", async () => {
+it("counts a carried plan under submission blockers until the lead sets its status", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper
@@ -88,10 +99,15 @@ it("counts a carried plan as unanswered and links to its status until the lead c
     </Wrapper>,
   );
   expect(await screen.findByText("0 of 1 answered")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
-  await user.click(screen.getByRole("link", { name: "1 plan to answer" }));
-  const status = await screen.findByRole("button", { name: "Status not set" });
-  await waitFor(() => expect(status).toHaveFocus());
+  expect(screen.queryByRole("link", { name: /plans? to answer/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /Submit.*to fix/ })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /Submit.*to fix/ }));
+  expect(
+    within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
+      name: /Review "Current work"/,
+    }),
+  ).toBeVisible();
+  const status = screen.getByRole("button", { name: "Status not set" });
   await user.click(status);
   await user.click(screen.getByRole("menuitem", { name: "In progress" }));
   expect(await screen.findByText("1 of 1 answered")).toBeVisible();

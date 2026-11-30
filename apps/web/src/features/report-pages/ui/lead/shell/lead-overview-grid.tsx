@@ -114,7 +114,12 @@ export function OverviewGrid(controller: OverviewGridProps) {
         editorSlot={itemSlot ?? controller.planPresentation.slot}
         recordSlot={controller.recordPresentation.slot}
         {...overviewItemActions(canStartAction, dialog, plan)}
-        onAddItem={itemSlot || canStartAction ? dialog.addItem : undefined}
+        planActionsBlocked={controller.canEdit && !canStartAction}
+        onAddItem={
+          itemSlot?.mode === "create" || canStartAction
+            ? dialog.addItem
+            : undefined
+        }
         {...overviewDirectActions(canStartAction, dialog, verdict)}
         onVerdict={
           canStartAction

@@ -59,6 +59,7 @@ export function OverviewReadiness({
       </summary>
       <LeadSubmitReadinessSummary
         hasUnansweredPlans={hasUnansweredPlans}
+        pendingInput={pendingInput}
         readiness={readiness}
         onSubmit={editor.view.writeActions.handleSubmit}
         showSubmitAction={false}

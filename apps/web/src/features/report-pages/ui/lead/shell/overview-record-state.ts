@@ -25,7 +25,13 @@ export interface OverviewRecordSubmission {
   readonly before: CreatedRecord | null;
   readonly input: Input;
   readonly phase:
-    "prepared" | "patched" | "saving" | "not-sent" | "restoring" | "unresolved";
+    | "prepared"
+    | "patched"
+    | "saving"
+    | "not-sent"
+    | "restoring"
+    | "unresolved"
+    | "diverged";
   readonly cancelRequested: boolean;
   readonly cancelRetried: boolean;
   readonly discard: {

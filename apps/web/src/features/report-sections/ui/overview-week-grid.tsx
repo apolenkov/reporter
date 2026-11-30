@@ -31,6 +31,8 @@ export function OverviewWeekGrid({
   children,
   plans,
   planCount,
+  answered,
+  planActionsBlocked,
   periods,
   showProgress,
   firstPlanId,
@@ -38,6 +40,8 @@ export function OverviewWeekGrid({
   readonly children: ReactNode;
   readonly plans: number;
   readonly planCount: number;
+  readonly answered: number;
+  readonly planActionsBlocked?: boolean | undefined;
   readonly periods?: StatusOverviewModel["periods"];
   readonly showProgress: boolean;
   readonly firstPlanId: string | undefined;
@@ -49,7 +53,7 @@ export function OverviewWeekGrid({
     <div ref={ref} className="overview-table min-w-0" data-week={week}>
       {showProgress && planCount > 0 && (
         <PlanProgress
-          {...{ planCount, plans, firstPlanId }}
+          {...{ planCount, answered, plans, firstPlanId, planActionsBlocked }}
           onReveal={() => setWeek("current")}
         />
       )}
@@ -99,11 +103,15 @@ export function OverviewWeekGrid({
 
 function PlanProgress({
   planCount,
+  answered,
+  planActionsBlocked,
   plans,
   firstPlanId,
   onReveal,
 }: {
   readonly planCount: number;
+  readonly answered: number;
+  readonly planActionsBlocked?: boolean | undefined;
   readonly plans: number;
   readonly firstPlanId: string | undefined;
   readonly onReveal: () => void;
@@ -111,12 +119,16 @@ function PlanProgress({
   return (
     <p className="mb-2 flex flex-wrap items-center gap-x-3 text-sm">
       <span aria-live="polite">
-        {planCount - plans} of {planCount} answered
+        {answered} of {planCount} answered
       </span>
       <span className="text-muted-foreground">
-        Unanswered plans go as Not answered.
+        Unanswered plans without a continuation are submitted as Not answered.
+        Carried items need a status before submission.
       </span>
-      {firstPlanId && (
+      {firstPlanId && planActionsBlocked && (
+        <span>Save or cancel your changes to answer another plan.</span>
+      )}
+      {firstPlanId && !planActionsBlocked && (
         <a
           className="font-semibold text-primary underline underline-offset-4"
           href={`#${firstPlanId}`}

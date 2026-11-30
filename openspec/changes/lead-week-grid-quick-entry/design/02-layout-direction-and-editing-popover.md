@@ -4,7 +4,7 @@ Part of [design.md](../design.md). The controlling statements are the specs of t
 
 ## Layout direction 11.12 (mockup v2.5, pending owner acceptance)
 
-Source: `~/work/task-836-ux-mocks/v2/index.html` (behaviour source, not edited here; its «Как устроен экран» block describes v2.5 with the editing popover). Design plan: `~/work/handoffs/weeklyreport-close-open/mockup-v25-astra-plan.md`. v2.5 replaces the v2.4 interaction and layout decisions in full; the controlling statements are the specs of this change, and the gate decisions of 12.11 below win where the mockup differs (for example, the mockup keeps Tab inside the panel; the decision is no Tab trap on desktop).
+The specifications and the editing decisions below govern the v2.5 layout. The desktop popover allows Tab to leave the panel.
 
 - Rows: one row is one work item (lineage `stableId`), read left to right as Last week, This week, Next week. Unrelated items never share a row, a new item gets its own row with earlier cells empty, and a repeated slot never overwrites a record. Three equal columns, the Product or Activity header above the unit, no left rail.
 - Header: one quiet line with week navigation (PeriodNavigator), save state and Submit; with drafts the save state reads `1 unsaved change` or `N unsaved changes` from the same source as the Submit blockers, never `All changes saved`. Column subtitles: `How it went · read-only` (Last week), `Progress` (This week), `Plan` (Next week).
@@ -31,7 +31,7 @@ Gaps, to build in `packages/ui` or to confirm before implementation: subgrid and
 
 ### Editing popover (owner decisions, gate, 12.11)
 
-The owner rejected the in-place editor as «жёстко, куча всего» and asked for icons instead of words, floating panels and a visible hover cue. Shown two variants, the owner picked the popover anchored under the record. The decisions below are final and are encoded in the specs named after each.
+Use a popover anchored under the record, status icons and a visible edit cue. The specifications below describe each interaction.
 
 - Popover, about 392 px wide, non-modal, table not shifted, open record with a thin ring; content in order: text (textarea), stage toggles (Product only), Next step (This week only, auto-growing 1–3 lines), icon actions with tooltips and names (Discussion with count, Move, More details, Delete), Cancel, Save. An unavailable action stays visible and disabled, with its reason in the tooltip and the accessible description. Enter saves; Shift+Enter or Enter during IME composition adds a line; an empty text is never saved. `lead-record-editing-popover`.
 - Leaving never saves: a click outside or Tab out of the last control. No changes: it closes. Changes: it stays open, shows `Not saved`, blocks Submit and counts in `N to fix`. Escape or Cancel with changes asks `Discard changes?`. No Tab trap on desktop; focus returns to the record's text button after Save, Cancel or Escape, and to Delete after Delete then Cancel. `lead-record-editing-popover`.

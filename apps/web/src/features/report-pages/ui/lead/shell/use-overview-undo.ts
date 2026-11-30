@@ -104,7 +104,10 @@ export function useOverviewUndo(
     )
       return false;
     const expected = await persist(ready, target, patch);
-    if (expected === false) return false;
+    if (expected === false) {
+      toast.error("The save was not confirmed.");
+      return false;
+    }
     announce({
       target,
       signature: expected,
@@ -185,7 +188,8 @@ function executeUndo(
     return restoreOutcome(ready, offer, patch);
   offer.changed = true;
   void persist(ready, offer.target, patch).then((signature) => {
-    if (signature !== false) toast.success("Change undone.");
+    if (signature === false) toast.error("Undo was not confirmed.");
+    else toast.success("Change undone.");
   });
   return true;
 }

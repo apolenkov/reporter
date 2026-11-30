@@ -1,5 +1,3 @@
-import { toast } from "sonner";
-
 import { applyDraftPatch, type DraftPatch } from "../../../../report-sections";
 import { type UndoTarget, workSignature } from "./overview-undo";
 import type { ReadyEditor } from "./use-overview-controller";
@@ -25,7 +23,7 @@ export async function persistOverviewChange(
   const token = crypto.randomUUID();
   const result = await adopted.draft.savePersisted(token);
   if (result.status !== "accepted") {
-    toast.error("The save was not confirmed.");
+    adopted.draft.abandonPersisted(token);
     return false;
   }
   const confirmed = await until(

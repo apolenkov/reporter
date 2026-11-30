@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { pluralize } from "../../../../../shared/lib/format/pluralize";
 import { ConfirmationDialog } from "../../../../../shared/ui/dialogs/confirmation-dialog";
 import type { LeadFormLoadedViewModel } from "../../../../report-sections";
@@ -73,8 +75,10 @@ function SubmitConfirmDialog({
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
+  const statusTarget = useRef<HTMLElement | null>(null);
   return (
     <ConfirmationDialog
+      restoreFocusRef={statusTarget}
       open
       onClose={onCancel}
       onConfirm={onConfirm}
@@ -100,23 +104,19 @@ function SubmitConfirmDialog({
             disabled={submitPending}
             className="min-h-11 rounded-md border px-3 font-semibold"
             onClick={() => {
-              onCancel();
               const panel = document.getElementById("overview-status-editor");
               if (panel instanceof HTMLDetailsElement) {
                 panel.open = true;
-                requestAnimationFrame(() =>
-                  panel
-                    .querySelector<HTMLElement>("button:not(:disabled),summary")
-                    ?.focus(),
-                );
+                statusTarget.current = panel.querySelector("summary");
               } else {
                 const heading = document.querySelector<HTMLButtonElement>(
                   '[data-testid="lead-section-product-status"] h2 button',
                 );
                 if (heading?.getAttribute("aria-expanded") === "false")
                   heading.click();
-                heading?.focus();
+                statusTarget.current = heading;
               }
+              onCancel();
             }}
           >
             Set statuses first

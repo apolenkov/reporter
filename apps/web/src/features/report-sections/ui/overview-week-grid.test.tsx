@@ -26,7 +26,13 @@ it("switches at the table width and retains the selected week across resize", as
       ),
     );
   render(
-    <OverviewWeekGrid plans={2} planCount={3} firstPlanId="first" showProgress>
+    <OverviewWeekGrid
+      plans={2}
+      planCount={3}
+      answered={1}
+      firstPlanId="first"
+      showProgress
+    >
       <button id="first">Answer first plan</button>
       <input aria-label="Draft" defaultValue="Retained text" />
     </OverviewWeekGrid>,

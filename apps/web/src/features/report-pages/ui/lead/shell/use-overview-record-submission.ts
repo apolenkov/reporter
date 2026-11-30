@@ -150,7 +150,8 @@ export function useOverviewRecordSubmission(
     if (!editor || overviewRecordScopeReason(editor, state)) return;
     const submission = state.submission;
     if (!submission) return;
-    if (submission.phase === "unresolved") return;
+    if (submission.phase === "unresolved" || submission.phase === "diverged")
+      return;
     if (submission.phase !== "saving") {
       driveLocalRecord(editor, state, setState, started);
       return;

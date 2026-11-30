@@ -54,6 +54,7 @@ export interface StatusOverviewProps {
     ((item: StatusOverviewItem, focusKey?: string) => void) | undefined;
   readonly onVerdict?: VerdictHandler | undefined;
   /** Unconfirmed carried continuations; the confirm-all action shows above zero. */
+  readonly planActionsBlocked?: boolean | undefined;
   readonly pendingReviewCount?: number | undefined;
   readonly onConfirmAll?: (() => void) | undefined;
   /** Linked Next commitment on the same Current item (never a type-flip); the

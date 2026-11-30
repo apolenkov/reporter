@@ -75,3 +75,27 @@ it.each([true, false])(
     else expect(guardedWrite).not.toHaveBeenCalled();
   },
 );
+
+it("reports the saved continuation when the second, paused write fails", async () => {
+  const guardedWrite = vi.fn().mockResolvedValue(false);
+  const announce = vi.fn();
+  const { hook, resolve, state } = setup({ guardedWrite, announce });
+  const failure = await hook.result.current.onVerdict(
+    overviewItem,
+    "paused",
+    "Waiting",
+  );
+  expect(resolve).toHaveBeenCalledOnce();
+  expect(state.section.items).toHaveLength(1);
+  expect(guardedWrite.mock.calls[0]?.[0]).toMatchObject({
+    patch: {
+      kind: "item-patch",
+      itemId: state.section.items[0]?.id,
+      patch: { workflowStatus: "paused", pausedReason: "Waiting" },
+    },
+  });
+  expect(failure).toBe(
+    "The plan was continued, but the pause was not applied. Try Paused again.",
+  );
+  expect(announce).not.toHaveBeenCalled();
+});

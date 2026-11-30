@@ -23,6 +23,22 @@ function retainDiscardError(
     );
 }
 
+// A newer row owns this identity. Leave it intact and let the lead close
+// the composer after reading why the cancellation could not be applied.
+function stopDivergedDiscard(
+  editor: ReadyEditor,
+  setState: SetOverviewRecord,
+  submission: NonNullable<OverviewRecordState["submission"]>,
+) {
+  editor.draft.abandonPersisted(submission.discard?.token ?? submission.token);
+  updateRecordAttempt(setState, submission.token, (current, active) => ({
+    ...current,
+    message:
+      "This record changed. Closing the editor keeps the newer record. You can copy your input before closing.",
+    submission: { ...active, phase: "diverged" },
+  }));
+}
+
 function settleRecordOriginal(
   editor: ReadyEditor,
   state: OverviewRecordState,
@@ -61,11 +77,7 @@ function applyRecordCompensation(
   if (!submission) return;
   if (!recordAcknowledged(editor, state, submission.record, submission.token)) {
     if (editor.draft.lastSaveReceipt?.attemptToken === submission.token)
-      retainDiscardError(
-        state,
-        setState,
-        "This record changed after saving. Cancellation has not removed those changes; your input is retained.",
-      );
+      stopDivergedDiscard(editor, setState, submission);
     return;
   }
   editor.draft.apply(
@@ -103,11 +115,7 @@ function armCompensation(
     ? matchesCreatedRecord(editor.draft.section, submission.before)
     : recordIsAbsent(editor, submission.record);
   if (!matches) {
-    retainDiscardError(
-      state,
-      setState,
-      "This record changed before cancellation could be saved. Your input is retained.",
-    );
+    stopDivergedDiscard(editor, setState, submission);
     return;
   }
   const ticket = { token: discard.token };

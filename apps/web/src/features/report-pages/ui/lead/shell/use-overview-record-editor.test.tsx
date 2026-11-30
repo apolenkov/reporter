@@ -172,6 +172,73 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
     expect(harness.calls).toHaveLength(2);
   });
 
+  it("can close a cancelled composer when a newer version of the same row arrives", async () => {
+    const pending = Promise.withResolvers<ReportSectionReadModel>();
+    const h = buildRecordEditorHarness(
+      (request): Promise<ReportSectionReadModel> =>
+        h.calls.length === 1
+          ? pending.promise
+          : Promise.resolve(h.reply(request)),
+    );
+    const { result } = renderHook(() => h.useEditor(), { wrapper: h.wrapper });
+    act(() =>
+      result.current.record.open({
+        kind,
+        unitKind: "activity",
+        unitId: ACTIVITY_ID,
+      }),
+    );
+    const opened = expectDefined(result.current.record.state);
+    act(() => {
+      if (opened.kind === "risk")
+        result.current.record.changeRisk({ ...opened.value, text: "Original" });
+      else
+        result.current.record.changeDecision({
+          ...opened.value,
+          text: "Original",
+        });
+    });
+    act(() => result.current.record.submit());
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const submitted = expectDefined(
+      result.current.record.state?.submission,
+    ).record;
+    const newer =
+      submitted.kind === "risk"
+        ? {
+            ...submitted,
+            entry: { ...submitted.entry, mitigation: "Newer value" },
+          }
+        : { ...submitted, entry: { ...submitted.entry, text: "Newer value" } };
+    act(() => {
+      result.current.draft.apply({
+        kind: "replace-created-record",
+        reportSectionId: h.server.reportSectionId,
+        previous: submitted,
+        record: newer,
+      });
+      result.current.record.close();
+    });
+    await act(async () => {
+      pending.resolve(h.reply(expectDefined(h.calls[0])));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current.record.state?.message).toMatch(
+      /keeps the newer record/,
+    );
+    expect(result.current.record.state?.value.text).toBe("Original");
+    act(() => result.current.record.close());
+    expect(result.current.record.state).toBeNull();
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    const saved = expectDefined(h.calls.at(-1));
+    expect([...saved.risks, ...saved.decisions]).toContainEqual(
+      expect.objectContaining({
+        stableId: opened.identity.stableId,
+        [kind === "risk" ? "mitigation" : "text"]: "Newer value",
+      }),
+    );
+  });
+
   it("retains typing after dispatch for a separate save on the same lineage", async () => {
     const acknowledgement = Promise.withResolvers<ReportSectionReadModel>();
     const harness = buildRecordEditorHarness((request) =>

@@ -13,6 +13,7 @@ import { focusCompletionIssue } from "./overview-completion-focus";
 
 interface LeadSubmitReadinessSummaryProps {
   readonly hasUnansweredPlans?: boolean;
+  readonly pendingInput?: boolean;
   readonly readiness: LeadSubmitReadiness;
   readonly onSubmit: () => void;
   readonly showSubmitAction?: boolean | undefined;
@@ -159,8 +160,10 @@ function AutomaticStatusChanges({
 
 function BlockingIssues({
   items,
+  pendingInput,
 }: {
   readonly items: LeadSubmitReadiness["blockingIssues"];
+  readonly pendingInput: boolean;
 }) {
   if (items.length === 0) return null;
   return (
@@ -168,9 +171,15 @@ function BlockingIssues({
       <h3 className="text-sm font-semibold text-[var(--color-destructive)]">
         Fix before submitting
       </h3>
+      {pendingInput && (
+        <p>Save or cancel the open input to edit another item.</p>
+      )}
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--color-foreground)]">
         {items.map((item) => {
-          const focus = item.overviewFocus;
+          const focus =
+            pendingInput && item.id.startsWith("submit-validation:")
+              ? undefined
+              : item.overviewFocus;
           return (
             <li key={item.id}>
               {focus ? (
@@ -200,6 +209,7 @@ function BlockingIssues({
 
 export function LeadSubmitReadinessSummary({
   hasUnansweredPlans,
+  pendingInput = false,
   readiness,
   onSubmit,
   showSubmitAction,
@@ -219,11 +229,15 @@ export function LeadSubmitReadinessSummary({
       />
       {hasUnansweredPlans && (
         <p className="text-sm text-muted-foreground">
-          Unanswered plans are sent as Not answered.
+          Unanswered plans without a continuation are submitted as Not answered.
+          Carried items need a status before submission.
         </p>
       )}
       <AutomaticStatusChanges items={readiness.willAutoPromote} />
-      <BlockingIssues items={readiness.blockingIssues} />
+      <BlockingIssues
+        items={readiness.blockingIssues}
+        pendingInput={pendingInput}
+      />
     </section>
   );
 }

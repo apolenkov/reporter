@@ -80,6 +80,7 @@ interface EditorState {
 }
 
 interface SetupOptions {
+  readonly announce?: Parameters<typeof useOverviewVerdictActions>[3];
   readonly guardedWrite?: Parameters<typeof useOverviewVerdictActions>[2];
   readonly linked?: Partial<SectionItem> | undefined;
   readonly nextTwin?: boolean;
@@ -98,6 +99,7 @@ export function setup({
   resolve,
   pendingReviewCount = 0,
   guardedWrite,
+  announce,
   initial = {},
   save,
 }: SetupOptions = {}) {
@@ -126,7 +128,8 @@ export function setup({
       pendingReviewCount,
     );
   const hook = renderHook(
-    ({ editor }) => useOverviewVerdictActions(editor, output, guardedWrite),
+    ({ editor }) =>
+      useOverviewVerdictActions(editor, output, guardedWrite, announce),
     { initialProps: { editor: build() } },
   );
   function commit(next: Partial<EditorState>) {

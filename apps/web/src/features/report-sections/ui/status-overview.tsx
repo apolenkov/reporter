@@ -155,6 +155,9 @@ export function StatusOverview(props: StatusOverviewProps) {
     useHealthInspection(idPrefix);
   const lineage = props.lineage ?? buildStatusOverviewLineage(model.units);
   const plans = countPendingPlans(lineage);
+  const planRows = [...lineage.values()]
+    .flat()
+    .filter((row) => row.answerState !== null);
   const showProgress = props.editable === true || props.onVerdict !== undefined;
   return (
     <section
@@ -191,10 +194,11 @@ export function StatusOverview(props: StatusOverviewProps) {
       <OverviewWeekGrid
         plans={plans}
         periods={model.periods}
-        planCount={
-          [...lineage.values()].flat().filter((row) => row.answerState !== null)
-            .length
+        planCount={planRows.length}
+        answered={
+          planRows.filter((row) => row.answerState !== "pending").length
         }
+        planActionsBlocked={props.planActionsBlocked}
         firstPlanId={firstPendingOutcomeId(lineage)}
         showProgress={showProgress}
       >
