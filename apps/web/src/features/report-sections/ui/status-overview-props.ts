@@ -6,8 +6,12 @@ import type {
   StatusOverviewModel,
   StatusOverviewRecordTarget,
 } from "../model/status-overview";
+import type { buildStatusOverviewLineage } from "../model/status-overview-lineage";
 import type { StatusOverviewActivityFieldsChange } from "./status-overview-activity-editor";
-import type { StatusOverviewEditorSlot } from "./status-overview-editor-slot";
+import type {
+  StatusOverviewEditorSlot,
+  StatusOverviewRecordSlot,
+} from "./status-overview-editor-slot";
 import type {
   SetStagesHandler,
   SetStatusHandler,
@@ -15,8 +19,11 @@ import type {
 } from "./status-overview-item-handlers";
 
 export interface StatusOverviewProps {
+  readonly lineage?: ReturnType<typeof buildStatusOverviewLineage> | undefined;
+  readonly editable?: boolean;
   readonly health?: ReportHealthPulse | undefined;
   readonly editorSlot?: StatusOverviewEditorSlot | undefined;
+  readonly recordSlot?: StatusOverviewRecordSlot | undefined;
   readonly model: StatusOverviewModel;
   readonly onEditItem?:
     ((target: StatusOverviewEditTarget) => void) | undefined;
@@ -24,7 +31,7 @@ export interface StatusOverviewProps {
   readonly onEditItemText?:
     ((item: StatusOverviewItem, text: string) => void) | undefined;
   readonly onAddItem?:
-    ((target: StatusOverviewCreateTarget) => void) | undefined;
+    ((target: StatusOverviewCreateTarget, text: string) => void) | undefined;
   /** Starts a risk or decision already bound to the unit it was raised from. */
   readonly onAddRecord?:
     ((target: StatusOverviewRecordTarget) => void) | undefined;
@@ -47,6 +54,7 @@ export interface StatusOverviewProps {
     ((item: StatusOverviewItem, focusKey?: string) => void) | undefined;
   readonly onVerdict?: VerdictHandler | undefined;
   /** Unconfirmed carried continuations; the confirm-all action shows above zero. */
+  readonly planActionsBlocked?: boolean | undefined;
   readonly pendingReviewCount?: number | undefined;
   readonly onConfirmAll?: (() => void) | undefined;
   /** Linked Next commitment on the same Current item (never a type-flip); the

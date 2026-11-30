@@ -1,18 +1,20 @@
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@weeklyreport/ui/components/ui/dialog";
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@weeklyreport/ui/components/ui/sheet";
 import { type ReactNode, type RefObject, useRef } from "react";
 
 export function OverviewItemDialogSurface({
   title,
   onCancel,
+  restoreFocus,
   requestCloseRef,
   children,
 }: {
   readonly title: string;
   readonly onCancel: () => void;
+  readonly restoreFocus?: (() => void) | undefined;
   readonly requestCloseRef: RefObject<(() => void) | null>;
   readonly children: ReactNode;
 }) {
@@ -22,17 +24,17 @@ export function OverviewItemDialogSurface({
     else if (panel.current && !panel.current.querySelector("form")) onCancel();
   };
   return (
-    <Dialog
+    <Sheet
       open
       onOpenChange={(open) => {
         if (!open) requestClose();
       }}
     >
-      <DialogContent
+      <SheetContent
         ref={panel}
         aria-modal="true"
         aria-describedby={undefined}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-[var(--color-popover)] sm:max-w-3xl max-md:[&_[data-slot=dialog-close]]:min-h-[var(--touch-target-min)] max-md:[&_[data-slot=dialog-close]]:min-w-[var(--touch-target-min)]"
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-[var(--color-popover)] sm:max-w-3xl max-md:[&_[data-slot=sheet-close]]:min-h-[var(--touch-target-min)] max-md:[&_[data-slot=sheet-close]]:min-w-[var(--touch-target-min)]"
         onOpenAutoFocus={(event) => {
           // The canonical editor focuses its description on mount and batch reset.
           event.preventDefault();
@@ -40,11 +42,12 @@ export function OverviewItemDialogSurface({
         onCloseAutoFocus={(event) => {
           // Overview owns trigger/new-item focus, including identity changes after save.
           event.preventDefault();
+          restoreFocus?.();
         }}
       >
-        <DialogTitle className="pr-10">{title}</DialogTitle>
+        <SheetTitle className="pr-10">{title}</SheetTitle>
         {children}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

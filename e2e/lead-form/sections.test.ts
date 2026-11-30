@@ -200,25 +200,12 @@ async function openSlides(): Promise<void> {
   );
 }
 
-async function expandOverviewParent(parent: ParentCase): Promise<void> {
+async function waitForOverviewParent(parent: ParentCase): Promise<void> {
   const scope: Scope = {
     role: "article",
     name: `${parent.kind === "product" ? "Product" : "Activity"} ${parent.name}`,
   };
-  const data = scopeSnapshot(await waitScope(scope), scope.role, scope.name);
-  const more = refsByRole(data, "button", /^\+\d+ more$/);
-  assert.ok(more.length <= 1);
-  const target = more.at(0);
-  if (target) {
-    await command(["click", target]);
-    assert.equal(
-      await getAttr(
-        await scopedRef(scope, "button", "Show less"),
-        "aria-expanded",
-      ),
-      "true",
-    );
-  }
+  await waitScope(scope);
 }
 
 async function persistedReload(
@@ -227,7 +214,7 @@ async function persistedReload(
 ): Promise<void> {
   await reload();
   await waitText("My Report");
-  if (parent) await expandOverviewParent(parent);
+  if (parent) await waitForOverviewParent(parent);
   await waitText(text);
   assert.ok((await snapshot()).snapshot.includes(text));
 }
@@ -264,10 +251,10 @@ async function createItem(
       /Planned/u,
     );
   if (parent.kind === "product") await selectProductStages();
-  else assert.equal(scopeCount(await snapshot(), "group", "SDLC Stages"), 0);
+  else assert.equal(scopeCount(await snapshot(), "group", "Stage"), 0);
   await scopedClick(form, "Save");
   await waitClosed(form);
-  await expandOverviewParent(parent);
+  await waitForOverviewParent(parent);
   await waitText(text);
   await saveDraft();
 }
@@ -387,7 +374,7 @@ async function assertNoItemStages(): Promise<void> {
     ITEM_DIALOG.role,
     ITEM_DIALOG.name,
   );
-  assert.equal(scopeCount(data, "group", "SDLC Stages"), 0);
+  assert.equal(scopeCount(data, "group", "Stage"), 0);
 }
 
 async function assertSingleStageProduct(): Promise<void> {
@@ -396,7 +383,7 @@ async function assertSingleStageProduct(): Promise<void> {
     ITEM_DIALOG.role,
     ITEM_DIALOG.name,
   );
-  const stage = scopeSnapshot(data, "group", "SDLC Stages");
+  const stage = scopeSnapshot(data, "group", "Stage");
   assert.ok(stage.snapshot.includes(LEAD_FORM_FIXTURE.singleStageName));
   assert.equal(refsByRole(data, "checkbox", /.*/).length, 0);
 }
@@ -687,7 +674,7 @@ async function createRisk(parent: ParentCase, text: string): Promise<void> {
   await fill("Mitigation", `${text} mitigation`);
   await selectRiskSeverity("At risk");
   if (parent.kind === "product") await selectProductStages();
-  else assert.equal(scopeCount(await snapshot(), "group", "SDLC Stages"), 0);
+  else assert.equal(scopeCount(await snapshot(), "group", "Stage"), 0);
   await click("Save risk");
   await waitNoModals();
   await saveDraft();
@@ -847,7 +834,7 @@ async function createDecision(parent: ParentCase, text: string): Promise<void> {
   await setDeadline("2000-01-01", "Impact");
   await waitText("Deadline is in the past.");
   if (parent.kind === "product") await selectProductStages();
-  else assert.equal(scopeCount(await snapshot(), "group", "SDLC Stages"), 0);
+  else assert.equal(scopeCount(await snapshot(), "group", "Stage"), 0);
   await click("Save decision");
   await waitNoModals();
   await saveChanges();
@@ -905,7 +892,7 @@ async function createPublishedLineageDraft(
   await click("+ Add decision");
   await assertModal("Add decision");
   assert.equal(scopeCount(await snapshot(), "combobox", "Product"), 1);
-  assert.ok((await roleText("group", "SDLC Stages")).includes("Planning"));
+  assert.ok((await roleText("group", "Stage")).includes("Planning"));
   await fill("Decision *", decisionText);
   await fill("Impact", "E2E original published impact");
   await click("Save decision");

@@ -352,7 +352,7 @@ async function saveUpdate(
   week: Week,
   parent: string = ACTIVITY,
 ): Promise<void> {
-  await clickRole("button", "Save update");
+  await clickRole("button", "Save");
   await waitClosed({ role: "form", name: `${week} update for ${parent}` });
   await saveDraft();
 }
@@ -685,7 +685,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
   );
 });
 
-void test("overview disclosures reveal long updates and additional rows", async () => {
+void test("expanded units show every row and long updates disclose the full text", async () => {
   await openLeadReport();
   for (const text of EXTRA_UPDATES) await addActivity(text);
   await reloadOverview();
@@ -693,14 +693,9 @@ void test("overview disclosures reveal long updates and additional rows", async 
   const data = await snapshot();
   const article = scopeSnapshot(data, "article", `Activity ${ACTIVITY}`);
   const refs = refsByRole(article, "button", /^\+\d+ more$/);
-  assert.equal(
-    refs.length,
-    1,
-    `More updates; names seen: ${roleNames(article, "button")}`,
-  );
-  const more = refs[0];
-  assert.ok(more);
-  await clickRef(more);
+  assert.equal(refs.length, 0);
+  for (const text of EXTRA_UPDATES.slice(1))
+    assert.ok(article.snapshot.includes(text));
   const expand = await namedRef(
     "button",
     `Show full update: ${shortItemLabel(LONG_UPDATE)}`,
@@ -726,18 +721,6 @@ void test("overview disclosures reveal long updates and additional rows", async 
     ),
     "false",
   );
-  await clickRole("button", "Show less");
-  const collapsed = await snapshot();
-  const scope = scopeSnapshot(collapsed, "article", `Activity ${ACTIVITY}`);
-  const moreAfter = refsByRole(scope, "button", /^\+\d+ more$/);
-  assert.equal(
-    moreAfter.length,
-    1,
-    `Collapsed updates; names seen: ${roleNames(scope, "button")}`,
-  );
-  const afterRef = moreAfter[0];
-  assert.ok(afterRef);
-  assert.equal(await getAttr(afterRef, "aria-expanded"), "false");
   assert.equal(await writeCount(), before);
 });
 
@@ -1040,7 +1023,7 @@ for (const week of ["Current week", "Next week"] as const) {
       await openEditor(week, text);
       await clickRole("button", status);
       if (status === "Paused") {
-        await clickRole("button", "Save update");
+        await clickRole("button", "Save");
         await waitText("A reason is required to pause an item.");
         await fill("Pause reason *", "E2E waiting on a dependency");
       }
@@ -1413,32 +1396,26 @@ async function fillVerdictReason(label: string, reason: string) {
   await clickRef(await verdictControl("button", "Save"));
 }
 
-void test("Previously planned offers one verdict per item, with Won't do in the overflow", async () => {
+void test("Previously planned offers five individual verdicts on the row", async () => {
   await openLeadReport();
   const previous = await weekGroup(
     "Previously planned",
     PREVIOUS_TEXT,
     PRODUCT,
   );
-  const rail = scopeSnapshot(previous, "group", `Verdict for ${PREVIOUS_TEXT}`);
-  for (const verdict of ["Done", "Continue", "Next week", "Paused"])
-    assert.equal(
-      scopeCount(rail, "button", `${verdict} — ${PREVIOUS_TEXT}`),
-      1,
-      `${verdict}; names seen: ${roleNames(rail, "button")}`,
-    );
-  assert.equal(
-    scopeCount(rail, "button", `More actions for ${PREVIOUS_TEXT}`),
-    1,
+  const rail = scopeSnapshot(
+    previous,
+    "group",
+    `How did it go? ${PREVIOUS_TEXT}`,
   );
-  await clickRef(
-    await verdictControl("button", `More actions for ${PREVIOUS_TEXT}`),
-  );
-  assert.equal(
-    scopeCount(await snapshot(), "menuitem", `Won't do — ${PREVIOUS_TEXT}`),
-    1,
-  );
-  await command(["press", "Escape"]);
+  for (const verdict of [
+    "Done",
+    "In progress",
+    "Next week",
+    "Paused…",
+    "Won’t do…",
+  ])
+    assert.equal(scopeCount(rail, "button", verdict), 1);
 });
 
 for (const [verdict, column, status] of [
@@ -1451,7 +1428,10 @@ for (const [verdict, column, status] of [
     const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
     await openLeadReport();
     await clickRef(
-      await verdictControl("button", `${verdict} — ${PREVIOUS_TEXT}`),
+      await verdictControl(
+        "button",
+        verdict === "Continue" ? "In progress" : verdict,
+      ),
     );
     await assertDecided(verdict);
     await assertStatus(column, PREVIOUS_TEXT, status, PRODUCT);
@@ -1471,13 +1451,13 @@ void test("Previously planned Paused verdict needs a reason and writes the selec
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
   const reason = "E2E verdict pause reason";
-  await clickRef(await verdictControl("button", `Paused — ${PREVIOUS_TEXT}`));
-  await waitVerdictReason("Paused");
+  await clickRef(await verdictControl("button", "Paused…"));
+  await waitVerdictReason("Paused…");
   const before = await writeCount("leadForm.resolvePlan");
   await clickRef(await verdictControl("button", "Save"));
   await waitText("Add a one-line reason.");
   assert.equal(await writeCount("leadForm.resolvePlan"), before);
-  await fillVerdictReason("Paused", reason);
+  await fillVerdictReason("Paused…", reason);
   await assertDecided("Paused");
   await assertStatus("Current week", PREVIOUS_TEXT, "Paused", PRODUCT);
   await saveDraft();
@@ -1499,11 +1479,8 @@ void test("Previously planned Won't do verdict keeps its reason and leaves the p
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
   const reason = "E2E verdict won't do reason";
-  await clickRef(
-    await verdictControl("button", `More actions for ${PREVIOUS_TEXT}`),
-  );
-  await clickRole("menuitem", `Won't do — ${PREVIOUS_TEXT}`);
-  await fillVerdictReason("Won't do", reason);
+  await clickRef(await verdictControl("button", "Won’t do…"));
+  await fillVerdictReason("Won’t do…", reason);
   await assertDecided("Won't do");
   await reloadOverview();
   await assertDecided("Won't do");
@@ -1538,7 +1515,7 @@ void test("Previous verdict then an explicit edit replans active work without ch
   const text = LEAD_FORM_FIXTURE.previousText;
   // The verdict rail replaced the replan icon: Continue creates the active
   // occurrence, which the lead then rewrites through the canonical editor.
-  await clickRef(await verdictControl("button", `Continue — ${text}`));
+  await clickRef(await verdictControl("button", "In progress"));
   await assertDecided("Continue");
   await openEditor("Current week", text, PRODUCT);
   await fill("Description *", "E2E explicitly replanned prior work");
@@ -1785,7 +1762,7 @@ void test("Parent and stages retains pending outcome details and saves the chose
   await fill("Next step (optional)", nextStep);
   await findRole("DisclosureTriangle", "Parent and stages", "click");
   await command(["select", await namedRef("combobox", "Parent"), PRODUCT]);
-  await waitText("SDLC Stages");
+  await waitText("Stage");
   await clickRole("checkbox", "Development");
   assert.equal(await stageChecked("Development"), true);
   const chosenParent = await selectedParent();
@@ -1797,7 +1774,7 @@ void test("Parent and stages retains pending outcome details and saves the chose
   assert.equal(await value("This period's update"), result);
   assert.equal(await value("Next step (optional)"), nextStep);
   await findRole("DisclosureTriangle", "Parent and stages", "click");
-  await waitText("SDLC Stages");
+  await waitText("Stage");
   assert.equal(await stageChecked("Development"), true);
   assert.equal(await selectedParent(), chosenParent);
   assert.equal(await value("This period's update"), result);

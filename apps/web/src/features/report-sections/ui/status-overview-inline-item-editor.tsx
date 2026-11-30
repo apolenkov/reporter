@@ -10,10 +10,13 @@ import {
 import type { ParentActivityOption } from "../model/record-parent";
 import type { KanbanItem, Product } from "../model/types";
 import type { ItemEditDraftStore } from "./item-edit-draft-store";
+import { OverviewEntryLine } from "./overview-entry-line";
 import { StatusOverviewInlineItemForm } from "./status-overview-inline-item-form";
 import { useItemEditDialog } from "./use-item-edit-dialog";
 
 export interface StatusOverviewInlineItemEditorProps {
+  readonly onDetails?: ((origin: HTMLElement) => void) | undefined;
+  readonly inert?: boolean | undefined;
   readonly target: ItemTarget;
   readonly products: readonly Product[];
   readonly activities: readonly ParentActivityOption[];
@@ -75,33 +78,20 @@ export function StatusOverviewInlineItemEditor(
   props: StatusOverviewInlineItemEditorProps,
 ) {
   const { target } = props;
-  const { dialogSurfaceRef, discardDialog, ...form } = useItemEditDialog({
-    item: null,
-    presentation: "inline",
-    contextualCreateValidation: true,
-    draftStore: props.draftStore,
-    products: props.products.filter(
-      (p) => target.parent.kind === "product" && p.id === target.parent.id,
-    ),
-    activities: props.activities.filter(
-      (a) => target.parent.kind === "activity" && a.id === target.parent.id,
-    ),
-    week: target.week,
-    currentUserName: props.currentUserName,
-    stagesForProduct: props.stagesForProduct,
-    onSave: props.onSave,
-    onSaveAndAddAnother: props.onSaveAndAddAnother,
-    onCancel: props.onCancel,
-    isPending: props.isPending,
-  });
+  const { dialogSurfaceRef, discardDialog, ...form } = useEntryForm(props);
   useCloseRef(props.requestCloseRef, form.requestClose);
   const value = itemValue(form);
   const errors = fieldErrors(form);
+  const Presentation = props.onDetails
+    ? OverviewEntryLine
+    : StatusOverviewInlineItemForm;
   return (
     <div
       role="presentation"
       ref={dialogSurfaceRef}
+      inert={props.inert}
       onKeyDown={(event) => {
+        if (!event.currentTarget.contains(event.target as Node)) return;
         if (event.key === "Escape") {
           event.stopPropagation();
           form.requestClose();
@@ -116,7 +106,8 @@ export function StatusOverviewInlineItemEditor(
         }
       }}
     >
-      <StatusOverviewInlineItemForm
+      <Presentation
+        onDetails={props.onDetails ?? (() => undefined)}
         target={target}
         value={value}
         view={{
@@ -149,4 +140,27 @@ export function StatusOverviewInlineItemEditor(
       {discardDialog}
     </div>
   );
+}
+
+function useEntryForm(props: StatusOverviewInlineItemEditorProps) {
+  const { target } = props;
+  return useItemEditDialog({
+    item: null,
+    presentation: "inline",
+    contextualCreateValidation: true,
+    draftStore: props.draftStore,
+    products: props.products.filter(
+      (p) => target.parent.kind === "product" && p.id === target.parent.id,
+    ),
+    activities: props.activities.filter(
+      (a) => target.parent.kind === "activity" && a.id === target.parent.id,
+    ),
+    week: target.week,
+    currentUserName: props.currentUserName,
+    stagesForProduct: props.stagesForProduct,
+    onSave: props.onSave,
+    onSaveAndAddAnother: props.onSaveAndAddAnother,
+    onCancel: props.onCancel,
+    isPending: props.isPending,
+  });
 }

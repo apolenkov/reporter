@@ -16,6 +16,15 @@ import { useStageStartSave } from "./use-stage-start-save";
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
 interface OverviewComposerState {
+  readonly surface?: "record";
+  readonly detailsOpen?: boolean;
+  readonly detailsBaseline?:
+    | {
+        readonly week: "current" | "next";
+        readonly fields: ReturnType<ItemEditDraftStore["getSnapshot"]>;
+        readonly statusChosen: boolean;
+      }
+    | undefined;
   readonly generation: string | null;
   readonly stableId: string | null;
   readonly week: "current" | "next";
@@ -95,6 +104,7 @@ export function createOverviewComposerState(
       products: view.products,
       activities: view.activityOptions,
       week: target.source,
+      contextualEntry: createTarget !== null && item === null,
       currentUserName: view.currentUser.name,
       defaultProductId:
         createTarget?.unitKind === "product" ? createTarget.unitId : undefined,
@@ -186,6 +196,10 @@ function OverviewItemDialog({
         }
         item={dialog.mode === "edit" ? dialog.item : null}
         draftStore={dialog.draftStore}
+        discardBaseline={
+          dialog.submission === null ? dialog.detailsBaseline : undefined
+        }
+        hideNextStatus={dialog.detailsOpen}
         saveDisabled={saveDisabled}
         products={viewModel.products}
         activities={viewModel.activityOptions}

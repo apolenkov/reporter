@@ -4,15 +4,18 @@ import { Fragment } from "react";
 
 import { useEditableListDialog } from "../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { ConfirmDeleteDialog } from "../../../shared/ui/dialogs/confirm-delete-dialog";
+import { RecordSummary } from "../../../shared/ui/report-shell/record-summary";
 import type {
   DecisionEntry,
   ParentActivityOption,
   Product,
 } from "../../report-sections";
+import { unfinishedRecordLabel } from "../../report-sections";
 import { DecisionCard } from "./decision-card";
 import { DecisionEditDialog } from "./decision-edit-dialog";
 
 interface DecisionsSectionProps {
+  readonly summaryOnly?: boolean | undefined;
   readonly decisions: readonly DecisionEntry[];
   readonly readOnly?: boolean | undefined;
   readonly onChange?: ((decisions: DecisionEntry[]) => void) | undefined;
@@ -176,13 +179,30 @@ export function DecisionsSection(props: DecisionsSectionProps) {
 
   return (
     <div className="space-y-3">
-      <DecisionsList
-        decisions={props.decisions}
-        readOnly={props.readOnly ?? false}
-        publishedLockedIds={props.publishedLockedIds}
-        onEdit={editing.openEdit}
-        onDelete={editing.requestDeleteById}
-      />
+      {props.summaryOnly && (
+        <RecordSummary
+          records={props.decisions.filter((record) => !record.foreign)}
+          incompleteLabel={(record) =>
+            unfinishedRecordLabel(record.draftSaveState)
+          }
+          kind="decision"
+          onEdit={props.readOnly ? undefined : editing.openEdit}
+        />
+      )}
+      {(!props.summaryOnly ||
+        props.decisions.some((record) => record.foreign)) && (
+        <DecisionsList
+          decisions={
+            props.summaryOnly
+              ? props.decisions.filter((record) => record.foreign)
+              : props.decisions
+          }
+          readOnly={props.readOnly ?? false}
+          publishedLockedIds={props.publishedLockedIds}
+          onEdit={editing.openEdit}
+          onDelete={editing.requestDeleteById}
+        />
+      )}
 
       <DecisionEditDialog
         key={editing.dialogKey}

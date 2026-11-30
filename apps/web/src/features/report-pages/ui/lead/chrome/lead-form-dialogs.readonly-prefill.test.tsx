@@ -53,7 +53,9 @@ vi.mock("../../../../../shared/ui/dialogs/confirm-delete-dialog", () => ({
 vi.mock("../../../../../shared/ui/dialogs/confirmation-dialog", () => ({
   ConfirmationDialog: () => null,
 }));
-vi.mock("./submit-confirm-dialog", () => ({ SubmitConfirmDialog: () => null }));
+vi.mock("./submit-confirm-dialog", () => ({
+  SubmitConfirmDialogHost: () => null,
+}));
 
 import { buildLeadFormLoadedViewModel } from "../../../../report-sections";
 import {

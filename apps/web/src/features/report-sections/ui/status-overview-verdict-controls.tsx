@@ -1,107 +1,28 @@
 "use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@weeklyreport/ui/components/ui/dropdown-menu";
-import { Ellipsis } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { StatusOverviewItem } from "../model/status-overview";
+import { planOutcomeId } from "../model/status-overview-lineage";
 import type { PlanVerdict } from "../model/status-overview-verdict";
-import {
-  ICON_BUTTON_CLASS,
-  LABELLED_BUTTON_CLASS,
-  MENU_ITEM_CLASS,
-} from "./status-overview-item-actions";
 import type { VerdictHandler } from "./status-overview-item-handlers";
 import { VerdictIcon } from "./status-overview-item-icons";
 import { ReasonRow } from "./status-overview-reason-row";
 
 const VERDICT_LABEL: Readonly<Record<PlanVerdict, string>> = {
   done: "Done",
-  continue: "Continue",
+  continue: "In progress",
   next: "Next week",
-  paused: "Paused",
-  wont_do: "Won't do",
+  paused: "Paused…",
+  wont_do: "Won’t do…",
 };
 
-const RAIL_VERDICTS = ["done", "continue", "next", "paused"] as const;
-
-// What each verdict does to the selected week, read before the Lead commits.
-const VERDICT_CONSEQUENCE: Readonly<Record<PlanVerdict, string>> = {
-  done: "Marks it done in the current week.",
-  continue: "Keeps it as work in the current week.",
-  next: "Moves it to next week's plan.",
-  paused: "Pauses it in the current week; asks for a reason.",
-  wont_do: "Closes it as not done; asks for a reason.",
-};
-const RAIL_QUESTION = "What happened to this plan?";
 type ReasonVerdict = "paused" | "wont_do";
 
 const REASON_PROMPT: Readonly<Record<ReasonVerdict, string>> = {
   paused: "Pause reason",
   wont_do: "Reason",
 };
-
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
-
-/** Accepted verdict, shown on the frozen prior row without touching its text. */
-export function VerdictStamp({ verdict }: { readonly verdict: PlanVerdict }) {
-  const label = VERDICT_LABEL[verdict];
-  return (
-    <span
-      role="img"
-      tabIndex={-1}
-      data-verdict-stamp={verdict}
-      aria-label={`Verdict: ${label}`}
-      title={label}
-      className={`inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${FOCUS_RING}`}
-    >
-      <VerdictIcon verdict={verdict} />
-    </span>
-  );
-}
-
-function WontDoMenu({
-  item,
-  disabled,
-  onChoose,
-}: {
-  readonly item: StatusOverviewItem;
-  readonly disabled: boolean;
-  readonly onChoose: () => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          disabled={disabled}
-          aria-label={`More actions for ${item.text}`}
-          title={`More actions: ${VERDICT_LABEL.wont_do}`}
-          data-verdict="wont_do"
-          className={`${ICON_BUTTON_CLASS} disabled:opacity-50`}
-        >
-          <Ellipsis aria-hidden="true" className="size-4" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        <DropdownMenuItem
-          aria-label={`${VERDICT_LABEL.wont_do} — ${item.text}`}
-          onSelect={onChoose}
-          className={MENU_ITEM_CLASS}
-        >
-          <VerdictIcon verdict="wont_do" />
-          {VERDICT_LABEL.wont_do}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 function VerdictButtons({
   item,
@@ -114,51 +35,33 @@ function VerdictButtons({
   readonly rail: React.RefObject<HTMLDivElement | null>;
   readonly onChoose: (verdict: PlanVerdict) => void;
 }) {
-  const [hinted, setHinted] = useState<PlanVerdict | null>(null);
-  const clearHint = () => setHinted(null);
   return (
-    <div className="min-w-0">
-      <div
-        ref={rail}
-        role="group"
-        aria-label={`Verdict for ${item.text}`}
-        className="flex flex-wrap items-center gap-x-0.5"
-      >
-        {RAIL_VERDICTS.map((verdict) => (
+    <div
+      ref={rail}
+      role="group"
+      aria-label={`How did it go? ${item.text}`}
+      className="min-w-0"
+    >
+      <p className="text-sm font-semibold">How did it go?</p>
+      <div className="flex flex-wrap gap-1">
+        {(Object.keys(VERDICT_LABEL) as PlanVerdict[]).map((verdict) => (
           <button
-            key={verdict}
             type="button"
+            key={verdict}
             disabled={busy}
-            aria-label={`${VERDICT_LABEL[verdict]} — ${item.text}`}
-            title={VERDICT_CONSEQUENCE[verdict]}
-            data-verdict={verdict}
+            id={verdict === "done" ? planOutcomeId(item) : undefined}
+            data-plan-outcome={verdict === "done" ? "" : undefined}
+            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-xs font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => onChoose(verdict)}
-            onMouseEnter={() => setHinted(verdict)}
-            onMouseLeave={clearHint}
-            onFocus={() => setHinted(verdict)}
-            onBlur={clearHint}
-            className={`${LABELLED_BUTTON_CLASS} disabled:opacity-50`}
           >
             <VerdictIcon verdict={verdict} />
-            <span>{VERDICT_LABEL[verdict]}</span>
+            {VERDICT_LABEL[verdict]}
           </button>
         ))}
-        <WontDoMenu
-          item={item}
-          disabled={busy}
-          onChoose={() => onChoose("wont_do")}
-        />
       </div>
-      <p
-        data-verdict-hint={hinted ?? "rest"}
-        className="text-xs text-[var(--color-muted-foreground)]"
-      >
-        {hinted === null ? RAIL_QUESTION : VERDICT_CONSEQUENCE[hinted]}
-      </p>
     </div>
   );
 }
-
 function useVerdictFlow(
   item: StatusOverviewItem,
   onVerdict: VerdictHandler,
@@ -173,13 +76,9 @@ function useVerdictFlow(
   // control that opened it instead of dropping to the page.
   useEffect(() => {
     if (asking !== null || cancelled.current === null) return;
-    const opener = cancelled.current;
+    const index = Object.keys(VERDICT_LABEL).indexOf(cancelled.current);
     cancelled.current = null;
-    rail.current
-      ?.querySelectorAll<HTMLElement>("[data-verdict]")
-      .forEach((button) => {
-        if (button.dataset.verdict === opener) button.focus();
-      });
+    rail.current?.querySelectorAll("button")[index]?.focus();
   }, [asking]);
   const record = async (verdict: PlanVerdict, reason?: string) => {
     setBusy(true);
@@ -195,7 +94,11 @@ function useVerdictFlow(
       setAsking(verdict);
     } else void record(verdict);
   };
-  const cancel = () => {
+  const cancel = (value = "") => {
+    if (value.trim()) {
+      rail.current?.querySelector("input")?.focus();
+      return;
+    }
     cancelled.current = asking;
     setAsking(null);
     setError(null);
@@ -231,7 +134,7 @@ export function VerdictRail({
       />
     );
   return (
-    <div className="min-w-0">
+    <div className="order-last w-full min-w-0">
       <VerdictButtons
         item={item}
         busy={busy}

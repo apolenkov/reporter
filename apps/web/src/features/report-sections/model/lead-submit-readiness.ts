@@ -77,7 +77,7 @@ function couplingIssues(
     .map((entry) => ({
       id: `risk-stage:${entry.productId}`,
       label: `${entry.productName}: specify stages for committed risks.`,
-      overviewFocus: "report-details",
+      overviewFocus: `product:${entry.productId}`,
     }));
 }
 
@@ -88,7 +88,7 @@ function unfinishedRecordIssues(
   return unfinishedDraftRecords(draftPayload).map((record) => ({
     id: `unfinished-${record.kind}:${record.key}`,
     label: record.label,
-    overviewFocus: "report-details",
+    overviewFocus: `finish-${record.kind}:${record.key}`,
   }));
 }
 

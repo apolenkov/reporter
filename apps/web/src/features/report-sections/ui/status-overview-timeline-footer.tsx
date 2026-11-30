@@ -1,172 +1,127 @@
-import { Plus } from "lucide-react";
+import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
 
 import type {
   StatusOverviewCreateTarget,
   StatusOverviewRecordTarget,
   StatusOverviewUnit,
 } from "../model/status-overview";
-import type { StatusOverviewEditorSlot } from "./status-overview-editor-slot";
+import { entryPlaceholder, overviewEntryLabel } from "./overview-entry-line";
+import type {
+  StatusOverviewEditorSlot,
+  StatusOverviewRecordSlot,
+} from "./status-overview-editor-slot";
 import { TIMELINE_GRID } from "./status-overview-layout";
 
-export function UnitAddItemButton({
+export function UnitEntryInput({
   unit,
   source,
   onAddItem,
+  readOnly = false,
 }: {
   readonly unit: StatusOverviewUnit;
   readonly source: "current" | "next";
-  readonly onAddItem: (target: StatusOverviewCreateTarget) => void;
+  readonly onAddItem: (
+    target: StatusOverviewCreateTarget,
+    text: string,
+  ) => void;
+  readonly readOnly?: boolean;
 }) {
   if (unit.historical) return null;
-  const week = source === "current" ? "Current week" : "Next week";
+  const begin = (text: string) => {
+    if (text && !readOnly)
+      onAddItem({ source, unitKind: unit.kind, unitId: unit.id }, text);
+  };
   return (
-    <button
-      type="button"
-      aria-label={`Add item to ${unit.name}, ${week}`}
+    <GrowingTextarea
+      aria-label={overviewEntryLabel(unit.name, source)}
+      placeholder={entryPlaceholder(source)}
       data-overview-focus={
         source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`
       }
-      onClick={() =>
-        onAddItem({ source, unitKind: unit.kind, unitId: unit.id })
-      }
-      className="inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center gap-1 rounded-[var(--radius-sm)] px-2 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-muted)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]"
-    >
-      <Plus aria-hidden="true" className="size-4" />
-      <span>
-        Add item <span className="md:hidden">· {week}</span>
-      </span>
-    </button>
-  );
-}
-
-// A bare stage name reads as a tag, not an action: the lead-in says what the
-// names do, and each one carries the same plus mark as "Add item".
-function StageStarts({
-  unit,
-  source,
-  stageNames,
-  onAddItem,
-}: {
-  readonly unit: StatusOverviewUnit;
-  readonly source: "current" | "next";
-  readonly stageNames: readonly string[];
-  readonly onAddItem: (target: StatusOverviewCreateTarget) => void;
-}) {
-  const week = source === "current" ? "Current week" : "Next week";
-  return (
-    <div className="flex flex-wrap items-center gap-x-0.5 pl-2">
-      <span className="text-xs text-[var(--color-muted-foreground)]">
-        Or start in a stage:
-      </span>
-      {stageNames.map((stageName) => (
-        <button
-          key={stageName}
-          type="button"
-          data-overview-focus={`add-stage:${unit.key}:${source}:${stageName}`}
-          aria-label={`Add item to ${unit.name}, ${stageName}, ${week}`}
-          title={`Add item in ${stageName}`}
-          onClick={() =>
-            onAddItem({
-              source,
-              unitKind: "product",
-              unitId: unit.id,
-              stageName,
-            })
-          }
-          className="inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center gap-0.5 rounded-[var(--radius-sm)] px-1.5 text-sm text-[var(--color-primary)] hover:bg-[var(--color-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]"
-        >
-          <Plus aria-hidden="true" className="size-3.5" />
-          {stageName}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-const RECORD_STARTS = [
-  { kind: "risk", label: "Risk" },
-  { kind: "decision", label: "Decision" },
-] as const;
-
-// A risk or decision raised where the work is: it opens the usual editor with
-// this Product or Activity already chosen, so only the text is left to write.
-function UnitRecordStarts({
-  unit,
-  onAddRecord,
-}: {
-  readonly unit: StatusOverviewUnit;
-  readonly onAddRecord: (target: StatusOverviewRecordTarget) => void;
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-0.5">
-      {RECORD_STARTS.map(({ kind, label }) => (
-        <button
-          key={kind}
-          type="button"
-          data-overview-focus={`add-${kind}:${unit.key}`}
-          aria-label={`Add ${kind} to ${unit.name}`}
-          onClick={() =>
-            onAddRecord({ kind, unitKind: unit.kind, unitId: unit.id })
-          }
-          className="inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center gap-1 rounded-[var(--radius-sm)] px-2 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-muted)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]"
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          {label}
-        </button>
-      ))}
-    </div>
+      readOnly={readOnly}
+      onChange={(event) => {
+        if (!(
+          event.nativeEvent instanceof InputEvent &&
+          event.nativeEvent.isComposing
+        ))
+          begin(event.currentTarget.value);
+      }}
+      onCompositionEnd={(event) => begin(event.currentTarget.value)}
+      className="min-h-11 min-w-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-sm focus-visible:ring-1 focus-visible:ring-ring"
+    />
   );
 }
 
 export function StatusOverviewTimelineFooter({
   unit,
   onAddItem,
-  onAddRecord,
   editorSlot,
+  recordSlot,
   ownedStageStarts,
 }: {
   readonly unit: StatusOverviewUnit;
   readonly onAddItem?:
-    ((target: StatusOverviewCreateTarget) => void) | undefined;
+    ((target: StatusOverviewCreateTarget, text: string) => void) | undefined;
   readonly onAddRecord?:
     ((target: StatusOverviewRecordTarget) => void) | undefined;
   readonly editorSlot?: StatusOverviewEditorSlot | undefined;
+  readonly recordSlot?: StatusOverviewRecordSlot | undefined;
   readonly ownedStageStarts?: readonly string[] | undefined;
 }) {
-  if (!onAddItem || unit.historical) return null;
+  if (recordSlot?.unitKey === unit.key)
+    return <div className="min-w-0 px-3 py-2">{recordSlot.content}</div>;
+  const ineligible = unit.kind === "product" && ownedStageStarts?.length === 0;
+  if ((!onAddItem || ineligible) && !editorSlot && !recordSlot)
+    return (
+      <div className={TIMELINE_GRID}>
+        <div data-overview-create-lane="previous" />
+        <div data-overview-create-lane="current">
+          {unit.columns.currentWeek.items.length === 0 &&
+            unit.columns.priorCommitments.items.length === 0 &&
+            "No update this week."}
+        </div>
+        <div data-overview-create-lane="next">
+          {unit.columns.nextWeek.items.length === 0 && "Nothing planned."}
+        </div>
+      </div>
+    );
+  if (unit.historical) return null;
   return (
     <div className={TIMELINE_GRID}>
-      <div className={onAddRecord ? "min-w-0 px-3" : "max-md:hidden"}>
-        {onAddRecord ? (
-          <UnitRecordStarts unit={unit} onAddRecord={onAddRecord} />
-        ) : null}
-      </div>
-      {(["current", "next"] as const).map((source) => (
-        <div
-          key={source}
-          data-overview-create-lane={source}
-          className="min-w-0 px-3 md:border-l md:border-[var(--color-border-subtle)]"
-        >
-          <UnitAddItemButton
-            unit={unit}
-            source={source}
-            onAddItem={onAddItem}
-          />
-          {unit.kind === "product" && ownedStageStarts?.length ? (
-            <StageStarts
-              unit={unit}
-              source={source}
-              stageNames={ownedStageStarts}
-              onAddItem={onAddItem}
-            />
-          ) : null}
-          {editorSlot?.mode === "create" &&
-          editorSlot.unitKey === unit.key &&
-          editorSlot.source === source
-            ? editorSlot.content
-            : null}
-        </div>
-      ))}
+      <div data-overview-create-lane="previous" />
+      {onAddItem &&
+        (["current", "next"] as const).map((source) => (
+          <div
+            key={source}
+            data-overview-create-lane={source}
+            className="min-w-0 px-3 md:border-l md:border-[var(--color-border-subtle)]"
+          >
+            {editorSlot?.mode === "create" &&
+            editorSlot.unitKey === unit.key &&
+            editorSlot.source === source ? (
+              editorSlot.content
+            ) : (
+              <>
+                {!ineligible && (
+                  <UnitEntryInput
+                    unit={unit}
+                    source={source}
+                    onAddItem={onAddItem}
+                    readOnly={editorSlot?.mode === "create"}
+                  />
+                )}
+                {!ineligible &&
+                  source === "current" &&
+                  unit.kind === "product" &&
+                  unit.columns.currentWeek.items.length === 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      needed to submit
+                    </span>
+                  )}
+              </>
+            )}
+          </div>
+        ))}
     </div>
   );
 }

@@ -2,7 +2,13 @@
 
 import { useEffect, useId, useState } from "react";
 
-import { buildStatusOverviewLineage } from "../model/status-overview-lineage";
+import {
+  buildStatusOverviewLineage,
+  countPendingPlans,
+  firstPendingOutcomeId,
+} from "../model/status-overview-lineage";
+import { StageLegend } from "./overview-stages";
+import { OverviewWeekGrid } from "./overview-week-grid";
 import { ReportHealthPulseView } from "./report-health-pulse";
 import { STATUS_OVERVIEW_COLUMN_HEADER_IDS } from "./status-overview-layout";
 import type { StatusOverviewProps } from "./status-overview-props";
@@ -25,11 +31,18 @@ function ColumnHeading({
       id={id}
       className="min-w-0 border-l border-[var(--color-border-subtle)] px-4 pb-3"
     >
-      <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]">
+      <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]">
         {label}
-      </p>
+      </h3>
       <p className="mt-0.5 truncate text-xs text-[var(--color-foreground)]">
         {period ?? "Period unavailable"}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {label === "Last week"
+          ? "How it went · read-only"
+          : label === "This week"
+            ? "Progress"
+            : "Plan"}
       </p>
     </div>
   );
@@ -53,26 +66,13 @@ function useHealthInspection(idPrefix: string) {
   return { closeInspection, healthPanelId, inspection, setInspection };
 }
 
-function buildAddItemHandler(
-  onAddItem: StatusOverviewProps["onAddItem"],
-  expand: (key: string) => void,
-): StatusOverviewProps["onAddItem"] {
-  if (!onAddItem) return undefined;
-  return (target): void => {
-    expand(`${target.unitKind}:${target.unitId}`);
-    onAddItem(target);
-  };
-}
-
 function StatusOverviewHeader({
   idPrefix,
   previousPlanSource,
   autosaveStatus,
   detailsHref,
-  onConfirmAll,
 }: {
   readonly idPrefix: string;
-  readonly onConfirmAll: (() => void) | undefined;
   readonly previousPlanSource: StatusOverviewProps["model"]["previousPlanSource"];
   readonly autosaveStatus: StatusOverviewProps["autosaveStatus"];
   readonly detailsHref: StatusOverviewProps["detailsHref"];
@@ -107,15 +107,6 @@ function StatusOverviewHeader({
             {autosaveStatus}
           </p>
         ) : null}
-        {onConfirmAll ? (
-          <button
-            type="button"
-            onClick={onConfirmAll}
-            className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-3 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-          >
-            Confirm all as continue
-          </button>
-        ) : null}
         {detailsHref ? (
           <a
             href={detailsHref}
@@ -135,16 +126,17 @@ function ColumnHeadings({
   readonly periods: StatusOverviewProps["model"]["periods"];
 }) {
   return (
-    <div className={`mb-4 hidden ${STATUS_OVERVIEW_DESKTOP_GRID}`}>
-      <div />
+    <div
+      className={`overview-column-headings mb-2 ${STATUS_OVERVIEW_DESKTOP_GRID}`}
+    >
       <ColumnHeading
         id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.previouslyPlanned}
-        label="Previously planned"
+        label="Last week"
         period={periods.previouslyPlanned}
       />
       <ColumnHeading
         id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.currentWeek}
-        label="Current week"
+        label="This week"
         period={periods.currentWeek}
       />
       <ColumnHeading
@@ -157,28 +149,16 @@ function ColumnHeadings({
 }
 
 export function StatusOverview(props: StatusOverviewProps) {
-  const { model, onAddItem, detailsHref, autosaveStatus, editorSlot, health } =
-    props;
+  const { model, detailsHref, autosaveStatus, health } = props;
   const idPrefix = useId();
   const { closeInspection, healthPanelId, inspection, setInspection } =
     useHealthInspection(idPrefix);
-  const lineage = buildStatusOverviewLineage(model.units);
-  const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const addItem = buildAddItemHandler(onAddItem, (key) => {
-    setExpandedKeys((current) => new Set([...current, key]));
-  });
-  const toggle = (key: string): void => {
-    if (editorSlot?.unitKey === key) return;
-    setExpandedKeys((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
+  const lineage = props.lineage ?? buildStatusOverviewLineage(model.units);
+  const plans = countPendingPlans(lineage);
+  const planRows = [...lineage.values()]
+    .flat()
+    .filter((row) => row.answerState !== null);
+  const showProgress = props.editable === true || props.onVerdict !== undefined;
   return (
     <section
       aria-labelledby={`${idPrefix}-heading`}
@@ -190,9 +170,6 @@ export function StatusOverview(props: StatusOverviewProps) {
         previousPlanSource={model.previousPlanSource}
         autosaveStatus={autosaveStatus}
         detailsHref={detailsHref}
-        onConfirmAll={
-          (props.pendingReviewCount ?? 0) > 0 ? props.onConfirmAll : undefined
-        }
       />
 
       {health ? (
@@ -202,32 +179,53 @@ export function StatusOverview(props: StatusOverviewProps) {
         />
       ) : null}
 
-      <ColumnHeadings periods={model.periods} />
-
-      {model.units.length === 0 ? (
-        <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
-          No reporting units are available for this period.
-        </div>
-      ) : (
-        <div className="min-w-0 overflow-hidden rounded-[var(--radius)] border-y border-[var(--color-border-subtle)] bg-[var(--color-card)]">
-          {UNIT_GROUPS.map((group) => (
-            <UnitGroup
-              key={group.kind}
-              group={group}
-              idPrefix={idPrefix}
-              overview={props}
-              lineage={lineage}
-              inspectionKey={inspection?.key}
-              healthPanelId={healthPanelId}
-              onInspect={(key, opener) => setInspection({ key, opener })}
-              onCloseHealth={closeInspection}
-              expandedKeys={expandedKeys}
-              onToggle={toggle}
-              onAddItem={addItem}
-            />
-          ))}
-        </div>
+      {props.editable && (
+        <ol
+          aria-label="Report steps"
+          className="mb-3 flex list-decimal flex-wrap gap-x-8 gap-y-1 rounded-md bg-muted py-2 pl-8 pr-3 text-sm"
+        >
+          <li>Answer last week&apos;s plan</li>
+          <li>Write what was done</li>
+          <li>Plan next week</li>
+          <li>Submit</li>
+        </ol>
       )}
+      <StageLegend />
+      <OverviewWeekGrid
+        plans={plans}
+        periods={model.periods}
+        planCount={planRows.length}
+        answered={
+          planRows.filter((row) => row.answerState !== "pending").length
+        }
+        planActionsBlocked={props.planActionsBlocked}
+        firstPlanId={firstPendingOutcomeId(lineage)}
+        showProgress={showProgress}
+      >
+        <ColumnHeadings periods={model.periods} />
+
+        {model.units.length === 0 ? (
+          <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
+            No reporting units are available for this period.
+          </div>
+        ) : (
+          <div className="space-y-4 rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3">
+            {UNIT_GROUPS.map((group) => (
+              <UnitGroup
+                key={group.kind}
+                group={group}
+                idPrefix={idPrefix}
+                overview={props}
+                lineage={lineage}
+                inspectionKey={inspection?.key}
+                healthPanelId={healthPanelId}
+                onInspect={(key, opener) => setInspection({ key, opener })}
+                onCloseHealth={closeInspection}
+              />
+            ))}
+          </div>
+        )}
+      </OverviewWeekGrid>
     </section>
   );
 }

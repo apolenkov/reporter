@@ -52,8 +52,7 @@ describe("unfinishedDraftRecords", () => {
       {
         kind: "risk",
         key: RISK,
-        label:
-          'Finish the risk "Vendor may slip": add its impact and mitigation.',
+        label: 'Finish the risk "Vendor may slip": add its impact.',
       },
       {
         kind: "decision",

@@ -30,9 +30,6 @@ interface UnitGroupProps {
   readonly healthPanelId: string;
   readonly onInspect: OpenHealthDetail;
   readonly onCloseHealth: () => void;
-  readonly expandedKeys: ReadonlySet<string>;
-  readonly onToggle: (key: string) => void;
-  readonly onAddItem: StatusOverviewProps["onAddItem"];
 }
 
 function stageActions(unit: StatusOverviewUnit, overview: StatusOverviewProps) {
@@ -43,7 +40,8 @@ function stageActions(unit: StatusOverviewUnit, overview: StatusOverviewProps) {
         : undefined,
     ownedStages:
       unit.kind === "product"
-        ? unit.stages.map((stage) => stage.name)
+        ? (overview.ownedStageStartsForProduct?.(unit.id) ??
+          unit.stages.map((stage) => stage.name))
         : undefined,
   };
 }
@@ -122,11 +120,8 @@ export function UnitGroup({
   healthPanelId,
   onInspect,
   onCloseHealth,
-  expandedKeys,
-  onToggle,
-  onAddItem,
 }: UnitGroupProps) {
-  const { model, health, editorSlot } = overview;
+  const { model, health } = overview;
   const disclosure = useActivityFieldsDisclosure();
   const units = model.units.filter((unit) => unit.kind === group.kind);
   if (units.length === 0) return null;
@@ -145,19 +140,17 @@ export function UnitGroup({
         <div key={unit.key} className="min-w-0">
           <StatusOverviewUnitRow
             unit={unit}
+            editable={overview.editable}
             health={health?.units.find((entry) => entry.key === unit.key)}
             healthPanelId={healthPanelId}
             healthExpanded={inspectionKey === unit.key}
             onInspect={onInspect}
             onCloseHealth={onCloseHealth}
             rows={lineage.get(unit.key) ?? []}
-            periods={model.periods}
-            expanded={expandedKeys.has(unit.key)}
-            onToggle={() => onToggle(unit.key)}
             panelId={`${idPrefix}-${group.kind}-${String(index)}`}
             onEditItem={overview.onEditItem}
             onEditItemText={overview.onEditItemText}
-            onAddItem={onAddItem}
+            onAddItem={overview.onAddItem}
             onAddRecord={overview.onAddRecord}
             ownedStageStarts={ownedStageStarts(unit, overview)}
             onPlanItem={overview.onPlanItem}
@@ -168,9 +161,7 @@ export function UnitGroup({
             onResolvePlan={overview.onResolvePlan}
             onRestorePlan={overview.onRestorePlan}
             onVerdict={overview.onVerdict}
-            editorSlot={
-              editorSlot?.unitKey === unit.key ? editorSlot : undefined
-            }
+            {...unitEditors(unit, overview)}
             headerAction={
               canEditActivityFields(overview, unit) ? (
                 <ActivityFieldsEditButton
@@ -199,4 +190,17 @@ function ownedStageStarts(
   return unit.kind === "product" && !unit.historical
     ? overview.ownedStageStartsForProduct?.(unit.id)
     : undefined;
+}
+
+function unitEditors(unit: StatusOverviewUnit, overview: StatusOverviewProps) {
+  return {
+    editorSlot:
+      overview.editorSlot?.unitKey === unit.key
+        ? overview.editorSlot
+        : undefined,
+    recordSlot:
+      overview.recordSlot?.unitKey === unit.key
+        ? overview.recordSlot
+        : undefined,
+  };
 }

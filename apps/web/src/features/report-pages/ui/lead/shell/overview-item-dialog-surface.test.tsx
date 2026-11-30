@@ -22,7 +22,7 @@ function DirtyEditor({ onClose }: { readonly onClose: () => void }) {
       onCancel={onClose}
       requestCloseRef={closeRef}
     >
-      <form aria-label="Current week update for Payments">
+      <form aria-label="This week update for Payments">
         <input aria-label="Description" defaultValue="Retained input" />
         <button type="button" onClick={requestClose}>
           Abandon
@@ -106,7 +106,7 @@ describe("Overview item dialog dismissal", () => {
       expect(dialog).toHaveAttribute("aria-modal", "true");
       if (dismissal === "Escape") await user.keyboard("{Escape}");
       else if (dismissal === "outside") {
-        const overlay = document.querySelector("[data-slot=dialog-overlay]");
+        const overlay = document.querySelector("[data-slot=sheet-overlay]");
         if (!overlay) throw new Error("Expected the modal overlay");
         await user.click(overlay);
       } else

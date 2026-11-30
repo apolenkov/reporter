@@ -3,7 +3,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { useCallback } from "react";
 
-import type { CrossAuthorEntry } from "../../../../period";
+import { ActivityStatusPills, type CrossAuthorEntry } from "../../../../period";
 import type {
   DraftPatch,
   LeadFormLoadedViewModel,
@@ -12,6 +12,7 @@ import type {
 import { ownedStagesForProject } from "../../../../report-sections";
 import type { RecordVisibility } from "../../../../report-sections/client";
 import {
+  type LeadFormBridgeAccordionsActions,
   RisksAccordion,
   risksOpenSignal,
 } from "../bridges/lead-form-bridge-accordions";
@@ -26,7 +27,13 @@ import {
 } from "./lead-form-decisions-section";
 import { LeadOverviewReviewFeedback } from "./lead-overview-review-feedback";
 
-export interface LeadOverviewSupportActions extends LeadFormDecisionsActions {
+export interface LeadOverviewSupportActions
+  extends
+    LeadFormDecisionsActions,
+    Pick<
+      LeadFormBridgeAccordionsActions,
+      "onActivityStatusChange" | "onActivityRaiseRequiresRisk"
+    > {
   readonly onProductsChange: (
     next: Extract<DraftPatch, { readonly kind: "products" }>["products"],
   ) => void;
@@ -46,6 +53,37 @@ export interface LeadOverviewSupportSectionsProps {
   readonly visibilityHydrated: boolean;
   readonly crossAuthorEntries: readonly CrossAuthorEntry[];
   readonly pendingInput: boolean;
+}
+
+function OverviewStatusEditor({
+  viewModel,
+  actions,
+}: Pick<LeadOverviewSupportSectionsProps, "viewModel" | "actions">) {
+  return (
+    <details
+      id="overview-status-editor"
+      className="rounded-md border bg-card px-4 py-2"
+    >
+      <summary className="min-h-11 cursor-pointer content-center font-semibold">
+        Set statuses
+      </summary>
+      <LeadFormSyncBridge.Pipeline />
+      {viewModel.activityCards.map((card) => (
+        <div
+          key={card.activityId}
+          className="flex flex-wrap items-center justify-between gap-2 py-2"
+        >
+          <span>{card.displayTitle}</span>
+          <ActivityStatusPills
+            card={card}
+            readOnly={false}
+            onStatusChange={actions.onActivityStatusChange}
+            onRaiseRequiresRisk={actions.onActivityRaiseRequiresRisk}
+          />
+        </div>
+      ))}
+    </details>
+  );
 }
 
 // Overview parity surface: risks, decisions and reviewer feedback
@@ -98,7 +136,11 @@ export function LeadOverviewSupportSections({
         displayRisks={risks}
         externalRiskPrefill={actions.riskPrefill}
       >
+        {!supportReadOnly && (
+          <OverviewStatusEditor viewModel={viewModel} actions={actions} />
+        )}
         <RisksAccordion
+          summaryOnly
           groupExpanded={groupExpanded}
           openSignal={risksSectionOpenSignal}
           riskCount={risks.length}
@@ -109,6 +151,7 @@ export function LeadOverviewSupportSections({
         />
       </LeadFormSyncBridge.Provider>
       <LeadFormDecisionsSection
+        summaryOnly
         viewModel={decisionsViewModel}
         actions={actions}
         groupExpanded={groupExpanded}

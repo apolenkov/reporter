@@ -1,10 +1,8 @@
+import { useState } from "react";
+
 import type { StatusOverviewModel } from "../model/status-overview";
 import type { StatusOverviewLineageRow } from "../model/status-overview-lineage";
-import {
-  REPORT_PREVIEW_COUNT,
-  reportHiddenRowCount,
-  ReportItemSlot,
-} from "./status-overview-additional-updates";
+import { ReportItemSlot } from "./status-overview-additional-updates";
 import type { ItemHandlers } from "./status-overview-item-handlers";
 import { Lane } from "./status-overview-lane";
 import {
@@ -14,14 +12,6 @@ import {
 } from "./status-overview-layout";
 
 const PERIOD_UNAVAILABLE = "Period unavailable";
-function MobileWeekLabel({ label }: { readonly label: string }) {
-  return (
-    <p className="text-xs font-semibold text-[var(--color-muted-foreground)] md:hidden">
-      {label}
-    </p>
-  );
-}
-
 function editorBelongsToLineageRow(
   row: StatusOverviewLineageRow,
   editorSlot: ItemHandlers["editorSlot"],
@@ -29,13 +19,17 @@ function editorBelongsToLineageRow(
   if (!editorSlot || editorSlot.mode === "create") return false;
   if (editorSlot.stableId) {
     return STATUS_OVERVIEW_COLUMNS.some(
-      (column) => row[column.source]?.stableId === editorSlot.stableId,
+      (column) =>
+        (column.source === "previous" ? row.last : row[column.source])
+          ?.stableId === editorSlot.stableId,
     );
   }
   return Boolean(
     editorSlot.recordId &&
     STATUS_OVERVIEW_COLUMNS.some(
-      (column) => row[column.source]?.recordId === editorSlot.recordId,
+      (column) =>
+        (column.source === "previous" ? row.last : row[column.source])
+          ?.recordId === editorSlot.recordId,
     ),
   );
 }
@@ -45,23 +39,12 @@ function EmptyLane({
 }: {
   readonly column: (typeof STATUS_OVERVIEW_COLUMNS)[number];
 }) {
-  // R55: an empty lane stays a quiet muted cell — one em dash instead of a
-  // "No item" caption that competes with real content; on mobile it folds
-  // into one summary per unit, after its lineage row list. The dash is hidden
-  // from assistive technology; the screen-reader sentence carries the meaning.
-  // Creation lives in the unit header only, so the cell offers no Add.
   return (
     <Lane
       column={column}
-      className={`${TIMELINE_CELL} hidden md:min-h-24 md:flex md:flex-col md:items-center md:justify-center md:border-t-0 bg-[var(--color-surface-muted)]`}
+      className={`${TIMELINE_CELL} overview-empty-lane text-center`}
     >
-      <span
-        aria-hidden="true"
-        className="text-sm text-[var(--color-muted-foreground)]"
-      >
-        —
-      </span>
-      <span className="sr-only">No item in this period</span>
+      <span className="sr-only">No entry in {column.label}</span>
     </Lane>
   );
 }
@@ -94,6 +77,20 @@ export function MobilePeriodsSummary({
   );
 }
 
+function itemInWeek(
+  row: StatusOverviewLineageRow,
+  source: "previous" | "current" | "next",
+  offerExistingNext: boolean,
+) {
+  if (source === "previous") return row.last;
+  if (source === "next") return row.next;
+  if (row.current) return row.current;
+  if (row.answerState === "pending") return row.priorCommitment;
+  return offerExistingNext && row.priorCommitment
+    ? { ...row.priorCommitment, verdict: "pending" as const }
+    : null;
+}
+
 function LineageRow({
   row,
   editorSlot,
@@ -104,28 +101,59 @@ function LineageRow({
 } & Omit<ItemHandlers, "editorSlot">) {
   // Creation lives in the unit header; rows never render an Add control.
   const { onAddItem: _onAddItem, ...itemHandlers } = handlers;
+  const [keptNext, setKeptNext] = useState<string | null>(null);
+  const nextKey = row.next?.recordId ?? row.next?.key;
+  // A Next placement can exist independently of the prior plan's answer.
+  // An explicit prior-plan Next outcome already carries the placement audit.
+  const offerExistingNext =
+    !!itemHandlers.onVerdict &&
+    row.answerState === "next" &&
+    nextKey !== undefined &&
+    nextKey !== keptNext &&
+    !row.next?.outcomeHistory.some(
+      (event) =>
+        event.outcome === "plan_next" && event.afterState.type === "next",
+    );
+  const onVerdict: ItemHandlers["onVerdict"] = itemHandlers.onVerdict
+    ? async (item, verdict, reason) => {
+        const failure = await itemHandlers.onVerdict?.(item, verdict, reason);
+        if (failure === null && verdict === "next" && nextKey)
+          setKeptNext(nextKey);
+        return failure ?? null;
+      }
+    : undefined;
   const editorBelongsToRow = editorBelongsToLineageRow(row, editorSlot);
   return (
     <div
       data-testid="overview-lineage-row"
-      className={`${TIMELINE_GRID} mx-3 my-1.5 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-card)] md:m-0 md:rounded-none md:border-0 md:border-b md:items-stretch`}
+      className={`${TIMELINE_GRID} min-w-0 items-stretch border-b border-[var(--color-border-subtle)]`}
     >
       {STATUS_OVERVIEW_COLUMNS.map((column) => {
-        const item = row[column.source];
+        const item = itemInWeek(row, column.source, offerExistingNext);
         if (!item) return <EmptyLane key={column.key} column={column} />;
         return (
           <Lane
             key={column.key}
             column={column}
-            className="min-w-0 px-3 py-1 block border-t border-[var(--color-border-subtle)] first:border-t-0 md:px-4 md:py-3 md:min-h-24 md:flex-col md:border-t-0 first:md:border-l-0 md:border-l md:border-[var(--color-border-subtle)] md:flex"
+            className="min-w-0 px-3 py-1 block border-t border-[var(--color-border-subtle)] first:border-t-0 md:px-4 md:py-3  md:flex-col md:border-t-0 first:md:border-l-0 md:border-l md:border-[var(--color-border-subtle)] md:flex"
           >
-            <MobileWeekLabel label={column.label} />
             {column.source === "previous" && row.previousParent ? (
               <p className="mb-1 break-words text-xs text-[var(--color-muted-foreground)]">
                 Previously in {row.previousParent}
               </p>
             ) : null}
-            <ReportItemSlot item={item} {...itemHandlers} />
+            <ReportItemSlot
+              item={item}
+              activity={handlers.ownedStages === undefined}
+              occupied={
+                column.source === "next"
+                  ? !!row.current
+                  : !!row.next && row.next.recordId !== item.recordId
+              }
+              published={!!row.last || !!row.priorCommitment}
+              {...itemHandlers}
+              onVerdict={onVerdict}
+            />
           </Lane>
         );
       })}
@@ -138,35 +166,12 @@ function LineageRow({
   );
 }
 
-export function DesktopPeriodHeader({
-  periods,
-}: {
-  readonly periods: StatusOverviewModel["periods"];
-}) {
-  return (
-    <div
-      className={`${TIMELINE_GRID} max-md:hidden min-[80rem]:sr-only bg-[var(--color-surface-muted)]`}
-    >
-      {STATUS_OVERVIEW_COLUMNS.map((column) => (
-        <div key={column.key} className={TIMELINE_CELL}>
-          <p className="text-xs font-semibold">{column.label}</p>
-          <p className="text-xs text-[var(--color-muted-foreground)]">
-            {periods[column.key] ?? PERIOD_UNAVAILABLE}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function LineageRowList({
   rows,
-  expanded,
   editorSlot,
   handlers,
 }: {
   readonly rows: readonly StatusOverviewLineageRow[];
-  readonly expanded: boolean;
   readonly editorSlot: ItemHandlers["editorSlot"];
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
 }) {
@@ -178,54 +183,12 @@ export function LineageRowList({
     );
   }
   return (
-    <>
-      <ul className="min-w-0">
-        {rows.map((row, index) => (
-          <li
-            key={row.key}
-            hidden={index >= REPORT_PREVIEW_COUNT && !expanded}
-            inert={index >= REPORT_PREVIEW_COUNT && !expanded}
-          >
-            <LineageRow row={row} editorSlot={editorSlot} {...handlers} />
-          </li>
-        ))}
-      </ul>
-      {rows.some((row) =>
-        STATUS_OVERVIEW_COLUMNS.some((column) => !row[column.source]),
-      ) ? (
-        <p
-          data-testid="overview-mobile-empty-periods"
-          className="mx-3 px-3 py-1 text-xs text-[var(--color-muted-foreground)] md:hidden"
-        >
-          No items in other periods
-        </p>
-      ) : null}
-    </>
-  );
-}
-
-export function ShowMoreButton({
-  rows,
-  expanded,
-  panelId,
-  onToggle,
-}: {
-  readonly rows: readonly StatusOverviewLineageRow[];
-  readonly expanded: boolean;
-  readonly panelId: string;
-  readonly onToggle: () => void;
-}) {
-  const more = reportHiddenRowCount(rows);
-  if (more <= 0) return null;
-  return (
-    <button
-      type="button"
-      aria-expanded={expanded}
-      aria-controls={panelId}
-      onClick={onToggle}
-      className="mx-4 min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-    >
-      {expanded ? "Show less" : `+${String(more)} more`}
-    </button>
+    <ul className="min-w-0">
+      {rows.map((row) => (
+        <li key={row.key}>
+          <LineageRow row={row} editorSlot={editorSlot} {...handlers} />
+        </li>
+      ))}
+    </ul>
   );
 }

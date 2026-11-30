@@ -11,11 +11,12 @@ import {
 } from "./item-inline-editor-subfields";
 import { useFocusCancelWhenLocked } from "./use-focus-cancel-when-locked";
 import { useItemEditDialog } from "./use-item-edit-dialog";
+import type { ItemEditDiscardBaseline } from "./use-item-edit-form-state";
 
 const EMPTY_ACTIVITIES: readonly ParentActivityOption[] = [];
 
 function overviewWeekLabel(week: "current" | "next"): string {
-  return week === "current" ? "Current week" : "Next week";
+  return week === "current" ? "This week" : "Next week";
 }
 
 function ActiveWeekFieldset({
@@ -77,7 +78,7 @@ function InlineEditActions({
         disabled={saveBlocked}
         className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-3 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-starbucks-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
-        Save update
+        Save
       </button>
       {onSaveAndAddAnother ? (
         <button
@@ -111,6 +112,8 @@ type ItemInlineEditorProps = Omit<ItemEditDialogProps, "open" | "onDelete"> & {
   readonly confirmationOnly?: boolean | undefined;
   readonly onWeekChange?: ((week: "current" | "next") => void) | undefined;
   readonly weekChangeDisabled?: boolean | undefined;
+  readonly discardBaseline?: ItemEditDiscardBaseline | undefined;
+  readonly hideNextStatus?: boolean | undefined;
 };
 
 function InlineEditHint({
@@ -152,6 +155,7 @@ interface InlineFormViewProps {
   readonly products: ItemEditDialogProps["products"];
   readonly activities: readonly ParentActivityOption[];
   readonly showNextStep: boolean;
+  readonly hideNextStatus: boolean;
   readonly showPriority: boolean;
   readonly confirmationOnly: boolean;
   readonly saveDisabled: boolean;
@@ -166,6 +170,7 @@ function InlineFormView({
   products,
   activities,
   showNextStep,
+  hideNextStatus,
   showPriority,
   confirmationOnly,
   saveDisabled,
@@ -206,6 +211,7 @@ function InlineFormView({
           form={form}
           week={week}
           showNextStep={showNextStep}
+          showStatus={week === "current" || !hideNextStatus}
           nextStepTextareaRef={nextStepTextareaRef}
         />
       </fieldset>
@@ -237,6 +243,7 @@ export function ItemInlineEditor({
   confirmationOnly = false,
   onWeekChange,
   requestCloseRef,
+  hideNextStatus = false,
   ...props
 }: ItemInlineEditorProps) {
   const nextStepTextareaRef = useFocusNextStep(focusNextStep, props.week);
@@ -271,6 +278,7 @@ export function ItemInlineEditor({
         products={props.products}
         activities={activities}
         showNextStep={showNextStep}
+        hideNextStatus={hideNextStatus}
         showPriority={showPriority}
         confirmationOnly={confirmationOnly}
         saveDisabled={saveDisabled}

@@ -15,6 +15,7 @@ type ConfirmationDialogVariant = "default" | "destructive";
 
 interface ConfirmationDialogProps {
   readonly open: boolean;
+  readonly restoreFocusRef?: React.RefObject<HTMLElement | null>;
   readonly onClose: () => void;
   readonly onConfirm: () => void;
   readonly title: string;
@@ -141,6 +142,7 @@ export function ConfirmationDialog({
   variant = "default",
   isPending = false,
   testId,
+  restoreFocusRef,
   children,
 }: ConfirmationDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -165,6 +167,7 @@ export function ConfirmationDialog({
         overlayClassName="z-[var(--layer-dialog)] bg-[var(--color-overlay)]"
         overlayTestId={testId}
         initialFocusRef={isPending ? undefined : cancelRef}
+        restoreFocusRef={restoreFocusRef}
         restoreFocusToPrevious={true}
         role="alertdialog"
         aria-modal="true"

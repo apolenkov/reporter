@@ -375,7 +375,7 @@ async function saveConcurrentLeadUpdate(
     ["fill", await scopedRef(form, "textbox", "Description *", session), text],
     session,
   );
-  await clickIn(form, "Save update", session);
+  await clickIn(form, "Save", session);
   await waitClosed(form, session);
   await assertSavePost(session);
   await assertPersistedItem(text, session);
@@ -879,7 +879,7 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
       await setOffline(true);
       await saveConcurrentLeadUpdate(form, serverText, peerSession);
       assert.equal(await inputValue(form, "Description *"), localText);
-      await clickIn(form, "Save update");
+      await clickIn(form, "Save");
       await waitAutosaveStatus(
         "You’re offline — changes will save when the connection returns",
       );
@@ -915,7 +915,7 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
     await assertConflictingSave();
     const data = await snapshot();
     const retained = namedScope(data, recovery);
-    disabledRef(retained, "button", "Save update");
+    disabledRef(retained, "button", "Save");
     assert.equal(await inputValue(form, "Description *"), localText);
     assert(retained.snapshot.includes("Saving is disabled"));
     // The recovery editor is modal, so inspect the hidden background DOM.
@@ -1392,9 +1392,9 @@ void test("item description and pause reason limits accept corrected boundary va
     ACTIVITY_FORM,
     "Pause reason *",
     "E2E boundary pause ",
-    "Save update",
+    "Save",
   );
-  await clickIn(ACTIVITY_FORM, "Save update");
+  await clickIn(ACTIVITY_FORM, "Save");
   await waitClosed(ACTIVITY_FORM);
   await openItemEditor(description);
   assert.equal(await inputValue(ACTIVITY_FORM, "Description *"), description);

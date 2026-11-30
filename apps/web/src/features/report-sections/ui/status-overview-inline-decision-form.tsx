@@ -54,7 +54,7 @@ export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps) {
         aria-controls={`${id}-details`}
         onClick={() => setDetailsOpen(!expanded)}
       >
-        Details
+        + Add impact and deadline
       </button>
       {expanded && (
         <div id={`${id}-details`} className="grid min-w-0 gap-3">
@@ -168,20 +168,21 @@ function OwnedStages({
   const stages = [...new Set([...view.eligibleStages, ...value.stageNames])];
   return (
     <fieldset
-      className="min-w-0 text-sm"
+      className="flex min-w-0 flex-wrap gap-2 text-sm"
       aria-invalid={!!view.errors.stageNames}
       aria-describedby={view.errors.stageNames ? `${id}-stages` : undefined}
     >
-      <legend>Owned stages (required)</legend>
+      <legend>Stage</legend>
       {view.eligibleStages.length === 0 && (
         <p>No eligible owned stages available.</p>
       )}
       {stages.map((stage) => (
         <label
           key={stage}
-          className="flex min-h-11 items-center gap-2 [overflow-wrap:anywhere]"
+          className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere]"
         >
           <input
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
             type="checkbox"
             name="stageNames"
             value={stage}
@@ -216,12 +217,12 @@ function Actions({
       <button
         type="submit"
         disabled={!view.canSubmit || view.pending}
-        className={button}
+        className={`${button} bg-primary font-semibold text-primary-foreground hover:bg-primary/90`}
       >
         Save decision
       </button>
       <button type="button" onClick={onCancel} className={button}>
-        Cancel
+        {view.cancelLabel ?? "Cancel"}
       </button>
     </div>
   );

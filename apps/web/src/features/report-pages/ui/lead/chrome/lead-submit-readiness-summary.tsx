@@ -12,6 +12,8 @@ import { autosaveReadinessCopy } from "./autosave-state-copy";
 import { focusCompletionIssue } from "./overview-completion-focus";
 
 interface LeadSubmitReadinessSummaryProps {
+  readonly hasUnansweredPlans?: boolean;
+  readonly pendingInput?: boolean;
   readonly readiness: LeadSubmitReadiness;
   readonly onSubmit: () => void;
   readonly showSubmitAction?: boolean | undefined;
@@ -158,8 +160,10 @@ function AutomaticStatusChanges({
 
 function BlockingIssues({
   items,
+  pendingInput,
 }: {
   readonly items: LeadSubmitReadiness["blockingIssues"];
+  readonly pendingInput: boolean;
 }) {
   if (items.length === 0) return null;
   return (
@@ -167,9 +171,15 @@ function BlockingIssues({
       <h3 className="text-sm font-semibold text-[var(--color-destructive)]">
         Fix before submitting
       </h3>
+      {pendingInput && (
+        <p>Save or cancel the open input to edit another item.</p>
+      )}
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--color-foreground)]">
         {items.map((item) => {
-          const focus = item.overviewFocus;
+          const focus =
+            pendingInput && item.id.startsWith("submit-validation:")
+              ? undefined
+              : item.overviewFocus;
           return (
             <li key={item.id}>
               {focus ? (
@@ -177,9 +187,12 @@ function BlockingIssues({
                   href={`#${focus}`}
                   onClick={(event) => {
                     if (isModifiedNavigation(event)) return;
+                    // The editor owns focus after a completion link opens its dialog.
+                    if (document.getElementById(focus)?.dataset.completionField)
+                      event.preventDefault();
                     focusCompletionIssue(focus);
                   }}
-                  className="rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                  className="block min-h-11 content-center rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
                 >
                   {item.label}
                 </a>
@@ -195,6 +208,8 @@ function BlockingIssues({
 }
 
 export function LeadSubmitReadinessSummary({
+  hasUnansweredPlans,
+  pendingInput = false,
   readiness,
   onSubmit,
   showSubmitAction,
@@ -212,8 +227,17 @@ export function LeadSubmitReadinessSummary({
         showSubmitAction={showSubmitAction}
         showAutosaveStatus={showAutosaveStatus}
       />
+      {hasUnansweredPlans && (
+        <p className="text-sm text-muted-foreground">
+          Unanswered plans without a continuation are submitted as Not answered.
+          Carried items need a status before submission.
+        </p>
+      )}
       <AutomaticStatusChanges items={readiness.willAutoPromote} />
-      <BlockingIssues items={readiness.blockingIssues} />
+      <BlockingIssues
+        items={readiness.blockingIssues}
+        pendingInput={pendingInput}
+      />
     </section>
   );
 }

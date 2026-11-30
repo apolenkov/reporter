@@ -334,7 +334,8 @@ describe("LeadSubmitReadinessSummary", () => {
           stages: [],
           linkedProducts: [],
           columns: {
-            previouslyPlanned: { availability: "available", items: [] },
+            lastWeek: { availability: "available", items: [] },
+            priorCommitments: { availability: "available", items: [] },
             currentWeek: {
               availability: "available",
               items: [
@@ -372,11 +373,9 @@ describe("LeadSubmitReadinessSummary", () => {
       </>,
     );
 
-    const disclosure = screen.getByRole("button", { name: "+1 more" });
-    const progress = screen.getByRole("button", {
-      name: "Status of Third carried work: Continued · not updated this week",
-      hidden: true,
-    });
+    const disclosure = screen.getByRole("button", { name: /^Collapse / });
+    await userEvent.click(disclosure);
+    const progress = document.getElementById(overviewFocus);
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     expect(progress).not.toBeVisible();
 

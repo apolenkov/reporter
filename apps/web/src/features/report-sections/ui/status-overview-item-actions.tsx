@@ -10,6 +10,9 @@ import type {
 
 export interface ActionProps {
   readonly item: StatusOverviewItem;
+  readonly occupied?: boolean;
+  readonly activity?: boolean;
+  readonly published?: boolean;
   readonly onEditItem?:
     ((target: StatusOverviewEditTarget) => void) | undefined;
   /** Commits the inline in-place text edit of one editable item. */
@@ -40,11 +43,6 @@ const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]";
 const HOVER_FILL = "hover:bg-[var(--color-muted)]";
 export const ICON_BUTTON_CLASS = `inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-primary)] ${HOVER_FILL} ${FOCUS_RING}`;
-/** A rail control that pairs its icon with a visible text label. */
-export const LABELLED_BUTTON_CLASS = `inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-sm)] px-1 text-xs font-semibold text-[var(--color-foreground)] ${HOVER_FILL} ${FOCUS_RING}`;
-// Card row actions are compact on hoverable pointers, inside the column the
-// card reserves, and take the full touch target where a finger has no hover.
-export const ROW_BUTTON_CLASS = `inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-primary)] ${HOVER_FILL} [@media(hover:none)]:min-h-[var(--touch-target-min)] [@media(hover:none)]:min-w-[var(--touch-target-min)] ${FOCUS_RING}`;
 export const MENU_ITEM_CLASS = "min-h-[var(--touch-target-min)] cursor-pointer";
 export function identityOf(item: StatusOverviewItem): string {
   return item.stableId ?? item.key;

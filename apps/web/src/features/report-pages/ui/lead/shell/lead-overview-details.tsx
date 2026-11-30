@@ -28,21 +28,43 @@ export function LeadOverviewDetails({
         crossAuthorEntries={view.data.crossAuthors}
         pendingInput={pendingInput}
       />
-      {pendingInput ? (
-        <p
-          role="status"
-          className="text-sm text-[var(--color-muted-foreground)]"
-        >
-          Save or cancel the open update before submitting the report.
-        </p>
-      ) : !view.viewModel.isReadOnly ? (
-        <LeadSubmitReadinessSummary
-          readiness={view.submitReadiness}
-          onSubmit={view.writeActions.handleSubmit}
-          showSubmitAction={false}
-          showAutosaveStatus={false}
-        />
-      ) : null}
     </div>
+  );
+}
+
+export function OverviewReadiness({
+  editor,
+  pendingInput,
+  readiness,
+  hasUnansweredPlans,
+}: {
+  readonly editor: ReadyEditor | null;
+  readonly pendingInput: boolean;
+  readonly readiness: ReadyEditor["view"]["submitReadiness"];
+  readonly hasUnansweredPlans: boolean;
+}) {
+  if (!editor || (editor.view.viewModel.isReadOnly && !pendingInput))
+    return null;
+  return (
+    <details
+      id="overview-readiness"
+      tabIndex={-1}
+      className="scroll-mt-2 rounded-lg border bg-card"
+    >
+      <summary className="min-h-11 cursor-pointer px-4 py-2 font-semibold">
+        Before you submit
+        {readiness.blockingIssues.length > 0
+          ? ` · ${readiness.blockingIssues.length} to fix`
+          : ""}
+      </summary>
+      <LeadSubmitReadinessSummary
+        hasUnansweredPlans={hasUnansweredPlans}
+        pendingInput={pendingInput}
+        readiness={readiness}
+        onSubmit={editor.view.writeActions.handleSubmit}
+        showSubmitAction={false}
+        showAutosaveStatus={false}
+      />
+    </details>
   );
 }

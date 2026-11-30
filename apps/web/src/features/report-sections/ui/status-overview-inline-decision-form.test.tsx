@@ -193,10 +193,9 @@ it("focuses primary text and submits missing details without opening them", asyn
   expect(
     screen.queryByLabelText("Deadline (optional)"),
   ).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
+  expect(
+    screen.getByRole("button", { name: "+ Add impact and deadline" }),
+  ).toHaveAttribute("aria-expanded", "false");
   await user.click(screen.getByRole("button", { name: "Save decision" }));
   expect(props.onSubmit).toHaveBeenCalledOnce();
   expect(props.onChange).not.toHaveBeenCalled();
@@ -227,7 +226,9 @@ it("keeps optional details across disclosure and shows context errors", async ()
     );
   }
   const { rerender } = render(<Controlled />);
-  const disclosure = screen.getByRole("button", { name: "Details" });
+  const disclosure = screen.getByRole("button", {
+    name: "+ Add impact and deadline",
+  });
   await user.click(disclosure);
   const impact = screen.getByLabelText("Impact");
   expect(impact).not.toBeRequired();
@@ -253,10 +254,9 @@ it("keeps optional details across disclosure and shows context errors", async ()
   expect(screen.getByLabelText("Impact")).toHaveAccessibleDescription(
     "Shorten this detail.",
   );
-  expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+  expect(
+    screen.getByRole("button", { name: "+ Add impact and deadline" }),
+  ).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByText("Parent is no longer eligible.")).toBeInTheDocument();
   expect(
     screen.getByText("Activity cannot have product stages."),
@@ -295,11 +295,12 @@ it("keeps an error-opened detail focused when a correction clears its error", as
   await user.keyboard("{Backspace}");
   expect(impact).toHaveFocus();
   expect(screen.queryByText("Shorten this detail.")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute(
-    "aria-expanded",
-    "true",
+  expect(
+    screen.getByRole("button", { name: "+ Add impact and deadline" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await user.click(
+    screen.getByRole("button", { name: "+ Add impact and deadline" }),
   );
-  await user.click(screen.getByRole("button", { name: "Details" }));
   expect(screen.queryByLabelText("Impact")).not.toBeInTheDocument();
 });
 
@@ -316,6 +317,8 @@ it("retains an error-triggered disclosure across prop updates until explicit col
   expect(screen.getByLabelText("Impact")).toBeInTheDocument();
   rerender(<StatusOverviewInlineDecisionForm {...props} />);
   expect(screen.getByLabelText("Impact")).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Details" }));
+  await user.click(
+    screen.getByRole("button", { name: "+ Add impact and deadline" }),
+  );
   expect(screen.queryByLabelText("Impact")).not.toBeInTheDocument();
 });

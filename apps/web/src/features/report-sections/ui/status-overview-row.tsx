@@ -1,23 +1,18 @@
-import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
 import type { ReportHealthUnit } from "../model/report-health-pulse";
-import type {
-  StatusOverviewModel,
-  StatusOverviewUnit,
-} from "../model/status-overview";
+import type { StatusOverviewUnit } from "../model/status-overview";
 import type { StatusOverviewLineageRow } from "../model/status-overview-lineage";
+import { OverviewUnitCollapsed } from "./overview-record-context";
+import { OverviewUnitRecords } from "./overview-unit-records";
 import {
   type OpenHealthDetail,
   ReportHealthDetail,
 } from "./report-health-pulse";
 import type { ItemHandlers } from "./status-overview-item-handlers";
 import { STATUS_OVERVIEW_DESKTOP_GRID } from "./status-overview-layout";
-import {
-  DesktopPeriodHeader,
-  LineageRowList,
-  MobilePeriodsSummary,
-  ShowMoreButton,
-} from "./status-overview-lineage-row";
+import { LineageRowList } from "./status-overview-lineage-row";
 import { StatusOverviewUnitSummary } from "./status-overview-summary";
 import { StatusOverviewTimelineFooter } from "./status-overview-timeline-footer";
 
@@ -26,32 +21,23 @@ export { STATUS_OVERVIEW_DESKTOP_GRID };
 function PreviousUnavailableNotice({
   column,
 }: {
-  readonly column: StatusOverviewUnit["columns"]["previouslyPlanned"];
+  readonly column: StatusOverviewUnit["columns"]["priorCommitments"];
 }) {
-  if (column.availability !== "unavailable") return null;
+  if (column.items.length > 0) return null;
   return (
-    <p className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]">
-      {column.reason}
+    <p
+      data-overview-lineage-lane="previous"
+      className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]"
+    >
+      {column.availability === "unavailable"
+        ? "Last week’s report isn’t available."
+        : "No update last week."}
     </p>
   );
 }
 
-export function StatusOverviewUnitRow({
-  health,
-  healthPanelId,
-  healthExpanded,
-  onInspect,
-  onCloseHealth,
-  unit,
-  rows,
-  periods,
-  expanded,
-  onToggle,
-  panelId,
-  editorSlot,
-  headerAction,
-  ...handlers
-}: {
+interface StatusOverviewUnitRowProps extends ItemHandlers {
+  readonly editable?: boolean | undefined;
   readonly health?: ReportHealthUnit | undefined;
   readonly healthPanelId: string;
   readonly healthExpanded: boolean;
@@ -59,20 +45,41 @@ export function StatusOverviewUnitRow({
   readonly onCloseHealth: () => void;
   readonly unit: StatusOverviewUnit;
   readonly rows: readonly StatusOverviewLineageRow[];
-  readonly periods: StatusOverviewModel["periods"];
-  readonly expanded: boolean;
-  readonly onToggle: () => void;
+
   readonly panelId: string;
   /** Optional control shown in the unit header (the Activity edit button). */
   readonly headerAction?: ReactNode;
-} & ItemHandlers) {
+}
+
+export function StatusOverviewUnitRow({
+  editable,
+  health,
+  healthPanelId,
+  healthExpanded,
+  onInspect,
+  onCloseHealth,
+  unit,
+  rows,
+  panelId,
+  editorSlot,
+  recordSlot,
+  headerAction,
+  ...handlers
+}: StatusOverviewUnitRowProps) {
+  const [collapsed, setCollapsed] = useState(false);
   return (
     <article
+      id={unit.key}
+      tabIndex={-1}
       aria-label={`${unit.kind === "product" ? "Product" : "Activity"} ${unit.name}`}
-      className="min-w-0 border-t border-[var(--color-border-subtle)] first:border-t-0"
+      className="mb-3 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-card shadow-sm last:mb-0"
     >
-      <div id={panelId} className={STATUS_OVERVIEW_DESKTOP_GRID}>
-        <div className="min-w-0 px-4 py-3">
+      <div className="overview-unit">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
+          <CollapseUnit
+            {...{ collapsed, setCollapsed, panelId }}
+            name={unit.name}
+          />
           <StatusOverviewUnitSummary
             unit={unit}
             health={health}
@@ -81,31 +88,37 @@ export function StatusOverviewUnitRow({
             onInspect={onInspect}
             headerAction={headerAction}
           />
-        </div>
-        <div className="min-w-0 min-[80rem]:col-span-3">
-          <MobilePeriodsSummary periods={periods} />
-          <DesktopPeriodHeader periods={periods} />
-          <PreviousUnavailableNotice column={unit.columns.previouslyPlanned} />
-          <LineageRowList
-            rows={rows}
-            expanded={expanded}
-            editorSlot={editorSlot}
-            handlers={handlers}
-          />
-          <StatusOverviewTimelineFooter
+          <OverviewUnitRecords
+            editable={editable}
             unit={unit}
-            onAddItem={handlers.onAddItem}
             onAddRecord={handlers.onAddRecord}
-            ownedStageStarts={handlers.ownedStageStarts}
-            editorSlot={editorSlot}
-          />
-          <ShowMoreButton
-            rows={rows}
-            expanded={expanded}
-            panelId={panelId}
-            onToggle={onToggle}
           />
         </div>
+        <OverviewUnitCollapsed.Provider value={collapsed}>
+          <div
+            id={`${panelId}-body`}
+            hidden={collapsed}
+            inert={collapsed}
+            className="min-w-0"
+          >
+            <div id={panelId}>
+              <PreviousUnavailableNotice column={unit.columns.lastWeek} />
+              <LineageRowList
+                rows={rows}
+                editorSlot={editorSlot}
+                handlers={handlers}
+              />
+              <StatusOverviewTimelineFooter
+                unit={unit}
+                onAddItem={handlers.onAddItem}
+                onAddRecord={handlers.onAddRecord}
+                ownedStageStarts={handlers.ownedStageStarts}
+                editorSlot={editorSlot}
+                recordSlot={recordSlot}
+              />
+            </div>
+          </div>
+        </OverviewUnitCollapsed.Provider>
       </div>
       {health && healthExpanded ? (
         <ReportHealthDetail
@@ -115,5 +128,34 @@ export function StatusOverviewUnitRow({
         />
       ) : null}
     </article>
+  );
+}
+
+function CollapseUnit({
+  collapsed,
+  setCollapsed,
+  panelId,
+  name,
+}: {
+  collapsed: boolean;
+  setCollapsed: (value: boolean) => void;
+  panelId: string;
+  name: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="order-last ml-auto inline-flex size-11 shrink-0 items-center justify-center"
+      aria-label={`${collapsed ? "Expand" : "Collapse"} ${name}`}
+      data-unit-collapse=""
+      aria-expanded={!collapsed}
+      aria-controls={`${panelId}-body`}
+      onClick={() => setCollapsed(!collapsed)}
+    >
+      <ChevronDown
+        aria-hidden="true"
+        className={collapsed ? "-rotate-90" : ""}
+      />
+    </button>
   );
 }

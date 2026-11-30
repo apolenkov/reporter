@@ -22,9 +22,9 @@ import { overviewMoveEditorItem } from "./overview-item-save";
 import { useEditorSettle } from "./use-editor-settle";
 import type { LeadFormEditorHandle } from "./use-lead-form-editor";
 import {
-  useOverviewStagesSave,
-  useOverviewStatusSave,
-} from "./use-overview-status-save";
+  useSetItemStages,
+  useSetItemStatus,
+} from "./use-overview-status-openers";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
@@ -142,40 +142,6 @@ function moveEditorOptions(
   };
 }
 
-function useSetItemStages(
-  editor: ReadyEditor | null,
-  isReadOnly: boolean,
-  dialog: OverviewItemDialogState | null,
-) {
-  const saveStages = useOverviewStagesSave(editor);
-  return (
-    item: StatusOverviewItem,
-    stageNames: readonly string[],
-  ): Promise<string | null> => {
-    if (!editor || isReadOnly || dialog || !item.recordId || !item.editTarget)
-      return Promise.resolve("This report is not editable right now.");
-    return saveStages(item, stageNames);
-  };
-}
-
-function useSetItemStatus(
-  editor: ReadyEditor | null,
-  isReadOnly: boolean,
-  dialog: OverviewItemDialogState | null,
-) {
-  const saveStatus = useOverviewStatusSave(editor);
-  return (
-    item: StatusOverviewItem,
-    status: Parameters<typeof saveStatus>[1],
-    _focusKey?: string,
-    input: Parameters<typeof saveStatus>[2] = {},
-  ): Promise<string | null> => {
-    if (!editor || isReadOnly || dialog || !item.recordId || !item.editTarget)
-      return Promise.resolve("This report is not editable right now.");
-    return saveStatus(item, status, input);
-  };
-}
-
 export function useOverviewEditOpeners({
   editor,
   dialog,
@@ -192,6 +158,7 @@ export function useOverviewEditOpeners({
     target: StatusOverviewEditTarget,
     week: "current" | "next",
     options: {
+      record?: boolean;
       visibleItem?: KanbanItem | undefined;
       promotionTarget?: "current" | undefined;
       focusKey?: string | undefined;
@@ -203,15 +170,16 @@ export function useOverviewEditOpeners({
     if (!item) return;
     rememberFocus(focusKey);
     resetAttempt();
-    setDialog(
-      editDialogState(editor, {
+    setDialog({
+      ...editDialogState(editor, {
         target,
         week,
         item,
         dialogItem: visibleItem ?? item,
         promotionTarget,
       }),
-    );
+      ...(options.record ? { surface: "record" as const } : {}),
+    });
   };
   const moveItem = (
     item: StatusOverviewItem,
@@ -242,6 +210,8 @@ export function useOverviewEditOpeners({
   return {
     editItem: (target: StatusOverviewEditTarget) =>
       openEditItem(target, target.source),
+    editRecord: (target: StatusOverviewEditTarget) =>
+      openEditItem(target, target.source, { record: true }),
     editItemText,
     moveItem,
     confirmItem,
@@ -260,17 +230,21 @@ export function useOverviewCreateOpeners({
   rememberFocus,
   resetAttempt,
 }: OpenersArgs) {
-  const addItem = (target: StatusOverviewCreateTarget): void => {
+  const addItem = (target: StatusOverviewCreateTarget, text: string): void => {
     if (!editor || isReadOnly || dialog) return;
     const unit = model.units.find(
       (candidate) =>
         candidate.kind === target.unitKind && candidate.id === target.unitId,
     );
     if (!unit || unit.historical) return;
-    rememberFocus();
+    rememberFocus(
+      target.source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`,
+    );
     resetAttempt();
+    const state = createOverviewComposerState(editor, target, null);
+    state.draftStore.setters.setText(text);
     setDialog({
-      ...createOverviewComposerState(editor, target, null),
+      ...state,
       mode: "create",
       contextual: true,
       target,

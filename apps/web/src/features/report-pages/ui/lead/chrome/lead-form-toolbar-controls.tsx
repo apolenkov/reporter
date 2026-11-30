@@ -33,16 +33,19 @@ type LeadSubmittedAt = ComponentProps<
   typeof PeriodNavigator
 >["leadSubmittedAt"];
 
-interface LeadFormToolbarControlsProps {
+interface PeriodAndVisibilityProps {
   readonly viewModel: LeadFormLoadedViewModel;
   readonly leadSubmittedAt: LeadSubmittedAt;
   readonly showArchivePeriods: boolean;
   readonly onShowArchivePeriodsChange: (next: boolean) => void;
   readonly toolbarVisibility: RecordVisibility;
   readonly onVisibilityChange: (next: RecordVisibility) => void;
+  readonly targetReportId: string | null;
+}
+
+interface LeadFormToolbarControlsProps extends PeriodAndVisibilityProps {
   readonly isForeignSlidesDeck: boolean;
   readonly isSlidesMode: boolean;
-  readonly targetReportId: string | null;
   readonly density: SlideDensity;
   readonly onDensityChange: (density: SlideDensity) => void;
   readonly slidesFullscreen: SlidesFullscreen;
@@ -51,14 +54,8 @@ interface LeadFormToolbarControlsProps {
   readonly setGroupExpanded: (update: (prev: boolean) => boolean) => void;
 }
 
-interface LeadOverviewToolbarControlsProps {
-  readonly viewModel: LeadFormLoadedViewModel;
-  readonly leadSubmittedAt: LeadSubmittedAt;
-  readonly showArchivePeriods: boolean;
-  readonly onShowArchivePeriodsChange: (next: boolean) => void;
-  readonly toolbarVisibility: RecordVisibility;
-  readonly onVisibilityChange: (next: RecordVisibility) => void;
-  readonly targetReportId: string | null;
+interface LeadOverviewToolbarControlsProps extends PeriodAndVisibilityProps {
+  readonly completion?: ReactNode;
 }
 
 export const canShowLeadReportAssistant = (
@@ -132,6 +129,7 @@ export function LeadFormToolbarControls({
 }
 
 export function LeadOverviewToolbarControls({
+  completion,
   viewModel,
   leadSubmittedAt,
   showArchivePeriods,
@@ -153,26 +151,35 @@ export function LeadOverviewToolbarControls({
         <ToolbarClusterRow>
           <div className={LEAD_TOOLBAR_PERIOD_SLOT_CLASS}>
             <ToolbarPeriodCluster
+              explainLatest
               viewModel={viewModel}
               leadSubmittedAt={leadSubmittedAt}
               showArchivePeriods={showArchivePeriods}
               onShowArchivePeriodsChange={onShowArchivePeriodsChange}
             />
           </div>
-          <div className={LEAD_TOOLBAR_CONTROLS_SLOT_CLASS}>
-            {canShowLeadReportAssistant(user?.role) && <LeadReportAssistant />}
-            <RecordVisibilityToggle
-              value={toolbarVisibility}
-              onChange={onVisibilityChange}
-              desktopLabels
-            />
-            <LeadReportViewModeToggle
-              mode="report"
-              reportHref={overviewHref}
-              slidesHref={`${overviewHref}?mode=slides`}
-              desktopLabels
-            />
-          </div>
+          {completion}
+          <details className="relative">
+            <summary className="flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm font-semibold focus-visible:ring-2">
+              View options
+            </summary>
+            <div className="absolute right-0 z-10 grid w-max max-w-[80vw] gap-2 rounded-md border bg-card p-3 shadow-lg">
+              {canShowLeadReportAssistant(user?.role) && (
+                <LeadReportAssistant />
+              )}
+              <RecordVisibilityToggle
+                value={toolbarVisibility}
+                onChange={onVisibilityChange}
+                desktopLabels
+              />
+              <LeadReportViewModeToggle
+                mode="report"
+                reportHref={overviewHref}
+                slidesHref={`${overviewHref}?mode=slides`}
+                desktopLabels
+              />
+            </div>
+          </details>
         </ToolbarClusterRow>
       }
     />
@@ -180,6 +187,7 @@ export function LeadOverviewToolbarControls({
 }
 
 interface ToolbarPeriodClusterProps {
+  readonly explainLatest?: boolean;
   readonly viewModel: LeadFormLoadedViewModel;
   readonly leadSubmittedAt: LeadSubmittedAt;
   readonly showArchivePeriods: boolean;
@@ -191,6 +199,7 @@ interface ToolbarPeriodClusterProps {
 // you see it" read as two clusters. The row never wraps: the navigator's own
 // basis-full would otherwise orphan the archive switch on a row of its own.
 export function ToolbarPeriodCluster({
+  explainLatest = false,
   viewModel,
   leadSubmittedAt,
   showArchivePeriods,
@@ -203,6 +212,7 @@ export function ToolbarPeriodCluster({
     >
       <div className="min-w-0 flex-1 md:flex-none">
         <PeriodNavigator
+          explainLatest={explainLatest}
           periods={viewModel.visiblePeriods}
           showLeadSubmissionMarkers
           leadSubmittedAt={leadSubmittedAt}

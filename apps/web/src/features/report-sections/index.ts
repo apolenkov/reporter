@@ -1,4 +1,8 @@
 export { hasCompleteRiskDetails } from "./model/alarms/risk-completeness";
+export {
+  confirmSavedRecord,
+  confirmSavedRecordRemoval,
+} from "./model/autosave/autosave-record-confirmation";
 export type {
   CommentsViewProps,
   DecisionComposerProps,
@@ -11,7 +15,11 @@ export type {
 export { crossAuthorContentFetchEnabled } from "./model/cross-author/cross-author-content-gate";
 export type { DraftStageMemory } from "./model/draft-stage-memory";
 export { createDraftStageMemory } from "./model/draft-stage-memory";
-export { withFormSection, withSlideSections } from "./model/form-section";
+export {
+  formSectionOf,
+  withFormSection,
+  withSlideSections,
+} from "./model/form-section";
 export { STATUS_BADGE } from "./model/item-card-style";
 export { buildItemDialogProps } from "./model/item-dialog-props";
 export { persistableItemStatusToWorkflow } from "./model/item-status";
@@ -45,6 +53,8 @@ export {
   ownedStagesForProject,
 } from "./model/lead-form";
 export type { DraftPatch } from "./model/lead-form/draft/lead-form-draft-patch";
+export { applyDraftPatch } from "./model/lead-form/draft/lead-form-draft-patch";
+export { matchesCreatedRecord } from "./model/lead-form/draft/lead-form-draft-record";
 export type { LeadFormGeneration } from "./model/lead-form/lead-form-generation";
 export { leadFormGenerationOf } from "./model/lead-form/lead-form-generation";
 export type {
@@ -94,6 +104,10 @@ export type {
   StatusOverviewRecordTarget,
 } from "./model/status-overview";
 export { projectStatusOverview } from "./model/status-overview";
+export {
+  buildStatusOverviewLineage,
+  countPendingPlans,
+} from "./model/status-overview-lineage";
 export type { PlanVerdict } from "./model/status-overview-verdict";
 export { planVerdictWrite } from "./model/status-overview-verdict";
 export {
@@ -151,8 +165,17 @@ export {
   type ItemEditDraftStore,
 } from "./ui/item-edit-draft-store";
 export { ItemInlineEditor } from "./ui/item-inline-editor";
-export { type ItemReplyPort, ItemReplyProvider } from "./ui/item-reply-context";
+export {
+  type ItemReplyPort,
+  ItemReplyProvider,
+  type ItemReplyScope,
+} from "./ui/item-reply-context";
+export { useItemReplyScope } from "./ui/item-reply-context";
 export { NextWeekSection } from "./ui/next-week/next-week-section";
+export {
+  type ActiveRecordEditor,
+  OverviewRecordContext,
+} from "./ui/overview-record-context";
 export { ParentPicker } from "./ui/parent-picker";
 export { PortfolioOverviewTable } from "./ui/portfolio/portfolio-overview-table";
 export {
@@ -163,6 +186,9 @@ export {
 export { StageChip } from "./ui/stage-chip";
 export { StageStep } from "./ui/stage-step";
 export { StatusOverview } from "./ui/status-overview";
-export type { StatusOverviewEditorSlot } from "./ui/status-overview-editor-slot";
+export type {
+  StatusOverviewEditorSlot,
+  StatusOverviewRecordSlot,
+} from "./ui/status-overview-editor-slot";
 export { StatusOverviewInlineItemEditor } from "./ui/status-overview-inline-item-editor";
 export { unfinishedRecordLabel } from "./ui/unfinished-record-label";

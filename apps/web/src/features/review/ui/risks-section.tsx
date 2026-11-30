@@ -1,11 +1,13 @@
 "use client";
 
 import { ConfirmDeleteDialog } from "../../../shared/ui/dialogs/confirm-delete-dialog";
+import { RecordSummary } from "../../../shared/ui/report-shell/record-summary";
 import type {
   ParentActivityOption,
   Product,
   RiskEntry,
 } from "../../report-sections";
+import { unfinishedRecordLabel } from "../../report-sections";
 import { RiskCard } from "./risk-card";
 import { riskDisplayName } from "./risk-card-parts";
 import { RiskEditDialog } from "./risk-edit-dialog";
@@ -14,6 +16,7 @@ import type { RiskAddPrefill, RiskListEditing } from "./use-risk-list-editing";
 import { useRiskListEditing } from "./use-risk-list-editing";
 
 interface RisksSectionProps {
+  readonly summaryOnly?: boolean | undefined;
   readonly risks: readonly RiskEntry[];
   readonly readOnly?: boolean | undefined;
   readonly onChange?: ((next: readonly RiskEntry[]) => void) | undefined;
@@ -134,6 +137,7 @@ function RisksSectionDialogs({
 }
 
 export function RisksSection({
+  summaryOnly,
   risks,
   readOnly = false,
   onChange,
@@ -156,15 +160,27 @@ export function RisksSection({
 
   return (
     <div className="space-y-4">
-      <RiskList
-        risks={risks}
-        readOnly={readOnly}
-        products={products}
-        sectionAuthorName={sectionAuthorName}
-        onEdit={editing.openEdit}
-        onDelete={editing.requestDeleteById}
-        onToggleSeverity={editing.toggleSeverity}
-      />
+      {summaryOnly && (
+        <RecordSummary
+          records={risks.filter((record) => !record.foreign)}
+          incompleteLabel={(record) =>
+            unfinishedRecordLabel(record.draftSaveState)
+          }
+          kind="risk"
+          onEdit={readOnly ? undefined : editing.openEdit}
+        />
+      )}
+      {(!summaryOnly || risks.some((record) => record.foreign)) && (
+        <RiskList
+          risks={summaryOnly ? risks.filter((record) => record.foreign) : risks}
+          readOnly={readOnly}
+          products={products}
+          sectionAuthorName={sectionAuthorName}
+          onEdit={editing.openEdit}
+          onDelete={editing.requestDeleteById}
+          onToggleSeverity={editing.toggleSeverity}
+        />
+      )}
 
       <RisksSectionDialogs
         editing={editing}

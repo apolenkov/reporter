@@ -1,5 +1,11 @@
 import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
-import { type RefObject, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useRef,
+  useState,
+} from "react";
 
 import {
   type KanbanItem,
@@ -41,9 +47,8 @@ export function useOverviewItemEditor(
   const recoveryReason = overviewEditorRecoveryReason(editor, dialog, model);
   const startedAttempt = useRef<number | null>(null);
   const promotionAttempt = useRef<string | null>(null);
-  const createdFocus = useRef<OverviewCreatedFocus | null>(null);
-  const requestCloseRef = useRef<(() => void) | null>(null);
-  const rememberFocus = useOverviewFocusReturn(dialog !== null, createdFocus);
+  const { createdFocus, requestCloseRef, keepFocus, rememberFocus } =
+    useEditorFocus(dialog !== null);
   const focusMoved = useOverviewMovedFocus();
   useOverviewSubmissionDriver({
     editor,
@@ -53,13 +58,11 @@ export function useOverviewItemEditor(
     startedAttempt,
     createdFocus,
   });
+  const shared = { editor, dialog, isReadOnly, setDialog };
   const openers = {
-    editor,
+    ...shared,
     model,
     output,
-    dialog,
-    isReadOnly,
-    setDialog,
     rememberFocus,
     focusMoved,
     resetAttempt: () => {
@@ -69,11 +72,8 @@ export function useOverviewItemEditor(
   const editOpeners = useOverviewEditOpeners(openers);
   const { addItem, planItem, changeWeek } = useOverviewCreateOpeners(openers);
   const saveContext = {
-    editor,
-    dialog,
-    isReadOnly,
+    ...shared,
     recoveryReason,
-    setDialog,
     setError,
     startedAttempt,
     promotionAttempt,
@@ -83,9 +83,19 @@ export function useOverviewItemEditor(
       ? (updatedItem: KanbanItem): void =>
           saveOverviewItem(saveContext, updatedItem, { addAnother: true })
       : undefined;
+  const close = () => {
+    closeOverviewDialog({ editor, dialog, recoveryReason, setDialog });
+    startedAttempt.current = null;
+    promotionAttempt.current = null;
+    setError(null);
+  };
+  const details = useOverviewDetails(dialog, setDialog, close);
   return {
     dialog,
     requestCloseRef,
+    restoreDialog: (saved: OverviewItemDialogState) =>
+      setDialog((current) => current ?? saved),
+    ...details,
     error: error ?? overviewSaveFailure(editor, dialog),
     recoveryReason,
     ...editOpeners,
@@ -95,11 +105,55 @@ export function useOverviewItemEditor(
     save: (updatedItem: KanbanItem) =>
       saveOverviewItem(saveContext, updatedItem),
     saveAndAddAnother,
-    close: () => {
-      closeOverviewDialog({ editor, dialog, recoveryReason, setDialog });
-      startedAttempt.current = null;
-      promotionAttempt.current = null;
+    leave: () => {
+      if (dialog?.draftStore.isDirty() || dialog?.submission) return;
+      keepFocus();
+      setDialog(null);
       setError(null);
+    },
+    close,
+  };
+}
+
+function useOverviewDetails(
+  dialog: OverviewItemDialogState | null,
+  setDialog: Dispatch<SetStateAction<OverviewItemDialogState | null>>,
+  close: () => void,
+) {
+  const detailsOrigin = useRef<HTMLElement | null>(null);
+  const dismissDetails = () => {
+    if (!dialog?.detailsBaseline || dialog.submission) {
+      close();
+      return;
+    }
+    const { fields, statusChosen, week } = dialog.detailsBaseline;
+    dialog.draftStore.restoreSnapshot(fields, statusChosen);
+    setDialog((current) =>
+      current === dialog
+        ? { ...current, week, detailsOpen: false, detailsBaseline: undefined }
+        : current,
+    );
+  };
+  return {
+    showDetails: (origin: HTMLElement) => {
+      if (!dialog || dialog.detailsOpen) return;
+      const detailsBaseline = {
+        week: dialog.week,
+        fields: dialog.draftStore.getSnapshot(),
+        statusChosen: dialog.draftStore.isStatusChosen(),
+      };
+      detailsOrigin.current = origin;
+      setDialog((current) =>
+        current === dialog
+          ? { ...current, detailsOpen: true, detailsBaseline }
+          : current,
+      );
+    },
+    dismissDetails,
+    restoreDetailsFocus: () => {
+      const origin = detailsOrigin.current;
+      detailsOrigin.current = null;
+      if (origin?.isConnected) origin.focus();
     },
   };
 }
@@ -146,8 +200,27 @@ export function buildOverviewEditor(
       onSave={onSave}
       onSaveAndAddAnother={onSaveAndAddAnother}
       onCancel={onCancel}
-      onWeekChange={onWeekChange}
+      onWeekChange={editing.mode === "create" ? undefined : onWeekChange}
       requestCloseRef={requestCloseRef}
     />
   );
+}
+
+function useEditorFocus(open: boolean) {
+  const createdFocus = useRef<OverviewCreatedFocus | null>(null);
+  const requestCloseRef = useRef<(() => void) | null>(null);
+  const keepOutsideFocus = useRef(false);
+  const rememberFocus = useOverviewFocusReturn(
+    open,
+    createdFocus,
+    keepOutsideFocus,
+  );
+  return {
+    createdFocus,
+    requestCloseRef,
+    keepFocus: () => {
+      keepOutsideFocus.current = true;
+    },
+    rememberFocus,
+  };
 }

@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode, RefObject } from "react";
 
 import { SdlcTooltipProvider } from "../../../../../shared/ui/feedback/sdlc-tooltip";
 import {
-  projectReportHealthPulse,
+  countPendingPlans,
   projectStatusOverview,
   StatusOverview,
   type StatusOverviewItem,
@@ -13,8 +13,13 @@ import {
 import { LeadCompletionLayout } from "../chrome/lead-completion-layout";
 import { LeadFormDialogs } from "../chrome/lead-form-dialogs";
 import { EditorAvailabilityNotice } from "./lead-editor-availability-notice";
-import { LeadOverviewDetails } from "./lead-overview-details";
+import {
+  LeadOverviewDetails,
+  OverviewReadiness,
+} from "./lead-overview-details";
+import { OverviewPlacementConfirmation } from "./overview-placement-confirmation";
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
+import { OverviewGrid } from "./lead-overview-grid";
 import { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
 import { ReadyOverviewHeader } from "./lead-status-overview-header";
 import {
@@ -24,8 +29,6 @@ import {
 import { OpenWorkRegister } from "./open-work-register";
 import { openWorkOutsideTimeline } from "./open-work-register-model";
 import { OverviewItemDialogSurface } from "./overview-item-dialog-surface";
-import { overviewItemActions } from "./overview-plan-presentation";
-import type { CompletionPresentation } from "./presentation/use-completion-presentation";
 import {
   type AvailableEditor,
   type ReadyEditor,
@@ -36,6 +39,8 @@ interface OverviewDialogSlice {
   readonly dialog: OverviewItemDialogState | null;
   readonly recoveryReason: string | null;
   readonly close: () => void;
+  readonly dismissDetails: () => void;
+  readonly restoreDetailsFocus: () => void;
   readonly requestCloseRef: RefObject<(() => void) | null>;
   readonly moveItem: (
     item: StatusOverviewItem,
@@ -76,6 +81,11 @@ function OverviewRefreshWarning({
   );
 }
 
+function itemEditorTitle(dialog: OverviewItemDialogState) {
+  if (dialog.mode === "edit") return "Edit item";
+  return dialog.week === "next" ? "Add to Next week" : "Add to This week";
+}
+
 function OverviewEditorNotices({
   dialog,
   error,
@@ -86,16 +96,16 @@ function OverviewEditorNotices({
   readonly itemEditor: ReactNode;
 }) {
   if (!dialog.dialog) return null;
+  const nestedDetails = dialog.dialog.detailsOpen && !dialog.recoveryReason;
   return (
     <OverviewItemDialogSurface
       title={
         dialog.recoveryReason
           ? "Unsaved update recovery"
-          : dialog.dialog.mode === "create"
-            ? "Add item"
-            : "Edit item"
+          : itemEditorTitle(dialog.dialog)
       }
-      onCancel={dialog.close}
+      onCancel={nestedDetails ? dialog.dismissDetails : dialog.close}
+      restoreFocus={nestedDetails ? dialog.restoreDetailsFocus : undefined}
       requestCloseRef={dialog.requestCloseRef}
     >
       {dialog.recoveryReason ? (
@@ -125,6 +135,7 @@ function OverviewDialogs({ editor }: { readonly editor: ReadyEditor | null }) {
       quickAdd={editor.view.draftActions}
       writeActions={editor.view.writeActions}
       unsetOwnStageCount={editor.view.unsetOwnStageCount}
+      promotions={editor.view.submitReadiness.willAutoPromote}
       draftSection={editor.view.draftSection}
       isSlidesMode={false}
     />
@@ -159,55 +170,12 @@ function OverviewOpenWork({
         ...openWork,
         openItems: openWorkOutsideTimeline(
           openWork.openItems,
-          model.units.flatMap((unit) => unit.columns.previouslyPlanned.items),
+          model.units.flatMap((unit) => unit.columns.priorCommitments.items),
         ),
       }}
       actionsDisabled={blocker !== null}
       disabledReason={blocker}
       onOpen={onOpen}
-    />
-  );
-}
-
-type OverviewVerdictSlice = Pick<
-  ComponentProps<typeof StatusOverview>,
-  "onVerdict" | "onConfirmAll" | "pendingReviewCount" | "onAddRecord"
->;
-
-function overviewDirectActions(
-  enabled: boolean,
-  dialog: OverviewDialogSlice,
-  verdict: OverviewVerdictSlice,
-) {
-  return enabled
-    ? {
-        onAddRecord: verdict.onAddRecord,
-        onMoveItem: dialog.moveItem,
-        onConfirmItem: dialog.confirmItem,
-        onSetStatus: dialog.setItemStatus,
-        onSetStages: dialog.setItemStages,
-        onVerdict: verdict.onVerdict,
-        onConfirmAll: verdict.onConfirmAll,
-        pendingReviewCount: verdict.pendingReviewCount,
-      }
-    : {};
-}
-
-function OverviewHeader({
-  editor,
-  pendingInput,
-  completion,
-}: {
-  readonly editor: ReadyEditor | null;
-  readonly pendingInput: boolean;
-  readonly completion: Pick<CompletionPresentation, "completionActions">;
-}) {
-  if (!editor) return null;
-  return (
-    <ReadyOverviewHeader
-      editor={editor}
-      pendingInput={pendingInput}
-      completionActions={completion.completionActions}
     />
   );
 }
@@ -228,18 +196,8 @@ export function LeadStatusOverviewContent({
   onRefresh,
 }: LeadStatusOverviewContentProps) {
   const controller = useOverviewController({ targetReportId, output, editor });
-  const {
-    readyEditor,
-    canEdit,
-    canStartAction,
-    model,
-    dialog,
-    plan,
-    verdict,
-    planPresentation,
-    itemSlot,
-    itemEditor,
-  } = controller;
+  const { readyEditor, model, dialog, plan, verdict } = controller;
+  const { itemSlot } = controller;
   const detailsHref = useOverviewDetailsHref(readyEditor, targetReportId);
   return (
     <SdlcTooltipProvider>
@@ -250,40 +208,34 @@ export function LeadStatusOverviewContent({
           data-layout-key="report-page"
           data-layout-stability="position-width"
         >
-          <OverviewHeader
-            editor={readyEditor}
-            pendingInput={controller.pendingInput}
-            completion={controller.completion}
-          />
+          {readyEditor && (
+            <ReadyOverviewHeader
+              editor={readyEditor}
+              pendingInput={controller.pendingInput}
+              completionActions={controller.completion.completionActions}
+              saveStatus={controller.saveStatus}
+              blockers={controller.readiness.blockingIssues.length}
+            />
+          )}
           <EditorAvailabilityNotice editor={editor} />
           <OverviewRefreshWarning failed={refreshError} onRetry={onRefresh} />
-          {planPresentation.recovery}
-          {!itemSlot && (
+          {controller.planPresentation.recovery}
+          {controller.recordPresentation.recovery}
+          {(dialog.dialog?.detailsOpen === true ||
+            (!itemSlot && !controller.activeRecord)) && (
             <OverviewEditorNotices
               dialog={dialog}
               error={dialog.error}
-              itemEditor={itemEditor}
+              itemEditor={controller.itemEditor}
             />
           )}
-          <StatusOverview
-            model={model}
-            ownedStageStartsForProduct={controller.ownedStageStartsForProduct}
-            health={projectReportHealthPulse(
-              model.units,
-              readyEditor?.draft.section ?? output.current.section,
-            )}
-            editorSlot={itemSlot ?? planPresentation.slot}
-            {...overviewItemActions(canStartAction, dialog, plan)}
-            onAddItem={itemSlot || canStartAction ? dialog.addItem : undefined}
-            {...overviewDirectActions(canStartAction, dialog, verdict)}
-            detailsHref={detailsHref}
-            activityFieldsEditable={canEdit}
-            onActivityFieldsChange={controller.onActivityFieldsChange}
-            onActivityFieldsPendingChange={
-              controller.onActivityFieldsPendingChange
-            }
-            autosaveStatus={controller.saveStatus}
+          <OverviewReadiness
+            hasUnansweredPlans={countPendingPlans(controller.lineage) > 0}
+            readiness={controller.readiness}
+            editor={readyEditor}
+            pendingInput={controller.pendingInput}
           />
+          <OverviewGrid {...controller} detailsHref={detailsHref} />
           <OverviewOpenWork
             openWork={controller.openWork}
             model={model}
@@ -296,6 +248,10 @@ export function LeadStatusOverviewContent({
           />
         </div>
       </LeadCompletionLayout>
+      <OverviewPlacementConfirmation
+        week={verdict.placement.week}
+        choose={verdict.placement.choose}
+      />
       <OverviewDialogs editor={readyEditor} />
     </SdlcTooltipProvider>
   );

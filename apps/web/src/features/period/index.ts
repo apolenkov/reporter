@@ -2,7 +2,10 @@ export { deriveHeadPeriods } from "./model/head-report-periods";
 export { historySubtitle } from "./model/report-history-role";
 export type { CrossAuthorEntry } from "./model/sdlc-cross-author";
 export { useHistoryData } from "./model/use-report-history-data";
-export { ActivityStatusSection } from "./ui/activity-status-section";
+export {
+  ActivityStatusPills,
+  ActivityStatusSection,
+} from "./ui/activity-status-section";
 export { CurrentWeekSection } from "./ui/current-week-section";
 export { DecisionEditDialog } from "./ui/decision-edit-dialog";
 export {

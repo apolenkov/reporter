@@ -12,29 +12,35 @@ import {
   planVerdictWrite,
   type StatusOverviewItem,
 } from "../../../../report-sections";
-import { SETTLE_MS, useEditorSettle } from "./use-editor-settle";
+import { usePlacementConfirmation } from "./overview-placement-confirmation";
+import { useEditorSettle } from "./use-editor-settle";
 import type { LeadFormEditorHandle } from "./use-lead-form-editor";
+import type { OverviewUndoWrite, UndoOffer } from "./use-overview-undo";
+import {
+  NOT_APPLIED,
+  useVerdictWrites,
+  verdictMessage,
+} from "./use-overview-verdict-writes";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 type SectionItem = ReportSectionReadModel["items"][number];
-type ResolveWrite = Extract<
-  ReturnType<typeof planVerdictWrite>,
-  { kind: "resolve-plan" }
->;
-
 const FAILED = "The verdict could not be saved. Try again.";
 const WAIT_FOR_UPDATE = "Wait for the current update to finish.";
-const PAUSE_NOT_APPLIED =
-  "The plan was continued, but the pause was not applied. Try Paused again.";
-const NOT_APPLIED = "The verdict was not applied. Try again.";
-// The created occurrence reaches the draft with the command's own render.
-const ADOPT_MS = 3000;
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : FAILED;
 }
 
 // Every selected-week record for a stableId.
+function focusCurrent(stableId: string) {
+  const controls = document.querySelectorAll<HTMLElement>(
+    "[data-overview-focus]",
+  );
+  [...controls]
+    .find((node) => node.dataset.overviewFocus === `title:current:${stableId}`)
+    ?.focus();
+}
+
 function recordsFor(editor: ReadyEditor, stableId: string): SectionItem[] {
   return editor.draft.section.items.filter(
     (item) => item.stableId === stableId,
@@ -58,86 +64,94 @@ function priorRecord(
   return record ? { reportId: predecessor.reportId, item: record } : null;
 }
 
-const hasPatch = (
-  ready: ReadyEditor,
-  itemId: string,
-  patch: Partial<SectionItem>,
-): boolean =>
-  ready.draft.section.items.some(
-    (item) =>
-      item.id === itemId &&
-      Object.entries(patch).every(
-        ([key, value]) => item[key as keyof SectionItem] === value,
-      ),
+const ITEM_PATCH = "item-patch";
+type PlanPatch = Extract<
+  ReturnType<typeof planVerdictWrite>,
+  { kind: typeof ITEM_PATCH }
+>;
+async function saveLinkedVerdict(
+  {
+    ready,
+    write,
+    verdict,
+  }: { ready: ReadyEditor; write: PlanPatch; verdict: PlanVerdict },
+  guardedWrite: (change: OverviewUndoWrite) => Promise<boolean>,
+) {
+  const before = ready.draft.section.items.find(
+    (row) => row.id === write.itemId,
   );
+  if (!before?.stableId) return NOT_APPLIED;
+  const saved = await guardedWrite({
+    section: ready.draft.section,
+    target: { kind: "item", stableId: before.stableId },
+    patch: {
+      kind: ITEM_PATCH,
+      itemId: write.itemId,
+      patch: write.patch,
+    },
+    message: verdictMessage[verdict],
+    reverse: (ready) => {
+      const updated = ready.draft.section.items.find(
+        (row) =>
+          row.stableId === before.stableId &&
+          row.type === (write.patch.type ?? before.type),
+      );
+      if (!updated?.id) return null;
+      return {
+        kind: ITEM_PATCH,
+        itemId: updated.id,
+        patch: {
+          type: before.type,
+          carriedOver: before.carriedOver,
+          workflowStatus: before.workflowStatus,
+          nextStepText: before.nextStepText,
+          pausedReason: before.pausedReason,
+        },
+      };
+    },
+  });
+  return saved ? null : NOT_APPLIED;
+}
 
-// The writes a verdict can need, each waiting for the editor instead of being
-// dropped while a command or an autosave is in flight.
-function useVerdictWrites(editor: ReadyEditor | null) {
-  const { until, whenIdle } = useEditorSettle(editor);
-
-  // Applies a draft patch once no command is in flight and confirms the draft
-  // took it, so a patch the draft refused is reported, never silently lost.
-  const patchItem = async (
-    itemId: string,
-    patch: Partial<SectionItem>,
-    failure: string,
-    adoptMs: number = SETTLE_MS,
-  ): Promise<string | null> => {
-    const ready = await until(
-      (next) =>
-        !next.outcomes.pending &&
-        next.draft.section.items.some((item) => item.id === itemId),
-      adoptMs,
-    );
-    if (!ready) return failure;
-    ready.draft.apply({ kind: "item-patch", itemId, patch });
-    const applied = await until(
-      (next) => hasPatch(next, itemId, patch),
-      ADOPT_MS,
-    );
-    return applied ? null : failure;
+async function selectedWeekTarget(
+  {
+    editor,
+    latest,
+    itemId,
+  }: {
+    editor: ReadyEditor;
+    latest: React.RefObject<ReadyEditor | null>;
+    itemId: string;
+  },
+  ask?: (week: "current" | "next") => Promise<boolean>,
+) {
+  const current = () => {
+    const ready = latest.current;
+    return ready &&
+      !ready.view.viewModel.isReadOnly &&
+      ready.draft.receiptScope === editor.draft.receiptScope
+      ? { ready, siblings: recordsFor(ready, itemId) }
+      : null;
   };
-
-  // A patch leaves the draft dirty until autosave lands; the command needs a
-  // clean saved baseline, so save now and wait for it instead of refusing.
-  const settledForCommand = async (
-    ready: ReadyEditor,
-  ): Promise<ReadyEditor | string> => {
-    if (ready.outcomes.canExecute) return ready;
-    if (!ready.draft.dirty) return ready.outcomes.blockedReason ?? FAILED;
-    await ready.draft.save();
-    const fresh = await until(
-      (next) =>
-        next.outcomes.canExecute || next.draft.autosave.state === "error",
-    );
-    return fresh?.outcomes.canExecute
-      ? fresh
-      : ((fresh ?? ready).outcomes.blockedReason ?? FAILED);
+  const origin = current();
+  if (!origin) return FAILED;
+  if (!ask || !origin.siblings.some((row) => row.type === "next"))
+    return origin;
+  const focusExisting = async () => {
+    const accepted = await ask("current");
+    if (accepted && current()) focusCurrent(itemId);
+    return "Nothing was moved: This week already has this item.";
   };
-
-  const resolveVerdict = async (
-    ready: ReadyEditor,
-    stableId: string,
-    write: ResolveWrite,
-  ): Promise<string | null> => {
-    const settled = await settledForCommand(ready);
-    if (typeof settled === "string") return settled;
-    const result = await settled.outcomes.resolve(
-      { ...write.input, commandId: crypto.randomUUID() },
-      stableId,
-    );
-    if (!write.thenPatch) return null;
-    const created = result.section.items.find(
-      (candidate) =>
-        candidate.stableId === result.stableId && candidate.type === "current",
-    );
-    return created?.id === undefined
-      ? PAUSE_NOT_APPLIED
-      : patchItem(created.id, write.thenPatch, PAUSE_NOT_APPLIED, ADOPT_MS);
-  };
-
-  return { patchItem, resolveVerdict, whenIdle };
+  if (origin.siblings.some((row) => row.type === "current"))
+    return focusExisting();
+  if (!(await ask("next"))) return "Nothing was moved.";
+  const fresh = current();
+  if (!fresh) return FAILED;
+  if (fresh.siblings.some((row) => row.type === "current"))
+    return focusExisting();
+  return JSON.stringify(fresh.siblings) === JSON.stringify(origin.siblings)
+    ? fresh
+    : "The target week changed. Choose an outcome again.";
 }
 
 /**
@@ -151,9 +165,19 @@ function useVerdictWrites(editor: ReadyEditor | null) {
 export function useOverviewVerdictActions(
   editor: ReadyEditor | null,
   output: LeadStatusOverviewOutput,
+  guardedWrite?: (change: OverviewUndoWrite) => Promise<boolean>,
+  announce?: (offer: UndoOffer) => void,
 ) {
+  const placement = usePlacementConfirmation(
+    editor?.draft.receiptScope ?? null,
+  );
+  const { latest } = useEditorSettle(editor);
   const running = useRef(false);
-  const { patchItem, resolveVerdict, whenIdle } = useVerdictWrites(editor);
+  const { patchItem, resolveVerdict, whenIdle } = useVerdictWrites(
+    editor,
+    guardedWrite,
+    announce,
+  );
 
   const recordVerdict = async (
     item: StatusOverviewItem,
@@ -165,7 +189,12 @@ export function useOverviewVerdictActions(
     if (running.current) return WAIT_FOR_UPDATE;
     running.current = true;
     try {
-      const siblings = recordsFor(editor, item.stableId);
+      const placed = await selectedWeekTarget(
+        { editor, latest, itemId: item.stableId },
+        guardedWrite && verdict !== "next" ? placement.ask : undefined,
+      );
+      if (typeof placed === "string") return placed;
+      const { ready, siblings } = placed;
       const write = planVerdictWrite({
         verdict,
         reason,
@@ -178,10 +207,15 @@ export function useOverviewVerdictActions(
           return write.reason;
         case "already-recorded":
           return null;
-        case "item-patch":
+        case ITEM_PATCH:
+          if (guardedWrite)
+            return await saveLinkedVerdict(
+              { ready, write, verdict },
+              guardedWrite,
+            );
           return await patchItem(write.itemId, write.patch, NOT_APPLIED);
         case "resolve-plan":
-          return await resolveVerdict(editor, item.stableId, write);
+          return await resolveVerdict(ready, item.stableId, write, verdict);
       }
     } catch (error) {
       return messageOf(error);
@@ -197,6 +231,7 @@ export function useOverviewVerdictActions(
     });
 
   return {
+    placement,
     onVerdict: recordVerdict,
     onConfirmAll: confirmAll,
     pendingReviewCount: editor?.view.submitReadiness.pendingReviewCount ?? 0,

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -43,7 +43,10 @@ function row(
   return {
     key: item.key,
     current: item,
-    previous: null,
+    stableId: null,
+    priorCommitment: null,
+    answerState: null,
+    last: null,
     next: null,
     previousParent: null,
   };
@@ -63,7 +66,7 @@ function Rows({
   return (
     <LineageRowList
       rows={rows}
-      expanded={false}
+
       editorSlot={undefined}
       handlers={{ onAddItem }}
     />
@@ -109,7 +112,7 @@ describe("mobile lineage layout", () => {
     render(<MobilePeriodsSummary periods={periods} />);
     const summary = screen.getByRole("group", { name: "Reporting periods" });
     expect(summary).toBe(screen.getByTestId("overview-mobile-periods"));
-    for (const label of ["Previously planned", "Current week", "Next week"]) {
+    for (const label of ["Last week", "This week", "Next week"]) {
       const heading = within(summary).getByText(label);
       expect(heading).not.toHaveClass("sr-only");
       expect(heading).toHaveClass("block", "text-xs");
@@ -158,23 +161,28 @@ describe("mobile lineage layout", () => {
             ]}
             reviews={[]}
           />
-          <article id="previous-rows">
-            <LineageRowList
-              rows={[
-                row(1),
-                row(2),
-                {
-                  key: "previous:3",
-                  previous,
-                  current: null,
-                  next: null,
-                  previousParent: null,
-                },
-              ]}
-              expanded={expanded}
-              editorSlot={undefined}
-              handlers={{}}
-            />
+          <article>
+            <div id="previous-rows" hidden={!expanded} inert={!expanded}>
+              <LineageRowList
+                rows={[
+                  row(1),
+                  row(2),
+                  {
+                    key: "previous:3",
+                    stableId: null,
+                    priorCommitment: null,
+                    answerState: null,
+                    last: previous,
+                    current: null,
+                    next: null,
+                    previousParent: null,
+                  },
+                ]}
+
+                editorSlot={undefined}
+                handlers={{}}
+              />
+            </div>
             <button
               aria-expanded={expanded}
               aria-controls="previous-rows"
@@ -187,21 +195,13 @@ describe("mobile lineage layout", () => {
       );
     }
     render(<Harness />);
-    const target = document.getElementById("review-record:item:3");
-    expect(target?.closest("[hidden][inert]")).not.toBeNull();
-    const lane = target?.closest("[data-overview-lineage-lane]");
-    expect(lane).toHaveAttribute("data-overview-lineage-lane", "previous");
-    expect(lane).toHaveClass("block");
-    expect(lane).not.toHaveClass("hidden");
-    expect(
-      within(lane as HTMLElement).getByText("Previously planned"),
-    ).toHaveClass("md:hidden");
-    await user.click(screen.getByRole("link", { name: "Prior plan" }));
-    await waitFor(() => expect(target).toHaveFocus());
-    expect(target?.closest("[hidden], [inert]")).toBeNull();
-    expect(
+    const prior = screen.getByText("Prior plan", { selector: "span" });
+    expect(prior.closest("[inert]")).not.toBeNull();
+    await user.click(
       screen.getByRole("button", { name: "Show previous rows" }),
-    ).toHaveAttribute("aria-expanded", "true");
+    );
+    expect(prior.closest("[inert]")).toBeNull();
+    expect(prior.closest("button")).toBeNull();
   });
 
   it("retains unavailable-period context only in the shared strip", () => {
@@ -218,34 +218,32 @@ describe("mobile lineage layout", () => {
     const lane = container.querySelector(
       '[data-overview-lineage-lane="current"]',
     );
-    expect(lane).toHaveTextContent("Current week");
+    expect(lane).toHaveAttribute(
+      "aria-labelledby",
+      "status-overview-current-week-heading",
+    );
     expect(lane).toHaveClass("py-1", "md:py-3");
     for (const period of Object.values(periods)) {
       expect(screen.queryByText(period)).not.toBeInTheDocument();
     }
   });
 
-  it("shows one empty-period hint per unit, outside its rows, including hidden previews", () => {
+  it("shows one empty-period hint per unit, outside its rows, including later rows", () => {
     const { container } = render(<Rows />);
-    const hints = screen.getAllByText("No items in other periods");
-    expect(hints).toHaveLength(1);
-    expect(hints[0]?.closest("li")).toBeNull();
-    expect(hints[0]).toHaveClass("md:hidden");
+    expect(screen.queryByText("No items in other periods")).toBeNull();
     const items = container.querySelectorAll("li");
-    expect(items[2]).toHaveAttribute("hidden");
-    expect(items[2]).toHaveAttribute("inert");
+    expect(items[2]).not.toHaveAttribute("hidden");
+    expect(items[2]).not.toHaveAttribute("inert");
     expect(
       container.querySelector('[data-overview-lineage-lane="previous"]'),
-    ).toHaveClass("hidden", "md:flex");
+    ).toHaveClass("overview-empty-lane");
   });
 
   it("does not claim missing periods when all three occurrences exist", () => {
     const current = row(1);
     render(
       <Rows
-        rows={[
-          { ...current, previous: current.current, next: current.current },
-        ]}
+        rows={[{ ...current, last: current.current, next: current.current }]}
       />,
     );
     expect(
@@ -286,19 +284,16 @@ describe("timeline lanes", () => {
     ).toHaveLength(0);
   });
 
-  it("keeps the dash and screen-reader emptiness in an empty lane", () => {
+  it("keeps only a screen-reader description in an empty lane", () => {
     const { container } = render(<Rows onAddItem={vi.fn()} />);
     const nextLane = lane(container, "next");
 
-    expect(within(nextLane).getByText("—")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-    expect(within(nextLane).getByText("No item in this period")).toHaveClass(
+    expect(within(nextLane).queryByText("—")).toBeNull();
+    expect(within(nextLane).getByText("No entry in Next week")).toHaveClass(
       "sr-only",
     );
     // Empty lanes stay collapsed on mobile; the unit header owns creation.
-    expect(nextLane).toHaveClass("hidden", "md:flex");
+    expect(nextLane).toHaveClass("overview-empty-lane");
   });
 
   it("omits leading left border on the first timeline cell at md breakpoint (C3013)", () => {

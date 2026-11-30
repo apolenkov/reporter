@@ -440,13 +440,13 @@ describe("ItemEditDialog — activity parenting", () => {
     );
 
     // A product parent shows the stage step.
-    expect(screen.getByText(/SDLC Stages/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Stage(?: \*)?$/i)).toBeInTheDocument();
 
     // Switch the parent to the activity — the stage step disappears.
     fireEvent.change(screen.getByLabelText("Parent"), {
       target: { value: "activity:act1" },
     });
-    expect(screen.queryByText(/SDLC Stages/i)).toBeNull();
+    expect(screen.queryByText(/^Stage(?: \*)?$/i)).toBeNull();
 
     fireEvent.change(screen.getByLabelText(/Description \*/i), {
       target: { value: "Triaged 12 tickets" },
@@ -618,7 +618,7 @@ describe("ItemEditDialog — activity-lane + Add preselects the activity", () =>
     const parentSelect = screen.getByLabelText<HTMLSelectElement>("Parent");
     expect(parentSelect.value).toBe("activity:act-1");
     // An activity parent owns no SDLC stage — the stage step is hidden.
-    expect(screen.queryByText(/SDLC Stages/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Stage(?: \*)?$/i)).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /Jira triage duty/ }),
     ).toBeInTheDocument();

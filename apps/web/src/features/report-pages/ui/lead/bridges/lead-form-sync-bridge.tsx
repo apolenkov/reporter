@@ -241,13 +241,16 @@ function Pipeline() {
   );
 }
 
-function Risks() {
+function Risks({
+  summaryOnly,
+}: { readonly summaryOnly?: boolean | undefined } = {}) {
   const ctx = useBridgeContext("LeadFormSyncBridge.Risks");
   // displayRisks (own + foreign merged) for visual render; sync hook still
   // uses ctx.risks (own-only) via handleRisksChange to avoid false mutations.
   const renderRisks = ctx.displayRisks ?? ctx.risks;
   return (
     <RisksSection
+      summaryOnly={summaryOnly}
       risks={renderRisks}
       readOnly={ctx.readOnly}
       onChange={ctx.handleRisksChange}

@@ -8,7 +8,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { RecordSummary } from "../../../shared/ui/report-shell/record-summary";
 import type { StatusOverviewUnit } from "../model/status-overview";
+import { OverviewUnitRecords } from "./overview-unit-records";
 import { StatusOverviewTimelineFooter } from "./status-overview-timeline-footer";
 
 function unit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
@@ -22,7 +24,8 @@ function unit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
     stages: [],
     linkedProducts: [],
     columns: {
-      previouslyPlanned: { availability: "available", items: [] },
+      lastWeek: { availability: "available", items: [] },
+      priorCommitments: { availability: "available", items: [] },
       currentWeek: { availability: "available", items: [] },
       nextWeek: { availability: "available", items: [] },
     },
@@ -31,42 +34,32 @@ function unit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
 }
 
 describe("unit risk and decision starts", () => {
-  it.each([
-    ["risk", "Add risk to Billing"],
-    ["decision", "Add decision to Billing"],
-  ] as const)("starts a %s bound to its Product", async (kind, name) => {
-    const onAddRecord = vi.fn();
+  it("keeps the unit editor visible when starts are disabled without assigning a week", () => {
     render(
       <StatusOverviewTimelineFooter
         unit={unit()}
-        onAddItem={vi.fn()}
-        onAddRecord={onAddRecord}
+        recordSlot={{
+          unitKey: unit().key,
+          content: <form aria-label="Risk input">Retained input</form>,
+        }}
       />,
     );
-
-    const start = screen.getByRole("button", { name });
-    expect(start).toHaveClass("min-h-[var(--touch-target-min)]");
-    await userEvent.click(start);
-
-    expect(onAddRecord).toHaveBeenCalledWith({
-      kind,
-      unitKind: "product",
-      unitId: "product-1",
-    });
+    const form = screen.getByRole("form", { name: "Risk input" });
+    expect(form.closest("[data-overview-create-lane]")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("binds a record raised from an Activity to that Activity", async () => {
     const onAddRecord = vi.fn();
     render(
-      <StatusOverviewTimelineFooter
+      <OverviewUnitRecords
         unit={unit({ key: "activity:a-1", id: "a-1", kind: "activity" })}
-        onAddItem={vi.fn()}
         onAddRecord={onAddRecord}
       />,
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Add risk to Billing" }),
+      screen.getByRole("button", { name: "+ Risk or decision" }),
     );
 
     expect(onAddRecord).toHaveBeenCalledWith({
@@ -91,4 +84,61 @@ describe("unit risk and decision starts", () => {
     );
     expect(screen.queryByRole("button")).toBeNull();
   });
+});
+
+it("starts a contextual record with the header action", async () => {
+  const open = vi.fn();
+  render(<OverviewUnitRecords unit={unit()} onAddRecord={open} />);
+  expect(
+    screen.queryByRole("button", { name: "0 risks · 0 decisions" }),
+  ).toBeNull();
+  await userEvent.click(
+    screen.getByRole("button", { name: "+ Risk or decision" }),
+  );
+  expect(open).toHaveBeenCalledWith({
+    kind: "risk",
+    unitKind: "product",
+    unitId: "product-1",
+  });
+});
+
+it("reveals and focuses a collapsed unit record from the bottom summary", async () => {
+  const entry = {
+    id: "risk-1",
+    text: "Release delay",
+    impact: "One day",
+    productName: "Billing",
+  };
+  render(
+    <>
+      <article>
+        <OverviewUnitRecords
+          unit={unit({
+            records: [
+              {
+                key: "risk:risk-1",
+                kind: "risk",
+                text: entry.text,
+                details: [],
+              },
+            ],
+          })}
+          onAddRecord={undefined}
+        />
+      </article>
+      <RecordSummary
+        kind="risk"
+        records={[entry]}
+        onEdit={undefined}
+        incompleteLabel={() => "Unfinished"}
+      />
+    </>,
+  );
+  const toggle = screen.getByRole("button", { name: "1 risk · 0 decisions" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(
+    screen.getByRole("link", { name: "Show in report: Release delay" }),
+  );
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("button", { name: "Release delay" })).toHaveFocus();
 });

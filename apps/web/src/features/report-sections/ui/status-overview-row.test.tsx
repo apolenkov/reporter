@@ -15,27 +15,21 @@ const unit: StatusOverviewUnit = {
   stages: [],
   linkedProducts: [],
   columns: {
-    previouslyPlanned: { availability: "available", items: [] },
+    lastWeek: { availability: "available", items: [] },
+    priorCommitments: { availability: "available", items: [] },
     currentWeek: { availability: "available", items: [] },
     nextWeek: { availability: "available", items: [] },
   },
 };
-const periods = {
-  previouslyPlanned: null,
-  currentWeek: "Current week",
-  nextWeek: "Next week",
-};
 
-it("starts an owned product stage in the exact week", async () => {
+it("starts an entry in the selected Product and week", async () => {
   const user = userEvent.setup();
   const onAddItem = vi.fn();
   render(
     <StatusOverviewUnitRow
       unit={{ ...unit, kind: "product", key: "product:p1", id: "p1" }}
       rows={[]}
-      periods={periods}
-      expanded={false}
-      onToggle={vi.fn()}
+
       panelId="panel"
       healthPanelId="health"
       healthExpanded={false}
@@ -45,15 +39,17 @@ it("starts an owned product stage in the exact week", async () => {
       ownedStageStarts={["Development", "Testing"]}
     />,
   );
-  await user.click(
-    screen.getByRole("button", {
-      name: "Add item to Duty, Development, Current week",
+  await user.type(
+    screen.getByRole("textbox", {
+      name: "Add what happened — Duty, This week",
     }),
+    "A",
   );
-  await user.click(
-    screen.getByRole("button", {
-      name: "Add item to Duty, Testing, Next week",
+  await user.type(
+    screen.getByRole("textbox", {
+      name: "Plan something — Duty, Next week",
     }),
+    "A",
   );
   expect(onAddItem.mock.calls).toEqual([
     [
@@ -61,16 +57,16 @@ it("starts an owned product stage in the exact week", async () => {
         source: "current",
         unitKind: "product",
         unitId: "p1",
-        stageName: "Development",
       },
+      "A",
     ],
     [
       {
         source: "next",
         unitKind: "product",
         unitId: "p1",
-        stageName: "Testing",
       },
+      "A",
     ],
   ]);
 });
@@ -78,9 +74,7 @@ it("starts an owned product stage in the exact week", async () => {
 it("does not show stage starts for activities, historical products, or absent ownership", () => {
   const props = {
     rows: [],
-    periods,
-    expanded: false,
-    onToggle: vi.fn(),
+
     panelId: "panel",
     healthPanelId: "health",
     healthExpanded: false,
@@ -123,9 +117,7 @@ it("offers one contextual action in each writable week even for an empty unit", 
     <StatusOverviewUnitRow
       unit={unit}
       rows={[]}
-      periods={periods}
-      expanded={false}
-      onToggle={vi.fn()}
+
       panelId="panel"
       healthPanelId="health"
       healthExpanded={false}
@@ -136,7 +128,9 @@ it("offers one contextual action in each writable week even for an empty unit", 
     />,
   );
   const article = screen.getByRole("article", { name: "Activity Duty" });
-  const buttons = within(article).getAllByRole("button", { name: /^Add item/ });
+  const buttons = within(article).getAllByRole("textbox", {
+    name: /^(Add what happened|Plan something)/,
+  });
   expect(buttons).toHaveLength(2);
   expect(
     within(article).getByRole("button", { name: "Other action" }),
@@ -144,19 +138,21 @@ it("offers one contextual action in each writable week even for an empty unit", 
   expect(
     within(article).queryByRole("button", { name: /Add item.*Previously/ }),
   ).not.toBeInTheDocument();
-  await user.click(
-    within(article).getByRole("button", {
-      name: "Add item to Duty, Current week",
+  await user.type(
+    within(article).getByRole("textbox", {
+      name: "Add what happened — Duty, This week",
     }),
+    "A",
   );
-  await user.click(
-    within(article).getByRole("button", {
-      name: "Add item to Duty, Next week",
+  await user.type(
+    within(article).getByRole("textbox", {
+      name: "Plan something — Duty, Next week",
     }),
+    "A",
   );
   expect(onAddItem.mock.calls).toEqual([
-    [{ source: "current", unitKind: "activity", unitId: "a1" }],
-    [{ source: "next", unitKind: "activity", unitId: "a1" }],
+    [{ source: "current", unitKind: "activity", unitId: "a1" }, "A"],
+    [{ source: "next", unitKind: "activity", unitId: "a1" }, "A"],
   ]);
 });
 
@@ -165,9 +161,7 @@ it("places the create editor only in its matching unit and week", () => {
     <StatusOverviewUnitRow
       unit={unit}
       rows={[]}
-      periods={periods}
-      expanded={false}
-      onToggle={vi.fn()}
+
       panelId="panel"
       healthPanelId="health"
       healthExpanded={false}

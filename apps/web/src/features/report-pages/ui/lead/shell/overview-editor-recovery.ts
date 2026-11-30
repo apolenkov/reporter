@@ -35,7 +35,7 @@ export function buildPriorPlanSeed(
   const unit = model.units.find(
     (candidate) =>
       !candidate.historical &&
-      candidate.columns.previouslyPlanned.items.some(
+      candidate.columns.priorCommitments.items.some(
         (candidateItem) => candidateItem.key === item.key,
       ),
   );
@@ -192,6 +192,10 @@ export function findOverviewDraftItem(
   dialog: OverviewItemDialogState,
 ) {
   if (dialog.mode === "create") return undefined;
+  if (dialog.target.focusNextStep)
+    return editor.draft.section.items.find(
+      (row) => row.id === dialog.target.recordId,
+    );
   return editor.draft.section.items.find((row) =>
     dialog.stableId
       ? row.stableId === dialog.stableId

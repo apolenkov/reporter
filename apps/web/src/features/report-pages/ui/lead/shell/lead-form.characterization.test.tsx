@@ -246,7 +246,11 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
@@ -311,7 +315,11 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
     await waitFor(() =>
       expect(
         expectDefined(captured["reports.submit"]).mutationFn.mock.calls.length,
@@ -451,10 +459,14 @@ describe("lead-form draft: submit gating + dialogs", () => {
       name: "Confirm submission",
     });
     expect(
-      within(dialog).getByText(/1 stage not set.*marked On Track/i),
+      within(dialog).getByText(/These unset statuses will be marked On Track/i),
     ).toBeInTheDocument();
 
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
     await waitFor(() =>
       expect(
         expectDefined(captured["reports.submit"]).mutationFn.mock.calls.length,
@@ -468,29 +480,40 @@ describe("lead-form draft: submit gating + dialogs", () => {
     expect(sent.stageStatuses?.map((stage) => stage.status)).toEqual(["green"]);
   });
 
-  it("submit-confirm cancel closes the dialog without submitting", async () => {
-    const { Wrapper, captured } = buildHarness();
-    render(
-      <Wrapper>
-        <LeadForm />
-      </Wrapper>,
-    );
-    expect(await screen.findByText("Autosaved")).toBeInTheDocument();
+  it.each(["Cancel", "Set statuses first"])(
+    "%s closes the dialog without submitting",
+    async (action) => {
+      const { Wrapper, captured } = buildHarness();
+      render(
+        <Wrapper>
+          <LeadForm />
+        </Wrapper>,
+      );
+      expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    act(() => screen.getByRole("button", { name: "Submit" }).click());
-    const dialog = await screen.findByRole("alertdialog", {
-      name: "Confirm submission",
-    });
-    act(() => within(dialog).getByRole("button", { name: "Cancel" }).click());
-    await waitFor(() =>
+      act(() => screen.getByRole("button", { name: "Submit" }).click());
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Confirm submission",
+      });
+      act(() => within(dialog).getByRole("button", { name: action }).click());
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("alertdialog", { name: "Confirm submission" }),
+        ).toBeNull(),
+      );
+      if (action === "Set statuses first") {
+        const heading = within(
+          screen.getByTestId("lead-section-product-status"),
+        ).getByRole("heading", { level: 2 });
+        const toggle = within(heading).getByRole("button");
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
+        await waitFor(() => expect(toggle).toHaveFocus());
+      }
       expect(
-        screen.queryByRole("alertdialog", { name: "Confirm submission" }),
-      ).toBeNull(),
-    );
-    expect(
-      expectDefined(captured["reports.submit"]).mutationFn,
-    ).not.toHaveBeenCalled();
-  });
+        expectDefined(captured["reports.submit"]).mutationFn,
+      ).not.toHaveBeenCalled();
+    },
+  );
 
   it("submit success invalidates the lead caches and locks the form", async () => {
     const { Wrapper, captured } = buildHarness();
@@ -509,7 +532,11 @@ describe("lead-form draft: submit gating + dialogs", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Report submitted"),

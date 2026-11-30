@@ -84,6 +84,14 @@ export function RiskCardActions({
       <button
         type="button"
         className={`${ACTION_BUTTON_CLASS} ${DEFAULT_ACTION_HOVER_CLASS}`}
+        id={
+          risk.impact.trim() && risk.mitigation.trim()
+            ? undefined
+            : `finish-risk:${risk.stableId ?? risk.id}`
+        }
+        data-completion-field={
+          risk.impact.trim() ? "-risk-mitigation" : "-risk-impact"
+        }
         onClick={() => onEdit(risk)}
         aria-label={`Edit risk for ${riskDisplayName(risk)}`}
       >

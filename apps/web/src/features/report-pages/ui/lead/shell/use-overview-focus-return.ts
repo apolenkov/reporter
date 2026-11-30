@@ -24,7 +24,9 @@ function insideClosedDisclosure(element: HTMLElement): boolean {
   return insideClosedDisclosure(parent);
 }
 
-function isVisibleAction(button: HTMLButtonElement): boolean {
+type FocusControl = HTMLButtonElement | HTMLTextAreaElement;
+
+function isVisibleAction(button: FocusControl): boolean {
   return (
     !button.disabled &&
     !button.closest("[hidden], [inert]") &&
@@ -33,10 +35,7 @@ function isVisibleAction(button: HTMLButtonElement): boolean {
   );
 }
 
-function findFocusTarget(
-  buttons: readonly HTMLButtonElement[],
-  key: string | null,
-) {
+function findFocusTarget(buttons: readonly FocusControl[], key: string | null) {
   if (key === null) return undefined;
   return buttons.find((element) => element.dataset.overviewFocus === key);
 }
@@ -49,7 +48,7 @@ export interface OverviewCreatedFocus {
 }
 
 function findCreatedControl(
-  buttons: readonly HTMLButtonElement[],
+  buttons: readonly FocusControl[],
   created: OverviewCreatedFocus,
 ) {
   const suffix = `:${created.week}:${created.identity}`;
@@ -61,6 +60,7 @@ function findCreatedControl(
 export function useOverviewFocusReturn(
   open: boolean,
   createdFocusRef?: { current: OverviewCreatedFocus | null },
+  keepOutsideFocusRef?: { current: boolean },
 ): (explicitOriginKey?: string) => void {
   const originKey = useRef<string | null>(null);
   const fallbackKey = useRef<string | null>(null);
@@ -69,6 +69,10 @@ export function useOverviewFocusReturn(
     const closing = previouslyOpen.current && !open;
     previouslyOpen.current = open;
     if (!closing) return;
+    if (keepOutsideFocusRef?.current) {
+      keepOutsideFocusRef.current = false;
+      return;
+    }
     const key = originKey.current;
     const identity = key?.slice(key.lastIndexOf(":") + 1);
     const fallback = fallbackKey.current;
@@ -76,7 +80,7 @@ export function useOverviewFocusReturn(
     originKey.current = null;
     if (createdFocusRef) createdFocusRef.current = null;
     const buttons = [
-      ...document.querySelectorAll<HTMLButtonElement>("[data-overview-focus]"),
+      ...document.querySelectorAll<FocusControl>("[data-overview-focus]"),
     ].filter(isVisibleAction);
     const createdControl =
       createdTarget === null
@@ -106,7 +110,7 @@ export function useOverviewFocusReturn(
       origin ??
       document.querySelector<HTMLElement>("[data-overview-focus-heading]");
     destination?.focus();
-  }, [open, createdFocusRef]);
+  }, [open, createdFocusRef, keepOutsideFocusRef]);
 
   return (explicitOriginKey?: string) => {
     const origin = document.activeElement;

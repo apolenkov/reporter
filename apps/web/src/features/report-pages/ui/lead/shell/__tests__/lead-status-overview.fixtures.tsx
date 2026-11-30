@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type {
+  AuthorReportSectionReadModel,
   LeadOpenWorkHistoryOccurrence,
   ReportSectionReadModel,
 } from "@weeklyreport/shared";
@@ -9,13 +10,14 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { expect, vi } from "vitest";
 
-import { SessionContext } from "../../../../../shared/lib/auth/session-provider";
-import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
-import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
-import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
-import type { LeadFormOutcomeResult } from "../../../../report-sections/client";
-import { LeadReportAssistantStore } from "../../lead-report-assistant-store";
-import { OverviewInputProvider } from "./overview-input-provider";
+import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
+import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
+import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
+import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
+import type { LeadFormOutcomeResult } from "../../../../../report-sections/client";
+import { formSectionOf } from "../../../../../report-sections/model/form-section";
+import { LeadReportAssistantStore } from "../../../lead-report-assistant-store";
+import { OverviewInputProvider } from "../overview-input-provider";
 
 export const REPORT_ID = "a0000000-0000-4000-8000-000000000001";
 export const PROJECT_ID = "a0000000-0000-4000-8000-000000000002";
@@ -26,11 +28,11 @@ export const ACTIVITY_ID = "a0000000-0000-4000-8000-000000000006";
 export const PREDECESSOR_REPORT_ID = "a0000000-0000-4000-8000-000000000007";
 const HEAD_REVIEWER_ID = "a0000000-0000-4000-8000-000000000099";
 
-function createSectionStore(initial: ReportSectionReadModel) {
+function createSectionStore(initial: AuthorReportSectionReadModel) {
   let current = initial;
   return {
     read: () => current,
-    write: (next: ReportSectionReadModel) => {
+    write: (next: AuthorReportSectionReadModel) => {
       current = next;
       return next;
     },
@@ -51,9 +53,12 @@ export function Wrapper({
   withActivity = false,
   currentWorkflowStatus = "in_progress",
   nextWorkflowStatus = "planned",
+  nextOutcomeHistory,
   currentCarriedOver = false,
   coveringRisk = false,
   predecessorItem,
+  publishedItemStableIds = [],
+  submitted = false,
   reviewerFeedback = false,
   extraCurrentRow = false,
 }: {
@@ -72,7 +77,7 @@ export function Wrapper({
   readonly saveDraft?: (
     input: unknown,
     current: ReportSectionReadModel,
-  ) => Promise<ReportSectionReadModel>;
+  ) => Promise<AuthorReportSectionReadModel>;
   readonly openWork?: readonly LeadOpenWorkHistoryOccurrence[];
   readonly inputProvider?: boolean;
   readonly legacyNextText?: string | undefined;
@@ -81,14 +86,23 @@ export function Wrapper({
     "planned" | "in_progress" | "paused" | "postponed" | "done";
   readonly nextWorkflowStatus?:
     "planned" | "in_progress" | "paused" | "postponed" | "done";
+  readonly nextOutcomeHistory?: ReportSectionReadModel["items"][number]["outcomeHistory"];
   readonly currentCarriedOver?: boolean | undefined;
   readonly coveringRisk?: boolean;
   readonly predecessorItem?:
     ReportSectionReadModel["items"][number] | undefined;
+  readonly publishedItemStableIds?: readonly string[];
+  readonly submitted?: boolean;
   readonly reviewerFeedback?: boolean;
   readonly extraCurrentRow?: boolean;
 }) {
   const section = makeReportSectionFixture({
+    ...(submitted
+      ? ({
+          status: "submitted",
+          submittedAt: new Date("2026-09-04T12:00:00Z"),
+        } as const)
+      : {}),
     reportId,
     reviews: reviewerFeedback
       ? [
@@ -227,6 +241,7 @@ export function Wrapper({
         workflowStatus: nextWorkflowStatus,
         pausedReason:
           nextWorkflowStatus === "paused" ? "Waiting for access" : null,
+        outcomeHistory: nextOutcomeHistory,
         carriedOver: false,
         stageNames: ["Development"],
       },
@@ -293,7 +308,10 @@ export function Wrapper({
         section: sectionStore.read(),
         readOnly: false,
         canRequestReopen: false,
-        publishedLineage: { itemStableIds: [], decisionStableIds: [] },
+        publishedLineage: {
+          itemStableIds: publishedItemStableIds,
+          decisionStableIds: [],
+        },
       }),
     },
     { path: ["reports", "myHistory"], query: { items: [] } },
@@ -322,13 +340,13 @@ export function Wrapper({
       if (saveDraft) {
         try {
           return sectionStore.write(
-            await saveDraft(input, sectionStore.read()),
+            await saveDraft(input, formSectionOf(sectionStore.read())),
           );
         } catch (error) {
           const serverSection = (error as { serverSection?: unknown })
             .serverSection;
           if (serverSection)
-            sectionStore.write(serverSection as ReportSectionReadModel);
+            sectionStore.write(serverSection as AuthorReportSectionReadModel);
           throw error;
         }
       }
@@ -350,7 +368,10 @@ export function Wrapper({
   if (promotePlan)
     captured["leadForm.promotePlan"]?.mutationFn.mockImplementation(
       async (input) => {
-        const result = await promotePlan(input, sectionStore.read());
+        const result = await promotePlan(
+          input,
+          formSectionOf(sectionStore.read()),
+        );
         sectionStore.write(result.section);
         return result;
       },
@@ -413,19 +434,12 @@ export async function openMoveMenu(
   text: string,
   destination: "this week" | "next week",
 ) {
-  // The week move is a direct row button.
   const preview = await itemPreview(text);
-  return within(preview).findByRole("button", {
-    name: `Move ${text} to ${destination === "this week" ? "current week" : "next week"}`,
-  });
-}
-
-export async function chooseMove(
-  user: ReturnType<typeof userEvent.setup>,
-  text: string,
-  destination: "this week" | "next week",
-) {
-  await user.click(await openMoveMenu(text, destination));
+  const trigger = within(preview).getByRole("button", { name: /^Edit text:/ });
+  await userEvent.click(trigger);
+  return within(
+    await screen.findByRole("dialog", { name: "Record" }),
+  ).findByRole("button", { name: `Move to ${destination}` });
 }
 
 export function echoSaveDraft() {
@@ -452,41 +466,19 @@ export async function chooseDirectMove(
   saveDraft: ReturnType<typeof echoSaveDraft>,
 ) {
   const moveItem = await openMoveMenu(text, destination);
-  vi.useFakeTimers();
-  try {
-    fireEvent.click(moveItem);
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(
-      screen.queryByRole("form", { name: /week update for/ }),
-    ).not.toBeInTheDocument();
-    const moveToast = vi.mocked(toast.success).mock.calls.at(-1);
-    expect(moveToast?.[0]).toBe(
-      destination === "next week" ? "Moved to next week" : "Moved to this week",
-    );
-    const toastOptions = moveToast?.[1] as
-      | {
-          readonly duration?: number;
-          readonly action?: { readonly label: ReactNode };
-        }
-      | undefined;
-    expect(toastOptions?.duration).toBe(8000);
-    expect(toastOptions?.action?.label).toBe("Undo");
-    expect(saveDraft).not.toHaveBeenCalled();
-    const focused = document.activeElement;
-    await act(() => vi.advanceTimersByTimeAsync(5000));
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(saveDraft).toHaveBeenCalledOnce();
-    return {
-      focused,
-      saved: (
-        saveDraft.mock.calls[0]?.[0] as {
-          readonly items: ReportSectionReadModel["items"];
-        }
-      ).items,
-    };
-  } finally {
-    vi.useRealTimers();
-  }
+  await userEvent.click(moveItem);
+  await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+  await pollUntil(() =>
+    expect(vi.mocked(toast.success).mock.calls.at(-1)?.[1]).toMatchObject({
+      action: { label: "Undo" },
+    }),
+  );
+  return {
+    focused: document.activeElement,
+    saved: (
+      saveDraft.mock.calls[0]?.[0] as { items: ReportSectionReadModel["items"] }
+    ).items,
+  };
 }
 
 // The item title opens the inline text editor; the canonical editor is
@@ -496,11 +488,11 @@ export async function openItemEditor(
   text: string,
 ) {
   const preview = await itemPreview(text);
-  await user.click(
-    await within(preview).findByRole("button", {
-      name: `Edit details: ${text}`,
-    }),
-  );
+  const trigger = within(preview).getByRole("button", {
+    name: new RegExp("^Edit text:"),
+  });
+  await user.click(trigger);
+  await user.click(screen.getByRole("button", { name: "More details" }));
 }
 
 export async function chooseUpdateProgress(

@@ -123,7 +123,9 @@ vi.mock("../../../../../shared/ui/dialogs/confirm-delete-dialog", () => ({
 vi.mock("../../../../../shared/ui/dialogs/confirmation-dialog", () => ({
   ConfirmationDialog: () => null,
 }));
-vi.mock("./submit-confirm-dialog", () => ({ SubmitConfirmDialog: () => null }));
+vi.mock("./submit-confirm-dialog", () => ({
+  SubmitConfirmDialogHost: () => null,
+}));
 
 import { buildLeadFormLoadedViewModel } from "../../../../report-sections";
 import { makeDraftMergeSection } from "../../../../report-sections/model/lead-form/draft/lead-form-draft-merge-test-fixtures";

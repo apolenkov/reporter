@@ -96,7 +96,7 @@ describe("ItemInlineEditor", () => {
 
     expect(screen.queryByLabelText(/Next step/)).toBeNull();
     await user.click(screen.getByText("Done"));
-    await user.click(screen.getByText("Save update"));
+    await user.click(screen.getByText("Save"));
     expect(onSave).not.toHaveBeenCalled();
     const guidance = document.querySelector<HTMLElement>('[role="alert"]');
     expect(guidance).not.toBeNull();
@@ -114,7 +114,7 @@ describe("ItemInlineEditor", () => {
     await user.type(nextStep, "Revised");
     expect(nextStep).toHaveValue("Revised");
     await user.clear(nextStep);
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ status: "completed", nextStepText: null }),
     );
@@ -158,7 +158,7 @@ describe("ItemInlineEditor", () => {
     expect(screen.getByRole("textbox", { name: /Next step/ })).toHaveValue(
       "My next commitment",
     );
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         text: "My unsaved result",
@@ -173,7 +173,7 @@ describe("ItemInlineEditor", () => {
     render(<ItemInlineEditor {...base} saveDisabled onSave={onSave} />);
     const text = screen.getByRole("textbox", { name: /Description/ });
     await user.type(text, "Retain this result");
-    expect(screen.getByRole("button", { name: "Save update" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     fireEvent.keyDown(text, { key: "Enter", ctrlKey: true });
     fireEvent.submit(screen.getByRole("form"));
     expect(onSave).not.toHaveBeenCalled();
@@ -188,7 +188,7 @@ describe("ItemInlineEditor", () => {
       screen.getByRole("textbox", { name: /Description/ }),
       "Pending canonical save",
     );
-    screen.getByRole("button", { name: "Save update" }).focus();
+    screen.getByRole("button", { name: "Save" }).focus();
 
     rerender(<ItemInlineEditor {...props} saveDisabled />);
 
@@ -228,7 +228,7 @@ describe("ItemInlineEditor", () => {
     const user = userEvent.setup();
     const props = { ...base, onSave: vi.fn() };
     const { rerender } = render(<ItemInlineEditor {...props} />);
-    screen.getByRole("button", { name: "Save update" }).focus();
+    screen.getByRole("button", { name: "Save" }).focus();
     await user.click(document.body);
     expect(document.body).toHaveFocus();
 
@@ -247,7 +247,7 @@ describe("ItemInlineEditor", () => {
       "Start API implementation",
     );
     await user.click(screen.getByRole("button", { name: "Not started" }));
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ status: "planned", pausedReason: null }),
     );
@@ -278,9 +278,9 @@ describe("ItemInlineEditor", () => {
     expect(input).toHaveFocus();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText("Applied automatically")).toBeVisible();
-    expect(
-      screen.getByRole("group", { name: "SDLC Stages" }),
-    ).toHaveTextContent("Development");
+    expect(screen.getByRole("group", { name: "Stage" })).toHaveTextContent(
+      "Development",
+    );
     await user.type(input, "Payment retry shipped");
     fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
     expect(onSave).toHaveBeenCalledWith(
@@ -308,7 +308,7 @@ describe("ItemInlineEditor", () => {
     await user.click(screen.getByText("Edit details"));
     expect(input).toHaveValue("Investigate retry");
     expect(onSave).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByText("Select at least one stage.")).toBeVisible();
     expect(input).toHaveValue("Investigate retry");
     expect(onSave).not.toHaveBeenCalled();
@@ -328,7 +328,7 @@ describe("ItemInlineEditor", () => {
     await user.click(details);
     screen.getByLabelText(/Priority rank/).focus();
     await user.tab();
-    expect(screen.getByRole("button", { name: "Save update" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
     await user.tab();
     await user.tab();
     expect(screen.getByRole("button", { name: "After editor" })).toHaveFocus();
@@ -348,13 +348,13 @@ describe("ItemInlineEditor", () => {
       "Retry work",
     );
     await user.click(screen.getByRole("button", { name: /Paused/ }));
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).not.toHaveBeenCalled();
     expect(
       screen.getByText("A reason is required to pause an item."),
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: /Done/i }));
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ status: "completed", pausedReason: null }),
     );
@@ -372,7 +372,7 @@ describe("ItemInlineEditor", () => {
       screen.getByRole("textbox", { name: /Next step/ }),
       "Review the first production traces",
     );
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         text: "Shipped retry telemetry",
@@ -405,7 +405,7 @@ describe("ItemInlineEditor", () => {
     const nextStep = screen.getByRole("textbox", { name: /Next step/ });
     expect(nextStep).toHaveValue("Review traces");
     await user.clear(nextStep);
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         text: "Retry telemetry is live",
@@ -425,7 +425,7 @@ describe("ItemInlineEditor", () => {
     const nextStep = screen.getByRole("textbox", { name: /Next step/ });
     await user.type(nextStep, "Monitor the recovery");
     await user.click(screen.getByRole("button", { name: /Done/i }));
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).not.toHaveBeenCalled();
     expect(nextStep).toHaveFocus();
     expect(nextStep).toHaveValue("Monitor the recovery");
