@@ -10,7 +10,7 @@
 ## 2. Engine and persisted-value compatibility
 
 - [ ] 2.1 Complete acceptance evidence for exact Node/browser builds from the design table; verify property support and compare effective DICP sets before delivery. Documentation baseline is recorded (Node17.0; Chrome117/Firefox119/WebKit7618 property data15.0; Edge117 expected15.0 by Chromium inference), with equal normative15/17 DICP sets. Documentation and Node-only review leave runtime/browser acceptance unresolved.
-- [x] 2.2 Obtain Root's separate expanded-set stored-value scan or migration decision; verify read/carry-over/PDF compatibility from .108 and explicitly preserve the production-data limitation.
+- [ ] 2.2 Obtain Root's separate expanded-set stored-value scan or migration decision; verify read/carry-over/PDF compatibility from .108 and explicitly preserve the production-data limitation. The synthetic demo scan is recorded in the design. PDF compatibility has not yet been verified.
 
 ## 3. Integration and delivery
 

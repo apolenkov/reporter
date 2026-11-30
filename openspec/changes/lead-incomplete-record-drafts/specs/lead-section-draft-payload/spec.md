@@ -2,7 +2,7 @@
 
 ### Requirement: Authors can save incomplete risks and decisions as drafts
 
-The draft-save payload MUST include a risk or decision with valid primary text, eligible context, explicit risk severity or authoritative decision owner, even when risk impact, mitigation or decision impact is absent; absent detail is null. Invalid primary text and ineligible context MUST NOT be claimed as saved. An existing incomplete row omitted from a replacement MUST cause rejection of the write unless its stable identity is explicitly deleted; the server enforces this for old clients too. Section submission requires complete records. A published report MUST include only risks with a nonblank impact.
+The draft-save payload MUST include a risk or decision with valid primary text, eligible context, explicit risk severity or authoritative decision owner, even when risk impact, mitigation or decision impact is absent; absent detail is null. Invalid primary text and ineligible context MUST NOT be claimed as saved. An existing incomplete row omitted from a replacement MUST cause rejection of the write unless its stable identity is explicitly deleted; the server enforces this for old clients too. Section submission requires complete records. Publication MUST omit a risk if its impact or mitigation is blank. It MUST omit a decision if its impact is blank.
 
 #### Scenario: An author saves a risk with blank impact as a draft
 
@@ -15,6 +15,12 @@ The draft-save payload MUST include a risk or decision with valid primary text, 
 - **GIVEN** a draft risk whose impact is null
 - **WHEN** an eligible report is published
 - **THEN** the published report excludes that risk and the incomplete draft remains available to its author
+
+#### Scenario: Publication omits a risk missing mitigation and a decision missing impact
+
+- **GIVEN** a draft risk with impact but no mitigation and a draft decision with no impact
+- **WHEN** an eligible report is published
+- **THEN** neither record appears in the published report and both remain available to their author as incomplete drafts
 
 #### Scenario: A fully-filled risk is included in the payload
 

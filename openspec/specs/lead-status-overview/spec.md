@@ -262,8 +262,9 @@ Editable Current/Next previews MUST keep readable copy, a separate complete-edit
 #### Scenario: a Current occurrence is postponed to Next
 
 - **WHEN** the lead selects Move to next week for an eligible Current item without a separate next commitment
-- **THEN** the canonical editor selects Next and retains description and progress without writing before Save
-- **AND** Save follows the placement-only move contract, not the separate Continue next week verdict
+- **THEN** that occurrence is moved directly to Next without opening the canonical editor
+- **AND** the move patch preserves stored progress, text, and stable identity while clearing `carriedOver`
+- **AND** the change is persisted through the standard draft save pipeline
 
 #### Scenario: Move keeps a saved next step and never promotes
 
