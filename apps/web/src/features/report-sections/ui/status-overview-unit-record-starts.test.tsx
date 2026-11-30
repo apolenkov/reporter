@@ -8,6 +8,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { RecordSummary } from "../../../shared/ui/report-shell/record-summary";
 import type { StatusOverviewUnit } from "../model/status-overview";
 import { OverviewUnitRecords } from "./overview-unit-records";
 import { StatusOverviewTimelineFooter } from "./status-overview-timeline-footer";
@@ -99,4 +100,45 @@ it("starts a contextual record with the header action", async () => {
     unitKind: "product",
     unitId: "product-1",
   });
+});
+
+it("reveals and focuses a collapsed unit record from the bottom summary", async () => {
+  const entry = {
+    id: "risk-1",
+    text: "Release delay",
+    impact: "One day",
+    productName: "Billing",
+  };
+  render(
+    <>
+      <article>
+        <OverviewUnitRecords
+          unit={unit({
+            records: [
+              {
+                key: "risk:risk-1",
+                kind: "risk",
+                text: entry.text,
+                details: [],
+              },
+            ],
+          })}
+          onAddRecord={undefined}
+        />
+      </article>
+      <RecordSummary
+        kind="risk"
+        records={[entry]}
+        onEdit={undefined}
+        incompleteLabel={() => "Unfinished"}
+      />
+    </>,
+  );
+  const toggle = screen.getByRole("button", { name: "1 risk · 0 decisions" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(
+    screen.getByRole("link", { name: "Show in report: Release delay" }),
+  );
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("button", { name: "Release delay" })).toHaveFocus();
 });

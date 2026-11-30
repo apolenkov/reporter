@@ -9,7 +9,7 @@ import {
   SheetContent,
   SheetTitle,
 } from "@weeklyreport/ui/components/ui/sheet";
-import { useContext, useState } from "react";
+import { useContext, useId, useState } from "react";
 
 import type { StatusOverviewUnit } from "../model/status-overview";
 import { OverviewRecordContext } from "./overview-record-context";
@@ -26,6 +26,7 @@ export function OverviewUnitRecords({
   const { deleteRecord } = useContext(OverviewRecordContext);
   const [openId, setOpenId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const recordListId = useId();
   const records = unit.records ?? [];
   const selected = records.find((row) => row.key === openId);
   const risks = records.filter((row) => row.kind === "risk").length;
@@ -49,11 +50,19 @@ export function OverviewUnitRecords({
       )}
       {(!onAddRecord || unit.historical || records.length > 0) && (
         <Collapsible open={expanded} onOpenChange={setExpanded}>
-          <CollapsibleTrigger className="min-h-11 px-2">
+          <CollapsibleTrigger
+            aria-controls={recordListId}
+            className="min-h-11 px-2"
+          >
             {risks} {risks === 1 ? "risk" : "risks"} · {records.length - risks}{" "}
             {records.length - risks === 1 ? "decision" : "decisions"}
           </CollapsibleTrigger>
-          <CollapsibleContent forceMount hidden={!expanded} inert={!expanded}>
+          <CollapsibleContent
+            id={recordListId}
+            forceMount
+            hidden={!expanded}
+            inert={!expanded}
+          >
             {records.length > 0 ? (
               <UnitRecordList records={records} onSelect={setOpenId} />
             ) : (
