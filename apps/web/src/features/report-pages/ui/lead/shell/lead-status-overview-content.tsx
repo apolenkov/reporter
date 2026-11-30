@@ -13,7 +13,10 @@ import {
 import { LeadCompletionLayout } from "../chrome/lead-completion-layout";
 import { LeadFormDialogs } from "../chrome/lead-form-dialogs";
 import { EditorAvailabilityNotice } from "./lead-editor-availability-notice";
-import { LeadOverviewDetails } from "./lead-overview-details";
+import {
+  LeadOverviewDetails,
+  OverviewReadiness,
+} from "./lead-overview-details";
 import { OverviewPlacementConfirmation } from "./overview-placement-confirmation";
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
 import { OverviewGrid } from "./lead-overview-grid";
@@ -26,7 +29,6 @@ import {
 import { OpenWorkRegister } from "./open-work-register";
 import { openWorkOutsideTimeline } from "./open-work-register-model";
 import { OverviewItemDialogSurface } from "./overview-item-dialog-surface";
-import { RetainedRecordCopyRequest } from "./retained-record-copy-request";
 import {
   type AvailableEditor,
   type ReadyEditor,
@@ -79,6 +81,11 @@ function OverviewRefreshWarning({
   );
 }
 
+function itemEditorTitle(dialog: OverviewItemDialogState) {
+  if (dialog.mode === "edit") return "Edit item";
+  return dialog.week === "next" ? "Add to Next week" : "Add to This week";
+}
+
 function OverviewEditorNotices({
   dialog,
   error,
@@ -95,9 +102,7 @@ function OverviewEditorNotices({
       title={
         dialog.recoveryReason
           ? "Unsaved update recovery"
-          : dialog.dialog.mode === "create"
-            ? "Add item"
-            : "Edit item"
+          : itemEditorTitle(dialog.dialog)
       }
       onCancel={nestedDetails ? dialog.dismissDetails : dialog.close}
       restoreFocus={nestedDetails ? dialog.restoreDetailsFocus : undefined}
@@ -130,6 +135,7 @@ function OverviewDialogs({ editor }: { readonly editor: ReadyEditor | null }) {
       quickAdd={editor.view.draftActions}
       writeActions={editor.view.writeActions}
       unsetOwnStageCount={editor.view.unsetOwnStageCount}
+      promotions={editor.view.submitReadiness.willAutoPromote}
       draftSection={editor.view.draftSection}
       isSlidesMode={false}
     />
@@ -213,12 +219,6 @@ export function LeadStatusOverviewContent({
           )}
           <EditorAvailabilityNotice editor={editor} />
           <OverviewRefreshWarning failed={refreshError} onRetry={onRefresh} />
-          <RetainedRecordCopyRequest
-            editor={readyEditor}
-            model={model}
-            pendingInput={controller.pendingInput}
-            onOpen={controller.record.openCopy}
-          />
           {controller.planPresentation.recovery}
           {controller.recordPresentation.recovery}
           {(dialog.dialog?.detailsOpen === true ||
@@ -229,6 +229,12 @@ export function LeadStatusOverviewContent({
               itemEditor={controller.itemEditor}
             />
           )}
+          <OverviewReadiness
+            hasUnansweredPlans={countPendingPlans(controller.lineage) > 0}
+            readiness={controller.readiness}
+            editor={readyEditor}
+            pendingInput={controller.pendingInput}
+          />
           <OverviewGrid {...controller} detailsHref={detailsHref} />
           <OverviewOpenWork
             openWork={controller.openWork}
@@ -237,8 +243,6 @@ export function LeadStatusOverviewContent({
             onOpen={plan.openWork}
           />
           <LeadOverviewDetails
-            hasUnansweredPlans={countPendingPlans(controller.lineage) > 0}
-            readiness={controller.readiness}
             editor={readyEditor}
             pendingInput={controller.pendingInput}
           />

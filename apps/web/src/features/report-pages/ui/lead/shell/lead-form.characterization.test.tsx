@@ -246,7 +246,11 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
@@ -311,7 +315,11 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
     await waitFor(() =>
       expect(
         expectDefined(captured["reports.submit"]).mutationFn.mock.calls.length,
@@ -451,10 +459,14 @@ describe("lead-form draft: submit gating + dialogs", () => {
       name: "Confirm submission",
     });
     expect(
-      within(dialog).getByText(/1 stage not set.*marked On Track/i),
+      within(dialog).getByText(/These unset statuses will be marked On Track/i),
     ).toBeInTheDocument();
 
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
     await waitFor(() =>
       expect(
         expectDefined(captured["reports.submit"]).mutationFn.mock.calls.length,
@@ -509,7 +521,11 @@ describe("lead-form draft: submit gating + dialogs", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Report submitted"),

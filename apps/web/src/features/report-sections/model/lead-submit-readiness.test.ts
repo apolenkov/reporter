@@ -172,14 +172,13 @@ describe("deriveLeadSubmitReadiness", () => {
     expect(readiness.blockingIssues).toEqual([
       {
         id: `unfinished-risk:${RISK_ID}`,
-        label:
-          'Finish the risk "Vendor may slip": add its impact and mitigation.',
-        overviewFocus: `product:${PRODUCT_ID}`,
+        label: 'Finish the risk "Vendor may slip": add its impact.',
+        overviewFocus: `finish-risk:${RISK_ID}`,
       },
       {
         id: `unfinished-decision:${DECISION_ID}`,
         label: 'Finish the decision "Choose a vendor": add its impact.',
-        overviewFocus: `product:${PRODUCT_ID}`,
+        overviewFocus: `finish-decision:${DECISION_ID}`,
       },
     ]);
     expect(readiness.canOpenConfirmation).toBe(false);

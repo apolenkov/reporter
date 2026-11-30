@@ -44,6 +44,7 @@ it("retains newer popover text and one blocker when an earlier write fails", asy
   expect(field).toHaveValue("Current work dispatched later");
   expect(within(panel).getByRole("button", { name: "Retry" })).toBeEnabled();
   expect(within(panel).getByRole("button", { name: "Discard" })).toBeEnabled();
+  await user.click(screen.getByTestId("lead-completion-submit"));
   expect(
     within(screen.getByTestId("lead-submit-readiness")).getByText(
       /Unsaved update: Current work dispatched later/,

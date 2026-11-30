@@ -25,31 +25,21 @@ const pending: StatusOverviewItem = {
   verdict: "pending",
 };
 
-const outcomeName =
-  "Choose outcome: Ship the importer. Planned last week, no outcome yet";
 function setup(onVerdict = vi.fn().mockResolvedValue(null)) {
   const user = userEvent.setup();
   render(<StatusOverviewItemPreview item={pending} onVerdict={onVerdict} />);
-  const trigger = screen.getByRole("button", { name: outcomeName });
-  async function choose(name: string) {
-    await user.click(trigger);
-    await user.click(screen.getByRole("menuitem", { name }));
-  }
+  const trigger = screen.getByRole("button", { name: "Done" });
+  const choose = (name: string) =>
+    user.click(screen.getByRole("button", { name }));
   return { user, onVerdict, trigger, choose };
 }
 
-describe("the frozen plan's outcome menu", () => {
-  it("exposes a single outcome control with five labelled, distinct icons", async () => {
-    const { user, trigger, onVerdict } = setup();
-    expect(screen.getAllByRole("button")).toEqual([trigger]);
-    expect(trigger).toHaveAttribute(
-      "title",
-      "Planned last week — choose what happened",
-    );
-    expect(screen.queryByText("What happened to this plan?")).toBeNull();
-    await user.click(trigger);
-    const options = screen.getAllByRole("menuitem");
-    expect(options.map((option) => option.textContent)).toEqual([
+describe("individual prior-plan verdicts", () => {
+  it("offers all five labelled verdicts without opening a menu", () => {
+    const { onVerdict } = setup();
+    expect(screen.getByText("How did it go?")).toBeVisible();
+    const options = screen.getAllByRole("button");
+    expect(options.map((o) => o.textContent)).toEqual([
       "Done",
       "In progress",
       "Next week",
@@ -57,11 +47,8 @@ describe("the frozen plan's outcome menu", () => {
       "Won’t do…",
     ]);
     expect(
-      new Set(options.map((option) => option.querySelector("svg")?.innerHTML))
-        .size,
+      new Set(options.map((o) => o.querySelector("svg")?.innerHTML)).size,
     ).toBe(5);
-    for (const option of options)
-      expect(option.className).toContain("var(--touch-target-min)");
     expect(onVerdict).not.toHaveBeenCalled();
   });
   it.each([
@@ -80,7 +67,7 @@ describe("the frozen plan's outcome menu", () => {
   it("reaches the second outcome using the keyboard", async () => {
     const { trigger, user, onVerdict } = setup();
     trigger.focus();
-    await user.keyboard("{Enter}{ArrowDown}{Enter}");
+    await user.keyboard("{Tab}{Enter}");
     expect(onVerdict).toHaveBeenCalledWith(pending, "continue", undefined);
   });
   it.each([
@@ -116,7 +103,7 @@ describe("the frozen plan's outcome menu", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("textbox")).toBeNull();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: outcomeName })).toHaveFocus(),
+      expect(screen.getByRole("button", { name: "Paused…" })).toHaveFocus(),
     );
   });
   it("retains a typed reason after Escape", async () => {

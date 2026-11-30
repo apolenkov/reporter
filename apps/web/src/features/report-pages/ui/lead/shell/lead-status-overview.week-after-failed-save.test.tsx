@@ -181,7 +181,7 @@ describe("Overview editor — Active week after a failed save", () => {
     const description = screen.getByRole("textbox", { name: /Description/ });
     await user.clear(description);
     await user.type(description, "Keep my failed update");
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(
       "Save failed. Your update is still here; try saving again.",
       undefined,

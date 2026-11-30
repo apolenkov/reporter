@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { useMemo, useState } from "react";
@@ -73,6 +73,10 @@ function Harness({
   );
   const viewModel = useMemo(() => buildViewModel(section), [section]);
   const actions: LeadOverviewSupportActions = {
+    onActivityStatusChange: () => undefined,
+    onActivityRaiseRequiresRisk: () => undefined,
+    onActivityTitleChange: () => undefined,
+    onActivityDescriptionChange: () => undefined,
     onProductsChange: () => undefined,
     onRisksChange: () => undefined,
     risksAddSignal,
@@ -101,29 +105,16 @@ function Harness({
 }
 
 describe("LeadOverviewSupportSections", () => {
-  it("opens risk entry for an activity-only Overview", async () => {
-    const user = userEvent.setup();
-    render(
-      <Harness
-        initialSection={{
-          ...makeDraftMergeSection(),
-          projects: [],
-          items: [],
-          risks: [],
-          decisions: [],
-        }}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "+ Add risk" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: /^Add risk/,
-    });
+  it("lists records with links to their units and keeps creation at the unit", () => {
+    render(<Harness />);
     expect(
-      within(dialog).getByRole("option", { name: "Ops rotation" }),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: "Show in report: Existing risk" }),
+    ).toHaveAttribute("href", expect.stringContaining("#show-in-report:risk:"));
     expect(
-      within(dialog).queryByRole("option", { name: "Test Product" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("link", { name: "Show in report: Existing decision" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "+ Add risk" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "+ Add decision" })).toBeNull();
   });
 
   it("renders support parity without duplicating Current or Next item sections", () => {
@@ -212,34 +203,14 @@ describe("LeadOverviewSupportSections", () => {
     expect(screen.queryByRole("button", { name: "+ Add decision" })).toBeNull();
   });
 
-  it("opens the collapsed risks section when its add signal advances", async () => {
-    const user = userEvent.setup();
+  it("reveals the risk summary without opening an editor", async () => {
     render(<Harness groupExpanded={false} />);
-
-    expect(
-      screen.getByRole("button", { name: "Expand Risks & Blockers" }),
-    ).toHaveAttribute("aria-expanded", "false");
-    await user.click(screen.getByRole("button", { name: "+ Add risk" }));
-
-    await screen.findByRole("dialog", { name: /^Add risk/ });
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Collapse Risks & Blockers" }),
-      ).toHaveAttribute("aria-expanded", "true"),
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: "Collapse Risks & Blockers" }),
+    await userEvent.click(
+      screen.getByRole("button", { name: /Risks & Blockers/ }),
     );
     expect(
-      screen.getByRole("button", { name: "Expand Risks & Blockers" }),
-    ).toHaveAttribute("aria-expanded", "false");
-
-    await user.click(screen.getByRole("button", { name: "+ Add risk" }));
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Collapse Risks & Blockers" }),
-      ).toHaveAttribute("aria-expanded", "true"),
-    );
+      screen.getByRole("link", { name: "Show in report: Existing risk" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

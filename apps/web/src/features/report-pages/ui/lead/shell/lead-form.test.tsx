@@ -254,7 +254,11 @@ describe("LeadForm mutation wiring", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Report submitted"),
@@ -279,7 +283,11 @@ describe("LeadForm mutation wiring", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Confirm submission",
     });
-    act(() => within(dialog).getByRole("button", { name: "Submit" }).click());
+    act(() =>
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click(),
+    );
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Submit blew up"),
@@ -342,7 +350,9 @@ describe("LeadForm mutation wiring", () => {
       name: "Confirm submission",
     });
     act(() => {
-      within(dialog).getByRole("button", { name: "Submit" }).click();
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click();
     });
 
     // Submit reads the CURRENT version (5) synchronously, not the
@@ -443,7 +453,9 @@ describe("LeadForm mutation wiring", () => {
     ).not.toBeInTheDocument();
 
     act(() => {
-      within(dialog).getByRole("button", { name: "Submit" }).click();
+      within(dialog)
+        .getByRole("button", { name: /^Submit(?:, mark these On Track)?$/ })
+        .click();
     });
     const submitEntry = expectDefined(captured["reports.submit"]);
     await waitFor(() =>

@@ -21,17 +21,19 @@ export interface UnfinishedDraftRecord {
 export function unfinishedDraftRecords(
   draftPayload: DraftSaveContent,
 ): readonly UnfinishedDraftRecord[] {
-  const risks = draftPayload.risks.flatMap((risk, index) =>
-    written(risk.impact) === null || written(risk.mitigation) === null
-      ? [
-          {
-            kind: "risk" as const,
-            key: risk.stableId ?? risk.id ?? String(index),
-            label: `Finish the risk "${risk.risk}": add its impact and mitigation.`,
-          },
-        ]
-      : [],
-  );
+  const risks = draftPayload.risks.flatMap((risk, index) => {
+    const missing: string[] = [];
+    if (written(risk.impact) === null) missing.push("impact");
+    if (written(risk.mitigation) === null) missing.push("mitigation");
+    if (missing.length === 0) return [];
+    return [
+      {
+        kind: "risk" as const,
+        key: risk.stableId ?? risk.id ?? String(index),
+        label: `Finish the risk "${risk.risk}": add its ${missing.join(" and ")}.`,
+      },
+    ];
+  });
   const decisions = draftPayload.decisions.flatMap((decision, index) =>
     written(decision.impact) === null
       ? [

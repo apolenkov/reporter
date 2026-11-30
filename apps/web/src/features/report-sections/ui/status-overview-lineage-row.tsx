@@ -2,11 +2,7 @@ import { useState } from "react";
 
 import type { StatusOverviewModel } from "../model/status-overview";
 import type { StatusOverviewLineageRow } from "../model/status-overview-lineage";
-import {
-  REPORT_PREVIEW_COUNT,
-  reportHiddenRowCount,
-  ReportItemSlot,
-} from "./status-overview-additional-updates";
+import { ReportItemSlot } from "./status-overview-additional-updates";
 import type { ItemHandlers } from "./status-overview-item-handlers";
 import { Lane } from "./status-overview-lane";
 import {
@@ -43,22 +39,11 @@ function EmptyLane({
 }: {
   readonly column: (typeof STATUS_OVERVIEW_COLUMNS)[number];
 }) {
-  // R55: an empty lane stays a quiet muted cell — one em dash instead of a
-  // "No item" caption that competes with real content; on mobile it folds
-  // into one summary per unit, after its lineage row list. The dash is hidden
-  // from assistive technology; the screen-reader sentence carries the meaning.
-  // Creation lives in the unit header only, so the cell offers no Add.
   return (
     <Lane
       column={column}
       className={`${TIMELINE_CELL} overview-empty-lane text-center`}
     >
-      <span
-        aria-hidden="true"
-        className="text-sm text-[var(--color-muted-foreground)]"
-      >
-        —
-      </span>
       <span className="sr-only">No entry in {column.label}</span>
     </Lane>
   );
@@ -183,12 +168,10 @@ function LineageRow({
 
 export function LineageRowList({
   rows,
-  expanded,
   editorSlot,
   handlers,
 }: {
   readonly rows: readonly StatusOverviewLineageRow[];
-  readonly expanded: boolean;
   readonly editorSlot: ItemHandlers["editorSlot"];
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
 }) {
@@ -201,41 +184,11 @@ export function LineageRowList({
   }
   return (
     <ul className="min-w-0">
-      {rows.map((row, index) => (
-        <li
-          key={row.key}
-          hidden={index >= REPORT_PREVIEW_COUNT && !expanded}
-          inert={index >= REPORT_PREVIEW_COUNT && !expanded}
-        >
+      {rows.map((row) => (
+        <li key={row.key}>
           <LineageRow row={row} editorSlot={editorSlot} {...handlers} />
         </li>
       ))}
     </ul>
-  );
-}
-
-export function ShowMoreButton({
-  rows,
-  expanded,
-  panelId,
-  onToggle,
-}: {
-  readonly rows: readonly StatusOverviewLineageRow[];
-  readonly expanded: boolean;
-  readonly panelId: string;
-  readonly onToggle: () => void;
-}) {
-  const more = reportHiddenRowCount(rows);
-  if (more <= 0) return null;
-  return (
-    <button
-      type="button"
-      aria-expanded={expanded}
-      aria-controls={panelId}
-      onClick={onToggle}
-      className="mx-4 min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-    >
-      {expanded ? "Show less" : `+${String(more)} more`}
-    </button>
   );
 }

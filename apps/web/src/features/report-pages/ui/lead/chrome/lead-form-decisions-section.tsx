@@ -20,6 +20,7 @@ export interface LeadFormDecisionsActions {
 }
 
 interface LeadFormDecisionsSectionProps {
+  readonly summaryOnly?: boolean | undefined;
   readonly viewModel: LeadFormLoadedViewModel;
   readonly actions: LeadFormDecisionsActions;
   readonly groupExpanded: boolean;
@@ -32,6 +33,7 @@ export function LeadFormDecisionsSection({
   viewModel,
   actions,
   groupExpanded,
+  summaryOnly,
   stagesForProduct,
 }: LeadFormDecisionsSectionProps) {
   const {
@@ -56,7 +58,7 @@ export function LeadFormDecisionsSection({
       }}
       subtitle="Decisions that need leadership attention, with impact and affected stages."
       actions={
-        !isReadOnly ? (
+        !isReadOnly && !summaryOnly ? (
           <LeadFormAddButton onClick={actions.addDecision}>
             + Add decision
           </LeadFormAddButton>
@@ -64,6 +66,7 @@ export function LeadFormDecisionsSection({
       }
     >
       <DecisionsSection
+        summaryOnly={summaryOnly}
         decisions={decisions}
         readOnly={isReadOnly}
         onChange={actions.onDecisionsChange}

@@ -76,7 +76,7 @@ export function StageMultiSelect({
       aria-invalid={error ? "true" : "false"}
     >
       <legend className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]">
-        SDLC Stages
+        Stage
       </legend>
       <StageHelperText id={helperId} />
       {bannerText && <StageScopeBanner text={bannerText} />}

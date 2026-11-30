@@ -120,7 +120,10 @@ function RecordTitle({
         {content}
       </span>
       {editable && (
-        <Pencil aria-hidden="true" className="overview-pencil size-4" />
+        <span aria-hidden="true" className="overview-edit-cue">
+          <Pencil className="overview-pencil size-4" aria-hidden="true" />
+          <span>Edit</span>
+        </span>
       )}
     </button>
   );

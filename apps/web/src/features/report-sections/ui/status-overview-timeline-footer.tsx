@@ -47,7 +47,7 @@ export function UnitEntryInput({
           begin(event.currentTarget.value);
       }}
       onCompositionEnd={(event) => begin(event.currentTarget.value)}
-      className="min-h-11 min-w-11 rounded-md bg-transparent px-2 py-1 text-sm focus-visible:ring-1 focus-visible:ring-ring"
+      className="min-h-11 min-w-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-sm focus-visible:ring-1 focus-visible:ring-ring"
     />
   );
 }

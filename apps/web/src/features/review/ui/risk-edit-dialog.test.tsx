@@ -704,7 +704,7 @@ describe("RiskEditDialog — classification field order", () => {
     );
 
     const product = screen.getByLabelText("Product");
-    const stages = screen.getByText("SDLC Stages");
+    const stages = screen.getByText("Stage");
     const severity = screen.getByText("Severity");
 
     // The spec requires the same control order across all three dialogs
@@ -738,13 +738,13 @@ describe("RiskEditDialog — activity parenting", () => {
     );
 
     // A product parent shows the stage step.
-    expect(screen.getByText(/SDLC Stages/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Stage(?: \*)?$/i)).toBeInTheDocument();
 
     // Switch the parent to the activity — the stage step disappears.
     fireEvent.change(screen.getByLabelText("Parent"), {
       target: { value: "activity:act1" },
     });
-    expect(screen.queryByText(/SDLC Stages/i)).toBeNull();
+    expect(screen.queryByText(/^Stage(?: \*)?$/i)).toBeNull();
 
     fireEvent.change(screen.getByLabelText(/^Risk \*/i), {
       target: { value: "Vendor delay" },

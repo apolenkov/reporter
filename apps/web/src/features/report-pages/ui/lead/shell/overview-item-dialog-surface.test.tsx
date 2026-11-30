@@ -22,7 +22,7 @@ function DirtyEditor({ onClose }: { readonly onClose: () => void }) {
       onCancel={onClose}
       requestCloseRef={closeRef}
     >
-      <form aria-label="Current week update for Payments">
+      <form aria-label="This week update for Payments">
         <input aria-label="Description" defaultValue="Retained input" />
         <button type="button" onClick={requestClose}>
           Abandon

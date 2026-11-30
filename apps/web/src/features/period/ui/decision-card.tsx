@@ -142,6 +142,14 @@ function DecisionCardActions({
       <button
         type="button"
         className={EDIT_BUTTON_CLASS}
+        id={
+          decision.impact.trim()
+            ? undefined
+            : `finish-decision:${decision.stableId ?? decision.id}`
+        }
+        data-completion-field={
+          decision.impact.trim() ? undefined : "dec-impact"
+        }
         onClick={() => onEdit(decision)}
         aria-label={`Edit decision: ${shortItemLabel(decision.text)}`}
         data-record-stable-id={decision.stableId}

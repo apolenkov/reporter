@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
@@ -21,7 +21,7 @@ it("explains editing and sends blocked Submit to the readiness list", async () =
     </Wrapper>,
   );
   expect(
-    await screen.findByText("Click text to edit. Use status to answer a plan."),
+    await screen.findByRole("list", { name: "Report steps" }),
   ).toBeVisible();
   const blocked = screen.getByRole("button", { name: /Submit.*to fix/ });
   await user.click(blocked);
@@ -54,13 +54,14 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
   );
   const link = await screen.findByRole("link", { name: "1 plan to answer" });
   expect(
-    within(screen.getByTestId("lead-submit-readiness")).getByText(
-      "Unanswered plans are sent as Not answered.",
-    ),
+    screen.getByText("Unanswered plans go as Not answered."),
   ).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
   await user.click(link);
-  expect(
-    screen.getByRole("button", { name: /Choose outcome: Review test plan/ }),
-  ).toHaveFocus();
+  const choices = await screen.findByRole("group", {
+    name: /How did it go. Review test plan/,
+  });
+  await waitFor(() =>
+    expect(within(choices).getByRole("button", { name: "Done" })).toHaveFocus(),
+  );
 });

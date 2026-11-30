@@ -50,6 +50,10 @@
 
 ## Status 2026-11-12
 
-- Spec realigned with the owner's 12.11 choice of the editing popover over the in-place editor (popover, hover cue, stage icons, entry-line stage button, status line, one Undo rule for every delete, no silent draft loss, read-only submitted report). Package 10 sub-tasks 10.3, 10.4, 10.6 to 10.8 were rewritten and 10.9 to 10.11 added; acceptance is now 10.12. Nothing is implemented yet.
+- Spec realigned with the owner's 12.11 choice of the editing popover over the in-place editor (popover, hover cue, stage icons, entry-line stage button, status line, one Undo rule for every delete, no silent draft loss, read-only submitted report). Package 10 sub-tasks 10.3, 10.4, 10.6 to 10.8 were rewritten and 10.9 to 10.11 added; acceptance is now 10.12. At that checkpoint, the revised package had not been implemented.
+
+## Status 2026-11-30
+
+PR #3 implements the grid, entry line, editing panel, individual plan answers and Lead discussion. [The council follow-up](../refine-lead-weekly-entry/tasks.md) tracks the presentation changes and verification. Independent acceptance remains open.
 
 Earlier progress notes (2026-11-09: packages 2 to 9, contextual record presentation and host) are in [tasks/01-progress-notes.md](tasks/01-progress-notes.md).

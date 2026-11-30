@@ -184,8 +184,9 @@ describe("LeadForm Overview", () => {
       "data-layout-key",
       "report-context-toolbar",
     );
-    expect(feedback.nextElementSibling).toBe(
-      screen.getByTestId("status-overview"),
+    expect(feedback.nextElementSibling).toHaveAttribute(
+      "id",
+      "overview-readiness",
     );
     const link = within(feedback).getByRole("link", { name: "Current work" });
     const preview = await itemPreview("Current work");
@@ -231,11 +232,6 @@ describe("LeadForm Overview", () => {
     expect(
       within(preview).queryByRole("button", { name: /Update status/ }),
     ).toBeNull();
-    const more = screen.queryByRole("button", { name: /^\+\d+ more/ });
-    if (more) await userEvent.click(more);
-    await userEvent.click(
-      within(preview).getByRole("button", { name: /^Choose outcome/ }),
-    );
     for (const verdict of [
       "Done",
       "In progress",
@@ -244,7 +240,7 @@ describe("LeadForm Overview", () => {
       "Won’t do…",
     ])
       expect(
-        screen.getByRole("menuitem", {
+        within(preview).getByRole("button", {
           name: verdict,
         }),
       ).toBeVisible();
@@ -442,19 +438,17 @@ describe("LeadForm Overview", () => {
     );
     await chooseUpdateProgress(user, "Current work");
     const editor = screen.getByRole("form", {
-      name: "Current week update for Payments",
+      name: "This week update for Payments",
     });
     expect(
       within(editor).getByRole("textbox", { name: /Description/ }),
     ).toHaveValue("Current work");
     await user.click(within(editor).getByRole("button", { name: "Done" }));
-    await user.click(
-      within(editor).getByRole("button", { name: "Save update" }),
-    );
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
     await pollUntil(() =>
       expect(
         screen.queryByRole("form", {
-          name: "Current week update for Payments",
+          name: "This week update for Payments",
         }),
       ).not.toBeInTheDocument(),
     );
@@ -484,12 +478,10 @@ describe("LeadForm Overview", () => {
 
     await openItemEditor(user, "Current work");
     const editor = await screen.findByRole("form", {
-      name: "Current week update for Payments",
+      name: "This week update for Payments",
     });
     await user.click(within(editor).getByRole("button", { name: "Done" }));
-    await user.click(
-      within(editor).getByRole("button", { name: "Save update" }),
-    );
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
     expect(await within(editor).findByRole("alert")).toHaveTextContent(
       "A completed item cannot have a next step",
     );
@@ -683,9 +675,7 @@ describe("LeadForm Overview", () => {
         recovery.getByRole("textbox", { name: /Description/ }),
       ).toHaveValue("My unsaved result");
       expect(recovery.queryByRole("textbox", { name: /Next step/ })).toBeNull();
-      expect(
-        recovery.getByRole("button", { name: "Save update" }),
-      ).toBeDisabled();
+      expect(recovery.getByRole("button", { name: "Save" })).toBeDisabled();
       fireEvent.keyDown(
         recovery.getByRole("textbox", { name: /Description/ }),
         { key: "Enter", ctrlKey: true },
@@ -734,7 +724,7 @@ describe("LeadForm Overview", () => {
     const description = screen.getByRole("textbox", { name: /Description/ });
     await user.clear(description);
     await user.type(description, "Keep my submitted update");
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     const recovery = within(
       await screen.findByRole("region", { name: "Unsaved update recovery" }),
@@ -743,9 +733,7 @@ describe("LeadForm Overview", () => {
     expect(recovery.getByRole("textbox", { name: /Description/ })).toHaveValue(
       "Keep my submitted update",
     );
-    expect(
-      recovery.getByRole("button", { name: "Save update" }),
-    ).toBeDisabled();
+    expect(recovery.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByText("Saved in the other tab")).toBeInTheDocument();
     expect(screen.getByTestId("overview-save-state")).not.toHaveTextContent(
       "All changes saved",
@@ -782,7 +770,7 @@ describe("LeadForm Overview", () => {
       const description = screen.getByRole("textbox", { name: /Description/ });
       await user.clear(description);
       await user.type(description, "Retained retry value");
-      await user.click(screen.getByRole("button", { name: "Save update" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
       expect(
         await screen.findByText(
           "Save failed. Your update is still here; try saving again.",
@@ -797,7 +785,7 @@ describe("LeadForm Overview", () => {
           "Retained retry value plus correction",
         );
       }
-      await user.click(screen.getByRole("button", { name: "Save update" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
 
       // The retry re-sends the identical request; later typing is never mixed
       // into it and stays in the editor for its own Save.
@@ -814,7 +802,7 @@ describe("LeadForm Overview", () => {
           name: /Description/,
         });
         expect(kept).toHaveValue("Retained retry value plus correction");
-        await user.click(screen.getByRole("button", { name: "Save update" }));
+        await user.click(screen.getByRole("button", { name: "Save" }));
         await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(3));
         expect(
           (
@@ -1029,7 +1017,9 @@ describe("LeadForm Overview", () => {
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent(
       "All changes saved",
     );
-    expect(screen.getByTestId("lead-submit-readiness")).toBeVisible();
+    expect(
+      screen.getByText(/^Before you submit/, { selector: "summary" }),
+    ).toBeVisible();
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(false);
@@ -1053,7 +1043,7 @@ describe("LeadForm Overview", () => {
       await user.clear(description);
       await user.type(description, updated);
       expect(screen.getByRole("dialog")).toContainElement(description);
-      await user.click(screen.getByRole("button", { name: "Save update" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
 
       expect(await screen.findByText(updated)).toBeInTheDocument();
       expect(
@@ -1061,7 +1051,9 @@ describe("LeadForm Overview", () => {
           name: `Edit text: ${updated}, ${initial.startsWith("Next") ? "Next" : "This"} week`,
         }),
       ).toHaveFocus();
-      expect(await screen.findByTestId("lead-submit-readiness")).toBeVisible();
+      expect(
+        await screen.findByText(/^Before you submit/, { selector: "summary" }),
+      ).toBeVisible();
       expect(
         screen.queryByText(
           "Save or cancel the open update before submitting the report.",
@@ -1101,21 +1093,17 @@ describe("LeadForm Overview", () => {
 
     await openItemEditor(user, "Current work");
     const editor = await screen.findByRole("form", {
-      name: "Current week update for Payments",
+      name: "This week update for Payments",
     });
     const description = within(editor).getByRole("textbox", {
       name: /Description/,
     });
     await user.type(description, " — in-flight edit");
-    await user.click(
-      within(editor).getByRole("button", { name: "Save update" }),
-    );
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
     await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
     // In-flight window: the editable fields stay locked…
     await pollUntil(() => expect(description).toBeDisabled());
-    expect(
-      within(editor).getByRole("button", { name: "Save update" }),
-    ).toBeDisabled();
+    expect(within(editor).getByRole("button", { name: "Save" })).toBeDisabled();
     // …but Cancel is never trapped behind the save.
     const cancel = within(editor).getByRole("button", { name: "Cancel" });
     expect(cancel).toBeEnabled();
@@ -1135,9 +1123,7 @@ describe("LeadForm Overview", () => {
     // the dirty input, and Cancel remains reachable.
     expect(description).toBeDisabled();
     expect(description).toHaveValue("Current work — in-flight edit");
-    expect(
-      within(editor).getByRole("button", { name: "Save update" }),
-    ).toBeDisabled();
+    expect(within(editor).getByRole("button", { name: "Save" })).toBeDisabled();
     expect(cancel).toBeEnabled();
     // Cancel hits the same requestClose: the dirty draft is asked about again,
     // and Discard closes the editor without waiting for the paused save.
@@ -1149,7 +1135,7 @@ describe("LeadForm Overview", () => {
     );
     expect(
       screen.queryByRole("form", {
-        name: "Current week update for Payments",
+        name: "This week update for Payments",
       }),
     ).toBeNull();
     // No cancellation guarantee: the in-flight save still lands once it
@@ -1216,7 +1202,7 @@ describe("LeadForm Overview", () => {
     const description = screen.getByRole("textbox", { name: /Description/ });
     await user.clear(description);
     await user.type(description, "Detached failed text");
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(
       "Save failed. Your update is still here; try saving again.",
     );
@@ -1228,7 +1214,11 @@ describe("LeadForm Overview", () => {
     expect(screen.getByLabelText(/Description \*/)).toHaveValue(
       "Detached failed text",
     );
-    expect(screen.getByText("Save update").closest("button")).toBeDisabled();
+    const editingForm = screen.getByLabelText(/Description \*/).closest("form");
+    if (!editingForm) throw new Error("Expected the retained editor");
+    expect(
+      within(editingForm).getByText("Save").closest("button"),
+    ).toBeDisabled();
     await act(async () => {
       acknowledgeRestore?.();
       await restoreAck;
@@ -1267,7 +1257,7 @@ describe("LeadForm Overview", () => {
     const description = screen.getByRole("textbox", { name: /Description/ });
     await user.clear(description);
     await user.type(description, "Detached failed text");
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(
       "Save failed. Your update is still here; try saving again.",
     );
@@ -1295,7 +1285,7 @@ describe("LeadForm Overview", () => {
     const description = screen.getByRole("textbox", { name: /Description/ });
     await user.clear(description);
     await user.type(description, "Never saved text");
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(
       await screen.findByText(
         "Save failed. Your update is still here; try saving again.",
@@ -1332,7 +1322,7 @@ describe("LeadForm Overview", () => {
     );
     await openItemEditor(user, "Current work");
     await user.type(screen.getByLabelText(/Description \*/i), " unsaved");
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(
       "Save failed. Your update is still here; try saving again.",
     );
@@ -1388,19 +1378,19 @@ describe("LeadForm Overview", () => {
     await openItemEditor(user, "Current work");
     // "Edit details" is also the row's menu label; scope to the editor form.
     const editor = screen.getByRole("form", {
-      name: "Current week update for Payments",
+      name: "This week update for Payments",
     });
     await user.click(within(editor).getByText("Edit details"));
     await user.selectOptions(
       screen.getByLabelText("Product"),
       `product:${SECOND_PROJECT_ID}`,
     );
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await pollUntil(() =>
       expect(
         screen.queryByRole("form", {
-          name: "Current week update for Analytics",
+          name: "This week update for Analytics",
         }),
       ).not.toBeInTheDocument(),
     );
@@ -1439,14 +1429,14 @@ describe("LeadForm Overview", () => {
     );
     await openItemEditor(user, "Current work");
     const editor = screen.getByRole("form", {
-      name: "Current week update for Payments",
+      name: "This week update for Payments",
     });
     await user.click(within(editor).getByText("Edit details"));
     await user.selectOptions(
       screen.getByLabelText("Product"),
       `product:${SECOND_PROJECT_ID}`,
     );
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
       await screen.findByText(
@@ -1457,15 +1447,15 @@ describe("LeadForm Overview", () => {
       screen.queryByRole("region", { name: "Unsaved update recovery" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("form", { name: "Current week update for Analytics" }),
+      screen.getByRole("form", { name: "This week update for Analytics" }),
     ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(2));
     await pollUntil(() =>
       expect(
         screen.queryByRole("form", {
-          name: "Current week update for Analytics",
+          name: "This week update for Analytics",
         }),
       ).not.toBeInTheDocument(),
     );
@@ -1706,7 +1696,7 @@ describe("LeadForm Overview", () => {
     );
     await openItemEditor(user, "Current work");
     const editor = screen.getByRole("form", {
-      name: "Current week update for Payments",
+      name: "This week update for Payments",
     });
     expect(
       within(editor).getByRole("textbox", { name: /Description/ }),
@@ -1714,9 +1704,7 @@ describe("LeadForm Overview", () => {
 
     // Saving with no field change still clears the carriedOver marker via the
     // existing confirmation patch on the normal draft save path.
-    await user.click(
-      within(editor).getByRole("button", { name: "Save update" }),
-    );
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
     await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
     const saved = (
       saveDraft.mock.calls[0]?.[0] as {
@@ -1771,7 +1759,7 @@ describe("LeadForm Overview", () => {
     ).toBeVisible();
     await openItemEditor(user, "Current work");
     await user.click(screen.getByRole("button", { name: "In progress" }));
-    await user.click(screen.getByRole("button", { name: "Save update" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
     const saved = (
@@ -1809,7 +1797,7 @@ describe("LeadForm Overview", () => {
       }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("form", { name: "Current week update for Payments" }),
+      screen.queryByRole("form", { name: "This week update for Payments" }),
     ).toBeNull();
   });
 
@@ -1835,7 +1823,7 @@ describe("LeadForm Overview", () => {
       }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("form", { name: "Current week update for Payments" }),
+      screen.queryByRole("form", { name: "This week update for Payments" }),
     ).toBeNull();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
@@ -1856,7 +1844,7 @@ describe("LeadForm Overview", () => {
       }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("form", { name: "Current week update for Payments" }),
+      screen.queryByRole("form", { name: "This week update for Payments" }),
     ).toBeNull();
   });
 
@@ -1962,7 +1950,7 @@ describe("LeadForm Overview", () => {
       target: "current" as const,
       open: async (user: ReturnType<typeof userEvent.setup>) => {
         await openItemEditor(user, "Next work");
-        await user.click(screen.getByRole("radio", { name: "Current week" }));
+        await user.click(screen.getByRole("radio", { name: "This week" }));
       },
     },
   ])(
@@ -1993,7 +1981,12 @@ describe("LeadForm Overview", () => {
       );
 
       await open(user);
-      await user.click(screen.getByRole("button", { name: "Save update" }));
+      await user.click(
+        within(screen.getByRole("form", { name: /week update for/ })).getByRole(
+          "button",
+          { name: "Save" },
+        ),
+      );
       expect(
         await screen.findByText(
           "Save failed. Your update is still here; try saving again.",
@@ -2001,7 +1994,12 @@ describe("LeadForm Overview", () => {
       ).toBeVisible();
       const editedField = screen.getByRole("textbox", { name: /Description/ });
       await user.type(editedField, " after retry");
-      await user.click(screen.getByRole("button", { name: "Save update" }));
+      await user.click(
+        within(screen.getByRole("form", { name: /week update for/ })).getByRole(
+          "button",
+          { name: "Save" },
+        ),
+      );
 
       // The retry re-sends the identical request (same move, same identity);
       // the later typing is saved by its own Save without a duplicate.
@@ -2017,7 +2015,12 @@ describe("LeadForm Overview", () => {
       );
       expect(resent).toHaveLength(1);
       await screen.findByRole("textbox", { name: /Description/ });
-      await user.click(screen.getByRole("button", { name: "Save update" }));
+      await user.click(
+        within(screen.getByRole("form", { name: /week update for/ })).getByRole(
+          "button",
+          { name: "Save" },
+        ),
+      );
       await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(3));
       const retryItems = savedItems(2);
       const moved = retryItems.filter(
@@ -2081,7 +2084,7 @@ describe("LeadForm Overview", () => {
       // The menu move is direct; the status selection check lives in the
       // editor, reached through Edit details and its week radio.
       await openItemEditor(user, "Next work");
-      await user.click(screen.getByRole("radio", { name: "Current week" }));
+      await user.click(screen.getByRole("radio", { name: "This week" }));
 
       expect(screen.getByRole("button", { name: statusLabel })).toHaveAttribute(
         "aria-pressed",
@@ -2236,7 +2239,7 @@ it("keeps lost-ACK discard recovery after a real CAS conflict and never compensa
   const description = screen.getByRole("textbox", { name: /Description/ });
   await user.clear(description);
   await user.type(description, "Committed but unacknowledged");
-  await user.click(screen.getByRole("button", { name: "Save update" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
   await screen.findByText(
     "Save failed. Your update is still here; try saving again.",
   );

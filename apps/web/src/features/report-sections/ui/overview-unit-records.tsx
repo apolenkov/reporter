@@ -16,60 +16,46 @@ import { OverviewRecordContext } from "./overview-record-context";
 import type { ItemHandlers } from "./status-overview-item-handlers";
 export function OverviewUnitRecords({
   unit,
+  editable,
   onAddRecord,
 }: {
   readonly unit: StatusOverviewUnit;
+  readonly editable?: boolean | undefined;
   readonly onAddRecord: ItemHandlers["onAddRecord"];
 }) {
   const { deleteRecord } = useContext(OverviewRecordContext);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const records = unit.records ?? [];
   const selected = records.find((row) => row.key === openId);
   const risks = records.filter((row) => row.kind === "risk").length;
   return (
     <div className="flex flex-wrap items-start gap-2 text-sm">
-      {!unit.historical && onAddRecord && (
+      {!unit.historical && (editable === true || onAddRecord !== undefined) && (
         <button
+          disabled={!onAddRecord}
           data-overview-focus={`add-risk:${unit.key}`}
           className="min-h-11 rounded-md px-2 text-primary"
           onClick={() =>
-            onAddRecord({ kind: "risk", unitKind: unit.kind, unitId: unit.id })
+            onAddRecord?.({
+              kind: "risk",
+              unitKind: unit.kind,
+              unitId: unit.id,
+            })
           }
         >
           + Risk or decision
         </button>
       )}
       {(!onAddRecord || unit.historical || records.length > 0) && (
-        <Collapsible>
+        <Collapsible open={expanded} onOpenChange={setExpanded}>
           <CollapsibleTrigger className="min-h-11 px-2">
             {risks} {risks === 1 ? "risk" : "risks"} · {records.length - risks}{" "}
             {records.length - risks === 1 ? "decision" : "decisions"}
           </CollapsibleTrigger>
-          <CollapsibleContent>
+          <CollapsibleContent forceMount hidden={!expanded} inert={!expanded}>
             {records.length > 0 ? (
-              <ul>
-                {records.map((record) => (
-                  <li key={record.key}>
-                    <button
-                      className="min-h-11 text-left underline"
-                      onClick={() => setOpenId(record.key)}
-                    >
-                      {record.text}
-                    </button>
-                    <small>
-                      {record.kind} ·{" "}
-                      {
-                        record.details.find(
-                          ([label]) => label === "Severity",
-                        )?.[1]
-                      }{" "}
-                      {record.details.some(([, value]) => !value)
-                        ? " · Incomplete"
-                        : ""}
-                    </small>
-                  </li>
-                ))}
-              </ul>
+              <UnitRecordList records={records} onSelect={setOpenId} />
             ) : (
               <p>No risks or decisions.</p>
             )}
@@ -144,5 +130,34 @@ function RecordDetails({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function UnitRecordList({
+  records,
+  onSelect,
+}: {
+  readonly records: NonNullable<StatusOverviewUnit["records"]>;
+  readonly onSelect: (key: string) => void;
+}) {
+  return (
+    <ul>
+      {records.map((record) => (
+        <li key={record.key}>
+          <button
+            id={`show-in-report:${record.key}`}
+            className="min-h-11 text-left underline"
+            onClick={() => onSelect(record.key)}
+          >
+            {record.text}
+          </button>
+          <small>
+            {record.kind} ·{" "}
+            {record.details.find(([label]) => label === "Severity")?.[1]}{" "}
+            {record.details.some(([, value]) => !value) ? " · Incomplete" : ""}
+          </small>
+        </li>
+      ))}
+    </ul>
   );
 }

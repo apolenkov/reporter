@@ -454,7 +454,7 @@ describe("LeadForm — Record visibility: view-only submit", () => {
       name: /Confirm submission/i,
     });
     const confirmBtn = within(dialog).getByRole("button", {
-      name: "Submit",
+      name: /^Submit(?:, mark these On Track)?$/,
     });
     act(() => {
       confirmBtn.click();

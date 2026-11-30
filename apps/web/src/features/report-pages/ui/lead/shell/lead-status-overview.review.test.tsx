@@ -106,12 +106,10 @@ it("offers a This week answer for the prior plan when its only record is in Next
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  const menu = await screen.findByRole("button", {
-    name: /^Choose outcome: Prior commitment/,
+  const choices = await screen.findByRole("group", {
+    name: /^How did it go\? Prior commitment/,
   });
-  menu.focus();
-  await user.keyboard("{Enter}");
-  await user.click(await screen.findByRole("menuitem", { name: "Done" }));
+  await user.click(within(choices).getByRole("button", { name: "Done" }));
   const prompt = await screen.findByRole("alertdialog", {
     name: "Already planned in Next week",
   });
@@ -174,7 +172,7 @@ it("keeps the prior plan answered on reopening when Next has a persisted plan_ne
     name: "Edit text: Next work, Next week",
   });
   expect(
-    screen.queryByRole("button", { name: /^Choose outcome: Prior commitment/ }),
+    screen.queryByRole("group", { name: /^How did it go. Prior commitment/ }),
   ).toBeNull();
   const row = next.closest("[data-testid=overview-lineage-row]");
   expect(row).toHaveTextContent("No entry in This week");
@@ -193,21 +191,19 @@ it("offers the existing Next placement again on reopening without a saved answer
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>
   );
-  const outcome = { name: /^Choose outcome: Prior commitment/ };
+  const outcome = { name: /^How did it go. Prior commitment/ };
   const first = render(page());
-  const menu = await screen.findByRole("button", outcome);
-  menu.focus();
-  await user.keyboard("{Enter}");
-  await user.click(await screen.findByRole("menuitem", { name: "Next week" }));
+  const choices = await screen.findByRole("group", outcome);
+  await user.click(within(choices).getByRole("button", { name: "Next week" }));
   await pollUntil(() =>
-    expect(screen.queryByRole("button", outcome)).toBeNull(),
+    expect(screen.queryByRole("group", outcome)).toBeNull(),
   );
   expect(saveDraft).not.toHaveBeenCalled();
   expect(resolvePlan).not.toHaveBeenCalled();
   first.unmount();
 
   render(page());
-  expect(await screen.findByRole("button", outcome)).toBeVisible();
+  expect(await screen.findByRole("group", outcome)).toBeVisible();
 });
 
 it("withholds Delete for published lineage outside the visible predecessor", async () => {
@@ -289,7 +285,7 @@ it(
       </Wrapper>,
     );
     const input = await screen.findByRole("textbox", { name: currentEntry });
-    expect(input).toHaveAttribute("placeholder", "What happened…");
+    expect(input).toHaveAttribute("placeholder", "+ What happened this week");
     expect(screen.queryByRole("button", { name: currentEntry })).toBeNull();
     await user.type(input, "Review the draft{Enter}");
     await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
@@ -340,7 +336,9 @@ it("keeps Save and add another in the detailed create Sheet for the same unit an
     "Prepare a draft",
   );
   await user.click(screen.getByRole("button", { name: "More details" }));
-  const sheet = await screen.findByRole("dialog", { name: "Add item" });
+  const sheet = await screen.findByRole("dialog", {
+    name: /Add to (This|Next) week/,
+  });
   expect(
     within(sheet).getByRole("textbox", { name: /Description/ }),
   ).toHaveValue("Prepare a draft");
@@ -389,9 +387,7 @@ it("edits a Next week record in More details while preserving its hidden status 
     within(details).getByRole("textbox", { name: /Description/ }),
     " revised",
   );
-  await user.click(
-    within(details).getByRole("button", { name: "Save update" }),
-  );
+  await user.click(within(details).getByRole("button", { name: "Save" }));
   await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
   const edited = (saveDraft.mock.calls[0]?.[0] as DraftRequest).items.find(
     (item) => item.stableId === nextStableId,

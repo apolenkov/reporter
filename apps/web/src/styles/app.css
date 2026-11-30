@@ -255,6 +255,14 @@ body:has([data-slot="dialog-content"][data-state="open"])
 .overview-table {
   container: overview / inline-size;
 }
+.overview-column-headings,
+.overview-week-tabs {
+  position: sticky;
+  top: var(--sticky-toolbar-offset, 0);
+  z-index: 2;
+  background-color: var(--color-card);
+  box-shadow: 0 1px var(--color-border-subtle);
+}
 .overview-week-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -310,17 +318,49 @@ body:has([data-slot="dialog-content"][data-state="open"])
   align-items: center;
   gap: 0.25rem;
 }
-.overview-pencil {
-  visibility: hidden;
+.overview-table [data-overview-lineage-lane="previous"],
+.overview-table [data-overview-create-lane="previous"] {
+  background-color: var(--color-surface-muted);
 }
-@media (width > 760px) and (pointer: fine) and (hover: hover) {
+.overview-edit-cue {
+  display: grid;
+  place-items: center;
+  color: var(--color-muted-foreground);
+}
+.overview-edit-cue > * {
+  grid-area: 1 / 1;
+}
+.overview-edit-cue > span {
+  visibility: hidden;
+  font-size: 0.75rem;
+}
+.overview-record-trigger[data-editable="true"] > span:first-child {
+  text-decoration: underline dotted var(--color-border-strong);
+  text-underline-offset: 0.25em;
+}
+@media (pointer: fine) and (hover: hover) {
   .overview-record:has([data-editable="true"]):hover {
     background-color: var(--color-surface-hover);
   }
-  .overview-record:hover [data-editable="true"] {
-    text-decoration: underline;
+  .overview-record:hover .overview-edit-cue > span {
+    visibility: visible;
   }
   .overview-record:hover .overview-pencil {
-    visibility: visible;
+    visibility: hidden;
+  }
+}
+
+@media (width < 48rem) {
+  .overview-submit {
+    position: fixed;
+    z-index: var(--layer-sticky, 20);
+    right: 1rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    min-height: 44px;
+    box-shadow: 0 2px 8px var(--color-border-strong);
+  }
+  .lead-completion-scrollport:has(.overview-submit) {
+    padding-bottom: 4.5rem;
+    scroll-padding-bottom: 4.5rem;
   }
 }

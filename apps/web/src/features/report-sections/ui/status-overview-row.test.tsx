@@ -29,8 +29,7 @@ it("starts an entry in the selected Product and week", async () => {
     <StatusOverviewUnitRow
       unit={{ ...unit, kind: "product", key: "product:p1", id: "p1" }}
       rows={[]}
-      expanded={false}
-      onToggle={vi.fn()}
+
       panelId="panel"
       healthPanelId="health"
       healthExpanded={false}
@@ -75,8 +74,7 @@ it("starts an entry in the selected Product and week", async () => {
 it("does not show stage starts for activities, historical products, or absent ownership", () => {
   const props = {
     rows: [],
-    expanded: false,
-    onToggle: vi.fn(),
+
     panelId: "panel",
     healthPanelId: "health",
     healthExpanded: false,
@@ -119,8 +117,7 @@ it("offers one contextual action in each writable week even for an empty unit", 
     <StatusOverviewUnitRow
       unit={unit}
       rows={[]}
-      expanded={false}
-      onToggle={vi.fn()}
+
       panelId="panel"
       healthPanelId="health"
       healthExpanded={false}
@@ -164,8 +161,7 @@ it("places the create editor only in its matching unit and week", () => {
     <StatusOverviewUnitRow
       unit={unit}
       rows={[]}
-      expanded={false}
-      onToggle={vi.fn()}
+
       panelId="panel"
       healthPanelId="health"
       healthExpanded={false}

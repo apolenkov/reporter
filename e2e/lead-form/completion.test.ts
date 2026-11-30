@@ -353,13 +353,12 @@ async function openFillConfirmation(): Promise<{ role: string; name: RegExp }> {
   return { role: "alertdialog", name };
 }
 
-async function expandFilledProduct(): Promise<void> {
+async function waitForFilledProduct(): Promise<void> {
   const scope = {
     role: "article",
     name: `Product ${LEAD_FORM_FIXTURE.productName}`,
   };
   await waitScope(scope);
-  await command(["click", await scopedRef(scope, "button", "+1 more")]);
 }
 
 async function createUnsavedRisk(): Promise<void> {
@@ -539,7 +538,7 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   await clickScoped(replacement, "button", "Replace & fill");
   await waitText("Form filled from selected period");
   await reload();
-  await expandFilledProduct();
+  await waitForFilledProduct();
   await waitButton(`Edit item: ${LEAD_FORM_FIXTURE.previousText}`);
   const data = await snapshot();
   assert.doesNotMatch(data.snapshot, /E2E fill replacement marker/u);
@@ -649,7 +648,7 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
   );
   assert.equal(calls.length, 1);
   await reload();
-  await expandFilledProduct();
+  await waitForFilledProduct();
   await waitButton(`Edit item: ${LEAD_FORM_FIXTURE.previousText}`);
   await findRole(
     "button",
@@ -722,7 +721,7 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
   await waitText("Form filled from selected period");
   await command(["network", "unroute", DRAFT_ROUTE]);
   await reload();
-  await expandFilledProduct();
+  await waitForFilledProduct();
   await waitButton(`Edit item: ${LEAD_FORM_FIXTURE.previousText}`);
   assert.doesNotMatch((await snapshot()).snapshot, /E2E unsaved fill risk/u);
   await findRole(

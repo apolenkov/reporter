@@ -20,7 +20,7 @@ import {
 } from "../../../../report-sections";
 import type { QuickAddItem } from "../../../../report-sections/client";
 import { RiskEditDialog } from "../../../../review";
-import { SubmitConfirmDialog } from "./submit-confirm-dialog";
+import { SubmitConfirmDialogHost } from "./submit-confirm-dialog";
 
 export interface LeadFormDialogsQuickAdd {
   readonly quickAddItem: QuickAddItem | null;
@@ -64,6 +64,7 @@ interface LeadFormDialogsProps {
   readonly writeActions: LeadFormDialogsWriteActions;
   // Same count that feeds submit coercion — warning and coercion cannot disagree.
   readonly unsetOwnStageCount: number;
+  readonly promotions?: readonly { id: string; label: string }[] | undefined;
   readonly draftSection: ReportSectionReadModel;
   readonly isSlidesMode: boolean;
 }
@@ -229,37 +230,12 @@ function SlidesQuickAddDialogs({
   );
 }
 
-function SubmitConfirmDialogHost({
-  viewModel,
-  writeActions,
-  unsetOwnStageCount,
-}: {
-  readonly viewModel: LeadFormLoadedViewModel;
-  readonly writeActions: LeadFormDialogsWriteActions;
-  readonly unsetOwnStageCount: number;
-}) {
-  if (!writeActions.showSubmitConfirm) return null;
-  return (
-    <SubmitConfirmDialog
-      counts={{
-        currentWeekItems: viewModel.ownCurrentWeekItems.length,
-        nextWeekItems: viewModel.ownNextWeekItems.length,
-        risks: viewModel.ownRisks.length,
-        decisions: viewModel.ownDecisions.length,
-      }}
-      unsetOwnStageCount={unsetOwnStageCount}
-      submitPending={writeActions.submitPending}
-      onConfirm={writeActions.handleConfirmSubmit}
-      onCancel={writeActions.cancelSubmit}
-    />
-  );
-}
-
 export function LeadFormDialogs({
   viewModel,
   quickAdd,
   writeActions,
   unsetOwnStageCount,
+  promotions,
   draftSection,
   isSlidesMode,
 }: LeadFormDialogsProps) {
@@ -269,6 +245,7 @@ export function LeadFormDialogs({
         viewModel={viewModel}
         writeActions={writeActions}
         unsetOwnStageCount={unsetOwnStageCount}
+        promotions={promotions}
       />
 
       <QuickAddItemDialog

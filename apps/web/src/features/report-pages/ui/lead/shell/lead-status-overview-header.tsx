@@ -57,6 +57,7 @@ export function ReadyOverviewHeader({
             </span>
             {!editor.view.viewModel.isReadOnly && (
               <Button
+                className="overview-submit"
                 data-testid="lead-completion-submit"
                 aria-disabled={!!blockers || completionActions.submitDisabled}
                 onUnavailable={() => focusBlockers(blockers)}
@@ -119,7 +120,11 @@ function RetryOverviewSave({
 }
 
 function focusBlockers(blockers: number) {
-  document.getElementById("overview-readiness")?.focus();
-  if (blockers)
-    toast.info(`Not submitted. Finish these ${blockers} things first.`);
+  const panel = document.getElementById("overview-readiness");
+  if (panel instanceof HTMLDetailsElement) panel.open = true;
+  panel?.focus();
+  if (blockers) {
+    const items = blockers === 1 ? "this item" : `these ${blockers} items`;
+    toast.info(`Not submitted. Finish ${items} first.`);
+  }
 }

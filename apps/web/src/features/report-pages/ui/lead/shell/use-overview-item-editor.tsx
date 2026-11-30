@@ -200,7 +200,7 @@ export function buildOverviewEditor(
       onSave={onSave}
       onSaveAndAddAnother={onSaveAndAddAnother}
       onCancel={onCancel}
-      onWeekChange={onWeekChange}
+      onWeekChange={editing.mode === "create" ? undefined : onWeekChange}
       requestCloseRef={requestCloseRef}
     />
   );

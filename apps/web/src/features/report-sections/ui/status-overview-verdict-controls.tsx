@@ -1,21 +1,10 @@
 "use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@weeklyreport/ui/components/ui/dropdown-menu";
-import { CircleHelp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { StatusOverviewItem } from "../model/status-overview";
 import { planOutcomeId } from "../model/status-overview-lineage";
 import type { PlanVerdict } from "../model/status-overview-verdict";
-import {
-  ICON_BUTTON_CLASS,
-  MENU_ITEM_CLASS,
-} from "./status-overview-item-actions";
 import type { VerdictHandler } from "./status-overview-item-handlers";
 import { VerdictIcon } from "./status-overview-item-icons";
 import { ReasonRow } from "./status-overview-reason-row";
@@ -47,34 +36,29 @@ function VerdictButtons({
   readonly onChoose: (verdict: PlanVerdict) => void;
 }) {
   return (
-    <div ref={rail}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+    <div
+      ref={rail}
+      role="group"
+      aria-label={`How did it go? ${item.text}`}
+      className="min-w-0"
+    >
+      <p className="text-sm font-semibold">How did it go?</p>
+      <div className="flex flex-wrap gap-1">
+        {(Object.keys(VERDICT_LABEL) as PlanVerdict[]).map((verdict) => (
           <button
             type="button"
+            key={verdict}
             disabled={busy}
-            id={planOutcomeId(item)}
-            data-plan-outcome=""
-            aria-label={`Choose outcome: ${item.text}. Planned last week, no outcome yet`}
-            title="Planned last week — choose what happened"
-            className={ICON_BUTTON_CLASS}
+            id={verdict === "done" ? planOutcomeId(item) : undefined}
+            data-plan-outcome={verdict === "done" ? "" : undefined}
+            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-xs font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => onChoose(verdict)}
           >
-            <CircleHelp aria-hidden="true" />
+            <VerdictIcon verdict={verdict} />
+            {VERDICT_LABEL[verdict]}
           </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          {(Object.keys(VERDICT_LABEL) as PlanVerdict[]).map((verdict) => (
-            <DropdownMenuItem
-              key={verdict}
-              className={MENU_ITEM_CLASS}
-              onSelect={() => onChoose(verdict)}
-            >
-              <VerdictIcon verdict={verdict} />
-              {VERDICT_LABEL[verdict]}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        ))}
+      </div>
     </div>
   );
 }
@@ -92,8 +76,9 @@ function useVerdictFlow(
   // control that opened it instead of dropping to the page.
   useEffect(() => {
     if (asking !== null || cancelled.current === null) return;
+    const index = Object.keys(VERDICT_LABEL).indexOf(cancelled.current);
     cancelled.current = null;
-    rail.current?.querySelector("button")?.focus();
+    rail.current?.querySelectorAll("button")[index]?.focus();
   }, [asking]);
   const record = async (verdict: PlanVerdict, reason?: string) => {
     setBusy(true);
@@ -149,7 +134,7 @@ export function VerdictRail({
       />
     );
   return (
-    <div className="min-w-0">
+    <div className="order-last w-full min-w-0">
       <VerdictButtons
         item={item}
         busy={busy}

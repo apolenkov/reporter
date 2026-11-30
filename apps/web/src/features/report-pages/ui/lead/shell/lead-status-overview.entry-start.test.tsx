@@ -198,7 +198,7 @@ describe("Overview entry start", () => {
       form.closest('[data-overview-create-lane="current"]'),
     ).not.toBeNull();
     expect(
-      within(form).getByPlaceholderText("What happened…"),
+      within(form).getByPlaceholderText("+ What happened this week"),
     ).toBeInTheDocument();
 
     await user.keyboard("{Escape}");

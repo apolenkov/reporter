@@ -373,7 +373,8 @@ describe("LeadSubmitReadinessSummary", () => {
       </>,
     );
 
-    const disclosure = screen.getByRole("button", { name: "+1 more" });
+    const disclosure = screen.getByRole("button", { name: /^Collapse / });
+    await userEvent.click(disclosure);
     const progress = document.getElementById(overviewFocus);
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     expect(progress).not.toBeVisible();

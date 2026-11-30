@@ -117,8 +117,8 @@ export function StatusOverviewUnitSummary({
 }) {
   const description = unit.activityFields?.description;
   return (
-    <div className="min-w-0 space-y-2">
-      <div className="flex min-w-0 items-start justify-between gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex min-w-0 items-center gap-2">
         <UnitName
           unit={unit}
           health={health}
@@ -144,8 +144,7 @@ export function StatusOverviewUnitSummary({
         ) : null}
         {unit.stages.length > 0 ? (
           <span className="text-xs text-[var(--color-muted-foreground)]">
-            {unit.stages.length} owned{" "}
-            {unit.stages.length === 1 ? "stage" : "stages"}
+            {unit.stages.length} {unit.stages.length === 1 ? "stage" : "stages"}
           </span>
         ) : null}
       </div>

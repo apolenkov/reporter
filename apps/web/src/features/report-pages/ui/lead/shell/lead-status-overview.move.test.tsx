@@ -53,7 +53,7 @@ it.each([false, true])(
       ).toMatchObject({ action: { label: "Undo" } }),
     );
     if (phone) {
-      expect(screen.getByRole("tab", { name: "This week" })).toHaveAttribute(
+      expect(screen.getByRole("tab", { name: /^This week/ })).toHaveAttribute(
         "aria-selected",
         "true",
       );
@@ -66,7 +66,7 @@ it.each([false, true])(
       await user.click(
         screen.getByRole("button", { name: "Show destination" }),
       );
-      expect(screen.getByRole("tab", { name: "Next week" })).toHaveAttribute(
+      expect(screen.getByRole("tab", { name: /^Next week/ })).toHaveAttribute(
         "aria-selected",
         "true",
       );

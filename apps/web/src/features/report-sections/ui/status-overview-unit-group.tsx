@@ -30,9 +30,6 @@ interface UnitGroupProps {
   readonly healthPanelId: string;
   readonly onInspect: OpenHealthDetail;
   readonly onCloseHealth: () => void;
-  readonly expandedKeys: ReadonlySet<string>;
-  readonly onToggle: (key: string) => void;
-  readonly onAddItem: StatusOverviewProps["onAddItem"];
 }
 
 function stageActions(unit: StatusOverviewUnit, overview: StatusOverviewProps) {
@@ -123,9 +120,6 @@ export function UnitGroup({
   healthPanelId,
   onInspect,
   onCloseHealth,
-  expandedKeys,
-  onToggle,
-  onAddItem,
 }: UnitGroupProps) {
   const { model, health } = overview;
   const disclosure = useActivityFieldsDisclosure();
@@ -146,18 +140,17 @@ export function UnitGroup({
         <div key={unit.key} className="min-w-0">
           <StatusOverviewUnitRow
             unit={unit}
+            editable={overview.editable}
             health={health?.units.find((entry) => entry.key === unit.key)}
             healthPanelId={healthPanelId}
             healthExpanded={inspectionKey === unit.key}
             onInspect={onInspect}
             onCloseHealth={onCloseHealth}
             rows={lineage.get(unit.key) ?? []}
-            expanded={expandedKeys.has(unit.key)}
-            onToggle={() => onToggle(unit.key)}
             panelId={`${idPrefix}-${group.kind}-${String(index)}`}
             onEditItem={overview.onEditItem}
             onEditItemText={overview.onEditItemText}
-            onAddItem={onAddItem}
+            onAddItem={overview.onAddItem}
             onAddRecord={overview.onAddRecord}
             ownedStageStarts={ownedStageStarts(unit, overview)}
             onPlanItem={overview.onPlanItem}

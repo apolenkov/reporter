@@ -35,18 +35,15 @@ it("shows no status on a Next week plan", () => {
   render(<StatusOverviewItemPreview item={nextItem} onSetStatus={vi.fn()} />);
   expect(screen.queryByRole("button", { name: /status/i })).toBeNull();
 });
-it("answers a frozen plan through one outcome menu", async () => {
+it("answers a frozen plan with an individual verdict", async () => {
   const verdict = vi.fn().mockResolvedValue(null);
   const prior = { ...previousItem, verdict: "pending" as const };
   const original = JSON.stringify(prior);
   render(<StatusOverviewItemPreview item={prior} onVerdict={verdict} />);
-  await userEvent.click(
-    screen.getByTitle("Planned last week — choose what happened"),
+  expect(screen.getAllByRole("button").map((node) => node.textContent)).toEqual(
+    ["Done", "In progress", "Next week", "Paused…", "Won’t do…"],
   );
-  expect(
-    screen.getAllByRole("menuitem").map((node) => node.textContent),
-  ).toEqual(["Done", "In progress", "Next week", "Paused…", "Won’t do…"]);
-  await userEvent.click(screen.getByRole("menuitem", { name: "Done" }));
+  await userEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(verdict).toHaveBeenCalledWith(prior, "done", undefined);
   expect(JSON.stringify(prior)).toBe(original);
 });

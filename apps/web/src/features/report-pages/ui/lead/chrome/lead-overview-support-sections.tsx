@@ -12,6 +12,8 @@ import type {
 import { ownedStagesForProject } from "../../../../report-sections";
 import type { RecordVisibility } from "../../../../report-sections/client";
 import {
+  type LeadFormBridgeAccordionsActions,
+  ProjectActivitiesAccordion,
   RisksAccordion,
   risksOpenSignal,
 } from "../bridges/lead-form-bridge-accordions";
@@ -26,7 +28,16 @@ import {
 } from "./lead-form-decisions-section";
 import { LeadOverviewReviewFeedback } from "./lead-overview-review-feedback";
 
-export interface LeadOverviewSupportActions extends LeadFormDecisionsActions {
+export interface LeadOverviewSupportActions
+  extends
+    LeadFormDecisionsActions,
+    Pick<
+      LeadFormBridgeAccordionsActions,
+      | "onActivityStatusChange"
+      | "onActivityRaiseRequiresRisk"
+      | "onActivityTitleChange"
+      | "onActivityDescriptionChange"
+    > {
   readonly onProductsChange: (
     next: Extract<DraftPatch, { readonly kind: "products" }>["products"],
   ) => void;
@@ -46,6 +57,39 @@ export interface LeadOverviewSupportSectionsProps {
   readonly visibilityHydrated: boolean;
   readonly crossAuthorEntries: readonly CrossAuthorEntry[];
   readonly pendingInput: boolean;
+}
+
+function OverviewStatusEditor({
+  viewModel,
+  draftSection,
+  actions,
+}: Pick<
+  LeadOverviewSupportSectionsProps,
+  "viewModel" | "draftSection" | "actions"
+>) {
+  return (
+    <details
+      id="overview-status-editor"
+      className="rounded-md border bg-card px-4 py-2"
+    >
+      <summary className="min-h-11 cursor-pointer content-center font-semibold">
+        Set statuses
+      </summary>
+      <LeadFormSyncBridge.Pipeline />
+      {draftSection.activities.length > 0 && (
+        <ProjectActivitiesAccordion
+          groupExpanded
+          activities={viewModel.activityCards}
+          attachedCount={draftSection.activities.length}
+          readOnly={false}
+          onStatusChange={actions.onActivityStatusChange}
+          onRaiseRequiresRisk={actions.onActivityRaiseRequiresRisk}
+          onTitleChange={actions.onActivityTitleChange}
+          onDescriptionChange={actions.onActivityDescriptionChange}
+        />
+      )}
+    </details>
+  );
 }
 
 // Overview parity surface: risks, decisions and reviewer feedback
@@ -98,7 +142,15 @@ export function LeadOverviewSupportSections({
         displayRisks={risks}
         externalRiskPrefill={actions.riskPrefill}
       >
+        {!supportReadOnly && (
+          <OverviewStatusEditor
+            viewModel={viewModel}
+            draftSection={draftSection}
+            actions={actions}
+          />
+        )}
         <RisksAccordion
+          summaryOnly
           groupExpanded={groupExpanded}
           openSignal={risksSectionOpenSignal}
           riskCount={risks.length}
@@ -109,6 +161,7 @@ export function LeadOverviewSupportSections({
         />
       </LeadFormSyncBridge.Provider>
       <LeadFormDecisionsSection
+        summaryOnly
         viewModel={decisionsViewModel}
         actions={actions}
         groupExpanded={groupExpanded}

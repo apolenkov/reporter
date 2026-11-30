@@ -5,15 +5,11 @@ import type { LeadFormEditorHandle } from "./use-lead-form-editor";
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
 export function LeadOverviewDetails({
-  hasUnansweredPlans,
   editor,
   pendingInput,
-  readiness,
 }: {
-  readonly hasUnansweredPlans: boolean;
   readonly editor: ReadyEditor | null;
   readonly pendingInput: boolean;
-  readonly readiness: ReadyEditor["view"]["submitReadiness"];
 }) {
   if (!editor) return null;
   const { view } = editor;
@@ -32,17 +28,42 @@ export function LeadOverviewDetails({
         crossAuthorEntries={view.data.crossAuthors}
         pendingInput={pendingInput}
       />
-      {!view.viewModel.isReadOnly || pendingInput ? (
-        <div id="overview-readiness" tabIndex={-1}>
-          <LeadSubmitReadinessSummary
-            hasUnansweredPlans={hasUnansweredPlans}
-            readiness={readiness}
-            onSubmit={view.writeActions.handleSubmit}
-            showSubmitAction={false}
-            showAutosaveStatus={false}
-          />
-        </div>
-      ) : null}
     </div>
+  );
+}
+
+export function OverviewReadiness({
+  editor,
+  pendingInput,
+  readiness,
+  hasUnansweredPlans,
+}: {
+  readonly editor: ReadyEditor | null;
+  readonly pendingInput: boolean;
+  readonly readiness: ReadyEditor["view"]["submitReadiness"];
+  readonly hasUnansweredPlans: boolean;
+}) {
+  if (!editor || (editor.view.viewModel.isReadOnly && !pendingInput))
+    return null;
+  return (
+    <details
+      id="overview-readiness"
+      tabIndex={-1}
+      className="scroll-mt-2 rounded-lg border bg-card"
+    >
+      <summary className="min-h-11 cursor-pointer px-4 py-2 font-semibold">
+        Before you submit
+        {readiness.blockingIssues.length > 0
+          ? ` · ${readiness.blockingIssues.length} to fix`
+          : ""}
+      </summary>
+      <LeadSubmitReadinessSummary
+        hasUnansweredPlans={hasUnansweredPlans}
+        readiness={readiness}
+        onSubmit={editor.view.writeActions.handleSubmit}
+        showSubmitAction={false}
+        showAutosaveStatus={false}
+      />
+    </details>
   );
 }

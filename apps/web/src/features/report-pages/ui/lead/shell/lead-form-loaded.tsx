@@ -253,6 +253,7 @@ export function LeadFormLoaded(props: LeadFormLoadedProps) {
         quickAdd={props.draftActions}
         writeActions={props.writeActions}
         unsetOwnStageCount={props.unsetOwnStageCount}
+        promotions={props.submitReadiness.willAutoPromote}
         draftSection={props.draftSection}
         isSlidesMode={props.isSlidesMode}
       />

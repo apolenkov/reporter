@@ -33,16 +33,19 @@ type LeadSubmittedAt = ComponentProps<
   typeof PeriodNavigator
 >["leadSubmittedAt"];
 
-interface LeadFormToolbarControlsProps {
+interface PeriodAndVisibilityProps {
   readonly viewModel: LeadFormLoadedViewModel;
   readonly leadSubmittedAt: LeadSubmittedAt;
   readonly showArchivePeriods: boolean;
   readonly onShowArchivePeriodsChange: (next: boolean) => void;
   readonly toolbarVisibility: RecordVisibility;
   readonly onVisibilityChange: (next: RecordVisibility) => void;
+  readonly targetReportId: string | null;
+}
+
+interface LeadFormToolbarControlsProps extends PeriodAndVisibilityProps {
   readonly isForeignSlidesDeck: boolean;
   readonly isSlidesMode: boolean;
-  readonly targetReportId: string | null;
   readonly density: SlideDensity;
   readonly onDensityChange: (density: SlideDensity) => void;
   readonly slidesFullscreen: SlidesFullscreen;
@@ -51,15 +54,8 @@ interface LeadFormToolbarControlsProps {
   readonly setGroupExpanded: (update: (prev: boolean) => boolean) => void;
 }
 
-interface LeadOverviewToolbarControlsProps {
+interface LeadOverviewToolbarControlsProps extends PeriodAndVisibilityProps {
   readonly completion?: ReactNode;
-  readonly viewModel: LeadFormLoadedViewModel;
-  readonly leadSubmittedAt: LeadSubmittedAt;
-  readonly showArchivePeriods: boolean;
-  readonly onShowArchivePeriodsChange: (next: boolean) => void;
-  readonly toolbarVisibility: RecordVisibility;
-  readonly onVisibilityChange: (next: RecordVisibility) => void;
-  readonly targetReportId: string | null;
 }
 
 export const canShowLeadReportAssistant = (
@@ -163,20 +159,27 @@ export function LeadOverviewToolbarControls({
             />
           </div>
           {completion}
-          <div className={LEAD_TOOLBAR_CONTROLS_SLOT_CLASS}>
-            {canShowLeadReportAssistant(user?.role) && <LeadReportAssistant />}
-            <RecordVisibilityToggle
-              value={toolbarVisibility}
-              onChange={onVisibilityChange}
-              desktopLabels
-            />
-            <LeadReportViewModeToggle
-              mode="report"
-              reportHref={overviewHref}
-              slidesHref={`${overviewHref}?mode=slides`}
-              desktopLabels
-            />
-          </div>
+          <details className="relative">
+            <summary className="flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm font-semibold focus-visible:ring-2">
+              View options
+            </summary>
+            <div className="absolute right-0 z-10 grid w-max max-w-[80vw] gap-2 rounded-md border bg-card p-3 shadow-lg">
+              {canShowLeadReportAssistant(user?.role) && (
+                <LeadReportAssistant />
+              )}
+              <RecordVisibilityToggle
+                value={toolbarVisibility}
+                onChange={onVisibilityChange}
+                desktopLabels
+              />
+              <LeadReportViewModeToggle
+                mode="report"
+                reportHref={overviewHref}
+                slidesHref={`${overviewHref}?mode=slides`}
+                desktopLabels
+              />
+            </div>
+          </details>
         </ToolbarClusterRow>
       }
     />

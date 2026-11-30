@@ -16,7 +16,7 @@ import type { ItemEditDiscardBaseline } from "./use-item-edit-form-state";
 const EMPTY_ACTIVITIES: readonly ParentActivityOption[] = [];
 
 function overviewWeekLabel(week: "current" | "next"): string {
-  return week === "current" ? "Current week" : "Next week";
+  return week === "current" ? "This week" : "Next week";
 }
 
 function ActiveWeekFieldset({
@@ -78,7 +78,7 @@ function InlineEditActions({
         disabled={saveBlocked}
         className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-3 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-starbucks-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
-        Save update
+        Save
       </button>
       {onSaveAndAddAnother ? (
         <button

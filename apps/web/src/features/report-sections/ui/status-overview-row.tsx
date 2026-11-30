@@ -12,7 +12,7 @@ import {
 } from "./report-health-pulse";
 import type { ItemHandlers } from "./status-overview-item-handlers";
 import { STATUS_OVERVIEW_DESKTOP_GRID } from "./status-overview-layout";
-import { LineageRowList, ShowMoreButton } from "./status-overview-lineage-row";
+import { LineageRowList } from "./status-overview-lineage-row";
 import { StatusOverviewUnitSummary } from "./status-overview-summary";
 import { StatusOverviewTimelineFooter } from "./status-overview-timeline-footer";
 
@@ -37,6 +37,7 @@ function PreviousUnavailableNotice({
 }
 
 interface StatusOverviewUnitRowProps extends ItemHandlers {
+  readonly editable?: boolean | undefined;
   readonly health?: ReportHealthUnit | undefined;
   readonly healthPanelId: string;
   readonly healthExpanded: boolean;
@@ -45,14 +46,13 @@ interface StatusOverviewUnitRowProps extends ItemHandlers {
   readonly unit: StatusOverviewUnit;
   readonly rows: readonly StatusOverviewLineageRow[];
 
-  readonly expanded: boolean;
-  readonly onToggle: () => void;
   readonly panelId: string;
   /** Optional control shown in the unit header (the Activity edit button). */
   readonly headerAction?: ReactNode;
 }
 
 export function StatusOverviewUnitRow({
+  editable,
   health,
   healthPanelId,
   healthExpanded,
@@ -60,8 +60,6 @@ export function StatusOverviewUnitRow({
   onCloseHealth,
   unit,
   rows,
-  expanded,
-  onToggle,
   panelId,
   editorSlot,
   recordSlot,
@@ -74,10 +72,10 @@ export function StatusOverviewUnitRow({
       id={unit.key}
       tabIndex={-1}
       aria-label={`${unit.kind === "product" ? "Product" : "Activity"} ${unit.name}`}
-      className="min-w-0 border-t border-[var(--color-border-subtle)] first:border-t-0"
+      className="mb-3 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-card shadow-sm last:mb-0"
     >
       <div className="overview-unit">
-        <div className="min-w-0 px-4 py-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
           <CollapseUnit
             {...{ collapsed, setCollapsed, panelId }}
             name={unit.name}
@@ -90,7 +88,11 @@ export function StatusOverviewUnitRow({
             onInspect={onInspect}
             headerAction={headerAction}
           />
-          <OverviewUnitRecords unit={unit} onAddRecord={handlers.onAddRecord} />
+          <OverviewUnitRecords
+            editable={editable}
+            unit={unit}
+            onAddRecord={handlers.onAddRecord}
+          />
         </div>
         <OverviewUnitCollapsed.Provider value={collapsed}>
           <div
@@ -103,7 +105,6 @@ export function StatusOverviewUnitRow({
               <PreviousUnavailableNotice column={unit.columns.lastWeek} />
               <LineageRowList
                 rows={rows}
-                expanded={expanded}
                 editorSlot={editorSlot}
                 handlers={handlers}
               />
@@ -115,7 +116,6 @@ export function StatusOverviewUnitRow({
                 editorSlot={editorSlot}
                 recordSlot={recordSlot}
               />
-              <ShowMoreButton {...{ rows, expanded, panelId, onToggle }} />
             </div>
           </div>
         </OverviewUnitCollapsed.Provider>
@@ -145,7 +145,7 @@ function CollapseUnit({
   return (
     <button
       type="button"
-      className="float-right inline-flex size-11 items-center justify-center"
+      className="order-last ml-auto inline-flex size-11 shrink-0 items-center justify-center"
       aria-label={`${collapsed ? "Expand" : "Collapse"} ${name}`}
       data-unit-collapse=""
       aria-expanded={!collapsed}

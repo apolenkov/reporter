@@ -66,7 +66,7 @@ function Rows({
   return (
     <LineageRowList
       rows={rows}
-      expanded={false}
+
       editorSlot={undefined}
       handlers={{ onAddItem }}
     />
@@ -161,26 +161,28 @@ describe("mobile lineage layout", () => {
             ]}
             reviews={[]}
           />
-          <article id="previous-rows">
-            <LineageRowList
-              rows={[
-                row(1),
-                row(2),
-                {
-                  key: "previous:3",
-                  stableId: null,
-                  priorCommitment: null,
-                  answerState: null,
-                  last: previous,
-                  current: null,
-                  next: null,
-                  previousParent: null,
-                },
-              ]}
-              expanded={expanded}
-              editorSlot={undefined}
-              handlers={{}}
-            />
+          <article>
+            <div id="previous-rows" hidden={!expanded} inert={!expanded}>
+              <LineageRowList
+                rows={[
+                  row(1),
+                  row(2),
+                  {
+                    key: "previous:3",
+                    stableId: null,
+                    priorCommitment: null,
+                    answerState: null,
+                    last: previous,
+                    current: null,
+                    next: null,
+                    previousParent: null,
+                  },
+                ]}
+
+                editorSlot={undefined}
+                handlers={{}}
+              />
+            </div>
             <button
               aria-expanded={expanded}
               aria-controls="previous-rows"
@@ -226,12 +228,12 @@ describe("mobile lineage layout", () => {
     }
   });
 
-  it("shows one empty-period hint per unit, outside its rows, including hidden previews", () => {
+  it("shows one empty-period hint per unit, outside its rows, including later rows", () => {
     const { container } = render(<Rows />);
     expect(screen.queryByText("No items in other periods")).toBeNull();
     const items = container.querySelectorAll("li");
-    expect(items[2]).toHaveAttribute("hidden");
-    expect(items[2]).toHaveAttribute("inert");
+    expect(items[2]).not.toHaveAttribute("hidden");
+    expect(items[2]).not.toHaveAttribute("inert");
     expect(
       container.querySelector('[data-overview-lineage-lane="previous"]'),
     ).toHaveClass("overview-empty-lane");
@@ -282,14 +284,11 @@ describe("timeline lanes", () => {
     ).toHaveLength(0);
   });
 
-  it("keeps the dash and screen-reader emptiness in an empty lane", () => {
+  it("keeps only a screen-reader description in an empty lane", () => {
     const { container } = render(<Rows onAddItem={vi.fn()} />);
     const nextLane = lane(container, "next");
 
-    expect(within(nextLane).getByText("—")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+    expect(within(nextLane).queryByText("—")).toBeNull();
     expect(within(nextLane).getByText("No entry in Next week")).toHaveClass(
       "sr-only",
     );

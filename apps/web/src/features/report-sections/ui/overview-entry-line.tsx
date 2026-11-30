@@ -56,7 +56,9 @@ function useClearEntry(
 }
 
 export function entryPlaceholder(week: "current" | "next") {
-  return week === "current" ? "What happened…" : "Plan…";
+  return week === "current"
+    ? "+ What happened this week"
+    : "+ Plan for next week";
 }
 
 export function overviewEntryLabel(name: string, week: "current" | "next") {
@@ -124,7 +126,7 @@ export function OverviewEntryLine({
         aria-label={overviewEntryLabel(target.parent.name, target.week)}
         value={value.text}
         disabled={view.pending}
-        className="min-h-11 rounded-md bg-transparent px-2 py-1 text-sm focus-visible:ring-1 focus-visible:ring-ring"
+        className="min-h-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-sm focus-visible:ring-1 focus-visible:ring-ring"
         onChange={(event) => {
           changed();
           onChange({ ...value, text: event.target.value });

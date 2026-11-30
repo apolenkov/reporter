@@ -744,7 +744,7 @@ describe("DecisionEditDialog — activity parenting", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save decision" }));
 
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByRole("group", { name: "SDLC Stages" })).toHaveAttribute(
+    expect(screen.getByRole("group", { name: "Stage" })).toHaveAttribute(
       "aria-invalid",
       "true",
     );
@@ -754,7 +754,7 @@ describe("DecisionEditDialog — activity parenting", () => {
       target: { value: "activity:act1" },
     });
     expect(
-      screen.queryByRole("group", { name: "SDLC Stages" }),
+      screen.queryByRole("group", { name: "Stage" }),
     ).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Parent"), {
       target: { value: "product:p2" },
@@ -763,7 +763,7 @@ describe("DecisionEditDialog — activity parenting", () => {
     expect(
       screen.getByText("Applied automatically").parentElement,
     ).toHaveTextContent("Analysis");
-    expect(screen.getByRole("group", { name: "SDLC Stages" })).toHaveAttribute(
+    expect(screen.getByRole("group", { name: "Stage" })).toHaveAttribute(
       "aria-invalid",
       "false",
     );

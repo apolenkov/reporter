@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useState } from "react";
 
-import { revealAndFocus } from "../../../shared/ui/feedback/reveal-and-focus";
 import {
   buildStatusOverviewLineage,
   countPendingPlans,
@@ -22,11 +21,7 @@ function ColumnHeading({
   id,
   label,
   period,
-  plans,
-  firstPlanId,
 }: {
-  readonly firstPlanId?: string | undefined;
-  readonly plans?: number | undefined;
   readonly id: string;
   readonly label: string;
   readonly period: string | null;
@@ -36,9 +31,9 @@ function ColumnHeading({
       id={id}
       className="min-w-0 border-l border-[var(--color-border-subtle)] px-4 pb-3"
     >
-      <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]">
+      <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]">
         {label}
-      </p>
+      </h3>
       <p className="mt-0.5 truncate text-xs text-[var(--color-foreground)]">
         {period ?? "Period unavailable"}
       </p>
@@ -49,23 +44,6 @@ function ColumnHeading({
             ? "Progress"
             : "Plan"}
       </p>
-      {plans !== undefined &&
-        (plans > 0 ? (
-          <a
-            href={`#${firstPlanId ?? ""}`}
-            onClick={(event) => {
-              event.preventDefault();
-              const target = document.getElementById(firstPlanId ?? "");
-              revealAndFocus(target, {
-                scope: target?.closest("article") ?? null,
-              });
-            }}
-          >
-            {plans} {plans === 1 ? "plan" : "plans"} to answer
-          </a>
-        ) : (
-          <span>plans answered</span>
-        ))}
     </div>
   );
 }
@@ -86,17 +64,6 @@ function useHealthInspection(idPrefix: string) {
     else document.getElementById(`${idPrefix}-heading`)?.focus();
   };
   return { closeInspection, healthPanelId, inspection, setInspection };
-}
-
-function buildAddItemHandler(
-  onAddItem: StatusOverviewProps["onAddItem"],
-  expand: (key: string) => void,
-): StatusOverviewProps["onAddItem"] {
-  if (!onAddItem) return undefined;
-  return (target, text): void => {
-    expand(`${target.unitKind}:${target.unitId}`);
-    onAddItem(target, text);
-  };
 }
 
 function StatusOverviewHeader({
@@ -154,12 +121,8 @@ function StatusOverviewHeader({
 }
 
 function ColumnHeadings({
-  firstPlanId,
   periods,
-  plans,
 }: {
-  readonly firstPlanId: string | undefined;
-  readonly plans: number | undefined;
   readonly periods: StatusOverviewProps["model"]["periods"];
 }) {
   return (
@@ -174,8 +137,6 @@ function ColumnHeadings({
       <ColumnHeading
         id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.currentWeek}
         label="This week"
-        firstPlanId={firstPlanId}
-        plans={plans}
         period={periods.currentWeek}
       />
       <ColumnHeading
@@ -187,43 +148,14 @@ function ColumnHeadings({
   );
 }
 
-function useUnitExpansion(
-  onAddItem: StatusOverviewProps["onAddItem"],
-  editorSlot: StatusOverviewProps["editorSlot"],
-  recordSlot: StatusOverviewProps["recordSlot"],
-) {
-  const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const addItem = buildAddItemHandler(onAddItem, (key) => {
-    setExpandedKeys((current) => new Set([...current, key]));
-  });
-  const toggle = (key: string): void => {
-    if (editorSlot?.unitKey === key || recordSlot?.unitKey === key) return;
-    setExpandedKeys((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-  return { expandedKeys, addItem, toggle };
-}
-
 export function StatusOverview(props: StatusOverviewProps) {
-  const { model, onAddItem, detailsHref, autosaveStatus, editorSlot, health } =
-    props;
+  const { model, detailsHref, autosaveStatus, health } = props;
   const idPrefix = useId();
   const { closeInspection, healthPanelId, inspection, setInspection } =
     useHealthInspection(idPrefix);
   const lineage = props.lineage ?? buildStatusOverviewLineage(model.units);
   const plans = countPendingPlans(lineage);
-  const { expandedKeys, addItem, toggle } = useUnitExpansion(
-    onAddItem,
-    editorSlot,
-    props.recordSlot,
-  );
-
+  const showProgress = props.editable === true || props.onVerdict !== undefined;
   return (
     <section
       aria-labelledby={`${idPrefix}-heading`}
@@ -245,24 +177,35 @@ export function StatusOverview(props: StatusOverviewProps) {
       ) : null}
 
       {props.editable && (
-        <p className="text-sm text-muted-foreground">
-          Click text to edit. Use status to answer a plan.
-        </p>
+        <ol
+          aria-label="Report steps"
+          className="mb-3 flex list-decimal flex-wrap gap-x-8 gap-y-1 rounded-md bg-muted py-2 pl-8 pr-3 text-sm"
+        >
+          <li>Answer last week&apos;s plan</li>
+          <li>Write what was done</li>
+          <li>Plan next week</li>
+          <li>Submit</li>
+        </ol>
       )}
       <StageLegend />
-      <OverviewWeekGrid plans={plans}>
-        <ColumnHeadings
-          periods={model.periods}
-          firstPlanId={firstPendingOutcomeId(lineage)}
-          plans={props.editable || props.onVerdict ? plans : undefined}
-        />
+      <OverviewWeekGrid
+        plans={plans}
+        periods={model.periods}
+        planCount={
+          [...lineage.values()].flat().filter((row) => row.priorCommitment)
+            .length
+        }
+        firstPlanId={firstPendingOutcomeId(lineage)}
+        showProgress={showProgress}
+      >
+        <ColumnHeadings periods={model.periods} />
 
         {model.units.length === 0 ? (
           <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
             No reporting units are available for this period.
           </div>
         ) : (
-          <div className="min-w-0 overflow-hidden rounded-[var(--radius)] border-y border-[var(--color-border-subtle)] bg-[var(--color-card)]">
+          <div className="space-y-4 rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3">
             {UNIT_GROUPS.map((group) => (
               <UnitGroup
                 key={group.kind}
@@ -274,9 +217,6 @@ export function StatusOverview(props: StatusOverviewProps) {
                 healthPanelId={healthPanelId}
                 onInspect={(key, opener) => setInspection({ key, opener })}
                 onCloseHealth={closeInspection}
-                expandedKeys={expandedKeys}
-                onToggle={toggle}
-                onAddItem={addItem}
               />
             ))}
           </div>

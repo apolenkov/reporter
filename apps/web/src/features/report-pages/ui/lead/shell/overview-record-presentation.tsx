@@ -106,17 +106,20 @@ function RecordComposer({
   return (
     <>
       {record.switchKind && !state.submission && !state.baseline && (
-        <fieldset className="flex gap-3">
-          <legend>Kind</legend>
+        <fieldset className="mb-3 flex w-fit max-w-full rounded-md border border-border bg-muted p-1">
+          <legend className="sr-only">Record kind</legend>
           {(["risk", "decision"] as const).map((kind) => (
-            <label key={kind}>
+            <label key={kind} className="relative cursor-pointer">
               <input
+                className="peer absolute inset-0 size-full cursor-pointer opacity-0"
                 type="radio"
                 name="record-kind"
                 checked={state.kind === kind}
                 onChange={record.switchKind}
               />
-              {kind === "risk" ? "Risk" : "Decision"}
+              <span className="inline-flex min-h-11 items-center rounded-sm px-4 text-sm font-semibold text-muted-foreground peer-checked:bg-card peer-checked:text-primary peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                {kind === "risk" ? "Risk" : "Decision"}
+              </span>
             </label>
           ))}
         </fieldset>

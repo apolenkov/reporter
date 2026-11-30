@@ -178,9 +178,12 @@ function BlockingIssues({
                   href={`#${focus}`}
                   onClick={(event) => {
                     if (isModifiedNavigation(event)) return;
+                    // The editor owns focus after a completion link opens its dialog.
+                    if (document.getElementById(focus)?.dataset.completionField)
+                      event.preventDefault();
                     focusCompletionIssue(focus);
                   }}
-                  className="rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                  className="block min-h-11 content-center rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
                 >
                   {item.label}
                 </a>

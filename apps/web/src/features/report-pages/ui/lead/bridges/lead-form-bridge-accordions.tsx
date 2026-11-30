@@ -80,7 +80,7 @@ function ProductStatusAccordion({
 
 // Stage-less units beside products. Attachment is admin-provisioned, so the
 // section offers no add control.
-function ProjectActivitiesAccordion({
+export function ProjectActivitiesAccordion({
   groupExpanded,
   activities,
   attachedCount,
@@ -134,6 +134,7 @@ function ProjectActivitiesAccordion({
 
 export function RisksAccordion({
   groupExpanded,
+  summaryOnly,
   openSignal,
   riskCount,
   productCount,
@@ -142,6 +143,7 @@ export function RisksAccordion({
   onAddRisk,
 }: {
   readonly groupExpanded: boolean;
+  readonly summaryOnly?: boolean | undefined;
   readonly openSignal?: AccordionOpenSignal;
   readonly riskCount: number;
   readonly productCount: number;
@@ -168,7 +170,7 @@ export function RisksAccordion({
       }
       subtitle="Risks and blockers that need attention, with impact, mitigation, and affected stages."
       actions={
-        !readOnly ? (
+        !readOnly && !summaryOnly ? (
           <LeadFormAddButton
             onClick={onAddRisk}
             disabled={productCount + activityCount === 0}
@@ -183,7 +185,7 @@ export function RisksAccordion({
         ) : null
       }
     >
-      <LeadFormSyncBridge.Risks />
+      <LeadFormSyncBridge.Risks summaryOnly={summaryOnly} />
     </AccordionSection>
   );
 }

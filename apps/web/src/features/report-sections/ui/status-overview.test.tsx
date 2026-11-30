@@ -70,7 +70,7 @@ const model: StatusOverviewModel = {
 };
 
 describe("StatusOverview", () => {
-  it("reveals a hidden lineage row and focuses its commented item from reviewer feedback", async () => {
+  it("reveals a collapsed unit and focuses its commented item from reviewer feedback", async () => {
     const user = userEvent.setup();
     const comments = [
       {
@@ -120,6 +120,9 @@ describe("StatusOverview", () => {
       </>,
     );
     const target = document.getElementById("review-record:item:item-5");
+    await user.click(
+      screen.getByRole("button", { name: `Collapse ${unit.name}` }),
+    );
     expect(target?.closest("[hidden]")).not.toBeNull();
     await user.click(screen.getByRole("link", { name: "Work item 5" }));
     expect(
@@ -127,7 +130,10 @@ describe("StatusOverview", () => {
     ).toBeVisible();
     expect(target?.closest("[hidden], [inert]")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Show less", hidden: true }),
+      screen.getByRole("button", {
+        name: `Collapse ${unit.name}`,
+        hidden: true,
+      }),
     ).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -691,25 +697,14 @@ describe("StatusOverview", () => {
     ).toBeVisible();
   });
 
-  it("shows two previews and expands the remaining items inline accessibly", async () => {
-    const user = userEvent.setup();
+  it("shows every item in the expanded unit and keeps empty cells accessible", () => {
     render(<StatusOverview model={model} />);
-
-    const disclosure = screen.getByRole("button", { name: "+3 more" });
-    const thirdItem = screen.getByText("Work item 3");
-    expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    expect(disclosure).toHaveAttribute("aria-controls");
-    expect(screen.getByText("Work item 1")).toBeVisible();
-    expect(screen.getByText("Work item 2")).toBeVisible();
-    expect(thirdItem).not.toBeVisible();
-    expect(thirdItem.closest("li[hidden]")).toHaveAttribute("inert");
-    expect(screen.getByText("+3 more")).toBeVisible();
-
-    await user.click(disclosure);
-
-    expect(disclosure).toHaveAttribute("aria-expanded", "true");
-    expect(thirdItem).toBeVisible();
-    expect(screen.queryByText("+3 more")).not.toBeInTheDocument();
+    for (const index of [1, 2, 3, 4, 5])
+      expect(screen.getByText(`Work item ${index}`)).toBeVisible();
+    const empty = screen.getAllByText("No entry in Last week")[0];
+    expect(empty).toHaveClass("sr-only");
+    expect(empty?.parentElement).toHaveTextContent(/^No entry in Last week$/);
+    expect(screen.queryByRole("button", { name: /more$/ })).toBeNull();
   });
 
   it("uses a flat editable row and emits the explicit current-item target", async () => {
@@ -1199,8 +1194,7 @@ describe("StatusOverview", () => {
     expect(audit).toHaveTextContent("Previous: Delivered the API");
   });
 
-  it("expands the whole unit so temporal lanes cannot lose row alignment", async () => {
-    const user = userEvent.setup();
+  it("keeps all independent rows visible across temporal lanes", () => {
     const baseUnit = model.units[0];
     if (!baseUnit) throw new Error("Expected one overview unit");
     const independentModel: StatusOverviewModel = {
@@ -1232,15 +1226,9 @@ describe("StatusOverview", () => {
     render(<StatusOverview model={independentModel} />);
 
     const nextThird = screen.getByText("Next item 3");
-    expect(nextThird).not.toBeVisible();
-    await user.click(screen.getByRole("button", { name: "+6 more" }));
 
     expect(screen.getByText("Work item 3")).toBeVisible();
     expect(nextThird).toBeVisible();
-    expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
   });
 
   it("allows reading full previous text without offering a write action", () => {
@@ -1459,7 +1447,7 @@ describe("StatusOverview", () => {
     const add = within(article).getByRole("textbox", {
       name: addTo("Current"),
     });
-    expect(add).toHaveAttribute("placeholder", "What happened…");
+    expect(add).toHaveAttribute("placeholder", "+ What happened this week");
     expect(add).not.toHaveClass("opacity-0");
     expect(add).toHaveClass("min-h-11");
     expect(article.querySelector("[data-overview-mobile-create]")).toBeNull();

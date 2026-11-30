@@ -26,14 +26,15 @@ it("switches at the table width and retains the selected week across resize", as
       ),
     );
   render(
-    <OverviewWeekGrid plans={0}>
+    <OverviewWeekGrid plans={2} planCount={3} firstPlanId="first" showProgress>
+      <button id="first">Answer first plan</button>
       <input aria-label="Draft" defaultValue="Retained text" />
     </OverviewWeekGrid>,
   );
   width(1087);
   expect(screen.queryByRole("tablist")).toBeNull();
   width(1086);
-  const current = screen.getByRole("tab", { name: "This week" });
+  const current = screen.getByRole("tab", { name: "This week (2)" });
   expect(current).toHaveAttribute("aria-selected", "true");
   current.focus();
   await userEvent.keyboard("{End}");
@@ -41,10 +42,18 @@ it("switches at the table width and retains the selected week across resize", as
     "aria-selected",
     "true",
   );
-  await userEvent.keyboard("{Home}{ArrowRight}");
-  expect(current).toHaveFocus();
+  expect(screen.getByText("1 of 3 answered")).toBeVisible();
+  await userEvent.click(
+    screen.getByRole("link", { name: "2 plans to answer" }),
+  );
+  await vi.waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Answer first plan" }),
+    ).toHaveFocus(),
+  );
+  expect(current).toHaveAttribute("aria-selected", "true");
   width(1728);
   width(375);
-  expect(screen.getByRole("tabpanel")).toHaveAccessibleName("This week");
+  expect(screen.getByRole("tabpanel")).toHaveAccessibleName("This week (2)");
   expect(screen.getByRole("textbox")).toHaveValue("Retained text");
 });

@@ -93,7 +93,27 @@ for (const kind of ["risk", "decision"] as const) {
       const [record] = matches;
       assert.ok(record);
       assert.match(record.snapshot, /Incomplete/u);
-      const submit = oneRef(page, "button", /^Submit · \d+ to fix$/u);
+      await command([
+        "click",
+        oneRef(page, "button", /^Submit · \d+ to fix$/u),
+      ]);
+      const blocker = oneRef(
+        await snapshot(),
+        "link",
+        new RegExp(`Finish the ${kind} "${text}"`, "u"),
+      );
+      await command(["click", blocker]);
+      await command([
+        "wait",
+        "--fn",
+        "document.activeElement?.matches('[role=dialog] textarea[id$=impact]')",
+      ]);
+      await findRole("button", "Cancel", "click");
+      const submit = oneRef(
+        await snapshot(),
+        "button",
+        /^Submit · \d+ to fix$/u,
+      );
       assert.equal(
         await getAttr(submit, "aria-disabled"),
         "true",

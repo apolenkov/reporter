@@ -175,7 +175,7 @@ describe("OverviewPlanComposer parent section", () => {
     const details = parentSection();
     expect(details.open).toBe(true);
     expect(
-      within(details).getByRole("group", { name: "SDLC Stages" }),
+      within(details).getByRole("group", { name: "Stage" }),
     ).toBeInTheDocument();
   });
 

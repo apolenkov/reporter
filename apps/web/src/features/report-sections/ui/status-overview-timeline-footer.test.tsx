@@ -53,7 +53,7 @@ describe("unit creation controls", () => {
     expect(add).toHaveClass("min-w-11");
     expect(add).not.toHaveClass("opacity-0");
     // A visible label, so the one creation entry reads without hovering.
-    expect(add).toHaveAttribute("placeholder", "What happened…");
+    expect(add).toHaveAttribute("placeholder", "+ What happened this week");
 
     await user.type(add, "A");
     expect(onAddItem).toHaveBeenCalledWith(
@@ -101,6 +101,8 @@ it("offers one quiet entry line for each editable week", () => {
   render(
     <StatusOverviewTimelineFooter unit={overviewUnit()} onAddItem={vi.fn()} />,
   );
-  expect(screen.getByPlaceholderText("What happened…")).toBeVisible();
-  expect(screen.getByPlaceholderText("Plan…")).toBeVisible();
+  expect(
+    screen.getByPlaceholderText("+ What happened this week"),
+  ).toBeVisible();
+  expect(screen.getByPlaceholderText("+ Plan for next week")).toBeVisible();
 });
