@@ -38,7 +38,18 @@ export function RecordSummary<T extends SummaryRecord>({
             tabIndex={-1}
             className="flex flex-wrap items-center gap-x-3 py-2 text-sm"
           >
-            <span className="font-medium">{record.text}</span>
+            {onEdit && !record.foreign && !missing ? (
+              <button
+                type="button"
+                onClick={() => onEdit(record)}
+                aria-label={`Edit ${kind}: ${record.text}`}
+                className="min-h-11 text-left font-medium underline decoration-dotted underline-offset-4"
+              >
+                {record.text}
+              </button>
+            ) : (
+              <span className="font-medium">{record.text}</span>
+            )}
             <span className="text-muted-foreground">
               {record.activityName ?? record.productName}
             </span>

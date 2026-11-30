@@ -5,7 +5,7 @@
 - [x] 3. Show individual plan progress and a link to the first unanswered plan.
 - [x] 4. Bring the linked blockers list into the overview; preserve validation and recovery.
 - [x] 5. Keep the entry week in More details and restyle risk/decision capture.
-- [ ] 6. Isolate retained draft copying and its integration points in a dependent PR.
+- [x] 6. Isolate retained draft copying and its integration points in a dependent PR.
 - [ ] 7. Run regression, browser, repository and CI checks. Record the same demo product through Submitted before and after.
 
 ## Owner-approved interface, 30 November

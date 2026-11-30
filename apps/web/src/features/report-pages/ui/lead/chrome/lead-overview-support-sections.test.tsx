@@ -117,11 +117,24 @@ describe("LeadOverviewSupportSections", () => {
     expect(screen.queryByRole("button", { name: "+ Add decision" })).toBeNull();
   });
 
+  it.each(["risk", "decision"])(
+    "opens the existing completed %s for editing from its summary",
+    async (kind) => {
+      const user = userEvent.setup();
+      render(<Harness />);
+      await user.click(
+        screen.getByRole("button", { name: `Edit ${kind}: Existing ${kind}` }),
+      );
+      expect(screen.getByRole("dialog")).toBeVisible();
+      expect(screen.getByDisplayValue(`Existing ${kind}`)).toBeVisible();
+    },
+  );
+
   it("renders support parity without duplicating Current or Next item sections", () => {
     render(<Harness />);
 
     expect(screen.queryByText("Product Status")).toBeNull();
-    expect(screen.queryByText("Project Activities")).toBeNull();
+    expect(screen.getByText("Project Activities")).not.toBeVisible();
     expect(screen.getByText("Risks & Blockers")).toBeInTheDocument();
     expect(screen.getByText("Decisions")).toBeInTheDocument();
     expect(screen.getByTestId("lead-review-feedback")).toHaveTextContent(
