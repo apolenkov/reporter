@@ -65,3 +65,35 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
     expect(within(choices).getByRole("button", { name: "Done" })).toHaveFocus(),
   );
 });
+
+it("counts a carried plan as unanswered and links to its status until the lead confirms it", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper
+      currentCarriedOver
+      predecessorItem={{
+        id: "a0000000-0000-4000-8000-000000000034",
+        stableId: "a0000000-0000-4000-8000-000000000011",
+        projectId: PROJECT_ID,
+        activityId: null,
+        type: "next",
+        text: "Prior commitment",
+        tag: "delivery",
+        workflowStatus: "planned",
+        carriedOver: false,
+        stageNames: ["Development"],
+      }}
+    >
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  expect(await screen.findByText("0 of 1 answered")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
+  await user.click(screen.getByRole("link", { name: "1 plan to answer" }));
+  const status = await screen.findByRole("button", { name: "Status not set" });
+  await waitFor(() => expect(status).toHaveFocus());
+  await user.click(status);
+  await user.click(screen.getByRole("menuitem", { name: "In progress" }));
+  expect(await screen.findByText("1 of 1 answered")).toBeVisible();
+  expect(screen.queryByRole("link", { name: "1 plan to answer" })).toBeNull();
+});

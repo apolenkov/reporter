@@ -192,7 +192,7 @@ export function StatusOverview(props: StatusOverviewProps) {
         plans={plans}
         periods={model.periods}
         planCount={
-          [...lineage.values()].flat().filter((row) => row.priorCommitment)
+          [...lineage.values()].flat().filter((row) => row.answerState !== null)
             .length
         }
         firstPlanId={firstPendingOutcomeId(lineage)}

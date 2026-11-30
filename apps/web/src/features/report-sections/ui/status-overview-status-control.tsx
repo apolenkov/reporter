@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { statusInputKind } from "../model/item-status";
 import type { StatusOverviewItem } from "../model/status-overview";
 import { statusOverviewItemActions } from "../model/status-overview-items";
+import { overviewStatusControlId } from "../model/status-overview-lineage";
 import { StaticStatusIcon, StatusTrigger } from "./overview-status-trigger";
 import {
   type ActionProps,
@@ -248,7 +249,7 @@ export function StatusControl({
   ) {
     return <StaticStatusIcon label={label}>{icon}</StaticStatusIcon>;
   }
-  const focusKey = `${carried ? "confirm" : "edit"}:${item.source}:${identityOf(item)}`;
+  const focusKey = overviewStatusControlId(item);
   const statusActions = {
     item,
     focusKey,
