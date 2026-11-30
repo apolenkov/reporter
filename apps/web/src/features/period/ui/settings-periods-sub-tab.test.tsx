@@ -100,6 +100,23 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
     ).toBeDisabled();
   });
 
+  it("keeps the reopen policy hint alongside the error until the value is corrected", () => {
+    render(<PeriodsSubTab serverSettings={SETTINGS} />);
+
+    const input = screen.getByLabelText("Reopen window (hours)");
+    const hint = screen.getByText(/How long after publish/);
+    const error = "Whole number between 0 and 168 required";
+
+    fireEvent.change(input, { target: { value: "999" } });
+    expect(hint).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent(error);
+    expect(input).toHaveAccessibleDescription(`${hint.textContent} ${error}`);
+
+    fireEvent.change(input, { target: { value: "12" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(input).toHaveAccessibleDescription(hint.textContent);
+  });
+
   it("states the reopen window range in its description", () => {
     render(<PeriodsSubTab serverSettings={SETTINGS} />);
 

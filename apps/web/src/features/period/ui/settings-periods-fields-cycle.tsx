@@ -212,6 +212,7 @@ function ReopenWindowField({
   readonly state: ReturnType<typeof useReopenWindowState>;
 }) {
   const { raw, error, handleChange } = state;
+  const showError = draft.allowReopenAfterPublish && error !== null;
   return (
     <div
       className={
@@ -227,22 +228,21 @@ function ReopenWindowField({
         type="text"
         inputMode="numeric"
         disabled={!draft.allowReopenAfterPublish}
-        aria-invalid={draft.allowReopenAfterPublish && error !== null}
+        aria-invalid={showError}
         aria-describedby={
-          draft.allowReopenAfterPublish && error
-            ? `${REOPEN_WINDOW_FIELD_ID}-error`
+          showError
+            ? `${REOPEN_WINDOW_FIELD_ID}-hint ${REOPEN_WINDOW_FIELD_ID}-error`
             : `${REOPEN_WINDOW_FIELD_ID}-hint`
         }
         value={raw}
         onChange={(e) => handleChange(e.target.value)}
         className={`${FIELD_INPUT_CLASS} disabled:cursor-not-allowed`}
       />
-      {!draft.allowReopenAfterPublish || error === null ? (
-        <p id={`${REOPEN_WINDOW_FIELD_ID}-hint`} className={FIELD_HINT_CLASS}>
-          How long after publish a period can still be reopened. 0..168 (one
-          week). Greyed out when «allow reopen» is off.
-        </p>
-      ) : (
+      <p id={`${REOPEN_WINDOW_FIELD_ID}-hint`} className={FIELD_HINT_CLASS}>
+        How long after publish a period can still be reopened. 0..168 (one
+        week). Greyed out when «allow reopen» is off.
+      </p>
+      {showError && (
         <p
           id={`${REOPEN_WINDOW_FIELD_ID}-error`}
           className={FIELD_ERROR_CLASS}
