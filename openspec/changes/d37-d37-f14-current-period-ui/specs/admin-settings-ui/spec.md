@@ -126,3 +126,9 @@ landing-page cache is never reported as a fully clean save.
 
 - **WHEN** an administrator corrects one of multiple invalid Period Policy fields
 - **THEN** focus stays in the edited field and Save remains blocked for other active errors
+
+#### Scenario: Independent period-policy fields change before the next render
+
+- **WHEN** an administrator changes period length to 14 days and grace period to 48 hours before the form rerenders
+- **THEN** both committed values remain in the same unsaved period-policy draft
+- **AND** neither field change restores the other field's earlier value

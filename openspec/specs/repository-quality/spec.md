@@ -1,4 +1,10 @@
-## ADDED Requirements
+# repository-quality Specification
+
+## Purpose
+
+Define the checks, security workflows, contributor guidance and documentation that the WeeklyReport repository publishes on GitHub.
+
+## Requirements
 
 ### Requirement: GitHub Actions runs the repository quality gates
 

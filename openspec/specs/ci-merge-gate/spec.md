@@ -9,18 +9,21 @@ must be collected outside CI.
 
 ### Requirement: GitLab CI builds and deploys with local pre-push checks
 
-The repository MUST run only build-images and deploy-production in GitLab CI.
+The repository MUST NOT build container images in GitLab CI. Container images (`api`, `migrate`, `web`, `backup`) MUST be built locally using `pnpm images:build` and pushed to the image registry tagged with the commit SHA.
 Pipelines MUST be limited to same-project merge requests and default-branch pushes,
-without duplicate branch pipelines. Local pre-push MUST include format, lint,
-typecheck, unit tests, specification validation, dependency audit and secret scanning.
+without duplicate branch pipelines. GitLab CI MUST run only `deploy-production` (and `pages` when configured).
+`deploy-production` MUST verify upfront that all 4 required images (`api`, `migrate`, `web`, `backup`) tagged with `$CI_COMMIT_SHA` exist in the container registry before executing any Helm mutation, and MUST fail closed if any image is absent.
+Local pre-push MUST include format, lint, typecheck, unit tests, specification validation, dependency audit and secret scanning.
+`images:build` MAY run in pre-push hook only when explicitly enabled via `WR_IMAGES_ON_PUSH=1`.
 Coverage, mutation and database integration/reset checks MUST remain available
 as documented local commands, with the existing destructive target guards.
 
 #### Scenario: A pipeline is created
 
 - **WHEN** a same-project merge request or default-branch push creates a pipeline
-- **THEN** it contains only the image build and, when configured, manual deployment
-- **AND** it uses img-build runners and preserves non-interruptible build/deploy resource groups
+- **THEN** it does not contain a `build-images` job
+- **AND** it contains only manual deployment when configured with KUBECONFIG
+- **AND** deployment verifies registry image existence for the pipeline commit SHA before mutating the cluster
 
 #### Scenario: Local verification
 
@@ -101,45 +104,6 @@ Every image referenced by `.gitlab-ci.yml` MUST be a versioned `tag@sha256:` dig
 - **WHEN** `.gitlab-ci.yml` job and service images are listed
 - **THEN** every reference is immutable and reviewed by the external-image policy
 
-### Requirement: The image-build job fails closed and uses no Docker daemon
-
-The image-build job MUST build with buildah pinned by `tag@sha256:` digest from
-the internal mirror, without Docker-in-Docker, a mounted Docker socket or
-privileged job capabilities, and MUST run with the vfs storage driver and chroot
-isolation. It MUST pull every external base image through the internal Docker Hub
-mirror by rewriting the repository Dockerfiles' `FROM` references into a
-job-local copy, and MUST fail before building, naming it, when an external base
-image is not mirrored. The repository Dockerfiles MUST keep their upstream `tag@sha256:`
-references. Built and pushed images MUST use the Docker v2 manifest format so
-`HEALTHCHECK` survives. It MUST push to the registry named by `IMAGE_REGISTRY`
-when set, otherwise to `$CI_REGISTRY_IMAGE`, with `IMAGE_REGISTRY_USER` and
-`IMAGE_REGISTRY_PASSWORD` when set, otherwise the job token credentials, and
-MUST fail before building when the resolved registry, user, or password is empty,
-or any `WR_NEXT_PUBLIC_*` value `Dockerfile.web` requires is unset. It MUST keep
-registry credentials in a job-local auth file outside `$CI_PROJECT_DIR` and never
-print them. It MUST use no keyword newer than the instance's GitLab version
-(15.10). It MUST be manual and non-blocking on default-branch, tag and
-merge-request pipelines. It MUST tag each pushed image with the commit SHA and
-publish the resulting digests as a job artifact.
-
-#### Scenario: Registry variables are missing
-
-- **WHEN** the job runs with neither `IMAGE_REGISTRY` nor `$CI_REGISTRY_IMAGE` available, or a required `WR_NEXT_PUBLIC_*` value unset
-- **THEN** it fails in its first script step with a message naming the variable
-- **AND** no build starts
-
-#### Scenario: Merge request pipeline
-
-- **WHEN** a merge-request pipeline is created
-- **THEN** the image-build job is manual and its absence of a run does not fail the pipeline
-
-#### Scenario: Images are built from the pinned toolchain
-
-- **WHEN** the job runs
-- **THEN** it builds `api`, `migrate`, `web`, and `backup` from the repository Dockerfiles through the internal mirror with buildah and no Docker daemon
-- **AND** the job image is a digest-pinned buildah image listed in the reviewed external-image set
-- **AND** each image is tagged with the commit SHA and its digest is recorded in `image-digests.txt`
-
 ### Requirement: Cluster deployment is manual and gated on a supplied kubeconfig
 
 A deploy job MAY exist only as `when: manual` on the default branch, MUST be
@@ -157,3 +121,24 @@ assume Argo CD.
 
 - **WHEN** an operator starts the deploy job on the default branch
 - **THEN** it installs or upgrades the release with the commit-SHA image tag and rolls back on failure
+
+### Requirement: Release image coordinates have one committed source
+
+`deploy/images/release.env` MUST be the only source of the release image registry (`IMAGE_REGISTRY`) and build platform (`IMAGE_PLATFORM`). Environment variables, CI variables and CLI options MUST NOT override either value, and no literal fallback MAY supply one. `pnpm images:build` MUST read both values from that file and MUST refuse before any git, Docker or registry call when the file is missing or a value is empty. `pnpm images:build` MUST pass `--platform` set to `IMAGE_PLATFORM` for all four images and MUST confirm after each push that the registry index of the image lists that platform. `deploy-production` MUST read the registry from the same file, MUST verify the four manifests under that registry, and MUST pass the same value to Helm as `images.registry`. `deploy-production` MUST refuse before any registry request or Helm call when the file, the registry or the registry credentials are unset.
+
+#### Scenario: Release file is missing or incomplete
+
+- **WHEN** `deploy/images/release.env` is absent, or `IMAGE_REGISTRY` or `IMAGE_PLATFORM` is empty
+- **THEN** `pnpm images:build` exits with a message naming the file before any git, Docker or registry call
+- **AND** `deploy-production` exits before any curl or Helm call
+
+#### Scenario: Check and release use one registry
+
+- **WHEN** `deploy-production` runs with a `IMAGE_REGISTRY` variable that differs from the committed file
+- **THEN** the manifest checks and `--set images.registry` both use the committed value
+- **AND** no image is checked under one registry and installed from another
+
+#### Scenario: Pushed image lacks the release platform
+
+- **WHEN** a pushed image's registry index does not list `IMAGE_PLATFORM`
+- **THEN** `pnpm images:build` fails naming the image and the missing platform

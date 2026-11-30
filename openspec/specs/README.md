@@ -263,6 +263,8 @@ Authority model:
 ### Lint, tooling, and repository process
 
 - [ci-merge-gate](./ci-merge-gate/spec.md) — Defines the GitLab CI lint/test gate for `main` and the acceptance evidence collected outside CI.
+- [repository-quality](./repository-quality/spec.md) — GitHub checks, security workflows, contributor guidance and documentation.
+- [public-repository-content](./public-repository-content/spec.md) — Public documentation, configuration and fixtures use portable examples and synthetic identities.
 - [developer-ui-feedback-tooling](./developer-ui-feedback-tooling/spec.md) — Developer visual review uses one shared user-level onUI interface on canonical origins, with annotation closure tied to evidence. `[roles: Shared]`
 - [repository-file-accountability](./repository-file-accountability/spec.md) — Requires a complete one-off file disposition and a residue-free worktree without tracking campaign tooling.
 - [git-hook-installation](./git-hook-installation/spec.md) — Keeps prepare-time Git hook installation owned by the permanent checkout so disposable linked worktrees cannot redirect shared hooks.

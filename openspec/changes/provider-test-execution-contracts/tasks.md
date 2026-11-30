@@ -16,4 +16,4 @@
 
 ## 4. Verification
 
-- [ ] 4.1 `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm spec:check` on the final reviewed tree
+- [x] 4.1 `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm spec:check` on the final reviewed tree

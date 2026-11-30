@@ -1,4 +1,10 @@
-## ADDED Requirements
+# public-repository-content Specification
+
+## Purpose
+
+Define the portable examples and synthetic identities used in the public repository.
+
+## Requirements
 
 ### Requirement: Public repository content uses portable examples
 

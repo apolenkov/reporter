@@ -11,6 +11,6 @@
 ## 2. Scoped integration and handoff
 
 - [x] 2.1 Run the focused gate test under the coordinator's lockf/timeout policy, changed-file Prettier/ESLint, `git diff --check`, and `openspec validate --strict`; preserve actual commands/exits in D37-V10 evidence.
-- [ ] 2.2 Pending (V09-owned): `stop.sh` cleanup-after-deletefailure adopts the `pf_owned`/`pf_stop` identity check; signature is unchanged so adoption needs no further env.sh change.
+- [x] 2.2 After a namespace deletion fails, `stop.sh` still calls `pf_stop` for app, keycloak, and mailpit and returns the deletion error. Each stop uses the existing forward identity check.
 - [ ] 2.3 Pending (needs-evidence): port-forward readiness probing, concurrent `pf_start` locking and any broader process-matching beyond recorded identity — C0065/C0068 stay open.
 - [ ] 2.4 Coordinator: synchronize main specs, integrate with normal hooks, and run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm spec:check` plus independent aggregate final review on the integrated tree.

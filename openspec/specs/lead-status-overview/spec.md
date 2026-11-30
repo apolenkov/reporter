@@ -262,8 +262,9 @@ Editable Current/Next previews MUST keep readable copy, a separate complete-edit
 #### Scenario: a Current occurrence is postponed to Next
 
 - **WHEN** the lead selects Move to next week for an eligible Current item without a separate next commitment
-- **THEN** the canonical editor selects Next and retains description and progress without writing before Save
-- **AND** Save follows the placement-only move contract, not the separate Continue next week verdict
+- **THEN** that occurrence is moved directly to Next without opening the canonical editor
+- **AND** the move patch preserves stored progress, text, and stable identity while clearing `carriedOver`
+- **AND** the change is persisted through the standard draft save pipeline
 
 #### Scenario: Move keeps a saved next step and never promotes
 
@@ -283,3 +284,13 @@ a click. The text the lead typed MUST remain in the editor in both cases.
 - **AND** the lead clicks the other Active week radio
 - **THEN** that radio is selected, or it is disabled
 - **AND** the lead's typed text is still in the Description field
+
+### Requirement: Timeline grid omits leading left border on the first column
+
+At intermediate and wide viewports (`md` and up), the 3-column timeline grid MUST NOT render a left border on its first column ("Previously planned"), preserving separator borders between columns without adding an outer border to the container.
+
+#### Scenario: Status overview timeline columns rendered at md
+
+- **WHEN** the status overview timeline header or lineage row renders at `md`
+- **THEN** the first column has no left border
+- **AND** the second and third columns retain `border-l`

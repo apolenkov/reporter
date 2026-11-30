@@ -5,7 +5,7 @@
 - [x] 1.1 Extend existing service and repository unit owners; observe pre-fix Head predicate and required policy RED, preserving Admin control and raw receipts.
 - [x] 1.2 Add mandatory server-derived policy, shared barrier first and Head transaction predicate; keep CAS/children and newest getter unchanged; verify focused period unit suites.
 - [x] 1.3 Update existing direct repository callers with explicit Head or Admin policy; verify source callers and focused period suites without config/dependency changes.
-- [ ] 1.4 Add native zero-policy public Head/Admin and Head/publication/newer-Head interleavings in the existing integration owner; inspect fixtures and execute only in a coordinator-leased guarded lane.
+- [x] 1.4 Add native zero-policy public Head/Admin and Head/publication/newer-Head interleavings in the existing integration owner; inspect fixtures and execute only in a coordinator-leased guarded lane.
 
 ## 2. Planning and integration acceptance
 

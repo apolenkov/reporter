@@ -8,7 +8,7 @@
 ## 2. Restore graph and transaction acceptance
 
 - [x] 2.1 Implement shared and final merged graph membership validation with existing atomic restore ordering; verify source owner typecheck and authored actual repository transition cases.
-- [ ] 2.2 Execute the existing owned PostgreSQL integration suite in Root's reserved guarded lane, proving ordinary both directions, Admin-to-Head multi, atomic restore, rollback and both concurrent lock orderings.
+- [x] 2.2 Execute the existing owned PostgreSQL integration suite in Root's reserved guarded lane, proving ordinary both directions, Admin-to-Head multi, atomic restore, rollback and both concurrent lock orderings.
 - [ ] 2.3 Verify browser conflict/no partial state and valid assignment in Root's allocated window.
 
 ## 3. Delivery

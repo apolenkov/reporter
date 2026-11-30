@@ -3,7 +3,7 @@
 ## 1. API
 
 - [x] 1.1 Add required-session preview service/port/repository path and wire review router; verify caller-session propagation in the existing target test and reject a missing repository session before querying.
-- [ ] 1.2 Extend existing PostgreSQL publication integration coverage for scoped sections, scoped portfolio, groupless denial, Admin full preview and full internal publication; coordinator executes the native checks.
+- [x] 1.2 Extend existing PostgreSQL publication integration coverage for scoped sections, scoped portfolio, groupless denial, Admin full preview and full internal publication; coordinator executes the native checks.
 
 ## 2. Verification and delivery
 

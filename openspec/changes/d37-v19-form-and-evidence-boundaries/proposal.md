@@ -19,7 +19,7 @@ None.
 
 ### Modified Capabilities
 
-- `admin-settings-ui`: clarify independent draft-field preservation.
+- The independent-field scenario for `admin-settings-ui` is consolidated in [the period UI change](../d37-d37-f14-current-period-ui/specs/admin-settings-ui/spec.md) with the other Settings sub-tab form scenarios.
 - `record-status-derivation`: clarify the existing persisted pause-reason bound at its dialog.
 - `authenticated-product-feedback`: clarify existing inline evidence and explicit record/action boundaries.
 
