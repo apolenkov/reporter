@@ -110,6 +110,9 @@ overrides:
   # patched 11 line, cap below 12.
   # GHSA-cf2h-pxjq-68xw: minimatch <=11.0.6 is affected; the patched release is 11.0.7.
   "glob>minimatch": ">=11.0.7 <12"
+  # GHSA-6jpm-p5cq-9q44: terser <5.51.3 is affected; reached through the Sentry
+  # bundler plugin's webpack. Floor at the patched 5.51.3, cap below 6.
+  terser: ">=5.51.3 <6"
 
 minimumReleaseAgeExclude:
   - lefthook-darwin-arm64@2.2.2
