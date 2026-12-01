@@ -104,7 +104,7 @@ overrides:
   # the patched release is 14.0.6.
   "@sentry/bundler-plugins>glob": ">=14.0.6 <15"
   # GHSA-ghv9-86vm-4v8m: cross-spawn command injection on Windows. OpenSpec
-  # (also 2.2.0) and Prisma's dev tooling pin 7.0.6; floor at the patched 7.1.0.
+  # (also 2.2.0) pins 7.0.6 exactly; floor at the patched 7.1.0.
   cross-spawn: ">=7.1.0 <8"
   # GHSA-3g3m-2fjr-6pw4: minimatch ReDoS. Reached only via glob; floor at the
   # patched 11 line, cap below 12.
