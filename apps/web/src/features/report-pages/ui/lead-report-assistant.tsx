@@ -74,7 +74,7 @@ function AssistantSheetHeader() {
       <div className="flex items-center gap-2 text-[var(--color-primary)]">
         <Sparkles className="size-4" aria-hidden="true" />
         <span className="text-xs font-semibold uppercase tracking-[0.18em]">
-          Lead workspace
+          Reporter workspace
         </span>
       </div>
       <SheetTitle className="text-xl tracking-tight">Report chat</SheetTitle>

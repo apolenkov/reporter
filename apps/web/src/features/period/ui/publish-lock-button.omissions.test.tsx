@@ -32,13 +32,15 @@ describe("PublishLockButton — records left out", () => {
     await openConfirmation(0, NOTE);
 
     expect(screen.getByText(NOTE)).toBeInTheDocument();
-    expect(screen.getByText(/All 6 leads have submitted/u)).toBeInTheDocument();
+    expect(
+      screen.getByText(/All 6 reporters have submitted/u),
+    ).toBeInTheDocument();
   });
 
   it("keeps the pending-leads warning beside the left-out records", async () => {
     await openConfirmation(2, NOTE);
 
-    expect(screen.getByText(/2 of 6 leads/u)).toBeInTheDocument();
+    expect(screen.getByText(/2 of 6 reporters/u)).toBeInTheDocument();
     expect(
       screen.getByText(
         `Their sections will appear empty in the published report. ${NOTE}`,

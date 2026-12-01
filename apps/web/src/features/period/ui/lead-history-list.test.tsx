@@ -34,7 +34,7 @@ describe("LeadHistoryList", () => {
 
     expect(screen.getByRole("link")).toHaveAttribute(
       "href",
-      "/lead/report/22222222-2222-4222-8222-222222222222",
+      "/reporter/report/22222222-2222-4222-8222-222222222222",
     );
     expect(screen.getByText("Week 20, May 11-17, 2026")).toBeInTheDocument();
     expect(screen.getByLabelText("On track statuses: 2")).toBeInTheDocument();

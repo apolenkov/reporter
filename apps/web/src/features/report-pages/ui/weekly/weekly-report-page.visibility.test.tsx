@@ -54,7 +54,7 @@ describe("WeeklyReportPage visibility states", () => {
     expect(
       await screen.findByRole("heading", { name: "Alice", level: 2 }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Leads Overview")).toBeInTheDocument();
+    expect(screen.getByText("Reporters Overview")).toBeInTheDocument();
     expect(screen.queryByText("Portfolio Overview")).not.toBeInTheDocument();
   });
 
@@ -66,7 +66,7 @@ describe("WeeklyReportPage visibility states", () => {
     expect(
       await screen.findByRole("heading", { name: "Alice", level: 2 }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Leads Overview")).toBeInTheDocument();
+    expect(screen.getByText("Reporters Overview")).toBeInTheDocument();
     expect(
       document.getElementById(`report-lead-${AUTHOR_ID_A}`),
     ).not.toBeNull();

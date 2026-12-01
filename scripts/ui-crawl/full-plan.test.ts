@@ -42,8 +42,8 @@ function control(
 describe("full crawl page families", () => {
   it("collapses record ids but keeps query views apart", () => {
     const id = "a0000000-0000-4000-8000-000000000001";
-    expect(fullFamilyKey(`http://x/lead/report/${id}`)).toBe(
-      "/lead/report/:id",
+    expect(fullFamilyKey(`http://x/reporter/report/${id}`)).toBe(
+      "/reporter/report/:id",
     );
     expect(fullFamilyKey("http://x/admin?tab=jobs&b=x")).toBe(
       "/admin?b=x&tab=jobs",

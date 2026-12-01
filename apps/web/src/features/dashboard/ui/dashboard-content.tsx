@@ -120,7 +120,7 @@ function DashboardAlertPanel(props: DashboardPanelsProps) {
       kind="alert"
       ready={props.queue !== undefined}
       source={props.queueSource}
-      title="Pending leads"
+      title="Pending reporters"
     >
       {props.queue && reportId ? (
         <AlertBar

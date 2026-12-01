@@ -35,7 +35,7 @@ function PrintPortfolioHead() {
         <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "80px" }}>
           Status
         </th>
-        <th style={{ padding: "6px 8px", textAlign: "left" }}>Leads</th>
+        <th style={{ padding: "6px 8px", textAlign: "left" }}>Reporters</th>
         <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>
           This Week
         </th>

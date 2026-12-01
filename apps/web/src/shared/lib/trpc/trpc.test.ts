@@ -66,18 +66,18 @@ afterEach(() => {
 
 describe("createAuthRedirectHandler — 401 interceptor logic", () => {
   it("redirects to /?next=<encoded-path> on 401 from a protected page", () => {
-    stubLocation("/lead/report");
+    stubLocation("/reporter/report");
     const handled = createAuthRedirectHandler()(makeUnauthorizedError());
     expect(handled).toBe(true);
     expect(assignSpy).toHaveBeenCalledTimes(1);
-    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Flead%2Freport");
+    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Freporter%2Freport");
   });
 
   it("preserves query string in the next= parameter", () => {
-    stubLocation("/lead/report", "?mode=slides");
+    stubLocation("/reporter/report", "?mode=slides");
     createAuthRedirectHandler()(makeUnauthorizedError());
     expect(assignSpy).toHaveBeenCalledWith(
-      "/?next=%2Flead%2Freport%3Fmode%3Dslides",
+      "/?next=%2Freporter%2Freport%3Fmode%3Dslides",
     );
   });
 
@@ -96,14 +96,14 @@ describe("createAuthRedirectHandler — 401 interceptor logic", () => {
   });
 
   it("does not redirect on non-401 errors", () => {
-    stubLocation("/lead/report");
+    stubLocation("/reporter/report");
     const handled = createAuthRedirectHandler()(makeServerError());
     expect(handled).toBe(false);
     expect(assignSpy).not.toHaveBeenCalled();
   });
 
   it("does not redirect on plain Error objects (non-TRPCClientError)", () => {
-    stubLocation("/lead/report");
+    stubLocation("/reporter/report");
     const handled = createAuthRedirectHandler()(new Error("boom"));
     expect(handled).toBe(false);
     expect(assignSpy).not.toHaveBeenCalled();
@@ -157,8 +157,8 @@ function runLink(upstream: ReturnType<typeof observable>, spies: SpySet): void {
 }
 
 describe("createAuthRedirectLink — observable seam", () => {
-  it("401 from /lead/report → assignSpy called once, errorSpy NOT called, completeSpy NOT called", () => {
-    stubLocation("/lead/report");
+  it("401 from /reporter/report → assignSpy called once, errorSpy NOT called, completeSpy NOT called", () => {
+    stubLocation("/reporter/report");
     const spies: SpySet = { next: vi.fn(), error: vi.fn(), complete: vi.fn() };
     const err401 = makeUnauthorizedError();
 
@@ -170,13 +170,13 @@ describe("createAuthRedirectLink — observable seam", () => {
     );
 
     expect(assignSpy).toHaveBeenCalledTimes(1);
-    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Flead%2Freport");
+    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Freporter%2Freport");
     expect(spies.error).not.toHaveBeenCalled();
     expect(spies.complete).not.toHaveBeenCalled();
   });
 
   it("500 error → errorSpy called once with the same error instance, no redirect", () => {
-    stubLocation("/lead/report");
+    stubLocation("/reporter/report");
     const spies: SpySet = { next: vi.fn(), error: vi.fn(), complete: vi.fn() };
     const err500 = makeServerError();
 
@@ -194,7 +194,7 @@ describe("createAuthRedirectLink — observable seam", () => {
   });
 
   it("result envelope then complete → nextSpy receives the envelope, completeSpy fires once, errorSpy never", () => {
-    stubLocation("/lead/report");
+    stubLocation("/reporter/report");
     const spies: SpySet = { next: vi.fn(), error: vi.fn(), complete: vi.fn() };
     const envelope = { result: { data: { ok: true } } };
 

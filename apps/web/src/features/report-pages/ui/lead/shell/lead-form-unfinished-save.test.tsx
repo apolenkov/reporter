@@ -29,7 +29,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/lead/report",
+  usePathname: () => "/reporter/report",
 }));
 
 const risk: RiskEntry = {

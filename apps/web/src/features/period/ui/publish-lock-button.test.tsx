@@ -150,7 +150,7 @@ describe("PublishLockButton", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /publish & lock/i }),
     );
-    expect(screen.getByText(/2 of 6 leads/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 of 6 reporters/i)).toBeInTheDocument();
   });
 
   it('clicking "Reopen period" opens a confirmation dialog and only fires onReopen on confirm', async () => {
@@ -246,7 +246,9 @@ describe("PublishLockButton", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(dialog).not.toHaveTextContent("cannot be undone");
     expect(dialog).not.toHaveTextContent("can be reversed");
-    expect(dialog).toHaveTextContent("Leads can no longer edit this period.");
+    expect(dialog).toHaveTextContent(
+      "Reporters can no longer edit this period.",
+    );
   });
 
   it("tells the head that reopening returns submitted sections to draft", async () => {

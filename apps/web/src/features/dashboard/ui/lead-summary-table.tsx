@@ -218,7 +218,7 @@ function LeadCountBadge({
       className="rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-[var(--color-muted-foreground)]"
     >
       {outOfScope
-        ? `${listed} of ${total} leads`
+        ? `${listed} of ${total} reporters`
         : `${listed} ${pluralize(listed, "lead", "leads")}`}
     </span>
   );

@@ -24,7 +24,7 @@ const SAFE_SCENARIOS: ReadonlySet<string> = new Set(
   (process.env.CRAWL_SAFE ?? "").split(";").filter(Boolean),
 );
 
-/** Collapses ids so /lead/report/<uuid> and another report share one page key. */
+/** Collapses ids so /reporter/report/<uuid> and another report share one page key. */
 export function pageKey(url: string): string {
   const { pathname, searchParams } = new URL(url);
   const mode = searchParams.get("mode");

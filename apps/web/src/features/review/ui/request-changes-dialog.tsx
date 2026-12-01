@@ -22,7 +22,7 @@ interface RequestChangesDialogProps {
   readonly onRequested: (result: ReviewVerdictResult) => void;
 }
 
-const EMPTY_REASON_ERROR = "Enter a reason for the lead.";
+const EMPTY_REASON_ERROR = "Enter a reason for the reporter.";
 export const OVER_LIMIT_REASON_ERROR = `Shorten the reason to ${REVIEW_COMMENT_MAX_LENGTH} characters or fewer (excluding leading and trailing whitespace).`;
 
 // Only a rejected reason VALUE marks the field invalid; a version conflict or
@@ -57,7 +57,7 @@ function ReasonFeedback({
     <div className="text-xs">
       <div className="flex items-start justify-between gap-2">
         <p id={hintId} className="text-[var(--color-muted-foreground)]">
-          The lead sees this note on the returned section.
+          The reporter sees this note on the returned section.
         </p>
         <p
           id={counterId}
@@ -171,7 +171,7 @@ function RequestChangesForm({
         htmlFor={`${id}-reason`}
         className="text-sm font-medium text-[var(--color-foreground)]"
       >
-        Reason for the lead
+        Reason for the reporter
       </label>
       <textarea
         id={`${id}-reason`}
@@ -184,7 +184,7 @@ function RequestChangesForm({
         aria-describedby={[hintId, error ? errorId : undefined, counterId]
           .filter(Boolean)
           .join(" ")}
-        placeholder="What should the lead change?…"
+        placeholder="What should the reporter change?…"
         className="w-full resize-y rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-starbucks-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
       />
       <ReasonFeedback

@@ -212,7 +212,7 @@ describe("PrintReportTemplate render outcome", () => {
     expect(screen.getByRole("heading", { name: "Core" })).toBeInTheDocument();
     expect(screen.getByText("Ship release")).toBeInTheDocument();
     expect(container.querySelector("header")).toHaveTextContent(
-      "1/2 leads submitted",
+      "1/2 reporters submitted",
     );
     expect(
       screen.getByText("At-risk products / activities").parentElement,
@@ -241,7 +241,7 @@ describe("PrintReportTemplate record omissions", () => {
       "Not shown: 2 unfinished risks and 1 unfinished decision, still being written. This report may be incomplete.",
     );
     expect(container.querySelector("header")).toHaveTextContent(
-      "1/2 leads submitted",
+      "1/2 reporters submitted",
     );
   });
 

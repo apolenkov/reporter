@@ -200,7 +200,7 @@ describe("LeadSubmissionsTable", () => {
   it("shows distinct same-name lead rows with submissions and absent-lead Missing in a named keyboard region", async () => {
     render(
       <>
-        <h2 id="velocity-heading">Lead submissions</h2>
+        <h2 id="velocity-heading">Reporter submissions</h2>
         <LeadSubmissionsTable
           headingId="velocity-heading"
           rows={[
@@ -225,7 +225,7 @@ describe("LeadSubmissionsTable", () => {
       </>,
     );
     const table = screen.getByRole("table", {
-      name: "Lead submissions",
+      name: "Reporter submissions",
     });
     expect(table).toBeVisible();
     expect(table.closest(".sr-only")).toBeNull();
@@ -245,7 +245,7 @@ describe("LeadSubmissionsTable", () => {
     for (const cell of within(table).getAllByRole("cell", { name: "Missing" }))
       expect(cell).toHaveClass("text-muted-foreground");
     expect(table.querySelector(".font-mono")).toBeNull();
-    const region = screen.getByRole("region", { name: "Lead submissions" });
+    const region = screen.getByRole("region", { name: "Reporter submissions" });
     expect(region).toHaveAttribute("aria-labelledby", "velocity-heading");
     await userEvent.tab();
     expect(region).toHaveFocus();
@@ -283,7 +283,7 @@ describe("LeadSubmissionsTable", () => {
     expect(
       screen.getAllByRole("columnheader").map((header) => header.textContent),
     ).toEqual([
-      "Lead",
+      "Reporter",
       "Aug 31–Sep 6, 2026",
       "Aug 24–30, 2026",
       "Aug 17–23, 2026",
@@ -318,7 +318,7 @@ describe("LeadSubmissionsTable", () => {
     );
     expect(
       screen.getAllByRole("columnheader").map((header) => header.textContent),
-    ).toEqual(["Lead", "Aug 17–23, 2026"]);
+    ).toEqual(["Reporter", "Aug 17–23, 2026"]);
     expect(screen.getByRole("cell", { name: "Submitted" })).toBeVisible();
     expect(screen.queryByText(/Scroll horizontally/)).toBeNull();
   });
@@ -672,7 +672,7 @@ describe("Native table affordances", () => {
             },
           ]}
         />
-        <h2 id="lead-heading">Lead submissions</h2>
+        <h2 id="lead-heading">Reporter submissions</h2>
         <LeadSubmissionsTable
           headingId="lead-heading"
           rows={[

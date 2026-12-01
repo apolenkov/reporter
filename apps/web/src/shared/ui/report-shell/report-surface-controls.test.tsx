@@ -384,7 +384,7 @@ describe("PrintReportPage — PDF-worker-vs-human server gate", () => {
         params: paramsOf(TEST_REPORT_ID),
         searchParams: Promise.resolve({}),
       }),
-    ).rejects.toThrow("NEXT_REDIRECT:/lead/report");
+    ).rejects.toThrow("NEXT_REDIRECT:/reporter/report");
   });
 
   it("307-redirects a no-session request to login with ?next", async () => {

@@ -44,7 +44,7 @@ function ActivitySummary({
         type="button"
         onClick={() => onToggleExpand(activity.id)}
         className="flex h-7 w-7 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]"
-        aria-label={`${isExpanded ? "Collapse" : "Expand"} lead attachments for ${activity.name}`}
+        aria-label={`${isExpanded ? "Collapse" : "Expand"} reporter attachments for ${activity.name}`}
         aria-expanded={isExpanded}
         aria-controls={panelId}
       >

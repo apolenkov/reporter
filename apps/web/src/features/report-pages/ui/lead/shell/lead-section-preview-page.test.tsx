@@ -10,12 +10,12 @@ vi.mock("../../../../../shared/ui/auth-runtime/role-gate", () => ({
   RoleGate: ({ children }: { readonly children: ReactNode }) => children,
 }));
 
-import LeadReportPreviewPage from "../../../../../app/(app)/lead/report/[reportId]/preview/page";
+import LeadReportPreviewPage from "../../../../../app/(app)/reporter/report/[reportId]/preview/page";
 
 describe("LeadReportPreviewPage", () => {
   it.each([
-    ["report-001", "/lead/report/report-001"],
-    ["report/with space", "/lead/report/report%2Fwith%20space"],
+    ["report-001", "/reporter/report/report-001"],
+    ["report/with space", "/reporter/report/report%2Fwith%20space"],
   ])(
     "returns from the preview to the addressed report %s",
     async (reportId, href) => {

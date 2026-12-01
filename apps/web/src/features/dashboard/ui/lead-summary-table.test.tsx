@@ -236,7 +236,7 @@ describe("LeadSummaryTable action queue", () => {
       />,
     );
 
-    const badge = screen.getByText("1 of 3 leads");
+    const badge = screen.getByText("1 of 3 reporters");
     expect(badge).toHaveAttribute(
       "title",
       "Queue lists the 1 lead in your scope; the Submissions card counts all 3",

@@ -153,7 +153,7 @@ describe("PrintReportPage server gate", () => {
     ["head", `/head/report/${REPORT_ID}`],
     ["admin", `/head/report/${REPORT_ID}`],
     ["viewer", `/reports/${REPORT_ID}`],
-    ["lead", "/lead/report"],
+    ["lead", "/reporter/report"],
   ] as const)("redirects an authenticated %s to %s", async (role, target) => {
     getPrintRouteContextMock.mockResolvedValue({
       session: session(role),

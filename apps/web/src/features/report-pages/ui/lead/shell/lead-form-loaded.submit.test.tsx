@@ -11,7 +11,7 @@ import { buildLeadLoadHarness } from "./lead-form-load-test-harness";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/lead/report",
+  usePathname: () => "/reporter/report",
 }));
 
 describe("LeadForm native form submit (TASK-503.64 C4872)", () => {

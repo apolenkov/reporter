@@ -60,9 +60,9 @@ describe("SectionVerdictControl — verdict buttons — 7", () => {
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Temporary service failure.",
     );
-    expect(within(dialog).getByLabelText("Reason for the lead")).toHaveValue(
-      "Add the missing risk owner.",
-    );
+    expect(
+      within(dialog).getByLabelText("Reason for the reporter"),
+    ).toHaveValue("Add the missing risk owner.");
     expect(mutationFn).toHaveBeenCalledTimes(1);
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(toastError).not.toHaveBeenCalled();

@@ -14,5 +14,5 @@ export function buildStatusOverviewDetailsHref(
     const value = getScalarSearchParam(searchParams, key);
     if (value) next.set(key, value);
   }
-  return `/lead/report/${encodeURIComponent(reportId)}?${next.toString()}#report-details`;
+  return `/reporter/report/${encodeURIComponent(reportId)}?${next.toString()}#report-details`;
 }

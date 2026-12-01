@@ -33,7 +33,7 @@ vi.mock("../../../../../shared/lib/query/cache-keys", async (importActual) => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/lead/report",
+  usePathname: () => "/reporter/report",
 }));
 
 const SECTION_ID = "11111111-1111-1111-1111-111111111111";

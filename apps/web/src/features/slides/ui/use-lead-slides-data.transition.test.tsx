@@ -26,7 +26,7 @@ const buildLeadDeckModelMock = vi.hoisted(() =>
 const { byPeriodInputMock, navigation } = vi.hoisted(() => ({
   byPeriodInputMock: vi.fn(),
   navigation: {
-    pathname: "/lead/report/10000000-0000-4000-8000-000000000001",
+    pathname: "/reporter/report/10000000-0000-4000-8000-000000000001",
     searchParams: new URLSearchParams(),
   },
 }));
@@ -128,7 +128,7 @@ function makeProviders(crossAuthors: () => unknown = () => []) {
 
 beforeEach(() => {
   byPeriodInputMock.mockClear();
-  navigation.pathname = "/lead/report/10000000-0000-4000-8000-000000000001";
+  navigation.pathname = "/reporter/report/10000000-0000-4000-8000-000000000001";
   navigation.searchParams = new URLSearchParams();
 });
 
@@ -181,7 +181,7 @@ describe("useLeadSlidesData report-key transitions", () => {
       expectedReportId: "",
     },
   ])("$label in the deck request", async ({ query, expectedReportId }) => {
-    navigation.pathname = "/lead/slides";
+    navigation.pathname = "/reporter/slides";
     navigation.searchParams = new URLSearchParams(query);
 
     const rendered = renderHook(

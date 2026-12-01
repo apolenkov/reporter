@@ -16,7 +16,7 @@ const replace = vi.fn();
 const push = vi.fn();
 const navigationState: { searchParams: URLSearchParams; pathname: string } = {
   searchParams: new URLSearchParams(),
-  pathname: "/lead/report",
+  pathname: "/reporter/report",
 };
 
 vi.mock("next/navigation", () => ({
@@ -83,7 +83,7 @@ describe("PeriodNavigator (lead)", () => {
     replace.mockReset();
     push.mockReset();
     navigationState.searchParams = new URLSearchParams();
-    navigationState.pathname = "/lead/report";
+    navigationState.pathname = "/reporter/report";
   });
 
   it.each([1, 2])("does not navigate on mouse button %s", (button) => {
@@ -103,13 +103,13 @@ describe("PeriodNavigator (lead)", () => {
     await userEvent.click(
       screen.getByRole("option", { name: /Apr 14–20, 2026/ }),
     );
-    expect(push).toHaveBeenCalledExactlyOnceWith("/lead/report/2026-W16");
+    expect(push).toHaveBeenCalledExactlyOnceWith("/reporter/report/2026-W16");
     unmount();
     push.mockClear();
     render(<PeriodNavigator periods={PERIODS} />);
     fireEvent.click(getTrigger());
     fireEvent.click(screen.getByRole("option", { name: /Apr 14–20, 2026/ }));
-    expect(push).toHaveBeenCalledExactlyOnceWith("/lead/report/2026-W16");
+    expect(push).toHaveBeenCalledExactlyOnceWith("/reporter/report/2026-W16");
   });
 
   it("bounds the open panel vertically for a bottom trigger and recomputes on resize", () => {
@@ -276,7 +276,9 @@ describe("PeriodNavigator (lead)", () => {
         expect(scrollIntoView.mock.contexts).toContain(remainingOption);
         expect(trigger).toHaveFocus();
         fireEvent.keyDown(trigger, { key });
-        expect(push).toHaveBeenCalledExactlyOnceWith("/lead/report/2026-W16");
+        expect(push).toHaveBeenCalledExactlyOnceWith(
+          "/reporter/report/2026-W16",
+        );
         expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
       },
     );
@@ -289,7 +291,7 @@ describe("PeriodNavigator (lead)", () => {
     ])(
       "moves up once after options shrink $shrink and selects with $key",
       ({ periods, key }) => {
-        navigationState.pathname = "/lead/report/2026-W16";
+        navigationState.pathname = "/reporter/report/2026-W16";
         const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
         const { rerender } = render(<PeriodNavigator periods={periods} />);
         const trigger = getTrigger();
@@ -320,7 +322,9 @@ describe("PeriodNavigator (lead)", () => {
         expect(scrollIntoView.mock.contexts).toContain(firstOption);
         expect(trigger).toHaveFocus();
         fireEvent.keyDown(trigger, { key });
-        expect(push).toHaveBeenCalledExactlyOnceWith("/lead/report/2026-W17");
+        expect(push).toHaveBeenCalledExactlyOnceWith(
+          "/reporter/report/2026-W17",
+        );
         expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
       },
     );
@@ -422,7 +426,7 @@ describe("PeriodNavigator (lead)", () => {
       render(<PeriodNavigator periods={PERIODS} />);
       fireEvent.click(getTrigger());
       fireEvent.click(screen.getByRole("option", { name: /Apr 14–20, 2026/ }));
-      expect(push).toHaveBeenCalledWith("/lead/report/2026-W16");
+      expect(push).toHaveBeenCalledWith("/reporter/report/2026-W16");
       expect(replace).not.toHaveBeenCalled();
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     });
@@ -434,7 +438,7 @@ describe("PeriodNavigator (lead)", () => {
       fireEvent.click(trigger);
       fireEvent.keyDown(trigger, { key: "ArrowDown" });
       fireEvent.keyDown(trigger, { key: "Enter" });
-      expect(push).toHaveBeenCalledWith("/lead/report/2026-W16");
+      expect(push).toHaveBeenCalledWith("/reporter/report/2026-W16");
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     });
 
@@ -482,7 +486,7 @@ describe("PeriodNavigator (lead)", () => {
       "lets focus leave the open trigger with Tab (shift=$shift)",
       async ({ shift, neighbor }) => {
         const user = userEvent.setup();
-        navigationState.pathname = "/lead/report/2026-W16";
+        navigationState.pathname = "/reporter/report/2026-W16";
         render(<PeriodNavigator periods={PERIODS} />);
         const trigger = getTrigger();
         await user.click(trigger);
@@ -523,8 +527,8 @@ describe("PeriodNavigator (lead)", () => {
 
   describe("swipe navigation", () => {
     it.each([
-      { deltaX: -50, deltaY: 0, target: "/lead/report/2026-W17" },
-      { deltaX: 50, deltaY: 10, target: "/lead/report/2026-W15" },
+      { deltaX: -50, deltaY: 0, target: "/reporter/report/2026-W17" },
+      { deltaX: 50, deltaY: 10, target: "/reporter/report/2026-W15" },
       { deltaX: -49, deltaY: 0, target: null },
       { deltaX: 49, deltaY: 0, target: null },
       { deltaX: -80, deltaY: 100, target: null },
@@ -534,7 +538,7 @@ describe("PeriodNavigator (lead)", () => {
     ])(
       "handles displacement ($deltaX, $deltaY) without treating vertical scroll as navigation",
       ({ deltaX, deltaY, target }) => {
-        navigationState.pathname = "/lead/report/2026-W16";
+        navigationState.pathname = "/reporter/report/2026-W16";
         render(<PeriodNavigator periods={PERIODS} />);
         const navigation = screen.getByRole("group", {
           name: "Period navigation (swipe left/right or use arrows)",
@@ -553,7 +557,7 @@ describe("PeriodNavigator (lead)", () => {
     );
 
     it("consumes the touch start once and ignores incomplete gestures", () => {
-      navigationState.pathname = "/lead/report/2026-W16";
+      navigationState.pathname = "/reporter/report/2026-W16";
       render(<PeriodNavigator periods={PERIODS} />);
       const navigation = screen.getByRole("group", {
         name: "Period navigation (swipe left/right or use arrows)",
@@ -574,7 +578,7 @@ describe("PeriodNavigator (lead)", () => {
       });
       fireEvent.touchEnd(navigation, end);
       fireEvent.touchEnd(navigation, end);
-      expect(push).toHaveBeenCalledExactlyOnceWith("/lead/report/2026-W17");
+      expect(push).toHaveBeenCalledExactlyOnceWith("/reporter/report/2026-W17");
     });
   });
 
@@ -587,7 +591,7 @@ describe("PeriodNavigator (lead)", () => {
   });
 
   it("trigger shows the bare date range for a past period (no suffix)", () => {
-    navigationState.pathname = "/lead/report/2026-W16";
+    navigationState.pathname = "/reporter/report/2026-W16";
     render(<PeriodNavigator periods={PERIODS} />);
     expect(getTrigger()).toHaveTextContent("Apr 14–20, 2026");
   });
@@ -639,7 +643,7 @@ describe("PeriodNavigator (lead)", () => {
   });
 
   it("trigger shows the Archived badge when the selected period is archived", () => {
-    navigationState.pathname = "/lead/report/2026-W15";
+    navigationState.pathname = "/reporter/report/2026-W15";
     render(<PeriodNavigator periods={PERIODS} />);
     const trigger = getTrigger();
     expect(within(trigger).getByText("Archived")).toBeInTheDocument();
@@ -647,7 +651,7 @@ describe("PeriodNavigator (lead)", () => {
   });
 
   it("initial render reflects the path-segment reportId", () => {
-    navigationState.pathname = "/lead/report/2026-W15";
+    navigationState.pathname = "/reporter/report/2026-W15";
     render(<PeriodNavigator periods={PERIODS} />);
     expect(getTrigger()).toHaveTextContent("Apr 7–13, 2026");
   });
@@ -689,7 +693,7 @@ describe("PeriodNavigator (lead)", () => {
   });
 
   it("resolves the same period when currentPeriodId agrees with the pathname", () => {
-    navigationState.pathname = "/lead/report/2026-W16";
+    navigationState.pathname = "/reporter/report/2026-W16";
     render(<PeriodNavigator periods={PERIODS} currentPeriodId="2026-W16" />);
 
     expect(getTrigger()).toHaveTextContent("Apr 14–20, 2026");
@@ -701,7 +705,7 @@ describe("PeriodNavigator (lead)", () => {
   });
 
   it("ignores a stale ?period= query (retired) and defaults to the current period", () => {
-    navigationState.pathname = "/lead/report";
+    navigationState.pathname = "/reporter/report";
     navigationState.searchParams = new URLSearchParams("period=2026-W15");
     render(<PeriodNavigator periods={PERIODS} />);
     // No path-segment id → defaults to PERIODS[0] (2026-W17, the current week).
@@ -715,7 +719,7 @@ describe("PeriodNavigator (lead)", () => {
     render(<PeriodNavigator periods={PERIODS} />);
     fireEvent.click(screen.getByRole("button", { name: /previous period/i }));
     expect(push).toHaveBeenCalledWith(
-      "/lead/report/2026-W16?archive=1&tag=a&tag=b",
+      "/reporter/report/2026-W16?archive=1&tag=a&tag=b",
     );
   });
 
@@ -757,7 +761,7 @@ describe("PeriodNavigator (lead)", () => {
     });
 
     it("Home and End move the active option to the first and last period", () => {
-      navigationState.pathname = "/lead/report/2026-W16";
+      navigationState.pathname = "/reporter/report/2026-W16";
       render(<PeriodNavigator periods={PERIODS} />);
       const trigger = getTrigger();
       fireEvent.click(trigger);

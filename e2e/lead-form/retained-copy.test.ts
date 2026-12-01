@@ -50,7 +50,7 @@ async function openRetainedCopy(
   await waitScope({ role: "heading", name: `Copy retained ${kind}` });
   assert.equal(
     new URL(await getUrl()).pathname,
-    `/lead/report/${LEAD_FORM_FIXTURE.reportId}`,
+    `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`,
   );
   const context = oneRef(await snapshot(), "combobox", "Add to");
   await command([

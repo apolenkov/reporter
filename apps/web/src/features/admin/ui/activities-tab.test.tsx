@@ -404,7 +404,7 @@ describe("ActivitiesTab — edit", () => {
     expect(screen.getByLabelText("Reporting Group")).toBeDisabled();
     expect(
       screen.getByText(
-        "Detach all leads before moving the activity to another group.",
+        "Detach all reporters before moving the activity to another group.",
       ),
     ).toBeInTheDocument();
   });
@@ -539,7 +539,7 @@ describe("ActivitiesTab — lead attachment", () => {
   async function expandLeadEditor(user: ReturnType<typeof userEvent.setup>) {
     await user.click(
       await screen.findByRole("button", {
-        name: "Expand lead attachments for Onboarding Revamp",
+        name: "Expand reporter attachments for Onboarding Revamp",
       }),
     );
   }
@@ -548,7 +548,7 @@ describe("ActivitiesTab — lead attachment", () => {
     renderTab();
 
     const toggle = await screen.findByRole("button", {
-      name: "Expand lead attachments for Onboarding Revamp",
+      name: "Expand reporter attachments for Onboarding Revamp",
     });
     const panelId = toggle.getAttribute("aria-controls");
     expect(panelId).toBeTruthy();

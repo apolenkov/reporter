@@ -9,7 +9,7 @@ import { ToolbarPeriodCluster } from "./lead-form-toolbar-controls";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/lead/report",
+  usePathname: () => "/reporter/report",
 }));
 
 describe("ToolbarPeriodCluster", () => {

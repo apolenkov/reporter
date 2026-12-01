@@ -53,7 +53,7 @@ const CONFIRM_LIVE_MESSAGES: Record<
     `Reminder already requested for ${leadName} this cycle`,
   skipped: (leadName) => `Reminder for ${leadName} was skipped`,
   [NO_SECTION_CONFIRM_STATE]: (leadName) =>
-    `No sections matched this lead for ${leadName}`,
+    `No sections matched this reporter for ${leadName}`,
   [NO_RULE_CONFIRM_STATE]: (leadName) =>
     `Reminder to ${leadName} not sent; no active reminder rule`,
   error: (leadName) => `Reminder to ${leadName} failed; retry available`,

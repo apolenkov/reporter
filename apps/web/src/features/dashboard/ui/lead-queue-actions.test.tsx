@@ -170,7 +170,7 @@ describe("lead queue contextual actions", () => {
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Revoke" })).toBeVisible();
 
-    const actionGroup = screen.getByLabelText("Lead actions");
+    const actionGroup = screen.getByLabelText("Reporter actions");
     expect(actionGroup).toHaveClass(
       "[&>a]:h-[var(--dashboard-action-h)]",
       "[&>a]:w-[var(--dashboard-detail-action-w)]",

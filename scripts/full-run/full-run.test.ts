@@ -144,13 +144,13 @@ describe("jev second-judge signals", () => {
 
   it("flags clicks, leaving the page, getting stuck and real failures", () => {
     const raw = doc({
-      final_url: "http://x/lead/report/1",
+      final_url: "http://x/reporter/report/1",
       steps: [{ executed_action: "click_e6", stuck: 0.9 }],
       console_events: [{ type: "request_failed", text: "GET /x 500" }],
     });
     expect(jevSignals(raw, "/reports?a=1")).toEqual([
       "clicked click_e6",
-      "left the page for /lead/report/1",
+      "left the page for /reporter/report/1",
       "stuck 0.90",
       "1 console events, first: GET /x 500",
     ]);

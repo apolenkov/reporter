@@ -33,13 +33,13 @@ export function LeadSubmissionsTable({
   return (
     <AnalyticsTable
       headingId={headingId}
-      caption="Lead submissions"
+      caption="Reporter submissions"
       dataColumns={displayData.length}
       showScrollHint={rows.length > 1}
     >
       <thead>
         <tr>
-          <StickyColumnHeader>Lead</StickyColumnHeader>
+          <StickyColumnHeader>Reporter</StickyColumnHeader>
           {displayData.map((point) => (
             <ColumnHeader key={point.periodEnd}>
               {formatPeriodRangeWithYear(point.periodStart, point.periodEnd)}

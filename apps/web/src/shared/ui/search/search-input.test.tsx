@@ -310,7 +310,7 @@ describe("SearchInput", () => {
     });
 
     // Lead form has no `id="section-<id>"` target — omit the dead fragment.
-    expect(pushMock).toHaveBeenCalledWith(`/lead/report/${REPORT_ID}`);
+    expect(pushMock).toHaveBeenCalledWith(`/reporter/report/${REPORT_ID}`);
     expect(pushMock).not.toHaveBeenCalledWith(
       expect.stringContaining("#section-"),
     );
@@ -344,7 +344,7 @@ describe("SearchInput", () => {
     const option = screen.getByRole("option");
     expect(fireEvent.mouseDown(option)).toBe(false);
     fireEvent.click(option);
-    expect(pushMock).toHaveBeenCalledWith(`/lead/report/${REPORT_ID}`);
+    expect(pushMock).toHaveBeenCalledWith(`/reporter/report/${REPORT_ID}`);
   });
 
   it("clears the input and closes the dropdown on Escape", () => {
@@ -524,7 +524,7 @@ describe("SearchInput", () => {
   });
 
   // Viewer item/risk/decision hits route to the read-only published report.
-  it("routes a viewer's item hit to /reports/[reportId], not /lead/report", () => {
+  it("routes a viewer's item hit to /reports/[reportId], not /reporter/report", () => {
     useSessionMock.mockReturnValue({ user: { role: "viewer" } });
     useQueryMock.mockReturnValue(
       searchState({
@@ -559,7 +559,7 @@ describe("SearchInput", () => {
 
     expect(pushMock).toHaveBeenCalledWith(`/reports/${REPORT_ID}`);
     expect(pushMock).not.toHaveBeenCalledWith(
-      expect.stringContaining("/lead/report"),
+      expect.stringContaining("/reporter/report"),
     );
   });
 

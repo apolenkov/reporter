@@ -22,7 +22,7 @@ function humanRedirectPath(role: Role, reportId: string): string {
     case "viewer":
       return `/reports/${reportId}`;
     case "lead":
-      return "/lead/report";
+      return "/reporter/report";
   }
 }
 

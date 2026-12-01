@@ -1118,7 +1118,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   const source = await refFor("link", SOURCE_NAME);
   assert.equal(
     await getAttr(source, "href"),
-    `/lead/report/${LEAD_FORM_FIXTURE.previousReportId}`,
+    `/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
   );
   await assertSingletonAssistantCalls(3);
   const clarification = (await assistantRequests()).at(1);
@@ -1139,7 +1139,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.previousReportId}`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
   ]);
   await waitClosed({ role: "dialog", name: "Report chat" });
   await waitText("Read-only report and status context.");
@@ -1244,7 +1244,7 @@ for (const warning of [
     const source = await refFor("link", SOURCE_NAME);
     assert.equal(
       await getAttr(source, "href"),
-      `/lead/report/${LEAD_FORM_FIXTURE.previousReportId}`,
+      `/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
     );
     await assertSingletonAssistantCalls(1);
     await assertNoReportWrites();

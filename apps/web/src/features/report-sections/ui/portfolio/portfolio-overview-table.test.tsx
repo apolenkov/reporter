@@ -170,8 +170,8 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
       />,
     );
 
-    expect(screen.getByText("Leads Overview")).toBeInTheDocument();
-    expect(screen.getByText("2 leads")).toBeInTheDocument();
+    expect(screen.getByText("Reporters Overview")).toBeInTheDocument();
+    expect(screen.getByText("2 reporters")).toBeInTheDocument();
     expect(screen.getByText("Иванова А.П.")).toBeInTheDocument();
     expect(screen.getByText("Кузнецов Б.С.")).toBeInTheDocument();
     // Product-scope heading is absent.

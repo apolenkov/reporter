@@ -16,38 +16,38 @@ describe("ViewModeToggle", () => {
   it("renders Edit link with correct href", () => {
     render(
       <ViewModeToggle
-        editHref="/lead/report/abc"
-        slidesHref="/lead/report/abc?mode=slides"
+        editHref="/reporter/report/abc"
+        slidesHref="/reporter/report/abc?mode=slides"
       />,
     );
     const edit = screen.getByRole("link", { name: /edit/i });
-    expect(edit).toHaveAttribute("href", "/lead/report/abc");
+    expect(edit).toHaveAttribute("href", "/reporter/report/abc");
   });
 
   it("renders Slides link with correct href", () => {
     render(
       <ViewModeToggle
-        editHref="/lead/report/abc"
-        slidesHref="/lead/report/abc?mode=slides"
+        editHref="/reporter/report/abc"
+        slidesHref="/reporter/report/abc?mode=slides"
       />,
     );
     const slides = screen.getByRole("link", { name: /slides/i });
-    expect(slides).toHaveAttribute("href", "/lead/report/abc?mode=slides");
+    expect(slides).toHaveAttribute("href", "/reporter/report/abc?mode=slides");
   });
 
   it("adds an Overview segment only when an overview href is provided", () => {
     const { rerender } = render(
       <ViewModeToggle
         mode="overview"
-        overviewHref="/lead/report/abc"
-        editHref="/lead/report/abc?mode=edit"
-        slidesHref="/lead/report/abc?mode=slides"
+        overviewHref="/reporter/report/abc"
+        editHref="/reporter/report/abc?mode=edit"
+        slidesHref="/reporter/report/abc?mode=slides"
       />,
     );
 
     expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
       "href",
-      "/lead/report/abc",
+      "/reporter/report/abc",
     );
 
     rerender(
@@ -385,11 +385,11 @@ describe("MetaRow a11y", () => {
     expect(screen.getByRole("img")).toBeInTheDocument();
   });
 
-  it("foreign indicator span has aria-label='Read-only — authored by another lead'", () => {
+  it("foreign indicator span has aria-label='Read-only — authored by another reporter'", () => {
     render(<MetaRow authorName="Alice" stageTags={[]} foreign={true} />);
     expect(screen.getByRole("img")).toHaveAttribute(
       "aria-label",
-      "Read-only — authored by another lead",
+      "Read-only — authored by another reporter",
     );
   });
 

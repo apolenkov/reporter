@@ -60,31 +60,31 @@ describe("RequestChangesDialog", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
     expect(dialog).toContainElement(
-      screen.getByLabelText("Reason for the lead"),
+      screen.getByLabelText("Reason for the reporter"),
     );
     expect(dialog).toContainElement(submitButton());
   });
 
   it("focuses the reason field on open", () => {
     setup();
-    expect(screen.getByLabelText("Reason for the lead")).toHaveFocus();
+    expect(screen.getByLabelText("Reason for the reporter")).toHaveFocus();
   });
 
   it("blocks an empty reason with a field error while the hint stays described", async () => {
     const { mutationFn } = setup();
-    const field = screen.getByLabelText("Reason for the lead");
+    const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, " ".repeat(3));
     await userEvent.click(submitButton());
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Enter a reason for the lead.",
+      "Enter a reason for the reporter.",
     );
     expect(field).toBeInvalid();
     // The explanatory hint persists next to the error.
     expect(
-      screen.getByText("The lead sees this note on the returned section."),
+      screen.getByText("The reporter sees this note on the returned section."),
     ).toBeVisible();
     expect(field).toHaveAccessibleDescription(
-      "The lead sees this note on the returned section. Enter a reason for the lead. 0 / 2000",
+      "The reporter sees this note on the returned section. Enter a reason for the reporter. 0 / 2000",
     );
     expect(mutationFn).not.toHaveBeenCalled();
   });
@@ -98,7 +98,7 @@ describe("RequestChangesDialog", () => {
     };
     mutationFn.mockResolvedValue(result);
     await userEvent.type(
-      screen.getByLabelText("Reason for the lead"),
+      screen.getByLabelText("Reason for the reporter"),
       "  Add a risk owner.  ",
     );
     await userEvent.click(submitButton());
@@ -117,7 +117,7 @@ describe("RequestChangesDialog", () => {
   it("keeps the hint and a valid field when the server rejects the request", async () => {
     const { mutationFn, onClose } = setup();
     mutationFn.mockRejectedValue(new Error("The section changed."));
-    const field = screen.getByLabelText("Reason for the lead");
+    const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, "Fix X");
     await userEvent.click(submitButton());
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -128,10 +128,10 @@ describe("RequestChangesDialog", () => {
     // stays valid and the hint keeps its context.
     expect(field).toBeValid();
     expect(
-      screen.getByText("The lead sees this note on the returned section."),
+      screen.getByText("The reporter sees this note on the returned section."),
     ).toBeVisible();
     expect(field).toHaveAccessibleDescription(
-      "The lead sees this note on the returned section. The section changed. 5 / 2000",
+      "The reporter sees this note on the returned section. The section changed. 5 / 2000",
     );
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -146,21 +146,24 @@ describe("RequestChangesDialog", () => {
   it("disables submit while pending and ignores a second submit", async () => {
     const { mutationFn } = setup();
     mutationFn.mockReturnValue(new Promise(() => undefined));
-    await userEvent.type(screen.getByLabelText("Reason for the lead"), "Fix X");
+    await userEvent.type(
+      screen.getByLabelText("Reason for the reporter"),
+      "Fix X",
+    );
     await userEvent.click(submitButton());
     await waitFor(() => {
       expect(submitButton()).toBeDisabled();
     });
-    fireEvent.submit(screen.getByLabelText("Reason for the lead"));
+    fireEvent.submit(screen.getByLabelText("Reason for the reporter"));
     expect(mutationFn).toHaveBeenCalledTimes(1);
   });
 
   it("links the hint and counter to the field and counts trimmed text", async () => {
     setup();
-    const field = screen.getByLabelText("Reason for the lead");
+    const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, "  ab  ");
     expect(field).toHaveAccessibleDescription(
-      "The lead sees this note on the returned section. 2 / 2000",
+      "The reporter sees this note on the returned section. 2 / 2000",
     );
   });
 
@@ -184,13 +187,13 @@ describe("RequestChangesDialog", () => {
         judgedVersion: 3,
         unsubmitted: true,
       });
-      const field = screen.getByLabelText("Reason for the lead");
+      const field = screen.getByLabelText("Reason for the reporter");
       expect(field).not.toHaveAttribute("maxlength");
       await user.click(field);
       await user.paste(reason);
       expect(field).toHaveValue(reason);
       expect(field).toHaveAccessibleDescription(
-        `The lead sees this note on the returned section. ${Array.from(reason.trim()).length} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+        `The reporter sees this note on the returned section. ${Array.from(reason.trim()).length} / ${REVIEW_COMMENT_MAX_LENGTH}`,
       );
       await user.click(submitButton());
       await waitFor(() => {
@@ -216,14 +219,14 @@ describe("RequestChangesDialog", () => {
         comment: reason,
       };
       expect(reviewVerdictInputSchema.safeParse(command).success).toBe(false);
-      const field = screen.getByLabelText("Reason for the lead");
+      const field = screen.getByLabelText("Reason for the reporter");
       await user.click(field);
       await user.paste(reason);
       await user.click(submitButton());
       const error = OVER_LIMIT_REASON_ERROR;
       expect(await screen.findByRole("alert")).toHaveTextContent(error);
       expect(field).toHaveAccessibleDescription(
-        `The lead sees this note on the returned section. ${error} ${REVIEW_COMMENT_MAX_LENGTH + 1} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+        `The reporter sees this note on the returned section. ${error} ${REVIEW_COMMENT_MAX_LENGTH + 1} / ${REVIEW_COMMENT_MAX_LENGTH}`,
       );
       expect(field).toBeInvalid();
       expect(field).toHaveValue(reason);
@@ -237,7 +240,7 @@ describe("RequestChangesDialog", () => {
       expect(field).toHaveAttribute("aria-invalid", "false");
       expect(field).toHaveValue(corrected);
       expect(field).toHaveAccessibleDescription(
-        `The lead sees this note on the returned section. ${REVIEW_COMMENT_MAX_LENGTH} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+        `The reporter sees this note on the returned section. ${REVIEW_COMMENT_MAX_LENGTH} / ${REVIEW_COMMENT_MAX_LENGTH}`,
       );
       mutationFn.mockResolvedValue({
         verdict: "changes_requested",
@@ -271,13 +274,13 @@ describe("RequestChangesDialog", () => {
       unsubmitted: true,
     };
     mutationFn.mockResolvedValue(result);
-    const field = screen.getByLabelText("Reason for the lead");
+    const field = screen.getByLabelText("Reason for the reporter");
     expect(field).not.toHaveAttribute("maxlength");
     await user.click(field);
     await user.paste(reason);
     expect(field).toHaveValue(reason);
     expect(field).toHaveAccessibleDescription(
-      "The lead sees this note on the returned section. 500 / 2000",
+      "The reporter sees this note on the returned section. 500 / 2000",
     );
     await user.click(submitButton());
     await waitFor(() => {

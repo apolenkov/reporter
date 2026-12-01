@@ -18,7 +18,7 @@ import { makeLeadFormSectionFixture } from "./lead-form-test-fixtures";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/lead/report",
+  usePathname: () => "/reporter/report",
 }));
 
 // The real deck renders slide rows; this stand-in only exposes the row

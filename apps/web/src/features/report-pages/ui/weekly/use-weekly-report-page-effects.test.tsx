@@ -74,13 +74,13 @@ describe("useCanonicalReportRedirect", () => {
   it("preserves feedback deep-link parameters in the canonical redirect", () => {
     searchParams = new URLSearchParams({
       feedback: "feedback_123",
-      feedbackUrl: "/lead/report/report-1",
+      feedbackUrl: "/reporter/report/report-1",
       agentationSession: "session_123",
       agentationAnnotation: "annotation_123",
     });
     renderHook(() => useCanonicalReportRedirect(args));
     expect(replace).toHaveBeenCalledWith(
-      "/head/report/report-1?authorId=user+name%2F%D0%BA%D1%82%D0%BE&feedback=feedback_123&feedbackUrl=%2Flead%2Freport%2Freport-1&agentationSession=session_123&agentationAnnotation=annotation_123",
+      "/head/report/report-1?authorId=user+name%2F%D0%BA%D1%82%D0%BE&feedback=feedback_123&feedbackUrl=%2Freporter%2Freport%2Freport-1&agentationSession=session_123&agentationAnnotation=annotation_123",
       { scroll: false },
     );
   });

@@ -85,7 +85,7 @@ function ReopenPeriodControl({
         open={showReopenDialog}
         title="Reopen this period?"
         preview="The published report will be unlocked."
-        subtitle="Leads can edit their sections again. Sections they already submitted return to draft and must be submitted again."
+        subtitle="Reporters can edit their sections again. Sections they already submitted return to draft and must be submitted again."
         consequence="The current published version will be replaced when you publish again."
         confirmLabel="Reopen"
         reversible
@@ -119,8 +119,8 @@ function PublishConfirmDialog({
       title="Publish & lock report?"
       preview={
         pendingCount > 0
-          ? `${pendingCount} of ${totalLeads} leads haven't submitted yet.`
-          : `All ${totalLeads} leads have submitted. The report is ready to publish.`
+          ? `${pendingCount} of ${totalLeads} reporters haven't submitted yet.`
+          : `All ${totalLeads} reporters have submitted. The report is ready to publish.`
       }
       subtitle={
         [
@@ -130,7 +130,7 @@ function PublishConfirmDialog({
           ...(omittedRecordsNote === undefined ? [] : [omittedRecordsNote]),
         ].join(" ") || undefined
       }
-      consequence="Leads can no longer edit this period."
+      consequence="Reporters can no longer edit this period."
       confirmLabel={pendingCount > 0 ? "Publish anyway" : "Publish & lock"}
       tone="primary"
       showReversibility={false}

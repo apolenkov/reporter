@@ -135,7 +135,7 @@ describe("ActivityLeadsEditor", () => {
     renderEditor({ users: [inactiveLead] });
 
     expect(
-      screen.getByText(/No active leads yet\. Create one/),
+      screen.getByText(/No active reporters yet\. Create one/),
     ).toBeInTheDocument();
     expect(
       screen.queryByLabelText("Toggle Carol L. on Onboarding Revamp"),

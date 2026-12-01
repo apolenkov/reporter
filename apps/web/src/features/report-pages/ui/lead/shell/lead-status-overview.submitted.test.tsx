@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import { REPORT_ID, Wrapper } from "./__tests__/lead-status-overview.fixtures";
 import { LeadForm } from "./lead-form";
 vi.mock("next/navigation", () => ({
-  usePathname: () => `/lead/report/${REPORT_ID}`,
+  usePathname: () => `/reporter/report/${REPORT_ID}`,
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));

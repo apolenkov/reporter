@@ -56,7 +56,7 @@ export function PrintReportTemplate({ data }: PrintReportTemplateProps) {
       >
         <PrintReportHeader
           periodLabel={periodLabel}
-          submissionSummary={`${view.submissionCount}/${view.totalLeads} leads submitted`}
+          submissionSummary={`${view.submissionCount}/${view.totalLeads} reporters submitted`}
         />
         <PrintExecutiveSummary
           submitted={view.submissionCount}

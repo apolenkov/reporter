@@ -127,7 +127,7 @@ describe("status overview editing bridge", () => {
     });
 
     expect(buildStatusOverviewDetailsHref("report/id", params)).toBe(
-      "/lead/report/report%2Fid?mode=edit&feedback=1&feedbackUrl=%2Ffeedback&agentationSession=session-1&agentationAnnotation=annotation-1#report-details",
+      "/reporter/report/report%2Fid?mode=edit&feedback=1&feedbackUrl=%2Ffeedback&agentationSession=session-1&agentationAnnotation=annotation-1#report-details",
     );
   });
 
@@ -142,7 +142,7 @@ describe("status overview editing bridge", () => {
       [key, "second"],
     ]);
     expect(buildStatusOverviewDetailsHref("report-1", params)).toBe(
-      "/lead/report/report-1?mode=edit#report-details",
+      "/reporter/report/report-1?mode=edit#report-details",
     );
   });
 

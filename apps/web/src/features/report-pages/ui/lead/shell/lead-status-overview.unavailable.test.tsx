@@ -88,6 +88,6 @@ describe("LeadStatusOverview unavailable state", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Go to the current report" }),
-    ).toHaveAttribute("href", "/lead/report");
+    ).toHaveAttribute("href", "/reporter/report");
   });
 });

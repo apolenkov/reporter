@@ -18,7 +18,7 @@ vi.mock("sonner", () => ({
   }),
 }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => `/lead/report/${REPORT_ID}`,
+  usePathname: () => `/reporter/report/${REPORT_ID}`,
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));

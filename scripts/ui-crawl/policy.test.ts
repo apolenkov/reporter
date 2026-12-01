@@ -15,9 +15,9 @@ describe("ui-crawl policy", () => {
   it("collapses ids into one page key", () => {
     expect(
       pageKey(
-        "http://x/lead/report/a0000000-0000-4000-8000-000000000001?mode=slides",
+        "http://x/reporter/report/a0000000-0000-4000-8000-000000000001?mode=slides",
       ),
-    ).toBe("/lead/report/:id?mode=slides");
+    ).toBe("/reporter/report/:id?mode=slides");
     expect(pageKey("http://x/reports/12")).toBe("/reports/:n");
   });
 

@@ -406,7 +406,7 @@ describe("ProductsTab — focus management", () => {
 function openAddAndPickLead() {
   const addBtn = screen.getByRole("button", { name: /add new product/i });
   fireEvent.click(addBtn);
-  fireEvent.change(screen.getByLabelText(/lead owner/i), {
+  fireEvent.change(screen.getByLabelText(/^reporter$/i), {
     target: { value: LEAD_ID },
   });
   fireEvent.change(screen.getByLabelText(/product name/i), {
@@ -453,10 +453,10 @@ describe("ProductsTab — slide-capacity advisory", () => {
 
     // The owner select is unselected — an accidental save cannot bind the new
     // product to the first lead on the list even though the name is filled.
-    expect(screen.getByLabelText(/lead owner/i)).toHaveValue("");
+    expect(screen.getByLabelText(/^reporter$/i)).toHaveValue("");
     expect(screen.getByRole("button", { name: "Add product" })).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText(/lead owner/i), {
+    fireEvent.change(screen.getByLabelText(/^reporter$/i), {
       target: { value: LEAD_ID },
     });
     expect(screen.getByRole("button", { name: "Add product" })).toBeEnabled();
@@ -522,7 +522,7 @@ describe("ProductsTab — retained owner in edit dialog", () => {
     // The deactivated owner still holds the slot: the select keeps the value
     // via one disabled retained option; active leads stay the only selectable
     // replacements.
-    const select = screen.getByLabelText(/lead owner/i);
+    const select = screen.getByLabelText(/^reporter$/i);
     expect(select).toHaveValue(INACTIVE_LEAD_ID);
     expect(within(select).getAllByRole("option")).toHaveLength(2);
     const retained = within(select).getByRole("option", { name: "Bob L." });
@@ -607,7 +607,7 @@ describe("ProductsTab — unresolved lead owner", () => {
 
     // The stale id stays the select's value via a disabled unavailable
     // option; Carol is a genuinely different, enabled choice.
-    const select = screen.getByLabelText(/lead owner/i);
+    const select = screen.getByLabelText(/^reporter$/i);
     expect(select).toHaveValue(LEAD_ID);
     const staleOption = within(select).getByRole("option", {
       name: /unavailable/i,
@@ -621,7 +621,9 @@ describe("ProductsTab — unresolved lead owner", () => {
     // Save is still blocked instead of silently submitting Carol.
     await user.click(screen.getByRole("button", { name: "Add product" }));
     expect(captured["admin.saveProject"]?.calls).toHaveLength(0);
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/lead/i));
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/reporter/i),
+    );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByLabelText(/product name/i)).toHaveValue("New Product");
 
@@ -656,7 +658,9 @@ describe("ProductsTab — unresolved lead owner", () => {
     );
 
     expect(captured["admin.saveProject"]?.calls).toHaveLength(0);
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/lead/i));
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/reporter/i),
+    );
   });
 });
 

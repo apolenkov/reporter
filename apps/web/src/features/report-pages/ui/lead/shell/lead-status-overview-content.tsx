@@ -30,6 +30,7 @@ import { OpenWorkRegister } from "./open-work-register";
 import { openWorkOutsideTimeline } from "./open-work-register-model";
 import { OverviewItemDialogSurface } from "./overview-item-dialog-surface";
 import { RetainedRecordCopyRequest } from "./retained-record-copy-request";
+import { useLandingEntryFocus } from "./use-landing-entry-focus";
 import {
   type AvailableEditor,
   type ReadyEditor,
@@ -200,6 +201,7 @@ export function LeadStatusOverviewContent({
   const { readyEditor, model, dialog, plan, verdict } = controller;
   const { itemSlot } = controller;
   const detailsHref = useOverviewDetailsHref(readyEditor, targetReportId);
+  useLandingEntryFocus(readyEditor !== null);
   return (
     <SdlcTooltipProvider>
       <LeadCompletionLayout>

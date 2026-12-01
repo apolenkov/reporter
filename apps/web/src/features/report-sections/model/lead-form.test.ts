@@ -206,7 +206,7 @@ describe("mapLeadProducts", () => {
 
   it("renders all 7 stages as `mine` when the lead owns every stage on the project", () => {
     // Assigning the lead to all 7 SDLC stages on the Products admin tab
-    // must surface every stage as `mine` on /lead/report — not just a
+    // must surface every stage as `mine` on /reporter/report — not just a
     // single hardcoded stage.
     const section = baseSection({
       projects: [

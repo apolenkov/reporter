@@ -77,7 +77,7 @@ function LeadOwnerField({
   return (
     <div>
       <label htmlFor="product-lead" className={FIELD_LABEL_CLASS}>
-        Lead Owner
+        Reporter
       </label>
       <select
         id="product-lead"
@@ -90,7 +90,7 @@ function LeadOwnerField({
       >
         {value === "" && (
           <option value="" disabled>
-            Select lead…
+            Select reporter…
           </option>
         )}
         {/* A deactivated current owner is absent from `leads` (active-only):
@@ -103,7 +103,7 @@ function LeadOwnerField({
         )}
         {missingOwner && (
           <option value={value} disabled>
-            Unavailable lead — reselect
+            Unavailable reporter — reselect
           </option>
         )}
         {leads.map((lead) => (

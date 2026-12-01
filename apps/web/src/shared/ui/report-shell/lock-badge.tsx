@@ -14,7 +14,7 @@ interface LockBadgeProps {
 }
 
 function formatLockDescription(authorName: string | null | undefined): string {
-  return `Read-only — authored by ${authorName ?? "another lead"}`;
+  return `Read-only — authored by ${authorName ?? "another reporter"}`;
 }
 
 export function LockBadge({ authorName, variant = "default" }: LockBadgeProps) {

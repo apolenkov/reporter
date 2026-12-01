@@ -390,7 +390,7 @@ describe("useLeadFormData — redirects", () => {
 
     await waitFor(() =>
       expect(navState.replace).toHaveBeenCalledWith(
-        `/lead/report/${REPORT_ID}`,
+        `/reporter/report/${REPORT_ID}`,
       ),
     );
   });
@@ -400,7 +400,7 @@ describe("useLeadFormData — redirects", () => {
 
     await waitFor(() =>
       expect(navState.replace).toHaveBeenCalledWith(
-        `/lead/report/${REPORT_ID}?mode=slides`,
+        `/reporter/report/${REPORT_ID}?mode=slides`,
       ),
     );
   });
@@ -408,7 +408,7 @@ describe("useLeadFormData — redirects", () => {
   it("preserves feedback deep-link parameters in the canonical redirect", async () => {
     navState.searchParams = new URLSearchParams({
       feedback: "feedback_123",
-      feedbackUrl: "/lead/report",
+      feedbackUrl: "/reporter/report",
       agentationSession: "session_123",
       agentationAnnotation: "annotation_123",
     });
@@ -416,7 +416,7 @@ describe("useLeadFormData — redirects", () => {
 
     await waitFor(() =>
       expect(navState.replace).toHaveBeenCalledWith(
-        `/lead/report/${REPORT_ID}?feedback=feedback_123&feedbackUrl=%2Flead%2Freport&agentationSession=session_123&agentationAnnotation=annotation_123`,
+        `/reporter/report/${REPORT_ID}?feedback=feedback_123&feedbackUrl=%2Freporter%2Freport&agentationSession=session_123&agentationAnnotation=annotation_123`,
       ),
     );
   });
@@ -429,7 +429,7 @@ describe("useLeadFormData — redirects", () => {
 
     await waitFor(() =>
       expect(navState.replace).toHaveBeenCalledWith(
-        `/lead/report/${REPORT_ID}?agentationSession=session_123`,
+        `/reporter/report/${REPORT_ID}?agentationSession=session_123`,
       ),
     );
   });

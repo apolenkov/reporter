@@ -167,8 +167,8 @@ function ActivitiesTabDialogs({
         open={pendingArchive !== null}
         title="Archive activity?"
         preview={pendingArchive?.name ?? ""}
-        subtitle="Lead attachments and reported statuses are preserved."
-        consequence="The activity will disappear from lead forms until restored."
+        subtitle="Reporter attachments and reported statuses are preserved."
+        consequence="The activity will disappear from reporter forms until restored."
         confirmLabel="Archive"
         reversible
         onConfirm={confirmArchive}
@@ -196,7 +196,7 @@ function ActivitiesTabHeader({
   return (
     <TabHeader
       title="Activities"
-      description="Stage-less reporting units beside products. Attach the leads who report on each one."
+      description="Stage-less reporting units beside products. Attach the reporters who report on each one."
       count={`${activeCount} active · ${archivedCount} archived`}
       search={
         <TabSearch

@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mocks.query,
-  usePathname: () => "/lead/report/current",
+  usePathname: () => "/reporter/report/current",
   useRouter: () => ({ replace: mocks.replace }),
 }));
 vi.mock("../../../../../shared/lib/auth/session-provider", () => ({
@@ -191,7 +191,7 @@ describe("authorized recovery source at the current report", () => {
     );
     expect(props.onOpen).toHaveBeenCalledTimes(1);
     expect(mocks.replace).toHaveBeenCalledWith(
-      "/lead/report/current?feedback=keep",
+      "/reporter/report/current?feedback=keep",
       { scroll: false },
     );
     expect(screen.queryByText("Private source risk")).not.toBeInTheDocument();

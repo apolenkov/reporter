@@ -107,7 +107,10 @@ async function requestChangesFor(name: string) {
     screen.getByRole("button", { name: `Request changes for ${name}` }),
   );
   const dialog = within(screen.getByRole("dialog"));
-  await userEvent.type(dialog.getByLabelText("Reason for the lead"), "Fix it.");
+  await userEvent.type(
+    dialog.getByLabelText("Reason for the reporter"),
+    "Fix it.",
+  );
   await userEvent.click(
     dialog.getByRole("button", { name: "Request changes" }),
   );

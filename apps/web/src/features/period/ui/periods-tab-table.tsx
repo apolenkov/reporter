@@ -232,8 +232,8 @@ function ProgressBadge({
   const pending = total - submitted;
   const tooltipText =
     pending > 0
-      ? `${submitted} of ${total} leads submitted — ${pending} pending`
-      : `All ${total} leads submitted`;
+      ? `${submitted} of ${total} reporters submitted — ${pending} pending`
+      : `All ${total} reporters submitted`;
   return (
     <span
       className="inline-flex items-center rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold tabular-nums"

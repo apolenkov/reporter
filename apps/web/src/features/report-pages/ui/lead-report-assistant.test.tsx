@@ -249,7 +249,7 @@ describe("LeadReportAssistant", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /S1.*Week 31.*Portal/u }),
-    ).toHaveAttribute("href", `/lead/report/${REPORT_ID}`);
+    ).toHaveAttribute("href", `/reporter/report/${REPORT_ID}`);
 
     const { container } = render(
       <LeadReportAssistantMarkdown markdown="<script>alert(1)</script>" />,

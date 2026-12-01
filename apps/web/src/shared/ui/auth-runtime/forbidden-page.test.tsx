@@ -41,7 +41,7 @@ describe("ForbiddenPage", () => {
   });
 
   it.each([
-    "/lead/report",
+    "/reporter/report",
     "/reports/latest",
     "/head/dashboard",
     "/admin",

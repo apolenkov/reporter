@@ -13,7 +13,7 @@ const feedback: FeedbackResponse = {
   type: "change",
   message: "Original feedback",
   status: "open",
-  url: "/lead/report/report-1",
+  url: "/reporter/report/report-1",
   urlPattern: null,
   viewport: "1440x900",
   userAgent: "Agentation",

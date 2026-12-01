@@ -13,7 +13,7 @@ export const sessionRoleSchema = z.enum(ROLE_VALUES);
 
 /** Single role→label map for session and DB axes so surfaces cannot drift. */
 export const ROLE_LABEL: Readonly<Record<Role, string>> = Object.freeze({
-  lead: "Lead",
+  lead: "Reporter",
   head: "Head",
   admin: "Admin",
   viewer: "Viewer",
@@ -21,7 +21,7 @@ export const ROLE_LABEL: Readonly<Record<Role, string>> = Object.freeze({
 
 /** Canonical post-login home path per session role (viewer → /reports/latest). */
 export const ROLE_HOME_PATH: Readonly<Record<Role, string>> = Object.freeze({
-  lead: "/lead/report",
+  lead: "/reporter/report",
   head: "/head/dashboard",
   admin: "/admin",
   viewer: "/reports/latest",

@@ -25,10 +25,10 @@ vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-// Mutable so a test can drive the addressed-route path (`/lead/report/<id>`),
+// Mutable so a test can drive the addressed-route path (`/reporter/report/<id>`),
 // which makes LeadSlidesClient resolve inReportMode=true. Vitest allows
 // `mock`-prefixed outer vars inside a hoisted vi.mock factory.
-let mockPathname = "/lead/report";
+let mockPathname = "/reporter/report";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -254,7 +254,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-  mockPathname = "/lead/report";
+  mockPathname = "/reporter/report";
 });
 
 describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
@@ -476,7 +476,7 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
 
   it("keeps every Lead Slides toolbar target in reading order as clusters reflow", async () => {
     const user = userEvent.setup();
-    mockPathname = `/lead/report/${REPORT_ID}`;
+    mockPathname = `/reporter/report/${REPORT_ID}`;
     const historyEntry = (
       reportId: string,
       sectionId: string,

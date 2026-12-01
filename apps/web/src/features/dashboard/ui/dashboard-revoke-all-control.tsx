@@ -89,7 +89,7 @@ export function DashboardRevokeAllControl({
           onRevokeAll(report.reportId);
         }}
         title="Revoke all submissions?"
-        description={`Revoke all ${submittedCount} submitted lead${submittedCount === 1 ? "" : "s"}? Their forms return to Draft status.`}
+        description={`Revoke all ${submittedCount} submitted reporter${submittedCount === 1 ? "" : "s"}? Their forms return to Draft status.`}
         confirmLabel={`Revoke ${submittedCount} submission${submittedCount === 1 ? "" : "s"}`}
         variant="destructive"
       />

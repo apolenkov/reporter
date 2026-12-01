@@ -34,7 +34,7 @@ vi.mock("sonner", () => ({
   }),
 }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => `/lead/report/${REPORT_ID}`,
+  usePathname: () => `/reporter/report/${REPORT_ID}`,
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -836,12 +836,12 @@ describe("LeadForm Overview", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Report$/ })).toHaveAttribute(
       "href",
-      `/lead/report/${REPORT_ID}`,
+      `/reporter/report/${REPORT_ID}`,
     );
     expect(screen.queryByRole("link", { name: /^Edit$/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Slides" })).toHaveAttribute(
       "href",
-      `/lead/report/${REPORT_ID}?mode=slides`,
+      `/reporter/report/${REPORT_ID}?mode=slides`,
     );
     expect(
       screen.queryByRole("link", { name: "Risks & decisions" }),

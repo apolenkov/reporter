@@ -69,14 +69,14 @@ describe("hiddenStagesRevealLines — owned-but-unstatused reveal", () => {
     expect(lines).toEqual(["DevOps — MK: blocked"]);
   });
 
-  it("a foreign stage with no resolved owner reads '<stage> — another lead'", () => {
+  it("a foreign stage with no resolved owner reads '<stage> — another reporter'", () => {
     // Hidden stages are foreign-owned; a locked stage whose owner has not been
     // resolved (Mine mode without cross-author data) still reads as owned.
     const lines = hiddenStagesRevealLines(
       [hiddenStage("Support", "locked", "empty", null)],
       new Map(),
     );
-    expect(lines).toEqual(["Support — another lead"]);
+    expect(lines).toEqual(["Support — another reporter"]);
     expect(lines[0]).not.toContain("unassigned");
   });
 });

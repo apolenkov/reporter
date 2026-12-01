@@ -220,7 +220,7 @@ describe("ProductFeedbackWidget", () => {
   );
 
   it("joins the server session carried by an inbox deep link", async () => {
-    navigation.pathname = "/lead/report";
+    navigation.pathname = "/reporter/report";
     navigation.searchParams = new URLSearchParams(
       "agentationSession=session-7",
     );
@@ -235,7 +235,7 @@ describe("ProductFeedbackWidget", () => {
   });
 
   it("does not join the first of repeated inbox sessions", async () => {
-    navigation.pathname = "/lead/report";
+    navigation.pathname = "/reporter/report";
     navigation.searchParams = new URLSearchParams(
       "agentationSession=session-7&agentationSession=session-8",
     );
@@ -247,7 +247,7 @@ describe("ProductFeedbackWidget", () => {
   });
 
   it("switches sessions when only the inbox deep-link query changes", async () => {
-    navigation.pathname = "/lead/report";
+    navigation.pathname = "/reporter/report";
     navigation.searchParams = new URLSearchParams(
       "agentationSession=session-7",
     );

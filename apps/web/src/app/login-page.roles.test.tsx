@@ -230,7 +230,7 @@ describe("Landing page — last-role hint", () => {
     });
     const href = cta.getAttribute("href") ?? "";
     expect(href).toContain("email=lead1%40weeklyreport.local");
-    expect(href).toContain("redirect=%2Flead%2Freport");
+    expect(href).toContain("redirect=%2Freporter%2Freport");
   });
 
   it("hint card always shows the 4-role picker (lead/head/admin/viewer)", async () => {

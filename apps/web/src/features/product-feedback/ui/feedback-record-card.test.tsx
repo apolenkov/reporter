@@ -20,7 +20,7 @@ const agentationItem: FeedbackCardItem = {
   id: "agentation_annotation-1",
   type: "change",
   status: "open",
-  url: "/lead/report/report-1",
+  url: "/reporter/report/report-1",
   message: "Move the action closer to the field",
   authorName: "Lead User",
   authorUserId: "lead-user",
@@ -148,7 +148,7 @@ describe("FeedbackRecordCard workbench", () => {
 
     expect(
       screen.getByRole("region", { name: "Agentation record" }),
-    ).toHaveTextContent("/lead/report/report-1");
+    ).toHaveTextContent("/reporter/report/report-1");
     expect(screen.getByText("session-1")).toBeVisible();
     expect(screen.getByText("annotation-1")).toBeVisible();
     expect(screen.getByText("Captured target context")).toBeVisible();
@@ -179,7 +179,7 @@ describe("FeedbackRecordCard workbench", () => {
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(
       screen.getByRole("region", { name: "Feedback record" }),
-    ).toHaveTextContent("/lead/report/report-1");
+    ).toHaveTextContent("/reporter/report/report-1");
   });
 
   it("keeps a failed edit open and restores focus after a successful retry", async () => {

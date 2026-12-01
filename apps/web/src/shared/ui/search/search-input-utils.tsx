@@ -54,7 +54,7 @@ export function targetUrlFor(hit: SearchHit, isViewer: boolean): SearchTarget {
       kind: "navigable",
       url: isViewer
         ? `/reports/${hit.reportId}`
-        : `/lead/report/${hit.reportId}`,
+        : `/reporter/report/${hit.reportId}`,
     };
   }
   return { kind: "unavailable" };

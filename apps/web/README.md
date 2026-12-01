@@ -9,9 +9,9 @@ Next.js 16 frontend with App Router, React 19, shadcn/ui, and Tailwind CSS v4.
 | `/admin`                                             | admin                     | Users, catalogues, periods, jobs, and settings                 |
 | `/head/dashboard`, `/head/report/[reportId]`         | head, admin               | Submission completeness, unified review, publication, export   |
 | `/head/report`                                       | head, admin               | Current head report entrypoint                                 |
-| `/lead/report/[reportId]`                            | lead, head, admin         | Structured section editing                                     |
-| `/lead/report`                                       | lead, head, admin         | Current lead report entrypoint                                 |
-| `/lead/report/[reportId]/preview`                    | lead                      | Read-only lead preview                                         |
+| `/reporter/report/[reportId]`                        | lead, head, admin         | Structured section editing                                     |
+| `/reporter/report`                                   | lead, head, admin         | Current lead report entrypoint                                 |
+| `/reporter/report/[reportId]/preview`                | lead                      | Read-only lead preview                                         |
 | `/feedback`                                          | lead, head, viewer, admin | Feature-gated product feedback                                 |
 | `/reports`, `/reports/[reportId]`, `/reports/trends` | lead, head, admin, viewer | Published archive, detail, and trend analysis                  |
 | `/reports/latest`                                    | viewer                    | Viewer landing status                                          |
@@ -47,7 +47,7 @@ The Web package scripts load the root `.env`, so native API and Web share one
 environment contract. The canonical native ports are Web `3000` and API
 `3002`.
 
-The bare `/head/report` and `/lead/report` paths are current landing
+The bare `/head/report` and `/reporter/report` paths are current landing
 entrypoints. The page resolves the current editable report through the
 `weeklyReport.get` API query with no explicit `reportId`, then redirects to its
 canonical report URL; it does not use the session's `activeReportId` as the

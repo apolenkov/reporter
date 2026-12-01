@@ -66,7 +66,7 @@ export async function openLeadReport(
     await loginAsLead(session);
   }
   await open(
-    `/lead/report/${LEAD_FORM_FIXTURE.reportId}?mode=${mode}`,
+    `/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=${mode}`,
     session,
   );
   await waitScope({ role: "heading", name: "My Report" }, session);

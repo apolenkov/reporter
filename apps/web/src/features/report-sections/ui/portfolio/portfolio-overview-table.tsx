@@ -85,12 +85,12 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps) {
   const leads = isLead ? props.leads : [];
 
   const count = isLead ? leads.length : products.length;
-  const heading = isLead ? "Leads Overview" : "Portfolio Overview";
+  const heading = isLead ? "Reporters Overview" : "Portfolio Overview";
   const countSuffix = isLead
-    ? pluralize(count, "lead", "leads")
+    ? pluralize(count, "reporter", "reporters")
     : pluralize(count, "product", "products");
   const subtitle = isLead
-    ? "Each lead's contribution — open their section below."
+    ? "Each reporter's contribution — open their section below."
     : "Status across all authors, whatever the Sections filter shows. Products with content open detailed sections.";
 
   return (

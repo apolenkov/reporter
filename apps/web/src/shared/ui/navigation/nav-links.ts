@@ -6,7 +6,7 @@ export interface NavLink {
   label: string;
   title?: string;
   // Roles that should SEE this link in nav. Tighter than route-access
-  // (head/admin can technically open /lead/report but should not see it
+  // (head/admin can technically open /reporter/report but should not see it
   // in their nav — lead-prefix routes are personal lead data, head has
   // their own dashboard for the same intent).
   roles: readonly Role[];

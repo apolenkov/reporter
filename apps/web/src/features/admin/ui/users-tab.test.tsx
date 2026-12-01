@@ -766,7 +766,7 @@ describe("UsersTab — role label rendering", () => {
   const ROLE_BADGE_TOKENS = [
     [
       "lead",
-      "Lead",
+      "Reporter",
       "var(--color-chip-on-track-bg)",
       "var(--color-chip-on-track-text)",
     ],
