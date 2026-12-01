@@ -267,6 +267,11 @@ body:has([data-slot="dialog-content"][data-state="open"])
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+/* The unit cards sit inside a p-3 panel and a 1px card border; inset the
+   headings by the same 0.75rem + 1px so each heading sits over its lane. */
+.overview-column-headings {
+  padding-inline: calc(0.75rem + 1px);
+}
 @container overview (width < 1087px) {
   .overview-week-grid {
     grid-template-columns: minmax(0, 1fr);

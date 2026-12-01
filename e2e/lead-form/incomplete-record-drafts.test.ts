@@ -10,7 +10,6 @@ import { withDemotedFixtureAuthor } from "../setup/demoted-fixture-author.js";
 import { loginAsHead, openLeadReport } from "./access.js";
 import {
   command,
-  fill,
   findRole,
   getAttr,
   headSession,
@@ -25,9 +24,7 @@ import {
   LEAD_FORM_FIXTURE,
   oneRef,
   roleText,
-  saveDraft,
   scopedRef,
-  waitClosed,
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
@@ -35,7 +32,10 @@ import {
 registerE2eHooks();
 
 const NAME = "E2E unfinished risk";
-const RISK_DIALOG = { role: "dialog", name: /^Add risk — / } as const;
+const INLINE_FORM = {
+  role: "article",
+  name: `Activity ${LEAD_FORM_FIXTURE.activityName}`,
+} as const;
 const PUBLISH_DIALOG = {
   role: "alertdialog",
   name: "Publish & lock report?",
@@ -43,18 +43,25 @@ const PUBLISH_DIALOG = {
 
 async function saveUnfinishedRisk(): Promise<void> {
   await openLeadReport();
-  await findRole("button", "+ Add risk", "click");
-  await waitScope(RISK_DIALOG);
+  // The inline form under the Activity unit's "+ Risk or decision" opens in
+  // place; Risk is the default kind and the parent is the unit itself.
   await command([
-    "select",
-    oneRef(await snapshot(), "combobox", "Parent"),
-    LEAD_FORM_FIXTURE.activityName,
+    "click",
+    await scopedRef(
+      { role: "article", name: `Activity ${LEAD_FORM_FIXTURE.activityName}` },
+      "button",
+      "+ Risk or decision",
+    ),
   ]);
-  await fill("Risk *", NAME);
-  // Impact and mitigation stay empty: only the name is needed to save.
+  await command([
+    "fill",
+    await scopedRef(INLINE_FORM, "textbox", "Risk"),
+    NAME,
+  ]);
+  // Impact and mitigation stay collapsed: only the name is needed to save.
   await findRole("button", "Save risk", "click");
-  await waitClosed(RISK_DIALOG);
-  await saveDraft();
+  // Autosave acknowledges the write; the card then marks the saved record.
+  await waitText("All changes saved");
   await waitText("Saved, unfinished");
 }
 
@@ -64,16 +71,19 @@ void test("a risk saved with its name only survives reload and blocks submit by 
   await reload();
   await waitText(NAME);
   await waitText("Saved, unfinished");
+  // The blockers sit in the collapsed "Before you submit" disclosure.
+  await command(["click", "#overview-readiness > summary"]);
   await waitText(`Finish the risk "${NAME}"`);
   const data = await snapshot();
   assert.ok(
     data.snapshot.includes("unfinished"),
     "The saved risk is marked as unfinished",
   );
-  const submit = oneRef(data, "button", "Submit");
-  assert.notEqual(
-    await getAttr(submit, "disabled"),
-    null,
+  const submit = oneRef(data, "button", /^Submit(?: · \d+ to fix)?$/u);
+  // Submit stays reachable (it focuses the blockers) but is aria-disabled.
+  assert.equal(
+    await getAttr(submit, "aria-disabled"),
+    "true",
     "Submit stays disabled while a saved record is unfinished",
   );
 });
