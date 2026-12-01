@@ -58,11 +58,21 @@ for (const [width, height] of [
       "--fn",
       `(${THIS_WEEK_ENTRY.toString()}).test(${ACTIVE_NAME})`,
     ]);
-    const landed = await command(["eval", ACTIVE_NAME]);
-    const unit = THIS_WEEK_ENTRY.exec(String(landed.result))?.[1];
-    assert(
-      unit,
-      `Expected a This week entry line, got ${String(landed.result)}`,
+    // The first This week entry line in document order is the landing target.
+    const first = await command([
+      "eval",
+      `document.querySelector('textarea[data-overview-focus^="add:"]:not([data-overview-focus$=":next"])')?.getAttribute('data-overview-focus') ?? ''`,
+    ]);
+    const entryKey = String(first.result);
+    assert.match(entryKey, /^add:/u);
+    const focused = await command([
+      "eval",
+      "document.activeElement?.getAttribute('data-overview-focus') ?? ''",
+    ]);
+    assert.equal(
+      focused.result,
+      entryKey,
+      "Focus must start on the first entry",
     );
 
     const text = `Reporter fast entry ${width}`;
@@ -77,11 +87,14 @@ for (const [width, height] of [
 
     await reload();
     await waitText(text);
-    // The item must come back in This week of the unit whose line held focus.
+    // The item must come back in This week of the unit that held focus.
+    const ENTRY_SELECTOR = JSON.stringify(
+      `[data-overview-focus="${entryKey}"]`,
+    );
     await command([
       "wait",
       "--fn",
-      `[...document.querySelectorAll('[data-overview-focus^="title:current:"]')].some(element => element.textContent?.includes(${JSON.stringify(text)}) && element.closest('article')?.textContent?.includes(${JSON.stringify(unit)}))`,
+      `[...document.querySelectorAll('[data-overview-focus^="title:current:"]')].some(element => element.textContent?.includes(${JSON.stringify(text)}) && element.closest('article')?.querySelector(${ENTRY_SELECTOR}) !== null)`,
     ]);
   });
 }

@@ -152,7 +152,10 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
           value={`${formatTimestamp(row.createdAt)} (${row.createdAt})`}
         />
         <DetailField label="User ID" value={row.userId} />
-        <DetailField label="Role" value={row.role} />
+        <DetailField
+          label="Role"
+          value={row.role === null ? null : ROLE_LABEL[row.role]}
+        />
         <DetailField label="Procedure" value={row.procedure} />
         <DetailField label="Target ID" value={row.targetId} />
         <DetailField label="Status" value={row.status} />

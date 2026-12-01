@@ -108,7 +108,8 @@ overrides:
   cross-spawn: ">=7.1.0 <8"
   # GHSA-3g3m-2fjr-6pw4: minimatch ReDoS. Reached only via glob; floor at the
   # patched 11 line, cap below 12.
-  "glob>minimatch": ">=11.0.1 <12"
+  # GHSA-cf2h-pxjq-68xw: minimatch <=11.0.6 is affected; the patched release is 11.0.7.
+  "glob>minimatch": ">=11.0.7 <12"
 
 minimumReleaseAgeExclude:
   - lefthook-darwin-arm64@2.2.2
