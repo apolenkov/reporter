@@ -479,6 +479,11 @@ describe("UsersTab — group change confirmation", () => {
     await user.click(
       screen.getByRole("button", { name: /edit ivanova alice/i }),
     );
+    expect(
+      within(screen.getByLabelText(/^role$/i)).getByRole("option", {
+        name: "Reporter",
+      }),
+    ).toHaveValue("lead");
     await user.selectOptions(screen.getByLabelText(/^role$/i), "lead");
 
     const groupSelect = screen.getByLabelText(/owning group/i);

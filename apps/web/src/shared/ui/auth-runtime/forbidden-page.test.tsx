@@ -23,6 +23,13 @@ describe("ForbiddenPage", () => {
     expect(document.body).not.toHaveTextContent(/head back|dashboard/i);
   });
 
+  it("names the lead role Reporter", () => {
+    render(<ForbiddenPage requiredRoles={["lead"]} homeHref="/" />);
+    expect(
+      screen.getByText(/available to the Reporter role only/),
+    ).toBeInTheDocument();
+  });
+
   it("joins multiple required roles with ' or '", () => {
     render(
       <ForbiddenPage
@@ -30,7 +37,7 @@ describe("ForbiddenPage", () => {
         homeHref="/head/dashboard"
       />,
     );
-    expect(screen.getByText(/head or admin/)).toBeInTheDocument();
+    expect(screen.getByText(/Head or Admin/)).toBeInTheDocument();
   });
 
   it("does not render a broken role sentence when no role is allowed (feature-disabled feedback inbox)", () => {

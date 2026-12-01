@@ -95,7 +95,11 @@ function ReportTitleBlock({
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <ReportBreadcrumb label={periodLabel ?? "My Report"} />
-      <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
+      <h1
+        tabIndex={-1}
+        data-report-heading=""
+        className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)] focus-visible:outline-none"
+      >
         My Report
       </h1>
       <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">

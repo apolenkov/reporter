@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useSdlcTooltip } from "../../../shared/ui/feedback/sdlc-tooltip";
 import { STAGE_ICONS } from "../../report-sections";
 import type { GridAuthor, GridTone } from "../model/slide-grid-model";
+import { authorRoleLabel } from "./author-role-label";
 import { SLIDE_AUTHOR_BADGE_CLASS } from "./slide-layout";
 
 export function useHoverTooltip<T extends HTMLElement = HTMLSpanElement>(
@@ -40,7 +41,7 @@ export function AuthorBadge({
     ? "Unknown author"
     : author.role === undefined
       ? shortNameFromName(author.name)
-      : `${shortNameFromName(author.name)} · ${author.role}`;
+      : `${shortNameFromName(author.name)} · ${authorRoleLabel(author.role)}`;
   const tooltip = useHoverTooltip(label);
   // A missing author still surfaces the foreign-record marker as unknown.
   return (

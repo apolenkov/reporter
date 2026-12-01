@@ -214,6 +214,17 @@ describe("Landing page — last-role hint", () => {
     expect(hint).toHaveTextContent("Head");
   });
 
+  it("names a stored lead role Reporter in the hint", async () => {
+    storeLastRole({ ...HEAD_ROLE, role: "lead" });
+
+    const LoginPageClient = await loadLoginPageClient();
+    render(<LoginPageClient initialOrg={STUB_ORG} />);
+
+    const hint = await screen.findByTestId("last-role-hint");
+    expect(hint).toHaveTextContent("Reporter");
+    expect(hint).not.toHaveTextContent(/\bLead\b/u);
+  });
+
   it("points the primary CTA at the persisted role dev-login URL", async () => {
     storeLastRole({
       role: "lead",

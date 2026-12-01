@@ -87,7 +87,7 @@ function ActivityRowActions({
     <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
       <span className="text-xs text-[var(--color-muted-foreground)]">
         {activity.leadIds.length}{" "}
-        {pluralize(activity.leadIds.length, "lead", "leads")}
+        {pluralize(activity.leadIds.length, "reporter", "reporters")}
       </span>
       <button
         type="button"

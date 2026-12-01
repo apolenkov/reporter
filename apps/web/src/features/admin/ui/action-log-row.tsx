@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminActionLogEvent } from "@weeklyreport/shared";
+import { type AdminActionLogEvent, ROLE_LABEL } from "@weeklyreport/shared";
 import { ChevronDown, Copy } from "lucide-react";
 import { Fragment, useId, useState } from "react";
 
@@ -35,7 +35,7 @@ function UserCell({
         {userName ?? truncate(row.userId, MAX_USER_ID_LENGTH)}
       </div>
       <div className="text-xs text-[var(--color-muted-foreground)]">
-        {row.role ?? "-"}
+        {row.role ? ROLE_LABEL[row.role] : "-"}
       </div>
     </td>
   );

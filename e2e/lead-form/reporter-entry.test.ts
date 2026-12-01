@@ -18,7 +18,7 @@ registerE2eHooks();
 
 // The owner's bar: sign-in to a saved entry in at most two clicks.
 const MAX_CLICKS = 2;
-const THIS_WEEK_ENTRY = /^Add what happened — .+, This week$/u;
+const THIS_WEEK_ENTRY = /^Add what happened — (.+), This week$/u;
 // The overview header reports a settled autosave as "All changes saved".
 const SETTLED_SAVE = `(() => {
   const statuses = Array.from(document.querySelectorAll('[role="status"]')).map(element => element.textContent?.trim() ?? '');
@@ -59,7 +59,11 @@ for (const [width, height] of [
       `(${THIS_WEEK_ENTRY.toString()}).test(${ACTIVE_NAME})`,
     ]);
     const landed = await command(["eval", ACTIVE_NAME]);
-    assert.match(String(landed.result), THIS_WEEK_ENTRY);
+    const unit = THIS_WEEK_ENTRY.exec(String(landed.result))?.[1];
+    assert(
+      unit,
+      `Expected a This week entry line, got ${String(landed.result)}`,
+    );
 
     const text = `Reporter fast entry ${width}`;
     await command(["keyboard", "type", text]);
@@ -73,5 +77,11 @@ for (const [width, height] of [
 
     await reload();
     await waitText(text);
+    // The item must come back in This week of the unit whose line held focus.
+    await command([
+      "wait",
+      "--fn",
+      `[...document.querySelectorAll('[data-overview-focus^="title:current:"]')].some(element => element.textContent?.includes(${JSON.stringify(text)}) && element.closest('article')?.textContent?.includes(${JSON.stringify(unit)}))`,
+    ]);
   });
 }

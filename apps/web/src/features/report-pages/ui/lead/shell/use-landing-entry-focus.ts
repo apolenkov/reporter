@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 import { revealAndFocus } from "../../../../../shared/ui/feedback/reveal-and-focus";
 
@@ -6,30 +6,38 @@ import { revealAndFocus } from "../../../../../shared/ui/feedback/reveal-and-foc
 const THIS_WEEK_ENTRY_SELECTOR =
   'textarea[data-overview-focus^="add:"]:not([data-overview-focus$=":next"]):not([readonly])';
 
-function nothingHoldsFocus(): boolean {
-  const active = document.activeElement;
-  return (
-    active === null || active === document.body || active.id === "main-content"
-  );
+// One landing per document load: a period switch or a client navigation back
+// to the report remounts the overview but is not a landing.
+const landing = { done: false };
+
+export function resetLandingEntryFocus(): void {
+  landing.done = false;
 }
 
 /**
- * Put the Reporter's caret in the first This week entry line once, when an
- * editable overview first renders. A read-only report renders no entry line,
- * and focus the user already placed somewhere else is left alone.
+ * On the first ready overview of a page load, put the Reporter's caret in the
+ * first This week entry line, or on the page heading when the report offers no
+ * entry line. Focus the user already placed anywhere (the skip link target
+ * included) is left alone.
  */
-export function useLandingEntryFocus(editable: boolean): void {
-  const settled = useRef(false);
+export function useLandingEntryFocus(ready: boolean): void {
   useEffect(() => {
-    if (settled.current || !editable) return;
-    settled.current = true;
-    if (!nothingHoldsFocus()) return;
+    if (landing.done || !ready) return;
+    landing.done = true;
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) return;
     const entry = document.querySelector<HTMLTextAreaElement>(
       THIS_WEEK_ENTRY_SELECTOR,
     );
-    revealAndFocus(entry, {
-      focusOptions: { preventScroll: true },
-      scrollOptions: { block: "center" },
-    });
-  }, [editable]);
+    if (entry) {
+      revealAndFocus(entry, {
+        focusOptions: { preventScroll: true },
+        scrollOptions: { block: "center" },
+      });
+      return;
+    }
+    document
+      .querySelector<HTMLElement>("[data-report-heading]")
+      ?.focus({ preventScroll: true });
+  }, [ready]);
 }

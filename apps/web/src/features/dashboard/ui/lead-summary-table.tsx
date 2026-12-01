@@ -212,14 +212,14 @@ function LeadCountBadge({
     <span
       title={
         outOfScope
-          ? `Queue lists the ${listed} ${pluralize(listed, "lead", "leads")} in your scope; the Submissions card counts all ${total}`
+          ? `Queue lists the ${listed} ${pluralize(listed, "reporter", "reporters")} in your scope; the Submissions card counts all ${total}`
           : undefined
       }
       className="rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-[var(--color-muted-foreground)]"
     >
       {outOfScope
         ? `${listed} of ${total} reporters`
-        : `${listed} ${pluralize(listed, "lead", "leads")}`}
+        : `${listed} ${pluralize(listed, "reporter", "reporters")}`}
     </span>
   );
 }
@@ -252,7 +252,7 @@ export function LeadSummaryTable({
 
       {leads.length === 0 ? (
         <p className="p-5 text-sm text-[var(--color-muted-foreground)]">
-          No lead rows for the current period.
+          No reporter rows for the current period.
         </p>
       ) : (
         <ul className="grid min-w-0 gap-2 p-3 sm:p-4">

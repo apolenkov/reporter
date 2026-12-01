@@ -10,6 +10,7 @@ import type {
   GridPriorityCard,
   SlideGridModel,
 } from "../model/slide-grid-model";
+import { authorRoleLabel } from "./author-role-label";
 import { authorSlotBackground } from "./slide-article-rows";
 import { SLIDE_AUTHOR_BADGE_CLASS } from "./slide-layout";
 
@@ -214,7 +215,9 @@ export function SlideLegend({
           </span>
           <span className="min-w-0 break-words">
             {shortNameFromName(author.name)}
-            {author.role === undefined ? "" : ` · ${author.role}`}
+            {author.role === undefined
+              ? ""
+              : ` · ${authorRoleLabel(author.role)}`}
           </span>
         </span>
       ))}

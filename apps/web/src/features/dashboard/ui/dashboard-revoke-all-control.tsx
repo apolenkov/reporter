@@ -45,7 +45,7 @@ function BulkRevokeSection({
           className="mt-3 flex flex-wrap items-center justify-between gap-3"
         >
           <p className="text-xs text-[var(--color-muted-foreground)]">
-            Destructive actions affect every submitted lead.
+            Destructive actions affect every submitted reporter.
           </p>
           <button
             type="button"

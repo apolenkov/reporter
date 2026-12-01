@@ -146,7 +146,7 @@ function PublicationFields({
           <>
             When on, the hourly auto-publisher publishes any still-draft period
             once <code>deadline + grace</code> has passed (at the next top of
-            the hour); sections leads never submitted appear empty in the
+            the hour); sections reporters never submitted appear empty in the
             published report. Independent of «Auto-create periods».
           </>
         }

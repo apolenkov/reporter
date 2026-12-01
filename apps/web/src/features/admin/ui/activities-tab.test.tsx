@@ -161,9 +161,9 @@ describe("ActivitiesTab — rendering", () => {
   });
 
   it.each([
-    { leadIds: [], expectedCount: "0 leads" },
-    { leadIds: [LEAD_ID], expectedCount: "1 lead" },
-    { leadIds: [LEAD_ID, OTHER_LEAD_ID], expectedCount: "2 leads" },
+    { leadIds: [], expectedCount: "0 reporters" },
+    { leadIds: [LEAD_ID], expectedCount: "1 reporter" },
+    { leadIds: [LEAD_ID, OTHER_LEAD_ID], expectedCount: "2 reporters" },
   ])(
     "lists each activity with its group, linked products and lead count ($expectedCount)",
     async ({ leadIds, expectedCount }) => {
