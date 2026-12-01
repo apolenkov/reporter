@@ -224,7 +224,7 @@ overrides:
   deepmerge-ts: '>=8.0.2 <9'
   '@sentry/bundler-plugins>glob': '>=14.0.6 <15'
   cross-spawn: '>=7.1.0 <8'
-  glob>minimatch: '>=11.0.7 <12'
+  glob>minimatch: '>=11.0.8 <12'
   terser: '>=5.51.3 <6'
 
 importers:
