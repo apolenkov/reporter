@@ -94,7 +94,7 @@ for (const [width, height] of [
     await command([
       "wait",
       "--fn",
-      `[...document.querySelectorAll('[data-overview-focus^="title:current:"]')].some(element => element.textContent?.includes(${JSON.stringify(text)}) && element.closest('article')?.querySelector(${ENTRY_SELECTOR}) !== null)`,
+      `[...document.querySelectorAll('[data-overview-focus^="title:current:"]')].some(element => element.textContent?.includes(${JSON.stringify(text)}) && Boolean(element.closest('article')?.querySelector(${ENTRY_SELECTOR})))`,
     ]);
   });
 }
