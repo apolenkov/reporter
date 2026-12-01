@@ -10,7 +10,6 @@ import { openLeadReport } from "./access.js";
 import {
   command,
   findRole,
-  getUrl,
   refsByRole,
   reload,
   snapshot,
@@ -48,10 +47,13 @@ async function openRetainedCopy(
   await waitScope({ role: "dialog", name: "Unfinished drafts" });
   await findRole("link", `Copy ${kind} to current report: ${text}`, "click");
   await waitScope({ role: "heading", name: `Copy retained ${kind}` });
-  assert.equal(
-    new URL(await getUrl()).pathname,
-    `/lead/report/${LEAD_FORM_FIXTURE.reportId}`,
-  );
+  const reportPath = `/lead/report/${LEAD_FORM_FIXTURE.reportId}`;
+  // The canonical report route may still be resolving when the heading shows.
+  await command([
+    "wait",
+    "--fn",
+    `location.pathname === ${JSON.stringify(reportPath)}`,
+  ]);
   const context = oneRef(await snapshot(), "combobox", "Add to");
   await command([
     "select",
