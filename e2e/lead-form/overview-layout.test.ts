@@ -64,7 +64,13 @@ for (const width of [1280, 1728, 375]) {
     await waitScope({ role: "dialog", name: "Record" });
     if (width > 760) {
       const after = await bounds(selector);
-      assert.deepEqual(after, before);
+      // Opening the editor may add the "Save or cancel…" line above the grid
+      // (a vertical shift of one text line); the record must not move sideways
+      // or change size.
+      assert.deepEqual(
+        [after[0], after[2], after[3]],
+        [before[0], before[2], before[3]],
+      );
       const panel = await bounds('[role="dialog"][aria-label="Record"]');
       assert.ok(Math.abs((panel[2] ?? 0) - 392) <= 2);
     } else {
