@@ -100,7 +100,12 @@ overrides:
   deepmerge-ts: ">=8.0.2 <9"
   # GHSA-g3hv-75wg-m249: glob CLI command injection. Sentry 11.10 still pins
   # glob 13 through @sentry/bundler-plugins; floor at the patched 14 line, cap below 15.
-  "@sentry/bundler-plugins>glob": ">=14.0.2 <15"
+  # GHSA-qxr8-q827-836c: glob ignore patterns lack the brace-expansion limit;
+  # the patched release is 14.0.6.
+  "@sentry/bundler-plugins>glob": ">=14.0.6 <15"
+  # GHSA-ghv9-86vm-4v8m: cross-spawn command injection on Windows. OpenSpec
+  # (also 2.2.0) pins 7.0.6 exactly; floor at the patched 7.1.0.
+  cross-spawn: ">=7.1.0 <8"
   # GHSA-3g3m-2fjr-6pw4: minimatch ReDoS. Reached only via glob; floor at the
   # patched 11 line, cap below 12.
   "glob>minimatch": ">=11.0.1 <12"
