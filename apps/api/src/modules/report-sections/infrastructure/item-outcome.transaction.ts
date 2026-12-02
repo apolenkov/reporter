@@ -30,7 +30,10 @@ import {
   loadOutcomeTarget,
   readOutcomeResult,
 } from "./item-outcome-target.js";
-import { writeResolvedOutcome } from "./item-outcome-write.js";
+import {
+  writeResolvedOutcome,
+  writeRestoredOutcome,
+} from "./item-outcome-write.js";
 
 type Item = ReportSectionReadModel["items"][number];
 
@@ -130,6 +133,7 @@ export async function resolvePlanTx(
         stableId,
         transition,
         candidate,
+        previousCarriedOver: source.carriedOver,
       });
       return readOutcomeResult(
         tx,
@@ -180,19 +184,7 @@ export async function restorePlanTx(
           reversesEventId: transition.reversesEventId,
         },
       });
-      await tx.item.update({
-        where: {
-          reportSectionId_stableId: {
-            reportSectionId: target.section.reportSectionId,
-            stableId: source.stableId,
-          },
-        },
-        data: {
-          ...transition.afterState,
-          text: transition.afterState.text ?? source.text,
-          resolution: Prisma.DbNull,
-        },
-      });
+      await writeRestoredOutcome(tx, command, source, transition);
       return readOutcomeResult(
         tx,
         target.section.reportSectionId,

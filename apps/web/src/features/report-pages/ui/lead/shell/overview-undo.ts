@@ -1,10 +1,20 @@
-import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import {
+  type ReportSectionReadModel,
+  UNDO_REVIEW_COMMENTS_MESSAGE,
+} from "@weeklyreport/shared";
 
 import { sectionToDraftPayload } from "../../../../report-sections";
 export interface UndoTarget {
   kind: "item" | "risk" | "decision";
   stableId: string;
 }
+export function undoFailureMessage(error: unknown): string {
+  return error instanceof Error &&
+    error.message === UNDO_REVIEW_COMMENTS_MESSAGE
+    ? UNDO_REVIEW_COMMENTS_MESSAGE
+    : "Undo was not confirmed.";
+}
+
 export function undoRefusal(state: {
   deletion?: boolean | undefined;
   ownEditor?: boolean;
