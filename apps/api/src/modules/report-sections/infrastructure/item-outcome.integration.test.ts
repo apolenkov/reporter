@@ -178,6 +178,44 @@ describe("item outcomes (real database)", () => {
     },
   );
 
+  it("undoes a prior cancellation once and keeps its reversal receipt after deletion", async () => {
+    const prepared = await prepareOutcomeSource(prisma, testData, "prior");
+    const cancel = outcomeCommand(
+      testData.section.id,
+      prepared.source,
+      "wont_do",
+    );
+    const closed = await resolvePlanTx(prismaService, cancel, testData.lead.id);
+    const undo = {
+      reportSectionId: testData.section.id,
+      version: closed.section.version,
+      commandId: crypto.randomUUID(),
+      recordId: expectDefined(resolvedItem(closed).id),
+      undoEventId: cancel.commandId,
+    };
+    await expect(
+      restorePlanTx(
+        prismaService,
+        { ...undo, undoEventId: crypto.randomUUID() },
+        testData.lead.id,
+      ),
+    ).rejects.toBeInstanceOf(LeadFormConstraintError);
+    const undone = await restorePlanTx(prismaService, undo, testData.lead.id);
+    expect(
+      undone.section.items.some((item) => item.stableId === closed.stableId),
+    ).toBe(false);
+    const replay = await restorePlanTx(prismaService, undo, testData.lead.id);
+    expect(replay).toEqual({ ...undone, replayed: true });
+    expect(
+      await prisma.itemOutcomeEvent.findUniqueOrThrow({
+        where: { id: undo.commandId },
+      }),
+    ).toMatchObject({
+      outcome: "restore",
+      reversesEventId: cancel.commandId,
+    });
+  });
+
   it("preserves cancellation audit through ordinary save, physical id remint, and replay", async () => {
     const prepared = await prepareOutcomeSource(prisma, testData, "current");
     const input = outcomeCommand(

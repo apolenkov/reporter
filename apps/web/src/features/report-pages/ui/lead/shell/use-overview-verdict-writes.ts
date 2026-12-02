@@ -43,22 +43,29 @@ const hasPatch = (
 
 function reverseOutcome(
   stableId: string,
-  week: "current" | "next",
+  row: SectionItem,
   verdict: PlanVerdict,
 ): UndoOffer["reverse"] {
+  if (verdict === "wont_do") {
+    const undoEventId = row.resolution?.eventId;
+    const recordId = row.id;
+    return () =>
+      recordId && undoEventId
+        ? { kind: "restore-outcome", recordId, stableId, undoEventId }
+        : null;
+  }
+  const week = row.type;
   return (ready) => {
     const items =
       week === "current"
         ? ready.view.viewModel.ownCurrentWeekItems
         : ready.view.viewModel.ownNextWeekItems;
-    const row = items.find((record) => record.stableId === stableId);
-    if (!row) return null;
-    if (verdict === "wont_do")
-      return { kind: "restore-outcome", recordId: row.id, stableId };
+    const occurrence = items.find((record) => record.stableId === stableId);
+    if (!occurrence) return null;
     return {
       kind: "week-items",
       week,
-      items: items.filter((record) => record !== row),
+      items: items.filter((record) => record !== occurrence),
     };
   };
 }
@@ -183,7 +190,7 @@ async function recordConfirmedOutcome(
         record.id === write.input.source.recordId),
   );
   if (!row?.id) return NOT_APPLIED;
-  const reverse = reverseOutcome(stableId, row.type, verdict);
+  const reverse = reverseOutcome(stableId, row, verdict);
   if (write.thenPatch) {
     const saved = await guardedWrite({
       section: confirmed.draft.section,

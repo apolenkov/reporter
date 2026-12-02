@@ -12,12 +12,15 @@ import { undoRefusal, type UndoTarget, workSignature } from "./overview-undo";
 import { useEditorSettle } from "./use-editor-settle";
 import type { ReadyEditor } from "./use-overview-controller";
 
-type Reverse = (
-  editor: ReadyEditor,
-) =>
+type Reverse = (editor: ReadyEditor) =>
   | DraftPatch
   | { kind: "restore-input"; restore: () => void }
-  | { kind: "restore-outcome"; recordId: string; stableId: string }
+  | {
+      kind: "restore-outcome";
+      recordId: string;
+      stableId: string;
+      undoEventId: string;
+    }
   | null;
 interface RestoreConditions {
   input?: boolean;
@@ -257,7 +260,11 @@ function restoreOutcome(
   offer.changed = true;
   void ready.outcomes
     .restore(
-      { recordId: patch.recordId, commandId: crypto.randomUUID() },
+      {
+        recordId: patch.recordId,
+        undoEventId: patch.undoEventId,
+        commandId: crypto.randomUUID(),
+      },
       patch.stableId,
     )
     .then(() => toast.success("Change undone."))

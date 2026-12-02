@@ -131,8 +131,9 @@ const itemPlanTransitionInputObjectSchema = z
   .strict();
 
 /** Accepts an optimistic command to restore a cancelled current occurrence. */
-export const restorePlanInputSchema =
-  itemPlanTransitionInputObjectSchema.readonly();
+export const restorePlanInputSchema = itemPlanTransitionInputObjectSchema
+  .extend({ undoEventId: z.uuid().optional() })
+  .readonly();
 
 /** Accepts an optimistic command to activate a linked next step in either week. */
 export const promotePlanInputSchema = itemPlanTransitionInputObjectSchema
@@ -150,6 +151,7 @@ export const itemResolutionSchema = z
     actorName: z.string().trim().min(1),
     occurredAt: z.iso.datetime(),
     previousState: itemOutcomeStateSchema,
+    previousCarriedOver: z.boolean().optional(),
   })
   .strict()
   .readonly();

@@ -1,7 +1,15 @@
 import { Prisma } from "@prisma/client";
-import type { ResolvePlanInput } from "@weeklyreport/shared";
+import type {
+  ReportSectionReadModel,
+  ResolvePlanInput,
+  RestorePlanInput,
+} from "@weeklyreport/shared";
 
-import type { resolveItemTransition } from "../domain/item-outcome-transition.js";
+import type {
+  resolveItemTransition,
+  restoreItemTransition,
+} from "../domain/item-outcome-transition.js";
+import { LeadFormConstraintError } from "../domain/lead-form-shared.js";
 import type { outcomeCandidate } from "./item-outcome.transaction.js";
 
 type WriteArgs = Readonly<{
@@ -10,6 +18,7 @@ type WriteArgs = Readonly<{
   actor: Readonly<{ id: string; name: string }>;
   stableId: string;
   transition: ReturnType<typeof resolveItemTransition>;
+  previousCarriedOver: boolean;
   candidate: ReturnType<typeof outcomeCandidate>;
 }>;
 
@@ -53,6 +62,9 @@ export async function writeResolvedOutcome(
           actorName: event.actorName,
           occurredAt: event.occurredAt.toISOString(),
           previousState: transition.beforeState,
+          ...(command.source.kind === "current"
+            ? { previousCarriedOver: args.previousCarriedOver }
+            : {}),
         }
       : Prisma.DbNull;
   const data = {
@@ -81,4 +93,41 @@ export async function writeResolvedOutcome(
       data: { ...data, reportSectionId: sectionId, stableId },
     });
   }
+}
+
+// A prior-source event created the occurrence. Only Undo of that exact event
+// removes it. The separate Restore action always reopens the cancelled plan.
+export async function writeRestoredOutcome(
+  tx: Prisma.TransactionClient,
+  command: RestorePlanInput,
+  source: ReportSectionReadModel["items"][number],
+  transition: ReturnType<typeof restoreItemTransition>,
+) {
+  if (command.undoEventId !== undefined) {
+    if (command.undoEventId !== transition.reversesEventId) {
+      throw new LeadFormConstraintError("This plan changed after the answer.");
+    }
+    const event = await tx.itemOutcomeEvent.findUniqueOrThrow({
+      where: { id: command.undoEventId },
+      select: { sourceReportId: true },
+    });
+    if (event.sourceReportId !== null) {
+      await tx.item.delete({
+        where: { id: command.recordId, recordComments: { none: {} } },
+      });
+      return;
+    }
+  }
+  await tx.item.update({
+    where: { id: command.recordId },
+    data: {
+      ...transition.afterState,
+      text: transition.afterState.text ?? source.text,
+      resolution: Prisma.DbNull,
+      ...(command.undoEventId &&
+      source.resolution?.previousCarriedOver !== undefined
+        ? { carriedOver: source.resolution.previousCarriedOver }
+        : {}),
+    },
+  });
 }

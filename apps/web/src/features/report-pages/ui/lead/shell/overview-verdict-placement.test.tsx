@@ -2,13 +2,16 @@ import { act } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import {
+  CREATED_ID,
   LINKED_ID,
   NEXT_TWIN_ID,
   overviewItem,
   priorSection,
   record,
   setup,
+  STABLE_ID,
 } from "./overview-verdict.test-support";
+import type { UndoOffer } from "./use-overview-undo";
 
 it("rechecks This week when a record arrives while the confirmation for Next week is open", async () => {
   const guardedWrite = vi.fn().mockResolvedValue(true);
@@ -98,4 +101,45 @@ it("reports the saved continuation when the second, paused write fails", async (
     "The plan was continued, but the pause was not applied. Try Paused again.",
   );
   expect(announce).not.toHaveBeenCalled();
+});
+
+it("binds Undo of Won’t do to the confirmed cancellation event", async () => {
+  const eventId = crypto.randomUUID();
+  const announce = vi.fn<(offer: UndoOffer) => void>();
+  const { hook, getEditor } = setup({
+    guardedWrite: vi.fn(),
+    announce,
+    resolve: (state, commit) => {
+      const cancelled = record({
+        id: CREATED_ID,
+        resolution: {
+          kind: "wont_do",
+          eventId,
+          reason: "Dropped",
+          actorId: LINKED_ID,
+          actorName: "Lead",
+          occurredAt: new Date().toISOString(),
+          previousState: {
+            type: "next",
+            workflowStatus: "planned",
+            pausedReason: null,
+            nextStepText: null,
+            text: "Ship the importer",
+          },
+        },
+      });
+      const section = { ...state.section, items: [cancelled] };
+      commit({ section });
+      return Promise.resolve({ section, stableId: STABLE_ID, replayed: false });
+    },
+  });
+  await expect(
+    hook.result.current.onVerdict(overviewItem, "wont_do", "Dropped"),
+  ).resolves.toBeNull();
+  expect(announce.mock.calls[0]?.[0].reverse(getEditor())).toEqual({
+    kind: "restore-outcome",
+    recordId: CREATED_ID,
+    stableId: STABLE_ID,
+    undoEventId: eventId,
+  });
 });

@@ -54,7 +54,7 @@ export function outcomeCommandHash(
           recordId: transition.recordId,
           ...(operation === "promote"
             ? { target: (transition as PromotePlanInput).target ?? "current" }
-            : {}),
+            : { undoEventId: (transition as RestorePlanInput).undoEventId }),
         };
   return createHash("sha256").update(JSON.stringify(intent)).digest("hex");
 }
