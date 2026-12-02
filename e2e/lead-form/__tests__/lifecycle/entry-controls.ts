@@ -88,6 +88,8 @@ export async function clickCompletion(name: "Submit" | typeof RETRY_SAVE) {
     `Expected one ${name} button`,
   );
   const ref = oneRef(data, "button", pattern);
+  // Hover keeps the saved-entry notifications expanded over the header.
+  await command(["mouse", "move", "1", "1"]);
   await centerControl(ref);
   await command(["click", ref]);
 }
