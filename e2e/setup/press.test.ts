@@ -45,13 +45,16 @@ void test("unsupported keys and modifiers are rejected", () => {
   assert.throws(() => keyEvents("Hyper+a"), /Unsupported E2E key modifier/u);
 });
 
-void test("macOS fullscreen Escape carries its native code without changing other keys", () => {
-  for (const event of keyEvents("Escape", true)) {
-    assert.equal(
-      event.nativeVirtualKeyCode,
-      process.platform === "darwin" ? 53 : undefined,
-    );
-    assert.equal(event.windowsVirtualKeyCode, 27);
+void test("fullscreen Escape carries the native browser key code on Linux and macOS", () => {
+  for (const [platform, code] of [
+    ["linux", 9],
+    ["darwin", 53],
+    ["win32", undefined],
+  ] as const) {
+    for (const event of keyEvents("Escape", true, platform)) {
+      assert.equal(event.nativeVirtualKeyCode, code);
+      assert.equal(event.windowsVirtualKeyCode, 27);
+    }
   }
   for (const spec of ["f", "Control+Escape", "Shift+Escape", "Enter"]) {
     for (const event of keyEvents(spec, true)) {

@@ -22,6 +22,7 @@ import {
   waitText,
 } from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
+import { centerControl } from "./focus.js";
 import {
   assertMutation,
   assertPersistedVerdict,
@@ -175,7 +176,20 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   await waitButton("Review", { session });
   await findRole("button", "Review", "click", { session });
   await waitButton(`Approve ${fixture.authorName}`, { session });
-  await findRole("button", "Read", "click", { session });
+  await waitSnapshot(
+    async () =>
+      new URL(await getUrl(session)).searchParams.get("review") === "1",
+    "Review adds a history entry before returning to Read",
+    session,
+  );
+  const read = await scopedRef(
+    { role: "group", name: "Report mode" },
+    "button",
+    "Read",
+    session,
+  );
+  await centerControl(read, session);
+  await command(["click", read], session);
   await waitSnapshot(
     async () => !new URL(await getUrl(session)).searchParams.has("review"),
     "Read removes review intent",

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { command } from "./browser.js";
+import { noteClickPoint } from "./overlays.js";
 
 /** Keep ordinary pointer actions clear of the sticky toolbars. */
 export async function centerControl(
@@ -27,7 +28,10 @@ export async function centerControl(
       })()`,
     ],
     session,
-  );
+  ).catch(async (error: unknown) => {
+    await noteClickPoint(error, ref, (args) => command(args, session));
+    throw error;
+  });
 }
 
 export async function assertFocused(

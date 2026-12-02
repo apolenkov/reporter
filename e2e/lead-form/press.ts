@@ -4,8 +4,14 @@
 // phantom keydown events per second until it navigates. The flood saturates
 // the main thread, so timers (Radix focus restore) and touch handling stall
 // for tens of seconds. Ordinary page events omit nativeVirtualKeyCode; native
-// fullscreen Escape uses the macOS Escape code instead of the Windows one.
-const MACOS_ESCAPE_KEY_CODE = 53;
+// fullscreen Escape needs the platform code to reach Chromium's browser UI.
+// Chromium's dom_code_data.inc maps Escape to XKB 0x09 and Mac 0x35.
+const MACOS_ESCAPE_KEY_CODE = 0x35;
+const XKB_ESCAPE_KEY_CODE = 0x09;
+const FULLSCREEN_ESCAPE_CODES = new Map<NodeJS.Platform, number>([
+  ["darwin", MACOS_ESCAPE_KEY_CODE],
+  ["linux", XKB_ESCAPE_KEY_CODE],
+]);
 const META = 4;
 const SHIFT = 8;
 const MODIFIER_BITS = new Map([
@@ -89,9 +95,14 @@ function definition(name: string): KeyDefinition {
   throw new Error(`Unsupported E2E key: ${name}`);
 }
 
-function nativeFullscreenEscape(spec: string, fullscreen: boolean) {
-  return fullscreen && process.platform === "darwin" && spec === "Escape"
-    ? { nativeVirtualKeyCode: MACOS_ESCAPE_KEY_CODE }
+function nativeFullscreenEscape(
+  spec: string,
+  fullscreen: boolean,
+  platform: NodeJS.Platform,
+) {
+  const nativeCode = FULLSCREEN_ESCAPE_CODES.get(platform);
+  return fullscreen && spec === "Escape" && nativeCode !== undefined
+    ? { nativeVirtualKeyCode: nativeCode }
     : {};
 }
 
@@ -99,6 +110,7 @@ function nativeFullscreenEscape(spec: string, fullscreen: boolean) {
 export function keyEvents(
   spec: string,
   fullscreen = false,
+  platform = process.platform,
 ): readonly [KeyEvent, KeyEvent] {
   const parts = spec.split("+");
   const name = parts.pop();
@@ -121,7 +133,7 @@ export function keyEvents(
     key: def.key,
     code: def.code,
     windowsVirtualKeyCode: def.keyCode,
-    ...nativeFullscreenEscape(spec, fullscreen),
+    ...nativeFullscreenEscape(spec, fullscreen, platform),
     modifiers,
   };
   return [
@@ -191,7 +203,7 @@ export function releasePressSocket(session: string): void {
 /**
  * Dispatches a key press to the session's page over a direct page socket.
  * Attaching through the browser socket makes agent-browser re-enable its
- * network capture. Fullscreen Escape on macOS needs its native key code; the
+ * network capture. Fullscreen Escape needs its native key code; the
  * pinned CLI omits it, so the same page socket sends that key too. Other
  * fullscreen keys stay with the native CLI.
  * `run` executes an agent-browser command for the session.
@@ -213,7 +225,7 @@ export async function pressKey(
   const isFullscreen = fullscreen.result === true;
   if (
     isFullscreen &&
-    (process.platform !== "darwin" || args.at(1) !== "Escape")
+    (args.at(1) !== "Escape" || !FULLSCREEN_ESCAPE_CODES.has(process.platform))
   )
     return false;
   const { cdpUrl } = await run(["get", "cdp-url"], session);

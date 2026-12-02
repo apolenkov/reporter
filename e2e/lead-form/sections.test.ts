@@ -242,6 +242,7 @@ async function createItem(
   parent: ParentCase,
   week: Week,
   text: string,
+  profile: "demo" | "minimal" = "demo",
 ): Promise<void> {
   await waitText(parent.name);
   const lane = week === "Current" ? "current" : "next";
@@ -261,12 +262,12 @@ async function createItem(
     "button",
     /^Stage: /,
   );
-  if (
+  const needsStagePicker =
+    profile === "demo" &&
     parent.kind === "product" &&
-    parent.name !== LEAD_FORM_FIXTURE.singleStageProductName
-  )
-    assert.ok(stagePickers > 0, "A multi-stage product offers a stage chooser");
-  if (parent.kind === "product" && stagePickers > 0) {
+    parent.name !== LEAD_FORM_FIXTURE.singleStageProductName;
+  assert.equal(stagePickers, needsStagePicker ? 1 : 0);
+  if (needsStagePicker) {
     await scopedClick(form, /^Stage: /);
     await click("Testing");
     assert.equal(
@@ -274,7 +275,7 @@ async function createItem(
       "true",
     );
     await command(["press", "Escape"]);
-  } else if (parent.kind === "activity") assert.equal(stagePickers, 0);
+  }
   await scopedClick(form, "Save");
   await waitForOverviewParent(parent);
   await waitText(text);
@@ -907,7 +908,7 @@ async function createPublishedLineageDraft(
   decisionText: string,
 ): Promise<void> {
   const nextText = "E2E published next commitment";
-  await createItem(PRODUCT, "Next", nextText);
+  await createItem(PRODUCT, "Next", nextText, "minimal");
   const form = await openRecordForm(PRODUCT, "Decision");
   assert.ok(
     (await roleText("group", "Stage")).includes("Planning"),

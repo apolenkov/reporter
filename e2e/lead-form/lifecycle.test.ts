@@ -109,7 +109,7 @@ async function clickCompletion(name: "Submit" | typeof RETRY_SAVE) {
     `Expected one ${name} button`,
   );
   const ref = oneRef(data, "button", pattern);
-  await command(["scrollintoview", ref]);
+  await centerControl(ref);
   await command(["click", ref]);
 }
 

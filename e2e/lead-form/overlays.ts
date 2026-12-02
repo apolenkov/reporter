@@ -1,24 +1,45 @@
-const SCRIPT = `JSON.stringify({
-  viewport: [innerWidth, innerHeight],
-  items: Array.from(document.querySelectorAll('li'))
-    .filter(item => item.closest('[data-sonner-toaster]') || ['fixed', 'sticky'].includes(getComputedStyle(item).position) || ['fixed', 'sticky'].includes(getComputedStyle(item.parentElement).position))
-    .map(item => item.outerHTML.slice(0, 240)),
-})`;
+type Run = (
+  args: readonly string[],
+  session: string,
+) => Promise<Record<string, unknown>>;
 
-/** Names what sits over a blocked click, so a CI-only overlap is diagnosable from the log. */
 export async function noteOverlays(
   error: unknown,
-  run: (
-    args: readonly string[],
-    session: string,
-  ) => Promise<Record<string, unknown>>,
+  run: Run,
   session: string,
 ): Promise<void> {
   if (!(error instanceof Error)) return;
   const stdout = "stdout" in error ? String(error.stdout) : "";
-  if (!`${error.message}${stdout}`.includes("is covered by")) return;
+  const ref = /Element '(@e\d+)' is covered by/u.exec(
+    error.message + stdout,
+  )?.[1];
+  if (ref) await noteClickPoint(error, ref, (args) => run(args, session));
+}
+
+/** Sample the original ref before another accessibility snapshot assigns new refs. */
+export async function noteClickPoint(
+  error: unknown,
+  ref: string,
+  run: (args: readonly string[]) => Promise<Record<string, unknown>>,
+): Promise<void> {
+  if (!(error instanceof Error) || error.name === "AbortError") return;
   try {
-    error.message += `\nOverlays: ${String((await run(["eval", SCRIPT], session)).result)}`;
+    const { text } = await run(["get", "text", ref]);
+    const { x, y, width, height } = await run(["get", "box", ref]);
+    if (
+      typeof x !== "number" ||
+      typeof width !== "number" ||
+      typeof y !== "number" ||
+      typeof height !== "number"
+    )
+      return;
+    const script = `(() => {
+      const hit = document.elementFromPoint(${x + width / 2}, ${y + height / 2});
+      return { tag: hit?.tagName, id: hit?.id, className: hit?.getAttribute('class'),
+        list: hit?.closest('li')?.parentElement?.tagName, toast: Boolean(hit?.closest('[data-sonner-toast]')) };
+    })()`;
+    const { result: hit } = await run(["eval", script]);
+    error.message += `\nClick target and hit after failure: ${JSON.stringify({ ref, text, x, y, width, height, hit })}`;
   } catch {
     // The original click failure is the one to report.
   }
