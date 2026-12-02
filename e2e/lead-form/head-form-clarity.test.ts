@@ -22,6 +22,7 @@ import {
   waitText,
 } from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
+import { centerControl } from "./focus.js";
 import {
   assertMutation,
   assertPersistedVerdict,
@@ -31,6 +32,7 @@ import {
   scopedRef,
   scopeSnapshot,
   waitButton,
+  waitScope,
   waitSnapshot,
 } from "./helpers.js";
 
@@ -175,7 +177,20 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   await waitButton("Review", { session });
   await findRole("button", "Review", "click", { session });
   await waitButton(`Approve ${fixture.authorName}`, { session });
-  await findRole("button", "Read", "click", { session });
+  await waitSnapshot(
+    async () =>
+      new URL(await getUrl(session)).searchParams.get("review") === "1",
+    "Review adds a history entry before returning to Read",
+    session,
+  );
+  const read = await scopedRef(
+    { role: "group", name: "Report mode" },
+    "button",
+    "Read",
+    session,
+  );
+  await centerControl(read, session);
+  await command(["click", read], session);
   await waitSnapshot(
     async () => !new URL(await getUrl(session)).searchParams.has("review"),
     "Read removes review intent",
@@ -229,18 +244,31 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
     session,
   );
   await waitButton(`Approve ${fixture.authorName}`, { session });
-  await findRole("button", "Show all sections including drafts", "click", {
-    session,
-  });
-  const details = refsByRole(
-    await snapshot(session),
-    "button",
-    /^Activity details unavailable details for /,
+  const optIn = { role: "button", name: "Show all sections including drafts" };
+  const showAll = oneRef(
+    await waitScope(optIn, session),
+    optIn.role,
+    optIn.name,
   );
-  for (const ref of details)
-    if ((await getAttr(ref, "aria-expanded", session)) === "false")
-      await command(["click", ref], session);
+  await centerControl(showAll, session);
+  await command(["click", showAll], session);
+
+  const draftDetails = {
+    role: "button",
+    name: `Activity details unavailable details for ${fixture.draftAuthorName}`,
+  };
+  const filtered = await waitScope(draftDetails, session);
+  const disclosure = oneRef(filtered, draftDetails.role, draftDetails.name);
+  assert.equal(await getAttr(disclosure, "aria-expanded", session), "false");
+  await centerControl(disclosure, session);
+  await command(["click", disclosure], session);
   await waitText(HEAD_CLARITY.draftRisk, session);
+  const draftAuthor = scopeSnapshot(
+    await snapshot(session),
+    "region",
+    shortNameFromName(fixture.draftAuthorName),
+  );
+  assert.ok(draftAuthor.snapshot.includes(HEAD_CLARITY.draftRisk));
   await findRole("button", "Previous period", "click", { session });
   await waitSnapshot(
     async () =>

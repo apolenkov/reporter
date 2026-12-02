@@ -7,14 +7,7 @@ import {
   RETAINED_COPY_FIXTURE,
 } from "../setup/retained-copy.js";
 import { openLeadReport } from "./access.js";
-import {
-  command,
-  findRole,
-  refsByRole,
-  reload,
-  snapshot,
-  waitText,
-} from "./browser.js";
+import { command, findRole, refsByRole, reload, waitText } from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
 import {
   LEAD_FORM_FIXTURE,
@@ -54,12 +47,16 @@ async function openRetainedCopy(
     "--fn",
     `location.pathname === ${JSON.stringify(reportPath)}`,
   ]);
-  const context = oneRef(await snapshot(), "combobox", "Add to");
+  // The canonical route refetches the source before offering current targets.
+  const target = `activity:${RETAINED_COPY_FIXTURE.activityId}`;
   await command([
-    "select",
-    context,
-    `activity:${RETAINED_COPY_FIXTURE.activityId}`,
+    "wait",
+    "--fn",
+    `Array.from(document.querySelectorAll('select[name="retained-copy-context"] option')).some(option => option.value === ${JSON.stringify(target)})`,
   ]);
+  const ready = await waitScope({ role: "combobox", name: "Add to" });
+  const context = oneRef(ready, "combobox", "Add to");
+  await command(["select", context, target]);
   await findRole("button", `Review copied ${kind}`, "click");
   await waitScope({
     role: "form",

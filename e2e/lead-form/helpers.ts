@@ -260,8 +260,8 @@ export async function setOffline(
 
 const AUTOSAVE_STATUS_TEXTS = `Array.from(document.querySelectorAll('[role="status"]'))
   .map(element => element.textContent?.trim() ?? '')`;
-const SAVED_STATUS = `/^(?:Draft saved|Autosaved|Saved .+)$/u`;
-const UNSETTLED_STATUS = `/^(?:Draft changes pending|Saving draft|Draft save failed|Pending…|Saving…|Save failed|Unsaved update.*|Saving plan outcome…|You’re offline — changes will save when the connection returns)$/u`;
+const SAVED_STATUS = `/^(?:All changes saved|Draft saved|Autosaved|Saved .+)$/u`;
+const UNSETTLED_STATUS = `/^(?:Draft changes pending|Saving draft|Draft save failed|Pending…|Saving…|Save failed|Some changes are not saved|\\d+ unsaved changes?|Unsaved update.*|Saving plan outcome…|You’re offline — changes will save when the connection returns)$/u`;
 
 export async function waitAutosaveStatus(
   text: string,
@@ -314,12 +314,32 @@ export async function saveDraft(session?: string): Promise<void> {
     session,
   );
   const data = await snapshot(session);
-  const retries = refsByRole(data, "button", "Retry saving draft");
+  const retryName = /^Retry (?:save|saving draft)$/u;
+  const retries = refsByRole(data, "button", retryName);
   if (retries.length > 0) {
-    const ref = oneRef(data, "button", "Retry saving draft");
+    const ref = oneRef(data, "button", retryName);
     assert.equal(await getAttr(ref, "disabled", session), null);
     assert.equal(await getAttr(ref, "aria-busy", session), "false");
     await command(["click", ref], session);
   }
   await waitDraftSaved(session);
+}
+
+/** Accessible name of the in-grid entry line of a Product or Activity unit. */
+export function entryLabel(
+  unitName: string,
+  week: "current" | "next" = "current",
+): string {
+  return week === "current"
+    ? `Add what happened — ${unitName}, This week`
+    : `Plan something — ${unitName}, Next week`;
+}
+
+/** Opens the entry form by focusing the unit's entry line (quick entry). */
+export async function openEntry(
+  unitName: string,
+  week: "current" | "next" = "current",
+  session?: string,
+): Promise<void> {
+  await findRole("textbox", entryLabel(unitName, week), "click", { session });
 }

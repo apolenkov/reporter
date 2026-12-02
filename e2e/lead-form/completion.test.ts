@@ -25,14 +25,17 @@ import { registerE2eHooks } from "./fixtures.js";
 import { assertFocused, centerControl } from "./focus.js";
 import {
   ARCHIVED_FILL_FIXTURE,
+  entryLabel,
   LEAD_FORM_FIXTURE,
   oneRef,
+  openEntry,
   roleText,
   saveDraft,
   scopeCount,
   scopedRef,
   scopeSnapshot,
   setOffline,
+  waitAutosaveStatus,
   waitButton,
   waitClosed,
   waitNotification,
@@ -64,6 +67,8 @@ const SOURCE_PRODUCT_COUNT =
 // The earlier-open-work register rests as one collapsed disclosure line.
 const EARLIER_OPEN_WORK = /^\d+ earlier open items?$/u;
 const PENDING_REVIEW = "1 to review";
+// Submit carries the open blocker count and stays aria-disabled until it is 0.
+const SUBMIT_BLOCKED = /^Submit · \d+ to fix$/u;
 const ARCHIVED_FILL_HINT =
   "No submitted reports in open periods. Show closed (archived) report periods to see more.";
 const NOTHING_OMITTED = { risks: 0, decisions: 0, unknown: false } as const;
@@ -114,24 +119,15 @@ async function clickScoped(
   await command(["click", await scopedRef(scope, role, name)]);
 }
 
-// The status icon is the item's one primary control; its name carries the
-// current status, so focus is matched on the stable prefix.
+// A carried item rests as "Status not set"; the status icon is its one primary
+// control, so focus must land on that control inside the item's own week group.
 async function assertStatusFocused(text: string): Promise<void> {
-  const prefix = JSON.stringify(`Status of ${text}:`);
+  const expected = JSON.stringify(text);
   await command([
     "wait",
     "--fn",
-    `document.activeElement?.getAttribute('aria-label')?.startsWith(${prefix}) === true`,
+    `(() => { const active = document.activeElement; return active?.getAttribute('aria-label') === 'Status not set' && (active.parentElement?.textContent ?? '').includes(${expected}); })()`,
   ]);
-}
-
-async function pendingReviewCounters(): Promise<string[]> {
-  const data = await command([
-    "eval",
-    `Array.from(document.querySelectorAll('[data-testid="pending-review-count"]')).map(element => element.textContent ?? '')`,
-  ]);
-  assert(Array.isArray(data.result), "Missing pending review counters");
-  return data.result.map(String);
 }
 
 async function openEarlierWork(): Promise<void> {
@@ -159,6 +155,15 @@ async function requests(): Promise<Record<string, unknown>[]> {
   const data = await command(["network", "requests"]);
   assert(Array.isArray(data.requests), "Missing captured network requests");
   return data.requests.map(record);
+}
+
+async function fillRequests(): Promise<Record<string, unknown>[]> {
+  return (await requests()).filter(
+    (request) =>
+      request.method === "POST" &&
+      typeof request.url === "string" &&
+      request.url.includes("leadForm.fillFrom"),
+  );
 }
 
 async function clearRequests(): Promise<void> {
@@ -210,7 +215,25 @@ async function stubAssistant(outcome: ReportAssistantOutcome): Promise<void> {
   ]);
 }
 
+// The report chat lives inside the toolbar's collapsed "View options" panel.
+/** Reopens "View options" while waiting: a reload can settle after the first reveal and leave it closed. */
+async function revealAndWaitButton(name: string): Promise<void> {
+  await waitSnapshot(async (data) => {
+    if (refsByRole(data, "button", name).length > 0) return true;
+    await revealViewOptions();
+    return false;
+  }, `Expected button ${name} in View options`);
+}
+
+async function revealViewOptions(): Promise<void> {
+  await command([
+    "eval",
+    "(() => { const summary = Array.from(document.getElementsByTagName('summary')).find(element => element.textContent?.trim() === 'View options'); if (summary && !summary.parentElement.open) summary.click(); })()",
+  ]);
+}
+
 async function availabilityFailed(): Promise<void> {
+  await openLeadReport();
   await requests();
   await command(["network", "route", ASSISTANT_ROUTE, "--abort"]);
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
@@ -218,8 +241,12 @@ async function availabilityFailed(): Promise<void> {
   // the open-work read depends on render timing. Abort the open-work read too
   // so its failure is always driven, never inherited from a sibling batch.
   await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
-  await openLeadReport();
-  await waitButton("Retry report chat availability check");
+  // Reload the settled report once with the read faults installed. Its login
+  // redirect can otherwise replace the document while the recovery UI is open.
+  await reload();
+  await waitScope({ role: "heading", name: "My Report" });
+  await waitScope({ role: "region", name: "Status overview" });
+  await revealAndWaitButton("Retry report chat availability check");
   await waitButton("Retry open work");
   await findRole("button", "Retry report chat availability check", "text");
   const unavailable = await refFor("button", "Report chat unavailable");
@@ -285,6 +312,7 @@ async function openConfiguredChat(): Promise<void> {
   await availabilityFailed();
   await stubAvailability("available");
   await clearRequests();
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await findRole("dialog", "Report chat", "text");
@@ -304,25 +332,25 @@ async function signOutToLogin(): Promise<void> {
 }
 
 async function addMarker(text: string): Promise<void> {
-  await findRole(
-    "button",
-    `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
-    "click",
-  );
+  await openEntry(LEAD_FORM_FIXTURE.activityName);
   const form = {
     role: "form",
     name: `Add item for ${LEAD_FORM_FIXTURE.activityName}, current week`,
   };
-  await waitScope(form);
   await command([
     "fill",
-    await scopedRef(form, "textbox", "Description"),
+    oneRef(
+      await snapshot(),
+      "textbox",
+      entryLabel(LEAD_FORM_FIXTURE.activityName),
+    ),
     text,
   ]);
+  await waitScope(form);
   await command(["click", await scopedRef(form, "button", "Save")]);
   await waitClosed(form);
-  await waitButton(`Edit item: ${text}`);
-  await findRole("button", `Edit item: ${text}`, "text");
+  await waitButton(`Edit text: ${text}, This week`);
+  await findRole("button", `Edit text: ${text}, This week`, "text");
   await saveDraft();
 }
 
@@ -341,7 +369,6 @@ async function openFillConfirmation(): Promise<{ role: string; name: RegExp }> {
     "--fn",
     `document.querySelector('[data-testid="lead-completion-scrollport"]')?.scrollTop === 0`,
   ]);
-  await waitScope({ role: "group", name: "Header completion actions" });
   await findRole("button", "Fill from most recent submitted period", "click");
   const name = /^Fill from .+\?$/u;
   const data = await waitScope({ role: "alertdialog", name });
@@ -361,22 +388,36 @@ async function waitForFilledProduct(): Promise<void> {
   await waitScope(scope);
 }
 
-async function createUnsavedRisk(): Promise<void> {
+// A status choice has no open input, so a failed draft write leaves the change
+// unsaved while the Fill trigger stays enabled.
+async function createUnsavedStatus(): Promise<void> {
   await command(["network", "route", DRAFT_ROUTE, "--abort"]);
-  await findRole("button", "+ Add risk", "click");
-  await waitScope({ role: "dialog", name: /^Add risk — /u });
-  await command([
-    "select",
-    await refFor("combobox", "Parent"),
-    LEAD_FORM_FIXTURE.activityName,
-  ]);
-  await fill("Risk *", "E2E unsaved fill risk");
-  await fill("Impact", "E2E unsaved fill impact");
-  await fill("Mitigation", "E2E unsaved fill mitigation");
-  await findRole("button", "Save risk", "click");
-  await waitButton("Retry saving draft");
-  await findRole("button", "Retry saving draft", "text");
-  assert.match((await snapshot()).snapshot, /E2E unsaved fill risk/u);
+  await clickScoped(
+    {
+      role: "article",
+      name: `Product ${LEAD_FORM_FIXTURE.carriedProductName}`,
+    },
+    "button",
+    "Status not set",
+  );
+  await findRole("menuitem", "In progress", "click");
+  await waitAutosaveStatus("Some changes are not saved");
+  await assertUnsavedStatusRetained();
+}
+
+async function assertUnsavedStatusRetained(): Promise<void> {
+  const data = await snapshot();
+  assert.equal(
+    refsByRole(
+      data,
+      "button",
+      new RegExp(
+        String.raw`^Choose outcome: ${LEAD_FORM_FIXTURE.carriedText}\. Status: In progress`,
+        "u",
+      ),
+    ).length,
+    1,
+  );
 }
 
 async function requestOverwrite(): Promise<void> {
@@ -432,10 +473,25 @@ void test("completion guidance jumps to missing work", async () => {
     await roleText("region", "Before you submit"),
     /1 to review\. Complete the items below before submitting\./u,
   );
-  const counters = await pendingReviewCounters();
-  assert(counters.length > 0, "The completion cluster must show the counter");
-  assert.equal(scopeCount(await snapshot(), "button", PENDING_REVIEW), 1);
-  assert(counters.every((counter) => counter === PENDING_REVIEW));
+  // The blocker count lives in the Submit button and the readiness summary;
+  // the "1 to review" counter is the readiness status line asserted above.
+  const blockers = refsByRole(
+    scopeSnapshot(await snapshot(), "region", "Before you submit"),
+    "link",
+  ).length;
+  assert(blockers > 0, "The readiness list must show blockers");
+  assert.equal(
+    scopeCount(await snapshot(), "button", `Submit · ${blockers} to fix`),
+    1,
+  );
+  assert.equal(
+    scopeCount(
+      await snapshot(),
+      "DisclosureTriangle",
+      `Before you submit · ${blockers} to fix`,
+    ),
+    1,
+  );
   await findRole("heading", "Fix before submitting", "text");
   const reviewName = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const review = oneRef(await snapshot(), "link", reviewName);
@@ -478,22 +534,21 @@ void test("completion guidance jumps to missing work", async () => {
   const expandRisks = oneRef(
     await snapshot(),
     "button",
-    "Expand Risks & Blockers",
+    /^Risks & Blockers \( \d+ \)$/u,
   );
   await centerControl(expandRisks);
   await command(["click", expandRisks]);
   const expandDecisions = oneRef(
     await snapshot(),
     "button",
-    "Expand Decisions",
+    /^Decisions \( \d+ \)$/u,
   );
   await centerControl(expandDecisions);
   await command(["click", expandDecisions]);
   await findRole("region", "Risks & Blockers", "text");
   await findRole("region", "Decisions", "text");
-  const submit = oneRef(await snapshot(), "button", "Submit");
-  const disabled = await command(["is", "enabled", submit]);
-  assert.equal(disabled.enabled, false);
+  const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
+  assert.equal(await getAttr(submit, "aria-disabled"), "true");
   await assertNoReportWrites();
 });
 
@@ -505,23 +560,30 @@ void test("confirming suggested continuations clears the review counter and its 
     "Project CRM-Customer 360 needs at least one Current Week item.";
   await findRole("link", review, "text");
   await findRole("link", missingCurrent, "text");
-  await findRole("button", "Confirm all as continue", "click");
-  await command([
-    "wait",
-    "--fn",
-    `document.querySelectorAll('[data-testid="pending-review-count"]').length === 0`,
-  ]);
-  assert.deepEqual(await pendingReviewCounters(), []);
+  // Each carried item gets its own status; there is no bulk confirmation.
+  assert.equal(
+    scopeCount(await snapshot(), "button", "Confirm all as continue"),
+    0,
+  );
+  assert.match(
+    await roleText("region", "Before you submit"),
+    new RegExp(PENDING_REVIEW, "u"),
+  );
+  await findRole("button", "Status not set", "click");
+  await findRole("menuitem", "In progress", "click");
+  await waitSnapshot(
+    (observed) => refsByRole(observed, "link", review).length === 0,
+    "Expected the status choice to clear the review blocker",
+  );
   const data = await snapshot();
   assert.equal(refsByRole(data, "link", review).length, 0);
-  assert.equal(refsByRole(data, "button", "Confirm all as continue").length, 0);
   // The other blocker and the end-of-form explanation stay in flow.
   await findRole("link", missingCurrent, "text");
   const readiness = await roleText("region", "Before you submit");
   assert.doesNotMatch(readiness, /to review/u);
   assert.match(readiness, /Complete the items below before submitting\./u);
-  const submit = oneRef(await snapshot(), "button", "Submit");
-  assert.equal((await command(["is", "enabled", submit])).enabled, false);
+  const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
+  assert.equal(await getAttr(submit, "aria-disabled"), "true");
 });
 
 void test("Fill from previous handles cancel and persists canonical replacement", async () => {
@@ -532,22 +594,28 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   await clickScoped(confirmation, "button", "Cancel");
   await waitClosed(confirmation);
   await assertFocused("Fill from most recent submitted period");
-  await findRole("button", "Edit item: E2E fill replacement marker", "text");
+  await findRole(
+    "button",
+    "Edit text: E2E fill replacement marker, This week",
+    "text",
+  );
   await assertNoReportWrites();
   const replacement = await openFillConfirmation();
   await clickScoped(replacement, "button", "Replace & fill");
   await waitText("Form filled from selected period");
   await reload();
   await waitForFilledProduct();
-  await waitButton(`Edit item: ${LEAD_FORM_FIXTURE.previousText}`);
+  await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
   const data = await snapshot();
   assert.doesNotMatch(data.snapshot, /E2E fill replacement marker/u);
   assert.doesNotMatch(data.snapshot, /E2E own reviewer record feedback/u);
   await findRole(
     "button",
-    `Edit item: ${LEAD_FORM_FIXTURE.previousText}`,
+    `Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`,
     "text",
   );
+  // The view mode toggle sits in the collapsed "View options" panel.
+  await revealViewOptions();
   await clickScoped({ role: "group", name: "View mode" }, "link", "Slides");
   await waitText("Document");
   await findRole("button", "Document", "click");
@@ -635,31 +703,46 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
   } finally {
     await setOffline(false);
   }
+  // The resumed write can race the network coming back and fail once; the
+  // dialog then offers the same action again, which is retried exactly once.
+  await command([
+    "wait",
+    "--fn",
+    `document.body.innerText.includes('Form filled from selected period') || document.querySelector('[role="alertdialog"] [role="alert"]') !== null`,
+    "--timeout",
+    "25000",
+  ]);
+  const settled = await snapshot();
+  const retried = scopeCount(settled, "alertdialog", confirmation.name) === 1;
+  if (retried) {
+    const dialog = scopeSnapshot(settled, "alertdialog", confirmation.name);
+    assert.match(scopeSnapshot(dialog, "alert").snapshot, /Failed to fetch/u);
+    const first = await fillRequests();
+    assert.equal(first.length, 1, "Only the resumed Fill may precede Retry");
+    assert.ok(!first[0]?.status, "The failed Fill must have no HTTP response");
+    await clickScoped(confirmation, "button", "Replace & fill");
+  }
   await waitNotification("Form filled from selected period");
   await waitClosed(confirmation);
   // Focus must return to the trigger; a failure here is a product finding, not flake.
   await assertFocused("Fill from most recent submitted period");
   await observeFocus("settled");
-  const calls = (await requests()).filter(
-    (request) =>
-      request.method === "POST" &&
-      typeof request.url === "string" &&
-      request.url.includes("leadForm.fillFrom"),
-  );
-  assert.equal(calls.length, 1);
+  const calls = await fillRequests();
+  // One request, or the failed resumed write plus exactly one retry.
+  assert.equal(calls.length, retried ? 2 : 1);
   await reload();
   await waitForFilledProduct();
-  await waitButton(`Edit item: ${LEAD_FORM_FIXTURE.previousText}`);
+  await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
   await findRole(
     "button",
-    `Edit item: ${LEAD_FORM_FIXTURE.previousText}`,
+    `Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`,
     "text",
   );
 });
 
 void test("Fill from previous dirty overwrite retains input and recovers from failure", async () => {
   await openLeadReport();
-  await createUnsavedRisk();
+  await createUnsavedStatus();
   await clearRequests();
   await requestOverwrite();
   await clickScoped(
@@ -667,7 +750,7 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
     "button",
     "Cancel",
   );
-  assert.match((await snapshot()).snapshot, /E2E unsaved fill risk/u);
+  await assertUnsavedStatusRetained();
   assert.equal(
     (await requests()).filter(
       (request) =>
@@ -700,7 +783,7 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
     "Overwrite & fill",
   );
   await waitText("E2E fill interrupted");
-  assert.match((await snapshot()).snapshot, /E2E unsaved fill risk/u);
+  await assertUnsavedStatusRetained();
   const failedCalls = (await requests()).filter(
     (request) =>
       typeof request.url === "string" &&
@@ -722,11 +805,22 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
   await command(["network", "unroute", DRAFT_ROUTE]);
   await reload();
   await waitForFilledProduct();
-  await waitButton(`Edit item: ${LEAD_FORM_FIXTURE.previousText}`);
-  assert.doesNotMatch((await snapshot()).snapshot, /E2E unsaved fill risk/u);
+  await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
+  assert.equal(
+    refsByRole(
+      await snapshot(),
+      "button",
+      new RegExp(
+        String.raw`^Choose outcome: ${LEAD_FORM_FIXTURE.carriedText}\.`,
+        "u",
+      ),
+    ).length,
+    0,
+    "The unsaved status must be replaced by the filled draft",
+  );
   await findRole(
     "button",
-    `Edit item: ${LEAD_FORM_FIXTURE.previousText}`,
+    `Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`,
     "text",
   );
 });
@@ -804,7 +898,7 @@ void test("past-report picker searches and restores focus without changing the d
   await command(["press", "Escape"]);
   await findRole(
     "button",
-    `Edit item: ${LEAD_FORM_FIXTURE.carriedText}`,
+    `Edit text: ${LEAD_FORM_FIXTURE.carriedText}, This week`,
     "text",
   );
   await assertNoReportWrites();
@@ -812,15 +906,15 @@ void test("past-report picker searches and restores focus without changing the d
 
 void test("published lineage disables Fill from without a write", async () => {
   await openLeadReport();
-  const verdict = `Continue — ${LEAD_FORM_FIXTURE.previousText}`;
-  await clickScoped(
-    { role: "article", name: `Product ${LEAD_FORM_FIXTURE.productName}` },
-    "button",
-    verdict,
-  );
+  // Continue is now the "In progress" outcome of the prior-plan question.
+  const question = {
+    role: "group",
+    name: `How did it go? ${LEAD_FORM_FIXTURE.previousText}`,
+  };
+  await clickScoped(question, "button", "In progress");
   await waitSnapshot(
-    (data) => scopeCount(data, "button", verdict) === 0,
-    "Expected the verdict rail to close after Continue",
+    (data) => scopeCount(data, "group", question.name) === 0,
+    "Expected the outcome question to close after In progress",
   );
   await saveDraft();
   await reload();
@@ -875,7 +969,7 @@ void test("Fill from without submitted history explains the disabled action", as
 void test("archived-only history explains Fill from and preserves the draft after cancellation", async (context) => {
   await prepareE2eData("minimal", context.signal, "archived-fill-only");
   await openLeadReport();
-  const current = "Edit item: Minimal editable report item";
+  const current = "Edit text: Minimal editable report item, This week";
   await waitButton(current);
   await clearRequests();
   const archiveSwitch = "Show closed (archived) report periods";
@@ -1023,8 +1117,10 @@ void test("report chat checking availability blocks opening until the check resu
   } finally {
     await setOffline(false);
   }
+  await revealViewOptions();
   await waitButton("Open report chat");
   await findRole("button", "Open report chat", "text");
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await findRole("dialog", "Report chat", "text");
@@ -1130,6 +1226,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await assertNoReportWrites();
   await findRole("button", "Close", "click");
   await waitClosed({ role: "dialog", name: "Report chat" });
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await waitText("E2E grounded answer");
@@ -1144,6 +1241,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await waitClosed({ role: "dialog", name: "Report chat" });
   await waitText("Read-only report and status context.");
   await assertNoReportWrites();
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await waitText("E2E grounded answer");
@@ -1156,12 +1254,13 @@ void test("report chat reload clears its exchange while the saved draft persists
   await addMarker("E2E persisted chat marker");
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
   await reload();
-  await waitButton("Retry report chat availability check");
+  await revealAndWaitButton("Retry report chat availability check");
   await findRole("button", "Retry report chat availability check", "text");
   await command(["network", "unroute", AVAILABILITY_ROUTE]);
   await stubAvailability("available");
   await command(["network", "route", ASSISTANT_ROUTE, "--abort"]);
   await clearRequests();
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await stubAssistant(ANSWER);
@@ -1173,10 +1272,11 @@ void test("report chat reload clears its exchange while the saved draft persists
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
   await reload();
   await waitText("E2E persisted chat marker");
-  await waitButton("Retry report chat availability check");
+  await revealAndWaitButton("Retry report chat availability check");
   await findRole("button", "Retry report chat availability check", "text");
   await command(["network", "unroute", AVAILABILITY_ROUTE]);
   await stubAvailability("available");
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   assert.equal(await valueOf("textbox", QUESTION_FIELD), "");
@@ -1207,10 +1307,11 @@ for (const identity of [ROLE_LABEL.lead, ROLE_LABEL.head]) {
       await findRole("link", ROLE_LABEL.lead, "click");
     }
     await waitText("My Report");
-    await waitButton("Retry report chat availability check");
+    await revealAndWaitButton("Retry report chat availability check");
     await findRole("button", "Retry report chat availability check", "text");
     await command(["network", "unroute", AVAILABILITY_ROUTE]);
     await stubAvailability("available");
+    await revealViewOptions();
     await findRole("button", "Open report chat", "click");
     await waitScope({ role: "dialog", name: "Report chat" });
     assert.equal(await valueOf("textbox", QUESTION_FIELD), "");

@@ -9,7 +9,6 @@ import { SEED_REPORTS } from "../../prisma/seeds/support/seed-periods.js";
 import { loginAsLead, openLeadReport } from "./access.js";
 import {
   command,
-  fill,
   findRole,
   getAttr,
   getText,
@@ -23,14 +22,15 @@ import {
 } from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
 import {
+  entryLabel,
   LEAD_FORM_FIXTURE,
   OPEN_WORK_FIXTURE,
+  openEntry,
   roleText,
   saveDraft,
   scopeCount,
   scopedRef,
   scopeSnapshot,
-  scopeSnapshots,
   setOffline,
   waitButton,
   waitDraftSaved,
@@ -64,7 +64,7 @@ type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 // Activity weekly-fields edit control.
 const EARLIER_OPEN_WORK_LINE = /^\d+ earlier open items?$/;
 const OVERVIEW_WRITE_CONTROL =
-  /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Add item to |Status of |Edit item: |Edit details: |Move .* to (?:next|current) week$|Edit weekly fields for )/;
+  /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Choose outcome: |Edit text: |\+ Risk or decision|Move .* to (?:next|current) week$|Edit weekly fields for )/;
 
 function namedRefs(
   data: Snapshot,
@@ -186,20 +186,65 @@ async function assertScope(role: string, name: string): Promise<void> {
   assert.ok((await roleText(role, name)).trim().length > 0);
 }
 
-async function clickViewMode(name: "Report" | "Slides"): Promise<void> {
-  await command(["click", await scopedRef(VIEW_MODE_SCOPE, "link", name)]);
+// The record visibility and view mode toggles sit in the Overview toolbar's
+// collapsed "View options" panel; the Slides toolbar shows them in the open.
+async function revealViewOptions(): Promise<void> {
+  await command([
+    "eval",
+    "(() => { const summary = Array.from(document.getElementsByTagName('summary')).find(element => element.textContent?.trim() === 'View options'); if (summary && !summary.parentElement.open) summary.click(); })()",
+  ]);
 }
 
-// The header owns the only completion cluster. Autosave has no healthy Save
-// action; Submit is the persistent control even when readiness disables it.
+async function viewModeRef(name: "Report" | "Slides"): Promise<string> {
+  await revealViewOptions();
+  return scopedRef(VIEW_MODE_SCOPE, "link", name);
+}
+
+async function clickViewMode(name: "Report" | "Slides"): Promise<void> {
+  await command(["click", await viewModeRef(name)]);
+}
+
+async function chooseVisibility(name: "Everyone" | "Mine only"): Promise<void> {
+  await revealViewOptions();
+  await findRole("button", name, "click");
+}
+
+async function assertVisibility(name: "Everyone" | "Mine only"): Promise<void> {
+  await revealViewOptions();
+  await assertAttribute("button", name, "aria-pressed", "true");
+}
+
+// The Overview toolbar owns the only completion control. Autosave has no
+// healthy Save action; Submit (with the count still to fix) is the persistent
+// control even when readiness disables it.
+const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
+
+async function submitRef(): Promise<string> {
+  const refs = namedRefs(await snapshot(), "button", (name) =>
+    SUBMIT_BUTTON.test(name),
+  );
+  assert.equal(refs.length, 1, "Expected exactly one Submit control");
+  const submit = refs.at(0);
+  assert.ok(submit);
+  return submit.ref;
+}
+
 async function waitCompletionActions(): Promise<void> {
-  await waitSnapshot((data) => {
-    const groups = scopeSnapshots(data, "group", "Header completion actions");
-    return (
-      groups.length === 1 &&
-      groups.every((group) => scopeCount(group, "button", "Submit") === 1)
-    );
-  }, "Expected one completion cluster with Submit");
+  await waitSnapshot(
+    (data) =>
+      namedRefs(data, "button", (name) => SUBMIT_BUTTON.test(name)).length ===
+      1,
+    "Expected one Submit control",
+  );
+}
+
+const ACTIVITY_ENTRY = entryLabel(LEAD_FORM_FIXTURE.activityName);
+
+async function waitEntryLine(): Promise<void> {
+  await waitSnapshot(
+    (data) => refsByRole(data, "textbox", ACTIVITY_ENTRY).length === 1,
+    "Expected the activity's This week entry line",
+  );
 }
 
 async function openPeriodPicker(): Promise<void> {
@@ -236,24 +281,13 @@ void test("dev login opens the current lead report", async () => {
   ]);
   assert.equal(new URL(await getUrl()).searchParams.has("mode"), false);
   await waitScope({ role: "region", name: "Status overview" });
-  await waitScope({ role: "group", name: "Header completion actions" });
+  await waitCompletionActions();
   await waitDraftSaved();
   assert.equal(
-    await getAttr(
-      await scopedRef(VIEW_MODE_SCOPE, "link", "Report"),
-      "aria-current",
-    ),
+    await getAttr(await viewModeRef("Report"), "aria-current"),
     "page",
   );
-  assert.ok(
-    await isVisible(
-      await scopedRef(
-        { role: "group", name: "Header completion actions" },
-        "button",
-        "Submit",
-      ),
-    ),
-  );
+  assert.ok(await isVisible(await submitRef()));
   assert.equal(
     refsByRole(await snapshot(), "button", "Save draft now").length,
     0,
@@ -263,8 +297,8 @@ void test("dev login opens the current lead report", async () => {
 
 void test("Report and Slides preserve the selected period and record visibility", async () => {
   await openReadOnlyReport();
-  await findRole("button", "Everyone", "click");
-  await assertAttribute("button", "Everyone", "aria-pressed", "true");
+  await chooseVisibility("Everyone");
+  await assertVisibility("Everyone");
   const overview = await roleText("region", "Status overview");
   assert.equal(overview.includes(LEAD_FORM_FIXTURE.foreignText), false);
   await clickViewMode("Slides");
@@ -276,16 +310,16 @@ void test("Report and Slides preserve the selected period and record visibility"
   );
   await reload();
   await waitText(LEAD_FORM_FIXTURE.foreignText);
-  await assertAttribute("button", "Everyone", "aria-pressed", "true");
-  await findRole("button", "Mine only", "click");
-  await assertAttribute("button", "Mine only", "aria-pressed", "true");
+  await assertVisibility("Everyone");
+  await chooseVisibility("Mine only");
+  await assertVisibility("Mine only");
   assert.equal(
     (await snapshot()).snapshot.includes(LEAD_FORM_FIXTURE.foreignText),
     false,
   );
   await clickViewMode("Report");
   await waitText("Status overview");
-  await assertAttribute("button", "Mine only", "aria-pressed", "true");
+  await assertVisibility("Mine only");
   await findRole("button", "Previous period", "click");
   await command([
     "wait",
@@ -300,7 +334,7 @@ void test("Report and Slides preserve the selected period and record visibility"
     0,
   );
   // The verdict rail is a write control of the selected week only.
-  assert.equal(scopeCount(history, "group", /^Verdict for /), 0);
+  assert.equal(scopeCount(history, "group", /^How did it go\? /u), 0);
   await clickViewMode("Slides");
   await waitText("Viewing past period. This form is read-only.");
   assert.equal(
@@ -487,7 +521,7 @@ void test("period listbox touch swipes move between Current and read-only histor
     ).length,
     0,
   );
-  await assertAttribute("button", "Mine only", "aria-pressed", "true");
+  await assertVisibility("Mine only");
   await assertNoReportWrites();
   await command(["press", "Escape"]);
   await assertAttribute(
@@ -553,7 +587,7 @@ async function assertReadOnlySlide(): Promise<void> {
 
 void test("Everyone preserves foreign record read-only boundaries", async () => {
   await openReadOnlyReport("slides");
-  await findRole("button", "Everyone", "click");
+  await chooseVisibility("Everyone");
   await waitText(LEAD_FORM_FIXTURE.foreignText);
   const name = await rowName(LEAD_FORM_FIXTURE.foreignText);
   await findRole("button", name, "click");
@@ -577,24 +611,37 @@ void test("Everyone preserves foreign record read-only boundaries", async () => 
   await assertNoEditors();
   await reload();
   await waitText(LEAD_FORM_FIXTURE.foreignText);
-  await assertAttribute("button", "Everyone", "aria-pressed", "true");
+  await assertVisibility("Everyone");
   await assertNoReportWrites();
 });
 
+// Each support section is a heading button named "<title> ( <count> )".
+async function supportToggle(title: string): Promise<string> {
+  const refs = namedRefs(await snapshot(), "button", (name) =>
+    name.startsWith(`${title} (`),
+  );
+  assert.equal(refs.length, 1, `${title} must have one toggle`);
+  const toggle = refs.at(0);
+  assert.ok(toggle);
+  return toggle.ref;
+}
+
 async function openSupportingSections(): Promise<void> {
   for (const title of ["Risks & Blockers", "Decisions"]) {
-    await findRole("button", `Expand ${title}`, "click");
-    await waitButton(`Collapse ${title}`);
-    await assertAttribute(
-      "button",
-      `Collapse ${title}`,
-      "aria-expanded",
+    const toggle = await supportToggle(title);
+    if ((await getAttr(toggle, "aria-expanded")) !== "true")
+      await command(["click", toggle]);
+    await waitSnapshot(
+      (data) =>
+        namedRefs(data, "button", (name) => name.startsWith(`${title} (`))
+          .length === 1 && scopeCount(data, "region", title) === 1,
+      `Expected the ${title} panel`,
+    );
+    assert.equal(
+      await getAttr(await supportToggle(title), "aria-expanded"),
       "true",
     );
-    const panelId = await getAttr(
-      await roleRef("button", `Collapse ${title}`),
-      "aria-controls",
-    );
+    const panelId = await getAttr(await supportToggle(title), "aria-controls");
     assert.ok(panelId, `${title} must identify its controlled panel`);
     await command([
       "wait",
@@ -606,7 +653,7 @@ async function openSupportingSections(): Promise<void> {
 
 function supportEditingNames(data: Snapshot): string[] {
   return namedRefs(data, "button", (name) =>
-    /^(?:Edit risk for |Delete risk for |Escalate risk for |Downgrade risk for |Edit decision: |Delete decision for )/.test(
+    /^(?:Edit risk(?: for |: )|Delete risk(?: for |: )|Escalate risk for |Downgrade risk for |Edit decision: |Delete decision(?: for |: ))/.test(
       name,
     ),
   )
@@ -741,14 +788,12 @@ async function assertOwnSavePayload(marker: string): Promise<void> {
 void test("Everyone saves only the Lead records and preserves foreign content", async () => {
   await openReadOnlyReport();
   await waitCompletionActions();
-  await waitButton(
-    `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
-  );
+  await waitEntryLine();
   await openSupportingSections();
   const ownEditing = supportEditingNames(await snapshot());
   assert.ok(ownEditing.length > 0);
-  await findRole("button", "Everyone", "click");
-  await assertAttribute("button", "Everyone", "aria-pressed", "true");
+  await chooseVisibility("Everyone");
+  await assertVisibility("Everyone");
   await assertForeignSupport(ownEditing);
   await clickViewMode("Slides");
   await assertForeignSlides();
@@ -756,33 +801,24 @@ void test("Everyone saves only the Lead records and preserves foreign content", 
   await waitText(LEAD_FORM_FIXTURE.currentText);
   await waitScope({ role: "region", name: "Status overview" });
   await waitCompletionActions();
-  await waitButton(
-    `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
-  );
+  await waitEntryLine();
   const marker = "E2E Everyone own activity progress";
   await command(["network", "requests", "--clear"]);
-  await findRole(
-    "button",
-    `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
-    "click",
-  );
+  // Typing in the unit's entry line opens its short This week form.
+  await openEntry(LEAD_FORM_FIXTURE.activityName);
+  await command(["fill", await roleRef("textbox", ACTIVITY_ENTRY), marker]);
   const form = {
     role: "form",
     name: `Add item for ${LEAD_FORM_FIXTURE.activityName}, current week`,
   };
   await waitScope(form);
-  await command([
-    "fill",
-    await scopedRef(form, "textbox", "Description"),
-    marker,
-  ]);
   await command(["click", await scopedRef(form, "button", "Save")]);
   await waitText(marker);
   await saveDraft();
   await assertOwnSavePayload(marker);
   await reload();
   await waitText(marker);
-  await assertAttribute("button", "Everyone", "aria-pressed", "true");
+  await assertVisibility("Everyone");
   await openSupportingSections();
   await assertForeignSupport(ownEditing);
   await clickViewMode("Slides");
@@ -807,14 +843,7 @@ void test("Status overview initial read failure recovers through Try again", asy
   await findRole("button", "Try again", "click");
   await waitText(LEAD_FORM_FIXTURE.currentText);
   await assertScope("region", "Status overview");
-  assert.ok(
-    await isVisible(
-      await roleRef(
-        "button",
-        `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
-      ),
-    ),
-  );
+  assert.ok(await isVisible(await roleRef("textbox", ACTIVITY_ENTRY)));
   await assertNoReportWrites();
 });
 
@@ -836,23 +865,37 @@ void test("required Slides read failure recovers through Retry", async () => {
   await assertNoReportWrites();
 });
 
+// "+ Risk or decision" inside the unit opens one inline form (Risk by default).
 async function addRecoveryRisk(text: string): Promise<void> {
-  const dialog = { role: "dialog", name: /^Add risk(?: — .+)?$/ };
-  await findRole("button", "+ Add risk", "click");
-  await waitScope(dialog);
+  const unit = {
+    role: "article",
+    name: `Activity ${LEAD_FORM_FIXTURE.activityName}`,
+  };
   await command([
-    "select",
-    await scopedRef(dialog, "combobox", "Parent"),
-    LEAD_FORM_FIXTURE.activityName,
+    "click",
+    await scopedRef(unit, "button", "+ Risk or decision"),
   ]);
-  await waitScope({
-    role: "dialog",
-    name: `Add risk — ${LEAD_FORM_FIXTURE.activityName}`,
-  });
-  await fill("Risk *", text);
-  await fill("Impact", "E2E editing recovery impact");
-  await fill("Mitigation", "E2E editing recovery mitigation");
-  await findRole("button", "Save risk", "click");
+  const form = {
+    role: "form",
+    name: `Add risk to ${LEAD_FORM_FIXTURE.activityName}`,
+  };
+  await waitScope(form);
+  await command(["fill", await scopedRef(form, "textbox", "Risk"), text]);
+  await command([
+    "click",
+    await scopedRef(form, "button", "+ Add impact and mitigation"),
+  ]);
+  await command([
+    "fill",
+    await scopedRef(form, "textbox", "Impact"),
+    "E2E editing recovery impact",
+  ]);
+  await command([
+    "fill",
+    await scopedRef(form, "textbox", "Mitigation"),
+    "E2E editing recovery mitigation",
+  ]);
+  await command(["click", await scopedRef(form, "button", "Save risk")]);
 }
 
 async function assertOverviewEditingUnavailable(): Promise<void> {
@@ -866,11 +909,12 @@ async function assertOverviewEditingUnavailable(): Promise<void> {
     namedRefs(
       data,
       "button",
-      (name) => OVERVIEW_WRITE_CONTROL.test(name) || name.startsWith("+ Add "),
+      (name) =>
+        OVERVIEW_WRITE_CONTROL.test(name) || name.startsWith("+ Risk or"),
     ).length,
     0,
   );
-  assert.equal(scopeCount(data, "group", /^Verdict for /), 0);
+  assert.equal(scopeCount(data, "group", /^How did it go\? /u), 0);
   await assertNoEditors();
 }
 
@@ -913,16 +957,9 @@ void test("Overview editing read failure preserves data and recovers through Ret
   } finally {
     await setOffline(false);
   }
-  await waitButton("+ Add risk");
+  await waitButton("+ Risk or decision");
   await assertScope("region", "Status overview");
-  assert.ok(
-    await isVisible(
-      await roleRef(
-        "button",
-        `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
-      ),
-    ),
-  );
+  assert.ok(await isVisible(await roleRef("textbox", ACTIVITY_ENTRY)));
   assert.equal(
     scopeCount(await snapshot(), "button", /^Retry(?:ing)? editing/),
     0,

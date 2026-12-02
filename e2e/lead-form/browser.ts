@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 
 import { E2E_BASE_URL } from "../setup/base-url.js";
 import { runtimeSignal, trackRuntimeOperation } from "../setup/shutdown.js";
+import { noteOverlays } from "./overlays.js";
 import { pressKey, releasePressSocket } from "./press.js";
 import type { BrowserSnapshot } from "./snapshot-scope.js";
 
@@ -140,7 +141,8 @@ export async function command(
   sessions.used.add(selected);
   if (await pressKey(selected, args, command, signal)) return {};
   const { stdout } = await executeClient(args, signal, selected).catch(
-    (error: unknown) => {
+    async (error: unknown) => {
+      await noteOverlays(error, command, selected);
       if (
         error instanceof Error &&
         error.name !== "AbortError" &&

@@ -78,6 +78,7 @@ export async function prepareHeadClarity() {
       reportId: report.id,
       authorId: activityAuthor.authorId,
       authorName: activityAuthor.author.name,
+      draftAuthorName: draftAuthor.author.name,
       sectionId: activityAuthor.id,
       version: activityAuthor.version,
       riskId: risk.id,
