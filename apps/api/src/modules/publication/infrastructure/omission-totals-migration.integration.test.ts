@@ -30,6 +30,13 @@ if (!historicalConstraintName || !historicalConstraintExpression) {
     "Could not read the historical omission CHECK from its migration.",
   );
 }
+if (
+  historicalConstraintName !== "PublishedSectionScope_omission_totals_check"
+) {
+  throw new Error(
+    "The historical migration's omission CHECK name changed unexpectedly.",
+  );
+}
 
 const migration = readFileSync(
   new URL(
@@ -56,19 +63,6 @@ describe("published omission totals forward migration (integration)", () => {
       CREATE TEMP TABLE "PublishedSectionScope" (
         LIKE public."PublishedSectionScope" INCLUDING ALL
       );
-      ALTER TABLE "PublishedSectionScope"
-        DROP CONSTRAINT "${historicalConstraintName}",
-        ADD CONSTRAINT "${historicalConstraintName}"
-          CHECK ${historicalConstraintExpression};
-      INSERT INTO "PublishedSectionScope" (
-        "reportId", "reportSectionId", "authorId", "groupId",
-        "omittedRisks", "omittedDecisions"
-      ) VALUES
-        ('migration-report', 'section-1', 'author', 'group', NULL, 7),
-        ('migration-report', 'section-2', 'author', 'group', 4, NULL),
-        ('migration-report', 'section-3', 'author', 'group', 2, 5),
-        ('migration-report', 'section-4', 'author', 'group', NULL, NULL),
-        ('migration-report', 'section-5', 'author', 'group', 0, 0);
     `);
 
     const resolution = await client.query<{ isTemporary: boolean }>(`
@@ -78,18 +72,21 @@ describe("published omission totals forward migration (integration)", () => {
     `);
     expect(resolution.rows[0]?.isTemporary).toBe(true);
 
-    const priorConstraint = await client.query<{ definition: string }>(`
-      SELECT pg_get_constraintdef(oid) AS definition
-      FROM pg_constraint
-      WHERE conrelid = 'pg_temp."PublishedSectionScope"'::regclass
-        AND conname = 'PublishedSectionScope_omission_totals_check'
+    await client.query(`
+      ALTER TABLE "PublishedSectionScope"
+        DROP CONSTRAINT "${historicalConstraintName}",
+        ADD CONSTRAINT "${historicalConstraintName}"
+          CHECK ${historicalConstraintExpression};
+      INSERT INTO pg_temp."PublishedSectionScope" (
+        "reportId", "reportSectionId", "authorId", "groupId",
+        "omittedRisks", "omittedDecisions"
+      ) VALUES
+        ('migration-report', 'section-1', 'author', 'group', NULL, 7),
+        ('migration-report', 'section-2', 'author', 'group', 4, NULL),
+        ('migration-report', 'section-3', 'author', 'group', 2, 5),
+        ('migration-report', 'section-4', 'author', 'group', NULL, NULL),
+        ('migration-report', 'section-5', 'author', 'group', 0, 0);
     `);
-    expect(priorConstraint.rows[0]?.definition).toContain(
-      '"omittedRisks" IS NULL',
-    );
-    expect(priorConstraint.rows[0]?.definition).toContain(
-      '"omittedRisks" >= 0',
-    );
 
     await client.query(migration);
 
@@ -164,7 +161,7 @@ describe("published omission totals forward migration (integration)", () => {
         INSERT INTO "PublishedSectionScope" (
           "reportId", "reportSectionId", "authorId", "groupId",
           "omittedRisks", "omittedDecisions"
-        ) VALUES ('migration-report', 'section-9', 'author', 'group', -1, -1)
+        ) VALUES ('migration-report', 'section-9', 'author', 'group', -1, 0)
       `),
     ).rejects.toMatchObject({
       code: "23514",
@@ -175,7 +172,7 @@ describe("published omission totals forward migration (integration)", () => {
         INSERT INTO "PublishedSectionScope" (
           "reportId", "reportSectionId", "authorId", "groupId",
           "omittedRisks", "omittedDecisions"
-        ) VALUES ('migration-report', 'section-10', 'author', 'group', -1, NULL)
+        ) VALUES ('migration-report', 'section-10', 'author', 'group', 0, -1)
       `),
     ).rejects.toMatchObject({
       code: "23514",
@@ -186,7 +183,18 @@ describe("published omission totals forward migration (integration)", () => {
         INSERT INTO "PublishedSectionScope" (
           "reportId", "reportSectionId", "authorId", "groupId",
           "omittedRisks", "omittedDecisions"
-        ) VALUES ('migration-report', 'section-12', 'author', 'group', NULL, -1)
+        ) VALUES ('migration-report', 'section-12', 'author', 'group', -1, NULL)
+      `),
+    ).rejects.toMatchObject({
+      code: "23514",
+      constraint: "PublishedSectionScope_omission_totals_check",
+    });
+    await expect(
+      client.query(`
+        INSERT INTO "PublishedSectionScope" (
+          "reportId", "reportSectionId", "authorId", "groupId",
+          "omittedRisks", "omittedDecisions"
+        ) VALUES ('migration-report', 'section-13', 'author', 'group', NULL, -1)
       `),
     ).rejects.toMatchObject({
       code: "23514",
