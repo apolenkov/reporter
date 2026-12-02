@@ -25,8 +25,10 @@ import { registerE2eHooks } from "./fixtures.js";
 import { assertFocused, centerControl } from "./focus.js";
 import {
   ARCHIVED_FILL_FIXTURE,
+  entryLabel,
   LEAD_FORM_FIXTURE,
   oneRef,
+  openEntry,
   roleText,
   saveDraft,
   scopeCount,
@@ -210,6 +212,14 @@ async function stubAssistant(outcome: ReportAssistantOutcome): Promise<void> {
   ]);
 }
 
+// The report chat lives inside the toolbar's collapsed "View options" panel.
+async function revealViewOptions(): Promise<void> {
+  await command([
+    "eval",
+    "(() => { const summary = Array.from(document.getElementsByTagName('summary')).find(element => element.textContent?.trim() === 'View options'); if (summary && !summary.parentElement.open) summary.click(); })()",
+  ]);
+}
+
 async function availabilityFailed(): Promise<void> {
   await requests();
   await command(["network", "route", ASSISTANT_ROUTE, "--abort"]);
@@ -219,6 +229,7 @@ async function availabilityFailed(): Promise<void> {
   // so its failure is always driven, never inherited from a sibling batch.
   await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
   await openLeadReport();
+  await revealViewOptions();
   await waitButton("Retry report chat availability check");
   await waitButton("Retry open work");
   await findRole("button", "Retry report chat availability check", "text");
@@ -285,6 +296,7 @@ async function openConfiguredChat(): Promise<void> {
   await availabilityFailed();
   await stubAvailability("available");
   await clearRequests();
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await findRole("dialog", "Report chat", "text");
@@ -304,25 +316,25 @@ async function signOutToLogin(): Promise<void> {
 }
 
 async function addMarker(text: string): Promise<void> {
-  await findRole(
-    "button",
-    `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
-    "click",
-  );
+  await openEntry(LEAD_FORM_FIXTURE.activityName);
   const form = {
     role: "form",
     name: `Add item for ${LEAD_FORM_FIXTURE.activityName}, current week`,
   };
-  await waitScope(form);
   await command([
     "fill",
-    await scopedRef(form, "textbox", "Description"),
+    oneRef(
+      await snapshot(),
+      "textbox",
+      entryLabel(LEAD_FORM_FIXTURE.activityName),
+    ),
     text,
   ]);
+  await waitScope(form);
   await command(["click", await scopedRef(form, "button", "Save")]);
   await waitClosed(form);
-  await waitButton(`Edit item: ${text}`);
-  await findRole("button", `Edit item: ${text}`, "text");
+  await waitButton(`Edit text: ${text}, This week`);
+  await findRole("button", `Edit text: ${text}, This week`, "text");
   await saveDraft();
 }
 
@@ -532,20 +544,24 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   await clickScoped(confirmation, "button", "Cancel");
   await waitClosed(confirmation);
   await assertFocused("Fill from most recent submitted period");
-  await findRole("button", "Edit item: E2E fill replacement marker", "text");
+  await findRole(
+    "button",
+    "Edit text: E2E fill replacement marker, This week",
+    "text",
+  );
   await assertNoReportWrites();
   const replacement = await openFillConfirmation();
   await clickScoped(replacement, "button", "Replace & fill");
   await waitText("Form filled from selected period");
   await reload();
   await waitForFilledProduct();
-  await waitButton(`Edit item: ${LEAD_FORM_FIXTURE.previousText}`);
+  await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
   const data = await snapshot();
   assert.doesNotMatch(data.snapshot, /E2E fill replacement marker/u);
   assert.doesNotMatch(data.snapshot, /E2E own reviewer record feedback/u);
   await findRole(
     "button",
-    `Edit item: ${LEAD_FORM_FIXTURE.previousText}`,
+    `Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`,
     "text",
   );
   await clickScoped({ role: "group", name: "View mode" }, "link", "Slides");
@@ -649,10 +665,10 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
   assert.equal(calls.length, 1);
   await reload();
   await waitForFilledProduct();
-  await waitButton(`Edit item: ${LEAD_FORM_FIXTURE.previousText}`);
+  await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
   await findRole(
     "button",
-    `Edit item: ${LEAD_FORM_FIXTURE.previousText}`,
+    `Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`,
     "text",
   );
 });
@@ -722,11 +738,11 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
   await command(["network", "unroute", DRAFT_ROUTE]);
   await reload();
   await waitForFilledProduct();
-  await waitButton(`Edit item: ${LEAD_FORM_FIXTURE.previousText}`);
+  await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
   assert.doesNotMatch((await snapshot()).snapshot, /E2E unsaved fill risk/u);
   await findRole(
     "button",
-    `Edit item: ${LEAD_FORM_FIXTURE.previousText}`,
+    `Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`,
     "text",
   );
 });
@@ -804,7 +820,7 @@ void test("past-report picker searches and restores focus without changing the d
   await command(["press", "Escape"]);
   await findRole(
     "button",
-    `Edit item: ${LEAD_FORM_FIXTURE.carriedText}`,
+    `Edit text: ${LEAD_FORM_FIXTURE.carriedText}, This week`,
     "text",
   );
   await assertNoReportWrites();
@@ -875,7 +891,7 @@ void test("Fill from without submitted history explains the disabled action", as
 void test("archived-only history explains Fill from and preserves the draft after cancellation", async (context) => {
   await prepareE2eData("minimal", context.signal, "archived-fill-only");
   await openLeadReport();
-  const current = "Edit item: Minimal editable report item";
+  const current = "Edit text: Minimal editable report item, This week";
   await waitButton(current);
   await clearRequests();
   const archiveSwitch = "Show closed (archived) report periods";
@@ -1023,8 +1039,10 @@ void test("report chat checking availability blocks opening until the check resu
   } finally {
     await setOffline(false);
   }
+  await revealViewOptions();
   await waitButton("Open report chat");
   await findRole("button", "Open report chat", "text");
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await findRole("dialog", "Report chat", "text");
@@ -1130,6 +1148,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await assertNoReportWrites();
   await findRole("button", "Close", "click");
   await waitClosed({ role: "dialog", name: "Report chat" });
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await waitText("E2E grounded answer");
@@ -1144,6 +1163,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await waitClosed({ role: "dialog", name: "Report chat" });
   await waitText("Read-only report and status context.");
   await assertNoReportWrites();
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await waitText("E2E grounded answer");
@@ -1156,12 +1176,14 @@ void test("report chat reload clears its exchange while the saved draft persists
   await addMarker("E2E persisted chat marker");
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
   await reload();
+  await revealViewOptions();
   await waitButton("Retry report chat availability check");
   await findRole("button", "Retry report chat availability check", "text");
   await command(["network", "unroute", AVAILABILITY_ROUTE]);
   await stubAvailability("available");
   await command(["network", "route", ASSISTANT_ROUTE, "--abort"]);
   await clearRequests();
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   await stubAssistant(ANSWER);
@@ -1173,10 +1195,12 @@ void test("report chat reload clears its exchange while the saved draft persists
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
   await reload();
   await waitText("E2E persisted chat marker");
+  await revealViewOptions();
   await waitButton("Retry report chat availability check");
   await findRole("button", "Retry report chat availability check", "text");
   await command(["network", "unroute", AVAILABILITY_ROUTE]);
   await stubAvailability("available");
+  await revealViewOptions();
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   assert.equal(await valueOf("textbox", QUESTION_FIELD), "");
@@ -1207,10 +1231,12 @@ for (const identity of [ROLE_LABEL.lead, ROLE_LABEL.head]) {
       await findRole("link", ROLE_LABEL.lead, "click");
     }
     await waitText("My Report");
+    await revealViewOptions();
     await waitButton("Retry report chat availability check");
     await findRole("button", "Retry report chat availability check", "text");
     await command(["network", "unroute", AVAILABILITY_ROUTE]);
     await stubAvailability("available");
+    await revealViewOptions();
     await findRole("button", "Open report chat", "click");
     await waitScope({ role: "dialog", name: "Report chat" });
     assert.equal(await valueOf("textbox", QUESTION_FIELD), "");

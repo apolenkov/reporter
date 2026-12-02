@@ -323,3 +323,22 @@ export async function saveDraft(session?: string): Promise<void> {
   }
   await waitDraftSaved(session);
 }
+
+/** Accessible name of the in-grid entry line of a Product or Activity unit. */
+export function entryLabel(
+  unitName: string,
+  week: "current" | "next" = "current",
+): string {
+  return week === "current"
+    ? `Add what happened — ${unitName}, This week`
+    : `Plan something — ${unitName}, Next week`;
+}
+
+/** Opens the entry form by focusing the unit's entry line (quick entry). */
+export async function openEntry(
+  unitName: string,
+  week: "current" | "next" = "current",
+  session?: string,
+): Promise<void> {
+  await findRole("textbox", entryLabel(unitName, week), "click", { session });
+}
