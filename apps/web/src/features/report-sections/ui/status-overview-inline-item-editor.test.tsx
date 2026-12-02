@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
+import { Toaster } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Product } from "../model/types";
@@ -38,6 +39,27 @@ function setup() {
   };
 }
 describe("StatusOverviewInlineItemEditor", () => {
+  it("restores cleared quick entry text and focus when the toast Undo is clicked", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <StatusOverviewInlineItemEditor {...setup()} onDetails={vi.fn()} />
+        <Toaster />
+      </>,
+    );
+    const input = screen.getByRole("textbox", {
+      name: "Add what happened — Product, This week",
+    });
+    await user.type(input, "Pending update");
+    await user.keyboard("{Escape}");
+    expect(input).toHaveValue("");
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    undo.focus();
+    expect(undo).toHaveFocus();
+    fireEvent.click(undo);
+    expect(input).toHaveValue("Pending update");
+    expect(input).toHaveFocus();
+  });
   it("validates stage selection and maps workflow status on save", async () => {
     const user = userEvent.setup();
     const props = setup();

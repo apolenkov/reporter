@@ -120,7 +120,9 @@ export function StatusOverviewInlineItemEditor(
           canSubmit: true,
         }}
         onChange={(next) => {
-          if (next.text !== value.text) form.onTextChange(next.text);
+          // Toast Undo calls back after the render that cleared the entry.
+          if (next.text !== props.draftStore.getSnapshot().text)
+            form.onTextChange(next.text);
           if (next.nextStepText !== value.nextStepText)
             form.onNextStepTextChange(next.nextStepText);
           if (next.status !== value.status)
