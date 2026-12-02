@@ -408,11 +408,14 @@ describe("StatusOverviewItemPreview revealed actions", () => {
     const onEditItemText = vi.fn();
     const onEditItem = vi.fn();
     render(
-      <StatusOverviewItemPreview
-        item={item}
-        onEditItem={onEditItem}
-        onEditItemText={onEditItemText}
-      />,
+      <>
+        <StatusOverviewItemPreview
+          item={item}
+          onEditItem={onEditItem}
+          onEditItemText={onEditItemText}
+        />
+        <button type="button">Continue</button>
+      </>,
     );
 
     await user.click(
@@ -423,15 +426,14 @@ describe("StatusOverviewItemPreview revealed actions", () => {
     const field = screen.getByRole("textbox", { name: "Edit item text" });
     await user.clear(field);
     await user.type(field, "Saved on blur");
-    await user.click(
-      screen.getByRole("button", { name: "Edit details: Original text" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(onEditItemText).toHaveBeenCalledExactlyOnceWith(
       item,
       "Saved on blur",
     );
-    expect(onEditItem).toHaveBeenCalledExactlyOnceWith(item.editTarget);
+    expect(onEditItem).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Continue" })).toHaveFocus();
   });
 
   it("cancels inline text without saving and inserts a line break with Shift+Enter", async () => {

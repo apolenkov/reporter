@@ -385,8 +385,14 @@ body:has([data-slot="dialog-content"][data-state="open"])
 }
 @media (hover: none), (pointer: coarse) {
   .overview-record-detail-action {
+    position: static;
+    flex: 0 0 44px;
     opacity: 1;
     pointer-events: auto;
+  }
+  .overview-record:has([data-review-discussion])
+    .overview-record-detail-action {
+    right: auto;
   }
 }
 

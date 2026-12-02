@@ -68,8 +68,8 @@ export function StatusOverviewItemTitle({
       <InlineDescriptionEditor
         item={item}
         onCommit={onEditItemText}
-        onFinish={() => {
-          restoreFocus.current = true;
+        onFinish={(restore) => {
+          restoreFocus.current = restore;
           setEditing(false);
         }}
       />
@@ -109,15 +109,15 @@ function InlineDescriptionEditor({
 }: {
   readonly item: StatusOverviewItem;
   readonly onCommit: ActionProps["onEditItemText"];
-  readonly onFinish: () => void;
+  readonly onFinish: (restore: boolean) => void;
 }) {
   const [text, setText] = useState(item.text);
   const field = useRef<HTMLTextAreaElement>(null);
   const skipBlurCommit = useRef(false);
   useEffect(() => field.current?.focus(), []);
-  const commit = () => {
+  const commit = (restore: boolean) => {
     if (text.trim() && text !== item.text) onCommit?.(item, text);
-    onFinish();
+    onFinish(restore);
   };
   return (
     <textarea
@@ -133,13 +133,13 @@ function InlineDescriptionEditor({
           skipBlurCommit.current = false;
           return;
         }
-        commit();
+        commit(false);
       }}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
           skipBlurCommit.current = true;
-          onFinish();
+          onFinish(true);
         } else if (
           event.key === "Enter" &&
           !event.shiftKey &&
@@ -147,7 +147,7 @@ function InlineDescriptionEditor({
         ) {
           event.preventDefault();
           skipBlurCommit.current = true;
-          commit();
+          commit(true);
         }
       }}
     />

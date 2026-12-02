@@ -731,9 +731,15 @@ void test("items rest as a status icon, text and stage badge", async () => {
   );
   const editAction = await command([
     "eval",
-    `getComputedStyle(document.querySelector('[data-overview-detail-action]')).opacity`,
+    `(() => {
+      const row = [...document.querySelectorAll('[data-overview-item-preview]')].find(candidate => candidate.querySelector('[aria-label=${JSON.stringify(`Edit text: ${LEAD_FORM_FIXTURE.currentText}, This week`)}]'));
+      const action = row?.querySelector('[data-overview-detail-action]');
+      if (!action) return 'missing';
+      const opacity = getComputedStyle(action).opacity;
+      return matchMedia('(pointer: fine) and (hover: hover)').matches ? opacity : opacity === '1' && getComputedStyle(action).position === 'static' ? 'touch visible' : 'touch hidden';
+    })()`,
   ]);
-  assert.equal(editAction.result, "0");
+  assert.ok(editAction.result === "0" || editAction.result === "touch visible");
   assert.match(current.snapshot, /image "Stage: Development"/u);
   assert.equal(
     refsByRole(await snapshot(), "button", /^Update progress/u).length,

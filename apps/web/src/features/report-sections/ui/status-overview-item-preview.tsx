@@ -152,7 +152,7 @@ function RecordLine(props: LineProps) {
         <RecordStatus {...props} />
         <StatusOverviewItemTitle
           item={item}
-          activity={props.activity}
+          activity={props.activity ?? false}
           editable={line.editable}
           reading={line.reading}
           editor={line.editor}
