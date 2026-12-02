@@ -84,7 +84,7 @@ export async function openLeadReport(
 }
 
 /** "Before you submit" is a collapsed disclosure; its blockers are read open. */
-export async function openReadiness(session?: string): Promise<void> {
+async function openReadiness(session?: string): Promise<void> {
   await command(
     [
       "eval",
