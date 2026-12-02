@@ -126,22 +126,7 @@ async function clickIn(
   const ref = await scopedRef(scope, "button", name, session);
   // Centre the button first: at the viewport edge the sticky period toolbar covers it.
   await command(["scrollintoview", ref], session);
-  try {
-    await command(["click", ref], session);
-  } catch (error) {
-    // A CI-only overlap must be diagnosable from the log.
-    const overlays = await command(
-      [
-        "eval",
-        `JSON.stringify({ viewport: [innerWidth, innerHeight], items: Array.from(document.querySelectorAll('li')).filter(item => item.closest('[data-sonner-toaster]') || ['fixed', 'sticky'].includes(getComputedStyle(item).position) || ['fixed', 'sticky'].includes(getComputedStyle(item.parentElement).position)).map(item => item.outerHTML.slice(0, 240)) })`,
-      ],
-      session,
-    ).catch(() => ({ result: "unavailable" }));
-    if (error instanceof Error) {
-      error.message += `\nOverlays: ${String(overlays.result)}`;
-    }
-    throw error;
-  }
+  await command(["click", ref], session);
 }
 
 async function fillIn(
