@@ -331,8 +331,7 @@ async function chooseStatus(
 const RESOLVE_PLAN_FORM: Scope = { role: "form", name: "Resolve plan" };
 const RECORD_POPOVER: Scope = { role: "dialog", name: "Record" };
 
-// Clicking a record's text opens its editing popover (text, stages, next step
-// and the Discussion, Move, More details and Delete actions).
+// The separate Edit details action opens the record's editing popover.
 async function openRecord(
   week: Week,
   text: string,
@@ -342,15 +341,13 @@ async function openRecord(
     week,
     text,
     "button",
-    `Edit text: ${text}, ${week}`,
+    `Edit details: ${text}`,
     parent,
   );
-  // A 500-character record is taller than the viewport, so its centre cannot
-  // be clicked; the keyboard opens it the same way.
-  if (text.length > 200) {
-    await command(["focus", trigger]);
-    await command(["press", "Enter"]);
-  } else await clickRef(trigger);
+  // The separate detail action floats over the row and stays in the tab order.
+  // Keyboard activation keeps this helper independent of its hover visibility.
+  await command(["focus", trigger]);
+  await command(["press", "Enter"]);
   await waitScope(RECORD_POPOVER);
 }
 
@@ -714,9 +711,14 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const text = LEAD_FORM_FIXTURE.currentText;
   const current = await weekGroup("This week", text, PRODUCT);
   const names = buttonNames(current.snapshot);
-  // The controls of an item at rest: the status icon, the editable text and,
-  // because the fixture item has reviewer feedback, its discussion count.
-  for (const prefix of ["Choose outcome: ", "Edit text: ", "Discussion: "])
+  // The edit-details icon remains in the accessibility tree and tab order,
+  // while CSS keeps it visually hidden until the row receives focus or hover.
+  for (const prefix of [
+    "Choose outcome: ",
+    "Edit text: ",
+    "Edit details: ",
+    "Discussion: ",
+  ])
     assert.equal(
       names.filter((name) => name.startsWith(prefix)).length,
       1,
@@ -724,9 +726,14 @@ void test("items rest as a status icon, text and stage badge", async () => {
     );
   assert.equal(
     names.length,
-    3,
+    4,
     `Unexpected buttons at rest: ${names.join(" | ")}`,
   );
+  const editAction = await command([
+    "eval",
+    `getComputedStyle(document.querySelector('[data-overview-detail-action]')).opacity`,
+  ]);
+  assert.equal(editAction.result, "0");
   assert.match(current.snapshot, /image "Stage: Development"/u);
   assert.equal(
     refsByRole(await snapshot(), "button", /^Update progress/u).length,

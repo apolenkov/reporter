@@ -292,6 +292,7 @@ describe("StatusOverviewItemPreview status menu", () => {
   it("keeps the linked Next projection a plain image; its text still edits", async () => {
     const user = userEvent.setup();
     const onEditItem = vi.fn();
+    const onEditItemText = vi.fn();
     const projection = {
       ...item,
       source: "next" as const,
@@ -306,6 +307,7 @@ describe("StatusOverviewItemPreview status menu", () => {
       <StatusOverviewItemPreview
         item={projection}
         onEditItem={onEditItem}
+        onEditItemText={onEditItemText}
         onSetStatus={vi.fn()}
       />,
     );
@@ -317,10 +319,146 @@ describe("StatusOverviewItemPreview status menu", () => {
       }),
     );
     expect(onEditItem).toHaveBeenCalledWith(projection.editTarget);
+    expect(onEditItemText).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("textbox", { name: "Edit item text" }),
+    ).toBeNull();
   });
 });
 
 describe("StatusOverviewItemPreview revealed actions", () => {
+  it("edits the description in place, saves on Enter, and restores focus", async () => {
+    const user = userEvent.setup();
+    const onEditItemText = vi.fn();
+    const onEditItem = vi.fn();
+    render(
+      <StatusOverviewItemPreview
+        item={item}
+        onEditItem={onEditItem}
+        onEditItemText={onEditItemText}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", {
+      name: "Edit text: Original text, This week",
+    });
+    await user.click(trigger);
+    const field = screen.getByRole("textbox", { name: "Edit item text" });
+    expect(field.closest("[data-overview-item-preview]")).not.toBeNull();
+    await user.clear(field);
+    await user.type(field, "Edited text{Enter}");
+
+    expect(onEditItemText).toHaveBeenCalledExactlyOnceWith(item, "Edited text");
+    expect(onEditItem).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    ).toHaveFocus();
+  });
+
+  it("edits a standalone Next description inline", async () => {
+    const user = userEvent.setup();
+    const next = {
+      ...item,
+      source: "next" as const,
+      workflowStatus: "planned" as const,
+      editTarget: { recordId: "item-1", source: "next" as const },
+    };
+    const onEditItem = vi.fn();
+    const onEditItemText = vi.fn();
+    render(
+      <StatusOverviewItemPreview
+        item={next}
+        onEditItem={onEditItem}
+        onEditItemText={onEditItemText}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, Next week",
+      }),
+    );
+    const field = screen.getByRole("textbox", { name: "Edit item text" });
+    await user.clear(field);
+    await user.type(field, "Updated next commitment{Enter}");
+
+    expect(onEditItemText).toHaveBeenCalledExactlyOnceWith(
+      next,
+      "Updated next commitment",
+    );
+    expect(onEditItem).not.toHaveBeenCalled();
+  });
+
+  it("opens the detailed editor from the separate pencil action", async () => {
+    const user = userEvent.setup();
+    const onEditItem = vi.fn();
+    render(<StatusOverviewItemPreview item={item} onEditItem={onEditItem} />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Edit details: Original text" }),
+    );
+
+    expect(onEditItem).toHaveBeenCalledExactlyOnceWith(item.editTarget);
+  });
+
+  it("commits non-empty text when focus moves outside the editor", async () => {
+    const user = userEvent.setup();
+    const onEditItemText = vi.fn();
+    const onEditItem = vi.fn();
+    render(
+      <StatusOverviewItemPreview
+        item={item}
+        onEditItem={onEditItem}
+        onEditItemText={onEditItemText}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    );
+    const field = screen.getByRole("textbox", { name: "Edit item text" });
+    await user.clear(field);
+    await user.type(field, "Saved on blur");
+    await user.click(
+      screen.getByRole("button", { name: "Edit details: Original text" }),
+    );
+
+    expect(onEditItemText).toHaveBeenCalledExactlyOnceWith(
+      item,
+      "Saved on blur",
+    );
+    expect(onEditItem).toHaveBeenCalledExactlyOnceWith(item.editTarget);
+  });
+
+  it("cancels inline text without saving and inserts a line break with Shift+Enter", async () => {
+    const user = userEvent.setup();
+    const onEditItemText = vi.fn();
+    render(
+      <StatusOverviewItemPreview item={item} onEditItemText={onEditItemText} />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    );
+    const field = screen.getByRole("textbox", { name: "Edit item text" });
+    await user.type(field, "{Shift>}{Enter}{/Shift}second line");
+    expect(field).toHaveValue("Original text\nsecond line");
+    await user.keyboard("{Escape}");
+
+    expect(onEditItemText).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    ).toHaveFocus();
+  });
+
   it("opens the editor from text and keeps secondary actions off the row", async () => {
     const user = userEvent.setup();
     const onMoveItem = vi.fn();

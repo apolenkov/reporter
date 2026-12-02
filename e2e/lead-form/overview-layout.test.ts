@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { openLeadReport } from "./access.js";
-import { command, findRole } from "./browser.js";
+import { command, findRole, reload, waitText } from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
-import { LEAD_FORM_FIXTURE, waitScope } from "./helpers.js";
+import { LEAD_FORM_FIXTURE, saveDraft } from "./helpers.js";
 
 registerE2eHooks();
 
@@ -61,25 +61,56 @@ for (const width of [1280, 1728, 375]) {
       assert.deepEqual(await bounds(selector), before);
     }
     await command(["click", selector]);
-    await waitScope({ role: "dialog", name: "Record" });
-    if (width > 760) {
-      const after = await bounds(selector);
-      // Opening the editor may add the "Save or cancel…" line above the grid
-      // (a vertical shift of one text line); the record must not move sideways
-      // or change size.
-      assert.deepEqual(
-        [after[0], after[2], after[3]],
-        [before[0], before[2], before[3]],
-      );
-      const panel = await bounds('[role="dialog"][aria-label="Record"]');
-      assert.ok(Math.abs((panel[2] ?? 0) - 392) <= 2);
-    } else {
-      const targets = await command([
-        "eval",
-        `[...document.querySelectorAll('[data-slot=sheet-content] button')].every(button=>{const rect=button.getBoundingClientRect();return rect.height>=44 && rect.width>=44;}) && !!document.querySelector('[data-slot=sheet-content]')`,
-      ]);
-      assert.equal(targets.result, true);
-    }
-    await findRole("button", "Cancel", "click");
+    await command([
+      "wait",
+      "--fn",
+      `document.querySelector('[data-overview-inline-editor]') && !document.querySelector('[role=dialog][aria-label=Record]') && !document.querySelector('[data-slot=sheet-content]')`,
+    ]);
+    const placement = await command([
+      "eval",
+      `(() => {
+        const editor = document.querySelector('[data-overview-inline-editor]');
+        const row = editor?.closest('[data-overview-item-preview]');
+        const rect = editor?.getBoundingClientRect();
+        const rowRect = row?.getBoundingClientRect();
+        const detail = row?.querySelector('[data-overview-detail-action]');
+        return {
+          placed: Boolean(editor && row && rect && rowRect && rect.height >= 44 && rect.left >= rowRect.left && rect.right <= rowRect.right + 1),
+          detailOpacity: detail ? getComputedStyle(detail).opacity : null,
+          finePointer: matchMedia('(pointer: fine) and (hover: hover)').matches,
+        };
+      })()`,
+    ]);
+    assert.equal(placement.result.placed, true);
+    assert.equal(
+      placement.result.detailOpacity,
+      placement.result.finePointer ? "0" : "1",
+    );
+    await command(["press", "Escape"]);
+    await command([
+      "wait",
+      "--fn",
+      "!document.querySelector('[data-overview-inline-editor]')",
+    ]);
+    const restored = await command([
+      "eval",
+      `document.querySelector(${JSON.stringify(selector)})?.textContent?.includes(${JSON.stringify(LEAD_FORM_FIXTURE.currentText)}) ?? false`,
+    ]);
+    assert.equal(restored.result, true);
+    assert.ok((await bounds(selector))[0] >= 0);
+
+    await command(["click", selector]);
+    await command([
+      "wait",
+      "--fn",
+      "Boolean(document.querySelector('[data-overview-inline-editor]'))",
+    ]);
+    const updatedText = `${LEAD_FORM_FIXTURE.currentText} inline edit`;
+    await findRole("textbox", "Edit item text", "fill", { text: updatedText });
+    await command(["press", "Enter"]);
+    await waitText(updatedText);
+    await saveDraft();
+    await reload();
+    await waitText(updatedText);
   });
 }

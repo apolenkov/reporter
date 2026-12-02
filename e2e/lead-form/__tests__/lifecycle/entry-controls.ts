@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   type BrowserSnapshot,
   command,
-  findRole,
   refsByRole,
   snapshot,
 } from "../../browser.js";
@@ -143,20 +142,20 @@ export function statusName(text: string): RegExp {
   return new RegExp(String.raw`^Choose outcome: ${label}\. Status: `);
 }
 
-/** Opens the canonical item editor: the row's text opens the popover, whose More details action opens the full form. */
+/** Opens the canonical item editor from the separate Edit details action. */
 export async function openItemEditor(
   text: string,
   session?: string,
-  week: "This week" | "Next week" = "This week",
+  _week: "This week" | "Next week" = "This week",
 ): Promise<void> {
   const trigger = oneRef(
     await snapshot(session),
     "button",
-    `Edit text: ${text}, ${week}`,
+    `Edit details: ${text}`,
   );
   await centerControl(trigger, session);
-  await command(["click", trigger], session);
-  await findRole("button", "More details", "click", { session });
+  await command(["focus", trigger], session);
+  await command(["press", "Enter"], session);
 }
 
 async function clickPoint(x: number, y: number): Promise<void> {
