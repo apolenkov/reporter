@@ -753,6 +753,35 @@ void test("expanded units show every row and long updates stay in full", async (
   for (const text of EXTRA_UPDATES) assert.ok(article.snapshot.includes(text));
   // The long update is rendered in full: nothing is clamped behind a toggle.
   assert.ok((await weekBlock("This week", LONG_UPDATE)).includes(LONG_UPDATE));
+  const name = `Edit text: ${LONG_UPDATE}, This week`;
+  const layout = await command([
+    "eval",
+    `(() => {
+      const button = document.querySelector('button[aria-label=' + CSS.escape(${JSON.stringify(name)}) + ']');
+      const title = Array.from(button?.querySelectorAll('span') ?? [])
+        .find(element => element.firstChild?.nodeType === Node.TEXT_NODE && element.textContent === ${JSON.stringify(LONG_UPDATE)});
+      const article = button?.closest('article');
+      if (!title || !article) return false;
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const text = range.getBoundingClientRect();
+      if (!text.width || !text.height) return false;
+      for (let parent = title; parent && parent !== article.parentElement; parent = parent.parentElement) {
+        const box = parent.getBoundingClientRect();
+        const style = getComputedStyle(parent);
+        if ((parent === button || style.overflowX !== 'visible') &&
+          (text.left < box.left - 1 || text.right > box.right + 1)) return false;
+        if ((parent === button || style.overflowY !== 'visible') &&
+          (text.top < box.top - 1 || text.bottom > box.bottom + 1)) return false;
+      }
+      return true;
+    })()`,
+  ]);
+  assert.equal(
+    layout.result,
+    true,
+    "The complete update must fit in the record title",
+  );
   assert.equal(
     refsByRole(await snapshot(), "button", /^Show (?:full update|less): /u)
       .length,

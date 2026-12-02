@@ -47,7 +47,8 @@ export async function createItem(
   };
   await waitScope(form);
   assert.equal(await value("textbox", label), text);
-  // A single-stage product has no stage popover: its stage is applied as is.
+  // seed-minimal.ts assigns only the first canonical stage to its product.
+  // A single owned stage is applied automatically, without a chooser.
   const stagePickers = scopeCount(
     scopeSnapshot(await snapshot(), form.role, form.name),
     "button",

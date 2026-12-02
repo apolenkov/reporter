@@ -103,7 +103,7 @@ export async function clickIn(
   session?: string,
 ): Promise<void> {
   const ref = await scopedRef(scope, "button", name, session);
-  // Centre the button first: at the viewport edge the sticky period toolbar covers it.
+  // Bring the scoped button into view before its pointer click.
   await command(["scrollintoview", ref], session);
   await command(["click", ref], session);
 }

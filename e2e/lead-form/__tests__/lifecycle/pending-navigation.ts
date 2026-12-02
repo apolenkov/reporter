@@ -64,6 +64,15 @@ export function registerPendingNavigationCases(): void {
     // on the empty entry closes the form.
     await clearEntry();
     await waitNotification("Entry cleared.");
+    const undo = await scopedRef(
+      { role: "region", name: "Notifications alt+T" },
+      "button",
+      "Undo",
+    );
+    await command(["click", undo]);
+    assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
+    assert.equal(await reportActionsDisabled(), true);
+    await clearEntry();
     await command(["press", "Escape"]);
     await waitClosed(ADD_FORM);
     assert.equal(await reportActionsDisabled(), false);

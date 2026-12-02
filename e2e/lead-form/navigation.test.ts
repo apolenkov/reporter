@@ -334,7 +334,7 @@ void test("Report and Slides preserve the selected period and record visibility"
     0,
   );
   // The verdict rail is a write control of the selected week only.
-  assert.equal(scopeCount(history, "group", /^Verdict for /), 0);
+  assert.equal(scopeCount(history, "group", /^How did it go\? /u), 0);
   await clickViewMode("Slides");
   await waitText("Viewing past period. This form is read-only.");
   assert.equal(
@@ -914,6 +914,7 @@ async function assertOverviewEditingUnavailable(): Promise<void> {
     ).length,
     0,
   );
+  assert.equal(scopeCount(data, "group", /^How did it go\? /u), 0);
   await assertNoEditors();
 }
 

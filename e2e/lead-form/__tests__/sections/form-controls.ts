@@ -91,8 +91,7 @@ export async function ref(role: string, name: string): Promise<string> {
   return match;
 }
 
-// Centre the button before clicking: at the viewport edge the fixed completion
-// cluster covers it and agent-browser refuses to click through.
+// Bring the button into view and let the browser check the pointer target.
 export async function clickRef(
   target: string,
   session?: string,

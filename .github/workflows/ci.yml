@@ -254,7 +254,7 @@ jobs:
       - name: Run browser e2e shard
         # Each shard has its own databases, so shards run in parallel; the
         # command mirrors the test:e2e script plus node's --test-shard.
-        run: node --import tsx --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/3 e2e/lead-form/*.test.ts
+        run: node --import tsx --test --test-concurrency=1 --test-reporter=tap --test-shard=${{ matrix.shard }}/3 e2e/lead-form/*.test.ts
       - name: Upload app logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

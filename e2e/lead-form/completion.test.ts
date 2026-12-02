@@ -157,6 +157,15 @@ async function requests(): Promise<Record<string, unknown>[]> {
   return data.requests.map(record);
 }
 
+async function fillRequests(): Promise<Record<string, unknown>[]> {
+  return (await requests()).filter(
+    (request) =>
+      request.method === "POST" &&
+      typeof request.url === "string" &&
+      request.url.includes("leadForm.fillFrom"),
+  );
+}
+
 async function clearRequests(): Promise<void> {
   await requests();
   await command(["network", "requests", "--clear"]);
@@ -224,6 +233,7 @@ async function revealViewOptions(): Promise<void> {
 }
 
 async function availabilityFailed(): Promise<void> {
+  await openLeadReport();
   await requests();
   await command(["network", "route", ASSISTANT_ROUTE, "--abort"]);
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
@@ -231,7 +241,11 @@ async function availabilityFailed(): Promise<void> {
   // the open-work read depends on render timing. Abort the open-work read too
   // so its failure is always driven, never inherited from a sibling batch.
   await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
-  await openLeadReport();
+  // Reload the settled report once with the read faults installed. Its login
+  // redirect can otherwise replace the document while the recovery UI is open.
+  await reload();
+  await waitScope({ role: "heading", name: "My Report" });
+  await waitScope({ role: "region", name: "Status overview" });
   await revealAndWaitButton("Retry report chat availability check");
   await waitButton("Retry open work");
   await findRole("button", "Retry report chat availability check", "text");
@@ -698,17 +712,14 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
     "--timeout",
     "25000",
   ]);
-  let retried = false;
-  if (
-    scopeCount(await snapshot(), "alertdialog", confirmation.name) > 0 &&
-    scopeCount(await snapshot(), "alert") > 0
-  ) {
-    // Only a transport failure is retried; any other alert fails the test.
-    assert.ok(
-      (await snapshot()).snapshot.includes("Failed to fetch"),
-      "The Fill alert must be the network failure of the resumed write",
-    );
-    retried = true;
+  const settled = await snapshot();
+  const retried = scopeCount(settled, "alertdialog", confirmation.name) === 1;
+  if (retried) {
+    const dialog = scopeSnapshot(settled, "alertdialog", confirmation.name);
+    assert.match(scopeSnapshot(dialog, "alert").snapshot, /Failed to fetch/u);
+    const first = await fillRequests();
+    assert.equal(first.length, 1, "Only the resumed Fill may precede Retry");
+    assert.ok(!first[0]?.status, "The failed Fill must have no HTTP response");
     await clickScoped(confirmation, "button", "Replace & fill");
   }
   await waitNotification("Form filled from selected period");
@@ -716,12 +727,7 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
   // Focus must return to the trigger; a failure here is a product finding, not flake.
   await assertFocused("Fill from most recent submitted period");
   await observeFocus("settled");
-  const calls = (await requests()).filter(
-    (request) =>
-      request.method === "POST" &&
-      typeof request.url === "string" &&
-      request.url.includes("leadForm.fillFrom"),
-  );
+  const calls = await fillRequests();
   // One request, or the failed resumed write plus exactly one retry.
   assert.equal(calls.length, retried ? 2 : 1);
   await reload();
