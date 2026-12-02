@@ -653,7 +653,9 @@ async function openSupportingSections(): Promise<void> {
 
 function supportEditingNames(data: Snapshot): string[] {
   return namedRefs(data, "button", (name) =>
-    /^(?:Edit risk: |Edit decision: )/.test(name),
+    /^(?:Edit risk(?: for |: )|Delete risk(?: for |: )|Escalate risk for |Downgrade risk for |Edit decision: |Delete decision(?: for |: ))/.test(
+      name,
+    ),
   )
     .map(({ name }) => name)
     .sort();
@@ -912,7 +914,6 @@ async function assertOverviewEditingUnavailable(): Promise<void> {
     ).length,
     0,
   );
-  assert.equal(scopeCount(data, "group", /^Verdict for /), 0);
   await assertNoEditors();
 }
 

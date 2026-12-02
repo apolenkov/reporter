@@ -314,9 +314,10 @@ export async function saveDraft(session?: string): Promise<void> {
     session,
   );
   const data = await snapshot(session);
-  const retries = refsByRole(data, "button", "Retry saving draft");
+  const retryName = /^Retry (?:save|saving draft)$/u;
+  const retries = refsByRole(data, "button", retryName);
   if (retries.length > 0) {
-    const ref = oneRef(data, "button", "Retry saving draft");
+    const ref = oneRef(data, "button", retryName);
     assert.equal(await getAttr(ref, "disabled", session), null);
     assert.equal(await getAttr(ref, "aria-busy", session), "false");
     await command(["click", ref], session);

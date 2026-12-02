@@ -269,7 +269,13 @@ async function assertStatus(
   // any other status is read back in the editor instead.
   if (column === "Next week") {
     assert.equal(status, "Planned", "Next week plans carry no status control");
-    await weekBlock(column, text, parent);
+    const block = await weekBlock(column, text, parent);
+    assert.equal(
+      block.includes(`Status of ${text}`) ||
+        block.includes(`Choose outcome: ${text}`),
+      false,
+      "A Next week plan shows no status control",
+    );
     return;
   }
   assert.match(

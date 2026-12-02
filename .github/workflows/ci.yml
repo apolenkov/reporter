@@ -238,6 +238,7 @@ jobs:
           npm install --global agent-browser@0.42.0
           agent-browser install --with-deps
       - name: Start the API and web app
+        timeout-minutes: 10
         run: |
           mkdir -p "$LOG_DIR" "$PDF_OUTPUT_DIR"
           node --import tsx prisma/operations/migrate-reset.ts
@@ -245,7 +246,7 @@ jobs:
           (cd apps/api && nohup pnpm exec tsx src/main.ts > "$LOG_DIR/api.out" 2>&1 &)
           (cd apps/web && nohup node scripts/run-next.ts dev --webpack --hostname 127.0.0.1 --port 3000 > "$LOG_DIR/web.out" 2>&1 &)
           for _ in $(seq 1 90); do
-            if curl -fsS -o /dev/null http://127.0.0.1:3000/ && curl -sS -o /dev/null http://127.0.0.1:3002/; then exit 0; fi
+            if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:3000/ && curl -sS --max-time 5 -o /dev/null http://127.0.0.1:3002/; then exit 0; fi
             sleep 2
           done
           tail -n 60 "$LOG_DIR/api.out" "$LOG_DIR/web.out" || true

@@ -261,6 +261,11 @@ async function createItem(
     "button",
     /^Stage: /,
   );
+  if (
+    parent.kind === "product" &&
+    parent.name !== LEAD_FORM_FIXTURE.singleStageProductName
+  )
+    assert.ok(stagePickers > 0, "A multi-stage product offers a stage chooser");
   if (parent.kind === "product" && stagePickers > 0) {
     await scopedClick(form, /^Stage: /);
     await click("Testing");

@@ -479,7 +479,7 @@ async function prepareSubmission(): Promise<void> {
       await clickIn(stages, "Development");
       await clickIn(stages, "Planning");
       await command(["press", "Escape"]);
-      await waitClosed({ role: "dialog", name: "" }).catch(() => undefined);
+      await waitClosed(stages);
     } else {
       // A single owned stage is preselected and offers no chooser.
       assert.equal(

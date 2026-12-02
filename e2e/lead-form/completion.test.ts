@@ -698,10 +698,17 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
     "--timeout",
     "25000",
   ]);
+  let retried = false;
   if (
     scopeCount(await snapshot(), "alertdialog", confirmation.name) > 0 &&
     scopeCount(await snapshot(), "alert") > 0
   ) {
+    // Only a transport failure is retried; any other alert fails the test.
+    assert.ok(
+      (await snapshot()).snapshot.includes("Failed to fetch"),
+      "The Fill alert must be the network failure of the resumed write",
+    );
+    retried = true;
     await clickScoped(confirmation, "button", "Replace & fill");
   }
   await waitNotification("Form filled from selected period");
@@ -715,7 +722,8 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
       typeof request.url === "string" &&
       request.url.includes("leadForm.fillFrom"),
   );
-  assert.ok(calls.length > 0 && calls.length <= 2);
+  // One request, or the failed resumed write plus exactly one retry.
+  assert.equal(calls.length, retried ? 2 : 1);
   await reload();
   await waitForFilledProduct();
   await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
