@@ -184,7 +184,7 @@ jobs:
       FRONTEND_URL: http://127.0.0.1:3000
       APP_BASE_URL: http://127.0.0.1:3000
       PDF_BASE_URL: http://127.0.0.1:3000
-      PDF_OUTPUT_DIR: ${{ runner.temp }}/pdfs
+      PDF_OUTPUT_DIR: /tmp/e2e-pdfs
       GOTENBERG_URL: http://127.0.0.1:3999
       E2E_BASE_URL: http://127.0.0.1:3000
       AUTH_DEV_MODE: "true"
@@ -192,7 +192,7 @@ jobs:
       NEXT_PUBLIC_DEV_ROLE_SWITCHER: "true"
       NEXT_PUBLIC_AUTH_STUB: "true"
       LOG_LEVEL: info
-      LOG_DIR: ${{ runner.temp }}/app-logs
+      LOG_DIR: /tmp/e2e-app-logs
       AUTH_JWT_SECRET: ci-only-signing-secret-0123456789abcdef
       PDF_EXPORT_JWT_SECRET: ci-only-pdf-secret-0123456789abcdefghij
       AI_PROVIDER_CONFIG_KEY_VERSION: "1"
@@ -236,7 +236,7 @@ jobs:
           pnpm db:seed:profile minimal
           (cd apps/api && nohup pnpm exec tsx src/main.ts > "$LOG_DIR/api.out" 2>&1 &)
           (cd apps/web && nohup node scripts/run-next.ts dev --webpack --hostname 127.0.0.1 --port 3000 > "$LOG_DIR/web.out" 2>&1 &)
-          for i in $(seq 1 90); do
+          for _ in $(seq 1 90); do
             if curl -fsS -o /dev/null http://127.0.0.1:3000/ && curl -sS -o /dev/null http://127.0.0.1:3002/; then exit 0; fi
             sleep 2
           done
@@ -249,7 +249,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-e2e-logs
-          path: ${{ runner.temp }}/app-logs
+          path: /tmp/e2e-app-logs
           if-no-files-found: ignore
 
   supply-chain:
