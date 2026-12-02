@@ -126,7 +126,11 @@ function target(
 function transaction() {
   return {
     reportSection: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    item: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    item: {
+      create: vi.fn(),
+      update: vi.fn(),
+      deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
     itemOutcomeEvent: { create: vi.fn(), findUniqueOrThrow: vi.fn() },
   };
 }
@@ -654,12 +658,12 @@ describe("item outcome transactions", () => {
         },
       ]);
       if (kind === "prior") {
-        expect(tx.item.delete).toHaveBeenCalledExactlyOnceWith({
+        expect(tx.item.deleteMany).toHaveBeenCalledExactlyOnceWith({
           where: { id: RECORD_ID, recordComments: { none: {} } },
         });
         expect(tx.item.update).not.toHaveBeenCalled();
       } else {
-        expect(tx.item.delete).not.toHaveBeenCalled();
+        expect(tx.item.deleteMany).not.toHaveBeenCalled();
         expect(tx.item.update.mock.calls).toMatchObject([
           [
             {

@@ -268,6 +268,10 @@ function restoreOutcome(
       patch.stableId,
     )
     .then(() => toast.success("Change undone."))
-    .catch(() => toast.error("Undo was not confirmed."));
+    .catch((error: unknown) =>
+      toast.error(
+        error instanceof Error ? error.message : "Undo was not confirmed.",
+      ),
+    );
   return true;
 }

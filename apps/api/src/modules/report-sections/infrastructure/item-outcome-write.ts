@@ -112,9 +112,14 @@ export async function writeRestoredOutcome(
       select: { sourceReportId: true },
     });
     if (event.sourceReportId !== null) {
-      await tx.item.delete({
+      const removed = await tx.item.deleteMany({
         where: { id: command.recordId, recordComments: { none: {} } },
       });
+      if (removed.count === 0) {
+        throw new LeadFormConstraintError(
+          "Can’t undo: the record has review comments.",
+        );
+      }
       return;
     }
   }

@@ -200,6 +200,17 @@ describe("item outcomes (real database)", () => {
         testData.lead.id,
       ),
     ).rejects.toBeInstanceOf(LeadFormConstraintError);
+    const comment = await prisma.recordComment.create({
+      data: {
+        itemId: undo.recordId,
+        reviewerId: testData.head.id,
+        text: "Please clarify.",
+      },
+    });
+    await expect(
+      restorePlanTx(prismaService, undo, testData.lead.id),
+    ).rejects.toThrow("the record has review comments");
+    await prisma.recordComment.delete({ where: { id: comment.id } });
     const undone = await restorePlanTx(prismaService, undo, testData.lead.id);
     expect(
       undone.section.items.some((item) => item.stableId === closed.stableId),
