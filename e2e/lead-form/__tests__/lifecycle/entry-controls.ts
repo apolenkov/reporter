@@ -1,0 +1,201 @@
+import assert from "node:assert/strict";
+
+import {
+  type BrowserSnapshot,
+  command,
+  findRole,
+  refsByRole,
+  snapshot,
+} from "../../browser.js";
+import { centerControl } from "../../focus.js";
+import {
+  entryLabel,
+  LEAD_FORM_FIXTURE,
+  oneRef,
+  openEntry,
+  scopedRef,
+  scopeSnapshot,
+  waitScope,
+  waitSnapshot,
+} from "../../helpers.js";
+
+export const SAVE_ROUTE = "**/trpc/*reports.saveDraft*";
+
+export const REOPEN_ROUTE = "**/trpc/*leadForm.requestReopen*";
+
+export const ACTIVITY_FORM = {
+  role: "form",
+  name: `This week update for ${LEAD_FORM_FIXTURE.activityName}`,
+};
+
+// "Add item" opens the short contextual form; an existing item's details open
+// the canonical editor (ACTIVITY_FORM).
+export const ENTRY_TEXT = /^Add what happened — /u;
+
+export const ADD_FORM = {
+  role: "form",
+  name: `Add item for ${LEAD_FORM_FIXTURE.activityName}, current week`,
+};
+
+export const WEEKLY_FORM = {
+  role: "form",
+  name: `Weekly fields for ${LEAD_FORM_FIXTURE.activityName}`,
+};
+
+export const ACTIVITY_ARTICLE = `Activity ${LEAD_FORM_FIXTURE.activityName}`;
+
+export const WEEKLY_EDIT = `Edit weekly fields for ${LEAD_FORM_FIXTURE.activityName}`;
+
+export const VIEW_MODE = { role: "group", name: "View mode" };
+
+export interface Scope {
+  readonly role: string;
+  readonly name: string;
+}
+
+export function namedScope(
+  data: BrowserSnapshot,
+  scope: Scope,
+): BrowserSnapshot {
+  return scopeSnapshot(data, scope.role, scope.name);
+}
+
+export function disabledRef(
+  data: BrowserSnapshot,
+  role: string,
+  name: string | RegExp,
+): string {
+  const ref = oneRef(data, role, name);
+  const refPattern = new RegExp(String.raw`\bref=${ref.slice(1)}\b`);
+  const lines = data.snapshot
+    .split("\n")
+    .filter((line) => refPattern.test(line));
+  assert.equal(lines.length, 1, "Expected one current accessibility node");
+  assert.match(lines.at(0) ?? "", /(?:\[|, )disabled(?=[,\]])/);
+  return ref;
+}
+
+// The header owns the only completion cluster; it has no group of its own, so
+// its buttons are found by name. Submit carries the open blocker count.
+export const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
+
+export const RETRY_SAVE = "Retry save";
+
+export async function clickCompletion(name: "Submit" | typeof RETRY_SAVE) {
+  const pattern = name === "Submit" ? SUBMIT_BUTTON : name;
+  const data = await waitSnapshot(
+    (observed) => refsByRole(observed, "button", pattern).length === 1,
+    `Expected one ${name} button`,
+  );
+  const ref = oneRef(data, "button", pattern);
+  await centerControl(ref);
+  await command(["click", ref]);
+}
+
+export function assertPendingSubmissionActions(data: BrowserSnapshot): void {
+  assert.equal(refsByRole(data, "button", "Submit report").length, 0);
+  disabledRef(data, "button", SUBMIT_BUTTON);
+}
+
+export async function clickIn(
+  scope: Scope,
+  name: string | RegExp,
+  session?: string,
+): Promise<void> {
+  const ref = await scopedRef(scope, "button", name, session);
+  // Centre the button first: at the viewport edge the sticky period toolbar covers it.
+  await command(["scrollintoview", ref], session);
+  await command(["click", ref], session);
+}
+
+export async function fillIn(
+  scope: Scope,
+  name: string | RegExp,
+  value: string,
+): Promise<void> {
+  await command(["fill", await scopedRef(scope, "textbox", name), value]);
+}
+
+export async function inputValue(
+  scope: Scope,
+  name: string | RegExp,
+  session?: string,
+): Promise<string> {
+  const data = await command(
+    ["get", "value", await scopedRef(scope, "textbox", name, session)],
+    session,
+  );
+  assert(typeof data.value === "string", "Invalid textbox value result");
+  return data.value;
+}
+
+export function scopePredicate(scope: Scope): string {
+  const role = JSON.stringify(scope.role);
+  const name = JSON.stringify(scope.name);
+  return String.raw`(element.getAttribute('role') === ${role} || (${role} === 'form' && element.tagName === 'FORM')) && (element.getAttribute('aria-label') === ${name} || (element.getAttribute('aria-labelledby') || '').split(/\s+/).map(id => document.getElementById(id)?.textContent?.replace(/\s+/g, ' ').trim() || '').join(' ') === ${name})`;
+}
+
+/** The item's status control: a button on editable rows named with the full item text. */
+export function statusName(text: string): RegExp {
+  const label = text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+  return new RegExp(String.raw`^Choose outcome: ${label}\. Status: `);
+}
+
+/** Opens the canonical item editor: the row's text opens the popover, whose More details action opens the full form. */
+export async function openItemEditor(
+  text: string,
+  session?: string,
+  week: "This week" | "Next week" = "This week",
+): Promise<void> {
+  const trigger = oneRef(
+    await snapshot(session),
+    "button",
+    `Edit text: ${text}, ${week}`,
+  );
+  await centerControl(trigger, session);
+  await command(["click", trigger], session);
+  await findRole("button", "More details", "click", { session });
+}
+
+async function clickPoint(x: number, y: number): Promise<void> {
+  await command([
+    "mouse",
+    "move",
+    String(Math.round(x)),
+    String(Math.round(y)),
+  ]);
+  await command(["mouse", "down", "left"]);
+  await command(["mouse", "up", "left"]);
+}
+
+export async function clickDisabledButton(data: BrowserSnapshot, name: string) {
+  const ref = disabledRef(data, "button", name);
+  const box = await command(["get", "box", ref]);
+  assert(typeof box.x === "number");
+  assert(typeof box.y === "number");
+  assert(typeof box.width === "number" && box.width > 0);
+  assert(typeof box.height === "number" && box.height > 0);
+  await clickPoint(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+// Quick entry: focusing the unit's entry line, then typing, opens the form.
+export async function startActivityUpdate(text: string): Promise<void> {
+  await openEntry(LEAD_FORM_FIXTURE.activityName);
+  await command([
+    "fill",
+    oneRef(
+      await snapshot(),
+      "textbox",
+      entryLabel(LEAD_FORM_FIXTURE.activityName),
+    ),
+    text,
+  ]);
+  await waitScope(ADD_FORM);
+}
+
+/** Escape in the entry line clears its text (the first press) or closes the form (an empty entry). */
+export async function clearEntry(): Promise<void> {
+  await command(["focus", await scopedRef(ADD_FORM, "textbox", ENTRY_TEXT)]);
+  await command(["press", "Escape"]);
+  assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), "");
+}

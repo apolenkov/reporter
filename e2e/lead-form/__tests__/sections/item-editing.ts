@@ -1,0 +1,232 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { openLeadReport } from "../../access.js";
+import {
+  command,
+  getAttr,
+  refsByRole,
+  snapshot,
+  waitText,
+} from "../../browser.js";
+import { LEAD_FORM_FIXTURE, scopeCount, scopeSnapshot } from "../../helpers.js";
+import {
+  ACTIVITY,
+  assertModal,
+  checked,
+  click,
+  fill,
+  ITEM_DIALOG,
+  openSlides,
+  PARENTS,
+  persistedReload,
+  PRIORITY_LABEL,
+  PRODUCT,
+  ref,
+  select,
+  selectProductStages,
+  type SlideRecord,
+  value,
+  waitNoModals,
+} from "./form-controls.js";
+import {
+  createItem,
+  deleteSlideRecord,
+  openSlideRecord,
+  saveSlide,
+} from "./slide-records.js";
+
+// A quick-entry "what happened" line is saved as Completed; a completed item
+// cannot carry a next step, so tests that edit one resume it first.
+async function resumeItem(): Promise<void> {
+  await click("In progress");
+  assert.equal(
+    await getAttr(await ref("button", "In progress"), "aria-pressed"),
+    "true",
+  );
+}
+
+async function assertItemExtras(nextStep: string, rank: string): Promise<void> {
+  assert.equal(await value("textbox", "Next step (optional)"), nextStep);
+  assert.equal(await value("combobox", PRIORITY_LABEL), rank);
+}
+
+async function assertNoForeignStages(): Promise<void> {
+  const data = scopeSnapshot(
+    await snapshot(),
+    ITEM_DIALOG.role,
+    ITEM_DIALOG.name,
+  );
+  for (const name of ["Planning", "Analysis", "Design"])
+    assert.equal(refsByRole(data, "checkbox", name).length, 0);
+}
+
+async function assertNoItemStages(): Promise<void> {
+  const data = scopeSnapshot(
+    await snapshot(),
+    ITEM_DIALOG.role,
+    ITEM_DIALOG.name,
+  );
+  assert.equal(scopeCount(data, "group", "Stage"), 0);
+}
+
+async function assertSingleStageProduct(): Promise<void> {
+  const data = scopeSnapshot(
+    await snapshot(),
+    ITEM_DIALOG.role,
+    ITEM_DIALOG.name,
+  );
+  const stage = scopeSnapshot(data, "group", "Stage");
+  assert.ok(stage.snapshot.includes(LEAD_FORM_FIXTURE.singleStageName));
+  assert.equal(refsByRole(data, "checkbox", /.*/).length, 0);
+}
+
+async function stageInvalid(): Promise<unknown> {
+  return (
+    await command([
+      "eval",
+      "Array.from(document.getElementsByTagName('fieldset')).find(fieldset => fieldset.firstElementChild?.tagName === 'LEGEND' && fieldset.firstElementChild.textContent?.trim() === 'Stage')?.getAttribute('aria-invalid')",
+    ])
+  ).result;
+}
+
+async function switchToMultiStageProduct(text: string): Promise<void> {
+  await select("Parent", PRODUCT.name);
+  await assertModal(`Edit item — ${PRODUCT.name}`);
+  await assertItemExtras("E2E retained next step", "10");
+  assert.equal(await value("textbox", "Description *"), text);
+  assert.equal(await checked("Development"), false);
+  assert.equal(await checked("Testing"), false);
+  await assertNoForeignStages();
+  await click("Save item");
+  await waitText("Select at least one stage.");
+  assert.equal(await stageInvalid(), "true");
+  await selectProductStages();
+  await saveSlide("Save item");
+  await persistedReload(text);
+  await openSlideRecord({ kind: "Item", parent: PRODUCT, text });
+  assert.equal(await checked("Development"), true);
+  assert.equal(await checked("Testing"), true);
+}
+
+async function assertPriorityOptions(): Promise<void> {
+  const data = scopeSnapshot(await snapshot(), "combobox", PRIORITY_LABEL);
+  assert.equal(scopeCount(data, "option", "1 (taken)"), 1);
+  assert.equal(scopeCount(data, "option", "10"), 1);
+  const lines = data.snapshot.split("\n");
+  const disabled = /\bdisabled\b/;
+  assert.ok(
+    lines.some(
+      (line) => line.includes('option "1 (taken)"') && disabled.test(line),
+    ),
+  );
+  assert.ok(
+    lines.some((line) => line.includes('option "10"') && !disabled.test(line)),
+  );
+}
+
+export function registerItemEditingCases(): void {
+  for (const parent of PARENTS) {
+    for (const week of ["Current", "Next"] as const) {
+      void test(`${parent.kind} ${week} items support create, edit and delete`, async () => {
+        const text = `E2E ${parent.kind} ${week.toLowerCase()} item`;
+        await openLeadReport();
+        await createItem(parent, week, text);
+        await persistedReload(text, parent);
+        await openSlides();
+        await openSlideRecord({ kind: "Item", parent, text });
+        const edited = `${text} edited`;
+        await fill("Description *", edited);
+        await saveSlide("Save item");
+        await persistedReload(edited);
+        const record: SlideRecord = { kind: "Item", parent, text: edited };
+        await openSlideRecord(record);
+        assert.equal(await value("textbox", "Description *"), edited);
+        await deleteSlideRecord(
+          record,
+          week === "Current" ? "Delete item?" : "Delete next-week item?",
+        );
+      });
+    }
+  }
+  void test("canonical item parent and stage choices preserve valid ownership", async () => {
+    const text = "E2E parent choice item";
+    await openLeadReport();
+    await createItem(ACTIVITY, "Current", text);
+    await openSlides();
+    await openSlideRecord({ kind: "Item", parent: ACTIVITY, text });
+    await resumeItem();
+    await fill("Next step (optional)", "E2E retained next step");
+    await select(PRIORITY_LABEL, "10");
+    await switchToMultiStageProduct(text);
+    await select("Parent", LEAD_FORM_FIXTURE.singleStageProductName);
+    await waitText("Applied automatically");
+    await assertSingleStageProduct();
+    await assertItemExtras("E2E retained next step", "10");
+    await saveSlide("Save item");
+    await persistedReload(text);
+    await openSlideRecord({
+      kind: "Item",
+      parent: {
+        kind: "product",
+        name: LEAD_FORM_FIXTURE.singleStageProductName,
+      },
+      text,
+    });
+    await select("Parent", ACTIVITY.name);
+    await assertModal(`Edit item — ${ACTIVITY.name}`);
+    await assertNoItemStages();
+    await assertItemExtras("E2E retained next step", "10");
+    await saveSlide("Save item");
+    await persistedReload(text);
+    await openSlideRecord({ kind: "Item", parent: ACTIVITY, text });
+    await assertNoItemStages();
+    await assertItemExtras("E2E retained next step", "10");
+    await click("Cancel");
+    await waitNoModals();
+  });
+  void test("canonical item next step and priority persist and clear", async () => {
+    const record: SlideRecord = {
+      kind: "Item",
+      parent: ACTIVITY,
+      text: "E2E priority item",
+    };
+    await openLeadReport();
+    await createItem(ACTIVITY, "Current", record.text);
+    await openSlides();
+    await openSlideRecord(record);
+    await resumeItem();
+    await assertPriorityOptions();
+    await fill("Next step (optional)", "E2E next commitment");
+    await select(PRIORITY_LABEL, "10");
+    await saveSlide("Save item");
+    await persistedReload(record.text);
+    await openSlideRecord(record);
+    await assertItemExtras("E2E next commitment", "10");
+    assert.equal(scopeCount(await snapshot(), "option", "10 (taken)"), 0);
+    await click("Done");
+    await click("Save item");
+    await waitText(
+      "A completed item cannot have a next step. Resume it or clear the plan.",
+    );
+    assert.equal(
+      await getAttr(
+        await ref("textbox", "Next step (optional)"),
+        "aria-invalid",
+      ),
+      "true",
+    );
+    await fill("Next step (optional)", "");
+    await select(PRIORITY_LABEL, "");
+    await saveSlide("Save item");
+    await persistedReload(record.text);
+    await openSlideRecord(record);
+    await assertItemExtras("", "");
+    assert.equal(
+      await getAttr(await ref("button", "Done"), "aria-pressed"),
+      "true",
+    );
+    await click("Cancel");
+    await waitNoModals();
+  });
+}

@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+
+import {
+  command,
+  findRole,
+  refsByRole,
+  snapshot,
+  waitText,
+} from "../../browser.js";
+import {
+  entryLabel,
+  LEAD_FORM_FIXTURE,
+  oneRef,
+  openEntry,
+  roleText,
+  saveDraft,
+  scopeSnapshot,
+  waitClosed,
+  waitScope,
+  waitSnapshot,
+} from "../../helpers.js";
+import {
+  clickCompletion,
+  clickIn,
+  namedScope,
+  RETRY_SAVE,
+  type Scope,
+  statusName,
+  SUBMIT_BUTTON,
+} from "./entry-controls.js";
+
+export async function prepareSubmission(): Promise<void> {
+  for (const productName of [
+    "CRM-Customer 360",
+    LEAD_FORM_FIXTURE.singleStageProductName,
+  ]) {
+    const form = {
+      role: "form",
+      name: `Add item for ${productName}, current week`,
+    };
+    await openEntry(productName);
+    await command([
+      "fill",
+      oneRef(await snapshot(), "textbox", entryLabel(productName)),
+      `E2E current commitment for ${productName}`,
+    ]);
+    await waitScope(form);
+    if (productName === "CRM-Customer 360") {
+      // The stage chooser starts on Planning; pick Development only.
+      await clickIn(form, "Stage: Planning");
+      const stages = { role: "toolbar", name: "Stage" };
+      await clickIn(stages, "Development");
+      await clickIn(stages, "Planning");
+      await command(["press", "Escape"]);
+      await waitClosed(stages);
+    } else {
+      // A single owned stage is preselected and offers no chooser.
+      assert.equal(
+        refsByRole(namedScope(await snapshot(), form), "button", /^Stage: /)
+          .length,
+        0,
+      );
+    }
+    await clickIn(form, "Save");
+    await waitClosed(form);
+  }
+  await confirmCarriedItem();
+  await waitSnapshot(
+    (data) => !data.snapshot.includes("to fix"),
+    "Expected no remaining blockers before submit",
+  );
+}
+
+// A suggested continuation needs a status before submission: the lead picks
+// the one it already shows; no separate Confirm action exists.
+async function confirmCarriedItem(): Promise<void> {
+  const status = statusName(LEAD_FORM_FIXTURE.carriedText);
+  const unset = `Status not set`;
+  const row = scopeSnapshot(
+    await snapshot(),
+    "article",
+    `Product ${LEAD_FORM_FIXTURE.carriedProductName}`,
+  );
+  await command(["click", oneRef(row, "button", unset)]);
+  await findRole("menuitem", "In progress", "click");
+  await waitSnapshot(
+    (data) => refsByRole(data, "button", status).length === 1,
+    "Expected the status choice to confirm the carried item",
+  );
+  await saveDraft();
+}
+
+const CONFIRM_SUBMIT = /^Submit(?:, mark these On Track)?$/u;
+
+/**
+ * The submit confirmation lists every unset status and is taller than a short
+ * window, so its action buttons need a tall viewport to be clickable.
+ */
+export async function withTallViewport(
+  task: () => Promise<void>,
+): Promise<void> {
+  const size = await command([
+    "eval",
+    "({ width: innerWidth, height: innerHeight })",
+  ]);
+  const { width, height } = size.result as { width: number; height: number };
+  await command(["set", "viewport", String(width), "1400"]);
+  try {
+    await task();
+  } finally {
+    await command(["set", "viewport", String(width), String(height)]);
+  }
+}
+
+export async function submitReport(currentCount = 6): Promise<void> {
+  const confirmation = { role: "alertdialog", name: "Confirm submission" };
+  await withTallViewport(async () => {
+    await clickCompletion("Submit");
+    await confirmAndWait(confirmation, currentCount);
+  });
+  await waitText("Submitted");
+  await assertSubmitted();
+}
+
+async function confirmAndWait(
+  confirmation: Scope,
+  currentCount: number,
+): Promise<void> {
+  const contents = await roleText("alertdialog", confirmation.name);
+  assert.match(
+    contents,
+    new RegExp(String.raw`${currentCount}\s*current week items`),
+  );
+  assert.match(contents, /3\s*next week items/);
+  assert.match(contents, /1\s*risk/);
+  assert.match(contents, /2\s*decisions/);
+  assert.match(contents, /Your report will be locked/);
+  await clickIn(confirmation, CONFIRM_SUBMIT);
+  await waitText("Report submitted");
+  await waitClosed(confirmation);
+}
+
+export async function assertSubmitted(): Promise<void> {
+  const data = await snapshot();
+  assert.match(data.snapshot, /Submitted/);
+  assert.equal(refsByRole(data, "button", "Save draft now").length, 0);
+  assert.equal(refsByRole(data, "button", RETRY_SAVE).length, 0);
+  assert.equal(refsByRole(data, "button", SUBMIT_BUTTON).length, 0);
+  assert.equal(refsByRole(data, "button", "Submit report").length, 0);
+  assert.equal(
+    refsByRole(data, "textbox", entryLabel(LEAD_FORM_FIXTURE.activityName))
+      .length,
+    0,
+  );
+  assert.equal(
+    refsByRole(data, "button", statusName(LEAD_FORM_FIXTURE.currentText))
+      .length,
+    0,
+  );
+  assert.equal(refsByRole(data, "button", /^Edit text: /).length, 0);
+}
