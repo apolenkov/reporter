@@ -27,8 +27,10 @@ import { registerE2eHooks } from "./fixtures.js";
 import { assertFocused, centerControl } from "./focus.js";
 import {
   clickBackdrop,
+  entryLabel,
   LEAD_FORM_FIXTURE,
   oneRef,
+  openEntry,
   roleText,
   saveDraft,
   scopeCount,
@@ -60,6 +62,7 @@ const ACTIVITY_FORM = {
 };
 // "Add item" opens the short contextual form; an existing item's details open
 // the canonical editor (ACTIVITY_FORM).
+const ENTRY_TEXT = /^Add what happened — /u;
 const ADD_FORM = {
   role: "form",
   name: `Add item for ${LEAD_FORM_FIXTURE.activityName}, current week`,
@@ -213,13 +216,19 @@ async function clickDisabledButton(data: BrowserSnapshot, name: string) {
   await clickPoint(box.x + box.width / 2, box.y + box.height / 2);
 }
 
+// Quick entry: focusing the unit's entry line, then typing, opens the form.
 async function startActivityUpdate(text: string): Promise<void> {
-  await findRole(
-    "button",
-    `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
-    "click",
-  );
-  await fillIn(ADD_FORM, "Description", text);
+  await openEntry(LEAD_FORM_FIXTURE.activityName);
+  await command([
+    "fill",
+    oneRef(
+      await snapshot(),
+      "textbox",
+      entryLabel(LEAD_FORM_FIXTURE.activityName),
+    ),
+    text,
+  ]);
+  await waitScope(ADD_FORM);
 }
 
 async function reportActionsDisabled(): Promise<boolean> {
@@ -629,7 +638,7 @@ void test("save failure preserves local changes and recovers", async () => {
   try {
     await clickIn(ADD_FORM, "Save");
     await waitText("Save failed. Your update is still here; try saving again.");
-    assert.equal(await inputValue(ADD_FORM, "Description"), text);
+    assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
     await assertPendingSubmissionActions(await snapshot());
     assert.equal(await reportActionsDisabled(), true);
   } finally {
@@ -738,7 +747,7 @@ void test("pending canonical save locks write actions until connectivity returns
       1,
       "Exactly one item editor is open while a save waits",
     );
-    assert.equal(await inputValue(ADD_FORM, "Description"), text);
+    assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
     assert.equal(await reportActionsDisabled(), true);
     // Escape while the save waits closes nothing: the input stays.
     await command(["press", "Escape"]);
@@ -746,7 +755,7 @@ void test("pending canonical save locks write actions until connectivity returns
       refsByRole(await snapshot(), "alertdialog", "Discard changes?").length,
       0,
     );
-    assert.equal(await inputValue(ADD_FORM, "Description"), text);
+    assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
     assert.equal(
       await postCount("reports.saveDraft"),
       0,
@@ -786,13 +795,13 @@ void test("pending edits guard navigation and competing write actions", async ()
   );
   await command(["dialog", "dismiss"]);
   assert.equal(await getUrl(), originalUrl);
-  assert.equal(await inputValue(ADD_FORM, "Description"), text);
+  assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
   await clickIn(ADD_FORM, "Cancel");
   await clickIn(
     { role: "alertdialog", name: "Discard changes?" },
     "Keep editing",
   );
-  assert.equal(await inputValue(ADD_FORM, "Description"), text);
+  assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
   await clickIn(ADD_FORM, "Cancel");
   await clickIn({ role: "alertdialog", name: "Discard changes?" }, "Discard");
   await waitClosed(ADD_FORM);
@@ -837,7 +846,7 @@ void test("accepted navigation retains pending input without changing the saved 
   assert.equal(new URL(await getUrl()).search, "");
   await waitScope(ADD_FORM);
   await waitClosed({ role: "region", name: "Unsaved update recovery" });
-  assert.equal(await inputValue(ADD_FORM, "Description"), text);
+  assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
   assert.equal(
     scopeCount(await snapshot(), "region", "Unsaved update recovery"),
     0,
@@ -1332,17 +1341,17 @@ void test("pending reopen request preserves reason and blocks dismissal and dupl
 /** The short add form checks length when the Lead saves, not while typing. */
 async function checkAddFormLimit(prefix: string): Promise<string> {
   const boundary = prefix.padEnd(SAFE_TEXT_MAX_LENGTH, "x");
-  await fillIn(ADD_FORM, "Description", `${boundary}x`);
+  await fillIn(ADD_FORM, ENTRY_TEXT, `${boundary}x`);
   await clickIn(ADD_FORM, "Save");
   assert.equal(
     await getAttr(
-      await scopedRef(ADD_FORM, "textbox", "Description"),
+      await scopedRef(ADD_FORM, "textbox", ENTRY_TEXT),
       "aria-invalid",
     ),
     "true",
   );
-  assert.equal(await inputValue(ADD_FORM, "Description"), `${boundary}x`);
-  await fillIn(ADD_FORM, "Description", boundary);
+  assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), `${boundary}x`);
+  await fillIn(ADD_FORM, ENTRY_TEXT, boundary);
   return boundary;
 }
 

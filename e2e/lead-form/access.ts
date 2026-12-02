@@ -9,6 +9,7 @@ import {
 import { E2E_BASE_URL } from "../setup/base-url.js";
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
 import {
+  command,
   findRole,
   getAttr,
   getUrl,
@@ -79,4 +80,16 @@ export async function openLeadReport(
   };
   await waitScope(scope, session);
   await findRole(scope.role, scope.name, "text", { session });
+  if (mode === "overview") await openReadiness(session);
+}
+
+/** "Before you submit" is a collapsed disclosure; its blockers are read open. */
+export async function openReadiness(session?: string): Promise<void> {
+  await command(
+    [
+      "eval",
+      "(() => { const details = document.getElementById('overview-readiness'); if (details && !details.open) details.open = true; })()",
+    ],
+    session,
+  );
 }

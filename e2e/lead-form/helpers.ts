@@ -260,8 +260,8 @@ export async function setOffline(
 
 const AUTOSAVE_STATUS_TEXTS = `Array.from(document.querySelectorAll('[role="status"]'))
   .map(element => element.textContent?.trim() ?? '')`;
-const SAVED_STATUS = `/^(?:Draft saved|Autosaved|Saved .+)$/u`;
-const UNSETTLED_STATUS = `/^(?:Draft changes pending|Saving draft|Draft save failed|Pending…|Saving…|Save failed|Unsaved update.*|Saving plan outcome…|You’re offline — changes will save when the connection returns)$/u`;
+const SAVED_STATUS = `/^(?:All changes saved|Draft saved|Autosaved|Saved .+)$/u`;
+const UNSETTLED_STATUS = `/^(?:Draft changes pending|Saving draft|Draft save failed|Pending…|Saving…|Save failed|Some changes are not saved|\\d+ unsaved changes?|Unsaved update.*|Saving plan outcome…|You’re offline — changes will save when the connection returns)$/u`;
 
 export async function waitAutosaveStatus(
   text: string,

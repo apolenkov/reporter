@@ -353,7 +353,6 @@ async function openFillConfirmation(): Promise<{ role: string; name: RegExp }> {
     "--fn",
     `document.querySelector('[data-testid="lead-completion-scrollport"]')?.scrollTop === 0`,
   ]);
-  await waitScope({ role: "group", name: "Header completion actions" });
   await findRole("button", "Fill from most recent submitted period", "click");
   const name = /^Fill from .+\?$/u;
   const data = await waitScope({ role: "alertdialog", name });
@@ -375,14 +374,16 @@ async function waitForFilledProduct(): Promise<void> {
 
 async function createUnsavedRisk(): Promise<void> {
   await command(["network", "route", DRAFT_ROUTE, "--abort"]);
-  await findRole("button", "+ Add risk", "click");
-  await waitScope({ role: "dialog", name: /^Add risk — /u });
+  const unit = {
+    role: "article",
+    name: `Activity ${LEAD_FORM_FIXTURE.activityName}`,
+  };
   await command([
-    "select",
-    await refFor("combobox", "Parent"),
-    LEAD_FORM_FIXTURE.activityName,
+    "click",
+    await scopedRef(unit, "button", "+ Risk or decision"),
   ]);
-  await fill("Risk *", "E2E unsaved fill risk");
+  await fill("Risk", "E2E unsaved fill risk");
+  await findRole("button", "+ Add impact and mitigation", "click");
   await fill("Impact", "E2E unsaved fill impact");
   await fill("Mitigation", "E2E unsaved fill mitigation");
   await findRole("button", "Save risk", "click");
