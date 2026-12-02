@@ -104,12 +104,14 @@ export function OverviewEntryLine({
       }}
       className="grid gap-1"
       onBlur={(event) => {
+        // Native dialogs can take page focus while the entry still owns DOM focus.
+        const destination = event.relatedTarget ?? document.activeElement;
         if (
           view.pending ||
           view.message ||
           choosing ||
           event.currentTarget.closest("[inert]") !== null ||
-          event.currentTarget.contains(event.relatedTarget) ||
+          event.currentTarget.contains(destination) ||
           event.relatedTarget?.closest(
             '[role="tab"],button[aria-controls], [data-sonner-toast], [data-slot="popover-content"]',
           )
