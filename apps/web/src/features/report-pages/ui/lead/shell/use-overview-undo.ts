@@ -8,7 +8,12 @@ import {
 } from "../../../../report-sections";
 import { focusCompletionIssue } from "../chrome/overview-completion-focus";
 import { persistOverviewChange } from "./overview-persist-change";
-import { undoRefusal, type UndoTarget, workSignature } from "./overview-undo";
+import {
+  undoFailureMessage,
+  undoRefusal,
+  type UndoTarget,
+  workSignature,
+} from "./overview-undo";
 import { useEditorSettle } from "./use-editor-settle";
 import type { ReadyEditor } from "./use-overview-controller";
 
@@ -268,10 +273,6 @@ function restoreOutcome(
       patch.stableId,
     )
     .then(() => toast.success("Change undone."))
-    .catch((error: unknown) =>
-      toast.error(
-        error instanceof Error ? error.message : "Undo was not confirmed.",
-      ),
-    );
+    .catch((error: unknown) => toast.error(undoFailureMessage(error)));
   return true;
 }

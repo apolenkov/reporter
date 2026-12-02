@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { undoRefusal } from "./overview-undo";
+import { undoFailureMessage, undoRefusal } from "./overview-undo";
 const clear = { saving: false, editing: false, reply: false, changed: false };
 describe.each(["record", "next step", "risk", "decision"])(
   "Undo after deleting a %s",
@@ -47,4 +47,12 @@ describe("Undo of an answer or move", () => {
       "Can’t undo: This week already has this item.",
     );
   });
+});
+
+it("explains a review-comment refusal and leaves other failures unconfirmed", () => {
+  const refusal = "Can’t undo: the record has review comments.";
+  expect(undoFailureMessage(new Error(refusal))).toBe(refusal);
+  expect(undoFailureMessage(new Error("Failed to fetch"))).toBe(
+    "Undo was not confirmed.",
+  );
 });

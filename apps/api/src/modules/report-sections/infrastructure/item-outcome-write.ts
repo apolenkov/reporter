@@ -1,8 +1,9 @@
 import { Prisma } from "@prisma/client";
-import type {
-  ReportSectionReadModel,
-  ResolvePlanInput,
-  RestorePlanInput,
+import {
+  type ReportSectionReadModel,
+  type ResolvePlanInput,
+  type RestorePlanInput,
+  UNDO_REVIEW_COMMENTS_MESSAGE,
 } from "@weeklyreport/shared";
 
 import type {
@@ -116,9 +117,7 @@ export async function writeRestoredOutcome(
         where: { id: command.recordId, recordComments: { none: {} } },
       });
       if (removed.count === 0) {
-        throw new LeadFormConstraintError(
-          "Can’t undo: the record has review comments.",
-        );
+        throw new LeadFormConstraintError(UNDO_REVIEW_COMMENTS_MESSAGE);
       }
       return;
     }

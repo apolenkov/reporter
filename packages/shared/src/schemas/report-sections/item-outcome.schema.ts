@@ -10,6 +10,10 @@ import {
 } from "../primitives/report-primitives.schema.js";
 import { storedText } from "../primitives/stored-text.schema.js";
 
+/** Public refusal when undoing the answer would delete review comments. */
+export const UNDO_REVIEW_COMMENTS_MESSAGE =
+  "Can’t undo: the record has review comments.";
+
 const itemOutcomeSchema = z.enum(["done", "continue", "plan_next", "wont_do"]);
 
 const itemOutcomeStateObjectSchema = z
