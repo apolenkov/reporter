@@ -97,7 +97,7 @@ describe("KpiCards — a11y regression", () => {
     expect(ring).not.toBeNull();
     if (ring === null) throw new Error("conic ring not found");
     expect(ring.getAttribute("title")).toBe(
-      "0 of 0 leads submitted this week (0%)",
+      "0 of 0 reporters submitted this week (0%)",
     );
     expect(ring.style.background).toContain("0% 0%");
     expect(ring.style.background).not.toContain("NaN");

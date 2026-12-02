@@ -111,13 +111,13 @@ function ReopenTabHeader({
   return (
     <TabHeader
       title="Reopen Requests"
-      description="Leads ask for permission to edit a submitted section."
+      description="Reporters ask for permission to edit a submitted section."
       count={countLabel}
       search={
         <TabSearch
           value={search}
           onChange={setSearch}
-          placeholder="Lead, email, or week…"
+          placeholder="Reporter, email, or week…"
           testId="reopen-search"
         />
       }

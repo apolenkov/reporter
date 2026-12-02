@@ -75,16 +75,17 @@ export function ActivityLeadsEditor({
       data-testid="activity-leads-editor"
     >
       <legend className="px-1 text-sm font-medium text-[var(--color-foreground)]">
-        Leads attached
+        Reporters attached
       </legend>
       <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">
-        Every attached lead reports their own weekly status on this activity.
-        Detaching also clears that lead&apos;s status on open periods. Leads
-        outside the activity&apos;s reporting group are locked here.
+        Every attached reporter reports their own weekly status on this
+        activity. Detaching also clears that reporter&apos;s status on open
+        periods. Reporters outside the activity&apos;s reporting group are
+        locked here.
       </p>
       {state.visibleLeads.length === 0 ? (
         <div className="py-1 text-xs text-[var(--color-muted-foreground)]">
-          No active leads yet. Create one in the Users tab first.
+          No active reporters yet. Create one in the Users tab first.
         </div>
       ) : (
         <ul

@@ -449,7 +449,7 @@ async function writeCount(procedure?: string): Promise<number> {
 }
 
 async function historyText(reportId: string): Promise<string> {
-  await open(`/lead/report/${reportId}?mode=overview`);
+  await open(`/reporter/report/${reportId}?mode=overview`);
   await waitText("My Report");
   await waitText("Status overview");
   return roleText("region", "Status overview");

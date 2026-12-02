@@ -578,7 +578,7 @@ PDF export, browser acceptance and deployment read-back stay separate checks.
 ## Load check
 
 `deploy/tester-kit/load/read-pages.js` (k6) signs a Lead and a Head in through SAML once and then loads their
-read pages (`/lead/report`, `/head/dashboard`, `/reports`, `/reports/latest`, `/reports/trends`) from 20 virtual
+read pages (`/reporter/report`, `/head/dashboard`, `/reports`, `/reports/latest`, `/reports/trends`) from 20 virtual
 users for 3 minutes against the tester stand. Measured 2026-10-06 on a shared laptop (OrbStack Kubernetes, load
 average above 30): 43,897 requests at about 243 requests per second, p95 108 ms, 0 failed. It covers
 read-only page loads only; it says nothing about saves, PDF export or a production-sized dataset.

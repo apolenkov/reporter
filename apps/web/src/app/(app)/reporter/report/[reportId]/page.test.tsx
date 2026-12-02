@@ -54,18 +54,18 @@ describe("LeadReportByIdPage — URL mode", () => {
 
   it("canonicalizes legacy edit mode to the Report URL", async () => {
     await renderPage({ mode: "edit" });
-    expect(redirect).toHaveBeenCalledWith(`/lead/report/${REPORT_ID}`);
+    expect(redirect).toHaveBeenCalledWith(`/reporter/report/${REPORT_ID}`);
   });
 
   it("canonicalizes legacy edit mode without losing feedback focus", async () => {
     await renderPage({
       mode: "edit",
       feedback: "feedback-7",
-      feedbackUrl: "/lead/report",
+      feedbackUrl: "/reporter/report",
     });
 
     expect(redirect).toHaveBeenCalledWith(
-      `/lead/report/${REPORT_ID}?feedback=feedback-7&feedbackUrl=%2Flead%2Freport`,
+      `/reporter/report/${REPORT_ID}?feedback=feedback-7&feedbackUrl=%2Freporter%2Freport`,
     );
   });
 
@@ -81,11 +81,11 @@ describe("LeadReportByIdPage — URL mode", () => {
     await renderPage({
       mode: "unknown",
       feedback: "feedback-7",
-      feedbackUrl: "/lead/report",
+      feedbackUrl: "/reporter/report",
     });
 
     expect(redirect).toHaveBeenCalledWith(
-      `/lead/report/${REPORT_ID}?feedback=feedback-7&feedbackUrl=%2Flead%2Freport`,
+      `/reporter/report/${REPORT_ID}?feedback=feedback-7&feedbackUrl=%2Freporter%2Freport`,
     );
   });
 
@@ -97,7 +97,7 @@ describe("LeadReportByIdPage — URL mode", () => {
     });
 
     expect(redirect).toHaveBeenCalledWith(
-      `/lead/report/${REPORT_ID}?agentationSession=session-7&agentationAnnotation=annotation-9`,
+      `/reporter/report/${REPORT_ID}?agentationSession=session-7&agentationAnnotation=annotation-9`,
     );
   });
 
@@ -113,11 +113,11 @@ describe("LeadReportByIdPage — URL mode", () => {
     await renderPage({
       mode: "unknown",
       feedback: ["feedback-7", "feedback-8"],
-      feedbackUrl: "/lead/report",
+      feedbackUrl: "/reporter/report",
     });
 
     expect(redirect).toHaveBeenCalledWith(
-      `/lead/report/${REPORT_ID}?feedbackUrl=%2Flead%2Freport`,
+      `/reporter/report/${REPORT_ID}?feedbackUrl=%2Freporter%2Freport`,
     );
   });
 });

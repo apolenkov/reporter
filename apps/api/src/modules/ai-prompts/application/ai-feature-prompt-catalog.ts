@@ -111,7 +111,7 @@ const createEntry = (): AiFeaturePromptCatalogEntry => {
     featureKey: REPORT_ASSISTANT_FEATURE_KEY,
     displayName: "Report Assistant",
     description:
-      "Grounded Lead report answers using the organization-wide AI provider.",
+      "Grounded Reporter report answers using the organization-wide AI provider.",
     slots: slotOrder,
     lockedCore,
     defaultEditableInstructions,

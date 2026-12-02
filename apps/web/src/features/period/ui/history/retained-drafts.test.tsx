@@ -154,7 +154,7 @@ describe("history: kept unfinished drafts", () => {
     const href = link.getAttribute("href");
     if (!href) throw new Error("Expected a copy link");
     const destination = new URL(href, "http://localhost");
-    expect(destination.pathname).toBe("/lead/report");
+    expect(destination.pathname).toBe("/reporter/report");
     expect(Object.fromEntries(destination.searchParams)).toEqual({
       copyReportId: REPORT_ID,
       copySectionId: SECTION_ID,

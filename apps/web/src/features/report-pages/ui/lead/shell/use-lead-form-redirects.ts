@@ -58,7 +58,7 @@ export function useLeadFormRedirects({
     else if (isSlidesMode) next.set("mode", "slides");
     const query = next.toString();
     const suffix = query ? `?${query}` : "";
-    router.replace(`/lead/report/${activeReportId}${suffix}`);
+    router.replace(`/reporter/report/${activeReportId}${suffix}`);
   }, [
     redirectToCanonical,
     pinnedReportId,

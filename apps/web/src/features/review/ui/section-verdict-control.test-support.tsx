@@ -92,7 +92,7 @@ async function requestChanges() {
   );
   const dialog = within(screen.getByRole("dialog"));
   await userEvent.type(
-    dialog.getByLabelText("Reason for the lead"),
+    dialog.getByLabelText("Reason for the reporter"),
     "Add the missing risk owner.",
   );
   await userEvent.click(

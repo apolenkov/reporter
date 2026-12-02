@@ -97,7 +97,7 @@ function coverageSuffixFor(stage: StageAssignment): string {
 function chipTitle(stage: StageAssignment, coverageSuffix: string): string {
   if (stage.ownership === "locked") {
     return [
-      `Locked — owned by ${stage.assignee ?? "another lead"}`,
+      `Locked — owned by ${stage.assignee ?? "another reporter"}`,
       "You don't have edit permissions",
     ].join(" · ");
   }
@@ -115,7 +115,7 @@ function chipAccessibleName(
 ): string {
   const status = `${stage.stageName}: ${statusLabel(stage.status, "screen")}${coverageSuffix}`;
   if (stage.ownership === "locked") {
-    return `${status} — locked; owned by ${stage.assignee ?? "another lead"}. You don't have edit permissions`;
+    return `${status} — locked; owned by ${stage.assignee ?? "another reporter"}. You don't have edit permissions`;
   }
   if (readOnly) return `${status} — read-only status view`;
   return status;

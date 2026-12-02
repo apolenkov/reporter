@@ -121,7 +121,7 @@ function ProductsTabDialogs({
         open={pendingArchive !== null}
         title="Archive product?"
         preview={pendingArchive?.name ?? ""}
-        subtitle="Lead assignments and stage data are preserved."
+        subtitle="Reporter assignments and stage data are preserved."
         consequence="The product will disappear from active forms and dashboards until restored."
         confirmLabel="Archive"
         reversible

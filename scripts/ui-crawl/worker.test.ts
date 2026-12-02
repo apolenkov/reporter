@@ -57,7 +57,9 @@ beforeEach(() => {
   );
   transport.pages.mockReturnValue([]);
   transport.evaluate.mockImplementation((source: string) =>
-    source === "location.href" ? "http://127.0.0.1:50123/lead" : "/lead",
+    source === "location.href"
+      ? "http://127.0.0.1:50123/reporter"
+      : "/reporter",
   );
 });
 afterEach(() => {

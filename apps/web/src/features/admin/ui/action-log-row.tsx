@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminActionLogEvent } from "@weeklyreport/shared";
+import { type AdminActionLogEvent, ROLE_LABEL } from "@weeklyreport/shared";
 import { ChevronDown, Copy } from "lucide-react";
 import { Fragment, useId, useState } from "react";
 
@@ -35,7 +35,7 @@ function UserCell({
         {userName ?? truncate(row.userId, MAX_USER_ID_LENGTH)}
       </div>
       <div className="text-xs text-[var(--color-muted-foreground)]">
-        {row.role ?? "-"}
+        {row.role ? ROLE_LABEL[row.role] : "-"}
       </div>
     </td>
   );
@@ -152,7 +152,10 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
           value={`${formatTimestamp(row.createdAt)} (${row.createdAt})`}
         />
         <DetailField label="User ID" value={row.userId} />
-        <DetailField label="Role" value={row.role} />
+        <DetailField
+          label="Role"
+          value={row.role === null ? null : ROLE_LABEL[row.role]}
+        />
         <DetailField label="Procedure" value={row.procedure} />
         <DetailField label="Target ID" value={row.targetId} />
         <DetailField label="Status" value={row.status} />

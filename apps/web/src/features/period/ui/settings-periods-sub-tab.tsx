@@ -31,9 +31,9 @@ function UnifiedActivityViewToggle({
       <span>
         <span className="block font-medium">Unified activity view</span>
         <span className="block text-xs text-[var(--color-muted-foreground)]">
-          Leads see one section grouped by state (done, in progress, blocked,
-          planned next, deferred) instead of the classic Current week / Next
-          week split. Display only — stored records are unchanged.
+          Reporters see one section grouped by state (done, in progress,
+          blocked, planned next, deferred) instead of the classic Current week /
+          Next week split. Display only — stored records are unchanged.
         </span>
       </span>
     </label>

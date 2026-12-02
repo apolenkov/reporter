@@ -483,7 +483,7 @@ describe("StatusSlideDeck — by-product grid article", () => {
 
   it("renders the legend with the owner's role suffix", () => {
     renderDeck(makeSection({ items: [item()] }));
-    expect(screen.getByTestId("slide-legend")).toHaveTextContent("· lead");
+    expect(screen.getByTestId("slide-legend")).toHaveTextContent("· Reporter");
   });
 
   it("always shows every product — no view-mode toggle", () => {

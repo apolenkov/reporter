@@ -60,7 +60,7 @@ export function DashboardPanelLoading({
     <div
       data-testid={`dashboard-${kind}-loading`}
       role="status"
-      aria-label={`Loading ${kind} data`}
+      aria-label={`Loading ${kind === "leads" ? "reporters" : kind} data`}
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4"
     >
       {kind === "leads" ? (

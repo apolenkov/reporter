@@ -177,7 +177,7 @@ describe("useReportShellUrlState — 5", () => {
     const user = userEvent.setup();
     const { rerender } = render(createElement(Controls));
     const archive = screen.getByRole("switch");
-    const leads = screen.getByRole("radio", { name: "Leads" });
+    const leads = screen.getByRole("radio", { name: "Reporters" });
 
     await user.click(archive);
     await user.click(leads);

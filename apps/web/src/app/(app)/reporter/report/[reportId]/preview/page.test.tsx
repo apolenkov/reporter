@@ -71,7 +71,7 @@ describe("LeadReportPreviewPage — lead-only preview shell", () => {
 
     expect(screen.getByRole("link", { name: /back to form/i })).toHaveAttribute(
       "href",
-      `/lead/report/${REPORT_ID}`,
+      `/reporter/report/${REPORT_ID}`,
     );
   });
 });

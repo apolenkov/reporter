@@ -22,7 +22,7 @@ interface ScopeToggleProps<T extends ScopeValue> {
 const LABELS: Record<ScopeValue, string> = {
   own: "Summary",
   product: "Product",
-  lead: "Leads",
+  lead: "Reporters",
 };
 
 export function ScopeToggle<T extends ScopeValue>({

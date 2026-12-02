@@ -23,7 +23,7 @@ vi.mock("sonner", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/lead/report",
+  usePathname: () => "/reporter/report",
 }));
 
 describe("LeadFormEditorHandle lifecycle", () => {

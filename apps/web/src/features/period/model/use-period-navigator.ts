@@ -10,7 +10,7 @@ import type { ReportPeriod } from "../../report-sections";
 import { usePeriodListboxNav } from "./use-period-listbox-nav";
 
 // The only routes that address a period as the trailing path segment.
-const ADDRESSED_PERIOD_PATH = /^\/(?:lead|head)\/report\/([^/]+)$/;
+const ADDRESSED_PERIOD_PATH = /^\/(?:reporter|head)\/report\/([^/]+)$/;
 
 // The listbox's own open/highlight/keyboard surface, re-exported so the
 // navigator's presentational pieces name one type instead of 12 props.

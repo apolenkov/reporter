@@ -275,7 +275,7 @@ export function LeadFormDialogs({
         title="Revoke this submission?"
         preview={viewModel.currentUser.name}
         subtitle="Their form returns to Draft and they can edit again."
-        consequence="The lead will be notified that their submission was revoked."
+        consequence="The reporter will be notified that their submission was revoked."
         confirmLabel="Revoke"
         reversible
         onConfirm={writeActions.confirmRevoke}

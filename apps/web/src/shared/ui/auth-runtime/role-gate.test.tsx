@@ -77,11 +77,11 @@ describe("RoleGate (ui-role-route-access)", () => {
   it("denies a lead with the lead's own report home", async () => {
     mockedGetServerSession.mockResolvedValue(sessionWithRole("lead"));
     await renderGate(["head", "admin"]);
-    expectForbiddenWall("/lead/report");
+    expectForbiddenWall("/reporter/report");
   });
 
   // Pins the lead-preview exactly-lead semantics BEFORE the page migrates:
-  // head and admin pass the /lead layout but must NOT pass a ["lead"] gate.
+  // head and admin pass the /reporter layout but must NOT pass a ["lead"] gate.
   it('allowedRoles=["lead"] denies head, with head home', async () => {
     mockedGetServerSession.mockResolvedValue(sessionWithRole("head"));
     await renderGate(["lead"]);

@@ -7,7 +7,7 @@ import { PeriodNavigator } from "./period-navigator";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
-  usePathname: () => "/lead/report/demo",
+  usePathname: () => "/reporter/report/demo",
   useSearchParams: () => new URLSearchParams(),
 }));
 it("announces the next opening date without navigating at the latest week", async () => {

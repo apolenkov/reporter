@@ -45,7 +45,7 @@ function BulkRevokeSection({
           className="mt-3 flex flex-wrap items-center justify-between gap-3"
         >
           <p className="text-xs text-[var(--color-muted-foreground)]">
-            Destructive actions affect every submitted lead.
+            Destructive actions affect every submitted reporter.
           </p>
           <button
             type="button"
@@ -89,7 +89,7 @@ export function DashboardRevokeAllControl({
           onRevokeAll(report.reportId);
         }}
         title="Revoke all submissions?"
-        description={`Revoke all ${submittedCount} submitted lead${submittedCount === 1 ? "" : "s"}? Their forms return to Draft status.`}
+        description={`Revoke all ${submittedCount} submitted reporter${submittedCount === 1 ? "" : "s"}? Their forms return to Draft status.`}
         confirmLabel={`Revoke ${submittedCount} submission${submittedCount === 1 ? "" : "s"}`}
         variant="destructive"
       />

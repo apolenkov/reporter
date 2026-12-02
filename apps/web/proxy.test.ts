@@ -52,7 +52,7 @@ afterEach(() => {
 
 describe("apps/web/src/proxy.ts — auth guard", () => {
   it("redirects to /?next=<path> when no session cookie and AUTH_STUB!=true", () => {
-    const req = makeRequest("/lead/report");
+    const req = makeRequest("/reporter/report");
     const response = proxy(req);
 
     // NextResponse.redirect returns a Response with status 307 and a Location header.
@@ -60,23 +60,23 @@ describe("apps/web/src/proxy.ts — auth guard", () => {
     const location = response.headers.get("location") ?? "";
     expect(location).toContain("/?next=");
     // %2F is the URL-encoded form of /
-    expect(location).toMatch(/next=%2Flead%2Freport/);
+    expect(location).toMatch(/next=%2Freporter%2Freport/);
   });
 
   it("preserves query string in next= param", () => {
-    const req = makeRequest("/lead/report", "?period=2026-W17");
+    const req = makeRequest("/reporter/report", "?period=2026-W17");
     const response = proxy(req);
 
     expect(response.status).toBe(307);
     const location = response.headers.get("location") ?? "";
     // searchParams.set encodes the entire string value, so '?' becomes '%3F'.
-    expect(location).toMatch(/next=%2Flead%2Freport%3Fperiod%3D2026-W17/);
+    expect(location).toMatch(/next=%2Freporter%2Freport%3Fperiod%3D2026-W17/);
   });
 
   it("passes through when a JWT-shaped session cookie is present", () => {
     // Three dot-separated base64-ish segments, total length > 20.
     const validShapeJwt = "aaaaaaaaaa.bbbbbbbbbb.cccccccccc";
-    const req = makeRequest("/lead/report", "", {
+    const req = makeRequest("/reporter/report", "", {
       [AUTH_COOKIE_NAME]: validShapeJwt,
     });
     const response = proxy(req);
@@ -87,7 +87,7 @@ describe("apps/web/src/proxy.ts — auth guard", () => {
   });
 
   it("redirects when session cookie value is empty string", () => {
-    const req = makeRequest("/lead/report", "", {
+    const req = makeRequest("/reporter/report", "", {
       [AUTH_COOKIE_NAME]: "",
     });
     const response = proxy(req);
@@ -113,7 +113,7 @@ describe("apps/web/src/proxy.ts — auth guard", () => {
       cookie: "jwt.token.here",
     },
   ] as const)("redirects when session cookie is $label", ({ cookie }) => {
-    const req = makeRequest("/lead/report", "", {
+    const req = makeRequest("/reporter/report", "", {
       [AUTH_COOKIE_NAME]: cookie,
     });
     const response = proxy(req);
@@ -125,12 +125,12 @@ describe("apps/web/src/proxy.ts — auth guard", () => {
   it("redirects no-cookie protected pages even when NEXT_PUBLIC_AUTH_STUB=true", () => {
     process.env.NEXT_PUBLIC_AUTH_STUB = "true";
 
-    const req = makeRequest("/lead/report"); // no cookie
+    const req = makeRequest("/reporter/report"); // no cookie
     const response = proxy(req);
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location") ?? "").toMatch(
-      /next=%2Flead%2Freport/,
+      /next=%2Freporter%2Freport/,
     );
   });
 
@@ -199,11 +199,53 @@ describe("apps/web/src/proxy.ts — auth guard", () => {
   });
 });
 
+describe("apps/web/src/proxy.ts — legacy /lead redirect", () => {
+  it.each([
+    ["/lead", "", "/reporter"],
+    ["/lead/report", "", "/reporter/report"],
+    [
+      "/lead/report/a0000000-0000-4000-8000-000000000001",
+      "?tab=slides&mode=slides",
+      "/reporter/report/a0000000-0000-4000-8000-000000000001?tab=slides&mode=slides",
+    ],
+    ["/lead/report/abc/preview", "", "/reporter/report/abc/preview"],
+  ])("%s%s redirects permanently to %s", (pathname, search, target) => {
+    const response = proxy(makeRequest(pathname, search));
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      `http://localhost:3000${target}`,
+    );
+  });
+
+  it("redirects before the session check, so a signed-in request also moves", () => {
+    const validShapeJwt = "aaaaaaaaaa.bbbbbbbbbb.cccccccccc";
+    const response = proxy(
+      makeRequest("/lead/report", "?x=1", {
+        [AUTH_COOKIE_NAME]: validShapeJwt,
+      }),
+    );
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3000/reporter/report?x=1",
+    );
+  });
+
+  it.each(["/leader", "/leads/report", "/reporter/lead"])(
+    "%s is not rewritten",
+    (pathname) => {
+      const response = proxy(makeRequest(pathname));
+      expect(response.status).not.toBe(308);
+    },
+  );
+});
+
 describe("apps/web/src/proxy.ts — config matcher", () => {
   it("exports a config object with every protected route matcher", () => {
     expect(config).toBeDefined();
     expect(Array.isArray(config.matcher)).toBe(true);
-    expect(config.matcher).toHaveLength(6);
+    expect(config.matcher).toHaveLength(7);
   });
 
   it("matcher is a positive allowlist of protected prefixes", () => {
@@ -212,6 +254,7 @@ describe("apps/web/src/proxy.ts — config matcher", () => {
     // suffix. Order is not significant; assert membership.
     expect(matcher).toEqual(
       expect.arrayContaining([
+        "/reporter/:path*",
         "/lead/:path*",
         "/head/:path*",
         "/reports/:path*",
@@ -223,7 +266,7 @@ describe("apps/web/src/proxy.ts — config matcher", () => {
     // Every entry begins with one of the protected prefixes.
     for (const entry of matcher) {
       expect(entry).toMatch(
-        /^\/(lead|head|reports|admin|pdf-exports|feedback)\//,
+        /^\/(reporter|lead|head|reports|admin|pdf-exports|feedback)\//,
       );
     }
   });

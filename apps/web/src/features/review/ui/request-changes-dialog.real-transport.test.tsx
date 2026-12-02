@@ -83,13 +83,13 @@ describe("Request changes rejection through the public tRPC client", () => {
     const reason = "\u200B\u200C\u200D";
     const { fetcher, onClose, parsed } = renderRejectedRequest(reason);
     expect(parsed.success).toBe(false);
-    const field = screen.getByLabelText("Reason for the lead");
+    const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, reason);
     await userEvent.click(
       screen.getByRole("button", { name: "Request changes" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Enter a reason for the lead.",
+      "Enter a reason for the reporter.",
     );
     expect(screen.getByRole("alert").textContent).not.toContain('"code"');
     expect(field).toHaveValue(reason);
@@ -102,7 +102,7 @@ describe("Request changes rejection through the public tRPC client", () => {
     const message = "The section changed. Refresh and try again.";
     const { fetcher, onClose, parsed } = renderRejectedRequest(reason, message);
     expect(parsed.success).toBe(true);
-    const field = screen.getByLabelText("Reason for the lead");
+    const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, reason);
     await userEvent.click(
       screen.getByRole("button", { name: "Request changes" }),
@@ -112,7 +112,7 @@ describe("Request changes rejection through the public tRPC client", () => {
     // A version conflict is not a bad reason value.
     expect(field).toBeValid();
     expect(field).toHaveAccessibleDescription(
-      `The lead sees this note on the returned section. ${message} 17 / 2000`,
+      `The reporter sees this note on the returned section. ${message} 17 / 2000`,
     );
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();

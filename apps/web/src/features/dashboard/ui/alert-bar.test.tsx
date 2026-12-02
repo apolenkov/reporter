@@ -197,7 +197,7 @@ describe("AlertBar — role gating", () => {
         skipped: 0,
       },
       toastKind: "info",
-      message: "No pending leads to remind.",
+      message: "No pending reporters to remind.",
     },
     {
       name: "reports that every reminder was already requested",
@@ -208,7 +208,7 @@ describe("AlertBar — role gating", () => {
         skipped: 0,
       },
       toastKind: "info",
-      message: "Reminders already requested for 2 leads this cycle.",
+      message: "Reminders already requested for 2 reporters this cycle.",
     },
     {
       name: "includes partial dispatch extras",
@@ -220,7 +220,7 @@ describe("AlertBar — role gating", () => {
       },
       toastKind: "success",
       message:
-        "Reminder queued for 1 lead (2 already requested this cycle, 3 skipped).",
+        "Reminder queued for 1 reporter (2 already requested this cycle, 3 skipped).",
     },
     {
       name: "reports a successful dispatch",
@@ -231,27 +231,27 @@ describe("AlertBar — role gating", () => {
         skipped: 0,
       },
       toastKind: "success",
-      message: "Reminder queued for 2 leads.",
+      message: "Reminder queued for 2 reporters.",
     },
     {
       name: "preserves successful recipients when another enqueue fails",
       result: { queued: 1, alreadyRequested: 2, failed: 1, skipped: 3 },
       toastKind: "error",
       message:
-        "Reminders queued for 1 lead; failed for 1 (2 already requested this cycle, 3 skipped). Retry to request the failed reminders.",
+        "Reminders queued for 1 reporter; failed for 1 (2 already requested this cycle, 3 skipped). Retry to request the failed reminders.",
     },
     {
       name: "reports an entirely failed batch without a success toast",
       result: { queued: 0, alreadyRequested: 0, failed: 2, skipped: 0 },
       toastKind: "error",
       message:
-        "Reminders queued for 0 leads; failed for 2. Retry to request the failed reminders.",
+        "Reminders queued for 0 reporters; failed for 2. Retry to request the failed reminders.",
     },
     {
       name: "reports skipped recipients without claiming success",
       result: { queued: 0, alreadyRequested: 0, failed: 0, skipped: 2 },
       toastKind: "info",
-      message: "2 leads skipped; no reminders queued.",
+      message: "2 reporters skipped; no reminders queued.",
     },
   ] satisfies readonly {
     readonly name: string;
@@ -353,7 +353,7 @@ describe("AlertBar — pending label accuracy", () => {
     render(<AlertBar {...baseProps} pendingLeads={["Alice", "Bob"]} />);
 
     expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText(/leads haven't started/i)).toBeInTheDocument();
+    expect(screen.getByText(/reporters haven't started/i)).toBeInTheDocument();
     expect(screen.queryByText("Alice")).not.toBeInTheDocument();
     expect(screen.queryByText("Bob")).not.toBeInTheDocument();
   });
@@ -363,7 +363,7 @@ describe("AlertBar — pending label accuracy", () => {
 
     render(<AlertBar {...baseProps} pendingLeads={["Alice"]} />);
 
-    expect(screen.getByText(/lead hasn't started/i)).toBeInTheDocument();
+    expect(screen.getByText(/reporter hasn't started/i)).toBeInTheDocument();
     expect(screen.queryByText(/haven't started/i)).not.toBeInTheDocument();
   });
 });

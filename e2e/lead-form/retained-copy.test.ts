@@ -47,7 +47,7 @@ async function openRetainedCopy(
   await waitScope({ role: "dialog", name: "Unfinished drafts" });
   await findRole("link", `Copy ${kind} to current report: ${text}`, "click");
   await waitScope({ role: "heading", name: `Copy retained ${kind}` });
-  const reportPath = `/lead/report/${LEAD_FORM_FIXTURE.reportId}`;
+  const reportPath = `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`;
   // The canonical report route may still be resolving when the heading shows.
   await command([
     "wait",

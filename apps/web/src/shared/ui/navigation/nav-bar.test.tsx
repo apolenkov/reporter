@@ -16,7 +16,7 @@ import { makeTRPCProxy } from "../../lib/trpc/trpc";
 import { TRPCProxyContext } from "../../lib/trpc/trpc-context";
 
 const navigationMock = vi.hoisted(() => ({
-  pathname: "/lead/report",
+  pathname: "/reporter/report",
   searchParams: new URLSearchParams(),
 }));
 
@@ -108,7 +108,7 @@ describe("NavBar — role-aware visibility", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_DEV_ROLE_SWITCHER", "false");
     useSessionMock.mockReset();
-    setRoute("/lead/report");
+    setRoute("/reporter/report");
   });
 
   afterEach(() => {
@@ -152,7 +152,7 @@ describe("NavBar — role-aware visibility", () => {
       label: "/head/* (Dashboard, Status)",
       hrefs: ["/head/dashboard", "/head/report"] as const,
     },
-    { label: "/lead/report", hrefs: ["/lead/report"] as const },
+    { label: "/reporter/report", hrefs: ["/reporter/report"] as const },
   ] as const)("viewer does NOT see $label", ({ hrefs }) => {
     setRole("viewer");
     const { container } = render(<NavBar />);
@@ -215,8 +215,8 @@ describe("NavBar — role-aware visibility", () => {
     const { container } = render(<NavBar />);
     expectLinkMissing(container, "/head/dashboard");
     expectLinkMissing(container, "/head/report");
-    expectLinkExists(container, "/lead/report");
-    expectLinkMissing(container, "/lead/slides");
+    expectLinkExists(container, "/reporter/report");
+    expectLinkMissing(container, "/reporter/slides");
     expectLinkExists(container, "/reports");
   });
 
@@ -291,7 +291,7 @@ describe("NavBar — role-aware visibility", () => {
     const homeLink = screen.getByRole("link", { name: /Test User home$/ });
 
     expect(homeLink).toHaveAccessibleName("TU Test User home");
-    expect(homeLink).toHaveAttribute("href", "/lead/report");
+    expect(homeLink).toHaveAttribute("href", "/reporter/report");
   });
 
   // The avatar must derive initials from the structured name parts (surname +
@@ -338,7 +338,7 @@ describe("NavBar — role-aware visibility", () => {
     expect(identity?.textContent).toContain("Test User");
     expect(identity?.textContent).toContain("Demo");
     expect(identity?.textContent).toContain("Software Development");
-    expect(identity?.textContent).toContain("Lead");
+    expect(identity?.textContent).toContain("Reporter");
     expect(
       container.querySelector('[data-testid="organization-atmosphere"]'),
     ).toBeNull();
@@ -367,7 +367,7 @@ describe("NavBar — role-aware visibility", () => {
     expect(name).not.toHaveClass("truncate");
     expect(name.parentElement).not.toHaveClass("truncate");
     expect(name.parentElement).not.toHaveClass("whitespace-nowrap");
-    expect(within(identity).getByText("Lead", { exact: true })).toHaveClass(
+    expect(within(identity).getByText("Reporter", { exact: true })).toHaveClass(
       "text-xs",
     );
   });
@@ -444,7 +444,7 @@ describe("NavBar — role-aware visibility", () => {
     const { container } = render(<NavBar />);
     expectLinkMissing(container, "/admin");
     expectLinkMissing(container, "/head/dashboard");
-    expectLinkMissing(container, "/lead/report");
+    expectLinkMissing(container, "/reporter/report");
   });
 
   it("renders its internal layout skeleton while the session is loading", () => {
@@ -468,7 +468,7 @@ describe("NavBar — role-aware visibility", () => {
     expectLinkMissing(container, "/admin");
     expectLinkMissing(container, "/head/dashboard");
     expectLinkMissing(container, "/head/report");
-    expectLinkMissing(container, "/lead/report");
+    expectLinkMissing(container, "/reporter/report");
   });
 
   it("keeps History active on the reports page", () => {

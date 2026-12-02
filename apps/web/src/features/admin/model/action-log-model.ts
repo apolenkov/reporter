@@ -1,4 +1,4 @@
-import type { AdminActionLogEvent } from "@weeklyreport/shared";
+import { type AdminActionLogEvent, ROLE_LABEL } from "@weeklyreport/shared";
 
 import {
   formatTimestamp,
@@ -18,6 +18,7 @@ export function matchesActionLogSearch(
     [
       event.userId,
       event.role ?? "",
+      event.role === null ? "" : ROLE_LABEL[event.role],
       event.procedure,
       humanizeProcedure(event.procedure),
       event.targetId ?? "",

@@ -21,7 +21,7 @@ let mockSearchParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push }),
   useSearchParams: () => mockSearchParams,
-  usePathname: () => "/lead/report",
+  usePathname: () => "/reporter/report",
 }));
 
 const ACTIVE_REPORT_ID = "11111111-1111-4111-8111-111111111111";
@@ -218,7 +218,7 @@ describe("LeadForm — addressable URLs", () => {
     );
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith(
-        `/lead/report/${ACTIVE_REPORT_ID}?mode=edit`,
+        `/reporter/report/${ACTIVE_REPORT_ID}?mode=edit`,
       ),
     );
   });
@@ -233,7 +233,7 @@ describe("LeadForm — addressable URLs", () => {
     );
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith(
-        `/lead/report/${ACTIVE_REPORT_ID}?authorId=author_9&mode=edit`,
+        `/reporter/report/${ACTIVE_REPORT_ID}?authorId=author_9&mode=edit`,
       ),
     );
   });
@@ -241,7 +241,7 @@ describe("LeadForm — addressable URLs", () => {
   it("preserves a feedback deep link while resolving the bare route", async () => {
     mockSearchParams = new URLSearchParams({
       feedback: "feedback_123",
-      feedbackUrl: "/lead/report",
+      feedbackUrl: "/reporter/report",
       agentationSession: "session_123",
       agentationAnnotation: "annotation_123",
     });
@@ -253,7 +253,7 @@ describe("LeadForm — addressable URLs", () => {
     );
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith(
-        `/lead/report/${ACTIVE_REPORT_ID}?feedback=feedback_123&feedbackUrl=%2Flead%2Freport&agentationSession=session_123&agentationAnnotation=annotation_123&mode=edit`,
+        `/reporter/report/${ACTIVE_REPORT_ID}?feedback=feedback_123&feedbackUrl=%2Freporter%2Freport&agentationSession=session_123&agentationAnnotation=annotation_123&mode=edit`,
       ),
     );
   });
@@ -278,7 +278,7 @@ describe("LeadForm — addressable URLs", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("head session on /lead/report/<reportId> without authorId redirects to head report and does not load lead form", async () => {
+  it("head session on /reporter/report/<reportId> without authorId redirects to head report and does not load lead form", async () => {
     const byPeriodQuery = vi.fn();
     const proxy = buildHarness({
       onByPeriodQuery: byPeriodQuery,

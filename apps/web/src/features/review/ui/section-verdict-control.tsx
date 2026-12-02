@@ -76,7 +76,7 @@ function verdictToastMessage(result: {
   verdict: ReviewVerdict;
 }): string {
   if (result.unsubmitted) {
-    return "Changes requested — section returned to the lead";
+    return "Changes requested — section returned to the reporter";
   }
   return result.verdict === "approved"
     ? "Section approved"

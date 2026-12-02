@@ -47,8 +47,8 @@ function AuthorMeta({
       {showReadOnly && (
         <span
           role="img"
-          aria-label="Read-only — authored by another lead"
-          title="Read-only — authored by another lead"
+          aria-label="Read-only — authored by another reporter"
+          title="Read-only — authored by another reporter"
         >
           {" 🔒"}
         </span>

@@ -217,22 +217,22 @@ void test("dev login opens the current lead report", async () => {
   await loginAsLead();
   assert.equal(
     new URL(await getUrl()).pathname,
-    `/lead/report/${LEAD_FORM_FIXTURE.reportId}`,
+    `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`,
   );
   assert.equal(await roleText("heading", "My Report"), "My Report");
   await assertScope("region", "Status overview");
-  await open("/lead/report");
+  await open("/reporter/report");
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.reportId}`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}`,
   ]);
   await waitText("My Report");
-  await open(`/lead/report/${LEAD_FORM_FIXTURE.reportId}?mode=edit`);
+  await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=edit`);
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.reportId}`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}`,
   ]);
   assert.equal(new URL(await getUrl()).searchParams.has("mode"), false);
   await waitScope({ role: "region", name: "Status overview" });
@@ -272,7 +272,7 @@ void test("Report and Slides preserve the selected period and record visibility"
   await assertAttribute("link", "Slides", "aria-current", "page");
   assert.equal(
     new URL(await getUrl()).pathname,
-    `/lead/report/${LEAD_FORM_FIXTURE.reportId}`,
+    `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`,
   );
   await reload();
   await waitText(LEAD_FORM_FIXTURE.foreignText);
@@ -290,7 +290,7 @@ void test("Report and Slides preserve the selected period and record visibility"
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.previousReportId}`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
   ]);
   await waitText("Submitted");
   const history = await snapshot();
@@ -305,7 +305,7 @@ void test("Report and Slides preserve the selected period and record visibility"
   await waitText("Viewing past period. This form is read-only.");
   assert.equal(
     new URL(await getUrl()).pathname,
-    `/lead/report/${LEAD_FORM_FIXTURE.previousReportId}`,
+    `/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
   );
   await assertNoReportWrites();
 });
@@ -318,7 +318,7 @@ void test("repeated archive toggles never raise a React update-depth error", asy
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=overview`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=overview`,
   ]);
   await waitText("Submitted");
   await command([
@@ -360,7 +360,7 @@ void test("period navigation and archive filters open read-only history", async 
   const historyUrl = new URL(await getUrl()).pathname;
   assert.equal(
     historyUrl,
-    `/lead/report/${LEAD_FORM_FIXTURE.previousReportId}`,
+    `/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
   );
   await assertReadOnlySlide();
   await openPeriodPicker();
@@ -389,7 +389,7 @@ void test("period navigation and archive filters open read-only history", async 
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.oldestArchiveReportId}?mode=slides`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.oldestArchiveReportId}?mode=slides`,
   ]);
   await waitText("Viewing past period. This form is read-only.");
   await assertAttribute("button", "Previous period", "disabled", "");
@@ -406,7 +406,7 @@ void test("period navigation and archive filters open read-only history", async 
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`,
   ]);
   await waitText(LEAD_FORM_FIXTURE.currentText);
   await assertAttribute("button", "Next period", "disabled", "");
@@ -416,7 +416,7 @@ void test("period navigation and archive filters open read-only history", async 
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
   ]);
   await waitText("Viewing past period. This form is read-only.");
   await assertNoReportWrites();
@@ -470,7 +470,7 @@ void test("period listbox touch swipes move between Current and read-only histor
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
   ]);
   await waitText("Viewing past period. This form is read-only.");
   const history = await snapshot();
@@ -513,7 +513,7 @@ void test("period listbox touch swipes move between Current and read-only histor
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`,
   ]);
   await waitText(LEAD_FORM_FIXTURE.currentText);
   await assertAttribute("button", "Next period", "disabled", "");
@@ -824,7 +824,7 @@ void test("required Slides read failure recovers through Retry", async () => {
   const route = "**/trpc/*leadForm.byPeriod*";
   await command(["network", "route", route, "--abort"]);
   try {
-    await open(`/lead/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`);
+    await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`);
     await waitText("Report form could not be loaded");
     assert.ok(await isVisible(await roleRef("button", "Retry")));
   } finally {
@@ -978,7 +978,9 @@ void test("open-work read failure recovers through Retry open work", async () =>
 void test("empty report states explain why authoring is unavailable", async () => {
   await loginAsLead();
   await command(["network", "requests"]);
-  await open(`/lead/report/${LEAD_FORM_FIXTURE.futureReportId}?mode=slides`);
+  await open(
+    `/reporter/report/${LEAD_FORM_FIXTURE.futureReportId}?mode=slides`,
+  );
   await waitText("Report form unavailable");
   assert.equal(
     await roleText("heading", "Report form unavailable"),
@@ -1003,7 +1005,7 @@ void test("empty report states explain why authoring is unavailable", async () =
   );
   assert.equal(
     new URL(await getUrl()).pathname,
-    `/lead/report/${LEAD_FORM_FIXTURE.futureReportId}`,
+    `/reporter/report/${LEAD_FORM_FIXTURE.futureReportId}`,
   );
   await assertNoReportWrites();
 });

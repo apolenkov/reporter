@@ -226,8 +226,8 @@ export function stateEntryPaths(
   }
   if (role === "lead") {
     return [
-      `/lead/report/${report}`,
-      `/lead/report/${CRAWL_REPORT_ID}/preview${archive}`,
+      `/reporter/report/${report}`,
+      `/reporter/report/${CRAWL_REPORT_ID}/preview${archive}`,
       "/reports",
       TRENDS_PATH,
     ];

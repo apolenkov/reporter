@@ -383,7 +383,7 @@ describe("PeriodsTab", () => {
     expect(publishEntry.mutationFn).not.toHaveBeenCalled();
     // Same neutral wording as the head publish dialog: no reversibility claim.
     const dialogText = screen.getByRole("alertdialog").textContent;
-    expect(dialogText).toContain("Leads can no longer edit this period.");
+    expect(dialogText).toContain("Reporters can no longer edit this period.");
     expect(dialogText).not.toContain("reopened");
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));

@@ -19,7 +19,7 @@ vi.mock("sonner", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/lead/report",
+  usePathname: () => "/reporter/report",
 }));
 
 const REPORT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -162,11 +162,11 @@ describe("LeadForm view-mode toggle", () => {
 
     expect(reportLink).toHaveAttribute(
       "href",
-      `/lead/report/${encodeURIComponent(REPORT_ID)}`,
+      `/reporter/report/${encodeURIComponent(REPORT_ID)}`,
     );
     expect(slidesLink).toHaveAttribute(
       "href",
-      `/lead/report/${encodeURIComponent(REPORT_ID)}?mode=slides`,
+      `/reporter/report/${encodeURIComponent(REPORT_ID)}?mode=slides`,
     );
     expect(screen.queryByRole("link", { name: /^Edit$/i })).toBeNull();
     for (const link of [reportLink, slidesLink]) {

@@ -39,6 +39,12 @@ describe("matchesActionLogSearch", () => {
     expect(matchesActionLogSearch(EVENT, needle)).toBe(true);
   });
 
+  it("finds a lead row by its Reporter label and by its stored role", () => {
+    const row = { ...EVENT, role: "lead" } as const;
+    expect(matchesActionLogSearch(row, "Reporter")).toBe(true);
+    expect(matchesActionLogSearch(row, "lead")).toBe(true);
+  });
+
   it("is case-insensitive and excludes a non-matching row", () => {
     expect(matchesActionLogSearch(EVENT, "ADMIN: UPDATE USER")).toBe(true);
     expect(matchesActionLogSearch(EVENT, "not present")).toBe(false);

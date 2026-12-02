@@ -55,7 +55,7 @@ describe("Trends query loading", () => {
     ).toHaveLength(3);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Lead submissions" }),
+      screen.getByRole("heading", { name: "Reporter submissions" }),
     ).toBeVisible();
     client.clear();
   });
@@ -158,7 +158,7 @@ describe("Trends query loading", () => {
       ],
     );
     renderPage(client);
-    const table = screen.getByRole("table", { name: "Lead submissions" });
+    const table = screen.getByRole("table", { name: "Reporter submissions" });
     expect(
       within(table).getByRole("cell", { name: "Submitted" }),
     ).toBeVisible();
@@ -166,7 +166,7 @@ describe("Trends query loading", () => {
     const submissionsSection = expectDefined(table.closest("section"));
     expect(
       within(submissionsSection).getByRole("region", {
-        name: "Lead submissions",
+        name: "Reporter submissions",
       }),
     ).toHaveAttribute("aria-labelledby", "trends-submissions-heading");
     expect(

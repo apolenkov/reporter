@@ -236,10 +236,10 @@ describe("LeadSummaryTable action queue", () => {
       />,
     );
 
-    const badge = screen.getByText("1 of 3 leads");
+    const badge = screen.getByText("1 of 3 reporters");
     expect(badge).toHaveAttribute(
       "title",
-      "Queue lists the 1 lead in your scope; the Submissions card counts all 3",
+      "Queue lists the 1 reporter in your scope; the Submissions card counts all 3",
     );
   });
 
@@ -253,7 +253,7 @@ describe("LeadSummaryTable action queue", () => {
       />,
     );
 
-    expect(screen.getByText("1 lead")).not.toHaveAttribute("title");
+    expect(screen.getByText("1 reporter")).not.toHaveAttribute("title");
   });
 
   it("renders an empty queue without a second roster", () => {
@@ -266,7 +266,7 @@ describe("LeadSummaryTable action queue", () => {
     );
 
     expect(
-      screen.getByText("No lead rows for the current period."),
+      screen.getByText("No reporter rows for the current period."),
     ).toBeVisible();
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
   });

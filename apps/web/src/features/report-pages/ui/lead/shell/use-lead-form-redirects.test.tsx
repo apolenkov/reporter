@@ -45,7 +45,7 @@ describe("retained draft copy through the canonical Lead route", () => {
   it("preserves the explicit source without transferring private text", () => {
     navigation.query.set("text", "Private draft should not enter the URL");
     const destination = redirect();
-    expect(destination.pathname).toBe("/lead/report/current-report");
+    expect(destination.pathname).toBe("/reporter/report/current-report");
     expect(Object.fromEntries(destination.searchParams)).toEqual(source);
   });
 

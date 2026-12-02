@@ -213,7 +213,7 @@ describe("RemindersTab — plain-language cards", () => {
 
     const row = screen.getByTestId(`policy-row-${policyDeadline.id}`);
     expect(row).toHaveTextContent("24 hours before deadline");
-    expect(row).toHaveTextContent("Notifies leads who still owe a report");
+    expect(row).toHaveTextContent("Notifies reporters who still owe a report");
     expect(row).toHaveTextContent("Next send: May 7, 2099, then every period");
     expect(row).not.toHaveTextContent("T-24h");
     expect(row).not.toHaveTextContent("lead-with-draft");
@@ -221,7 +221,7 @@ describe("RemindersTab — plain-language cards", () => {
     const row2 = screen.getByTestId(`policy-row-${policyEscalation.id}`);
     expect(row2).toHaveTextContent("2 hours after deadline");
     expect(row2).toHaveTextContent(
-      "Sends the department head a digest of late leads",
+      "Sends the department head a digest of late reporters",
     );
     // Inactive policy → no upcoming send.
     expect(row2).toHaveTextContent("No upcoming sends");

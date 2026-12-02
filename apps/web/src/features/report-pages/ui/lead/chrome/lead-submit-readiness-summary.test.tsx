@@ -248,7 +248,7 @@ describe("LeadSubmitReadinessSummary", () => {
 
   it("leaves modified completion-link activation to native navigation", () => {
     const overviewFocus = "confirm:current:carried-item";
-    window.history.replaceState(null, "", "/lead/report/report-1");
+    window.history.replaceState(null, "", "/reporter/report/report-1");
     render(
       <>
         <button
@@ -292,7 +292,7 @@ describe("LeadSubmitReadinessSummary", () => {
 
   it("expands a collapsed unit before focusing its exact carried progress control", async () => {
     const overviewFocus = "confirm:current:carried-third";
-    window.history.replaceState(null, "", "/lead/report/report-1");
+    window.history.replaceState(null, "", "/reporter/report/report-1");
     const currentItem = (index: number, stableId: string, text: string) => ({
       key: `current:${stableId}`,
       recordId: `record-${String(index)}`,

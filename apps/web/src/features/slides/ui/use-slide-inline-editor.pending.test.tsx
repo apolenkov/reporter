@@ -28,7 +28,7 @@ import { useSlideInlineEditor } from "./use-slide-inline-editor";
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: toastError, success: vi.fn() } }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/lead/report/report-1",
+  usePathname: () => "/reporter/report/report-1",
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("../../../shared/hooks/query/use-query-error-handler", () => ({

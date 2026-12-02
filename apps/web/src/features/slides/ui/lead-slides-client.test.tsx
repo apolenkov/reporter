@@ -35,7 +35,7 @@ const ITEM_ID = "66666666-6666-4666-8666-666666666666";
 const ITEM_STABLE_ID = "77777777-7777-4777-8777-777777777777";
 const STAGE_ID = "88888888-8888-4888-8888-888888888888";
 
-let mockPathname = `/lead/report/${REPORT_ID}`;
+let mockPathname = `/reporter/report/${REPORT_ID}`;
 let mockSearchParams = new URLSearchParams();
 let mockActivationRef: { kind: "item"; stableId: string } = {
   kind: "item",
@@ -292,7 +292,7 @@ function renderHarness({
 }
 
 beforeEach(() => {
-  mockPathname = `/lead/report/${REPORT_ID}`;
+  mockPathname = `/reporter/report/${REPORT_ID}`;
   mockSearchParams = new URLSearchParams();
   mockActivationRef = { kind: "item", stableId: ITEM_STABLE_ID };
 });

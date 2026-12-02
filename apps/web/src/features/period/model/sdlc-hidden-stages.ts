@@ -45,7 +45,7 @@ function hiddenStageLine(
       ? `${s.stageName} — ${s.assignee} (no status set)`
       : `${s.stageName} — ${s.assignee}: ${s.status}`;
   }
-  return `${s.stageName} — another lead`;
+  return `${s.stageName} — another reporter`;
 }
 
 export function hiddenStagesRevealLines(

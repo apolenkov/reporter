@@ -115,8 +115,8 @@ describe("SdlcPipeline — Mine chip visibility", () => {
     // Visible count of collapsed stages (Testing + DevOps hidden).
     expect(indicator?.textContent).toContain("2");
     // aria-label lists each hidden stage with an honest owner line — owned
-    // stages name their owner; unresolved foreign reads "another lead".
-    const reveal = "Testing — OL: at-risk, DevOps — another lead";
+    // stages name their owner; unresolved foreign reads "another reporter".
+    const reveal = "Testing — OL: at-risk, DevOps — another reporter";
     expect(indicator?.getAttribute("title")).toBeNull();
     expect(indicator?.getAttribute("aria-label")).toContain(reveal);
     // It must NOT re-render the hidden chips inline.
@@ -139,10 +139,10 @@ describe("SdlcPipeline — Mine chip visibility", () => {
     fireEvent.pointerMove(indicator);
     const tip = await screen.findByRole("tooltip");
     // One honest line per hidden stage — owned-but-unstatused names its owner,
-    // a foreign-owned stage with no resolved owner reads "another lead" —
+    // a foreign-owned stage with no resolved owner reads "another reporter" —
     // revealed via the shared Radix tooltip.
     expect(tip).toHaveTextContent("Testing — OL: at-risk");
-    expect(tip).toHaveTextContent("DevOps — another lead");
+    expect(tip).toHaveTextContent("DevOps — another reporter");
   });
 
   it("each reveal row carries its stage status colour", async () => {
@@ -162,7 +162,7 @@ describe("SdlcPipeline — Mine chip visibility", () => {
     const tip = await screen.findByRole("tooltip");
     const atRiskRow = within(tip).getByText(/Testing — OL: at-risk/);
     expect(atRiskRow).toHaveStyle({ color: "var(--color-chip-at-risk-text)" });
-    const neutralRow = within(tip).getByText(/DevOps — another lead/);
+    const neutralRow = within(tip).getByText(/DevOps — another reporter/);
     expect(neutralRow).toHaveStyle({ color: "var(--color-muted-foreground)" });
   });
 
@@ -337,11 +337,11 @@ describe("SdlcPipeline — Mine chip visibility", () => {
     expect(indicator?.style.color).toBe("var(--color-chip-on-track-text)");
   });
 
-  it("reveals a co-owner's initials for a hidden foreign stage, falling back to 'another lead'", () => {
+  it("reveals a co-owner's initials for a hidden foreign stage, falling back to 'another reporter'", () => {
     // Regression: in Mine mode the lead's own grid carries foreign-owned stages
     // as locked with a null assignee; the real owner lives in crossAuthors. The
     // +N more reveal must consult it — a DevOps stage held by IG reads as "IG",
-    // and an unresolved foreign stage (Support) reads "another lead" (the user
+    // and an unresolved foreign stage (Support) reads "another reporter" (the user
     // reported the tooltip showing every hidden stage as empty while co-owners
     // held them). The "unassigned" label is gone.
     const product: Product = {
@@ -390,8 +390,8 @@ describe("SdlcPipeline — Mine chip visibility", () => {
     const indicator = container.querySelector(COLLAPSED_INDICATOR);
     const label = indicator?.getAttribute("aria-label") ?? "";
     expect(label).toContain("DevOps — IG: on-track");
-    expect(label).toContain("Support — another lead");
-    expect(label).not.toContain("DevOps — another lead");
+    expect(label).toContain("Support — another reporter");
+    expect(label).not.toContain("DevOps — another reporter");
   });
 
   it("Everyone never shows the collapsed-stage indicator (full grid already)", () => {

@@ -19,7 +19,7 @@ const pageFeedback = {
   type: "bug",
   message: "The row is difficult to read",
   status: "open",
-  url: "/lead/report/report-1",
+  url: "/reporter/report/report-1",
   urlPattern: null,
   authorName: "Lead User",
   authorEmail: "lead@example.test",

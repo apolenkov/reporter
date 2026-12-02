@@ -1,0 +1,105 @@
+import { render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+
+import {
+  pollUntil,
+  REPORT_ID,
+  Wrapper,
+} from "./__tests__/lead-status-overview.fixtures";
+import { LeadForm } from "./lead-form";
+import { resetLandingEntryFocus } from "./use-landing-entry-focus";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => `/reporter/report/${REPORT_ID}`,
+  useRouter: () => ({ replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const THIS_WEEK_ENTRY = /^Add what happened — .+, This week$/;
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+beforeEach(() => {
+  resetLandingEntryFocus();
+  (document.activeElement as HTMLElement | null)?.blur();
+});
+
+it("lands an editable report with the first This week entry line focused and units expanded", async () => {
+  render(
+    <Wrapper>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const [first] = await screen.findAllByRole("textbox", {
+    name: THIS_WEEK_ENTRY,
+  });
+  await pollUntil(() => expect(first).toHaveFocus());
+  expect(
+    screen.getAllByRole("button", { name: /^Collapse / }),
+  ).not.toHaveLength(0);
+  expect(screen.queryAllByRole("button", { name: /^Expand / })).toHaveLength(0);
+});
+
+it("keeps focus on the page heading in a submitted report", async () => {
+  render(
+    <Wrapper submitted>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  expect(await screen.findByText("This report is read-only.")).toBeVisible();
+  expect(screen.queryByRole("textbox", { name: THIS_WEEK_ENTRY })).toBeNull();
+  await pollUntil(() =>
+    expect(screen.getByRole("heading", { name: "My Report" })).toHaveFocus(),
+  );
+});
+
+it("does not take focus from a control the user already focused", async () => {
+  render(
+    <>
+      <button type="button">Elsewhere</button>
+      <Wrapper>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </Wrapper>
+    </>,
+  );
+  const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+  elsewhere.focus();
+  await screen.findAllByRole("textbox", { name: THIS_WEEK_ENTRY });
+  await settle();
+  expect(elsewhere).toHaveFocus();
+});
+
+it("leaves the skip-link target focused", async () => {
+  render(
+    <main id="main-content" tabIndex={-1}>
+      <Wrapper>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </Wrapper>
+    </main>,
+  );
+  const main = document.getElementById("main-content");
+  main?.focus();
+  await screen.findAllByRole("textbox", { name: THIS_WEEK_ENTRY });
+  await settle();
+  expect(main).toHaveFocus();
+});
+
+it("does not refocus when the overview remounts after the landing", async () => {
+  const first = render(
+    <Wrapper>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const [entry] = await screen.findAllByRole("textbox", {
+    name: THIS_WEEK_ENTRY,
+  });
+  await pollUntil(() => expect(entry).toHaveFocus());
+  first.unmount();
+  render(
+    <Wrapper>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findAllByRole("textbox", { name: THIS_WEEK_ENTRY });
+  await settle();
+  expect(document.activeElement).toBe(document.body);
+});

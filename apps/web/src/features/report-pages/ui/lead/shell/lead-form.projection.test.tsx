@@ -18,10 +18,10 @@ vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-// Mutable so a test can drive the addressed-route path (`/lead/report/<id>`),
+// Mutable so a test can drive the addressed-route path (`/reporter/report/<id>`),
 // which makes LeadSlidesClient resolve inReportMode=true. Vitest allows
 // `mock`-prefixed outer vars inside a hoisted vi.mock factory.
-let mockPathname = "/lead/report";
+let mockPathname = "/reporter/report";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -205,7 +205,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-  mockPathname = "/lead/report";
+  mockPathname = "/reporter/report";
 });
 
 describe("LeadForm icon SVGs — aria-hidden", () => {
@@ -342,7 +342,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
   it("slides mode: the trailing slot shows the fullscreen toggle, not a collapse/Toggle-All control", async () => {
     // Addressed route + history → inReportMode deck (suppresses its own
     // fullscreen); toHaveLength(1) guards against a second deck-mounted control.
-    mockPathname = `/lead/report/${REPORT_ID}`;
+    mockPathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
         {
@@ -383,7 +383,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
   });
 
   it("slides mode: hosts one reversible density control with desktop view labels", async () => {
-    mockPathname = `/lead/report/${REPORT_ID}`;
+    mockPathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
         {
@@ -441,7 +441,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
   });
 
   it("slides mode keeps Report as the explicit path back to editing", async () => {
-    mockPathname = `/lead/report/${REPORT_ID}`;
+    mockPathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
         {
@@ -470,7 +470,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
     ).toBeNull();
     expect(screen.getByRole("link", { name: /^Report$/i })).toHaveAttribute(
       "href",
-      `/lead/report/${REPORT_ID}`,
+      `/reporter/report/${REPORT_ID}`,
     );
   });
 });

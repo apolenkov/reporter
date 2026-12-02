@@ -176,7 +176,7 @@ function productSaveActions({
     } catch (error) {
       if (!(error instanceof UnresolvedProjectLeadError)) throw error;
       toast.error(
-        "Lead owner is no longer available — reselect the lead and try again.",
+        "Reporter is no longer available — reselect the reporter and try again.",
       );
       return undefined;
     }

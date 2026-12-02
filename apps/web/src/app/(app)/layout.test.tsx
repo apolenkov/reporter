@@ -26,7 +26,7 @@ vi.mock("../../features/report-pages/ui/lead-report-assistant-store", () => ({
   }) => children,
 }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/lead/report",
+  usePathname: () => "/reporter/report",
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("../../shared/ui/navigation/nav-bar", () => ({

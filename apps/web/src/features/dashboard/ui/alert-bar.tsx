@@ -68,28 +68,28 @@ function toastDispatchOutcome({
   }
   if (failed > 0) {
     toast.error(
-      `Reminders queued for ${queued} lead${pluralSuffix(queued)}; failed for ${failed}${formatDispatchExtras(alreadyRequested, skipped)}. Retry to request the failed reminders.`,
+      `Reminders queued for ${queued} reporter${pluralSuffix(queued)}; failed for ${failed}${formatDispatchExtras(alreadyRequested, skipped)}. Retry to request the failed reminders.`,
     );
     return;
   }
   if (queued === 0 && alreadyRequested === 0 && skipped === 0) {
-    toast.info("No pending leads to remind.");
+    toast.info("No pending reporters to remind.");
     return;
   }
   if (queued === 0 && alreadyRequested > 0) {
     toast.info(
-      `Reminders already requested for ${alreadyRequested} lead${pluralSuffix(alreadyRequested)} this cycle${formatDispatchExtras(0, skipped)}.`,
+      `Reminders already requested for ${alreadyRequested} reporter${pluralSuffix(alreadyRequested)} this cycle${formatDispatchExtras(0, skipped)}.`,
     );
     return;
   }
   if (queued === 0) {
     toast.info(
-      `${skipped} lead${pluralSuffix(skipped)} skipped; no reminders queued.`,
+      `${skipped} reporter${pluralSuffix(skipped)} skipped; no reminders queued.`,
     );
     return;
   }
   toast.success(
-    `Reminder queued for ${queued} lead${pluralSuffix(queued)}${formatDispatchExtras(alreadyRequested, skipped)}.`,
+    `Reminder queued for ${queued} reporter${pluralSuffix(queued)}${formatDispatchExtras(alreadyRequested, skipped)}.`,
   );
 }
 
@@ -140,8 +140,8 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps) {
         <span>
           <strong>{pendingLeads.length}</strong>{" "}
           {pendingLeads.length === 1
-            ? "lead hasn't started"
-            : "leads haven't started"}
+            ? "reporter hasn't started"
+            : "reporters haven't started"}
         </span>
       </div>
       <button

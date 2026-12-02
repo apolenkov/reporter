@@ -80,7 +80,7 @@ function ReportingGroupField({
       </select>
       {lockedByLeads ? (
         <p id="activity-group-locked" role="note" className={HINT_CLASS}>
-          Detach all leads before moving the activity to another group.
+          Detach all reporters before moving the activity to another group.
         </p>
       ) : null}
     </div>

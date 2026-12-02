@@ -15,7 +15,7 @@ describe("ScopeToggle", () => {
     expect(screen.getByRole("radio", { name: "Summary" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Product" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("radio", { name: "Leads" }),
+      screen.queryByRole("radio", { name: "Reporters" }),
     ).not.toBeInTheDocument();
   });
 
@@ -60,7 +60,7 @@ describe("ScopeToggle", () => {
         allowedScopes={["own", "product", "lead"]}
       />,
     );
-    fireEvent.keyDown(screen.getByRole("radio", { name: "Leads" }), {
+    fireEvent.keyDown(screen.getByRole("radio", { name: "Reporters" }), {
       key: "ArrowRight",
     });
     expect(onChange).toHaveBeenCalledWith("own");
@@ -110,7 +110,9 @@ describe("ScopeToggle", () => {
     );
     expect(screen.getByRole("radio", { name: "Summary" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Product" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Leads" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Reporters" }),
+    ).toBeInTheDocument();
   });
 
   it("each scope renders as a button with role='radio'", () => {
@@ -167,7 +169,7 @@ describe("ScopeToggle", () => {
       "bg-[var(--color-toggle-active)]",
       "text-[var(--color-primary-foreground)]",
     );
-    for (const name of ["Summary", "Leads"]) {
+    for (const name of ["Summary", "Reporters"]) {
       expect(screen.getByRole("radio", { name })).toHaveClass(
         "text-[var(--color-muted-foreground)]",
         "hover:text-[var(--color-foreground)]",

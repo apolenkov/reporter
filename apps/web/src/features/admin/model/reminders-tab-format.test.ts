@@ -78,10 +78,10 @@ describe("reminder presets", () => {
 describe("recipient and offset formatting", () => {
   it("describes both supported audiences", () => {
     expect(describeRecipient("lead-with-draft")).toBe(
-      "Notifies leads who still owe a report",
+      "Notifies reporters who still owe a report",
     );
     expect(describeRecipient("head-of-late")).toBe(
-      "Sends the department head a digest of late leads",
+      "Sends the department head a digest of late reporters",
     );
   });
 

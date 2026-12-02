@@ -22,10 +22,10 @@ const SEARCH_PARAM_BOUNDARIES = [
     owner: "HeadReportShell",
   },
   {
-    path: "src/app/(app)/lead/report/[reportId]/page.tsx",
+    path: "src/app/(app)/reporter/report/[reportId]/page.tsx",
     owner: "LeadForm",
   },
-  { path: "src/app/(app)/lead/report/page.tsx", owner: "LeadForm" },
+  { path: "src/app/(app)/reporter/report/page.tsx", owner: "LeadForm" },
   {
     path: "src/app/(app)/reports/[reportId]/page.tsx",
     owner: "ViewerReportShell",

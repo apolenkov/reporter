@@ -96,7 +96,7 @@ describe("SectionVerdictControl — verdict buttons — 3", () => {
     await user.click(screen.getByRole("button", { name: "Request changes" }));
     const dialog = within(screen.getByRole("dialog"));
     await user.type(
-      dialog.getByLabelText("Reason for the lead"),
+      dialog.getByLabelText("Reason for the reporter"),
       "Add the missing risk owner.",
     );
     await user.click(dialog.getByRole("button", { name: "Request changes" }));
@@ -148,7 +148,7 @@ describe("SectionVerdictControl — verdict buttons — 4", () => {
     });
     await waitFor(() => {
       expect(toastSuccess).toHaveBeenCalledWith(
-        "Changes requested — section returned to the lead",
+        "Changes requested — section returned to the reporter",
       );
     });
     expect(invalidateReviewMock).toHaveBeenCalledTimes(1);
@@ -192,7 +192,7 @@ describe("SectionVerdictControl — verdict buttons — 6", () => {
 
     await user.click(screen.getByRole("button", { name: "Request changes" }));
     const dialog = screen.getByRole("dialog");
-    const field = within(dialog).getByLabelText("Reason for the lead");
+    const field = within(dialog).getByLabelText("Reason for the reporter");
     expect(field).toHaveFocus();
     await user.tab({ shift: true });
     expect(

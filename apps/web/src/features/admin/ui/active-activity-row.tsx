@@ -44,7 +44,7 @@ function ActivitySummary({
         type="button"
         onClick={() => onToggleExpand(activity.id)}
         className="flex h-7 w-7 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]"
-        aria-label={`${isExpanded ? "Collapse" : "Expand"} lead attachments for ${activity.name}`}
+        aria-label={`${isExpanded ? "Collapse" : "Expand"} reporter attachments for ${activity.name}`}
         aria-expanded={isExpanded}
         aria-controls={panelId}
       >
@@ -87,7 +87,7 @@ function ActivityRowActions({
     <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
       <span className="text-xs text-[var(--color-muted-foreground)]">
         {activity.leadIds.length}{" "}
-        {pluralize(activity.leadIds.length, "lead", "leads")}
+        {pluralize(activity.leadIds.length, "reporter", "reporters")}
       </span>
       <button
         type="button"

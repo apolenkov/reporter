@@ -19,7 +19,7 @@ const MAX_HOUR_OFFSET_MINUTES =
 export const REMINDER_PRESETS = [
   {
     value: "deadline-leads",
-    label: "Deadline reminder to leads",
+    label: "Deadline reminder to reporters",
     kind: "deadline",
     audience: "lead-with-draft",
   },
@@ -66,9 +66,9 @@ export function describeRecipient(
 ): string {
   switch (audience) {
     case "lead-with-draft":
-      return "Notifies leads who still owe a report";
+      return "Notifies reporters who still owe a report";
     case "head-of-late":
-      return "Sends the department head a digest of late leads";
+      return "Sends the department head a digest of late reporters";
   }
 }
 

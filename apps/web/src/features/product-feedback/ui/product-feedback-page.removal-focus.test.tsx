@@ -24,7 +24,7 @@ function record(id: string, message: string) {
     type: "bug",
     message,
     status: "open",
-    url: "/lead/report/report-1",
+    url: "/reporter/report/report-1",
     authorName: "Lead User",
     authorUserId: "lead-user",
     viewport: "1440x900",

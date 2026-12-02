@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { ReportAssistantOutcome } from "@weeklyreport/shared";
+import { type ReportAssistantOutcome, ROLE_LABEL } from "@weeklyreport/shared";
 
 import { PROD_CRM_360 } from "../../prisma/seeds/simple/seed-simple.ids.js";
 import { DEMO_STAGE_ASSIGNMENTS } from "../../prisma/seeds/simple/seed-simple.stages.js";
@@ -298,9 +298,9 @@ async function askQuestion(question = QUESTION): Promise<void> {
 async function signOutToLogin(): Promise<void> {
   await findRole("button", "Sign out", "click");
   await command(["wait", "--url", `${E2E_BASE_URL}/`]);
-  await waitText("Lead");
+  await waitText(ROLE_LABEL.lead);
   await waitScope({ role: "list", name: "Sign in as" });
-  await findRole("link", "Lead", "text");
+  await findRole("link", ROLE_LABEL.lead, "text");
 }
 
 async function addMarker(text: string): Promise<void> {
@@ -1118,7 +1118,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   const source = await refFor("link", SOURCE_NAME);
   assert.equal(
     await getAttr(source, "href"),
-    `/lead/report/${LEAD_FORM_FIXTURE.previousReportId}`,
+    `/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
   );
   await assertSingletonAssistantCalls(3);
   const clarification = (await assistantRequests()).at(1);
@@ -1139,7 +1139,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await command([
     "wait",
     "--url",
-    `**/lead/report/${LEAD_FORM_FIXTURE.previousReportId}`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
   ]);
   await waitClosed({ role: "dialog", name: "Report chat" });
   await waitText("Read-only report and status context.");
@@ -1187,7 +1187,7 @@ void test("report chat reload clears its exchange while the saved draft persists
   await assertNoReportWrites();
 });
 
-for (const identity of ["Lead", "Head"]) {
+for (const identity of [ROLE_LABEL.lead, ROLE_LABEL.head]) {
   void test(`report chat sign-out through ${identity} clears the exchange`, async () => {
     await openConfiguredChat();
     await stubAssistant(ANSWER);
@@ -1200,11 +1200,11 @@ for (const identity of ["Lead", "Head"]) {
     await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
     await signOutToLogin();
     await findRole("link", identity, "click");
-    if (identity === "Head") {
+    if (identity === ROLE_LABEL.head) {
       await command(["wait", "--url", "**/head/dashboard**"]);
       await waitButton("Sign out");
       await signOutToLogin();
-      await findRole("link", "Lead", "click");
+      await findRole("link", ROLE_LABEL.lead, "click");
     }
     await waitText("My Report");
     await waitButton("Retry report chat availability check");
@@ -1244,7 +1244,7 @@ for (const warning of [
     const source = await refFor("link", SOURCE_NAME);
     assert.equal(
       await getAttr(source, "href"),
-      `/lead/report/${LEAD_FORM_FIXTURE.previousReportId}`,
+      `/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
     );
     await assertSingletonAssistantCalls(1);
     await assertNoReportWrites();

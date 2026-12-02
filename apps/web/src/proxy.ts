@@ -12,7 +12,7 @@ import { type NextRequest, NextResponse } from "next/server";
 // signature boundary. Protected prefixes redirect unauthenticated requests.
 
 const PROTECTED_PATH_PREFIXES = [
-  "/lead",
+  "/reporter",
   "/head",
   "/reports",
   "/admin",
@@ -27,6 +27,19 @@ const JWT_SEGMENT_COUNT = 3;
 const MIN_JWT_LENGTH = 20;
 
 const HTTP_TEMPORARY_REDIRECT = 307;
+const HTTP_PERMANENT_REDIRECT = 308;
+
+// Reporter pages moved from /lead to /reporter; old bookmarks and email links
+// keep working through a permanent redirect that keeps the rest of the path
+// and the query.
+const LEGACY_REPORTER_PREFIX = "/lead";
+const REPORTER_PREFIX = "/reporter";
+
+function legacyReporterPath(pathname: string): string | null {
+  if (pathname === LEGACY_REPORTER_PREFIX) return REPORTER_PREFIX;
+  if (!pathname.startsWith(`${LEGACY_REPORTER_PREFIX}/`)) return null;
+  return REPORTER_PREFIX + pathname.slice(LEGACY_REPORTER_PREFIX.length);
+}
 
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATH_PREFIXES.some(
@@ -35,6 +48,12 @@ function isProtectedPath(pathname: string): boolean {
 }
 
 export default function proxy(request: NextRequest): NextResponse {
+  const reporterPath = legacyReporterPath(request.nextUrl.pathname);
+  if (reporterPath !== null) {
+    const target = new URL(reporterPath + request.nextUrl.search, request.url);
+    return NextResponse.redirect(target, HTTP_PERMANENT_REDIRECT);
+  }
+
   // Path-based guard: Next.js 16's matcher with negative-lookahead+alternation
   // does not reliably exclude paths, so we filter here in the body. Only
   // run the auth check on protected routes.
@@ -75,6 +94,8 @@ export default function proxy(request: NextRequest): NextResponse {
 // Explicit allowlist avoids Next.js 16 negative-lookahead matcher quirks.
 export const config = {
   matcher: [
+    "/reporter/:path*",
+    // Legacy Reporter prefix: matched only to redirect it permanently.
     "/lead/:path*",
     "/head/:path*",
     "/reports/:path*",

@@ -310,7 +310,7 @@ describe("dashboard queue mutation transitions", () => {
     expect(mutate).not.toHaveBeenCalled();
     expect(dialog.getByRole("alert")).toHaveTextContent("Enter a reason");
 
-    fireEvent.change(dialog.getByLabelText("Reason for the lead"), {
+    fireEvent.change(dialog.getByLabelText("Reason for the reporter"), {
       target: { value: "Add the missing risk owner." },
     });
     fireEvent.click(dialog.getByRole("button", { name: "Request changes" }));

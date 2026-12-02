@@ -6,7 +6,7 @@ const FALLBACK = "/head/dashboard";
 
 describe("sanitizeNext — same-origin redirect validation", () => {
   it("accepts a same-origin relative path", () => {
-    expect(sanitizeNext("/lead/report", FALLBACK)).toBe("/lead/report");
+    expect(sanitizeNext("/reporter/report", FALLBACK)).toBe("/reporter/report");
   });
 
   it("preserves the query string and hash of a same-origin path", () => {

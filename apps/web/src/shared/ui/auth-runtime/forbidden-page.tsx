@@ -1,4 +1,4 @@
-import type { Role } from "@weeklyreport/shared";
+import { type Role, ROLE_LABEL } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   Card,
@@ -15,7 +15,7 @@ export interface ForbiddenPageProps {
 }
 
 export function ForbiddenPage({ requiredRoles, homeHref }: ForbiddenPageProps) {
-  const rolesLabel = requiredRoles.join(" or ");
+  const rolesLabel = requiredRoles.map((role) => ROLE_LABEL[role]).join(" or ");
   return (
     <main
       id="main-content"

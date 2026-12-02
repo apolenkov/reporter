@@ -103,7 +103,7 @@ async function requestChanges(preserveElsewhere = false) {
   act(() => trigger.focus());
   fireEvent.click(trigger);
   fireEvent.change(
-    screen.getByRole("textbox", { name: "Reason for the lead" }),
+    screen.getByRole("textbox", { name: "Reason for the reporter" }),
     { target: { value: "Clarify the risk" } },
   );
   const submit = screen.getByRole("button", {

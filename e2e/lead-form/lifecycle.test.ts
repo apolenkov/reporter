@@ -801,7 +801,7 @@ void test("pending edits guard navigation and competing write actions", async ()
 
 void test("accepted navigation retains pending input without changing the saved report", async () => {
   const text = "E2E uncommitted input after accepted navigation";
-  const path = `/lead/report/${LEAD_FORM_FIXTURE.reportId}`;
+  const path = `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`;
   const deck = {
     role: "group",
     name: "Status slide deck (use arrow keys to navigate slides)",
@@ -821,7 +821,7 @@ void test("accepted navigation retains pending input without changing the saved 
   const accepted = await command(["dialog", "accept"]);
   assert.equal(accepted.handled, true);
   assert.equal(accepted.accepted, true);
-  await command(["wait", "--url", "**/lead/report**mode=slides**"]);
+  await command(["wait", "--url", "**/reporter/report**mode=slides**"]);
   const slidesUrl = new URL(await getUrl());
   assert.equal(slidesUrl.pathname, path);
   assert.equal(slidesUrl.searchParams.get("mode"), "slides");
@@ -1073,11 +1073,11 @@ void test("Head request changes returns reason to Lead", async () => {
       name: `Request changes from ${LEAD_FORM_FIXTURE.leadDisplayName}`,
     };
     await clickIn(dialog, "Request changes", session);
-    await waitText("Enter a reason for the lead.", session);
+    await waitText("Enter a reason for the reporter.", session);
     const field = await scopedRef(
       dialog,
       "textbox",
-      "Reason for the lead",
+      "Reason for the reporter",
       session,
     );
     assert.equal(await getAttr(field, "aria-invalid", session), "true");

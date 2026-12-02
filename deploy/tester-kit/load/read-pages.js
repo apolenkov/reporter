@@ -44,7 +44,7 @@ export function setup() {
 }
 
 const PAGES = {
-  lead: ["/lead/report", "/reports/latest", "/reports/trends"],
+  lead: ["/reporter/report", "/reports/latest", "/reports/trends"],
   head: ["/head/dashboard", "/reports", "/reports/trends"],
 };
 

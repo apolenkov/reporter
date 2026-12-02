@@ -91,7 +91,7 @@ function LeadSubmissionsTrendsSection({
   return (
     <TrendsSection
       headingId="trends-submissions-heading"
-      title="Lead submissions"
+      title="Reporter submissions"
       isError={velocity.isError}
       isLoading={velocity.isLoading}
       isRetrying={velocity.isFetching}
