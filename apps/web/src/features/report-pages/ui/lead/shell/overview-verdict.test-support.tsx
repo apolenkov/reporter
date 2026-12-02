@@ -121,12 +121,8 @@ export function setup({
     save?.(commit);
     return Promise.resolve();
   });
-  const build = () =>
-    makeReadyEditor(
-      state,
-      { apply, saveNow, resolveCommand },
-      pendingReviewCount,
-    );
+  const commands = { apply, saveNow, resolveCommand };
+  const build = () => makeReadyEditor(state, commands, pendingReviewCount);
   const hook = renderHook(
     ({ editor }) =>
       useOverviewVerdictActions(editor, output, guardedWrite, announce),
@@ -166,7 +162,15 @@ export function setup({
           return Promise.resolve(result);
         },
   );
-  return { hook, apply, resolve: resolveCommand, commit, state, saveNow };
+  return {
+    hook,
+    apply,
+    resolve: resolveCommand,
+    commit,
+    state,
+    saveNow,
+    getEditor: build,
+  };
 }
 
 function makeReadyEditor(

@@ -245,6 +245,7 @@ export {
   submissionDashboardRowSchema,
   submitSectionSchema,
   trafficLightStatusSchema,
+  UNDO_REVIEW_COMMENTS_MESSAGE,
   validateActivityStatuses,
   validateRecordActivityIds,
   validateStageOwnership,

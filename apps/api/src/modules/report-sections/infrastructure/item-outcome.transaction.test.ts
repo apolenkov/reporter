@@ -126,8 +126,12 @@ function target(
 function transaction() {
   return {
     reportSection: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    item: { create: vi.fn(), update: vi.fn() },
-    itemOutcomeEvent: { create: vi.fn() },
+    item: {
+      create: vi.fn(),
+      update: vi.fn(),
+      deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
+    itemOutcomeEvent: { create: vi.fn(), findUniqueOrThrow: vi.fn() },
   };
 }
 
@@ -585,12 +589,7 @@ describe("item outcome transactions", () => {
       ],
     ]);
     expect(tx.item.update).toHaveBeenCalledWith({
-      where: {
-        reportSectionId_stableId: {
-          reportSectionId: SECTION_ID,
-          stableId: STABLE_ID,
-        },
-      },
+      where: { id: RECORD_ID },
       data: {
         type: "current",
         workflowStatus: "paused",
@@ -602,6 +601,84 @@ describe("item outcome transactions", () => {
       },
     });
   });
+
+  it.each(["prior", "current"] as const)(
+    "undoes a confirmed Won’t do from a %s occurrence",
+    async (kind) => {
+      const original = item({
+        workflowStatus: "paused",
+        pausedReason: "Waiting",
+      });
+      const tx = transaction();
+      const client = prisma(tx);
+      mocked.loadOutcomeTarget.mockResolvedValue(
+        target(section(kind === "prior" ? [] : [original])),
+      );
+      mocked.resolveOutcomeSource.mockResolvedValue(original);
+      tx.itemOutcomeEvent.create.mockResolvedValue({
+        id: COMMAND_ID,
+        actorId: AUTHOR_ID,
+        actorName: "Lead",
+        occurredAt: new Date(),
+      });
+      await resolvePlanTx(
+        client as never,
+        resolveCommand({
+          source:
+            kind === "prior"
+              ? { kind, recordId: RECORD_ID, reportId: PRIOR_REPORT_ID }
+              : { kind, recordId: RECORD_ID },
+          outcome: "wont_do",
+          reason: "Dropped",
+        }),
+        AUTHOR_ID,
+      );
+
+      const write = kind === "prior" ? tx.item.create : tx.item.update;
+      const saved = write.mock.calls[0]?.[0] as { data: Partial<Item> };
+      const cancelled = item(saved.data);
+      mocked.loadOutcomeTarget.mockResolvedValue(target(section([cancelled])));
+      tx.itemOutcomeEvent.findUniqueOrThrow.mockResolvedValue({
+        sourceReportId: kind === "prior" ? PRIOR_REPORT_ID : null,
+      });
+      tx.item.update.mockClear();
+
+      await restorePlanTx(
+        client as never,
+        restoreCommand({
+          commandId: crypto.randomUUID(),
+          undoEventId: COMMAND_ID,
+        }),
+        AUTHOR_ID,
+      );
+
+      expect(tx.itemOutcomeEvent.create.mock.lastCall).toMatchObject([
+        {
+          data: { outcome: "restore", reversesEventId: COMMAND_ID },
+        },
+      ]);
+      if (kind === "prior") {
+        expect(tx.item.deleteMany).toHaveBeenCalledExactlyOnceWith({
+          where: { id: RECORD_ID, recordComments: { none: {} } },
+        });
+        expect(tx.item.update).not.toHaveBeenCalled();
+      } else {
+        expect(tx.item.deleteMany).not.toHaveBeenCalled();
+        expect(tx.item.update.mock.calls).toMatchObject([
+          [
+            {
+              data: {
+                carriedOver: original.carriedOver,
+                workflowStatus: original.workflowStatus,
+                pausedReason: original.pausedReason,
+                resolution: Prisma.DbNull,
+              },
+            },
+          ],
+        ]);
+      }
+    },
+  );
 
   it("returns a replay without item or event writes", async () => {
     const replay: ItemOutcomeResult = {
