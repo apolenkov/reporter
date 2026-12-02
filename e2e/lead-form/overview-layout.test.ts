@@ -81,10 +81,16 @@ for (const width of [1280, 1728, 375]) {
         };
       })()`,
     ]);
-    assert.equal(placement.result.placed, true);
+    assert.ok(placement.result && typeof placement.result === "object");
+    const placementResult = placement.result as {
+      placed: boolean;
+      detailOpacity: string | null;
+      finePointer: boolean;
+    };
+    assert.equal(placementResult.placed, true);
     assert.equal(
-      placement.result.detailOpacity,
-      placement.result.finePointer ? "0" : "1",
+      placementResult.detailOpacity,
+      placementResult.finePointer ? "0" : "1",
     );
     await command(["press", "Escape"]);
     await command([
@@ -97,7 +103,8 @@ for (const width of [1280, 1728, 375]) {
       `document.querySelector(${JSON.stringify(selector)})?.textContent?.includes(${JSON.stringify(LEAD_FORM_FIXTURE.currentText)}) ?? false`,
     ]);
     assert.equal(restored.result, true);
-    assert.ok((await bounds(selector))[0] >= 0);
+    const restoredBounds = await bounds(selector);
+    assert.ok(typeof restoredBounds[0] === "number" && restoredBounds[0] >= 0);
 
     await command(["click", selector]);
     await command([
