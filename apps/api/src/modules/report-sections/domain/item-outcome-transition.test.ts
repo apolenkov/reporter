@@ -55,8 +55,12 @@ describe("atomic item outcome transitions", () => {
         text: "Validate the integration",
       });
       expect(item.text).toBe("Delivered the API");
+      // Won't do closes the plan in this week's report (lead-plan-verdict).
       if (outcome === "wont_do")
-        expect(result.afterState).toEqual(result.beforeState);
+        expect(result.afterState).toEqual({
+          ...result.beforeState,
+          type: "current",
+        });
     },
   );
   it("preserves the current result when planning a separate next step", () => {

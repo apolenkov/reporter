@@ -96,7 +96,12 @@ function resolvedState(
     case "wont_do":
       // Cancellation is orthogonal to progress. Restore recovers this tuple,
       // including a pause reason or a separate next-period commitment.
-      return outcomeState(source);
+      // A prior-week plan is closed in this week's report, so the closed
+      // record lands in This week rather than keeping the prior Next type.
+      return {
+        ...outcomeState(source),
+        type: command.source.kind === "prior" ? "current" : source.type,
+      };
   }
 }
 
