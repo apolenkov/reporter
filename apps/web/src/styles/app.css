@@ -390,10 +390,6 @@ body:has([data-slot="dialog-content"][data-state="open"])
     opacity: 1;
     pointer-events: auto;
   }
-  .overview-record:has([data-review-discussion])
-    .overview-record-detail-action {
-    right: auto;
-  }
 }
 
 @media (width < 48rem) {

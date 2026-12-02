@@ -1,0 +1,110 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import type { StatusOverviewItem } from "../model/status-overview";
+import { StatusOverviewItemPreview } from "./status-overview-item-preview";
+
+const item: StatusOverviewItem = {
+  key: "item-1",
+  recordId: "item-1",
+  source: "current",
+  editTarget: { recordId: "item-1", source: "current" },
+  stableId: "stable-1",
+  text: "Original text",
+  tag: "feature",
+  stageNames: ["Development"],
+  pausedReason: null,
+  resolution: null,
+  outcomeHistory: [],
+  comments: [],
+  canResolve: false,
+  canRestore: false,
+  workflowStatus: "in_progress",
+  continuity: "continued",
+};
+
+describe("StatusOverviewItemPreview inline edit", () => {
+  it("commits text before opening details when its pencil is clicked", async () => {
+    const user = userEvent.setup();
+    const onEditItemText = vi.fn();
+    const onEditItem = vi.fn();
+    render(
+      <StatusOverviewItemPreview
+        item={item}
+        onEditItem={onEditItem}
+        onEditItemText={onEditItemText}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    );
+    const field = screen.getByRole("textbox", { name: "Edit item text" });
+    await user.clear(field);
+    await user.type(field, "Saved before details");
+    const details = screen.getByRole("button", {
+      name: "Edit details: Original text",
+    });
+    await user.click(details);
+
+    expect(onEditItemText).toHaveBeenCalledExactlyOnceWith(
+      item,
+      "Saved before details",
+    );
+    expect(onEditItem).toHaveBeenCalledExactlyOnceWith(item.editTarget);
+    expect(details).toHaveFocus();
+    expect(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    ).not.toHaveFocus();
+  });
+
+  it("drops an inline editor on readonly transition without saving or reopening", async () => {
+    const user = userEvent.setup();
+    const onEditItemText = vi.fn();
+    const { rerender } = render(
+      <StatusOverviewItemPreview item={item} onEditItemText={onEditItemText} />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    );
+    const field = screen.getByRole("textbox", { name: "Edit item text" });
+    await user.clear(field);
+    await user.type(field, "Unconfirmed private draft");
+    const readonlyItem = {
+      ...item,
+      source: "previous" as const,
+      editTarget: null,
+    };
+    rerender(
+      <StatusOverviewItemPreview
+        item={readonlyItem}
+        onEditItemText={onEditItemText}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("textbox", { name: "Edit item text" }),
+    ).toBeNull();
+    expect(onEditItemText).not.toHaveBeenCalled();
+
+    rerender(
+      <StatusOverviewItemPreview item={item} onEditItemText={onEditItemText} />,
+    );
+    expect(
+      screen.queryByRole("textbox", { name: "Edit item text" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    ).toBeVisible();
+  });
+});

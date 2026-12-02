@@ -586,6 +586,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
     ).toBeVisible();
     expect(screen.getByText("Won't do · Scope removed")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Edit details/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Restore" }));
     expect(onRestorePlan).toHaveBeenCalledWith(
       resolved,

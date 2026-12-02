@@ -45,25 +45,24 @@ export function StatusOverviewItemTitle({
   readonly openRecord: () => void;
   readonly onEditItemText: ActionProps["onEditItemText"];
 }) {
-  const [editing, setEditing] = useState(false);
-  const restoreFocus = useRef(false);
   const inlineEditable =
     editable && !!onEditItemText && item.editTarget?.focusNextStep !== true;
-  const history = item.source === "previous";
-  const content = itemTitleContent(item, activity, history);
+  const [editing, setEditing] = useState(false);
+  const [previousInlineEditable, setPreviousInlineEditable] =
+    useState(inlineEditable);
+  const restoreFocus = useRef(false);
+  if (previousInlineEditable !== inlineEditable) {
+    setPreviousInlineEditable(inlineEditable);
+    if (!inlineEditable) setEditing(false);
+  }
+  const content = itemTitleContent(item, activity, item.source === "previous");
   useEffect(() => {
     if (!editing && restoreFocus.current) {
       triggerRef.current?.focus();
       restoreFocus.current = false;
     }
   }, [editing, triggerRef]);
-  if (history)
-    return (
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-        {content}
-      </span>
-    );
-  if (editing && inlineEditable)
+  if (editing)
     return (
       <InlineDescriptionEditor
         item={item}
@@ -73,6 +72,12 @@ export function StatusOverviewItemTitle({
           setEditing(false);
         }}
       />
+    );
+  if (item.source === "previous")
+    return (
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+        {content}
+      </span>
     );
   return (
     <button

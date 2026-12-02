@@ -1719,10 +1719,10 @@ describe("LeadForm Overview", () => {
         }),
       ).toBeNull(),
     );
-    // Focus returns to the Edit details control that opened the editor.
+    // Focus returns to the row action that opened Record.
     expect(
       await screen.findByRole("button", {
-        name: "Edit text: Current work, This week",
+        name: "Edit details: Current work",
       }),
     ).toHaveFocus();
   });
@@ -1870,7 +1870,7 @@ describe("LeadForm Overview", () => {
     ).toBeVisible();
     expect(
       await screen.findByRole("button", {
-        name: "Edit text: Current work, This week",
+        name: "Edit details: Current work",
       }),
     ).toHaveFocus();
   });

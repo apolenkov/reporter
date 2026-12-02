@@ -81,21 +81,27 @@ for (const width of [1280, 1728, 375]) {
           `(() => {
           const row = document.querySelector(${JSON.stringify(selector)})?.closest('[data-overview-item-preview]');
           const detail = row?.querySelector('[data-overview-detail-action]');
-          const targets = [row?.querySelector('.overview-record-trigger'), row?.querySelector('[data-review-discussion]'), row?.querySelector('[data-overview-focus^="restore:"]')].filter(Boolean);
-          if (!detail) return { visible: false };
+          const title = row?.querySelector('.overview-record-trigger');
+          const discussion = row?.querySelector('[data-review-discussion]');
+          const restore = row?.querySelector('[data-overview-focus^="restore:"]');
+          if (!detail || !title || !discussion) return { visible: false };
           const overlaps = (a, b) => {
             const x = a.getBoundingClientRect(); const y = b.getBoundingClientRect();
             return x.left < y.right && x.right > y.left && x.top < y.bottom && x.bottom > y.top;
           };
           return {
-            visible: getComputedStyle(detail).opacity === '1' && getComputedStyle(detail).position === 'static',
-            unobstructed: targets.every(target => !overlaps(detail, target)),
+            visible: getComputedStyle(detail).opacity === '1',
+            titleUnobstructed: !overlaps(detail, title),
+            discussionUnobstructed: !overlaps(detail, discussion),
+            restoreOnThisEditableRow: Boolean(restore),
           };
         })()`,
         ]);
         assert.deepEqual(touchAction.result, {
           visible: true,
-          unobstructed: true,
+          titleUnobstructed: true,
+          discussionUnobstructed: true,
+          restoreOnThisEditableRow: false,
         });
       }
       if (width > 760) {
