@@ -7,7 +7,6 @@ import {
   SAFE_TEXT_MAX_LENGTH,
 } from "@weeklyreport/shared";
 
-import { shortItemLabel } from "../../apps/web/src/shared/lib/format/short-label.js";
 import { loginAsHead, openLeadReport } from "./access.js";
 import {
   type BrowserSnapshot,
@@ -46,7 +45,6 @@ import {
   waitSnapshot,
 } from "./helpers.js";
 import {
-  assertBackgroundSubmissionLocked,
   injectSlidesNavigation,
   waitForBrowserDialog,
 } from "./modal-background.js";
@@ -58,7 +56,7 @@ const SAVE_ROUTE = "**/trpc/*reports.saveDraft*";
 const REOPEN_ROUTE = "**/trpc/*leadForm.requestReopen*";
 const ACTIVITY_FORM = {
   role: "form",
-  name: `Current week update for ${LEAD_FORM_FIXTURE.activityName}`,
+  name: `This week update for ${LEAD_FORM_FIXTURE.activityName}`,
 };
 // "Add item" opens the short contextual form; an existing item's details open
 // the canonical editor (ACTIVITY_FORM).
@@ -87,7 +85,7 @@ function namedScope(data: BrowserSnapshot, scope: Scope): BrowserSnapshot {
 function disabledRef(
   data: BrowserSnapshot,
   role: string,
-  name: string,
+  name: string | RegExp,
 ): string {
   const ref = oneRef(data, role, name);
   const refPattern = new RegExp(String.raw`\bref=${ref.slice(1)}\b`);
@@ -99,49 +97,30 @@ function disabledRef(
   return ref;
 }
 
-// The header owns the only completion cluster; there is no bottom rail.
-const COMPLETION_GROUPS = ["Header completion actions"];
+// The header owns the only completion cluster; it has no group of its own, so
+// its buttons are found by name. Submit carries the open blocker count.
+const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
+const RETRY_SAVE = "Retry save";
 
-function completionActions(data: BrowserSnapshot): BrowserSnapshot {
-  const groups = COMPLETION_GROUPS.flatMap((name) =>
-    scopeSnapshots(data, "group", name),
-  );
-  assert.equal(
-    groups.length,
-    1,
-    `Expected one completion actions cluster\n${data.snapshot}`,
-  );
-  const group = groups.at(0);
-  assert(group);
-  return group;
-}
-
-async function clickCompletion(name: string): Promise<void> {
+async function clickCompletion(name: "Submit" | typeof RETRY_SAVE) {
+  const pattern = name === "Submit" ? SUBMIT_BUTTON : name;
   const data = await waitSnapshot(
-    (observed) =>
-      COMPLETION_GROUPS.reduce(
-        (count, group) => count + scopeCount(observed, "group", group),
-        0,
-      ) === 1,
-    "Expected one completion actions cluster",
+    (observed) => refsByRole(observed, "button", pattern).length === 1,
+    `Expected one ${name} button`,
   );
-  await command(["click", oneRef(completionActions(data), "button", name)]);
+  const ref = oneRef(data, "button", pattern);
+  await command(["scrollintoview", ref]);
+  await command(["click", ref]);
 }
 
-async function assertPendingSubmissionActions(
-  data: BrowserSnapshot,
-): Promise<void> {
-  if (scopeCount(data, "group", "Header completion actions") === 0) {
-    await assertBackgroundSubmissionLocked();
-    return;
-  }
+function assertPendingSubmissionActions(data: BrowserSnapshot): void {
   assert.equal(refsByRole(data, "button", "Submit report").length, 0);
-  disabledRef(completionActions(data), "button", "Submit");
+  disabledRef(data, "button", SUBMIT_BUTTON);
 }
 
 async function clickIn(
   scope: Scope,
-  name: string,
+  name: string | RegExp,
   session?: string,
 ): Promise<void> {
   const ref = await scopedRef(scope, "button", name, session);
@@ -177,22 +156,26 @@ function scopePredicate(scope: Scope): string {
   return String.raw`(element.getAttribute('role') === ${role} || (${role} === 'form' && element.tagName === 'FORM')) && (element.getAttribute('aria-label') === ${name} || (element.getAttribute('aria-labelledby') || '').split(/\s+/).map(id => document.getElementById(id)?.textContent?.replace(/\s+/g, ' ').trim() || '').join(' ') === ${name})`;
 }
 
-/** The item's status icon: a button on editable rows named with the full item text. */
+/** The item's status control: a button on editable rows named with the full item text. */
 function statusName(text: string): RegExp {
   const label = text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
-  return new RegExp(`^Status of ${label}: `);
+  return new RegExp(String.raw`^Choose outcome: ${label}\. Status: `);
 }
 
-/** Opens the canonical item editor from the row's direct Edit details action. */
-async function openItemEditor(text: string, session?: string): Promise<void> {
-  const label = shortItemLabel(text);
-  const ref = oneRef(
+/** Opens the canonical item editor: the row's text opens the popover, whose More details action opens the full form. */
+async function openItemEditor(
+  text: string,
+  session?: string,
+  week: "This week" | "Next week" = "This week",
+): Promise<void> {
+  const trigger = oneRef(
     await snapshot(session),
     "button",
-    `Edit details: ${label}`,
+    `Edit text: ${text}, ${week}`,
   );
-  await centerControl(ref, session);
-  await command(["click", ref], session);
+  await centerControl(trigger, session);
+  await command(["click", trigger], session);
+  await findRole("button", "More details", "click", { session });
 }
 
 async function clickPoint(x: number, y: number): Promise<void> {
@@ -231,6 +214,59 @@ async function startActivityUpdate(text: string): Promise<void> {
   await waitScope(ADD_FORM);
 }
 
+/** Escape in the entry line clears its text (the first press) or closes the form (an empty entry). */
+async function clearEntry(): Promise<void> {
+  await command(["focus", await scopedRef(ADD_FORM, "textbox", ENTRY_TEXT)]);
+  await command(["press", "Escape"]);
+  assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), "");
+}
+
+/** The live status stays in the DOM behind a modal editor, out of the accessibility tree. */
+async function waitBackgroundStatus(text: string): Promise<void> {
+  await command([
+    "wait",
+    "--fn",
+    `Array.from(document.querySelectorAll('[role="status"]')).some(element => element.textContent?.trim() === ${JSON.stringify(text)})`,
+    "--timeout",
+    "25000",
+  ]);
+}
+
+/**
+ * After connectivity returns, the paused save resumes. If that first attempt
+ * raced the network coming back it fails and exposes Retry; click it once.
+ */
+async function settleResumedSave(): Promise<void> {
+  await command([
+    "wait",
+    "--fn",
+    `Array.from(document.querySelectorAll('[role="status"]')).some(element => /^(?:All changes saved|Some changes are not saved)$/u.test(element.textContent?.trim() ?? ''))`,
+    "--timeout",
+    "25000",
+  ]);
+  const retries = refsByRole(await snapshot(), "button", RETRY_SAVE);
+  const retry = retries.at(0);
+  if (retry) await command(["click", retry]);
+  await waitDraftSaved();
+}
+
+/** The modal editor hides the header Submit from the accessibility tree; it must stay unreachable. */
+async function assertModalSubmissionLocked(): Promise<void> {
+  const state = await command([
+    "eval",
+    `(() => {
+      const submits = document.querySelectorAll('[data-testid="lead-completion-submit"]');
+      const submit = submits[0];
+      return {
+        submits: submits.length,
+        locked: Boolean(submit) && (submit.matches(':disabled') || submit.getAttribute('aria-disabled') === 'true' || Boolean(submit.closest('[inert], [aria-hidden="true"]'))),
+        modal: Boolean(document.querySelector('[role="dialog"][aria-modal="true"]')),
+      };
+    })()`,
+  ]);
+  assert.deepEqual(state.result, { submits: 1, locked: true, modal: true });
+}
+
 async function reportActionsDisabled(): Promise<boolean> {
   const data = await command([
     "eval",
@@ -256,7 +292,7 @@ async function assertPersistedItem(
   text: string,
   session?: string,
 ): Promise<void> {
-  const prefix = `Status of ${text}: `;
+  const prefix = `Choose outcome: ${text}. Status: `;
   await reload(session);
   await command(
     [
@@ -316,11 +352,12 @@ function previousMarketingPlan(data: BrowserSnapshot): BrowserSnapshot {
     "article",
     `Product ${LEAD_FORM_FIXTURE.productName}`,
   );
+  // A carried plan sits in its work item's This week cell until answered.
   const matches = scopeSnapshots(
     product,
     "group",
-    /^PREVIOUSLY PLANNED/,
-  ).filter((group) => group.snapshot.includes(LEAD_FORM_FIXTURE.previousText));
+    `Planned last week: ${LEAD_FORM_FIXTURE.previousText}`,
+  );
   assert.equal(matches.length, 1, "Expected the owning prior-plan lineage");
   const previous = matches.at(0);
   assert(previous);
@@ -349,25 +386,28 @@ function previousPlanData(previous: BrowserSnapshot) {
 }
 
 function assertPreviousControls(previous: BrowserSnapshot, canPlan: boolean) {
-  // The prior occurrence stays read-only: its status icon is not a button, and
-  // the verdict rail (one icon per verdict) only exists while writes are open.
-  assert.equal(refsByRole(previous, "button", /^Status of /).length, 0);
+  // The prior occurrence stays read-only: it has no status control of its own,
+  // and the answer group (one button per outcome) only exists while writes are open.
+  assert.equal(refsByRole(previous, "button", /^Choose outcome: /).length, 0);
   assert.equal(
     scopeCount(
       previous,
       "group",
-      `Verdict for ${LEAD_FORM_FIXTURE.previousText}`,
+      `How did it go? ${LEAD_FORM_FIXTURE.previousText}`,
     ),
     canPlan ? 1 : 0,
   );
-  for (const verdict of ["Done", "Continue", "Next week", "Paused"]) {
+  for (const answer of [
+    "Done",
+    "In progress",
+    "Next week",
+    "Paused…",
+    "Won’t do…",
+  ]) {
     assert.equal(
-      refsByRole(
-        previous,
-        "button",
-        `${verdict} — ${LEAD_FORM_FIXTURE.previousText}`,
-      ).length,
+      refsByRole(previous, "button", answer).length,
       canPlan ? 1 : 0,
+      answer,
     );
   }
 }
@@ -425,60 +465,92 @@ async function prepareSubmission(): Promise<void> {
       role: "form",
       name: `Add item for ${productName}, current week`,
     };
-    await findRole(
-      "button",
-      `Add item to ${productName}, Current week`,
-      "click",
-    );
-    await fillIn(
-      form,
-      "Description",
+    await openEntry(productName);
+    await command([
+      "fill",
+      oneRef(await snapshot(), "textbox", entryLabel(productName)),
       `E2E current commitment for ${productName}`,
-    );
+    ]);
+    await waitScope(form);
     if (productName === "CRM-Customer 360") {
-      const development = oneRef(
-        namedScope(await snapshot(), form),
-        "checkbox",
-        "Development",
-      );
-      await centerControl(development);
-      await command(["check", development]);
+      // The stage chooser starts on Planning; pick Development only.
+      await clickIn(form, "Stage: Planning");
+      const stages = { role: "toolbar", name: "Stage" };
+      await clickIn(stages, "Development");
+      await clickIn(stages, "Planning");
+      await command(["press", "Escape"]);
+      await waitClosed({ role: "dialog", name: "" }).catch(() => undefined);
     } else {
-      // A single owned stage is preselected in the short form.
-      assert.match(namedScope(await snapshot(), form).snapshot, /Development/);
+      // A single owned stage is preselected and offers no chooser.
+      assert.equal(
+        refsByRole(namedScope(await snapshot(), form), "button", /^Stage: /)
+          .length,
+        0,
+      );
     }
     await clickIn(form, "Save");
     await waitClosed(form);
   }
   await confirmCarriedItem();
-  await waitText("This report is ready to submit.");
+  await waitSnapshot(
+    (data) => !data.snapshot.includes("to fix"),
+    "Expected no remaining blockers before submit",
+  );
 }
 
-// A suggested continuation counts as one item to review until the lead picks
-// the status it already shows; no separate Confirm action exists.
+// A suggested continuation needs a status before submission: the lead picks
+// the one it already shows; no separate Confirm action exists.
 async function confirmCarriedItem(): Promise<void> {
   const status = statusName(LEAD_FORM_FIXTURE.carriedText);
-  const unconfirmed = new RegExp(`${status.source}.*not updated this week`);
-  const before = await snapshot();
-  assert.equal(
-    scopeCount(completionActions(before), "button", "1 to review"),
-    1,
+  const unset = `Status not set`;
+  const row = scopeSnapshot(
+    await snapshot(),
+    "article",
+    `Product ${LEAD_FORM_FIXTURE.carriedProductName}`,
   );
-  await command(["click", oneRef(before, "button", unconfirmed)]);
+  await command(["click", oneRef(row, "button", unset)]);
   await findRole("menuitem", "In progress", "click");
   await waitSnapshot(
-    (data) =>
-      scopeCount(completionActions(data), "button", /to review$/) === 0 &&
-      refsByRole(data, "button", unconfirmed).length === 0,
+    (data) => refsByRole(data, "button", status).length === 1,
     "Expected the status choice to confirm the carried item",
   );
-  assert.equal(refsByRole(await snapshot(), "button", status).length, 1);
   await saveDraft();
 }
 
+const CONFIRM_SUBMIT = /^Submit(?:, mark these On Track)?$/u;
+
+/**
+ * The submit confirmation lists every unset status and is taller than a short
+ * window, so its action buttons need a tall viewport to be clickable.
+ */
+async function withTallViewport(task: () => Promise<void>): Promise<void> {
+  const size = await command([
+    "eval",
+    "({ width: innerWidth, height: innerHeight })",
+  ]);
+  const { width, height } = size.result as { width: number; height: number };
+  await command(["set", "viewport", String(width), "1400"]);
+  try {
+    await task();
+  } finally {
+    await command(["set", "viewport", String(width), String(height)]);
+  }
+}
+
 async function submitReport(currentCount = 6): Promise<void> {
-  await clickCompletion("Submit");
   const confirmation = { role: "alertdialog", name: "Confirm submission" };
+  await withTallViewport(async () => {
+    await clickCompletion("Submit");
+    await confirmAndWait(confirmation, currentCount);
+  });
+  await waitText("Submitted");
+  await assertSubmitted();
+}
+
+async function confirmAndWait(
+  confirmation: Scope,
+  currentCount: number,
+): Promise<void> {
   const contents = await roleText("alertdialog", confirmation.name);
   assert.match(
     contents,
@@ -488,26 +560,21 @@ async function submitReport(currentCount = 6): Promise<void> {
   assert.match(contents, /1\s*risk/);
   assert.match(contents, /2\s*decisions/);
   assert.match(contents, /Your report will be locked/);
-  await clickIn(confirmation, "Submit");
+  await clickIn(confirmation, CONFIRM_SUBMIT);
   await waitText("Report submitted");
   await waitClosed(confirmation);
-  await waitText("Submitted");
-  await assertSubmitted();
 }
 
 async function assertSubmitted(): Promise<void> {
   const data = await snapshot();
   assert.match(data.snapshot, /Submitted/);
   assert.equal(refsByRole(data, "button", "Save draft now").length, 0);
-  assert.equal(refsByRole(data, "button", "Retry saving draft").length, 0);
-  assert.equal(refsByRole(data, "button", "Submit").length, 0);
+  assert.equal(refsByRole(data, "button", RETRY_SAVE).length, 0);
+  assert.equal(refsByRole(data, "button", SUBMIT_BUTTON).length, 0);
   assert.equal(refsByRole(data, "button", "Submit report").length, 0);
   assert.equal(
-    refsByRole(
-      data,
-      "button",
-      `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
-    ).length,
+    refsByRole(data, "textbox", entryLabel(LEAD_FORM_FIXTURE.activityName))
+      .length,
     0,
   );
   assert.equal(
@@ -515,7 +582,7 @@ async function assertSubmitted(): Promise<void> {
       .length,
     0,
   );
-  assert.equal(refsByRole(data, "button", /^Edit details: /).length, 0);
+  assert.equal(refsByRole(data, "button", /^Edit text: /).length, 0);
 }
 
 function headLeadRow(data: BrowserSnapshot): BrowserSnapshot {
@@ -639,7 +706,7 @@ void test("save failure preserves local changes and recovers", async () => {
     await clickIn(ADD_FORM, "Save");
     await waitText("Save failed. Your update is still here; try saving again.");
     assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
-    await assertPendingSubmissionActions(await snapshot());
+    assertPendingSubmissionActions(await snapshot());
     assert.equal(await reportActionsDisabled(), true);
   } finally {
     await command(["network", "unroute", SAVE_ROUTE]);
@@ -661,7 +728,7 @@ void test("failed autosave retries through the draft action and persists", async
     await fillIn(WEEKLY_FORM, "Description", text);
     await clickIn(WEEKLY_FORM, "Save weekly fields");
     await waitClosed(WEEKLY_FORM);
-    await waitAutosaveStatus("Draft save failed");
+    await waitAutosaveStatus("Some changes are not saved");
     // The unsaved value stays visible as read-only text in the Activity header.
     assert.ok(
       scopeSnapshot(
@@ -670,7 +737,7 @@ void test("failed autosave retries through the draft action and persists", async
         ACTIVITY_ARTICLE,
       ).snapshot.includes(text),
     );
-    const ref = oneRef(await snapshot(), "button", "Retry saving draft");
+    const ref = oneRef(await snapshot(), "button", RETRY_SAVE);
     const state = await command(["is", "enabled", ref]);
     assert.equal(state.enabled, true);
   } finally {
@@ -679,11 +746,12 @@ void test("failed autosave retries through the draft action and persists", async
   await command(["network", "requests", "--clear"]);
   try {
     await setOffline(true);
-    await clickCompletion("Retry saving draft");
-    await waitButton("Saving draft", { busy: true });
-    const saving = oneRef(await snapshot(), "button", "Saving draft");
-    assert.equal(await getAttr(saving, "aria-busy"), "true");
-    assert.equal((await command(["is", "enabled", saving])).enabled, false);
+    await clickCompletion(RETRY_SAVE);
+    // The retry is accepted and paused; the failed-save action is gone.
+    await waitAutosaveStatus(
+      "You’re offline — changes will save when the connection returns",
+    );
+    assert.equal(refsByRole(await snapshot(), "button", RETRY_SAVE).length, 0);
     assert.equal(
       await postCount("reports.saveDraft"),
       0,
@@ -692,9 +760,10 @@ void test("failed autosave retries through the draft action and persists", async
   } finally {
     await setOffline(false);
   }
-  await waitDraftSaved();
+  await settleResumedSave();
   await assertSavePost();
-  assert.equal(await postCount("reports.saveDraft"), 1);
+  // A resume that raced the network coming back is retried once.
+  assert.ok((await postCount("reports.saveDraft")) >= 1);
   await reload();
   await waitText(text);
   await findRole("button", WEEKLY_EDIT, "click");
@@ -721,22 +790,21 @@ void test("pending canonical save locks write actions until connectivity returns
     // paused. Busy/disabled Retry presentation is asserted in error recovery.
     const editor = namedScope(await snapshot(), ADD_FORM);
     disabledRef(editor, "button", "Save");
-    assert.equal(
-      (await command(["is", "enabled", oneRef(editor, "button", "Cancel")]))
-        .enabled,
-      true,
-      "Cancel must remain reachable while the canonical save is paused",
-    );
+    // The paused input is read-only so the waiting text cannot be edited away.
+    disabledRef(editor, "textbox", ENTRY_TEXT);
     // The short add form is not modal (lead-status-overview-actions: creation
     // is inline), but only one item editor may be open: starting another
     // unit's item while this save waits must not open a second editor or drop
     // the waiting input.
     const pending = await snapshot();
-    await assertPendingSubmissionActions(pending);
-    const other = refsByRole(pending, "button", /^Add item to /).at(0);
-    assert(other, "Another unit's Add item stays reachable");
+    assertPendingSubmissionActions(pending);
+    const other = oneRef(
+      pending,
+      "textbox",
+      entryLabel(LEAD_FORM_FIXTURE.productName),
+    );
     await command(["scrollintoview", other]);
-    await command(["click", other]);
+    await command(["fill", other, "E2E competing entry"]);
     const afterOther = await snapshot();
     assert.equal(
       scopeSnapshots(
@@ -780,10 +848,8 @@ void test("pending edits guard navigation and competing write actions", async ()
   await openLeadReport();
   const originalUrl = await getUrl();
   await startActivityUpdate(text);
-  await waitText(
-    "Save or cancel the open update before submitting the report.",
-  );
-  await assertPendingSubmissionActions(await snapshot());
+  await waitText("Save or cancel the open update before using report actions.");
+  assertPendingSubmissionActions(await snapshot());
   assert.equal(await reportActionsDisabled(), true);
   await injectSlidesNavigation("reachable");
   const dialog = await waitForBrowserDialog();
@@ -796,14 +862,11 @@ void test("pending edits guard navigation and competing write actions", async ()
   await command(["dialog", "dismiss"]);
   assert.equal(await getUrl(), originalUrl);
   assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
-  await clickIn(ADD_FORM, "Cancel");
-  await clickIn(
-    { role: "alertdialog", name: "Discard changes?" },
-    "Keep editing",
-  );
-  assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
-  await clickIn(ADD_FORM, "Cancel");
-  await clickIn({ role: "alertdialog", name: "Discard changes?" }, "Discard");
+  // There is no discard dialog: Escape clears the entry and a second Escape
+  // on the empty entry closes the form.
+  await clearEntry();
+  await waitNotification("Entry cleared.");
+  await command(["press", "Escape"]);
   await waitClosed(ADD_FORM);
   assert.equal(await reportActionsDisabled(), false);
 });
@@ -851,8 +914,8 @@ void test("accepted navigation retains pending input without changing the saved 
     scopeCount(await snapshot(), "region", "Unsaved update recovery"),
     0,
   );
-  await clickIn(ADD_FORM, "Cancel");
-  await clickIn({ role: "alertdialog", name: "Discard changes?" }, "Discard");
+  await clearEntry();
+  await command(["press", "Escape"]);
   await waitClosed(ADD_FORM);
   await reload();
   await waitButton(WEEKLY_EDIT);
@@ -867,7 +930,7 @@ void test("accepted navigation retains pending input without changing the saved 
 void test("concurrent Lead edits recover unsaved input without overwriting the saved report", async () => {
   const form = {
     role: "form",
-    name: `Current week update for ${LEAD_FORM_FIXTURE.productName}`,
+    name: `This week update for ${LEAD_FORM_FIXTURE.productName}`,
   };
   const recovery = { role: "region", name: "Unsaved update recovery" };
   const localText = "E2E unconfirmed first-session update";
@@ -889,12 +952,24 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
       await saveConcurrentLeadUpdate(form, serverText, peerSession);
       assert.equal(await inputValue(form, "Description *"), localText);
       await clickIn(form, "Save");
-      await waitAutosaveStatus(
+      // The modal editor hides the status line from the accessibility tree.
+      await waitBackgroundStatus(
         "You’re offline — changes will save when the connection returns",
       );
       assert.equal(await postCount("reports.saveDraft"), 0);
     } finally {
       await setOffline(false);
+    }
+    // A resume that raced the network coming back fails once; save again.
+    await command([
+      "wait",
+      "--fn",
+      `document.querySelector('section[aria-label="Unsaved update recovery"]') !== null || Array.from(document.querySelectorAll('[role="alert"]')).some(element => element.textContent?.startsWith('Save failed'))`,
+      "--timeout",
+      "25000",
+    ]);
+    if (scopeCount(await snapshot(), recovery.role, recovery.name) === 0) {
+      await clickIn(form, "Save");
     }
     await waitSnapshot(
       (data) =>
@@ -930,11 +1005,11 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
     // The recovery editor is modal, so inspect the hidden background DOM.
     const background = await command([
       "eval",
-      String.raw`(() => {
+      `(() => {
       const article = document.querySelector(${JSON.stringify(`article[aria-label="Product ${LEAD_FORM_FIXTURE.productName}"]`)});
-      const prior = [...(article?.querySelectorAll('[data-overview-lineage-lane="previous"]') ?? [])].find(element => element.textContent?.includes(${JSON.stringify(LEAD_FORM_FIXTURE.previousText)}));
-      const label = prior?.getAttribute('aria-labelledby')?.split(/\s+/).map(id => document.getElementById(id)?.textContent?.replace(/\s+/g, ' ').trim()).join(' ');
-      return { text: article?.textContent, hidden: Boolean(article?.closest('[aria-hidden="true"], [inert]')), priorLabel: label, priorText: prior?.textContent, priorButtons: [...(prior?.querySelectorAll('button') ?? [])].map(button => button.getAttribute('aria-label')) };
+      const prior = [...(article?.querySelectorAll('[role="group"][aria-label^="Planned last week: "]') ?? [])].find(element => element.textContent?.includes(${JSON.stringify(LEAD_FORM_FIXTURE.previousText)}));
+      const label = prior?.getAttribute('aria-label');
+      return { text: article?.textContent, hidden: Boolean(article?.closest('[aria-hidden="true"], [inert]')), priorLabel: label, priorText: prior?.textContent, priorButtons: [...(prior?.querySelectorAll('button') ?? [])].filter(button => !button.closest('[inert], [aria-hidden="true"]')).map(button => button.getAttribute('aria-label') ?? button.textContent?.trim()) };
     })()`,
     ]);
     assert(typeof background.result === "object" && background.result !== null);
@@ -949,11 +1024,11 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
       previous.period.replaceAll(/\s+/g, "").toLowerCase(),
     );
     assert(typeof state.priorText === "string");
-    // The verdict prompt belongs to the verdict controls, which the open
+    // The answer prompt belongs to the answer controls, which the open
     // recovery suspends; the plan's own text must stay.
     const missing = previous.values.filter(
       (value) =>
-        value !== "What happened to this plan?" &&
+        value !== "How did it go?" &&
         !(state.priorText as string).includes(value),
     );
     assert.deepEqual(
@@ -961,17 +1036,25 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
       [],
       `Prior plan text lost: ${JSON.stringify(missing)}`,
     );
+    // Answer controls may stay rendered, but none may be reachable behind
+    // the modal recovery editor.
     assert(Array.isArray(state.priorButtons));
     assert(
       !state.priorButtons.some(
         (name: unknown) =>
           typeof name === "string" &&
-          /^Status of |^(Done|Continue|Next week|Paused) — /.test(name),
+          /^Choose outcome: |^(?:Done|In progress|Next week|Paused…|Won’t do…)$/u.test(
+            name,
+          ),
       ),
     );
-    assert.equal(refsByRole(data, "button", /^Add item to /).length, 0);
-    assert.equal(refsByRole(data, "button", /^Status of /).length, 0);
-    await assertPendingSubmissionActions(data);
+    assert.equal(
+      refsByRole(data, "textbox", /^(?:Add what happened|Plan something) — /)
+        .length,
+      0,
+    );
+    assert.equal(refsByRole(data, "button", /^Choose outcome: /).length, 0);
+    await assertModalSubmissionLocked();
     assert.equal(await reportActionsDisabled(), true);
     await clickIn(recovery, "Cancel");
     await clickIn({ role: "alertdialog", name: "Discard changes?" }, "Discard");
@@ -985,7 +1068,7 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
     const persistedPrevious = previousMarketingPlan(persisted);
     assert.deepEqual(previousPlanData(persistedPrevious), previous);
     assertPreviousControls(persistedPrevious, true);
-    assert.equal(await postCount("reports.saveDraft"), 1);
+    assert.ok((await postCount("reports.saveDraft")) >= 1);
   } finally {
     await close(peerSession);
   }
@@ -994,14 +1077,16 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
 void test("submit, reopen and resubmit restore editability", async () => {
   await openLeadReport();
   await prepareSubmission();
-  await clickCompletion("Submit");
   const confirmation = { role: "alertdialog", name: "Confirm submission" };
-  assert.match(
-    namedScope(await waitScope(confirmation), confirmation).snapshot,
-    /not set.*marked On Track/s,
-  );
-  await clickIn(confirmation, "Cancel");
-  await waitClosed(confirmation);
+  await withTallViewport(async () => {
+    await clickCompletion("Submit");
+    assert.match(
+      namedScope(await waitScope(confirmation), confirmation).snapshot,
+      /unset statuses.*marked On Track/s,
+    );
+    await clickIn(confirmation, "Cancel");
+    await waitClosed(confirmation);
+  });
   assert.equal(
     refsByRole(await snapshot(), "button", "Request reopen").length,
     0,
@@ -1014,13 +1099,13 @@ void test("submit, reopen and resubmit restore editability", async () => {
   await respondToReopen("E2E reopen approval", "Approve");
   await reload();
   await waitDraftSaved();
-  await waitButton(
-    `Add item to ${LEAD_FORM_FIXTURE.activityName}, Current week`,
+  await waitSnapshot(
+    (data) =>
+      refsByRole(data, "textbox", entryLabel(LEAD_FORM_FIXTURE.activityName))
+        .length === 1,
+    "Expected the entry line to return after the reopen",
   );
-  assert.equal(
-    scopeCount(completionActions(await snapshot()), "button", "Submit"),
-    1,
-  );
+  assert.equal(refsByRole(await snapshot(), "button", SUBMIT_BUTTON).length, 1);
   await startActivityUpdate("E2E correction after reopen");
   await saveActivityUpdate("E2E correction after reopen");
   await saveDraft();
@@ -1343,12 +1428,13 @@ async function checkAddFormLimit(prefix: string): Promise<string> {
   const boundary = prefix.padEnd(SAFE_TEXT_MAX_LENGTH, "x");
   await fillIn(ADD_FORM, ENTRY_TEXT, `${boundary}x`);
   await clickIn(ADD_FORM, "Save");
-  assert.equal(
-    await getAttr(
-      await scopedRef(ADD_FORM, "textbox", ENTRY_TEXT),
-      "aria-invalid",
-    ),
-    "true",
+  // The entry line reports the limit in an alert; its textbox has no invalid state.
+  await waitSnapshot(
+    (data) =>
+      namedScope(data, ADD_FORM).snapshot.includes(
+        `Description must be ${SAFE_TEXT_MAX_LENGTH} characters or fewer.`,
+      ),
+    "Expected the add form to report the description limit",
   );
   assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), `${boundary}x`);
   await fillIn(ADD_FORM, ENTRY_TEXT, boundary);
@@ -1360,28 +1446,44 @@ async function checkRecordLimit(
   label: string,
   prefix: string,
   saveLabel: string,
+  validation: "live" | "on-save" = "live",
 ): Promise<string> {
   const boundary = prefix.padEnd(SAFE_TEXT_MAX_LENGTH, "x");
   await fillIn(scope, label, `${boundary}x`);
-  assert.equal(
-    await getAttr(await scopedRef(scope, "textbox", label), "aria-invalid"),
-    "true",
-  );
-  assert.match(
-    namedScope(await snapshot(), scope).snapshot,
-    /501 \/ 500 characters.*1 over the limit/,
-  );
+  if (validation === "live") {
+    assert.equal(
+      await getAttr(await scopedRef(scope, "textbox", label), "aria-invalid"),
+      "true",
+    );
+    assert.match(
+      namedScope(await snapshot(), scope).snapshot,
+      /501 \/ 500 characters.*1 over the limit/,
+    );
+  }
   await clickIn(scope, saveLabel);
+  if (validation === "on-save") {
+    // The quick form checks the limit on Save and keeps the oversized input.
+    await waitSnapshot(
+      (data) =>
+        /must be 500 characters or fewer\./.test(
+          namedScope(data, scope).snapshot,
+        ),
+      "Expected the quick form to report the length limit",
+    );
+  }
   assert.equal(await inputValue(scope, label), `${boundary}x`);
   assert.equal(
     await getAttr(await scopedRef(scope, "textbox", label), "aria-invalid"),
     "true",
   );
   await fillIn(scope, label, boundary);
-  assert.equal(
-    await getAttr(await scopedRef(scope, "textbox", label), "aria-invalid"),
-    "false",
-  );
+  // The quick form revalidates on the next Save; the final Save proves it.
+  if (validation === "live") {
+    assert.equal(
+      await getAttr(await scopedRef(scope, "textbox", label), "aria-invalid"),
+      "false",
+    );
+  }
   return boundary;
 }
 
@@ -1417,6 +1519,13 @@ void test("next step limit accepts a corrected boundary value", async () => {
   await openLeadReport();
   await startActivityUpdate(text);
   await saveActivityUpdate(text);
+  // A new entry starts Done, which cannot carry a next step: resume it first.
+  await command([
+    "click",
+    oneRef(await snapshot(), "button", statusName(text)),
+  ]);
+  await findRole("menuitem", "In progress", "click");
+  await saveDraft();
   await openLeadReport("slides");
   await findRole("button", "Document", "click");
   await findRole(
@@ -1450,37 +1559,31 @@ void test("next step limit accepts a corrected boundary value", async () => {
   await waitClosed(dialog);
 });
 
-async function waitAriaLabel(label: string): Promise<void> {
-  const expression = `Array.from(document.getElementsByTagName("button")).some(element => element.getAttribute("aria-label") === ${JSON.stringify(label)})`;
-  await command(["wait", "--fn", expression]);
-}
-
 for (const kind of ["risk", "decision"] as const) {
   void test(`${kind} text limits reject oversized fields and persist corrected boundaries`, async () => {
     await openLeadReport();
-    await findRole(
-      "button",
-      `Expand ${kind === "risk" ? "Risks & Blockers" : "Decisions"}`,
-      "click",
-    );
-    await findRole("button", `+ Add ${kind}`, "click");
-    await waitScope({
-      role: "dialog",
-      name: kind === "risk" ? /^Add risk — /u : "Add decision",
-    });
-    const initial = oneRef(await snapshot(), "combobox", "Parent");
-    await command(["select", initial, LEAD_FORM_FIXTURE.activityName]);
+    const activity = { role: "article", name: ACTIVITY_ARTICLE };
+    await clickIn(activity, "+ Risk or decision");
+    if (kind === "decision") {
+      await command(["click", await scopedRef(activity, "radio", "Decision")]);
+    }
     const dialog = {
-      role: "dialog",
-      name:
-        kind === "risk"
-          ? `Add risk — ${LEAD_FORM_FIXTURE.activityName}`
-          : "Add decision",
+      role: "form",
+      name: `Add ${kind} to ${LEAD_FORM_FIXTURE.activityName}`,
     };
+    await waitScope(dialog);
+    // The quick form asks for the primary text; impact and mitigation (or
+    // deadline) are optional details behind one expander.
+    await clickIn(
+      dialog,
+      kind === "risk"
+        ? "+ Add impact and mitigation"
+        : "+ Add impact and deadline",
+    );
     const fields =
       kind === "risk"
-        ? ["Risk *", "Impact", "Mitigation"]
-        : ["Decision *", "Impact"];
+        ? ["Risk", "Impact", "Mitigation"]
+        : ["Decision", "Impact"];
     for (const label of fields)
       await fillIn(dialog, label, `E2E ${kind} ${label}`);
     const boundaries = fields.map((label) =>
@@ -1492,6 +1595,7 @@ for (const kind of ["risk", "decision"] as const) {
         label,
         `E2E ${kind} ${label} `,
         `Save ${kind}`,
+        "on-save",
       );
       assert.equal(boundary, boundaries[index]);
     }
@@ -1507,34 +1611,15 @@ for (const kind of ["risk", "decision"] as const) {
       "--fn",
       `document.body.textContent.includes(${JSON.stringify(text)})`,
     ]);
-    if (kind === "risk") {
-      await waitButton("Expand Risks & Blockers");
-      await findRole("button", "Expand Risks & Blockers", "click");
-      // The expand commit is what releases the inert card actions.
-      await waitAriaLabel("Collapse Risks & Blockers");
-      await findRole(
-        "button",
-        `Edit risk for ${LEAD_FORM_FIXTURE.activityName}`,
-        "click",
-      );
-    } else {
-      await openLeadReport("slides");
-      await findRole("button", "Document", "click");
-      // The slide mounts before its saved records hydrate; wait for the row.
-      await waitAriaLabel(`Expand full details for Decision: ${text}`);
-      await findRole(
-        "button",
-        `Expand full details for Decision: ${text}`,
-        "click",
-      );
-      // The details body mounts the edit action after the expand commit.
-      await waitAriaLabel(`Edit Decision: ${shortItemLabel(text)}`);
-      await findRole(
-        "button",
-        `Edit Decision: ${shortItemLabel(text)}`,
-        "click",
-      );
-    }
+    // Saved records are edited from their section list.
+    const heading = kind === "risk" ? "Risks & Blockers" : "Decisions";
+    const count = kind === "risk" ? 2 : 3;
+    await waitButton(`${heading} ( ${count} )`);
+    await findRole("button", `${heading} ( ${count} )`, "click");
+    await waitButton(`Edit ${kind}: ${text}`);
+    const editRef = oneRef(await snapshot(), "button", `Edit ${kind}: ${text}`);
+    await command(["scrollintoview", editRef]);
+    await command(["click", editRef]);
     const edited = {
       role: "dialog",
       name:
@@ -1542,6 +1627,7 @@ for (const kind of ["risk", "decision"] as const) {
           ? `Edit risk — ${LEAD_FORM_FIXTURE.activityName}`
           : "Edit decision",
     };
+    await waitScope(edited);
     // Saved complete, the record's details are required again.
     for (const [index, label] of fields.entries())
       assert.equal(

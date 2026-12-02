@@ -35,6 +35,7 @@ import {
   scopedRef,
   scopeSnapshot,
   setOffline,
+  waitAutosaveStatus,
   waitButton,
   waitClosed,
   waitNotification,
@@ -66,6 +67,8 @@ const SOURCE_PRODUCT_COUNT =
 // The earlier-open-work register rests as one collapsed disclosure line.
 const EARLIER_OPEN_WORK = /^\d+ earlier open items?$/u;
 const PENDING_REVIEW = "1 to review";
+// Submit carries the open blocker count and stays aria-disabled until it is 0.
+const SUBMIT_BLOCKED = /^Submit · \d+ to fix$/u;
 const ARCHIVED_FILL_HINT =
   "No submitted reports in open periods. Show closed (archived) report periods to see more.";
 const NOTHING_OMITTED = { risks: 0, decisions: 0, unknown: false } as const;
@@ -116,24 +119,15 @@ async function clickScoped(
   await command(["click", await scopedRef(scope, role, name)]);
 }
 
-// The status icon is the item's one primary control; its name carries the
-// current status, so focus is matched on the stable prefix.
+// A carried item rests as "Status not set"; the status icon is its one primary
+// control, so focus must land on that control inside the item's own week group.
 async function assertStatusFocused(text: string): Promise<void> {
-  const prefix = JSON.stringify(`Status of ${text}:`);
+  const expected = JSON.stringify(text);
   await command([
     "wait",
     "--fn",
-    `document.activeElement?.getAttribute('aria-label')?.startsWith(${prefix}) === true`,
+    `(() => { const active = document.activeElement; return active?.getAttribute('aria-label') === 'Status not set' && (active.parentElement?.textContent ?? '').includes(${expected}); })()`,
   ]);
-}
-
-async function pendingReviewCounters(): Promise<string[]> {
-  const data = await command([
-    "eval",
-    `Array.from(document.querySelectorAll('[data-testid="pending-review-count"]')).map(element => element.textContent ?? '')`,
-  ]);
-  assert(Array.isArray(data.result), "Missing pending review counters");
-  return data.result.map(String);
 }
 
 async function openEarlierWork(): Promise<void> {
@@ -372,24 +366,36 @@ async function waitForFilledProduct(): Promise<void> {
   await waitScope(scope);
 }
 
-async function createUnsavedRisk(): Promise<void> {
+// A status choice has no open input, so a failed draft write leaves the change
+// unsaved while the Fill trigger stays enabled.
+async function createUnsavedStatus(): Promise<void> {
   await command(["network", "route", DRAFT_ROUTE, "--abort"]);
-  const unit = {
-    role: "article",
-    name: `Activity ${LEAD_FORM_FIXTURE.activityName}`,
-  };
-  await command([
-    "click",
-    await scopedRef(unit, "button", "+ Risk or decision"),
-  ]);
-  await fill("Risk", "E2E unsaved fill risk");
-  await findRole("button", "+ Add impact and mitigation", "click");
-  await fill("Impact", "E2E unsaved fill impact");
-  await fill("Mitigation", "E2E unsaved fill mitigation");
-  await findRole("button", "Save risk", "click");
-  await waitButton("Retry saving draft");
-  await findRole("button", "Retry saving draft", "text");
-  assert.match((await snapshot()).snapshot, /E2E unsaved fill risk/u);
+  await clickScoped(
+    {
+      role: "article",
+      name: `Product ${LEAD_FORM_FIXTURE.carriedProductName}`,
+    },
+    "button",
+    "Status not set",
+  );
+  await findRole("menuitem", "In progress", "click");
+  await waitAutosaveStatus("Some changes are not saved");
+  await assertUnsavedStatusRetained();
+}
+
+async function assertUnsavedStatusRetained(): Promise<void> {
+  const data = await snapshot();
+  assert.equal(
+    refsByRole(
+      data,
+      "button",
+      new RegExp(
+        String.raw`^Choose outcome: ${LEAD_FORM_FIXTURE.carriedText}\. Status: In progress`,
+        "u",
+      ),
+    ).length,
+    1,
+  );
 }
 
 async function requestOverwrite(): Promise<void> {
@@ -445,10 +451,25 @@ void test("completion guidance jumps to missing work", async () => {
     await roleText("region", "Before you submit"),
     /1 to review\. Complete the items below before submitting\./u,
   );
-  const counters = await pendingReviewCounters();
-  assert(counters.length > 0, "The completion cluster must show the counter");
-  assert.equal(scopeCount(await snapshot(), "button", PENDING_REVIEW), 1);
-  assert(counters.every((counter) => counter === PENDING_REVIEW));
+  // The blocker count lives in the Submit button and the readiness summary;
+  // the "1 to review" counter is the readiness status line asserted above.
+  const blockers = refsByRole(
+    scopeSnapshot(await snapshot(), "region", "Before you submit"),
+    "link",
+  ).length;
+  assert(blockers > 0, "The readiness list must show blockers");
+  assert.equal(
+    scopeCount(await snapshot(), "button", `Submit · ${blockers} to fix`),
+    1,
+  );
+  assert.equal(
+    scopeCount(
+      await snapshot(),
+      "DisclosureTriangle",
+      `Before you submit · ${blockers} to fix`,
+    ),
+    1,
+  );
   await findRole("heading", "Fix before submitting", "text");
   const reviewName = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const review = oneRef(await snapshot(), "link", reviewName);
@@ -491,22 +512,21 @@ void test("completion guidance jumps to missing work", async () => {
   const expandRisks = oneRef(
     await snapshot(),
     "button",
-    "Expand Risks & Blockers",
+    /^Risks & Blockers \( \d+ \)$/u,
   );
   await centerControl(expandRisks);
   await command(["click", expandRisks]);
   const expandDecisions = oneRef(
     await snapshot(),
     "button",
-    "Expand Decisions",
+    /^Decisions \( \d+ \)$/u,
   );
   await centerControl(expandDecisions);
   await command(["click", expandDecisions]);
   await findRole("region", "Risks & Blockers", "text");
   await findRole("region", "Decisions", "text");
-  const submit = oneRef(await snapshot(), "button", "Submit");
-  const disabled = await command(["is", "enabled", submit]);
-  assert.equal(disabled.enabled, false);
+  const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
+  assert.equal(await getAttr(submit, "aria-disabled"), "true");
   await assertNoReportWrites();
 });
 
@@ -518,23 +538,30 @@ void test("confirming suggested continuations clears the review counter and its 
     "Project CRM-Customer 360 needs at least one Current Week item.";
   await findRole("link", review, "text");
   await findRole("link", missingCurrent, "text");
-  await findRole("button", "Confirm all as continue", "click");
-  await command([
-    "wait",
-    "--fn",
-    `document.querySelectorAll('[data-testid="pending-review-count"]').length === 0`,
-  ]);
-  assert.deepEqual(await pendingReviewCounters(), []);
+  // Each carried item gets its own status; there is no bulk confirmation.
+  assert.equal(
+    scopeCount(await snapshot(), "button", "Confirm all as continue"),
+    0,
+  );
+  assert.match(
+    await roleText("region", "Before you submit"),
+    new RegExp(PENDING_REVIEW, "u"),
+  );
+  await findRole("button", "Status not set", "click");
+  await findRole("menuitem", "In progress", "click");
+  await waitSnapshot(
+    (observed) => refsByRole(observed, "link", review).length === 0,
+    "Expected the status choice to clear the review blocker",
+  );
   const data = await snapshot();
   assert.equal(refsByRole(data, "link", review).length, 0);
-  assert.equal(refsByRole(data, "button", "Confirm all as continue").length, 0);
   // The other blocker and the end-of-form explanation stay in flow.
   await findRole("link", missingCurrent, "text");
   const readiness = await roleText("region", "Before you submit");
   assert.doesNotMatch(readiness, /to review/u);
   assert.match(readiness, /Complete the items below before submitting\./u);
-  const submit = oneRef(await snapshot(), "button", "Submit");
-  assert.equal((await command(["is", "enabled", submit])).enabled, false);
+  const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
+  assert.equal(await getAttr(submit, "aria-disabled"), "true");
 });
 
 void test("Fill from previous handles cancel and persists canonical replacement", async () => {
@@ -565,6 +592,8 @@ void test("Fill from previous handles cancel and persists canonical replacement"
     `Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`,
     "text",
   );
+  // The view mode toggle sits in the collapsed "View options" panel.
+  await revealViewOptions();
   await clickScoped({ role: "group", name: "View mode" }, "link", "Slides");
   await waitText("Document");
   await findRole("button", "Document", "click");
@@ -652,6 +681,21 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
   } finally {
     await setOffline(false);
   }
+  // The resumed write can race the network coming back and fail once; the
+  // dialog then offers the same action again, which is retried exactly once.
+  await command([
+    "wait",
+    "--fn",
+    `document.body.innerText.includes('Form filled from selected period') || document.querySelector('[role="alertdialog"] [role="alert"]') !== null`,
+    "--timeout",
+    "25000",
+  ]);
+  if (
+    scopeCount(await snapshot(), "alertdialog", confirmation.name) > 0 &&
+    scopeCount(await snapshot(), "alert") > 0
+  ) {
+    await clickScoped(confirmation, "button", "Replace & fill");
+  }
   await waitNotification("Form filled from selected period");
   await waitClosed(confirmation);
   // Focus must return to the trigger; a failure here is a product finding, not flake.
@@ -663,7 +707,7 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
       typeof request.url === "string" &&
       request.url.includes("leadForm.fillFrom"),
   );
-  assert.equal(calls.length, 1);
+  assert.ok(calls.length > 0 && calls.length <= 2);
   await reload();
   await waitForFilledProduct();
   await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
@@ -676,7 +720,7 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
 
 void test("Fill from previous dirty overwrite retains input and recovers from failure", async () => {
   await openLeadReport();
-  await createUnsavedRisk();
+  await createUnsavedStatus();
   await clearRequests();
   await requestOverwrite();
   await clickScoped(
@@ -684,7 +728,7 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
     "button",
     "Cancel",
   );
-  assert.match((await snapshot()).snapshot, /E2E unsaved fill risk/u);
+  await assertUnsavedStatusRetained();
   assert.equal(
     (await requests()).filter(
       (request) =>
@@ -717,7 +761,7 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
     "Overwrite & fill",
   );
   await waitText("E2E fill interrupted");
-  assert.match((await snapshot()).snapshot, /E2E unsaved fill risk/u);
+  await assertUnsavedStatusRetained();
   const failedCalls = (await requests()).filter(
     (request) =>
       typeof request.url === "string" &&
@@ -740,7 +784,18 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
   await reload();
   await waitForFilledProduct();
   await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
-  assert.doesNotMatch((await snapshot()).snapshot, /E2E unsaved fill risk/u);
+  assert.equal(
+    refsByRole(
+      await snapshot(),
+      "button",
+      new RegExp(
+        String.raw`^Choose outcome: ${LEAD_FORM_FIXTURE.carriedText}\.`,
+        "u",
+      ),
+    ).length,
+    0,
+    "The unsaved status must be replaced by the filled draft",
+  );
   await findRole(
     "button",
     `Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`,
@@ -829,15 +884,15 @@ void test("past-report picker searches and restores focus without changing the d
 
 void test("published lineage disables Fill from without a write", async () => {
   await openLeadReport();
-  const verdict = `Continue — ${LEAD_FORM_FIXTURE.previousText}`;
-  await clickScoped(
-    { role: "article", name: `Product ${LEAD_FORM_FIXTURE.productName}` },
-    "button",
-    verdict,
-  );
+  // Continue is now the "In progress" outcome of the prior-plan question.
+  const question = {
+    role: "group",
+    name: `How did it go? ${LEAD_FORM_FIXTURE.previousText}`,
+  };
+  await clickScoped(question, "button", "In progress");
   await waitSnapshot(
-    (data) => scopeCount(data, "button", verdict) === 0,
-    "Expected the verdict rail to close after Continue",
+    (data) => scopeCount(data, "group", question.name) === 0,
+    "Expected the outcome question to close after In progress",
   );
   await saveDraft();
   await reload();

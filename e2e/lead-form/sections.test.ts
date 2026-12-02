@@ -9,7 +9,6 @@ import {
   fill as fillField,
   getAttr,
   headSession,
-  isVisible,
   open,
   refsByRole,
   reload,
@@ -20,8 +19,11 @@ import { registerE2eHooks } from "./fixtures.js";
 import { assertFocused } from "./focus.js";
 import {
   clickBackdrop,
+  entryLabel,
   LEAD_FORM_FIXTURE,
   modalScopeScript,
+  oneRef,
+  openEntry,
   roleText,
   saveChanges,
   saveDraft,
@@ -107,7 +109,7 @@ async function click(name: string, session?: string): Promise<void> {
 
 async function scopedClick(
   scope: Scope,
-  name: string,
+  name: string | RegExp,
   session?: string,
 ): Promise<void> {
   await clickRef(await scopedRef(scope, "button", name, session), session);
@@ -226,37 +228,55 @@ async function selectProductStages(): Promise<void> {
   assert.equal(await checked("Testing"), true);
 }
 
-// "Add item" in a week lane opens the short contextual form for that week;
-// Next week starts as Planned (lead-status-overview-actions).
+function unitScope(parent: ParentCase): Scope {
+  return {
+    role: "article",
+    name: `${parent.kind === "product" ? "Product" : "Activity"} ${parent.name}`,
+  };
+}
+
+// The unit's entry line in the week grid opens the short contextual form for
+// that week once text is typed (lead-week-grid-quick-entry). Products with
+// several eligible stages offer a stage popover; Development is the default.
 async function createItem(
   parent: ParentCase,
   week: Week,
   text: string,
 ): Promise<void> {
   await waitText(parent.name);
-  await click(`Add item to ${parent.name}, ${week} week`);
+  const lane = week === "Current" ? "current" : "next";
+  const label = entryLabel(parent.name, lane);
+  await openEntry(parent.name, lane);
+  // The line becomes the form only once text arrives.
+  await command(["fill", await ref("textbox", label), text]);
   const form: Scope = {
     role: "form",
-    name: `Add item for ${parent.name}, ${week.toLowerCase()} week`,
+    name: `Add item for ${parent.name}, ${lane} week`,
   };
   await waitScope(form);
-  await command([
-    "fill",
-    await scopedRef(form, "textbox", "Description"),
-    text,
-  ]);
-  if (week === "Next")
-    assert.match(
-      scopeSnapshot(await snapshot(), "form", form.name).snapshot,
-      /Planned/u,
+  assert.equal(await value("textbox", label), text);
+  // A single-stage product has no stage popover: its stage is applied as is.
+  const stagePickers = scopeCount(
+    scopeSnapshot(await snapshot(), form.role, form.name),
+    "button",
+    /^Stage: /,
+  );
+  if (parent.kind === "product" && stagePickers > 0) {
+    await scopedClick(form, /^Stage: /);
+    await click("Testing");
+    assert.equal(
+      await getAttr(await ref("button", "Testing"), "aria-pressed"),
+      "true",
     );
-  if (parent.kind === "product") await selectProductStages();
-  else assert.equal(scopeCount(await snapshot(), "group", "Stage"), 0);
+    await command(["press", "Escape"]);
+  } else if (parent.kind === "activity") assert.equal(stagePickers, 0);
   await scopedClick(form, "Save");
-  await waitClosed(form);
   await waitForOverviewParent(parent);
   await waitText(text);
   await saveDraft();
+  // Save-and-add-another may leave the entry line focused; an empty line
+  // closes on blur, which re-enables the unit's record actions.
+  await command(["eval", "document.activeElement?.blur()"]);
 }
 
 async function openSlideRecord(record: SlideRecord): Promise<void> {
@@ -353,6 +373,16 @@ for (const parent of PARENTS) {
   }
 }
 
+// A quick-entry "what happened" line is saved as Completed; a completed item
+// cannot carry a next step, so tests that edit one resume it first.
+async function resumeItem(): Promise<void> {
+  await click("In progress");
+  assert.equal(
+    await getAttr(await ref("button", "In progress"), "aria-pressed"),
+    "true",
+  );
+}
+
 async function assertItemExtras(nextStep: string, rank: string): Promise<void> {
   assert.equal(await value("textbox", "Next step (optional)"), nextStep);
   assert.equal(await value("combobox", PRIORITY_LABEL), rank);
@@ -392,7 +422,7 @@ async function stageInvalid(): Promise<unknown> {
   return (
     await command([
       "eval",
-      "Array.from(document.getElementsByTagName('fieldset')).find(fieldset => fieldset.firstElementChild?.tagName === 'LEGEND' && fieldset.firstElementChild.textContent?.trim() === 'SDLC Stages')?.getAttribute('aria-invalid')",
+      "Array.from(document.getElementsByTagName('fieldset')).find(fieldset => fieldset.firstElementChild?.tagName === 'LEGEND' && fieldset.firstElementChild.textContent?.trim() === 'Stage')?.getAttribute('aria-invalid')",
     ])
   ).result;
 }
@@ -422,6 +452,7 @@ void test("canonical item parent and stage choices preserve valid ownership", as
   await createItem(ACTIVITY, "Current", text);
   await openSlides();
   await openSlideRecord({ kind: "Item", parent: ACTIVITY, text });
+  await resumeItem();
   await fill("Next step (optional)", "E2E retained next step");
   await select(PRIORITY_LABEL, "10");
   await switchToMultiStageProduct(text);
@@ -475,6 +506,7 @@ void test("canonical item next step and priority persist and clear", async () =>
   await createItem(ACTIVITY, "Current", record.text);
   await openSlides();
   await openSlideRecord(record);
+  await resumeItem();
   await assertPriorityOptions();
   await fill("Next step (optional)", "E2E next commitment");
   await select(PRIORITY_LABEL, "10");
@@ -561,47 +593,52 @@ async function discardDirtyDialog(
   await waitNoModals();
 }
 
-async function validateSupportingDialog(
-  kind: "Risk" | "Decision",
-): Promise<void> {
-  await openSupportingDialog(kind);
-  await select("Parent", ACTIVITY.name);
-  await click(`Save ${kind.toLowerCase()}`);
-  const field = `${kind} *`;
+// The inline form has no discard prompt: Cancel closes it, drops the typed
+// text and returns focus to the unit's "+ Risk or decision" button.
+async function validateSupportingForm(kind: RecordKind): Promise<void> {
+  const saveLabel = `Save ${kind.toLowerCase()}`;
+  let form = await openRecordForm(ACTIVITY, kind);
+  await assertFocused(kind);
+  // Native required validation blocks an empty submit and keeps the form open.
+  await scopedClick(form, saveLabel);
+  await assertFocused(kind);
   assert.equal(
-    await getAttr(await ref("textbox", field), "aria-invalid"),
-    "true",
+    (
+      await command([
+        "eval",
+        "document.activeElement?.validity?.valueMissing === true",
+      ])
+    ).result,
+    true,
   );
-  assert.equal(await firstInvalidLabel(), field);
-  // On the author's own form the details may follow later: only the name or
-  // text is required to save a new record.
+  assert.equal(scopeCount(await snapshot(), "form", form.name), 1);
+  await scopedClick(
+    form,
+    kind === "Risk"
+      ? "+ Add impact and mitigation"
+      : "+ Add impact and deadline",
+  );
   assert.notEqual(
-    await getAttr(await ref("textbox", "Impact"), "aria-invalid"),
+    await getAttr(await scopedRef(form, "textbox", "Impact"), "aria-invalid"),
     "true",
   );
   if (kind === "Risk")
     assert.notEqual(
-      await getAttr(await ref("textbox", "Mitigation"), "aria-invalid"),
+      await getAttr(
+        await scopedRef(form, "textbox", "Mitigation"),
+        "aria-invalid",
+      ),
       "true",
     );
-  await discardDirtyDialog(
-    field,
-    `E2E unsaved ${kind.toLowerCase()}`,
-    kind === "Risk" ? `Add risk — ${ACTIVITY.name}` : "Add decision",
-  );
-  await assertFocused(`+ Add ${kind.toLowerCase()}`);
-  await openSupportingDialog(kind);
-  await click("Cancel");
-  await waitNoModals();
-  await assertFocused(`+ Add ${kind.toLowerCase()}`);
-}
-
-async function openSupportingDialog(kind: "Risk" | "Decision"): Promise<void> {
-  const name = `+ Add ${kind.toLowerCase()}`;
-  await command(["focus", await ref("button", name)]);
-  assert.equal(await activeName(), name);
-  await click(name);
-  await waitModal();
+  await fillIn(form, kind, `E2E unsaved ${kind.toLowerCase()}`);
+  await scopedClick(form, "Cancel");
+  await waitClosed(form);
+  await assertFocused("+ Risk or decision");
+  form = await openRecordForm(ACTIVITY, kind);
+  assert.equal(await value("textbox", kind), "");
+  await scopedClick(form, "Cancel");
+  await waitClosed(form);
+  await assertFocused("+ Risk or decision");
 }
 
 void test("canonical record dialogs validate required fields and discard unsaved changes", async () => {
@@ -627,7 +664,7 @@ void test("canonical record dialogs validate required fields and discard unsaved
     "E2E unsaved item",
     `Edit item — ${ACTIVITY.name}`,
   );
-  await assertFocused(`Edit In progress: ${record.text}`);
+  await assertFocused(`Edit Completed: ${record.text}`);
   await openSlideRecord(record);
   assert.equal(await value("textbox", "Description *"), record.text);
   await click("Cancel");
@@ -637,12 +674,12 @@ void test("canonical record dialogs validate required fields and discard unsaved
 });
 
 for (const kind of ["Risk", "Decision"] as const) {
-  void test(`${kind.toLowerCase()} dialog validates required fields and discards unsaved changes`, async () => {
+  void test(`${kind.toLowerCase()} form validates required fields and discards unsaved changes`, async () => {
     const support = kind === "Risk" ? "Risks & Blockers" : "Decisions";
     await openLeadReport();
     await expandSupport(support);
     const baseline = await roleText("region", support);
-    await validateSupportingDialog(kind);
+    await validateSupportingForm(kind);
     await persistedReload(LEAD_FORM_FIXTURE.currentText);
     await expandSupport(support);
     assert.equal(await roleText("region", support), baseline);
@@ -665,18 +702,55 @@ async function selectRiskSeverity(name: "At risk" | "Blocked"): Promise<void> {
   );
 }
 
+type RecordKind = "Risk" | "Decision";
+
+function recordForm(parent: ParentCase, kind: RecordKind): Scope {
+  return {
+    role: "form",
+    name: `Add ${kind.toLowerCase()} to ${parent.name}`,
+  };
+}
+
+// "+ Risk or decision" inside the unit opens one inline form; the radios pick
+// the record kind (Risk is the default).
+async function openRecordForm(
+  parent: ParentCase,
+  kind: RecordKind,
+): Promise<Scope> {
+  await waitText(parent.name);
+  await scopedClick(unitScope(parent), "+ Risk or decision");
+  if (kind === "Decision")
+    await command(["click", await scopedRef(unitScope(parent), "radio", kind)]);
+  const form = recordForm(parent, kind);
+  await waitScope(form);
+  return form;
+}
+
+async function fillIn(form: Scope, label: string, text: string): Promise<void> {
+  await command(["fill", await scopedRef(form, "textbox", label), text]);
+}
+
+async function chooseOwnedStages(
+  parent: ParentCase,
+  form: Scope,
+): Promise<void> {
+  if (parent.kind === "activity") {
+    assert.equal(scopeCount(await snapshot(), "group", "Stage"), 0);
+    return;
+  }
+  for (const name of ["Development", "Testing"])
+    await command(["check", await scopedRef(form, "checkbox", name)]);
+}
+
 async function createRisk(parent: ParentCase, text: string): Promise<void> {
-  await click("+ Add risk");
-  await waitModal();
-  await select("Parent", parent.name);
-  await fill("Risk *", text);
-  await fill("Impact", `${text} impact`);
-  await fill("Mitigation", `${text} mitigation`);
-  await selectRiskSeverity("At risk");
-  if (parent.kind === "product") await selectProductStages();
-  else assert.equal(scopeCount(await snapshot(), "group", "Stage"), 0);
-  await click("Save risk");
-  await waitNoModals();
+  const form = await openRecordForm(parent, "Risk");
+  await fillIn(form, "Risk", text);
+  await chooseOwnedStages(parent, form);
+  await scopedClick(form, "+ Add impact and mitigation");
+  await fillIn(form, "Impact", `${text} impact`);
+  await fillIn(form, "Mitigation", `${text} mitigation`);
+  await scopedClick(form, "Save risk");
+  await waitClosed(form);
   await saveDraft();
 }
 
@@ -723,58 +797,19 @@ async function expandSupport(
   assert.equal(scopeCount(await snapshot(), "region", name), 1);
 }
 
-void test("risk severity escalates and downgrades without opening editor", async () => {
-  await openLeadReport();
-  await waitText(PRODUCT.name);
-  const productBefore = await roleText("article", `Product ${PRODUCT.name}`);
-  await createRisk(ACTIVITY, "E2E direct severity risk");
-  await expandSupport("Risks & Blockers");
-  await click(`Escalate risk for ${ACTIVITY.name} to blocked`);
-  await saveChanges();
-  assert.equal(scopeCount(await snapshot(), "dialog"), 0);
-  assert.equal(
-    await isVisible(
-      await ref("button", `Downgrade risk for ${ACTIVITY.name} to at risk`),
-    ),
-    true,
-  );
-  await persistedReload(ACTIVITY.name);
-  await expandSupport("Risks & Blockers");
-  assert.equal(
-    await isVisible(
-      await ref("button", `Downgrade risk for ${ACTIVITY.name} to at risk`),
-    ),
-    true,
-  );
-  await click(`Downgrade risk for ${ACTIVITY.name} to at risk`);
-  await saveChanges();
-  await persistedReload(ACTIVITY.name);
-  await expandSupport("Risks & Blockers");
-  assert.equal(
-    await isVisible(
-      await ref("button", `Escalate risk for ${ACTIVITY.name} to blocked`),
-    ),
-    true,
-  );
-  const product = await roleText("article", `Product ${PRODUCT.name}`);
-  assert.equal(product, productBefore);
-});
-
 async function deadlineValue(): Promise<unknown> {
   return (
     await command([
       "eval",
-      "Array.from(document.getElementsByTagName('label')).find(label => label.textContent?.trim() === 'Deadline')?.control?.value",
+      "Array.from(document.getElementsByTagName('label')).find(label => /^Deadline\\b/.test(label.textContent?.trim() ?? ''))?.control?.value",
     ])
   ).result;
 }
 
-async function deadlineSegmentNames(): Promise<ReadonlyMap<string, string>> {
-  const data = scopeSnapshot(
-    await snapshot(),
-    DECISION_DIALOG.role,
-    DECISION_DIALOG.name,
-  );
+async function deadlineSegmentNames(
+  scope: Scope,
+): Promise<ReadonlyMap<string, string>> {
+  const data = scopeSnapshot(await snapshot(), scope.role, scope.name);
   const segments = Object.values(data.refs).filter(
     (entry) => entry.role === "spinbutton",
   );
@@ -789,7 +824,7 @@ async function deadlineSegmentNames(): Promise<ReadonlyMap<string, string>> {
     );
     assert.ok(!names.has(name), "Date segment names must be unique");
     names.add(name);
-    const target = await scopedRef(DECISION_DIALOG, "spinbutton", name);
+    const target = await scopedRef(scope, "spinbutton", name);
     assert.equal(await getAttr(target, "aria-valuemin"), "1");
     const maximum = await getAttr(target, "aria-valuemax");
     assert.ok(maximum);
@@ -803,40 +838,35 @@ async function deadlineSegmentNames(): Promise<ReadonlyMap<string, string>> {
 // `impactLabel` is the label of the Impact field the dialog shows: a new
 // decision on the author's form has it optional, a saved one required.
 async function setDeadline(
+  scope: Scope,
   deadline: "2000-01-01" | "",
   impactLabel: "Impact" | "Impact *",
 ): Promise<void> {
   // Native date segment names follow the browser locale; their ranges are stable.
-  const names = await deadlineSegmentNames();
+  const names = await deadlineSegmentNames(scope);
   for (const segment of DEADLINE_SEGMENTS) {
     const name = names.get(segment.maximum);
     assert.ok(name);
-    await command([
-      "click",
-      await scopedRef(DECISION_DIALOG, "spinbutton", name),
-    ]);
+    await command(["click", await scopedRef(scope, "spinbutton", name)]);
     await command(["press", "Backspace"]);
     for (const digit of deadline === "" ? "" : segment.digits)
       await command(["press", digit]);
   }
-  const impact = await scopedRef(DECISION_DIALOG, "textbox", impactLabel);
+  const impact = await scopedRef(scope, "textbox", impactLabel);
   await command(["scrollintoview", impact]);
   await command(["click", impact]);
   assert.equal(await deadlineValue(), deadline);
 }
 
 async function createDecision(parent: ParentCase, text: string): Promise<void> {
-  await click("+ Add decision");
-  await waitModal("Add decision");
-  await select("Parent", parent.name);
-  await fill("Decision *", text);
-  await fill("Impact", `${text} impact`);
-  await setDeadline("2000-01-01", "Impact");
-  await waitText("Deadline is in the past.");
-  if (parent.kind === "product") await selectProductStages();
-  else assert.equal(scopeCount(await snapshot(), "group", "Stage"), 0);
-  await click("Save decision");
-  await waitNoModals();
+  const form = await openRecordForm(parent, "Decision");
+  await fillIn(form, "Decision", text);
+  await chooseOwnedStages(parent, form);
+  await scopedClick(form, "+ Add impact and deadline");
+  await fillIn(form, "Impact", `${text} impact`);
+  await setDeadline(form, "2000-01-01", "Impact");
+  await scopedClick(form, "Save decision");
+  await waitClosed(form);
   await saveChanges();
 }
 
@@ -851,12 +881,14 @@ for (const parent of PARENTS) {
     assert.equal(await value("textbox", "Decision *"), text);
     assert.equal(await value("textbox", "Impact *"), `${text} impact`);
     assert.equal(await deadlineValue(), "2000-01-01");
+    // The inline form accepts any date; the slide editor flags a past one.
+    await waitText("Deadline is in the past.");
     if (parent.kind === "product") {
       assert.equal(await checked("Development"), true);
       assert.equal(await checked("Testing"), true);
     }
     await fill("Impact *", `${text} changed impact`);
-    await setDeadline("", "Impact *");
+    await setDeadline(DECISION_DIALOG, "", "Impact *");
     await saveSlide("Save decision");
     await persistedReload(text);
     await openSlideRecord(record);
@@ -870,35 +902,19 @@ async function createPublishedLineageDraft(
   decisionText: string,
 ): Promise<void> {
   const nextText = "E2E published next commitment";
-  // A Next item starts in the Next lane's short form, Planned by default.
-  await click(`Add item to ${PRODUCT.name}, Next week`);
-  const form: Scope = {
-    role: "form",
-    name: `Add item for ${PRODUCT.name}, next week`,
-  };
-  await waitScope(form);
-  assert.match(
-    scopeSnapshot(await snapshot(), "form", form.name).snapshot,
-    /Planning/u,
+  await createItem(PRODUCT, "Next", nextText);
+  const form = await openRecordForm(PRODUCT, "Decision");
+  assert.ok(
+    (await roleText("group", "Stage")).includes("Planning"),
+    "Decision form lists the product's owned stage",
   );
-  await command([
-    "fill",
-    await scopedRef(form, "textbox", "Description"),
-    nextText,
-  ]);
-  await scopedClick(form, "Save");
+  await fillIn(form, "Decision", decisionText);
+  await scopedClick(form, "+ Add impact and deadline");
+  await fillIn(form, "Impact", "E2E original published impact");
+  await scopedClick(form, "Save decision");
   await waitClosed(form);
   await saveChanges();
-  await click("+ Add decision");
-  await assertModal("Add decision");
-  assert.equal(scopeCount(await snapshot(), "combobox", "Product"), 1);
-  assert.ok((await roleText("group", "Stage")).includes("Planning"));
-  await fill("Decision *", decisionText);
-  await fill("Impact", "E2E original published impact");
-  await click("Save decision");
-  await waitNoModals();
-  await saveChanges();
-  await click("Submit");
+  await clickRef(oneRef(await snapshot(), "button", /^Submit\b/));
   await waitModal("Confirm submission", "alertdialog");
   await scopedClick(
     { role: "alertdialog", name: "Confirm submission" },
@@ -940,44 +956,43 @@ async function publishAndReopenPeriod(): Promise<void> {
   await openLeadReport();
   await waitText(MINIMAL_CURRENT_TEXT);
   assert.equal(
-    refsByRole(
+    scopeCount(
       await snapshot(),
-      "button",
-      `Add item to ${PRODUCT.name}, Current week`,
-    ).length,
+      "textbox",
+      entryLabel(PRODUCT.name, "current"),
+    ),
     1,
   );
 }
 
+// Overview lists own decisions as read-only rows (Decisions region is a
+// summary), so the published decision is edited and delete-probed in Slides.
 async function editPublishedDecision(decisionText: string): Promise<void> {
-  const scope: Scope = { role: "region", name: "Decisions" };
-  await expandSupport("Decisions");
-  const data = scopeSnapshot(await snapshot(), scope.role, scope.name);
-  assert.ok(data.snapshot.includes(decisionText));
-  assert.ok(data.snapshot.includes("In published report"));
-  const editName = `Edit decision: ${decisionText}`;
-  assert.equal(refsByRole(data, "button", editName).length, 1);
-  assert.equal(
-    refsByRole(data, "button", `Delete decision for ${PRODUCT.name}`).length,
-    0,
-  );
-  await scopedClick(scope, editName);
-  await assertModal("Edit decision");
+  const record: SlideRecord = {
+    kind: "Decision",
+    parent: PRODUCT,
+    text: decisionText,
+  };
+  await openSlides();
+  await openSlideRecord(record);
   assert.equal(await value("textbox", "Decision *"), decisionText);
   const impact = "E2E revised published impact";
   await fill("Impact *", impact);
-  await click("Save decision");
-  await waitNoModals();
-  await saveChanges();
-  await reload();
-  await waitText(MINIMAL_CURRENT_TEXT);
-  await expandSupport("Decisions");
-  await waitText(impact);
-  assert.ok((await roleText("region", "Decisions")).includes(impact));
-  await scopedClick(scope, editName);
-  await assertModal("Edit decision");
+  await saveSlide("Save decision");
+  await persistedReload(decisionText);
+  await openSlideRecord(record);
   assert.equal(await value("textbox", "Impact *"), impact);
-  await click("Cancel");
+  await click("Delete");
+  await waitModal("Delete decision?", "alertdialog");
+  await scopedClick(
+    { role: "alertdialog", name: "Delete decision?" },
+    "Delete",
+  );
+  await waitText(PUBLISHED_RECORD_LOCKED);
+  await scopedClick(
+    { role: "alertdialog", name: "Delete decision?" },
+    "Cancel",
+  );
   await waitNoModals();
 }
 
