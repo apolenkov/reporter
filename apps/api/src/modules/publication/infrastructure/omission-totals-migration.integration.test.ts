@@ -33,64 +33,115 @@ describe("published omission totals forward migration (integration)", () => {
 
   it("normalizes both legacy mixed pairs and rejects mixed totals", async () => {
     await client.query(`
-      CREATE TEMP TABLE "Risk" (
-        "impact" text NOT NULL,
-        "mitigation" text NOT NULL
-      );
-      CREATE TEMP TABLE "Decision" ("impact" text NOT NULL);
       CREATE TEMP TABLE "PublishedSectionScope" (
-        "id" integer PRIMARY KEY,
-        "omittedRisks" integer,
-        "omittedDecisions" integer,
-        CONSTRAINT "PublishedSectionScope_omission_totals_check"
+        LIKE public."PublishedSectionScope" INCLUDING ALL
+      );
+      ALTER TABLE "PublishedSectionScope"
+        DROP CONSTRAINT "PublishedSectionScope_omission_totals_check",
+        ADD CONSTRAINT "PublishedSectionScope_omission_totals_check"
           CHECK (
             ("omittedRisks" IS NULL AND "omittedDecisions" IS NULL)
             OR ("omittedRisks" >= 0 AND "omittedDecisions" >= 0)
-          )
-      );
-      INSERT INTO "PublishedSectionScope" VALUES
-        (1, NULL, 7),
-        (2, 4, NULL),
-        (3, 2, 5),
-        (4, NULL, NULL),
-        (5, 0, 0);
+          );
+      INSERT INTO "PublishedSectionScope" (
+        "reportId", "reportSectionId", "authorId", "groupId",
+        "omittedRisks", "omittedDecisions"
+      ) VALUES
+        ('migration-report', 'section-1', 'author', 'group', NULL, 7),
+        ('migration-report', 'section-2', 'author', 'group', 4, NULL),
+        ('migration-report', 'section-3', 'author', 'group', 2, 5),
+        ('migration-report', 'section-4', 'author', 'group', NULL, NULL),
+        ('migration-report', 'section-5', 'author', 'group', 0, 0);
     `);
+
+    const priorConstraint = await client.query<{ definition: string }>(`
+      SELECT pg_get_constraintdef(oid) AS definition
+      FROM pg_constraint
+      WHERE conrelid = 'pg_temp."PublishedSectionScope"'::regclass
+        AND conname = 'PublishedSectionScope_omission_totals_check'
+    `);
+    expect(priorConstraint.rows[0]?.definition).toContain(
+      '"omittedRisks" IS NULL',
+    );
+    expect(priorConstraint.rows[0]?.definition).toContain(
+      '"omittedRisks" >= 0',
+    );
 
     await client.query(migration);
 
     const normalized = await client.query<{ count: string }>(`
       SELECT count(*)::text AS count
       FROM "PublishedSectionScope"
-      WHERE "id" IN (1, 2)
+      WHERE "reportId" = 'migration-report'
+        AND "reportSectionId" IN ('section-1', 'section-2')
         AND "omittedRisks" IS NULL
         AND "omittedDecisions" IS NULL
     `);
     expect(Number(normalized.rows[0]?.count)).toBe(2);
 
     const preserved = await client.query(`
-      SELECT "id", "omittedRisks", "omittedDecisions"
+      SELECT
+        "reportSectionId" AS id,
+        "omittedRisks",
+        "omittedDecisions"
       FROM "PublishedSectionScope"
+      WHERE "reportId" = 'migration-report'
       ORDER BY "id"
     `);
     expect(preserved.rows).toEqual([
-      { id: 1, omittedRisks: null, omittedDecisions: null },
-      { id: 2, omittedRisks: null, omittedDecisions: null },
-      { id: 3, omittedRisks: 2, omittedDecisions: 5 },
-      { id: 4, omittedRisks: null, omittedDecisions: null },
-      { id: 5, omittedRisks: 0, omittedDecisions: 0 },
+      { id: "section-1", omittedRisks: null, omittedDecisions: null },
+      { id: "section-2", omittedRisks: null, omittedDecisions: null },
+      { id: "section-3", omittedRisks: 2, omittedDecisions: 5 },
+      { id: "section-4", omittedRisks: null, omittedDecisions: null },
+      { id: "section-5", omittedRisks: 0, omittedDecisions: 0 },
     ]);
 
     await expect(
-      client.query(`INSERT INTO "PublishedSectionScope" VALUES (6, NULL, 1)`),
+      client.query(`
+        INSERT INTO "PublishedSectionScope" (
+          "reportId", "reportSectionId", "authorId", "groupId",
+          "omittedRisks", "omittedDecisions"
+        ) VALUES ('migration-report', 'section-6', 'author', 'group', NULL, 1)
+      `),
     ).rejects.toMatchObject({
       code: "23514",
       constraint: "PublishedSectionScope_omission_totals_check",
     });
     await expect(
-      client.query(`INSERT INTO "PublishedSectionScope" VALUES (7, 1, NULL)`),
+      client.query(`
+        INSERT INTO "PublishedSectionScope" (
+          "reportId", "reportSectionId", "authorId", "groupId",
+          "omittedRisks", "omittedDecisions"
+        ) VALUES ('migration-report', 'section-7', 'author', 'group', 1, NULL)
+      `),
     ).rejects.toMatchObject({
       code: "23514",
       constraint: "PublishedSectionScope_omission_totals_check",
     });
+
+    await expect(
+      client.query(`
+        INSERT INTO "PublishedSectionScope" (
+          "reportId", "reportSectionId", "authorId", "groupId",
+          "omittedRisks", "omittedDecisions"
+        ) VALUES ('migration-report', 'section-8', 'author', 'group', 0, 3)
+      `),
+    ).resolves.toMatchObject({ rowCount: 1 });
+    await expect(
+      client.query(`
+        INSERT INTO "PublishedSectionScope" (
+          "reportId", "reportSectionId", "authorId", "groupId",
+          "omittedRisks", "omittedDecisions"
+        ) VALUES ('migration-report', 'section-9', 'author', 'group', -1, -1)
+      `),
+    ).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      client.query(`
+        INSERT INTO "PublishedSectionScope" (
+          "reportId", "reportSectionId", "authorId", "groupId",
+          "omittedRisks", "omittedDecisions"
+        ) VALUES ('migration-report', 'section-10', 'author', 'group', -1, NULL)
+      `),
+    ).rejects.toMatchObject({ code: "23514" });
   });
 });

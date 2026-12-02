@@ -3,7 +3,7 @@ BEGIN;
 -- Older frozen scopes can carry only one known omission total. Readers treat
 -- either mixed pair as unknown, so normalize those rows before enforcing the
 -- paired representation. Known counts and fully unknown totals stay intact.
-LOCK TABLE "PublishedSectionScope" IN SHARE ROW EXCLUSIVE MODE;
+LOCK TABLE "PublishedSectionScope" IN ACCESS EXCLUSIVE MODE;
 
 UPDATE "PublishedSectionScope"
 SET "omittedRisks" = NULL,
