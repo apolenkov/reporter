@@ -207,6 +207,15 @@ async function stubAssistant(outcome: ReportAssistantOutcome): Promise<void> {
 }
 
 // The report chat lives inside the toolbar's collapsed "View options" panel.
+/** Reopens "View options" while waiting: a reload can settle after the first reveal and leave it closed. */
+async function revealAndWaitButton(name: string): Promise<void> {
+  await waitSnapshot(async (data) => {
+    if (refsByRole(data, "button", name).length > 0) return true;
+    await revealViewOptions();
+    return false;
+  }, `Expected button ${name} in View options`);
+}
+
 async function revealViewOptions(): Promise<void> {
   await command([
     "eval",
@@ -223,8 +232,7 @@ async function availabilityFailed(): Promise<void> {
   // so its failure is always driven, never inherited from a sibling batch.
   await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
   await openLeadReport();
-  await revealViewOptions();
-  await waitButton("Retry report chat availability check");
+  await revealAndWaitButton("Retry report chat availability check");
   await waitButton("Retry open work");
   await findRole("button", "Retry report chat availability check", "text");
   const unavailable = await refFor("button", "Report chat unavailable");
@@ -1232,8 +1240,7 @@ void test("report chat reload clears its exchange while the saved draft persists
   await addMarker("E2E persisted chat marker");
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
   await reload();
-  await revealViewOptions();
-  await waitButton("Retry report chat availability check");
+  await revealAndWaitButton("Retry report chat availability check");
   await findRole("button", "Retry report chat availability check", "text");
   await command(["network", "unroute", AVAILABILITY_ROUTE]);
   await stubAvailability("available");
@@ -1251,8 +1258,7 @@ void test("report chat reload clears its exchange while the saved draft persists
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
   await reload();
   await waitText("E2E persisted chat marker");
-  await revealViewOptions();
-  await waitButton("Retry report chat availability check");
+  await revealAndWaitButton("Retry report chat availability check");
   await findRole("button", "Retry report chat availability check", "text");
   await command(["network", "unroute", AVAILABILITY_ROUTE]);
   await stubAvailability("available");
@@ -1287,8 +1293,7 @@ for (const identity of [ROLE_LABEL.lead, ROLE_LABEL.head]) {
       await findRole("link", ROLE_LABEL.lead, "click");
     }
     await waitText("My Report");
-    await revealViewOptions();
-    await waitButton("Retry report chat availability check");
+    await revealAndWaitButton("Retry report chat availability check");
     await findRole("button", "Retry report chat availability check", "text");
     await command(["network", "unroute", AVAILABILITY_ROUTE]);
     await stubAvailability("available");
