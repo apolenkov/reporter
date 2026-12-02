@@ -14,8 +14,9 @@ export async function noteOverlays(
   ) => Promise<Record<string, unknown>>,
   session: string,
 ): Promise<void> {
-  if (!(error instanceof Error) || !error.message.includes("is covered by"))
-    return;
+  if (!(error instanceof Error)) return;
+  const stdout = "stdout" in error ? String(error.stdout) : "";
+  if (!`${error.message}${stdout}`.includes("is covered by")) return;
   try {
     error.message += `\nOverlays: ${String((await run(["eval", SCRIPT], session)).result)}`;
   } catch {
