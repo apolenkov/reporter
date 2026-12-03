@@ -171,6 +171,7 @@ export function EditItemDetailsAction({
       type="button"
       aria-label={`Edit details: ${item.text}`}
       aria-haspopup="dialog"
+      data-overview-focus={`details:${item.source}:${item.stableId ?? item.key}`}
       data-overview-detail-action=""
       onClick={open}
       className="overview-record-detail-action"

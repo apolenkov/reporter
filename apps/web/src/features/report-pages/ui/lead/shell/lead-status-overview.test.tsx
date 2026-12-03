@@ -1029,7 +1029,7 @@ describe("LeadForm Overview", () => {
     ["Current work", "Updated current work"],
     ["Next work", "Updated next work"],
   ])(
-    "edits %s inline through the existing live draft",
+    "edits %s through the canonical details form using the live draft",
     async (initial, updated) => {
       const user = userEvent.setup();
       render(
@@ -1048,7 +1048,7 @@ describe("LeadForm Overview", () => {
       expect(await screen.findByText(updated)).toBeInTheDocument();
       expect(
         await screen.findByRole("button", {
-          name: `Edit text: ${updated}, ${initial.startsWith("Next") ? "Next" : "This"} week`,
+          name: `Edit details: ${updated}`,
         }),
       ).toHaveFocus();
       expect(
@@ -1164,7 +1164,7 @@ describe("LeadForm Overview", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
       screen.getByRole("button", {
-        name: "Edit text: Current work, This week",
+        name: "Edit details: Current work",
       }),
     ).toHaveFocus();
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent(
@@ -1399,7 +1399,7 @@ describe("LeadForm Overview", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "Edit text: Current work, This week",
+        name: "Edit details: Current work",
       }),
     ).toHaveFocus();
   });

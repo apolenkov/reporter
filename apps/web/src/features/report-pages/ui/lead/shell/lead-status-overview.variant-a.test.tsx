@@ -27,7 +27,7 @@ it("saves a record through its anchored form using the section draft", async () 
   const preview = await itemPreview("Current work");
   await user.click(
     within(preview).getByRole("button", {
-      name: "Edit text: Current work, This week",
+      name: "Edit details: Current work",
     }),
   );
   const panel = await screen.findByRole("dialog", { name: "Record" });
