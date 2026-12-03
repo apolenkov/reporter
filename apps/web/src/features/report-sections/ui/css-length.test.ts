@@ -7,6 +7,8 @@ describe("cssLengthToPx", () => {
     expect(cssLengthToPx("66px", 16)).toBe(66);
     expect(cssLengthToPx(" 66.5px ", 16)).toBe(66.5);
     expect(cssLengthToPx("0", 16)).toBe(0);
+    expect(cssLengthToPx("66PX", 16)).toBe(66);
+    expect(cssLengthToPx("4.125REM", 16)).toBe(66);
   });
 
   it("scales rem by the root font size", () => {

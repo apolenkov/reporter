@@ -113,6 +113,44 @@ export function StatusOverviewItemTitle({
   );
 }
 
+/**
+ * Closing the editor reflows its row: controls wrapped below it move back up.
+ * A press that blurred the editor must land before that, so the close waits
+ * until the pointer is released and its click has been dispatched.
+ */
+function usePressAwareFinish() {
+  const pressing = useRef(false);
+  useEffect(() => {
+    const down = () => {
+      pressing.current = true;
+    };
+    const up = () => {
+      pressing.current = false;
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", up, true);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", up, true);
+    };
+  }, []);
+  return (finish: () => void) => {
+    const later = () => {
+      window.removeEventListener("pointerup", later, true);
+      window.removeEventListener("pointercancel", later, true);
+      window.setTimeout(finish, 0);
+    };
+    if (!pressing.current) {
+      later();
+      return;
+    }
+    window.addEventListener("pointerup", later, true);
+    window.addEventListener("pointercancel", later, true);
+  };
+}
+
 function InlineDescriptionEditor({
   item,
   onCommit,
@@ -125,17 +163,26 @@ function InlineDescriptionEditor({
   const [text, setText] = useState(item.text);
   const field = useRef<HTMLTextAreaElement>(null);
   const skipBlurCommit = useRef(false);
+  const finishAfterPress = usePressAwareFinish();
   useEffect(() => field.current?.focus(), []);
-  // Grow with the text so a long description is never clipped; CSS caps the
-  // height and scrolls beyond it.
+  // Grow with the text, and with the window when its width rewraps the text,
+  // so a long description is never clipped; CSS caps the height and scrolls.
   useLayoutEffect(() => {
     const node = field.current;
     if (!node) return;
-    node.style.height = "auto";
-    node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
+    const fit = () => {
+      node.style.height = "auto";
+      node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, [text]);
-  const commit = (restore: boolean) => {
+  const save = () => {
     if (text.trim() && text !== item.text) onCommit?.(item, text);
+  };
+  const commit = (restore: boolean) => {
+    save();
     onFinish(restore);
   };
   return (
@@ -153,7 +200,8 @@ function InlineDescriptionEditor({
             skipBlurCommit.current = false;
             return;
           }
-          commit(false);
+          save();
+          finishAfterPress(() => onFinish(false));
         }}
         onKeyDown={(event) => {
           if (event.key === "Escape") {

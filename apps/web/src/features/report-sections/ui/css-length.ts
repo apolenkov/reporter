@@ -7,7 +7,7 @@ export function cssLengthToPx(
   value: string,
   rootFontSizePx: number,
 ): number | null {
-  const trimmed = value.trim();
+  const trimmed = value.trim().toLowerCase();
   const unit = ["rem", "px"].find((suffix) => trimmed.endsWith(suffix));
   const rem = unit === "rem";
   const amount = unit
