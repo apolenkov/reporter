@@ -33,7 +33,10 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
-import { RECORD_GEOMETRY_SCRIPT } from "./record-geometry.js";
+import {
+  RECORD_GEOMETRY_SCRIPT,
+  STICKY_OFFSET_PX_SCRIPT,
+} from "./record-geometry.js";
 
 registerE2eHooks();
 
@@ -359,7 +362,7 @@ async function assertRecordSurfaceGeometry(
   const geometry = await command(["eval", RECORD_GEOMETRY_SCRIPT]);
   const value = geometry.result as {
     viewport: { width: number; height: number };
-    stickyOffset: number;
+    stickyOffset: number | null;
     count: number;
     isPopover: boolean;
     rect: { left: number; top: number; right: number; bottom: number } | null;
@@ -379,6 +382,11 @@ async function assertRecordSurfaceGeometry(
     `${label}: expected desktop Record popover`,
   );
   assert.ok(value.rect, `${label}: missing Record dialog rect`);
+  // The browser command serializes a non-finite offset as JSON null.
+  assert.ok(
+    value.stickyOffset !== null && Number.isFinite(value.stickyOffset),
+    `${label}: invalid sticky toolbar offset`,
+  );
   assert.ok(
     value.rect.left >= 0 && value.rect.top + 2 >= value.stickyOffset,
     `${label}: dialog starts outside viewport: ${JSON.stringify(value.rect)}`,
@@ -430,7 +438,7 @@ async function assertRecordControlReachable(
       const button = Array.from(document.querySelectorAll('[role="dialog"][aria-label="Record"] button')).find(node => (node.getAttribute('aria-label') ?? node.textContent?.trim()) === ${JSON.stringify(name)});
       const rect = button?.getBoundingClientRect();
       const target = rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-      const stickyOffset = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-toolbar-offset')) || 0;
+      const stickyOffset = ${STICKY_OFFSET_PX_SCRIPT};
       return { rect, visible: !!rect && rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top + 2 >= stickyOffset && rect.bottom <= innerHeight, hit: !!button && !!target && button.contains(target) };
     })()`,
   ]);

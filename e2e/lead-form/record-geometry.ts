@@ -1,5 +1,18 @@
 import { command } from "./browser.js";
 
+// The page script runs in the browser. Its px/rem conversion mirrors
+// apps/web/src/features/report-sections/ui/css-length.ts.
+export const STICKY_OFFSET_PX_SCRIPT = `(() => {
+  const root = getComputedStyle(document.documentElement);
+  const value = root.getPropertyValue('--sticky-toolbar-offset').trim().toLowerCase();
+  if (!value) return 0;
+  const unit = ['rem', 'px'].find(suffix => value.endsWith(suffix));
+  const amount = unit ? value.slice(0, -unit.length) : value;
+  const number = Number(amount);
+  if (!amount || !Number.isFinite(number)) return NaN;
+  return unit === 'rem' ? number * Number.parseFloat(root.fontSize) : number;
+})()`;
+
 export const RECORD_GEOMETRY_SCRIPT = String.raw`(() => {
   const dialogs = Array.from(document.querySelectorAll('[role="dialog"]')).filter(dialog => {
     if (dialog.getAttribute('aria-label') === 'Record') return true;
@@ -11,7 +24,7 @@ export const RECORD_GEOMETRY_SCRIPT = String.raw`(() => {
   const target = rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
   return {
     viewport: { width: innerWidth, height: innerHeight },
-    stickyOffset: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-toolbar-offset')) || 0,
+    stickyOffset: ${STICKY_OFFSET_PX_SCRIPT},
     count: dialogs.length,
     isPopover: !!dialog?.closest('[data-radix-popper-content-wrapper]'),
     animating: !!dialog?.getAnimations().some(animation => animation.playState === 'running'),
