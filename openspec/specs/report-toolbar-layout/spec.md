@@ -318,3 +318,31 @@ The sticky context toolbar MUST publish the `--sticky-toolbar-offset` CSS variab
 - **WHEN** a report toolbar with `sticky=true` renders on a viewport narrower than `48rem` (e.g. 375px)
 - **THEN** `--sticky-toolbar-offset` is not set on the document element (or is cleared)
 - **AND** resizing to desktop (`>= 48rem`) measures and sets `--sticky-toolbar-offset`
+
+### Requirement: The lead report actions stay disabled while an unsaved update is open
+
+While the Lead form has an unsaved update open, the report header MUST
+disable the report actions fieldset, including `Request reopen` when
+present. The fieldset MUST show the hint "Save or cancel the open update
+before using report actions." while pending input keeps the actions
+disabled. Disabling the actions MUST NOT discard the update's entered data.
+The header badges continue to follow "Lead read-only state is stated in the
+header".
+
+#### Scenario: an open update disables the report actions
+
+- **WHEN** the lead opens an unsaved update in the Overview
+- **THEN** the report actions fieldset and its controls, including `Request reopen` when present, are disabled
+- **AND** the hint "Save or cancel the open update before using report actions." is shown next to the actions
+
+#### Scenario: saving or cancelling the update restores the report actions
+
+- **WHEN** the lead saves or cancels the open update
+- **THEN** pending input no longer disables the fieldset, and each action follows its own availability rules
+- **AND** the report actions hint disappears
+
+#### Scenario: the entered update data survives while the actions are disabled
+
+- **WHEN** an open update keeps the report actions disabled
+- **AND** the lead has entered text into the update
+- **THEN** the entered text remains in the open update

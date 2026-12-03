@@ -61,6 +61,53 @@ describe("LeadFormHeaderActions", () => {
   });
 
   it.each([
+    { isSubmitted: false, action: "Fill from previous" },
+    { isSubmitted: true, action: "Request reopen" },
+  ])(
+    "disables $action while an update is open and restores it afterward",
+    ({ isSubmitted, action }) => {
+      const props = {
+        viewModel: { ...viewModel, isReadOnly: isSubmitted },
+        writeActions: {
+          fillFromPending: false,
+          handleFillFrom: vi.fn(),
+          reopenPending: false,
+          openReopenDialog: vi.fn(),
+          revokePending: false,
+          handleRevoke: vi.fn(),
+        },
+        completionActions: {
+          autosave,
+          onSubmit: vi.fn(),
+          onReviewPending: vi.fn(),
+          submitDisabled: false,
+        },
+        isSlidesMode: false,
+        isSubmitted,
+        isForeignSlidesDeck: false,
+        overview: true,
+      };
+      const hint =
+        "Save or cancel the open update before using report actions.";
+      const { rerender } = render(
+        <LeadFormHeaderActions {...props} pendingInput />,
+      );
+      const actions = screen.getByRole("group", { name: "Report actions" });
+      const button = screen.getByRole("button", { name: action });
+
+      expect(actions).toBeDisabled();
+      expect(button).toBeDisabled();
+      expect(actions).toHaveTextContent(hint);
+
+      rerender(<LeadFormHeaderActions {...props} pendingInput={false} />);
+
+      expect(actions).toBeEnabled();
+      expect(button).toBeEnabled();
+      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
     { isSubmitted: true, isReadOnly: false, badge: "Submitted" },
     { isSubmitted: false, isReadOnly: true, badge: "Read-only" },
   ])(
