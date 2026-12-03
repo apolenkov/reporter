@@ -362,7 +362,7 @@ async function assertRecordSurfaceGeometry(
   const geometry = await command(["eval", RECORD_GEOMETRY_SCRIPT]);
   const value = geometry.result as {
     viewport: { width: number; height: number };
-    stickyOffset: number;
+    stickyOffset: number | null;
     count: number;
     isPopover: boolean;
     rect: { left: number; top: number; right: number; bottom: number } | null;
@@ -382,6 +382,11 @@ async function assertRecordSurfaceGeometry(
     `${label}: expected desktop Record popover`,
   );
   assert.ok(value.rect, `${label}: missing Record dialog rect`);
+  // The browser command serializes a non-finite offset as JSON null.
+  assert.ok(
+    value.stickyOffset !== null && Number.isFinite(value.stickyOffset),
+    `${label}: invalid sticky toolbar offset`,
+  );
   assert.ok(
     value.rect.left >= 0 && value.rect.top + 2 >= value.stickyOffset,
     `${label}: dialog starts outside viewport: ${JSON.stringify(value.rect)}`,

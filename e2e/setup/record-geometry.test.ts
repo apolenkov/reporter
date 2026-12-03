@@ -24,6 +24,10 @@ for (const [offset, fontSize, expected] of [
   ["4.125rem", "20px", 82.5],
   [" 66px ", "20px", 66],
   ["", "20px", 0],
+  ["2em", "16px", Number.NaN],
+  ["5vh", "16px", Number.NaN],
+  ["10%", "16px", Number.NaN],
+  ["calc(1rem + 2px)", "16px", Number.NaN],
 ] as const) {
   void test(`Record geometry measures ${JSON.stringify(offset)} at a ${fontSize} root in CSS pixels`, () => {
     const actual = execFileSync(
