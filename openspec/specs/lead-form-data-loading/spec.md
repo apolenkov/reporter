@@ -58,11 +58,13 @@ The lead data-loading hook MUST isolate cross-author full content by the trusted
 - **THEN** the cached cross-author full-content query is removed
 - **AND** a later return to Everyone re-fetches instead of serving stale rows
 
-#### Scenario: identity change purges cached foreign content
+#### Scenario: identity change purges obsolete scopes while preserving current reads
 
 - **WHEN** the signed-in user id or session role changes
-- **THEN** the cached cross-author full-content query is removed
-  unconditionally
+- **THEN** the obsolete, legacy, and unattributed cross-author full-content
+  scopes are removed
+- **AND** pending and warm reads for the exact trusted current viewer are
+  preserved while Everyone is hydrated
 
 #### Scenario: Another viewer becomes current while Everyone remains selected
 
