@@ -344,10 +344,10 @@ async function openRecord(
     `Edit details: ${text}`,
     parent,
   );
-  // The separate detail action floats over the row and stays in the tab order.
-  // Keyboard activation keeps this helper independent of its hover visibility.
-  await command(["focus", trigger]);
-  await command(["press", "Enter"]);
+  // A long description can place the compact, absolute detail action beyond
+  // the viewport. Center the actual action before opening the Record panel.
+  await centerControl(trigger);
+  await clickRef(trigger);
   await waitScope(RECORD_POPOVER);
 }
 

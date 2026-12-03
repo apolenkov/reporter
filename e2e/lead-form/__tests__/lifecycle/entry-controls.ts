@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   type BrowserSnapshot,
   command,
+  findRole,
   refsByRole,
   snapshot,
 } from "../../browser.js";
@@ -146,16 +147,65 @@ export function statusName(text: string): RegExp {
 export async function openItemEditor(
   text: string,
   session?: string,
-  _week: "This week" | "Next week" = "This week",
+  week: "This week" | "Next week" = "This week",
 ): Promise<void> {
-  const trigger = oneRef(
-    await snapshot(session),
-    "button",
-    `Edit details: ${text}`,
+  const titleName = `Edit text: ${text}, ${week}`;
+  const context = await command(
+    [
+      "eval",
+      `(() => {
+      const titles = [...document.querySelectorAll('.overview-record-trigger')]
+        .filter(
+          (element) =>
+            element.getAttribute('aria-label') === ${JSON.stringify(titleName)},
+        );
+      const title = titles[0];
+      const preview = title?.closest('[data-overview-item-preview]');
+      const actions = preview
+        ? [...preview.querySelectorAll('[data-overview-detail-action]')]
+        : [];
+      return {
+        titleCount: titles.length,
+        actionCount: actions.length,
+        focus: actions[0]?.getAttribute('data-overview-focus'),
+        parent: title?.closest('article')?.getAttribute('aria-label'),
+      };
+    })()`,
+    ],
+    session,
   );
-  await centerControl(trigger, session);
-  await command(["focus", trigger], session);
-  await command(["press", "Enter"], session);
+  assert(typeof context.result === "object" && context.result !== null);
+  const target = context.result as Record<string, unknown>;
+  assert.equal(target.titleCount, 1, `Expected one ${titleName} trigger`);
+  assert.equal(
+    target.actionCount,
+    1,
+    `Expected one details action for ${titleName}`,
+  );
+  assert(
+    typeof target.focus === "string" && target.focus.startsWith("details:"),
+    `Expected a stable details focus key for ${titleName}`,
+  );
+  assert(
+    typeof target.parent === "string" &&
+      /^(Activity|Product) /u.test(target.parent),
+    `Expected an Activity or Product owner for ${titleName}`,
+  );
+  const selector = `[data-overview-focus=${JSON.stringify(target.focus)}]`;
+  const keyCount = await command(
+    ["eval", `document.querySelectorAll(${JSON.stringify(selector)}).length`],
+    session,
+  );
+  assert.equal(keyCount.result, 1, `Expected one ${selector}`);
+  await centerControl(selector, session);
+  await command(["click", selector], session);
+  await waitScope({ role: "dialog", name: "Record" }, session);
+  await findRole("button", "More details", "click", { session });
+  const parent = target.parent.replace(/^(?:Activity|Product) /u, "");
+  await waitScope(
+    { role: "form", name: `${week} update for ${parent}` },
+    session,
+  );
 }
 
 async function clickPoint(x: number, y: number): Promise<void> {
