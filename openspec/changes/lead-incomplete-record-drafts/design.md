@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md`, the sibling `lead-week-grid-quick-entry` change and the owner-adopted policy in `<private-handoff-root>/task-836/quick-draft-review.md`. This is a specification candidate, not deployed behavior. The source trace below was made in task-836 at HEAD `4e3000572` with concurrent uncommitted product work; implementation owners must rebase their exact files before changing them.
+See `proposal.md`, the archived [quick-entry proposal at its last active revision](https://github.com/apolenkov/reporter/tree/64dc6c3feb757f1bd2cde413656d261e0784fdbb/openspec/changes/lead-week-grid-quick-entry) and the owner-adopted policy in `<private-handoff-root>/task-836/quick-draft-review.md`. This is a specification candidate, not deployed behavior. The source trace below was made in task-836 at HEAD `4e3000572` with concurrent uncommitted product work; implementation owners must rebase their exact files before changing them.
 
 Expert check: start from actual replacement writes and consumer authorization, not the form mockup; follow data into snapshots, indexed retrieval and queued artifacts; prove it with interleaving and scope-negative tests, not just nullable schema tests. This determines the design below.
 

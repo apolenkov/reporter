@@ -12,9 +12,11 @@ import {
   seedTestData,
 } from "../../../test-utils/prisma-test-helper";
 import { PeriodPrismaRepository } from "../../period/infrastructure/period.prisma-repository";
+import { replacePublishedProjections } from "../../search/index.js";
 import { WeeklyReportPrismaRepository } from "../../weekly-report/weekly-report.prisma-repository.js";
 import { ReportSectionsService } from "../application/report-sections.service";
 import { NOOP_REPORT_SECTIONS_TELEMETRY } from "../application/report-sections-telemetry.port.js";
+import { resetFrozenLineageCache } from "./published-lineage.query.js";
 import { ReportSectionsPrismaRepository } from "./report-sections.prisma-repository";
 
 const STAGE_ID = "a0000000-0000-4000-a000-000000000ab1";
@@ -176,7 +178,31 @@ describe("saveSection (integration) — a published decision keeps its Impact", 
     await save([decision(PUBLISHED_DECISION, "Budget moves to Q4")]);
     await publishThenReopen();
 
-    // …so it can be neither dropped nor emptied afterwards.
+    const { publishedSnapshot } = await prisma.report.findUniqueOrThrow({
+      where: { id: data.report.id },
+      select: { publishedSnapshot: true },
+    });
+    expect(publishedSnapshot).toMatchObject({
+      sections: [
+        {
+          decisions: [
+            expect.objectContaining({
+              stableId: PUBLISHED_DECISION,
+              impact: "Budget moves to Q4",
+            }),
+          ],
+        },
+      ],
+    });
+    await prisma.$transaction((tx) =>
+      replacePublishedProjections(tx, {
+        reportId: data.report.id,
+        snapshot: publishedSnapshot,
+      }),
+    );
+    resetFrozenLineageCache();
+
+    // A rebuilt projection and cold cache must preserve the same protection.
     await expectLocked([], /cannot be deleted/u);
     await expectLocked(
       [decision(PUBLISHED_DECISION, null)],

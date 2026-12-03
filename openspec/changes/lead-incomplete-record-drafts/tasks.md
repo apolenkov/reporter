@@ -2,7 +2,7 @@
 
 **Goal:** Save honest minimal risk/decision drafts without losing private text or contaminating reports.
 
-**Architecture:** Existing rows plus nullable details; locked explicit-deletion reconciliation; complete-only projection plus scoped omission metadata; independent private recovery. **Stack:** repository TypeScript, shared schemas, Prisma/PostgreSQL, API and web. **Spec:** `specs/` and `design.md` in this change, coordinated with `../lead-week-grid-quick-entry/`.
+**Architecture:** Existing rows plus nullable details; locked explicit-deletion reconciliation; complete-only projection plus scoped omission metadata; independent private recovery. **Stack:** repository TypeScript, shared schemas, Prisma/PostgreSQL, API and web. **Spec:** `specs/` and `design.md` in this change, coordinated with the archived [quick-entry proposal at its last active revision](https://github.com/apolenkov/reporter/tree/64dc6c3feb757f1bd2cde413656d261e0784fdbb/openspec/changes/lead-week-grid-quick-entry).
 
 Implementation has not started under this change. Boxes below describe future work, not checks performed by the specification author. Use test-first execution: add each named regression, observe failure on the current implementation, implement, rerun the owning suite and record exact command/result before handing off a commit-sized unit.
 

@@ -1,17 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { SEED_HISTORY_REPORTS } from "../../prisma/seeds/support/seed-periods.js";
+import { OPEN_WORK_FIXTURE } from "../setup/fixture-data.js";
 import {
   prepareRetainedCopySource,
   readRetainedCopyState,
   RETAINED_COPY_FIXTURE,
 } from "../setup/retained-copy.js";
 import { openLeadReport } from "./access.js";
-import { command, findRole, refsByRole, reload, waitText } from "./browser.js";
+import {
+  command,
+  findRole,
+  getAttr,
+  refsByRole,
+  reload,
+  waitText,
+} from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
 import {
   LEAD_FORM_FIXTURE,
   oneRef,
+  scopedRef,
   waitClosed,
   waitScope,
   waitSnapshot,
@@ -138,3 +148,32 @@ for (const kind of ["risk", "decision"] as const) {
     }
   });
 }
+
+void test("Fill from links to both retained drafts without replacing the target", async () => {
+  await prepareRetainedCopySource();
+  const before = await readRetainedCopyState();
+  const period = SEED_HISTORY_REPORTS.find(
+    ({ id }) => id === OPEN_WORK_FIXTURE.archiveReportId,
+  );
+  assert.ok(period);
+  await openLeadReport();
+  await findRole("switch", "Show closed (archived) report periods", "click");
+  await findRole("button", "Choose past report to fill from", "click");
+  const picker = { role: "region", name: "Past reports" };
+  await waitScope(picker);
+  await command([
+    "click",
+    await scopedRef(picker, "button", new RegExp(period.weekLabel, "u")),
+  ]);
+  const dialog = {
+    role: "alertdialog",
+    name: `Fill from ${period.weekLabel}?`,
+  };
+  await waitScope(dialog);
+  await waitText("2 unfinished drafts from that week will not be copied.");
+  const link = await scopedRef(dialog, "link", "History");
+  assert.equal(await getAttr(link, "href"), "/reports");
+  await command(["click", link]);
+  await command(["wait", "--url", "**/reports"]);
+  assert.deepEqual(await readRetainedCopyState(), before);
+});
