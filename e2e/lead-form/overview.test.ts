@@ -33,7 +33,10 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
-import { RECORD_GEOMETRY_SCRIPT } from "./record-geometry.js";
+import {
+  RECORD_GEOMETRY_SCRIPT,
+  STICKY_OFFSET_PX_SCRIPT,
+} from "./record-geometry.js";
 
 registerE2eHooks();
 
@@ -430,7 +433,7 @@ async function assertRecordControlReachable(
       const button = Array.from(document.querySelectorAll('[role="dialog"][aria-label="Record"] button')).find(node => (node.getAttribute('aria-label') ?? node.textContent?.trim()) === ${JSON.stringify(name)});
       const rect = button?.getBoundingClientRect();
       const target = rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-      const stickyOffset = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-toolbar-offset')) || 0;
+      const stickyOffset = ${STICKY_OFFSET_PX_SCRIPT};
       return { rect, visible: !!rect && rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top + 2 >= stickyOffset && rect.bottom <= innerHeight, hit: !!button && !!target && button.contains(target) };
     })()`,
   ]);

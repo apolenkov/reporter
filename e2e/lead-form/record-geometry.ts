@@ -1,5 +1,12 @@
 import { command } from "./browser.js";
 
+export const STICKY_OFFSET_PX_SCRIPT = `(() => {
+  const root = getComputedStyle(document.documentElement);
+  const value = root.getPropertyValue('--sticky-toolbar-offset').trim().toLowerCase();
+  const amount = Number.parseFloat(value) || 0;
+  return value.endsWith('rem') ? amount * Number.parseFloat(root.fontSize) : amount;
+})()`;
+
 export const RECORD_GEOMETRY_SCRIPT = String.raw`(() => {
   const dialogs = Array.from(document.querySelectorAll('[role="dialog"]')).filter(dialog => {
     if (dialog.getAttribute('aria-label') === 'Record') return true;
@@ -11,7 +18,7 @@ export const RECORD_GEOMETRY_SCRIPT = String.raw`(() => {
   const target = rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
   return {
     viewport: { width: innerWidth, height: innerHeight },
-    stickyOffset: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-toolbar-offset')) || 0,
+    stickyOffset: ${STICKY_OFFSET_PX_SCRIPT},
     count: dialogs.length,
     isPopover: !!dialog?.closest('[data-radix-popper-content-wrapper]'),
     animating: !!dialog?.getAnimations().some(animation => animation.playState === 'running'),
