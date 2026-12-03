@@ -343,15 +343,60 @@ body:has([data-slot="dialog-content"][data-state="open"])
   text-decoration: underline dotted var(--color-border-strong);
   text-underline-offset: 0.25em;
 }
+.overview-record-detail-action {
+  position: absolute;
+  z-index: 1;
+  top: 0.125rem;
+  right: 0.25rem;
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  opacity: 0;
+  pointer-events: none;
+}
+.overview-record:has([data-review-discussion]) .overview-record-detail-action {
+  right: 3rem;
+}
 @media (pointer: fine) and (hover: hover) {
+  .overview-record:has([data-overview-detail-action]) {
+    padding-right: 3rem;
+  }
+  .overview-record:has([data-overview-detail-action]):has(
+      [data-review-discussion]
+    ) {
+    padding-right: 6rem;
+  }
   .overview-record:has([data-editable="true"]):hover {
     background-color: var(--color-surface-hover);
   }
   .overview-record:hover .overview-edit-cue > span {
     visibility: visible;
   }
+  .overview-record:hover .overview-record-detail-action,
+  .overview-record:focus-within .overview-record-detail-action,
+  .overview-record[data-open="true"] .overview-record-detail-action {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .overview-record:has([data-overview-inline-editor]:focus)
+    .overview-record-detail-action {
+    opacity: 0;
+    pointer-events: none;
+  }
   .overview-record:hover .overview-pencil {
     visibility: hidden;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .overview-record-detail-action {
+    position: static;
+    flex: 0 0 44px;
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 

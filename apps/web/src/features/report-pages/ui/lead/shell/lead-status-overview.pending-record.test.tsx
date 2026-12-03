@@ -24,7 +24,7 @@ it("retains newer popover text and one blocker when an earlier write fails", asy
   );
   await user.click(
     within(await itemPreview("Current work")).getByRole("button", {
-      name: /Edit text:/,
+      name: /Edit details:/,
     }),
   );
   const panel = screen.getByRole("dialog", { name: "Record" });

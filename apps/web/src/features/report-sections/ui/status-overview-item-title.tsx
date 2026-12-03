@@ -1,0 +1,182 @@
+import { Pencil } from "lucide-react";
+import { type RefObject, useEffect, useRef, useState } from "react";
+
+import type { StatusOverviewItem } from "../model/status-overview";
+import type { ActiveRecordEditor } from "./overview-record-context";
+import { StageIcon } from "./overview-stages";
+import type { ActionProps } from "./status-overview-item-actions";
+
+function itemTitleContent(
+  item: StatusOverviewItem,
+  activity: boolean | undefined,
+  history: boolean,
+) {
+  return (
+    <>
+      <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
+        {item.text}
+      </span>
+      {!activity &&
+        item.stageNames.map((name) => (
+          <span key={name} title={name} className={history ? "opacity-60" : ""}>
+            <StageIcon name={name} />
+          </span>
+        ))}
+    </>
+  );
+}
+
+export function StatusOverviewItemTitle({
+  item,
+  activity,
+  editable,
+  reading,
+  editor,
+  triggerRef,
+  openRecord,
+  onEditItemText,
+}: {
+  readonly item: StatusOverviewItem;
+  readonly activity?: boolean;
+  readonly editable: boolean;
+  readonly reading: boolean;
+  readonly editor: ActiveRecordEditor | null;
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+  readonly openRecord: () => void;
+  readonly onEditItemText: ActionProps["onEditItemText"];
+}) {
+  const inlineEditable =
+    editable && !!onEditItemText && item.editTarget?.focusNextStep !== true;
+  const [editing, setEditing] = useState(false);
+  const [previousInlineEditable, setPreviousInlineEditable] =
+    useState(inlineEditable);
+  const restoreFocus = useRef(false);
+  if (previousInlineEditable !== inlineEditable) {
+    setPreviousInlineEditable(inlineEditable);
+    if (!inlineEditable) setEditing(false);
+  }
+  const content = itemTitleContent(item, activity, item.source === "previous");
+  useEffect(() => {
+    if (!editing && restoreFocus.current) {
+      triggerRef.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [editing, triggerRef]);
+  if (editing)
+    return (
+      <InlineDescriptionEditor
+        item={item}
+        onCommit={onEditItemText}
+        onFinish={(restore) => {
+          restoreFocus.current = restore;
+          setEditing(false);
+        }}
+      />
+    );
+  if (item.source === "previous")
+    return (
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+        {content}
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      ref={triggerRef}
+      data-overview-focus={`title:${item.source}:${item.stableId ?? item.key}`}
+      aria-label={`${editable ? "Edit text" : "View text"}: ${item.text}, ${item.source === "next" ? "Next week" : "This week"}`}
+      aria-expanded={!!editor || reading}
+      aria-haspopup={editable && !inlineEditable ? "dialog" : undefined}
+      onClick={() => {
+        if (inlineEditable) setEditing(true);
+        else openRecord();
+      }}
+      data-editable={editable}
+      className="overview-record-trigger min-h-11 min-w-0 flex-1 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="flex min-w-0 flex-wrap items-center gap-1">
+        {content}
+      </span>
+      {editable && (
+        <span aria-hidden="true" className="overview-edit-cue">
+          <Pencil className="overview-pencil size-4" aria-hidden="true" />
+          <span>Edit text</span>
+        </span>
+      )}
+    </button>
+  );
+}
+
+function InlineDescriptionEditor({
+  item,
+  onCommit,
+  onFinish,
+}: {
+  readonly item: StatusOverviewItem;
+  readonly onCommit: ActionProps["onEditItemText"];
+  readonly onFinish: (restore: boolean) => void;
+}) {
+  const [text, setText] = useState(item.text);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const skipBlurCommit = useRef(false);
+  useEffect(() => field.current?.focus(), []);
+  const commit = (restore: boolean) => {
+    if (text.trim() && text !== item.text) onCommit?.(item, text);
+    onFinish(restore);
+  };
+  return (
+    <textarea
+      ref={field}
+      aria-label="Edit item text"
+      data-overview-inline-editor=""
+      value={text}
+      rows={Math.max(2, text.split("\n").length)}
+      className="min-h-11 min-w-0 flex-1 resize-y rounded-md border border-input bg-background px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
+      onChange={(event) => setText(event.target.value)}
+      onBlur={() => {
+        if (skipBlurCommit.current) {
+          skipBlurCommit.current = false;
+          return;
+        }
+        commit(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          skipBlurCommit.current = true;
+          onFinish(true);
+        } else if (
+          event.key === "Enter" &&
+          !event.shiftKey &&
+          !event.nativeEvent.isComposing
+        ) {
+          event.preventDefault();
+          skipBlurCommit.current = true;
+          commit(true);
+        }
+      }}
+    />
+  );
+}
+
+export function EditItemDetailsAction({
+  item,
+  open,
+}: {
+  readonly item: StatusOverviewItem;
+  readonly open: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`Edit details: ${item.text}`}
+      aria-haspopup="dialog"
+      data-overview-focus={`details:${item.source}:${item.stableId ?? item.key}`}
+      data-overview-detail-action=""
+      onClick={open}
+      className="overview-record-detail-action"
+    >
+      <Pencil className="size-4" aria-hidden="true" />
+    </button>
+  );
+}

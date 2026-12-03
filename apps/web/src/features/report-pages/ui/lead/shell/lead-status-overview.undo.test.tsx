@@ -29,7 +29,7 @@ it("offers Undo after an acknowledged deletion and restores the exact saved entr
   );
   await user.click(
     within(await itemPreview("Current work")).getByRole("button", {
-      name: /^Edit text:/,
+      name: /^Edit details:/,
     }),
   );
   await user.click(screen.getByRole("button", { name: "Delete" }));
@@ -76,7 +76,7 @@ it("restores a discarded draft to its editor without writing or replacing newer 
   );
   const trigger = within(await itemPreview("Current work")).getByRole(
     "button",
-    { name: /Edit text:/ },
+    { name: /Edit details:/ },
   );
   await user.click(trigger);
   await user.type(
@@ -88,15 +88,23 @@ it("restores a discarded draft to its editor without writing or replacing newer 
       name: "Discard",
     }),
   );
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Record" })).toBeNull(),
+  );
   const offer = success.mock.calls.find(
     ([message]) => message === "Draft discarded.",
   )?.[1]?.action;
   if (!offer || typeof offer !== "object" || !("onClick" in offer))
     throw new Error("Missing Undo for discarded draft");
   render(<button onClick={offer.onClick}>Restore discarded draft</button>);
-  await user.click(trigger);
+  await user.click(
+    within(await itemPreview("Current work")).getByRole("button", {
+      name: /Edit details:/,
+    }),
+  );
+  const record = await screen.findByRole("dialog", { name: "Record" });
   await user.type(
-    screen.getByRole("textbox", { name: "Record text" }),
+    within(record).getByRole("textbox", { name: "Record text" }),
     " newer",
   );
   await user.click(

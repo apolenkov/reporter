@@ -22,7 +22,7 @@ it("keeps a changed record draft when its Product is collapsed and expanded", as
     </Wrapper>,
   );
   const row = await itemPreview("Current work");
-  await user.click(within(row).getByRole("button", { name: /^Edit text:/ }));
+  await user.click(within(row).getByRole("button", { name: /^Edit details:/ }));
   await user.type(
     screen.getByRole("textbox", { name: "Record text" }),
     " retained",

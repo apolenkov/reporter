@@ -6,7 +6,7 @@ import { setupPanel } from "./overview-record-panel.test-support";
 
 afterEach(() => vi.restoreAllMocks());
 it.each([true, false])(
-  "tabbing out keeps a changed panel and closes a clean panel (changed %s)",
+  "tabbing to details keeps a changed panel and closes a clean panel (changed %s)",
   async (changed) => {
     const { close, save } = setupPanel();
     render(<button>Following record</button>);
@@ -23,7 +23,7 @@ it.each([true, false])(
     last.focus();
     await userEvent.tab();
     expect(
-      screen.getByRole("button", { name: "Following record" }),
+      screen.getByRole("button", { name: "Edit details: Original text" }),
     ).toHaveFocus();
     expect(close).toHaveBeenCalledTimes(changed ? 0 : 1);
     expect(save).not.toHaveBeenCalled();

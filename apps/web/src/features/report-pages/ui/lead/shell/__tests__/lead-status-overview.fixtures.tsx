@@ -435,7 +435,9 @@ export async function openMoveMenu(
   destination: "this week" | "next week",
 ) {
   const preview = await itemPreview(text);
-  const trigger = within(preview).getByRole("button", { name: /^Edit text:/ });
+  const trigger = within(preview).getByRole("button", {
+    name: new RegExp(`^Edit details: ${text}$`),
+  });
   await userEvent.click(trigger);
   return within(
     await screen.findByRole("dialog", { name: "Record" }),
@@ -488,11 +490,15 @@ export async function openItemEditor(
   text: string,
 ) {
   const preview = await itemPreview(text);
-  const trigger = within(preview).getByRole("button", {
-    name: new RegExp("^Edit text:"),
-  });
-  await user.click(trigger);
-  await user.click(screen.getByRole("button", { name: "More details" }));
+  await user.click(
+    within(preview).getByRole("button", {
+      name: `Edit details: ${text}`,
+    }),
+  );
+  const record = await screen.findByRole("dialog", { name: "Record" });
+  await user.click(
+    within(record).getByRole("button", { name: "More details" }),
+  );
 }
 
 export async function chooseUpdateProgress(

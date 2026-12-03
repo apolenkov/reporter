@@ -168,9 +168,14 @@ async function openItemEditor(
     { timeout: 5000 },
   );
   await user.click(
-    within(preview).getByRole("button", { name: /^Edit text:/ }),
+    within(preview).getByRole("button", {
+      name: `Edit details: ${text}`,
+    }),
   );
-  await user.click(screen.getByRole("button", { name: "More details" }));
+  const record = await screen.findByRole("dialog", { name: "Record" });
+  await user.click(
+    within(record).getByRole("button", { name: "More details" }),
+  );
 }
 
 describe("Overview editor — Active week after a failed save", () => {

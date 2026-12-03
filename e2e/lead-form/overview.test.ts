@@ -33,6 +33,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
+import { RECORD_GEOMETRY_SCRIPT } from "./record-geometry.js";
 
 registerE2eHooks();
 
@@ -331,8 +332,7 @@ async function chooseStatus(
 const RESOLVE_PLAN_FORM: Scope = { role: "form", name: "Resolve plan" };
 const RECORD_POPOVER: Scope = { role: "dialog", name: "Record" };
 
-// Clicking a record's text opens its editing popover (text, stages, next step
-// and the Discussion, Move, More details and Delete actions).
+// The separate Edit details action opens the record's editing popover.
 async function openRecord(
   week: Week,
   text: string,
@@ -342,16 +342,104 @@ async function openRecord(
     week,
     text,
     "button",
-    `Edit text: ${text}, ${week}`,
+    `Edit details: ${text}`,
     parent,
   );
-  // A 500-character record is taller than the viewport, so its centre cannot
-  // be clicked; the keyboard opens it the same way.
-  if (text.length > 200) {
-    await command(["focus", trigger]);
-    await command(["press", "Enter"]);
-  } else await clickRef(trigger);
+  // A long description can place the compact, absolute detail action beyond
+  // the viewport. Center the actual action before opening the Record panel.
+  await centerControl(trigger);
+  await clickRef(trigger);
   await waitScope(RECORD_POPOVER);
+}
+
+async function assertRecordSurfaceGeometry(
+  label: string,
+  expectScroll?: boolean,
+): Promise<void> {
+  const geometry = await command(["eval", RECORD_GEOMETRY_SCRIPT]);
+  const value = geometry.result as {
+    viewport: { width: number; height: number };
+    stickyOffset: number;
+    count: number;
+    isPopover: boolean;
+    rect: { left: number; top: number; right: number; bottom: number } | null;
+    content: {
+      scrollHeight: number;
+      clientHeight: number;
+      overflowY: string;
+    } | null;
+    hit: { inDialog: boolean } | null;
+    fields: { name: string; length: number }[];
+    actions: string[];
+  };
+  assert.equal(value.count, 1, `${label}: expected one Record dialog`);
+  assert.equal(
+    value.isPopover,
+    true,
+    `${label}: expected desktop Record popover`,
+  );
+  assert.ok(value.rect, `${label}: missing Record dialog rect`);
+  assert.ok(
+    value.rect.left >= 0 && value.rect.top + 2 >= value.stickyOffset,
+    `${label}: dialog starts outside viewport: ${JSON.stringify(value.rect)}`,
+  );
+  assert.ok(
+    value.rect.right <= value.viewport.width &&
+      value.rect.bottom <= value.viewport.height,
+    `${label}: dialog exceeds ${value.viewport.width}×${value.viewport.height}: ${JSON.stringify(value.rect)}`,
+  );
+  assert.equal(
+    value.hit?.inDialog,
+    true,
+    `${label}: dialog center is obscured: ${JSON.stringify(value.hit)}`,
+  );
+  assert.ok(
+    value.actions.includes("More details"),
+    `${label}: More details unavailable`,
+  );
+  assert.ok(value.actions.includes("Cancel"), `${label}: Cancel unavailable`);
+  assert.ok(value.content, `${label}: missing scroll container`);
+  assert.equal(
+    value.content.overflowY,
+    "auto",
+    `${label}: panel cannot scroll`,
+  );
+  if (expectScroll !== undefined)
+    assert.equal(
+      value.content.scrollHeight > value.content.clientHeight,
+      expectScroll,
+      `${label}: unexpected panel scroll geometry`,
+    );
+  assert.ok(
+    value.fields.some(
+      (field) => field.name === "Record text" && field.length === 500,
+    ) && value.fields.filter((field) => field.length === 500).length >= 2,
+    `${label}: expected both 500-character fields: ${JSON.stringify(value.fields)}`,
+  );
+}
+
+async function assertRecordControlReachable(
+  name: "More details" | "Cancel",
+  label: string,
+): Promise<void> {
+  const ref = await namedRef("button", name, RECORD_POPOVER);
+  await centerControl(ref);
+  const result = await command([
+    "eval",
+    `(() => {
+      const button = Array.from(document.querySelectorAll('[role="dialog"][aria-label="Record"] button')).find(node => (node.getAttribute('aria-label') ?? node.textContent?.trim()) === ${JSON.stringify(name)});
+      const rect = button?.getBoundingClientRect();
+      const target = rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      const stickyOffset = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-toolbar-offset')) || 0;
+      return { rect, visible: !!rect && rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top + 2 >= stickyOffset && rect.bottom <= innerHeight, hit: !!button && !!target && button.contains(target) };
+    })()`,
+  ]);
+  const value = result.result as { visible: boolean; hit: boolean } | null;
+  assert.equal(
+    value?.visible && value.hit,
+    true,
+    `${label}: ${name} is not reachable: ${JSON.stringify(result.result)}`,
+  );
 }
 
 async function itemAction(
@@ -391,6 +479,15 @@ async function quickMove(
 
 async function openEditor(week: Week, text: string, parent: string = ACTIVITY) {
   await itemAction(week, text, "More details", parent);
+  await waitScope({ role: "dialog", name: "Edit item" });
+  await waitScope({ role: "form", name: `${week} update for ${parent}` });
+}
+
+async function continueToCanonicalEditor(
+  week: Week,
+  parent: string = ACTIVITY,
+): Promise<void> {
+  await clickRef(await namedRef("button", "More details", RECORD_POPOVER));
   await waitScope({ role: "dialog", name: "Edit item" });
   await waitScope({ role: "form", name: `${week} update for ${parent}` });
 }
@@ -714,9 +811,14 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const text = LEAD_FORM_FIXTURE.currentText;
   const current = await weekGroup("This week", text, PRODUCT);
   const names = buttonNames(current.snapshot);
-  // The controls of an item at rest: the status icon, the editable text and,
-  // because the fixture item has reviewer feedback, its discussion count.
-  for (const prefix of ["Choose outcome: ", "Edit text: ", "Discussion: "])
+  // The edit-details icon remains in the accessibility tree and tab order,
+  // while CSS keeps it visually hidden until the row receives focus or hover.
+  for (const prefix of [
+    "Choose outcome: ",
+    "Edit text: ",
+    "Edit details: ",
+    "Discussion: ",
+  ])
     assert.equal(
       names.filter((name) => name.startsWith(prefix)).length,
       1,
@@ -724,9 +826,20 @@ void test("items rest as a status icon, text and stage badge", async () => {
     );
   assert.equal(
     names.length,
-    3,
+    4,
     `Unexpected buttons at rest: ${names.join(" | ")}`,
   );
+  const editAction = await command([
+    "eval",
+    `(() => {
+      const row = [...document.querySelectorAll('[data-overview-item-preview]')].find(candidate => candidate.querySelector('[aria-label=${JSON.stringify(`Edit text: ${LEAD_FORM_FIXTURE.currentText}, This week`)}]'));
+      const action = row?.querySelector('[data-overview-detail-action]');
+      if (!action) return 'missing';
+      const opacity = getComputedStyle(action).opacity;
+      return matchMedia('(pointer: fine) and (hover: hover)').matches ? opacity : opacity === '1' && getComputedStyle(action).position === 'static' ? 'touch visible' : 'touch hidden';
+    })()`,
+  ]);
+  assert.ok(editAction.result === "0" || editAction.result === "touch visible");
   assert.match(current.snapshot, /image "Stage: Development"/u);
   assert.equal(
     refsByRole(await snapshot(), "button", /^Update progress/u).length,
@@ -1264,7 +1377,92 @@ for (const week of ["This week"] as const) {
     await waitClosed({ role: "form", name: "Restore plan" });
     await reloadOverview();
     assert.equal(refsByRole(await snapshot(), "button", "Restore").length, 0);
-    await findRole("DisclosureTriangle", "History · 2", "click");
+    const historyGroup = await weekGroup(week, text);
+    assert.match(
+      historyGroup.snapshot,
+      /DisclosureTriangle "History · 2" \[expanded=false\]/u,
+    );
+    const titleSelector = `.overview-record-trigger[aria-label=${JSON.stringify(
+      `Edit text: ${text}, ${week}`,
+    )}]`;
+    const historySelector = `[data-overview-item-preview]:has(> ${titleSelector}) details > summary`;
+    const historyDetails = `[data-overview-item-preview]:has(> ${titleSelector}) details`;
+    const geometry = await command([
+      "eval",
+      `(() => {
+        const summaries = [...document.querySelectorAll(${JSON.stringify(historySelector)})];
+        const summary = summaries[0];
+        if (!summary) return null;
+        summary.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+        const rect = summary.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return {
+          count: summaries.length,
+          width: rect.width,
+          height: rect.height,
+          hitIsDescendant: summary.contains(hit),
+          hit: hit ? { tag: hit.tagName, className: hit.className, text: hit.textContent?.trim() } : null,
+          rowHasSummary: summary.closest('[data-overview-item-preview]')?.querySelector('details > summary') === summary,
+        };
+      })()`,
+    ]);
+    const geometryResult = geometry.result;
+    assert.ok(
+      typeof geometryResult === "object" &&
+        geometryResult !== null &&
+        !Array.isArray(geometryResult),
+      `Expected History summary geometry, got ${JSON.stringify(geometryResult)}`,
+    );
+    const geometryData = geometryResult as {
+      width?: unknown;
+      height?: unknown;
+      hitIsDescendant?: unknown;
+      hit?: unknown;
+      rowHasSummary?: unknown;
+    };
+    assert.ok(
+      typeof geometryData.width === "number" && geometryData.width > 0,
+      "History summary has visible width",
+    );
+    assert.ok(
+      typeof geometryData.height === "number" && geometryData.height > 0,
+      "History summary has visible height",
+    );
+    assert.equal(
+      geometryData.hitIsDescendant,
+      true,
+      `History summary center hit: ${JSON.stringify(geometryData)}`,
+    );
+    assert.equal(geometryData.rowHasSummary, true);
+    await centerControl(historySelector);
+    await command(["click", historySelector]);
+    await command([
+      "wait",
+      "--fn",
+      `document.querySelector(${JSON.stringify(historyDetails)})?.open === true`,
+    ]);
+    await waitSnapshot(
+      (data) =>
+        weekGroups(data, week, text, ACTIVITY).some((group) =>
+          group.snapshot.includes(
+            'DisclosureTriangle "History · 2" [expanded=true]',
+          ),
+        ),
+      "Expected restored row History disclosure to open",
+    );
+    await command(["click", historySelector]);
+    await command([
+      "wait",
+      "--fn",
+      `document.querySelector(${JSON.stringify(historyDetails)})?.open === false`,
+    ]);
+    await command(["focus", historySelector]);
+    await command(["press", "Enter"]);
+    await command([
+      "wait",
+      "--fn",
+      `document.querySelector(${JSON.stringify(historyDetails)})?.open === true`,
+    ]);
     const row = await weekBlock(week, text);
     assert.ok(row.includes(`Marked Won't do by ${LEAD_FORM_FIXTURE.leadName}`));
     assert.ok(row.includes("E2E superseded requirement"));
@@ -1824,7 +2022,26 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   assert.ok(next.includes(nextStep));
   await assertStatus("Next week", nextStep, "Planned");
   assert.equal(await recordCount(nextStep), 1);
-  await openEditor("This week", result);
+  await command(["set", "viewport", "1280", "720"]);
+  await openRecord("This week", result);
+  await assertRecordSurfaceGeometry("result-720");
+  await assertRecordControlReachable("More details", "result-720");
+  await assertRecordControlReachable("Cancel", "result-720");
+  await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
+  await waitClosed(RECORD_POPOVER);
+  await command(["set", "viewport", "1280", "600"]);
+  await openRecord("This week", result);
+  await assertRecordSurfaceGeometry("result-600");
+  await assertRecordControlReachable("More details", "result-600");
+  await assertRecordControlReachable("Cancel", "result-600");
+  await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
+  await waitClosed(RECORD_POPOVER);
+  await command(["set", "viewport", "1280", "400"]);
+  await openRecord("This week", result);
+  await assertRecordSurfaceGeometry("result-400", true);
+  await assertRecordControlReachable("More details", "result-400");
+  await assertRecordControlReachable("Cancel", "result-400");
+  await continueToCanonicalEditor("This week");
   assert.equal(await value("Description *"), result);
   await cancelUpdate("This week");
   await waitClosed({

@@ -216,7 +216,7 @@ it("withholds Delete for published lineage outside the visible predecessor", asy
   );
   await user.click(
     await screen.findByRole("button", {
-      name: "Edit text: Current work, This week",
+      name: "Edit details: Current work",
     }),
   );
   const remove = screen.getByRole("button", { name: "Delete" });
@@ -240,7 +240,7 @@ it.each([false, true])(
     );
     await user.click(
       await screen.findByRole("button", {
-        name: "Edit text: Current work, This week",
+        name: "Edit details: Current work",
       }),
     );
     const panel = screen.getByRole("dialog", { name: "Record" });
@@ -373,11 +373,14 @@ it("edits a Next week record in More details while preserving its hidden status 
   );
   await user.click(
     await screen.findByRole("button", {
-      name: "Edit text: Next work, Next week",
+      name: "Edit details: Next work",
     }),
   );
+  const record = await screen.findByRole("dialog", { name: "Record" });
   expect(screen.queryByText("Waiting for access")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "More details" }));
+  await user.click(
+    within(record).getByRole("button", { name: "More details" }),
+  );
   const details = await screen.findByRole("dialog", { name: "Edit item" });
   expect(within(details).queryByRole("button", { name: "Paused" })).toBeNull();
   expect(
@@ -400,7 +403,7 @@ it("edits a Next week record in More details while preserving its hidden status 
   });
   await user.click(
     await screen.findByRole("button", {
-      name: "Edit text: Next work revised, Next week",
+      name: "Edit details: Next work revised",
     }),
   );
   await user.click(screen.getByRole("button", { name: "Move to this week" }));

@@ -60,7 +60,11 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
     ),
   ).toBeInTheDocument();
   await user.click(
-    screen.getByRole("button", { name: /Edit text: Current work/ }),
+    screen.getByRole("button", { name: "Edit details: Current work" }),
+  );
+  const record = await screen.findByRole("dialog", { name: "Record" });
+  await user.click(
+    within(record).getByRole("button", { name: "More details" }),
   );
   expect(screen.queryByRole("link", { name: "1 plan to answer" })).toBeNull();
   expect(
