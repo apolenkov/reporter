@@ -6,11 +6,66 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet";
 import { type ReactNode, type RefObject, useSyncExternalStore } from "react";
 const query = "(max-width: 760px), (pointer: coarse)";
+const COLLISION_GAP_PX = 8;
 function subscribe(change: () => void) {
   if (typeof window.matchMedia !== "function") return () => undefined;
   const media = window.matchMedia(query);
   media.addEventListener("change", change);
   return () => media.removeEventListener("change", change);
+}
+function subscribeStickyOffset(change: () => void) {
+  const observer = new MutationObserver(change);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["style"],
+  });
+  window.addEventListener("resize", change);
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", change);
+  };
+}
+function getStickyOffset() {
+  return (
+    Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue(
+        "--sticky-toolbar-offset",
+      ),
+    ) || COLLISION_GAP_PX
+  );
+}
+function useStickyToolbarOffset() {
+  return useSyncExternalStore(
+    subscribeStickyOffset,
+    getStickyOffset,
+    () => COLLISION_GAP_PX,
+  );
+}
+function createSurfaceHandlers(
+  dirty: boolean,
+  nested: boolean,
+  close: () => void,
+  cancel: () => void,
+) {
+  return {
+    outside: (event: Event) => {
+      event.preventDefault();
+      if (!dirty && !nested) close();
+    },
+    escape: (event: KeyboardEvent) => {
+      event.preventDefault();
+      if (!nested && !event.isComposing) cancel();
+    },
+  };
+}
+function focusFirstRecordField(event: Event) {
+  event.preventDefault();
+  const node = event.target;
+  if (node instanceof HTMLElement)
+    (node.querySelector("textarea") ?? node.querySelector("button"))?.focus();
+}
+function preventRestoreFocus(event: Event) {
+  event.preventDefault();
 }
 export function OverviewRecordSurface({
   children,
@@ -34,23 +89,13 @@ export function OverviewRecordSurface({
       window.matchMedia(query).matches,
     () => false,
   );
-  const outside = (event: Event) => {
-    event.preventDefault();
-    if (!dirty && !nested) close();
-  };
-  const escape = (event: KeyboardEvent) => {
-    event.preventDefault();
-    if (!nested && !event.isComposing) cancel();
-  };
-  const focusField = (event: Event) => {
-    event.preventDefault();
-    const node = event.target;
-    if (node instanceof HTMLElement)
-      (node.querySelector("textarea") ?? node.querySelector("button"))?.focus();
-  };
-  const restore = (event: Event) => {
-    event.preventDefault();
-  };
+  const stickyOffset = useStickyToolbarOffset();
+  const { outside, escape } = createSurfaceHandlers(
+    dirty,
+    nested,
+    close,
+    cancel,
+  );
   if (sheet)
     return (
       <Sheet open>
@@ -59,8 +104,8 @@ export function OverviewRecordSurface({
           aria-describedby={undefined}
           onEscapeKeyDown={escape}
           onInteractOutside={outside}
-          onCloseAutoFocus={restore}
-          onOpenAutoFocus={focusField}
+          onCloseAutoFocus={preventRestoreFocus}
+          onOpenAutoFocus={focusFirstRecordField}
           showCloseButton={false}
           className="p-4 [&_button]:min-h-11 [&_button]:min-w-11"
         >
@@ -72,11 +117,21 @@ export function OverviewRecordSurface({
   return (
     <PopoverContent
       aria-label="Record"
-      className="w-[392px]"
+      className="w-[392px] overflow-y-auto overscroll-contain"
+      style={{
+        maxHeight:
+          "min(var(--radix-popover-content-available-height, calc(100dvh - 1rem)), calc(100dvh - var(--sticky-toolbar-offset, 0px) - 1rem))",
+      }}
+      collisionPadding={{
+        top: stickyOffset,
+        right: COLLISION_GAP_PX,
+        bottom: COLLISION_GAP_PX,
+        left: COLLISION_GAP_PX,
+      }}
       onInteractOutside={outside}
       onEscapeKeyDown={escape}
-      onCloseAutoFocus={restore}
-      onOpenAutoFocus={focusField}
+      onCloseAutoFocus={preventRestoreFocus}
+      onOpenAutoFocus={focusFirstRecordField}
       onKeyDown={(event) => {
         leaveOnTab(event, { nested, trigger });
       }}

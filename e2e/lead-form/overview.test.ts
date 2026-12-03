@@ -33,6 +33,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
+import { RECORD_GEOMETRY_SCRIPT } from "./record-geometry.js";
 
 registerE2eHooks();
 
@@ -351,6 +352,96 @@ async function openRecord(
   await waitScope(RECORD_POPOVER);
 }
 
+async function assertRecordSurfaceGeometry(
+  label: string,
+  expectScroll?: boolean,
+): Promise<void> {
+  const geometry = await command(["eval", RECORD_GEOMETRY_SCRIPT]);
+  const value = geometry.result as {
+    viewport: { width: number; height: number };
+    stickyOffset: number;
+    count: number;
+    isPopover: boolean;
+    rect: { left: number; top: number; right: number; bottom: number } | null;
+    content: {
+      scrollHeight: number;
+      clientHeight: number;
+      overflowY: string;
+    } | null;
+    hit: { inDialog: boolean } | null;
+    fields: { name: string; length: number }[];
+    actions: string[];
+  };
+  assert.equal(value.count, 1, `${label}: expected one Record dialog`);
+  assert.equal(
+    value.isPopover,
+    true,
+    `${label}: expected desktop Record popover`,
+  );
+  assert.ok(value.rect, `${label}: missing Record dialog rect`);
+  assert.ok(
+    value.rect.left >= 0 && value.rect.top + 2 >= value.stickyOffset,
+    `${label}: dialog starts outside viewport: ${JSON.stringify(value.rect)}`,
+  );
+  assert.ok(
+    value.rect.right <= value.viewport.width &&
+      value.rect.bottom <= value.viewport.height,
+    `${label}: dialog exceeds ${value.viewport.width}×${value.viewport.height}: ${JSON.stringify(value.rect)}`,
+  );
+  assert.equal(
+    value.hit?.inDialog,
+    true,
+    `${label}: dialog center is obscured: ${JSON.stringify(value.hit)}`,
+  );
+  assert.ok(
+    value.actions.includes("More details"),
+    `${label}: More details unavailable`,
+  );
+  assert.ok(value.actions.includes("Cancel"), `${label}: Cancel unavailable`);
+  assert.ok(value.content, `${label}: missing scroll container`);
+  assert.equal(
+    value.content.overflowY,
+    "auto",
+    `${label}: panel cannot scroll`,
+  );
+  if (expectScroll !== undefined)
+    assert.equal(
+      value.content.scrollHeight > value.content.clientHeight,
+      expectScroll,
+      `${label}: unexpected panel scroll geometry`,
+    );
+  assert.ok(
+    value.fields.some(
+      (field) => field.name === "Record text" && field.length === 500,
+    ) && value.fields.filter((field) => field.length === 500).length >= 2,
+    `${label}: expected both 500-character fields: ${JSON.stringify(value.fields)}`,
+  );
+}
+
+async function assertRecordControlReachable(
+  name: "More details" | "Cancel",
+  label: string,
+): Promise<void> {
+  const ref = await namedRef("button", name, RECORD_POPOVER);
+  await centerControl(ref);
+  const result = await command([
+    "eval",
+    `(() => {
+      const button = Array.from(document.querySelectorAll('[role="dialog"][aria-label="Record"] button')).find(node => (node.getAttribute('aria-label') ?? node.textContent?.trim()) === ${JSON.stringify(name)});
+      const rect = button?.getBoundingClientRect();
+      const target = rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      const stickyOffset = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-toolbar-offset')) || 0;
+      return { rect, visible: !!rect && rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top + 2 >= stickyOffset && rect.bottom <= innerHeight, hit: !!button && !!target && button.contains(target) };
+    })()`,
+  ]);
+  const value = result.result as { visible: boolean; hit: boolean } | null;
+  assert.equal(
+    value?.visible && value.hit,
+    true,
+    `${label}: ${name} is not reachable: ${JSON.stringify(result.result)}`,
+  );
+}
+
 async function itemAction(
   column: Week,
   text: string,
@@ -388,6 +479,15 @@ async function quickMove(
 
 async function openEditor(week: Week, text: string, parent: string = ACTIVITY) {
   await itemAction(week, text, "More details", parent);
+  await waitScope({ role: "dialog", name: "Edit item" });
+  await waitScope({ role: "form", name: `${week} update for ${parent}` });
+}
+
+async function continueToCanonicalEditor(
+  week: Week,
+  parent: string = ACTIVITY,
+): Promise<void> {
+  await clickRef(await namedRef("button", "More details", RECORD_POPOVER));
   await waitScope({ role: "dialog", name: "Edit item" });
   await waitScope({ role: "form", name: `${week} update for ${parent}` });
 }
@@ -1922,7 +2022,26 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   assert.ok(next.includes(nextStep));
   await assertStatus("Next week", nextStep, "Planned");
   assert.equal(await recordCount(nextStep), 1);
-  await openEditor("This week", result);
+  await command(["set", "viewport", "1280", "720"]);
+  await openRecord("This week", result);
+  await assertRecordSurfaceGeometry("result-720");
+  await assertRecordControlReachable("More details", "result-720");
+  await assertRecordControlReachable("Cancel", "result-720");
+  await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
+  await waitClosed(RECORD_POPOVER);
+  await command(["set", "viewport", "1280", "600"]);
+  await openRecord("This week", result);
+  await assertRecordSurfaceGeometry("result-600");
+  await assertRecordControlReachable("More details", "result-600");
+  await assertRecordControlReachable("Cancel", "result-600");
+  await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
+  await waitClosed(RECORD_POPOVER);
+  await command(["set", "viewport", "1280", "400"]);
+  await openRecord("This week", result);
+  await assertRecordSurfaceGeometry("result-400", true);
+  await assertRecordControlReachable("More details", "result-400");
+  await assertRecordControlReachable("Cancel", "result-400");
+  await continueToCanonicalEditor("This week");
   assert.equal(await value("Description *"), result);
   await cancelUpdate("This week");
   await waitClosed({

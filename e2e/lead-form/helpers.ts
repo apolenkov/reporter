@@ -6,6 +6,7 @@ import {
   OPEN_WORK_FIXTURE,
 } from "../setup/fixture-data.js";
 import { command, findRole, getAttr, refsByRole, snapshot } from "./browser.js";
+import { waitDialogGeometry, waitRecordGeometry } from "./record-geometry.js";
 import type { BrowserSnapshot } from "./snapshot-scope.js";
 import { scopeCount, scopeSnapshot, scopeSnapshots } from "./snapshot-scope.js";
 
@@ -142,22 +143,12 @@ export async function waitScope(
     session,
   );
   if (scope.role === "dialog" || scope.role === "alertdialog") {
-    await command(
-      [
-        "wait",
-        "--fn",
-        `(() => {
-          const dialogs = Array.from(document.getElementsByTagName('div')).filter(element => ${scopePredicate(scope)});
-          if (dialogs.length !== 1) return false;
-          const dialog = dialogs[0];
-          if (dialog.getAnimations().some(animation => animation.playState === 'running')) return false;
-          const rect = dialog.getBoundingClientRect();
-          const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-          return rect.width > 0 && rect.height > 0 && target !== null && dialog.contains(target);
-        })()`,
-      ],
-      session,
-    );
+    const record = scope.role === "dialog" && scope.name === "Record";
+    if (record) {
+      await waitRecordGeometry(session);
+    } else {
+      await waitDialogGeometry(scopePredicate(scope), session);
+    }
     return snapshot(session);
   }
   return observed;
