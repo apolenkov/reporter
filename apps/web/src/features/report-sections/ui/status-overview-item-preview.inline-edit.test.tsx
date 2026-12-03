@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -148,6 +148,37 @@ describe("StatusOverviewItemPreview inline edit", () => {
         screen.queryByRole("textbox", { name: "Edit item text" }),
       ).toBeNull(),
     );
+  });
+
+  it("closes a pressed editor at once when the window loses focus", async () => {
+    const user = userEvent.setup();
+    render(
+      <StatusOverviewItemPreview
+        item={item}
+        onEditItem={vi.fn()}
+        onEditItemText={vi.fn()}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    );
+    await user.pointer({
+      keys: "[MouseLeft>]",
+      target: screen.getByRole("button", {
+        name: "Edit details: Original text",
+      }),
+    });
+    expect(
+      screen.getByRole("textbox", { name: "Edit item text" }),
+    ).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(
+      screen.queryByRole("textbox", { name: "Edit item text" }),
+    ).toBeNull();
   });
 
   it("drops an inline editor on readonly transition without saving or reopening", async () => {

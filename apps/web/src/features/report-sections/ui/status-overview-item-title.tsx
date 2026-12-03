@@ -116,38 +116,45 @@ export function StatusOverviewItemTitle({
 /**
  * Closing the editor reflows its row: controls wrapped below it move back up.
  * A press that blurred the editor must land before that, so the close waits
- * until the pointer is released and its click has been dispatched.
+ * until that pointer is released and its click has been dispatched. Leaving
+ * the window abandons the press and closes at once.
  */
 function usePressAwareFinish() {
-  const pressing = useRef(false);
+  const pressed = useRef<number | null>(null);
+  const pending = useRef<(() => void) | null>(null);
   useEffect(() => {
-    const down = () => {
-      pressing.current = true;
+    const take = () => {
+      const finish = pending.current;
+      pending.current = null;
+      pressed.current = null;
+      return finish;
     };
-    const up = () => {
-      pressing.current = false;
+    const down = (event: PointerEvent) => {
+      pressed.current = event.pointerId;
+    };
+    const up = (event: PointerEvent) => {
+      if (event.pointerId !== pressed.current) return;
+      const finish = take();
+      if (finish) window.setTimeout(finish, 0);
+    };
+    const abandon = () => {
+      take()?.();
     };
     window.addEventListener("pointerdown", down, true);
     window.addEventListener("pointerup", up, true);
     window.addEventListener("pointercancel", up, true);
+    window.addEventListener("blur", abandon);
     return () => {
       window.removeEventListener("pointerdown", down, true);
       window.removeEventListener("pointerup", up, true);
       window.removeEventListener("pointercancel", up, true);
+      window.removeEventListener("blur", abandon);
+      pending.current = null;
     };
   }, []);
   return (finish: () => void) => {
-    const later = () => {
-      window.removeEventListener("pointerup", later, true);
-      window.removeEventListener("pointercancel", later, true);
-      window.setTimeout(finish, 0);
-    };
-    if (!pressing.current) {
-      later();
-      return;
-    }
-    window.addEventListener("pointerup", later, true);
-    window.addEventListener("pointercancel", later, true);
+    if (pressed.current === null) window.setTimeout(finish, 0);
+    else pending.current = finish;
   };
 }
 
