@@ -73,3 +73,32 @@ void test("waitSnapshot propagates AbortError from the wait", async () => {
   );
   failWait = null;
 });
+
+void test("a lost observer reply accepts only a fresh matching snapshot", async () => {
+  const error = Object.assign(new Error("agent-browser eval failed"), {
+    stdout: JSON.stringify({
+      code: "outcome_unknown",
+      error: "Failed to read: Resource temporarily unavailable (os error 11)",
+    }),
+  });
+  for (const text of ["ready", "loading"]) {
+    command.mock.mockImplementationOnce(() => Promise.reject(error));
+    snapshots = [page(text)];
+    const observing = waitSnapshot(
+      (data) => data.snapshot === "ready",
+      "ready",
+    );
+    if (text === "ready") assert.equal((await observing).snapshot, text);
+    else await assert.rejects(observing, (reason) => reason === error);
+  }
+});
+
+void test("a different observer error propagates before taking a snapshot", async () => {
+  const error = new Error("eval failed");
+  command.mock.mockImplementationOnce(() => Promise.reject(error));
+  snapshots = [];
+  await assert.rejects(
+    waitSnapshot(() => true, "ready"),
+    (reason) => reason === error,
+  );
+});
