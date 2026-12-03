@@ -63,6 +63,30 @@ describe("StatusOverviewItemPreview inline edit", () => {
     ).not.toHaveFocus();
   });
 
+  it("grows the inline editor to fit a long description", async () => {
+    const user = userEvent.setup();
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockReturnValue(120);
+    try {
+      render(
+        <StatusOverviewItemPreview item={item} onEditItemText={vi.fn()} />,
+      );
+      await user.click(
+        screen.getByRole("button", {
+          name: "Edit text: Original text, This week",
+        }),
+      );
+      const field = screen.getByRole("textbox", { name: "Edit item text" });
+      expect(field.style.height).toBe("120px");
+      scrollHeight.mockReturnValue(180);
+      await user.type(field, " and more");
+      expect(field.style.height).toBe("180px");
+    } finally {
+      scrollHeight.mockRestore();
+    }
+  });
+
   it("drops an inline editor on readonly transition without saving or reopening", async () => {
     const user = userEvent.setup();
     const onEditItemText = vi.fn();

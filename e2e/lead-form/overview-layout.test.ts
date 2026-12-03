@@ -147,6 +147,25 @@ for (const width of [1280, 1728, 375]) {
         placementResult.detailOpacity,
         placementResult.finePointer ? "0" : "1",
       );
+      const longText = `${LEAD_FORM_FIXTURE.currentText} ${"long description ".repeat(12)}`;
+      await findRole("textbox", "Edit item text", "fill", { text: longText });
+      const fit = await command([
+        "eval",
+        `(() => {
+        const editor = document.querySelector('[data-overview-inline-editor]');
+        const lane = editor.closest('[data-overview-lineage-lane]');
+        const style = getComputedStyle(lane);
+        const laneRect = lane.getBoundingClientRect();
+        const contentRight = laneRect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+        const rect = editor.getBoundingClientRect();
+        return { reachesCellEdge: Math.abs(rect.right - contentRight) <= 2, wide: rect.width >= (contentRight - laneRect.left) * 0.75, unclipped: editor.scrollHeight <= editor.clientHeight + 1 };
+      })()`,
+      ]);
+      assert.deepEqual(fit.result, {
+        reachesCellEdge: true,
+        wide: true,
+        unclipped: true,
+      });
       await command(["press", "Escape"]);
       await command([
         "wait",
