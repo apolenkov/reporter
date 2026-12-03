@@ -5,6 +5,8 @@ import {
   SheetTitle,
 } from "@weeklyreport/ui/components/ui/sheet";
 import { type ReactNode, type RefObject, useSyncExternalStore } from "react";
+
+import { cssLengthToPx } from "./css-length";
 const query = "(max-width: 760px), (pointer: coarse)";
 const COLLISION_GAP_PX = 8;
 function subscribe(change: () => void) {
@@ -26,13 +28,13 @@ function subscribeStickyOffset(change: () => void) {
   };
 }
 function getStickyOffset() {
-  return (
-    Number.parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue(
-        "--sticky-toolbar-offset",
-      ),
-    ) || COLLISION_GAP_PX
+  const root = getComputedStyle(document.documentElement);
+  const offset = cssLengthToPx(
+    root.getPropertyValue("--sticky-toolbar-offset"),
+    Number.parseFloat(root.fontSize),
   );
+  // An unset or zero offset still keeps the popover off the viewport edge.
+  return offset !== null && offset > 0 ? offset : COLLISION_GAP_PX;
 }
 function useStickyToolbarOffset() {
   return useSyncExternalStore(

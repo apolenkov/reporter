@@ -1,5 +1,11 @@
 import { Pencil } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import type { StatusOverviewItem } from "../model/status-overview";
 import type { ActiveRecordEditor } from "./overview-record-context";
@@ -107,6 +113,51 @@ export function StatusOverviewItemTitle({
   );
 }
 
+/**
+ * Closing the editor reflows its row: controls wrapped below it move back up.
+ * A press that blurred the editor must land before that, so the close waits
+ * until that pointer is released and its click has been dispatched. Leaving
+ * the window abandons the press and closes at once.
+ */
+function usePressAwareFinish() {
+  const pressed = useRef<number | null>(null);
+  const pending = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const take = () => {
+      const finish = pending.current;
+      pending.current = null;
+      pressed.current = null;
+      return finish;
+    };
+    const down = (event: PointerEvent) => {
+      pressed.current = event.pointerId;
+    };
+    const up = (event: PointerEvent) => {
+      if (event.pointerId !== pressed.current) return;
+      const finish = take();
+      if (finish) window.setTimeout(finish, 0);
+    };
+    const abandon = () => {
+      take()?.();
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", up, true);
+    window.addEventListener("blur", abandon);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", up, true);
+      window.removeEventListener("blur", abandon);
+      pending.current = null;
+    };
+  }, []);
+  return (finish: () => void) => {
+    if (pressed.current === null) window.setTimeout(finish, 0);
+    else pending.current = finish;
+  };
+}
+
 function InlineDescriptionEditor({
   item,
   onCommit,
@@ -119,43 +170,65 @@ function InlineDescriptionEditor({
   const [text, setText] = useState(item.text);
   const field = useRef<HTMLTextAreaElement>(null);
   const skipBlurCommit = useRef(false);
+  const finishAfterPress = usePressAwareFinish();
   useEffect(() => field.current?.focus(), []);
-  const commit = (restore: boolean) => {
+  // Grow with the text, and with the window when its width rewraps the text,
+  // so a long description is never clipped; CSS caps the height and scrolls.
+  useLayoutEffect(() => {
+    const node = field.current;
+    if (!node) return;
+    const fit = () => {
+      node.style.height = "auto";
+      node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [text]);
+  const save = () => {
     if (text.trim() && text !== item.text) onCommit?.(item, text);
+  };
+  const commit = (restore: boolean) => {
+    save();
     onFinish(restore);
   };
   return (
-    <textarea
-      ref={field}
-      aria-label="Edit item text"
-      data-overview-inline-editor=""
-      value={text}
-      rows={Math.max(2, text.split("\n").length)}
-      className="min-h-11 min-w-0 flex-1 resize-y rounded-md border border-input bg-background px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
-      onChange={(event) => setText(event.target.value)}
-      onBlur={() => {
-        if (skipBlurCommit.current) {
-          skipBlurCommit.current = false;
-          return;
-        }
-        commit(false);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          skipBlurCommit.current = true;
-          onFinish(true);
-        } else if (
-          event.key === "Enter" &&
-          !event.shiftKey &&
-          !event.nativeEvent.isComposing
-        ) {
-          event.preventDefault();
-          skipBlurCommit.current = true;
-          commit(true);
-        }
-      }}
-    />
+    <>
+      <textarea
+        ref={field}
+        aria-label="Edit item text"
+        data-overview-inline-editor=""
+        value={text}
+        rows={2}
+        className="min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-md border border-input bg-background px-2 py-1 text-left [max-height:50dvh] focus-visible:outline-2 focus-visible:outline-ring"
+        onChange={(event) => setText(event.target.value)}
+        onBlur={() => {
+          if (skipBlurCommit.current) {
+            skipBlurCommit.current = false;
+            return;
+          }
+          save();
+          finishAfterPress(() => onFinish(false));
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            skipBlurCommit.current = true;
+            onFinish(true);
+          } else if (
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            !event.nativeEvent.isComposing
+          ) {
+            event.preventDefault();
+            skipBlurCommit.current = true;
+            commit(true);
+          }
+        }}
+      />
+      {/* Ends the editor's line so the record's other controls wrap below it. */}
+      <span aria-hidden="true" className="basis-full" />
+    </>
   );
 }
 

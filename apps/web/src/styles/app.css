@@ -370,6 +370,12 @@ body:has([data-slot="dialog-content"][data-state="open"])
     ) {
     padding-right: 6rem;
   }
+  /* The inline editor takes the whole line; the detail action hides meanwhile. */
+  .overview-record:has([data-overview-detail-action]):has(
+      [data-overview-inline-editor]
+    ) {
+    padding-right: 0;
+  }
   .overview-record:has([data-editable="true"]):hover {
     background-color: var(--color-surface-hover);
   }

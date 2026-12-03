@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -61,6 +61,124 @@ describe("StatusOverviewItemPreview inline edit", () => {
         name: "Edit text: Original text, This week",
       }),
     ).not.toHaveFocus();
+  });
+
+  it("grows the inline editor to fit a long description", async () => {
+    const user = userEvent.setup();
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockReturnValue(120);
+    try {
+      render(
+        <StatusOverviewItemPreview item={item} onEditItemText={vi.fn()} />,
+      );
+      await user.click(
+        screen.getByRole("button", {
+          name: "Edit text: Original text, This week",
+        }),
+      );
+      const field = screen.getByRole("textbox", { name: "Edit item text" });
+      expect(field.style.height).toBe("120px");
+      scrollHeight.mockReturnValue(180);
+      await user.type(field, " and more");
+      expect(field.style.height).toBe("180px");
+    } finally {
+      scrollHeight.mockRestore();
+    }
+  });
+
+  it("refits the inline editor when the window width changes", async () => {
+    const user = userEvent.setup();
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockReturnValue(120);
+    try {
+      render(
+        <StatusOverviewItemPreview item={item} onEditItemText={vi.fn()} />,
+      );
+      await user.click(
+        screen.getByRole("button", {
+          name: "Edit text: Original text, This week",
+        }),
+      );
+      const field = screen.getByRole("textbox", { name: "Edit item text" });
+      scrollHeight.mockReturnValue(200);
+      window.dispatchEvent(new Event("resize"));
+      expect(field.style.height).toBe("200px");
+    } finally {
+      scrollHeight.mockRestore();
+    }
+  });
+
+  it("keeps the editor open until a press on a control below it is released", async () => {
+    const user = userEvent.setup();
+    const onEditItemText = vi.fn();
+    const onEditItem = vi.fn();
+    render(
+      <StatusOverviewItemPreview
+        item={item}
+        onEditItem={onEditItem}
+        onEditItemText={onEditItemText}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    );
+    const field = screen.getByRole("textbox", { name: "Edit item text" });
+    await user.type(field, " changed");
+    const details = screen.getByRole("button", {
+      name: "Edit details: Original text",
+    });
+    await user.pointer({ keys: "[MouseLeft>]", target: details });
+
+    expect(onEditItemText).toHaveBeenCalledExactlyOnceWith(
+      item,
+      "Original text changed",
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Edit item text" }),
+    ).toBeInTheDocument();
+
+    await user.pointer({ keys: "[/MouseLeft]", target: details });
+    expect(onEditItem).toHaveBeenCalledExactlyOnceWith(item.editTarget);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("textbox", { name: "Edit item text" }),
+      ).toBeNull(),
+    );
+  });
+
+  it("closes a pressed editor at once when the window loses focus", async () => {
+    const user = userEvent.setup();
+    render(
+      <StatusOverviewItemPreview
+        item={item}
+        onEditItem={vi.fn()}
+        onEditItemText={vi.fn()}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: "Edit text: Original text, This week",
+      }),
+    );
+    await user.pointer({
+      keys: "[MouseLeft>]",
+      target: screen.getByRole("button", {
+        name: "Edit details: Original text",
+      }),
+    });
+    expect(
+      screen.getByRole("textbox", { name: "Edit item text" }),
+    ).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(
+      screen.queryByRole("textbox", { name: "Edit item text" }),
+    ).toBeNull();
   });
 
   it("drops an inline editor on readonly transition without saving or reopening", async () => {
