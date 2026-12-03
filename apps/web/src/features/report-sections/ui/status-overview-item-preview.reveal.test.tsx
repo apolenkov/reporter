@@ -45,11 +45,15 @@ describe("StatusOverviewItemPreview reveal and keyboard", () => {
       "aria-hidden",
       "true",
     );
+    const details = screen.getByRole("button", {
+      name: "Edit details: Original text",
+    });
     const controls = screen.getAllByRole("button");
+    expect(controls).toContain(details);
     await userEvent.hover(title);
     expect(screen.getAllByRole("button")).toEqual(controls);
     expect(
-      screen.queryByRole("button", { name: /Move|Discussion|Edit details/i }),
+      screen.queryByRole("button", { name: /Move|Discussion/i }),
     ).toBeNull();
   });
   it("tabs from status to the record without adding stops for its stages", async () => {

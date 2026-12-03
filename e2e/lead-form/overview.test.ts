@@ -1277,7 +1277,92 @@ for (const week of ["This week"] as const) {
     await waitClosed({ role: "form", name: "Restore plan" });
     await reloadOverview();
     assert.equal(refsByRole(await snapshot(), "button", "Restore").length, 0);
-    await findRole("DisclosureTriangle", "History · 2", "click");
+    const historyGroup = await weekGroup(week, text);
+    assert.match(
+      historyGroup.snapshot,
+      /DisclosureTriangle "History · 2" \[expanded=false\]/u,
+    );
+    const titleSelector = `.overview-record-trigger[aria-label=${JSON.stringify(
+      `Edit text: ${text}, ${week}`,
+    )}]`;
+    const historySelector = `[data-overview-item-preview]:has(> ${titleSelector}) details > summary`;
+    const historyDetails = `[data-overview-item-preview]:has(> ${titleSelector}) details`;
+    const geometry = await command([
+      "eval",
+      `(() => {
+        const summaries = [...document.querySelectorAll(${JSON.stringify(historySelector)})];
+        const summary = summaries[0];
+        if (!summary) return null;
+        summary.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+        const rect = summary.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return {
+          count: summaries.length,
+          width: rect.width,
+          height: rect.height,
+          hitIsDescendant: summary.contains(hit),
+          hit: hit ? { tag: hit.tagName, className: hit.className, text: hit.textContent?.trim() } : null,
+          rowHasSummary: summary.closest('[data-overview-item-preview]')?.querySelector('details > summary') === summary,
+        };
+      })()`,
+    ]);
+    const geometryResult = geometry.result;
+    assert.ok(
+      typeof geometryResult === "object" &&
+        geometryResult !== null &&
+        !Array.isArray(geometryResult),
+      `Expected History summary geometry, got ${JSON.stringify(geometryResult)}`,
+    );
+    const geometryData = geometryResult as {
+      width?: unknown;
+      height?: unknown;
+      hitIsDescendant?: unknown;
+      hit?: unknown;
+      rowHasSummary?: unknown;
+    };
+    assert.ok(
+      typeof geometryData.width === "number" && geometryData.width > 0,
+      "History summary has visible width",
+    );
+    assert.ok(
+      typeof geometryData.height === "number" && geometryData.height > 0,
+      "History summary has visible height",
+    );
+    assert.equal(
+      geometryData.hitIsDescendant,
+      true,
+      `History summary center hit: ${JSON.stringify(geometryData)}`,
+    );
+    assert.equal(geometryData.rowHasSummary, true);
+    await centerControl(historySelector);
+    await command(["click", historySelector]);
+    await command([
+      "wait",
+      "--fn",
+      `document.querySelector(${JSON.stringify(historyDetails)})?.open === true`,
+    ]);
+    await waitSnapshot(
+      (data) =>
+        weekGroups(data, week, text, ACTIVITY).some((group) =>
+          group.snapshot.includes(
+            'DisclosureTriangle "History · 2" [expanded=true]',
+          ),
+        ),
+      "Expected restored row History disclosure to open",
+    );
+    await command(["click", historySelector]);
+    await command([
+      "wait",
+      "--fn",
+      `document.querySelector(${JSON.stringify(historyDetails)})?.open === false`,
+    ]);
+    await command(["focus", historySelector]);
+    await command(["press", "Enter"]);
+    await command([
+      "wait",
+      "--fn",
+      `document.querySelector(${JSON.stringify(historyDetails)})?.open === true`,
+    ]);
     const row = await weekBlock(week, text);
     assert.ok(row.includes(`Marked Won't do by ${LEAD_FORM_FIXTURE.leadName}`));
     assert.ok(row.includes("E2E superseded requirement"));

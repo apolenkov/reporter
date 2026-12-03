@@ -362,6 +362,14 @@ body:has([data-slot="dialog-content"][data-state="open"])
   right: 3rem;
 }
 @media (pointer: fine) and (hover: hover) {
+  .overview-record:has([data-overview-detail-action]) {
+    padding-right: 3rem;
+  }
+  .overview-record:has([data-overview-detail-action]):has(
+      [data-review-discussion]
+    ) {
+    padding-right: 6rem;
+  }
   .overview-record:has([data-editable="true"]):hover {
     background-color: var(--color-surface-hover);
   }
