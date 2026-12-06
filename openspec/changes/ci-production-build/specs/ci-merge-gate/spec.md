@@ -11,7 +11,7 @@ Docker holds credentials for the registry.
 
 - **WHEN** `pnpm images:build --no-push` runs in a clean checkout that has no `gitlab` remote
 - **THEN** it builds every selected image with the release platform and build arguments
-- **AND** it loads the images into the local Docker daemon without contacting a registry
+- **AND** it loads the images into the local Docker daemon without contacting the release registry
 
 #### Scenario: A pushing build has no GitLab reference
 

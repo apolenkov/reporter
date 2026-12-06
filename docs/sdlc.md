@@ -46,11 +46,14 @@ the acceptance authority; no custom replacement gate substitutes for them.
 ## Current hosting and CI boundary
 
 The repository lives on [GitHub](https://github.com/apolenkov/weeklyreport).
-GitHub Actions runs standard checks, coverage, and supply-chain checks on pull
-requests and pushes to `main`. Separate workflows run CodeQL and Scorecard
-([ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md)).
-Lefthook runs `pnpm check:push` locally. `pnpm build` is local acceptance
-evidence. See [the deployment guide](gitlab-ci.md) for a GitLab installation. Repository files
+GitHub Actions runs the jobs in [ci.yml](../.github/workflows/ci.yml) on pull
+requests and pushes to `main`: checks, coverage, browser acceptance,
+supply-chain checks, and a production build with the release images, which are
+not pushed. Separate workflows run CodeQL and Scorecard
+([ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md),
+[ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
+Lefthook runs `pnpm check:push` locally. The production build in CI does not
+replace the deployment read-back. See [the deployment guide](gitlab-ci.md) for a GitLab installation. Repository files
 do not prove that `main` is protected or that any platform security setting is
 enabled. Those external settings are **unverified** until an authorized
 read-back confirms them.

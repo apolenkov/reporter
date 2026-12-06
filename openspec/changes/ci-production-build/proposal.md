@@ -8,8 +8,9 @@ The written description of CI has drifted from the workflow. README, CONTRIBUTIN
 
 - Add a `production-build` job: `pnpm build` with the release web arguments from `deploy/images/web-public.env`, then `pnpm images:build --no-push` for the four release images. Nothing is published.
 - `pnpm images:build --no-push` stops requiring `gitlab/main`. The lineage check guards what gets published, so it stays for a pushing build; a clean working tree is required in both modes.
-- Check that a pull request title follows Conventional Commits, in the existing `checks` job.
-- Describe the five jobs once: README quality table and image, CONTRIBUTING, the quality-gates diagram. Record the decision in ADR 0027.
+- Describe the jobs by name in README, CONTRIBUTING, `docs/` and the quality-gates diagram, and record the decision in ADR 0027.
+- Keep test-support files out of the Docker build context: the web image failed to build without this (found by the new job).
+- Remove `.gitleaksignore` entries for commits that are not in the history.
 
 ## Out of scope
 
@@ -19,4 +20,4 @@ The written description of CI has drifted from the workflow. README, CONTRIBUTIN
 
 ## Impact
 
-`.github/workflows/ci.yml`; `scripts/build-images.ts` and its test; README, CONTRIBUTING, `docs/gitlab-ci.md`, `docs/images/quality-gates.*`; ADR 0027; the `repository-quality` and `ci-merge-gate` specifications.
+`.github/workflows/ci.yml`; `.dockerignore`; `scripts/build-images.ts` and its test; README, CONTRIBUTING, AGENTS.md, `docs/`, `docs/images/quality-gates.*`; ADR 0027; the `repository-quality` and `ci-merge-gate` specifications.

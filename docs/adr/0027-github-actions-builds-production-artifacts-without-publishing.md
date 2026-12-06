@@ -16,6 +16,11 @@ it required a `gitlab/main` reference even without a push.
 The browser acceptance suite joined the workflow after ADR 0026, so CI already
 ran four jobs while the documentation described three.
 
+The first run of the new job found that the `web` image did not build from a
+clean context: `.dockerignore` excluded the test utilities but kept the
+`*.test-support.*` files that import them, and Next type-checks every file
+under `src`.
+
 ## Decision
 
 CI runs five independent jobs: `checks`, `coverage`, `browser-e2e`,
@@ -28,9 +33,6 @@ no registry credential reaches the job.
 `pnpm images:build --no-push` no longer requires `gitlab/main`. That check
 protects what gets published, so a pushing build keeps it. A clean working tree
 stays required in both modes.
-
-The `checks` job also verifies that a pull request title follows Conventional
-Commits, the rule the local `commit-msg` hook applies to commits.
 
 Mutation testing and PDF export against a real Gotenberg remain outside CI.
 
@@ -48,7 +50,9 @@ Mutation testing and PDF export against a real Gotenberg remain outside CI.
 
 Pull requests take longer to go green by the image build time, and the job
 needs a runner with Docker, which GitHub-hosted runners provide. A change to the
-web build arguments is made in `deploy/images/web-public.env` and reaches the
-release and the CI build together. The build is evidence that the images build;
+web build values is made in `deploy/images/web-public.env` and reaches the
+release build and both CI steps. The compile step maps the same four variables
+to `NEXT_PUBLIC_*` as `scripts/build-images-plan.ts` does, so a new public
+argument is added in both places. The build is evidence that the images build;
 it does not replace the deployment read-back that
 [the CI merge gate](../../openspec/specs/ci-merge-gate/spec.md) requires.
