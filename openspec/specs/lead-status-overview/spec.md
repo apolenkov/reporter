@@ -2,8 +2,9 @@
 
 ## Purpose
 
-Keep the lead Overview readable and contained by grouping reporting units,
-using authoritative temporal sources and the canonical health vocabulary.
+Keep the lead Overview readable and contained by grouping reporting units
+and using the canonical health vocabulary. Its temporal columns are specified in
+`lead-overview-timeline`.
 
 ## Requirements
 

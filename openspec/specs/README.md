@@ -14,6 +14,7 @@ This index maps every durable capability to one canonical home. Product capabili
 - [user-name-display](./user-name-display/spec.md) — Each surface uses its canonical full or short user-name form, including cross-author owner labels. `[roles: Lead, Head, Viewer, Admin]`
 - [route-error-recovery](./route-error-recovery/spec.md) — Route and global error boundaries expose consistent recovery without promising unverified data preservation. `[roles: Lead, Head, Viewer, Admin]`
 - [route-query-normalization](./route-query-normalization/spec.md) — Optional route query values remain scalar and predictable for deep links and repeated-parameter fallbacks. `[roles: Lead, Head, Viewer, Admin]`
+- [reporter-role-naming](./reporter-role-naming/spec.md) — The report author role reads Reporter everywhere users see it, while stored identifiers stay `lead`, and its pages live under `/reporter`. `[roles: Lead, Admin]`
 
 #### Prepare
 
@@ -59,6 +60,7 @@ This index maps every durable capability to one canonical home. Product capabili
 
 - [carry-over-automation](./carry-over-automation/spec.md) — Unfinished prior-period work carries into the next period through one race-safe automatic write. `[roles: Lead]`
 - [lead-form-data-loading](./lead-form-data-loading/spec.md) — One tested hook owns lead-form queries, enablement, visibility gating, cache purges, and redirects. `[roles: Lead]`
+- [reporter-fast-entry](./reporter-fast-entry/spec.md) — A Reporter lands on the current report with the first empty This week line focused and the units that need work expanded. `[roles: Lead]`
 
 #### Draft
 

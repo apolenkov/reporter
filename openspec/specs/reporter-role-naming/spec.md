@@ -1,4 +1,10 @@
-## ADDED Requirements
+# reporter-role-naming Specification
+
+## Purpose
+
+Names the report author role Reporter everywhere a user sees it while the stored role identifier stays `lead`, and serves Reporter pages under `/reporter` with a permanent redirect from `/lead`.
+
+## Requirements
 
 ### Requirement: The report author role is named Reporter
 

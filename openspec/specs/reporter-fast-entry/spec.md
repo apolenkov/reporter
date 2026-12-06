@@ -1,4 +1,10 @@
-## ADDED Requirements
+# reporter-fast-entry Specification
+
+## Purpose
+
+Lets a Reporter land on the current report ready to type: the first empty This week line holds focus, units that need work are expanded, and a read-only report never moves focus into a control.
+
+## Requirements
 
 ### Requirement: The Reporter lands ready to type
 
