@@ -1,4 +1,10 @@
-## ADDED Requirements
+# lead-overview-responsive-shell Specification
+
+## Purpose
+
+Explains submission at the point of action in the Lead Overview: visible blockers, a reachable Submit on a phone, and a confirmation that names every status it would promote.
+
+## Requirements
 
 ### Requirement: The overview exposes actionable submission issues
 
