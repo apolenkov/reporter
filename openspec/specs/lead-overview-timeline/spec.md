@@ -78,7 +78,7 @@ Status Overview MUST leave an empty cell visually empty, without a dash, and giv
 
 #### Scenario: A temporal cell has no content
 
-- **WHEN** a Previously planned, Current week, or Next week desktop cell has no item
+- **WHEN** a Last week, This week, or Next week desktop cell has no item
 - **THEN** it shows no text or dash and a screen reader hears `No entry in` and the column label
 - **AND** no edit, next-step or Add control exists inside the empty cell
 - **AND** historical and read-only views expose no write controls

@@ -142,7 +142,7 @@ MUST NOT assume Argo CD.
 
 #### Scenario: First install
 
-- **WHEN** release discovery succeeds and finds no `weeklyreport` release
+- **WHEN** the release history fails with Helm's release-not-found error and neither release list shows `weeklyreport`
 - **THEN** the job runs `helm install` with `--wait=watcher` and the commit-SHA image tag
 - **AND** a failed install keeps the release, its resources and volume claims for diagnosis
 
@@ -153,7 +153,7 @@ MUST NOT assume Argo CD.
 
 #### Scenario: Discovery cannot be trusted
 
-- **WHEN** the history lookup fails, answers inconsistently with the release list, shows a release that is not `deployed`, or succeeds without a readable revision although release records exist
+- **WHEN** the history lookup fails, answers inconsistently with the release list, shows a release that is not `deployed`, or succeeds without a readable revision
 - **THEN** the job stops without installing or upgrading
 
 #### Scenario: Only release-not-found proves absence
