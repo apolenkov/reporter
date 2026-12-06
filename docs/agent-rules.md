@@ -48,7 +48,7 @@ rules. The dev "Wipe + reseed" click is itself the per-run consent.
   Put reusable research in Backlog Documents and substantial decisions in ADRs.
 - Audit-only work stays read-only. Non-trivial behavior changes start with an
   OpenSpec change. Use the installed skill for the phase; do not copy its workflow
-  into this file. Keep only current documentation in `docs/`.
+  into this file or AGENTS.md. Keep only current documentation in `docs/`.
 - Work in your own branch/worktree under `.worktrees/`. Preserve other sessions'
   files, processes and resources. Keep review evidence in the owner's durable
   handoff directory, outside the product tree. Commit or hand off unique work.

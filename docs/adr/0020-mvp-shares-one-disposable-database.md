@@ -25,4 +25,4 @@ the only authorized isolated lanes. Every destructive operation passes
 
 No long-lived data may live in these targets; each phase begins with a guarded
 reset and an explicit seed. Concurrent sessions must coordinate. See
-`AGENTS.md#database-safety`.
+`docs/agent-rules.md#database-safety`.
