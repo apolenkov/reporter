@@ -8,8 +8,9 @@ Keeps the temporal columns of the Lead Overview truthful: they read authoritativ
 
 ### Requirement: Temporal columns MUST use authoritative period sources
 
-Every reporting unit MUST expose `Previously planned`, `Current week`, and
-`Next week`. `Previously planned` MUST contain next-period commitments from the
+Every reporting unit MUST expose three columns that the specifications call
+`Previously planned`, `Current week`, and `Next week`. Their headings read
+`Last week`, `This week` and `Next week`. `Previously planned` MUST contain next-period commitments from the
 immediate predecessor of the selected period: `type=next` items and independently
 stored nonblank `nextStepText` on Current items. For a Current item's commitment,
 the column MUST show the next-step text, not its previous reported result.
