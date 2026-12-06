@@ -232,21 +232,6 @@ In Review on `/head/report/[reportId]`, Leads scope MUST place one eligible Appr
 - **WHEN** two eligible section headings render at 375 CSS pixels
 - **THEN** verdict actions have author-specific accessible names, remain keyboard reachable, wrap without clipping and meet existing touch-target rules
 
-### Requirement: Request Changes reason counter follows the shared text metric
-
-The Request Changes reason counter SHALL count Unicode code points in the existing trimmed reason, consistently with the shared review verdict comment schema. The existing numeric native `maxlength`, trimming, required reason, pending guard and error behavior SHALL remain unchanged.
-
-#### Scenario: Admitted non-BMP reason below the existing native cap
-
-- **WHEN** the reviewer enters 500 non-BMP Unicode points whose native code-unit length is below the existing 2,000 cap
-- **THEN** the associated reason counter displays 500 / 2000
-- **AND** submitting sends the unchanged schema-admitted trimmed reason and current section version
-
-#### Scenario: Existing empty and pending controls
-
-- **WHEN** the reason is empty or a request is already pending
-- **THEN** the existing refusal and pending behavior is preserved
-
 ### Requirement: The reason dialog owns the section's next verdict write
 
 While the Request changes reason dialog is open for a section, the review panel's section verdict control (`SectionVerdictControl`) MUST keep that section's Approve and Request changes buttons inactive: they MUST NOT arm or send a verdict, MUST expose the inactive state through `aria-disabled`, and MUST leave the section's verdict write to the dialog. The dialog's submit MUST be the only armed verdict write until it closes, after which the controls MUST return to their normal pending gating.

@@ -1,10 +1,4 @@
-# lead-contextual-quick-entry Specification
-
-## Purpose
-
-Lets a Lead open the detailed form from quick entry without losing the entry week or the typed text, and create risks and decisions with a keyboard-accessible single-choice control.
-
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Contextual details retain the entry week
 

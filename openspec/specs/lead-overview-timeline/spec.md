@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keeps the temporal columns of the Lead Overview truthful: they read authoritative period sources, state their emptiness in plain language, match their source counts, and show the entire timeline of an expanded reporting unit.
+Keeps the temporal columns of the Lead Overview truthful: they read authoritative period sources, state their emptiness in plain language, and match their source counts.
 
 ## Requirements
 
@@ -88,19 +88,3 @@ different filter than the rendered columns use.
 - **GIVEN** a resolved item rendered in a temporal column
 - **WHEN** the source counts are projected
 - **THEN** that column's count includes the resolved row
-
-### Requirement: Expanded reporting units show their entire timeline
-
-A Lead MUST see all rows of an expanded product or activity, including unanswered plans. Every desktop column MUST retain its week heading while the grid scrolls. A gap between records MUST remain visually empty and expose the week-specific empty description to screen readers. These presentation rules supersede the two-row preview and visible dash of the earlier quick-entry layout. The wide product header MUST group the status, record counts and creation action on one line when space permits.
-
-#### Scenario: A product has five timeline rows
-
-- **WHEN** its unit is expanded
-- **THEN** all five rows are visible without another disclosure and the three week columns stay aligned
-- **AND** collapsing the unit removes its body from keyboard navigation
-
-#### Scenario: A Lead works through last week's plans
-
-- **WHEN** three plans have one answered outcome
-- **THEN** the progress strip shows one of three answered and links to the first of the two remaining plans
-- **AND** each answer applies to a single plan

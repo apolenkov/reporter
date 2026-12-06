@@ -92,13 +92,11 @@ This index maps every durable capability to one canonical home. Product capabili
 - [item-progress-lifecycle](./item-progress-lifecycle/spec.md) — One stored item progress vocabulary governs pause reasons and inline Overview status resolution across week placements. `[roles: Lead, Head]`
 - [risk-stage-integrity](./risk-stage-integrity/spec.md) — Product-parented risks and report records carry concrete stages; activity-parented records carry none. `[roles: Lead, Head]`
 - [status-risk-unification](./status-risk-unification/spec.md) — Risk rows are the source of at-risk and blocked stage state, completeness floors, item alarms, and product escalation. `[roles: Lead, Head]`
-- [lead-contextual-quick-entry](./lead-contextual-quick-entry/spec.md) — Quick entry opens the detailed form with the entry week kept and creates risks and decisions with an accessible single-choice control. `[roles: Lead]`
 
 #### Submit
 
 - [lead-completion-guidance](./lead-completion-guidance/spec.md) — A compact end-of-form summary explains whether submission is possible, what to fix, and which unset statuses will become On Track. `[roles: Lead]`
 - [report-section-write-gates](./report-section-write-gates/spec.md) — Save, submit, and revoke writers decide editability from canonical period and archive state and reject concurrent closure. `[roles: Lead]`
-- [lead-overview-responsive-shell](./lead-overview-responsive-shell/spec.md) — The overview lists submission blockers with links to their fields, keeps Submit reachable on a phone and names the statuses a confirmation would set. `[roles: Lead]`
 
 #### Consume/Search
 

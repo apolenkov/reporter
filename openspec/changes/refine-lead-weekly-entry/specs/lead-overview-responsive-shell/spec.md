@@ -1,10 +1,4 @@
-# lead-overview-responsive-shell Specification
-
-## Purpose
-
-Shows a Lead what blocks submission, links each issue to its field, keeps Submit reachable on a phone and lists the statuses a confirmation would set before the Lead submits.
-
-## Requirements
+## ADDED Requirements
 
 ### Requirement: The overview exposes actionable submission issues
 
