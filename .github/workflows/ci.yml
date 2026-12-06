@@ -33,6 +33,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Pull request title follows Conventional Commits
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
       - run: pnpm --filter @weeklyreport/api db:generate
       - run: pnpm format:check
       - run: pnpm lint
@@ -315,3 +320,37 @@ jobs:
         if: ${{ !cancelled() && steps.gitleaks.outcome == 'success' }}
       - run: pnpm audit:dependencies
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+
+  production-build:
+    name: Production build and release images
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # prisma generate reads the URL but does not connect; no database runs in this job.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/weeklyreport_ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Compile every workspace with the release web arguments
+        # The public arguments come from the file the release build reads;
+        # API_URL is the fixed internal address of the release web image.
+        run: |
+          set -a
+          . deploy/images/web-public.env
+          set +a
+          export API_URL=http://api:3001
+          export NEXT_PUBLIC_APP_VERSION="$GITHUB_SHA"
+          export NEXT_PUBLIC_CLIENT_LOG_FORWARDING="$WR_NEXT_PUBLIC_CLIENT_LOG_FORWARDING"
+          export NEXT_PUBLIC_WEB_VITALS="$WR_NEXT_PUBLIC_WEB_VITALS"
+          export NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED="$WR_NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED"
+          export NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES="$WR_NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES"
+          pnpm build
+      - name: Build the four release images without pushing them
+        run: pnpm images:build --no-push
