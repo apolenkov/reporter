@@ -111,7 +111,8 @@ not a documented cluster fact: the cluster architecture is not in the
 repository, so the owner confirms it before a release.
 
 In a fresh clone, add the installation's GitLab repository as the `gitlab`
-remote. Replace the example URL and fetch `main` before building.
+remote before a release build that pushes. Replace the example URL and fetch
+`main` first.
 
 ```bash
 git remote add gitlab https://gitlab.example.com/example/weeklyreport.git
@@ -121,8 +122,9 @@ git fetch gitlab main
 If the `gitlab` remote is already set to that installation, run only the fetch.
 This creates or updates the `gitlab/main` reference used by `images:build`.
 
-The command requires a clean git tree. HEAD must match `gitlab/main` or be an
-ancestor or descendant of it. For the web image, set the required `WR_NEXT_PUBLIC_*`
+The command requires a clean git tree. A build that pushes also requires HEAD to
+match `gitlab/main` or be an ancestor or descendant of it; `--no-push` does not
+read `gitlab/main`. For the web image, set the required `WR_NEXT_PUBLIC_*`
 build parameters in `deploy/images/web-public.env` or in the environment.
 Authenticate to the registry before pushing. The command builds all 4
 images (`api`, `migrate`, `web`, `backup`) with `--platform` set to `IMAGE_PLATFORM`,
@@ -131,7 +133,8 @@ registry index (`docker buildx imagetools inspect --raw`) and fails unless the
 index lists `IMAGE_PLATFORM`.
 
 Options: `--target`/`--only` selects images (comma-separated); `--no-push` builds
-and loads locally without registry publication, for local testing.
+and loads locally without registry publication, for local testing and for the
+`production-build` job in GitHub Actions.
 In Lefthook pre-push, `images:build` triggers only when `WR_IMAGES_ON_PUSH=1` is explicitly set.
 
 `deploy-production` runs in GitLab CI using `alpine/helm` on `img-build` runners with

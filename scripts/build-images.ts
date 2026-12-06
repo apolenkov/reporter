@@ -100,7 +100,7 @@ function execGit(args: readonly string[]): string {
   }
 }
 
-function checkGitPreconditions(): string {
+function checkGitPreconditions(requireLineage: boolean): string {
   const status = execGit(["status", "--porcelain"]);
   if (status.length > 0) {
     throw new Error(
@@ -109,6 +109,13 @@ function checkGitPreconditions(): string {
   }
 
   const headSha = execGit(["rev-parse", "HEAD"]);
+  // The lineage check guards what gets published. A build that pushes nothing
+  // also runs on a checkout that never had the GitLab remote.
+  if (requireLineage) assertOnReleaseLineage(headSha);
+  return headSha;
+}
+
+function assertOnReleaseLineage(headSha: string): void {
   const mainSha = execGit(["rev-parse", GITLAB_MAIN]);
   let isRelated = headSha === mainSha;
   if (!isRelated) {
@@ -130,7 +137,6 @@ function checkGitPreconditions(): string {
       `HEAD (${headSha}) is not on ${GITLAB_MAIN} lineage (${mainSha}).`,
     );
   }
-  return headSha;
 }
 
 function loadReleaseConfig(): ReleaseConfig {
@@ -228,7 +234,7 @@ function buildTarget(
 export function main(): void {
   const options = parseCliArgs(process.argv.slice(2));
   const release = loadReleaseConfig();
-  const commitSha = checkGitPreconditions();
+  const commitSha = checkGitPreconditions(options.push);
 
   if (options.push) {
     checkDockerAuth(release.registry.split("/")[0] ?? "");
