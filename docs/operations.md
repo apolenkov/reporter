@@ -567,13 +567,17 @@ The PDF artifact generation compatibility constraint above also applies.
 
 ## CI
 
-GitLab runs only `build-images` and optional manual `deploy-production`.
+GitHub Actions runs the jobs in [ci.yml](../.github/workflows/ci.yml) on pull
+requests and pushes to `main`: checks, coverage, browser acceptance, supply-chain
+checks, and a production build that builds the four release images without
+pushing them ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
+GitLab defines only the optional manual `deploy-production` job.
 Run `pnpm check:push` locally for format, lint, typecheck, tests, spec validation,
-dependency audit and secrets. `pnpm build` remains required acceptance evidence.
-Coverage, mutation and Postgres/Redis/Mailpit integration checks run locally on
-demand with guarded reset and explicit seed. See [gitlab-ci.md](gitlab-ci.md)
-for the complete job-to-command table, tool prerequisites and evidence paths.
-PDF export, browser acceptance and deployment read-back stay separate checks.
+dependency audit and secrets. Mutation and Postgres/Redis/Mailpit integration
+checks run locally on demand with guarded reset and explicit seed. See
+[gitlab-ci.md](gitlab-ci.md) for the complete job-to-command table, tool
+prerequisites and evidence paths. PDF export and deployment read-back stay
+separate checks; a green CI run proves neither.
 
 ## Load check
 

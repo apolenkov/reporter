@@ -4,12 +4,12 @@
 
 ## 2. Release image script
 
-- [x] 2.1 Write the failing test first: a `--no-push` build in a repository without `gitlab/main` reaches Docker with the release arguments. Then limit the lineage check to a pushing build. Two regression tests keep the guards: a pushing build without it refuses before any Docker call, and a dirty tree is refused in both modes.
+- [x] 2.1 Write the failing test first: a `--no-push` build in a repository without `gitlab/main` reaches Docker with the release arguments. Then limit the lineage check to a pushing build. Two regression tests keep the guards: a pushing build without it refuses before any Docker call, and a dirty tree is refused.
 
 ## 3. Workflow
 
 - [x] 3.1 Add the `production-build` job.
-- [ ] 3.2 Run the workflow by hand on the branch and read the job results.
+- [ ] 3.2 Read the result of every job of the CI run on the pull request.
 
 ## 4. Descriptions
 
