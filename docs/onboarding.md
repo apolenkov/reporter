@@ -373,7 +373,7 @@ workspace, Prisma-тесты и проверки repository cleanliness и opera
 Для запуска очистки на каждой команде нужен механический токен
 `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'`; повторное разрешение
 владельца для указанной одноразовой цели не требуется. Правила — в
-[`AGENTS.md`](../AGENTS.md#database-safety).
+[`agent-rules.md`](agent-rules.md#database-safety).
 
 Пользовательские сценарии проверяют в работающем приложении через реальный
 браузер по разделу [Browser verification](agent-rules.md#browser-verification):
