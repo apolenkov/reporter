@@ -7,7 +7,7 @@ Temporary review data and run artifacts do not belong in this directory.
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `agent-rules.md`             | Full repository rules for agents and contributors: ownership map, database safety, invariants, delivery.                    |
 | `artifacts.md`               | Source/local-state ownership, Git and Docker admission, CI evidence, image and report-export storage.                       |
-| [`images/`](images/)         | Architecture and quality-gate diagrams with SVG sources, plus CLI captures embedded in the [README](../README.md).          |
+| [`images/`](images/)         | Architecture, quality-gate and lifecycle diagrams (SVG, English and `.ru`), CLI captures for the [README](../README.md).    |
 | [`adr/`](adr/README.md)      | Architecture and product decisions, including [GitHub checks](adr/0026-github-actions-checks-coverage-and-supply-chain.md). |
 | `exemplary-code-standard.md` | Current code-quality and maintainability standard.                                                                          |
 | `onboarding.md`              | New-contributor guide: setup, development, testing, workflows.                                                              |

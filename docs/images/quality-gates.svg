@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="654" viewBox="0 0 1200 654" role="img" aria-labelledby="title desc">
-  <title id="title">Проверки WeeklyReport</title>
-  <desc id="desc">Слева перечислены локальные хуки Lefthook. Справа параллельные задания CI: проверки, покрытие, браузерные сценарии, цепочка поставок и производственная сборка с образами релиза, а также два независимых процесса анализа безопасности GitHub Actions с собственными условиями запуска.</desc>
+  <title id="title">WeeklyReport checks</title>
+  <desc id="desc">Local Lefthook hooks on the left. Parallel CI jobs on the right: checks, coverage, browser scenarios, supply chain, and the production build with release images, plus two independent GitHub Actions security workflows with their own triggers.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
       <path d="M0 0L8 4L0 8Z" fill="#5c7086"/>
@@ -9,8 +9,8 @@
   <rect width="1200" height="654" rx="24" fill="#f2f6fa"/>
   <rect x="24" y="24" width="1152" height="606" rx="20" fill="#fff" stroke="#c8d7e6"/>
   <g font-family="DejaVu Sans, sans-serif" fill="#142a41">
-    <text x="48" y="76" font-size="32" font-weight="700">Проверки WeeklyReport</text>
-    <text x="48" y="121" font-size="18" font-weight="700">Локально / Lefthook</text>
+    <text x="48" y="76" font-size="32" font-weight="700">WeeklyReport checks</text>
+    <text x="48" y="121" font-size="18" font-weight="700">Local / Lefthook</text>
     <text x="382" y="121" font-size="18" font-weight="700">GitHub Actions</text>
     <path d="M358 102V605" stroke="#c8d7e6"/>
     <g fill="#f2f6fa" stroke="#aabed2">
@@ -29,14 +29,14 @@
     </g>
     <g font-size="15" fill="#48647f">
       <text x="66" y="203">Prettier, ESLint, Stylelint</text>
-      <text x="66" y="223">для staged-файлов</text>
+      <text x="66" y="223">on staged files</text>
       <text x="66" y="315">Commitlint</text>
       <text x="66" y="415">pnpm check:push</text>
-      <text x="66" y="438">Сборка образов по флагу</text>
+      <text x="66" y="438">Image build behind a flag</text>
     </g>
     <rect x="382" y="144" width="770" height="302" rx="14" fill="#e8f4fc" stroke="#70a9cb"/>
     <text x="402" y="179" font-size="21" font-weight="700">CI</text>
-    <text x="449" y="179" font-size="16" fill="#48647f">pull request · push в main · ручной запуск</text>
+    <text x="449" y="179" font-size="16" fill="#48647f">pull request · push to main · manual run</text>
     <g fill="#fff" stroke="#aabed2">
       <rect x="402" y="210" width="230" height="100" rx="10"/>
       <rect x="652" y="210" width="230" height="100" rx="10"/>
@@ -52,16 +52,16 @@
       <text x="793" y="359">production-build</text>
     </g>
     <g font-size="15" fill="#48647f">
-      <text x="418" y="273">Prettier и линтеры</text>
-      <text x="418" y="297">Типы и тесты</text>
-      <text x="668" y="273">Пороги API и Web</text>
-      <text x="668" y="297">LCOV и JSON</text>
-      <text x="918" y="273">Браузерные сценарии</text>
-      <text x="918" y="297">Четыре шарда</text>
-      <text x="418" y="389">OpenSpec и Gitleaks</text>
-      <text x="418" y="413">Аудит зависимостей</text>
+      <text x="418" y="273">Prettier and linters</text>
+      <text x="418" y="297">Types and tests</text>
+      <text x="668" y="273">API and Web thresholds</text>
+      <text x="668" y="297">LCOV and JSON</text>
+      <text x="918" y="273">Browser scenarios</text>
+      <text x="918" y="297">Four shards</text>
+      <text x="418" y="389">OpenSpec and Gitleaks</text>
+      <text x="418" y="413">Dependency audit</text>
       <text x="793" y="389">pnpm build</text>
-      <text x="793" y="413">Четыре образа релиза без публикации</text>
+      <text x="793" y="413">Four release images, not published</text>
     </g>
     <g fill="#ddf5f0" stroke="#6fb8aa">
       <rect x="382" y="470" width="375" height="113" rx="12"/>
@@ -73,9 +73,9 @@
     </g>
     <g font-size="15" fill="#48647f">
       <text x="402" y="529">JavaScript / TypeScript</text>
-      <text x="402" y="553">Pull request · push в main · еженедельно</text>
-      <text x="797" y="529">Публикация результатов проверки</text>
-      <text x="797" y="553">Push в main · еженедельно</text>
+      <text x="402" y="553">Pull request · push to main · weekly</text>
+      <text x="797" y="529">Publishes the check results</text>
+      <text x="797" y="553">Push to main · weekly</text>
     </g>
   </g>
 </svg>
