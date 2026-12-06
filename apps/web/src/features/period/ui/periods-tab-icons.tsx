@@ -8,7 +8,7 @@ export { RotatingChevron as Chevron } from "../../../shared/ui/report-shell/rota
 const DANGER_ICON_CLASSES =
   "text-[var(--color-destructive-emphasis)] hover:text-[var(--color-destructive-emphasis-hover)]";
 const NEUTRAL_ICON_CLASSES =
-  "text-[var(--color-foreground)] hover:text-[var(--color-starbucks-accent)]";
+  "text-[var(--color-foreground)] hover:text-[var(--color-brand-accent)]";
 
 export function IconButton({
   testId,

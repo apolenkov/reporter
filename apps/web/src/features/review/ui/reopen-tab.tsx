@@ -37,7 +37,7 @@ function ReopenFilterBar({
           onClick={() => onChange(f.value)}
           className={`rounded-[var(--radius-pill)] px-3 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1 ${
             filter === f.value
-              ? "bg-[var(--color-starbucks-accent)] text-[var(--color-primary-foreground)]"
+              ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)]"
               : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)]"
           }`}
           aria-pressed={filter === f.value}

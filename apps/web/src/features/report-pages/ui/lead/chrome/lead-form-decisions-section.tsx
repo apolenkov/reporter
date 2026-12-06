@@ -50,11 +50,11 @@ export function LeadFormDecisionsSection({
       testId="lead-section-decisions"
       icon={<ChatIcon />}
       title="Decisions"
-      titleColor="var(--color-starbucks-accent)"
+      titleColor="var(--color-brand-accent)"
       badge={`${decisions.length}`}
       badgeStyle={{
         background: "var(--color-success)",
-        color: "var(--color-starbucks-accent)",
+        color: "var(--color-brand-accent)",
       }}
       subtitle="Decisions that need leadership attention, with impact and affected stages."
       actions={

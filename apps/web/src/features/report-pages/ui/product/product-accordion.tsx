@@ -35,7 +35,7 @@ function surfaceProps(hasContent: boolean, isHighlightActive: boolean) {
     }`,
     style: {
       borderColor: isHighlightActive
-        ? "var(--color-starbucks-accent)"
+        ? "var(--color-brand-accent)"
         : "var(--card-surface-border)",
       boxShadow: isHighlightActive
         ? "0 0 0 2px var(--color-highlight-shadow), 0 8px 18px -14px var(--color-border-strong)"

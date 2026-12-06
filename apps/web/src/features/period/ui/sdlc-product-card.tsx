@@ -106,7 +106,7 @@ function StageConnector({ isOwnEdge }: { readonly isOwnEdge: boolean }) {
       style={{
         height: STAGE_CHIP_BOX_HEIGHT,
         color: isOwnEdge
-          ? "var(--color-starbucks-accent)"
+          ? "var(--color-brand-accent)"
           : "var(--color-muted-foreground)",
       }}
     >

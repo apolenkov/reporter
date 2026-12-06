@@ -30,7 +30,7 @@ interface GroupEditDialogProps {
 const FIELD_LABEL_CLASS =
   "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
 const FIELD_CONTROL_CLASS =
-  "w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-starbucks-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
+  "w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
 
 // Every field edits one key of the same immutable form value.
 type GroupFieldProps = Pick<GroupEditDialogProps, "form" | "onFormChange">;
@@ -68,7 +68,7 @@ function GroupDescriptionField({ form, onFormChange }: GroupFieldProps) {
         value={form.description}
         onChange={(e) => onFormChange({ ...form, description: e.target.value })}
         rows={3}
-        className="w-full resize-none rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-starbucks-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
+        className="w-full resize-none rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
       />
     </div>
   );
@@ -129,7 +129,7 @@ function GroupArchivedField({
           onChange={(e) =>
             onFormChange({ ...form, archived: e.target.checked })
           }
-          className="mt-0.5 h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-starbucks-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
+          className="mt-0.5 h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
         />
         <span className="block text-sm">
           <span className="font-medium text-[var(--color-foreground)]">

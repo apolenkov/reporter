@@ -9,7 +9,7 @@ import { logoutThenRedirect } from "../../lib/navigation/logout-then-redirect";
 
 // Shared by every icon action in the header rail so they keep one footprint.
 export const NAV_RAIL_BUTTON_CLASS =
-  "inline-flex h-[var(--toolbar-control-h)] min-w-[var(--toolbar-control-h)] w-10 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-0 text-[12px] font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-starbucks-accent)] hover:text-[var(--color-foreground)]";
+  "inline-flex h-[var(--toolbar-control-h)] min-w-[var(--toolbar-control-h)] w-10 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-0 text-[12px] font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-foreground)]";
 
 export function NavLogoutButton() {
   const queryClient = useQueryClient();

@@ -124,14 +124,14 @@
       ),
       radial-gradient(
         ellipse 40rem 26rem at 94% 34%,
-        color-mix(in srgb, var(--color-starbucks-gold) 7%, transparent),
+        color-mix(in srgb, var(--color-brand-gold) 7%, transparent),
         transparent 74%
       ),
       conic-gradient(
         from 205deg at 54% 4%,
-        color-mix(in srgb, var(--color-starbucks-accent) 5%, transparent),
+        color-mix(in srgb, var(--color-brand-accent) 5%, transparent),
         transparent 18%,
-        color-mix(in srgb, var(--color-starbucks-green) 3%, transparent) 36%,
+        color-mix(in srgb, var(--color-brand-green) 3%, transparent) 36%,
         transparent 62%
       ),
       linear-gradient(

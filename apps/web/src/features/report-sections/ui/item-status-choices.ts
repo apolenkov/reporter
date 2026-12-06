@@ -33,7 +33,7 @@ export const ITEM_STATUS_CHOICES: readonly ChipChoice<ItemProgressStatus>[] = [
     icon: CircleDot,
     bg: "var(--color-success)",
     color: CSS_PRIMARY,
-    border: "var(--color-starbucks-accent)",
+    border: "var(--color-brand-accent)",
   },
   {
     value: "paused",

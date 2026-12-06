@@ -60,7 +60,7 @@ function chipBorderStyle(
   coveredByRisk: boolean,
   borderColor: string,
 ): string {
-  if (isEmpty) return `1.5px dashed var(--color-starbucks-accent)`;
+  if (isEmpty) return `1.5px dashed var(--color-brand-accent)`;
   return coveredByRisk
     ? `1.5px dashed ${borderColor}`
     : `1.5px solid ${borderColor}`;

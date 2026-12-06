@@ -91,7 +91,7 @@ export function PromptActions({
     <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
-        className="btn-press min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-starbucks-accent)] px-4 py-2 text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-primary)] disabled:opacity-50"
+        className="btn-press min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-primary)] disabled:opacity-50"
         disabled={!canDraft || busy}
         onClick={onDraft}
       >

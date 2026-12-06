@@ -45,7 +45,7 @@ function LeadToggleRow({
           onChange={(e) => onToggle(lead.id, e.target.checked)}
           aria-label={`Toggle ${shortName(lead)} on ${activityName}`}
           aria-describedby={hint ? hintId : undefined}
-          className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-starbucks-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
+          className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
         />
         <span className="min-w-0">
           <span>{shortName(lead)}</span>

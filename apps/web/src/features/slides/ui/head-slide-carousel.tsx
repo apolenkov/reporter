@@ -6,7 +6,7 @@ import { type Ref, useEffect, useRef } from "react";
 import type { SectionSlideModel } from "../model/section-slide-contracts";
 
 const CAROUSEL_BUTTON_CLASSNAME =
-  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-starbucks-accent)] hover:text-[var(--color-starbucks-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-35";
+  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-35";
 
 type CarouselDirection = "previous" | "next";
 
@@ -56,7 +56,7 @@ function SlideCard({
       className={[
         "flex w-[180px] shrink-0 snap-start flex-col gap-1 rounded-[var(--radius)] border px-3 py-2.5 text-left transition-colors",
         selected
-          ? "border-[var(--color-starbucks-accent)] bg-[var(--color-card)] shadow-[var(--shadow-slide-card-selected)]"
+          ? "border-[var(--color-brand-accent)] bg-[var(--color-card)] shadow-[var(--shadow-slide-card-selected)]"
           : "border-[var(--card-surface-border)] bg-[var(--color-card)] hover:border-[var(--color-border)]",
       ].join(" ")}
     >
