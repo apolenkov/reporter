@@ -58,10 +58,13 @@ Before committing, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`,
 The canonical remote is [apolenkov/weeklyreport](https://github.com/apolenkov/weeklyreport)
 (`origin`). Work on a branch and open a pull request to `main`.
 
-The [CI workflow](.github/workflows/ci.yml) runs three independent jobs on pull
+The [CI workflow](.github/workflows/ci.yml) runs independent jobs on pull
 requests and pushes to `main`. Checks runs format, lint, type checking, and
-tests. Coverage runs the API and web suites with the configured thresholds.
-Supply chain validates OpenSpec, scans for secrets, and audits dependencies.
+tests, and on a pull request it validates the title as a Conventional Commit.
+Coverage runs the API and web suites with the configured thresholds.
+Browser e2e runs the browser suite in four shards. Supply chain validates
+OpenSpec, scans for secrets, and audits dependencies. Production build runs
+`pnpm build` and builds the four release images without pushing them.
 Merge after all CI jobs pass. Use the
 [deployment guide](docs/gitlab-ci.md) for a GitLab-hosted installation.
 

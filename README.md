@@ -60,8 +60,9 @@ Nodemailer отправляет уведомления через SMTP.
 
 ## Качество
 
-[CI](.github/workflows/ci.yml) запускает три независимых задания на pull
-request и при push в `main`. Локальные хуки описаны в [lefthook.yml](lefthook.yml).
+[CI](.github/workflows/ci.yml) запускает независимые задания `checks`,
+`coverage`, `browser-e2e`, `supply-chain` и `production-build` на pull request
+и при push в `main`. Локальные хуки описаны в [lefthook.yml](lefthook.yml).
 
 | Проверка                                                           | Команда                                              | Где запускается                                                                         |
 | ------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -75,8 +76,10 @@ request и при push в `main`. Локальные хуки описаны в 
 | Валидация требований OpenSpec                                      | `pnpm spec:check`                                    | CI `supply-chain`, pre-push                                                             |
 | Снимок и достижимая история Git, Gitleaks с маскированием значений | `pnpm scan:secrets`                                  | CI `supply-chain`, pre-push                                                             |
 | Аудит зависимостей                                                 | `pnpm audit:dependencies`                            | CI `supply-chain`, pre-push                                                             |
-| Формат сообщения коммита                                           | `pnpm exec commitlint --edit`                        | Lefthook `commit-msg`                                                                   |
-| Сборка приложений                                                  | `pnpm build`                                         | Локально перед сдачей                                                                   |
+| Браузерные сценарии, четыре параллельных шарда                     | `pnpm test:e2e`                                      | CI `browser-e2e`                                                                        |
+| Формат сообщения коммита и заголовка pull request                  | `pnpm exec commitlint`                               | Lefthook `commit-msg`, CI `checks` для заголовка                                        |
+| Сборка приложений                                                  | `pnpm build`                                         | CI `production-build`, локально перед сдачей                                            |
+| Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | CI `production-build`                                                                   |
 | Мутационные тесты переходов периода, порог 70%                     | `pnpm test:mutation`                                 | Вручную, [конфиг Stryker](apps/api/stryker.config.json)                                 |
 | Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Pull request, push в `main`, еженедельно                                                |
 | Проверка настроек и практик репозитория                            | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Push в `main`, еженедельно                                                              |
@@ -87,7 +90,7 @@ request и при push в `main`. Локальные хуки описаны в 
 интеграционные тесты с PostgreSQL, Redis и Mailpit. LCOV и JSON-сводки
 доступны в артефакте `vitest-coverage`, когда Vitest сформирует отчёты.
 
-![Хуки проверки коммита и push, три параллельных задания CI и отдельные запуски CodeQL и Scorecard](docs/images/quality-gates.png)
+![Хуки проверки коммита и push, параллельные задания CI и отдельные запуски CodeQL и Scorecard](docs/images/quality-gates.png)
 
 Схема по конфигам Lefthook и GitHub Actions. Команда отрисовки
 `rsvg-convert docs/images/quality-gates.svg -o docs/images/quality-gates.png`.
