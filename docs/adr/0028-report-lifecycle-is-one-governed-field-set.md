@@ -80,5 +80,6 @@ builder for the new kind, and the README scheme. The tests
 `period-transition.test.ts` and `report-lifecycle-check-contract.test.ts` fail
 when the builder and the constraint disagree.
 
-A bug fix that changes one lifecycle column in isolation is rejected by the
-constraint or by the schema. The change has to go through a transition.
+A bug fix that changes one lifecycle column in isolation is usually rejected
+by the constraint or by the schema, but not always: a change from one legal row
+to another passes both. Every lifecycle change has to go through a transition.

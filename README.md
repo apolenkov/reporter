@@ -18,7 +18,7 @@ In WeeklyReport, leads keep their sections of the weekly report. They record
 project status, plans, risks and decisions. The head reviews the sections,
 publishes the shared report and exports it to PDF.
 
-![A weekly report in WeeklyReport: a lead adds a project status, the head reviews the shared report, the status reaches the PDF](https://github.com/apolenkov/reporter/releases/download/readme-media/demo-en.gif)
+![A weekly report in WeeklyReport: a lead adds a project status, the head reviews the section, the status reaches the PDF](https://github.com/apolenkov/reporter/releases/download/readme-media/demo-en.gif)
 
 The recording was made on the seeded demo data (`pnpm db:bootstrap:local demo`),
 which is in Russian.
@@ -71,9 +71,10 @@ sends notifications through SMTP.
 ## Report lifecycle
 
 A period's state is one canonical field, `periodState`, written together with
-`status`, `periodStatus`, `archived`, the audit flags and the timestamps. Only
-six combinations of those fields are legal. A database CHECK constraint, a
-shared schema and a single transition builder enforce them.
+`status`, `periodStatus` and `archived`. Only six combinations of those four
+fields are legal, and the audit flags and timestamps must agree with them. A
+database CHECK constraint, a shared schema and a single transition builder
+enforce this.
 [ADR 0028](docs/adr/0028-report-lifecycle-is-one-governed-field-set.md) records
 the decision.
 
