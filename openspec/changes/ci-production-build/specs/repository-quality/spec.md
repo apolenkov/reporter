@@ -29,13 +29,3 @@ every shard.
 
 - **WHEN** one browser-e2e shard fails
 - **THEN** the other shards still finish and their results stay visible
-
-### Requirement: Pull request titles follow Conventional Commits
-
-For a pull request, the checks job SHALL fail when the title does not follow
-the Conventional Commits rules that commitlint enforces for commits.
-
-#### Scenario: A pull request title is not a Conventional Commit
-
-- **WHEN** a pull request title does not follow Conventional Commits
-- **THEN** the checks job fails

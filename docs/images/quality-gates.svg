@@ -52,8 +52,8 @@
       <text x="793" y="359">production-build</text>
     </g>
     <g font-size="15" fill="#48647f">
-      <text x="418" y="273">Prettier, линтеры, типы</text>
-      <text x="418" y="297">Тесты, заголовок PR</text>
+      <text x="418" y="273">Prettier и линтеры</text>
+      <text x="418" y="297">Типы и тесты</text>
       <text x="668" y="273">Пороги API и Web</text>
       <text x="668" y="297">LCOV и JSON</text>
       <text x="918" y="273">Браузерные сценарии</text>

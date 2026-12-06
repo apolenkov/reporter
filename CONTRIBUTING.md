@@ -60,8 +60,7 @@ The canonical remote is [apolenkov/weeklyreport](https://github.com/apolenkov/we
 
 The [CI workflow](.github/workflows/ci.yml) runs independent jobs on pull
 requests and pushes to `main`. Checks runs format, lint, type checking, and
-tests, and on a pull request it validates the title as a Conventional Commit.
-Coverage runs the API and web suites with the configured thresholds.
+tests. Coverage runs the API and web suites with the configured thresholds.
 Browser e2e runs the browser suite in four shards. Supply chain validates
 OpenSpec, scans for secrets, and audits dependencies. Production build runs
 `pnpm build` and builds the four release images without pushing them.
