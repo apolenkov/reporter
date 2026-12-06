@@ -234,6 +234,22 @@ test("the CLI refuses before any git or Docker call when the release file is mis
   assert.doesNotMatch(result.stderr, /git /u);
 });
 
+// Fixture repositories must resolve their own Git directory: an inherited GIT_DIR
+// or GIT_WORK_TREE would point the fixture's git calls at the repository that
+// runs the tests. Every GIT_* variable is dropped, then the config is pinned.
+function isolatedGitEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const [name, value] of Object.entries(process.env)) {
+    if (!name.startsWith("GIT_")) env[name] = value;
+  }
+  return {
+    ...env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    ...extra,
+  };
+}
+
 function runImageCli(directory: string, args: readonly string[]) {
   // The fake docker lives outside the checkout, which must stay clean.
   const tools = mkdtempSync(join(tmpdir(), "build-images-docker-"));
@@ -250,12 +266,7 @@ function runImageCli(directory: string, args: readonly string[]) {
     {
       cwd: directory,
       encoding: "utf8",
-      env: {
-        ...process.env,
-        PATH: `${bin}:${process.env.PATH ?? ""}`,
-        GIT_CONFIG_GLOBAL: "/dev/null",
-        GIT_CONFIG_NOSYSTEM: "1",
-      },
+      env: isolatedGitEnv({ PATH: `${bin}:${process.env.PATH ?? ""}` }),
     },
   );
   const calls = existsSync(log)
@@ -280,11 +291,7 @@ function makeCheckout(): string {
   const git = (...args: string[]): void => {
     execFileSync("/usr/bin/git", args, {
       cwd: directory,
-      env: {
-        ...process.env,
-        GIT_CONFIG_GLOBAL: "/dev/null",
-        GIT_CONFIG_NOSYSTEM: "1",
-      },
+      env: isolatedGitEnv(),
     });
   };
   git("init", "--quiet");
@@ -334,4 +341,37 @@ test("a dirty working tree is refused even when nothing is pushed", () => {
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /Working tree is dirty/u);
   assert.deepEqual(calls, []);
+});
+
+test("an inherited GIT_DIR does not send the fixture's git calls to another repository", () => {
+  const outer = mkdtempSync(join(tmpdir(), "build-images-outer-"));
+  workspaces.add(outer);
+  execFileSync("/usr/bin/git", ["init", "--quiet"], {
+    cwd: outer,
+    env: isolatedGitEnv(),
+  });
+  const before = readFileSync(join(outer, ".git", "HEAD"), "utf8");
+  const saved = process.env.GIT_DIR;
+  process.env.GIT_DIR = join(outer, ".git");
+  try {
+    const { result, calls } = runImageCli(makeCheckout(), [
+      "--no-push",
+      "--only",
+      "backup",
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(calls.length, 1);
+  } finally {
+    if (saved === undefined) delete process.env.GIT_DIR;
+    else process.env.GIT_DIR = saved;
+  }
+  assert.equal(readFileSync(join(outer, ".git", "HEAD"), "utf8"), before);
+  assert.equal(
+    execFileSync("/usr/bin/git", ["rev-list", "--all", "--count"], {
+      cwd: outer,
+      encoding: "utf8",
+      env: isolatedGitEnv(),
+    }).trim(),
+    "0",
+  );
 });
