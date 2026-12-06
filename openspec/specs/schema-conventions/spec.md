@@ -202,7 +202,7 @@ The validation acceptance record MUST identify Node, its Unicode data version, a
 
 ### Requirement: Expanded write classification follows stored-read compatibility
 
-Expanded DICP write rejection MUST be delivered only after the stored-read compatibility changes for activity, carry-over, report and PDF text are in main. Existing stored report, carry-over and PDF strings MUST remain readable under the read contract owned by the stored-read compatibility change. Expanded stored-value clearance MUST use the new property coverage rather than reuse the earlier selected-character scan.
+Expanded DICP write rejection MUST be delivered only after the invisible-only safe-text rejection and the stored-read compatibility change for activity, carry-over, report and PDF text are in main. Existing stored report, carry-over and PDF strings MUST remain readable under the read contract owned by the stored-read compatibility change. Expanded stored-value clearance MUST use the new property coverage rather than reuse the earlier selected-character scan.
 
 #### Scenario: Existing filler-only content remains readable
 

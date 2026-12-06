@@ -62,7 +62,7 @@ coverage, mutation, and DB integration tests.
 Before each database-backed phase, coordinate the exact synthetic target with
 other sessions, print its credential-masked address, verify the destructive
 guard, set `NODE_ENV=test` and per-command
-`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=e2e test database only`, then run
+`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION="e2e test database only"`, then run
 `pnpm db:migrate:reset` against that same target. Supply matching DATABASE_URL
 and E2E_DATABASE_URL explicitly, Redis DB15 for the main target (lane a/b use
 DB1/2), and reachable Postgres/Redis/Mailpit. Follow [AGENTS.md](../AGENTS.md) and

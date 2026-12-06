@@ -81,9 +81,9 @@ Web uses port 3000; API port 3002. Dev authentication is forbidden in production
   `prisma/guards/_destructive-guard.ts`. Set
   `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'` for that command.
 - Before each database-backed test/E2E phase, use guarded reset and explicit seed
-  on the same target. Prisma7 reset does not auto-seed. Coordinate shared users.
-- Redis must use an explicit DB: product/dev0, main E2E15, provisioned lanes a/b1/2. Derive
-  cleanup DB from the guarded target; never flush0,13 or14.
+  on the same target. Prisma 7 reset does not auto-seed. Coordinate shared users.
+- Redis must use an explicit DB: product/dev 0, main E2E 15, provisioned lanes a/b 1/2. Derive
+  cleanup DB from the guarded target; never flush 0, 13 or 14.
 - Browser source-start: `REDIS_DB=15 pnpm exec turbo run dev --env-mode=loose`.
   Plain `pnpm dev` drops that variable under Turbo's strict mode. Verify the
   actual clients' DB and served source; readiness only proves connectivity.

@@ -336,7 +336,7 @@ describe("terminal removal — real BullMQ caller races", () => {
     ).toEqual({ status: "pending", error: null });
   }
 
-  it("C0757: a stale Remove preserves the job retried through publicJobsService", async () => {
+  it("a stale Remove preserves the job retried through publicJobsService", async () => {
     const original = await failedJob();
     const gate = holdTerminalRead(queue, original);
     const removal = publicJobsService
@@ -365,7 +365,7 @@ describe("terminal removal — real BullMQ caller races", () => {
     if (retained) expect(await retained.getState()).toBe("waiting");
   });
 
-  it("C1358: stale replaceTerminal preserves the original retried waiting attempt", async () => {
+  it("stale replaceTerminal preserves the original retried waiting attempt", async () => {
     const original = await failedJob();
     const gate = holdTerminalRead(queue, original);
     const enqueuer = new RemindersBullmqEnqueuer(
