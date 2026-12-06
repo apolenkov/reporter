@@ -1,11 +1,11 @@
 pre-commit:
   parallel: true
-  # Agents commit often from parallel worktrees on a loaded machine: skip in CI,
-  # for agents (AGENT_*) and during merges and rebases. Typecheck runs on push.
+  # Checks are the same for everyone: skipped only in CI and during merges and
+  # rebases. Typecheck runs on push.
   skip:
     - merge
     - rebase
-    - run: if [ -n "$CI" ] || env | grep -q '^AGENT_'; then exit 0; else exit 1; fi
+    - run: if [ -n "$CI" ]; then exit 0; else exit 1; fi
   jobs:
     - name: format
       run: pnpm exec prettier --check --ignore-unknown {staged_files}
@@ -24,8 +24,8 @@ commit-msg:
 pre-push:
   jobs:
     # Local checks; GitHub Actions also has a separate coverage job (ADR 0026).
-    # Existing CI/agent skips are not evidence that checks passed.
-    # Explicit skip only via WR_SKIP_PUSH_CHECKS=1; AGENT_* no longer skips check:push (owner decision 2026-10-31).
+    # A skipped check is not evidence that it passed.
+    # Explicit skip only via WR_SKIP_PUSH_CHECKS=1; agents run the same checks.
     # Git fixture subprocesses must resolve their own repositories.
     - name: check
       run: >-
