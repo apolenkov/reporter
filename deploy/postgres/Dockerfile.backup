@@ -1,7 +1,7 @@
 FROM postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
 # pg_dump/pg_restore 17 and 18 emit transaction_timeout, rejected by the
 # retained PostgreSQL 15 storage target. 16.15 is the newest client that passes
-# the real backup/restore roundtrip (TASK-359, 2026-10-09).
+# the real backup/restore roundtrip (2026-10-09).
 ARG BUILD_VERSION
 LABEL org.opencontainers.image.revision=${BUILD_VERSION}
 

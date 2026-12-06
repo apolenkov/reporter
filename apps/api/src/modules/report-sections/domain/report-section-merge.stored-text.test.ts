@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { makeReportSectionReadModel } from "../../../test-utils/report-section-fixtures.js";
 import { mergeSection } from "./report-section-merge";
 
-// TASK-503.108: U+2060 alone passed the earlier write rule (and still passes
+// U+2060 alone passed the earlier write rule (and still passes
 // the SSO display-name check); the current text write rule rejects it. The
 // merge stamps the stored author name as the decision owner and must keep it.
 const LEGACY = "⁠";

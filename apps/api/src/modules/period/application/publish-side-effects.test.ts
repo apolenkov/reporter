@@ -29,12 +29,12 @@ function deps(overrides: {
 
 const prior = { priorStatus: "open" } as const;
 
-// TASK-503.52 / C1165. The module states that a post-commit side-effect failure
+// The module states that a post-commit side-effect failure
 // "must not fail the API response" and that each side effect is guarded
 // independently. These tests extend that to the failure report itself (the
 // reporting callback throws). The throwing callback is a fault injection, not
 // an admitted production path: the production callback is a logger call (see
-// the change); the policy follows the accepted TASK-503.32 contract.
+// the change); the policy follows the accepted contract.
 describe("publish side effects — a failing failure report", () => {
   it("control: a telemetry failure is reported once and the cache is still invalidated", async () => {
     const onSideEffectError = vi.fn();

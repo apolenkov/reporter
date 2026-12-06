@@ -21,7 +21,7 @@ const EXPORT_JOB_ID = "759b2767-0f86-41e2-b025-49730ca010e4";
 const EXPORT_CREATED_AT = new Date("2026-06-09T00:00:00Z");
 const EXPORT_ARTIFACT_URL = `/pdfs/${EXPORT_JOB_ID}.pdf`;
 
-// TASK-503.31 C0520: a broken stored invariant is an internal fault, never a
+// a broken stored invariant is an internal fault, never a
 // row-removed NOT_FOUND; the client gets the masked internal error.
 async function expectMaskedInternal(run: () => Promise<unknown>) {
   await expect(withDomainErrorMapping(run)).rejects.toMatchObject({

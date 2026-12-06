@@ -1,4 +1,4 @@
-// Real-DB coverage that a Lead's week move (TASK-766) is a plain `type` change
+// Real-DB coverage that a Lead's week move is a plain `type` change
 // on reports.saveDraft. The stableId, text, tag and progress survive the
 // PostgreSQL round-trip, a stale expected version is refused with CONFLICT, and
 // the last successful placement stays in the database.

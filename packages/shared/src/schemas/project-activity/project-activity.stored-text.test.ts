@@ -6,7 +6,7 @@ import {
   projectActivitySchema,
 } from "./project-activity.schema.js";
 
-// TASK-503.108: activity names and Jira accounts earlier write rules admitted
+// activity names and Jira accounts earlier write rules admitted
 // and the current ones reject. The catalogue read keeps them exactly; the
 // catalogue write keeps rejecting them.
 const LEGACY = "⁠";

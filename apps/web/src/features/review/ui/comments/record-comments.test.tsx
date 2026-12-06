@@ -619,7 +619,7 @@ describe("RecordComments — mutation success", () => {
     });
   });
 
-  // TASK-503.38 / C5096: a delete outcome and a draft validation error can show
+  // a delete outcome and a draft validation error can show
   // together; the composer description must keep both references.
   async function deleteOwnComment() {
     fireEvent.click(
@@ -664,7 +664,7 @@ describe("RecordComments — mutation success", () => {
     );
   });
 
-  // TASK-503.38 / C5097: the hint stays; the validation alert mounts as its own
+  // the hint stays; the validation alert mounts as its own
   // element instead of re-roling the hint paragraph.
   it("keeps the character hint beside a separate validation alert", () => {
     renderComments();

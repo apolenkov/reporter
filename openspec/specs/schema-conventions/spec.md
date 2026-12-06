@@ -202,7 +202,7 @@ The validation acceptance record MUST identify Node, its Unicode data version, a
 
 ### Requirement: Expanded write classification follows stored-read compatibility
 
-Expanded DICP write rejection MUST be delivered only after TASK-503.104 and TASK-503.108 stored-read compatibility are in main. Existing stored report, carry-over and PDF strings MUST remain readable under the read contract owned by TASK-503.108. Expanded stored-value clearance MUST use the new property coverage rather than reuse TASK-503.104's selected-character scan.
+Expanded DICP write rejection MUST be delivered only after the stored-read compatibility changes for activity, carry-over, report and PDF text are in main. Existing stored report, carry-over and PDF strings MUST remain readable under the read contract owned by the stored-read compatibility change. Expanded stored-value clearance MUST use the new property coverage rather than reuse the earlier selected-character scan.
 
 #### Scenario: Existing filler-only content remains readable
 
@@ -213,7 +213,7 @@ Expanded DICP write rejection MUST be delivered only after TASK-503.104 and TASK
 
 #### Scenario: Stored stage-name reads are independent of new-write classification
 
-- **GIVEN** TASK-503.108 read compatibility is in main and stored stage names contain U+3164 alone
+- **GIVEN** stored-read compatibility is in main and stored stage names contain U+3164 alone
 - **WHEN** current report read models consume those stage names after the DICP write rule is expanded
 - **THEN** reading succeeds and preserves the exact stored names under the stored-read contract
 - **AND** new writes of the same names are rejected under the write contract

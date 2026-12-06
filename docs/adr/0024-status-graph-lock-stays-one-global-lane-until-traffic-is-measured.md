@@ -12,7 +12,7 @@ PostgreSQL advisory transaction lock, `STATUS_GRAPH_ADVISORY_LOCK_KEY`, in
 report can appear after another writer's candidate scan, so a narrower key
 would leave a phantom gap unless every report-creation path joined it.
 
-TASK-503.27 asked for load and SLO evidence for this blocking. None exists: the
+A review asked for load and SLO evidence for this blocking. None exists: the
 product has no production traffic yet, and any number written down now would be
 invented. On 2026-10-27 the gate decided, with the owner's right to revert, that
 the current behaviour is acceptable until real traffic exists.

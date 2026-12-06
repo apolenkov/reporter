@@ -27,7 +27,7 @@ describe("projectActivitySchema", () => {
     expect(parsed.leadIds).toEqual([]);
   });
 
-  // TASK-503.108: reads keep stored text the write rule rejects; only a null
+  // reads keep stored text the write rule rejects; only a null
   // byte, which PostgreSQL text cannot hold, still fails closed.
   it.each(
     (["name", "jiraAccounts"] as const).flatMap((field) =>

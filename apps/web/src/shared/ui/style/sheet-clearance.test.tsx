@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { MobileNav } from "../navigation/mobile-nav";
 
-// TASK-503.81 C5362: SheetHeader must provide right clearance for the absolute close
+// SheetHeader must provide right clearance for the absolute close
 // button (top-2 right-2 size-11) so long titles do not underlap the close control.
 describe("SheetHeader close clearance (C5362)", () => {
   it("provides default right clearance (pr-14) on SheetHeader", () => {

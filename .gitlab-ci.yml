@@ -1,5 +1,5 @@
 # Owner decision 2026-10-20: checks run locally; CI deploys.
-# Owner decision 2026-10-28 (TASK-709): images are built locally on Mac (pnpm images:build)
+# Decision 2026-10-28: images are built locally on Mac (pnpm images:build)
 # and pushed before deployment. CI build-images is removed; deploy-production verifies
 # image existence in registry before mutating the cluster.
 workflow:

@@ -53,7 +53,7 @@ overrides:
   # on the 0.9 parser API (removed errorHandler object, required
   # parseFromString mimeType), so the global override must stay inside the 0.8
   # line. samlify 2.15.1 migrated to `^0.9.12`; that edge alone is scoped below
-  # so the production node-saml parser keeps the compatible line (TASK-513 G3b).
+  # so the production node-saml parser keeps the compatible line.
   "@xmldom/xmldom": ">=0.8.15 <0.9"
   # samlify 2.15.1's own parser must be 0.9.12+; every other consumer of
   # @xmldom/xmldom stays on 0.8 via the global override above.

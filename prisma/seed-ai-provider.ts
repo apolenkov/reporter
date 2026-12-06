@@ -32,7 +32,7 @@ import { isEntrypoint } from "./guards/_entrypoint.js";
 import { requireEnv } from "./guards/_require-env.js";
 import { seedAiPromptBaseline } from "./seed-ai-prompts.js";
 
-// Opt-in dev/e2e seed step (TASK-145.33): when E2E_AI_PROVIDER_API_KEY is set in
+// Opt-in dev/e2e seed step: when E2E_AI_PROVIDER_API_KEY is set in
 // the operator's untracked environment, create one deterministic provider
 // revision — credential encrypted with the product codec — and make it the
 // enabled active configuration so the assistant resolves. When the key is

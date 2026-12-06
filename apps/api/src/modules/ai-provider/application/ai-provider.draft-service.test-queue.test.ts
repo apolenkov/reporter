@@ -118,7 +118,7 @@ const harness = (
 const auditedEvents = (record: ReturnType<typeof vi.fn>): string[] =>
   record.mock.calls.map(([entry]) => (entry as { event: string }).event);
 
-describe("AiProviderDraftService.test enqueue, audit and returned state (TASK-503.50 C0890)", () => {
+describe("AiProviderDraftService.test enqueue, audit and returned state", () => {
   it("control: a created execution is enqueued once, audited once and returned as queued", async () => {
     const { service, enqueue, record } = harness(
       { id: executionId, created: true, state: "queued" },

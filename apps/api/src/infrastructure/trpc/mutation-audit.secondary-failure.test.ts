@@ -55,7 +55,7 @@ function caller(overrides: {
   });
 }
 
-// TASK-503.32 (C0540, C0558). trpc.audit.ts documents the durable half as
+// trpc.audit.ts documents the durable half as
 // best-effort: "audit bookkeeping cannot fail the mutation that already
 // succeeded". These tests state that contract for the failures of the audit
 // reporting itself. The throwing sinks are fault injections, not an admitted

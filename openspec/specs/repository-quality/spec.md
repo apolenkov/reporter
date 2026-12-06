@@ -44,7 +44,7 @@ direct vulnerability reports to GitHub private vulnerability reporting.
 
 - **WHEN** a contributor visits the issue chooser
 - **THEN** they can use a bug or feature template or follow the private security reporting link
-- **AND** `GET /repos/apolenkov/weeklyreport/private-vulnerability-reporting`
+- **AND** `GET /repos/apolenkov/reporter/private-vulnerability-reporting`
   returns `enabled: true`
 
 ### Requirement: The Russian README reflects the repository

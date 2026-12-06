@@ -4,7 +4,7 @@ import { buildAssembledReportFromPrismaRow } from "./published-report-snapshot.j
 import { reportSectionFullInclude } from "./report-sections.include.js";
 import { mapPrismaToReportSection } from "./report-sections.mappers.js";
 
-// TASK-145.61: the shared include decides the size of every report-section
+// the shared include decides the size of every report-section
 // join; whole Project/Stage rows were loaded although the mapper reads a few
 // columns only.
 describe("reportSectionFullInclude", () => {

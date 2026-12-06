@@ -3,7 +3,7 @@ title = "WeeklyReport secret scan"
 [extend]
 useDefault = true
 
-# Reviewed 2026-10-15 (TASK-522 WR1). Every entry is a synthetic or non-secret
+# Reviewed 2026-10-15. Every entry is a synthetic or non-secret
 # value; a new finding anywhere else fails the blocking CI job. HEAD entries are
 # path-scoped. History entries use exact fingerprints in .gitleaksignore
 # or combine a path with the reviewed commit.

@@ -1,4 +1,4 @@
-// TASK-836 / 3.8: current entitlement at the real router → service → SQL boundary.
+// Current entitlement at the real router → service → SQL boundary.
 import type { Role } from "@weeklyreport/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 

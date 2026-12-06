@@ -591,7 +591,7 @@ describe("useSlideInlineEditor — save failure copy", () => {
   });
 });
 
-// C5208 (TASK-503.75): a section change clears the scoped edit and delete refs.
+// a section change clears the scoped edit and delete refs.
 describe("useSlideInlineEditor — section change", () => {
   function renderSwitchable() {
     const { proxy } = createMockTRPC([

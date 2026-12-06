@@ -107,7 +107,7 @@ describe("OrganizationService", () => {
     await expect(svc.getOrganization()).rejects.toThrow();
   });
 
-  // TASK-503.88 / C3636 control for the org.getPublic reader: the outbound
+  // Control for the org.getPublic reader: the outbound
   // public parse re-checks the stored brand, so a whitespace-only row surfaces
   // as an error instead of being served as a blank identity. Bounded to this
   // reader — the authenticated session identity is a separate consumer.

@@ -45,7 +45,7 @@ the acceptance authority; no custom replacement gate substitutes for them.
 
 ## Current hosting and CI boundary
 
-The repository lives on [GitHub](https://github.com/apolenkov/weeklyreport).
+The repository lives on [GitHub](https://github.com/apolenkov/reporter).
 GitHub Actions runs the jobs in [ci.yml](../.github/workflows/ci.yml) on pull
 requests and pushes to `main`: checks, coverage, browser acceptance,
 supply-chain checks, and a production build with the release images, which are

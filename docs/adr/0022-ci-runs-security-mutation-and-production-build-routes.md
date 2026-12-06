@@ -7,9 +7,9 @@
 ## Context
 
 [ADR 0019](0019-gitlab-is-the-only-remote-and-ci-runs-lint-and-test-only.md)
-kept CI to lint and test lanes. The TASK-515 assessment found missing secret
+kept CI to lint and test lanes. An assessment found missing secret
 scanning, a non-blocking development audit, no mutation testing and no
-production build in CI; TASK-522 asks to close them. The shared Docker runner
+production build in CI; this decision closes them. The shared Docker runner
 still has no Docker-in-Docker.
 
 ## Decision

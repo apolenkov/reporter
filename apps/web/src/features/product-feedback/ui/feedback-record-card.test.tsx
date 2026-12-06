@@ -461,7 +461,7 @@ describe("FeedbackRecordCard workbench", () => {
   });
 });
 
-// TASK-503.89 characterization (wave12 C4718 / C4738): bounded observations at
+// Characterization: bounded observations at
 // admitted sizes, not native proof.
 describe("FeedbackRecordCard wave12 residual clauses", () => {
   const entry = {

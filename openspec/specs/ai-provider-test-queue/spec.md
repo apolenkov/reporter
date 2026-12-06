@@ -39,7 +39,7 @@ the terminal execution row.
 enqueued the provider test execution (a created execution or a queued one). A request that does not
 enqueue MUST NOT record `ai_provider.test_queued` and MUST return the revision with its current
 execution state. Re-enqueueing an execution that is already `running`, and recovery of an execution
-whose job is gone, remain open for the C0890 Root decision.
+whose job is gone, remain open for a separate decision.
 
 #### Scenario: already running execution
 

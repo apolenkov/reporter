@@ -166,7 +166,7 @@ describe("StatusOverviewActivityEditor", () => {
     ).toHaveValue("Ship it");
   });
 
-  // TASK-503.22 / C5076: Reset on a title that is already empty changes nothing,
+  // Reset on a title that is already empty changes nothing,
   // so it must not arm the unload guard, report a pending edit or enable Save.
   it("keeps a catalogue reset on an already-empty title clean", async () => {
     const onPendingChange = vi.fn();
@@ -505,7 +505,7 @@ describe("StatusOverviewActivityEditor", () => {
   );
 });
 
-describe("StatusOverviewActivityEditor dirty state (TASK-503.37 C5073)", () => {
+describe("StatusOverviewActivityEditor dirty state", () => {
   function renderDirtyProbe(values: {
     titleOverride: string | null;
     description: string | null;

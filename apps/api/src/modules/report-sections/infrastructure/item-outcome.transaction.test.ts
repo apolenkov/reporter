@@ -779,7 +779,7 @@ describe("item outcome transactions", () => {
     expect(tx.item.update).toHaveBeenCalledTimes(1);
   });
 
-  // TASK-503.108: the moved item is a server copy of a stored row, so its
+  // the moved item is a server copy of a stored row, so its
   // stored text and stage names are read as stored, not re-validated.
   it.each(["done", "continue"] as const)(
     "resolves %s on a stored item whose text the write rule now rejects, keeping it",
@@ -834,7 +834,7 @@ describe("item outcome transactions", () => {
     expect(tx.itemOutcomeEvent.create).not.toHaveBeenCalled();
   });
 
-  // TASK-503.31 C0520: the source resolver guards the identity and the column
+  // the source resolver guards the identity and the column
   // is non-null, so this is a broken invariant, never a row-removed NOT_FOUND.
   it("reports a source without a durable identity as an internal fault", async () => {
     const tx = transaction();

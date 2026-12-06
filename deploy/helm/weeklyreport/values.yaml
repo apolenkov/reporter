@@ -12,7 +12,7 @@ images:
   pullSecret: ""
   thirdParty:
     # Existing PostgreSQL 15 files need the same major and Bookworm collation.
-    # Trixie changes glibc collation 2.36 to 2.41 (TASK-359, 2026-10-09).
+    # Trixie changes glibc collation 2.36 to 2.41 (2026-10-09).
     postgres: pgvector/pgvector:0.8.7-pg15-bookworm@sha256:47af0b65960b14f1c6945aa4ccae37836c632e9a6fe0eea9160936e616e5b2e9
     pgbouncer: edoburu/pgbouncer:v1.26.0-p0@sha256:b17551c776ef7e5769ef80b956d20f85e2fd25dd8912d31d58f782aad495b711
     redis: redis:8.10.3-alpine@sha256:896f241f438ab6a210cfb24f573b84bea721a4cbe67f1b4fd07eb638b3b02a7b

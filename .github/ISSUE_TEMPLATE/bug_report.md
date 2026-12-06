@@ -20,5 +20,5 @@ Describe the actual behavior and what you expected to happen.
 - Operating system:
 
 Include relevant logs or screenshots with credentials and personal data removed.
-Use the [private reporting form](https://github.com/apolenkov/weeklyreport/security/advisories/new)
+Use the [private reporting form](https://github.com/apolenkov/reporter/security/advisories/new)
 for suspected vulnerabilities.

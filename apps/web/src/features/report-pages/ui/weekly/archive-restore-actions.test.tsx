@@ -1,4 +1,4 @@
-// C4943 (TASK-503.66): both archive controls lock while any lifecycle write is in flight.
+// both archive controls lock while any lifecycle write is in flight.
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 

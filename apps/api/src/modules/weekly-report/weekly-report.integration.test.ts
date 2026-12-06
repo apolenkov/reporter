@@ -267,7 +267,7 @@ describe("WeeklyReportService with Prisma (integration)", () => {
     ]);
   });
 
-  // TASK-145.60: an admin detach leaves the staffed product without a
+  // an admin detach leaves the staffed product without a
   // GroupProduct owner; the report must keep loading for every role.
   it("keeps loading the report after the staffed product is detached from its group", async () => {
     const data = await seedSubmittedReport();

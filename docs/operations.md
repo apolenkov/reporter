@@ -304,7 +304,7 @@ does not authorize it. The procedure remains **untested in production**.
    # Append to the existing env list; substitute the exact postgres.db below.
    env:
      - { name: CONFIRM_RESTORE_TARGET, value: "production|postgres|5432|<db>" }
-     - { name: PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION, value: "давай" }
+     - { name: RESTORE_CONSENT, value: "restore the target database" }
      - { name: ALLOW_PROD_DESTRUCTIVE, value: "yes" }
    ```
 

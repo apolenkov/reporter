@@ -26,7 +26,7 @@ import {
   sharedRiskReadModelSchema,
 } from "./section-record.schema.js";
 
-// TASK-503.108: text the earlier write rule accepted and the current one
+// text the earlier write rule accepted and the current one
 // rejects (U+2060 WORD JOINER alone, admitted before the selected invisible
 // class). Reads must return it exactly; writes must keep rejecting it.
 const LEGACY = "⁠";

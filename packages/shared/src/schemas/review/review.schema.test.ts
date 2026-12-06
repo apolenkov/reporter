@@ -140,7 +140,7 @@ describe.each([
     "comment",
   ],
 ] as const)("%s read format", (_label, schema, view, field) => {
-  // TASK-503.108: reads return stored comments as written; only the
+  // reads return stored comments as written; only the
   // composer and command inputs apply the comment write rule.
   it.each([
     ["the exact 2000-character boundary", "x".repeat(2000)],

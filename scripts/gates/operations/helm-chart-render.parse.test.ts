@@ -1,4 +1,4 @@
-// F6869-4 (TASK-503.92): parseManifests must fail closed when Helm exits 0
+// parseManifests must fail closed when Helm exits 0
 // but its stdout carries a document that is not a Kubernetes manifest.
 import { describe, expect, it } from "vitest";
 
