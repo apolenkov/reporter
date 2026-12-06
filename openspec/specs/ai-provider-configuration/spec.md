@@ -167,33 +167,6 @@ The `admin.aiProvider.activate` operation MUST express an administrator's intent
 - **THEN** exactly one compare-and-set succeeds
 - **AND** the losing transaction leaves its candidate and the previous pointer unchanged
 
-### Requirement: Provider test queue handoff is recoverable
-
-The durable provider test execution MUST be claimable only from `queued` to
-`running`. A request that finds an existing queued execution MUST enqueue it
-again, and a duplicate request MUST reuse the same execution identity. A worker
-MUST persist a terminal bounded outcome and timestamps without storing prompts,
-provider response bodies, credentials, or report data.
-While a worker is executing, revision test evidence and execution identity MUST
-be persisted in one transaction guarded by the exact execution id, attempt,
-`running` state, and provider revision id. A superseded attempt MUST NOT mutate
-revision evidence, execution identity, audit events, capability-test metrics, or
-the terminal execution row.
-
-#### Scenario: Queue handoff is interrupted
-
-- **WHEN** the database row is queued but the first queue enqueue is lost
-- **THEN** a later test request re-enqueues the same queued execution
-- **AND** the worker can claim it exactly once
-
-#### Scenario: A stalled worker returns after a retry wins
-
-- **WHEN** attempt 1 stalls, attempt 2 reclaims the same execution and persists
-  its result, and attempt 1 later returns
-- **THEN** the revision test evidence and execution identity remain those of
-  attempt 2
-- **AND** attempt 1 cannot complete or emit provider-test success side effects
-
 ### Requirement: Unconfigured and disabled states are explicit
 
 The admin MUST be able to disable the global integration without deleting its retained configuration. An authenticated availability read used by AI product surfaces MUST reveal only `available` or `not_configured`, not provider details. When no configuration is active or the integration is disabled, AI controls MUST remain visible but disabled with English explanatory copy, and direct assistant calls MUST return the controlled `ai_not_configured` outcome. The current database seed MUST create an explicitly disabled provider control without provider credentials or an active provider configuration. Non-AI report workflows MUST remain available.
@@ -269,3 +242,36 @@ MUST keep its separate handling.
 
 - **WHEN** preparation resolves with failed or missing vectors
 - **THEN** the audit event has `cause` equal to `preparation_incomplete`
+
+### Requirement: Concurrent preparation preserves ownership
+
+Preparation start MUST atomically compare the observed revision state before
+resetting progress. Subsequent progress, completion and failure callbacks MUST
+only write to their own unfinished preparation. A stale callback MUST NOT reset
+an activated revision's readiness or lifecycle, and a rejected claim MUST return
+a controlled conflict without starting inference. Ownership MUST remain distinct
+when retries share a timestamp or the wall clock moves backwards.
+
+#### Scenario: A duplicate activation starts after another activation finishes
+
+- **WHEN** two activations read the same validated revision and one finishes preparation and activates it before the other's start write
+- **THEN** the stale start fails with a controlled conflict
+- **AND** the active pointer, active lifecycle, completed readiness and availability remain those of the winner
+
+#### Scenario: An older preparation callback returns after ownership changes
+
+- **WHEN** a newer preparation owns the revision or activation has completed
+- **THEN** an older progress, completion or failure callback cannot alter its readiness or lifecycle
+
+### Requirement: Capability results preserve the current serving lifecycle
+
+Capability-result persistence MUST serialize with revision lifecycle transitions
+and preserve the current active, superseded or preparing lifecycle. It MUST NOT
+restore a lifecycle read before provider work. The exact execution id, attempt,
+running state and provider revision CAS MUST remain in force.
+
+#### Scenario: An active revision's capability retest completes after another revision activates
+
+- **WHEN** retest A reads active lifecycle, B activates and supersedes A, then the claimed retest A completes
+- **THEN** A remains superseded and B remains the sole active revision and global pointer
+- **AND** the exact current execution claim can persist its bounded capability evidence without resurrecting A

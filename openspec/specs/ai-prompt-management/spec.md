@@ -162,6 +162,11 @@ an incompatible history row as an activation candidate.
 - **THEN** the audit event contains only safe actor/feature/revision/transition
   metadata and the bounded metric contains no prompt or provider payload
 
+#### Scenario: Pending discard remains observable
+
+- **WHEN** an administrator confirms discard of an eligible draft or failed prompt
+- **THEN** the action remains visible with disabled pending feedback until settlement; active, superseded and incompatible selections stay ineligible
+
 ### Requirement: Administrative prompt reads expose one coherent snapshot
 
 `AiPromptRepository.getControl` and the corresponding `admin.aiPrompts` response composed by `AiPromptService.readEntry` MUST read the feature control, included active bundle, latest revision and bounded history from one database snapshot. When the same revision identifier occurs in multiple parts of one response, its lifecycle and prompt payload MUST agree. The latest revision MAY differ from the active bundle, and bounded history MAY omit an older active revision.

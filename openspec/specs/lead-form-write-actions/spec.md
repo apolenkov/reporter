@@ -144,3 +144,53 @@ keep its existing not-found response.
 - **THEN** it fails with `INTERNAL_SERVER_ERROR` and the message
   "Unexpected error"
 - **AND** no item or outcome event is written
+
+### Requirement: Reopen feedback and admission measure its submitted payload
+
+The reopen dialog MUST measure its existing trimmed payload in Unicode code points for both limit feedback and Send admission. Its raw editable draft MUST remain intact. The current maximum, optional whitespace-only payload, sending/error/discard behavior and server validation MUST remain unchanged. Other text fields MUST retain their existing normalization.
+
+#### Scenario: Padding exceeds the cap but the normalized reason does not
+
+- **WHEN** a reason has a valid trimmed payload with oversized whitespace padding
+- **THEN** the counter and Send gate describe that normalized payload
+- **AND** sending delivers the same trimmed payload without altering the visible draft beforehand
+
+#### Scenario: The normalized reason itself exceeds the cap
+
+- **WHEN** the trimmed payload contains 501 code points
+- **THEN** Send remains blocked and the complete raw draft stays available
+
+### Requirement: Revoke failure copy uses the shared mutation formatter
+
+A failed revoke mutation MUST format its error through the shared mutation
+error formatter with the action-specific "Revoke failed" fallback: recognized
+bare transport or raw validation messages MUST be replaced by the action
+copy, while curated domain or conflict messages MUST pass through unchanged.
+The activation guard, success copy and invalidation behavior MUST remain as
+specified.
+
+#### Scenario: A recognized transport failure reaches the revoke handler
+
+- **WHEN** the current activation's revoke rejects with a bare transport error
+- **THEN** the toast names the action's failure copy
+- **AND** the raw transport message is not shown
+
+#### Scenario: A curated domain failure reaches the revoke handler
+
+- **WHEN** the current activation's revoke rejects with a curated domain or
+  conflict message
+- **THEN** that message is shown unchanged
+
+### Requirement: Reopen reason eligibility uses the existing router metric
+
+The reopen reason length guard SHALL measure the raw draft in Unicode code points, matching the existing router maximum. The numeric maximum, optional reason, trim-on-confirm, pending controls and success/failure dialog lifecycle SHALL remain unchanged.
+
+#### Scenario: A boundary-valid non-BMP reopen reason
+
+- **WHEN** a lead enters 500 non-BMP code points while the current request dialog is idle
+- **THEN** Send is enabled and emits the existing trimmed reason
+
+#### Scenario: An over-limit reopen reason
+
+- **WHEN** a lead enters 501 non-BMP code points
+- **THEN** neither button nor keyboard submit emits a request and the complete draft remains

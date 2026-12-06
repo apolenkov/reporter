@@ -14,6 +14,13 @@ support create, edit, pending, acknowledge, resolve, dismiss, thread reply,
 action request, and the documented SSE event types. Creates MUST be retry-safe
 by stable client ID. Agentation DELETE compatibility MUST be non-destructive.
 
+An annotation thread MUST hold at most `AGENTATION_MAX_ARRAY_LENGTH` (50)
+messages, so the stored thread always satisfies the response contract that
+retry-safe creates and delivery confirmation parse. A reply MUST be rejected
+before persistence once the thread holds `AGENTATION_MAX_ARRAY_LENGTH - 1`
+messages: the last slot is reserved for the dismissal reason. A rejected write
+answers 409 and stores no message or event.
+
 #### Scenario: A client retries a create
 
 - **WHEN** the same authorized client ID is submitted twice
@@ -55,6 +62,12 @@ by stable client ID. Agentation DELETE compatibility MUST be non-destructive.
 - **THEN** it emits the documented event name and JSON payload with sequence ID
 - **AND** reconnecting with `Last-Event-ID` receives the missing events only
 
+#### Scenario: A thread reaches its reply limit
+
+- **WHEN** an authorized user replies to an annotation whose thread holds 49 messages
+- **THEN** the adapter answers 409 before persistence
+- **AND** no thread message or event is stored
+
 ### Requirement: The feedback inbox MUST support operational triage
 
 The authenticated `/feedback` surface MUST present each visible record as an
@@ -80,6 +93,19 @@ captures, and thread MUST remain available inline in the detail view.
 - **THEN** the app shows the recorded pathname, session/annotation identifiers,
   captures, and thread inline
 - **AND** no control navigates to the originating page
+
+#### Scenario: Recorded diagnostics repeat the same content
+
+- **WHEN** a visible feedback record contains repeated console or network diagnostics
+- **THEN** its inline detail preserves every supplied row, including repeated rows
+- **AND** the renderer does not introduce another truncation limit beyond the shared capture boundary
+
+#### Scenario: Captured viewport dimensions are large or unusable
+
+- **WHEN** the stored viewport has valid positive integer dimensions such as 5120 by 2880
+- **THEN** the screenshot uses those recorded dimensions without an arbitrary 4096 cap
+- **WHEN** the recorded viewport is unparseable or has zero area
+- **THEN** the screenshot uses the existing 1280 by 720 display fallback
 
 ### Requirement: Lifecycle actions MUST be explicit and capability-scoped
 
@@ -108,6 +134,18 @@ but MUST NOT rewrite a foreign original. Replies remain append-only evidence.
 - **THEN** the adapter appends it with the server-derived actor and timestamp
 - **AND** the original annotation remains unchanged
 
+#### Scenario: The selected record changes while its edit form is open
+
+- **WHEN** a visible feedback edit form receives a different record
+- **THEN** its editable original text belongs to the newly selected record
+- **AND** its disclosure reports whether that form is open
+
+#### Scenario: A feedback action is submitted twice before rerender
+
+- **WHEN** the same feedback edit, reply, dismissal or confirmed deletion action is activated twice before the pending state renders
+- **THEN** that form sends one action while its first action is pending
+- **AND** a failed action reports its error and permits a later retry
+
 ### Requirement: Dismissal MUST be safe and non-destructive
 
 The workbench MUST provide a confirmed `Dismiss` action only when permitted.
@@ -115,6 +153,12 @@ Dismissal MUST require a non-empty bounded reason, append that reason with the
 server-derived actor, transition the lifecycle to `Dismissed`, and retain the
 record, original content, thread, and captured evidence. No bulk mutation
 controls MUST be exposed or accepted as workbench commands.
+
+Dismissal MUST be accepted while the thread holds fewer than
+`AGENTATION_MAX_ARRAY_LENGTH` messages, which the reply reservation guarantees
+for every thread except one that was reopened and dismissed repeatedly up to
+the limit. Dismissing such a full thread MUST be rejected with 409 and change
+nothing.
 
 #### Scenario: A reviewer dismisses with a reason
 
@@ -134,6 +178,16 @@ controls MUST be exposed or accepted as workbench commands.
 - **WHEN** a caller requests bulk status or deletion through the workbench
 - **THEN** the request is rejected or unavailable
 - **AND** no visible or historical feedback row is removed or changed
+
+#### Scenario: Dismissal uses the reserved slot
+
+- **WHEN** a reviewer dismisses an annotation whose thread holds 49 messages
+- **THEN** the reason is appended as the 50th message and the status becomes `Dismissed`
+
+#### Scenario: A full thread cannot be dismissed again
+
+- **WHEN** a reviewer dismisses a reopened annotation whose thread already holds 50 messages
+- **THEN** the adapter answers 409 and the lifecycle, thread and events are unchanged
 
 ### Requirement: Feedback deletion MUST be explicit, admin-only, and durable
 

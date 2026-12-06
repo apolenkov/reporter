@@ -83,6 +83,14 @@ separate Edit mode.
 - **THEN** the edited row returns to its last saved fields, or a newly created row is removed
 - **AND** the discarded text is not part of any later autosave payload
 
+#### Scenario: Cancel remains operable while Save update is pending
+
+- **GIVEN** a Current item editor has sent Save update through the canonical draft path and that save remains pending
+- **WHEN** the lead operates Cancel
+- **THEN** the editor can close through its existing discard and focus-restoration path
+- **AND** editable fields and Save remain locked while pending
+- **AND** closing does not cancel the already-sent save or roll back a save that may still complete
+
 ### Requirement: Overview plan composer MUST warn on unload only while input is edited
 
 The Overview plan composer MUST warn before page unload or in-app navigation

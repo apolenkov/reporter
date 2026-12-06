@@ -72,7 +72,14 @@ Current and Next Items MUST share one stored progress vocabulary: `planned | in_
 
 ### Requirement: Pausing an item requires and records a reason
 
-When a lead pauses an item, the UI MUST require a non-blank reason before the pause takes effect, and the reason MUST be persisted as `Item.pausedReason` and surfaced on the item card. Both pause entry points — the quick "Pause" action on a current-week card and the "Paused" status choice in the item edit dialog — MUST enforce the reason. At every write boundary a paused item MUST have a non-blank trimmed `pausedReason`, and every non-paused item MUST have `pausedReason = null` (or omit it before persistence); leaving the paused status clears the reason.
+When a lead pauses an item, the UI MUST require a non-blank reason before the
+pause takes effect, and the reason MUST be persisted with the item
+(`Item.pausedReason`) and surfaced on the item card. Both pause entry points —
+the quick "Pause" action on a current-week card and the "Paused" status choice
+in the item edit dialog — MUST enforce the reason. This is a hard invariant at
+every write boundary: a paused item MUST have a non-blank trimmed
+`pausedReason`, and every non-paused item MUST have `pausedReason = null` (or
+omit it before persistence). Leaving the paused status clears the reason.
 
 #### Scenario: the quick pause action requires a reason
 
@@ -100,6 +107,17 @@ When a lead pauses an item, the UI MUST require a non-blank reason before the pa
 - **GIVEN** a paused item with a reason
 - **WHEN** the item moves to any non-paused status
 - **THEN** its pause reason is cleared
+
+#### Scenario: A quick-pause reason exceeds the persisted-text bound
+
+- **WHEN** the confirmed trimmed reason exceeds the shared persisted pause-reason limit
+- **THEN** the quick-pause dialog blocks confirmation and exposes the limit
+- **AND** it keeps the entered reason available for correction without truncation
+
+#### Scenario: Surrounding whitespace does not consume the confirmed reason's bound
+
+- **WHEN** the trimmed reason is nonblank and exactly within the shared persisted-text limit
+- **THEN** surrounding whitespace does not prevent confirmation of that trimmed reason
 
 ### Requirement: Overview Paused and Clear-and-Done MUST resolve inline
 

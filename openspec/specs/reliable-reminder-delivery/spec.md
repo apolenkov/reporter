@@ -130,12 +130,17 @@ write.
 ### Requirement: An enqueue failure is recorded, not swallowed
 
 Requesting a reminder execution MUST NOT leave a committed `queued` row with no
-job when the enqueue fails synchronously. The enqueue call MUST be guarded, and a
-synchronous enqueue throw MUST mark the just-inserted execution `failed` with an
-error message — a loud terminal state — rather than leaving an invisible `queued`
-row. A single recipient's failure MUST NOT abort the remaining recipients of the
-same scheduler tick: each recipient in the deadline and escalation fan-out MUST
-be isolated so the loop continues past a failure.
+job when the enqueue fails synchronously and the database accepts the
+compensating write. The enqueue call MUST be guarded, and a synchronous enqueue
+throw MUST mark the just-inserted execution `failed` with an error message — a
+loud terminal state — rather than leaving an invisible `queued` row. When the
+compensating `failed` write itself is rejected, the enqueue error MUST still be
+logged and the request MUST reject with the compensation error; it MUST NOT
+return a `failed` execution that was not persisted. The durable row then stays
+`queued`, and the stuck-queued reaper owns its recovery. A single recipient's
+failure MUST NOT abort the remaining recipients of the same scheduler tick: each
+recipient in the deadline and escalation fan-out MUST be isolated so the loop
+continues past a failure.
 
 #### Scenario: A synchronous enqueue throw marks the execution failed
 
@@ -151,6 +156,20 @@ be isolated so the loop continues past a failure.
 - **WHEN** the request for one recipient throws
 - **THEN** the failure is logged and that recipient is skipped
 - **AND** the remaining recipients of the same tick are still processed
+
+#### Scenario: A rejected compensation leaves a recoverable queued row
+
+- **GIVEN** a scheduler tick fanning out deadline reminders to two recipients
+- **WHEN** the first recipient's enqueue throws and the database rejects the
+  compensating `failed` write
+- **THEN** the enqueue error is logged and that request rejects with the
+  compensation error, never with a `failed` execution
+- **AND** the tick counts that recipient as failed, not requested, and still
+  records and enqueues the second recipient
+- **AND** the first execution remains durably `queued` with no error and no
+  `sentAt`
+- **AND** after the stuck-queued timeout the reaper re-enqueues it once under its
+  execution id, and exactly one compare-and-set claim succeeds
 
 ### Requirement: A reaper re-enqueues stuck queued executions
 
@@ -447,6 +466,8 @@ source. Email subject, preview, and body MUST NOT claim a fixed 24-hour offset
 because reminder policies permit arbitrary offsets. The content MUST state the
 exact frozen deadline or use neutral reminder wording.
 
+Reminder policy admission MUST constrain signed `offsetMinutes` to the PostgreSQL INTEGER storage range before the admin save or snapshot restore consumer attempts persistence. This representation bound MUST preserve negative, zero and positive offsets; it adds no smaller business timing limit.
+
 #### Scenario: A non-24-hour policy dispatches
 
 - **GIVEN** a deadline rule whose `fireAt` is not 24 hours before the report
@@ -456,6 +477,17 @@ exact frozen deadline or use neutral reminder wording.
 - **AND** `deadlineIso` equals the locked rule version's `deadline`, which was
   current for the report at execution creation
 - **AND** no subject, preview, or body claims that 24 hours remain
+
+#### Scenario: Signed storage boundaries remain valid
+
+- **WHEN** a reminder policy supplies offsetMinutes of -2147483648 or 2147483647
+- **THEN** shared policy validation accepts the offset
+- **AND** negative, zero and positive integer offsets within that range remain valid
+
+#### Scenario: An unrepresentable offset is rejected before persistence
+
+- **WHEN** a reminder policy supplies offsetMinutes of -2147483649, 2147483648 or a noninteger
+- **THEN** shared policy validation rejects it with an issue at offsetMinutes
 
 ### Requirement: Derived schedules reconcile atomically without rewriting history
 
@@ -752,3 +784,51 @@ adapter's rejected value to text throws. Failed conversion MUST use the existing
 - **THEN** the worker releases the execution claim for the configured retry
 - **AND** it rethrows the original rejected value without recording a terminal
   failure or marking the reminder sent
+
+### Requirement: Terminal reminder replacement preserves the observed job identity
+
+Reminder recovery with `replaceTerminal` MUST remove only a job matching its
+captured snapshot while its state is failed or completed in the same atomic
+decision. A concurrent retry or changed snapshot under the same stable job id
+MUST be preserved. A changed-state or changed-identity outcome MUST
+reject replacement before enqueue, preserving the original attempt and context.
+
+#### Scenario: C1358 public retry wins after a terminal recovery read
+
+- **GIVEN** a failed reminder job has valid payload and a real durable execution
+- **AND** recovery observed its terminal state and original job identity
+- **WHEN** `admin.jobs.retryFailed` legally moves that same job to waiting
+- **THEN** stale `replaceTerminal` rejects without removing or replacing it
+- **AND** the waiting job retains its original payload, context and attempt history
+- **AND** retaining the same id with a newly created job does not count as preservation
+
+#### Scenario: A different terminal job reuses the same execution UUID
+
+- **GIVEN** recovery observed terminal job A under an execution UUID
+- **WHEN** A is removed and terminal job B uses that same id before arbitration
+- **THEN** recovery preserves B and rejects replacement on changed identity
+
+#### Scenario: The same failed job remains terminal
+
+- **WHEN** the observed job remains failed, unlocked and identity-matching
+- **THEN** recovery removes it with native queue cleanup and may enqueue fresh work
+- **AND** the durable execution's existing claim guard remains authoritative
+
+#### Scenario: The same completed job remains terminal
+
+- **WHEN** the observed job remains completed, unlocked and identity-matching
+- **THEN** recovery may remove it and enqueue the same stable execution id
+- **AND** durable sent or in-flight executions are not reopened by queue replacement
+
+#### Scenario: The job is genuinely missing
+
+- **WHEN** initial lookup finds no job or atomic arbitration finds the observed job missing
+- **THEN** recovery may enqueue with its existing stable-id deduplication behavior
+- **AND** it does not report a successful removal of a job that was absent
+- **AND** a job that appears before enqueue is never deleted to force replacement
+
+#### Scenario: The job is already non-terminal or locked
+
+- **WHEN** a waiting, active, delayed or otherwise non-terminal job occupies the id
+- **THEN** recovery rejects replacement without deleting or overwriting the job
+- **AND** a real worker's active lock remains protected by native queue semantics

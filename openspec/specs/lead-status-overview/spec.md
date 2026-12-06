@@ -78,48 +78,6 @@ data MUST remain visible under their stored labels.
 - **THEN** Overview appends one historical reporting unit using the stored parent label
 - **AND** the source item is not dropped or silently reassigned
 
-### Requirement: Temporal columns MUST use authoritative period sources
-
-Every reporting unit MUST expose `Previously planned`, `Current week`, and
-`Next week`. `Previously planned` MUST contain next-period commitments from the
-immediate predecessor of the selected period: `type=next` items and independently
-stored nonblank `nextStepText` on Current items. For a Current item's commitment,
-the column MUST show the next-step text, not its previous reported result.
-Cancelled predecessor records MUST remain visible as historical resolutions,
-not active commitments. A valid immutable published
-snapshot is authoritative; when none exists, a submitted live section MAY be
-used. Draft predecessor content and the selected period's `carriedOver` subset
-MUST NOT be presented as the complete prior plan. Current MUST use the selected
-section's `type=current` results. Next MUST use its `type=next` items and separate
-Current-item next commitments. Projecting a commitment MUST preserve the Current
-result and stable lineage without creating a second editable occurrence. Each
-column MUST show its real period range or an explicit unavailable state.
-
-#### Scenario: The predecessor is published
-
-- **WHEN** the immediate prior period has a valid published snapshot containing the lead's section
-- **THEN** Previously planned renders that frozen section's next-period commitments and historical resolutions
-- **AND** later live-table changes cannot alter the rendered prior plan
-
-#### Scenario: A current result has an independent next commitment
-
-- **WHEN** a selected Current item contains both a reported result and nonblank `nextStepText`
-- **THEN** Current week shows the result and Next week shows the separate commitment
-- **AND** both projections retain the same stable lineage and one editable occurrence
-- **AND** the authoritative successor's Previously planned column uses the commitment text rather than repeating the result
-
-#### Scenario: Only a predecessor draft exists
-
-- **WHEN** the immediate prior period has no published snapshot and the lead's section is draft
-- **THEN** Previously planned shows an explicit unavailable state
-- **AND** no draft item is represented as an agreed plan
-
-#### Scenario: Current work was not in the prior plan
-
-- **WHEN** a current item has no matching prior planned stable identity
-- **THEN** Current week marks it as unplanned
-- **AND** the item remains visible exactly once
-
 ### Requirement: Overview status MUST reuse canonical health semantics
 
 A Product header MUST use the current risk-floored owned-stage status and stage
@@ -207,24 +165,6 @@ or published snapshots.
 - **THEN** report and lifecycle rows remain unchanged
 - **AND** each temporal source count equals its rendered item count
 
-### Requirement: Empty temporal cells MUST state their emptiness in plain language
-
-Status Overview MUST show empty desktop cells as `—` plus sr-only `No item in this period`, with the dash hidden from assistive technology. On mobile, one plain-language line per unit MUST state that other periods are empty, without naming each empty period or repeating dates. Empty cells MUST NOT render create controls; creation for an empty editable period stays reachable from the unit header Add item control, including for an entirely empty unit on mobile.
-
-#### Scenario: A temporal cell has no content
-
-- **WHEN** a Previously planned, Current week, or Next week desktop cell has no item
-- **THEN** it shows `—` visually and `No item in this period` to a screen reader
-- **AND** no edit, next-step or Add control exists inside the empty cell
-- **AND** historical and read-only views expose no write controls
-
-#### Scenario: Empty periods are compacted on mobile
-
-- **WHEN** a mobile reporting unit contains empty temporal cells
-- **THEN** one plain-language line states that other periods are empty, such as `No items in other periods`
-- **AND** individual empty lanes remain collapsed and do not repeat dates or name each empty period
-- **AND** the unit header Add item control stays visible, also when the unit has no items
-
 ### Requirement: Earlier open work MUST be collapsed by default
 
 The register of earlier open work (paused and unscheduled work from earlier periods) MUST render as a single disclosure line stating its count and MUST show its items only when the lead expands it. Its content, once expanded, and the replan actions MUST remain as specified for tracked work.
@@ -285,12 +225,54 @@ a click. The text the lead typed MUST remain in the editor in both cases.
 - **THEN** that radio is selected, or it is disabled
 - **AND** the lead's typed text is still in the Description field
 
-### Requirement: Timeline grid omits leading left border on the first column
+### Requirement: A derived Next commitment row exposes no terminal outcome action
 
-At intermediate and wide viewports (`md` and up), the 3-column timeline grid MUST NOT render a left border on its first column ("Previously planned"), preserving separator borders between columns without adding an outer border to the container.
+A Next-week row that projects the same Current record's commitment
+(`focusNextStep`) MUST NOT offer the terminal "Update status" outcome action
+in its overflow or its primary status interaction; that record's terminal
+progress belongs to its Current occurrence. Genuine Next items and editable
+Current items MUST keep their terminal outcome action, and the derived row's
+supported week-move action MUST remain available.
 
-#### Scenario: Status overview timeline columns rendered at md
+#### Scenario: A Current result carries a next-step commitment
 
-- **WHEN** the status overview timeline header or lineage row renders at `md`
-- **THEN** the first column has no left border
-- **AND** the second and third columns retain `border-l`
+- **GIVEN** an editable Current item with a separate next-week commitment
+- **WHEN** the derived Next row's actions are rendered
+- **THEN** no terminal status action invokes resolution from that row
+- **AND** the Current occurrence and genuine Next items keep their terminal
+  action
+
+### Requirement: The basic Overview editor MUST state why an invalid plan blocks Save
+
+When the item's next step makes the update invalid, a blocked Save MUST show the
+actual validation message in an alert, reveal the next-step field so the lead can
+clear it in place, and MUST move focus to that field. The editor MUST keep the
+lead's draft until the lead cancels.
+
+#### Scenario: A completed item still carries a next step
+
+- **GIVEN** the Overview editor is open on an item that has a next step
+- **WHEN** the lead chooses Done and activates Save update
+- **THEN** no update is saved
+- **AND** the alert states that a completed item cannot have a next step
+- **AND** the next-step field is revealed and focused, with the lead's other edits kept
+
+### Requirement: Make editing visible before interaction
+
+An editable unit MUST be a distinct card on a muted canvas with a separate header and a muted read-only previous week. An editable record MUST show a dotted text cue and pencil at rest on desktop and touch. Hover MUST add a highlight and Edit. An empty entry MUST show a bordered input and plus sign. Unanswered prior plans MUST show the five individual verdicts beside the question. Unit creation MUST remain discoverable while editing is temporarily unavailable and MUST respect read-only permissions.
+
+#### Scenario: A Lead scans a week on a phone
+
+- **WHEN** the Lead opens an editable week
+- **THEN** they can distinguish read-only history from editable items and locate the input without hovering
+- **AND** each pending plan offers Done, In progress, Next week, Paused and Won't do
+
+### Requirement: Keep reporting controls compact
+
+The overview MUST name its four steps and keep chat, view and filter controls in View options. Week and stage labels MUST use This week and Stage. The detailed entry form MUST use Save. The bottom record summary MUST link to individual records in their units while creation stays with the parent. Risk and decision capture MUST use application-styled 44 px choices and a primary save action.
+
+#### Scenario: A Lead looks for a risk or a different report view
+
+- **WHEN** a record is listed in the summary
+- **THEN** its link reveals the record at its reporting unit
+- **AND** secondary viewing controls are accessible through View options

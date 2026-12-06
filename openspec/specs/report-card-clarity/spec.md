@@ -279,6 +279,14 @@ continue to leave product accordion disclosure states unchanged.
 - **THEN** the page scrolls to and focuses that lead section again
 - **AND** no product accordion is force-expanded or reset
 
+#### Scenario: Mounted report focus changes after an overview activation
+
+- **GIVEN** an overview activation selected a target on the current report
+- **WHEN** the report identity or deep-link product focus changes while the report page stays mounted
+- **THEN** the previous overview target and its activation epochs no longer override the current navigation context
+- **AND** the fresh deep-link product focus takes effect
+- **AND** ordinary rerenders with the same basis preserve the existing activation and manual-disclosure rules
+
 ### Requirement: The product accordion MUST read ranked Next Week items in rank order
 
 The product accordion MUST list Next Week items in the same order as Current

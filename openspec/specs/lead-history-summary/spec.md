@@ -305,6 +305,11 @@ and MUST phrase its streak as "Completed N weeks in a row". Lead copy
 - **THEN** the rail is titled "Portfolio History Summary"
 - **AND** it shows "Periods completed" and never "Submissions"
 
+#### Scenario: A single completed or incomplete recent entry is described
+
+- **WHEN** the streak is one or the most recent reporting period is incomplete, including reopened
+- **THEN** copy names the most recent period without inventing last-week recency or draft status, and uses completed for viewer mode and submitted for Lead completion
+
 ### Requirement: Compiled history exposes a bounded latest-period window
 
 `reports.compiledHistory` MUST return at most the latest 100 authorized periods and a mandatory boolean `truncated`. It MUST use the current role, scope and `includeArchive` filter and deterministic periodStart/publishedAt/id descending order. A hidden probe period MUST NOT undergo snapshot validation. Personal `reports.myHistory` MUST retain its cursor contract.
@@ -344,3 +349,38 @@ The `/reports` compiled History panel and Head/Viewer period navigation MUST dis
 
 - **WHEN** a Lead displays personal history or compiled history has `truncated: false`
 - **THEN** no latest-100 disclosure is shown
+
+### Requirement: History role subtitle waits for session resolution
+
+The History page MUST reserve its subtitle line while the session loads, without presenting a role-specific subtitle until the session resolves.
+
+#### Scenario: History session is unresolved
+
+- **WHEN** History mounts while the session is loading
+- **THEN** no personal, compiled or published subtitle is displayed
+- **AND** the resolved role displays its existing subtitle
+
+### Requirement: Issued history cursors match current UUID admission
+
+Both personal-history and open-work-history cursors MUST accept report identity values admitted by the existing shared UUID schema, including restored UUID6/7/8 identities. Cursor coordinate format, chronology, source, date checks, author scope and frozen snapshot validation MUST remain unchanged. Malformed identities MUST retain existing typed cursor rejection before historical queries.
+
+#### Scenario: A supported restored identity becomes a page boundary
+
+- **GIVEN** a current producer issues a cursor for a schema-admitted UUID6/7/8 report
+- **WHEN** the next query consumes that issued cursor
+- **THEN** it accepts its identity under the same UUID admission contract
+- **AND** existing UUID4/5 coordinates and privacy/integrity controls remain
+
+### Requirement: Personal history period dates share the Report date admission
+
+The reports.myHistory read model MUST validate Report.periodStart and Report.periodEnd using the same Report date format as compiled history and period lists. Publication, submission and carry-over timestamps MUST retain their own existing contracts.
+
+#### Scenario: Personal history contains a pre-2000 period
+
+- **WHEN** a personal history entry has a period start or end before UTC year 2000
+- **THEN** the read boundary rejects that period date
+
+#### Scenario: Nullable timestamps and optional totals remain independent
+
+- **WHEN** personal history has valid period dates with nullable publication or absent optional totals
+- **THEN** those fields retain their existing admission and meaning

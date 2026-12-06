@@ -112,6 +112,11 @@ scrolls outside the visible panel.
 - **AND** the user presses ArrowDown to move the highlight
 - **THEN** the newly active option scrolls into view within the panel
 
+#### Scenario: Period choice uses primary activation
+
+- **WHEN** a period option receives a primary click, a click-only activation, or a secondary/middle press
+- **THEN** primary and click-only activation select once; secondary/middle presses do not navigate; trigger keyboard/focus behavior remains unchanged
+
 ### Requirement: Popup and expander controls MUST expose accurate ARIA relationships
 
 `QuickAddButton`'s disclosure trigger MUST omit `aria-haspopup` because its
@@ -170,6 +175,12 @@ hidden state to assistive technology.
 - **THEN** the toggle's `aria-controls` resolves to the disclosed region
 - **AND** the region's `aria-labelledby` resolves to that toggle
 - **AND** a mounted collapsed Admin row region reports `aria-hidden="true"`
+
+#### Scenario: An empty product header has no disclosure state
+
+- **WHEN** a product report has no renderable content and no panel
+- **THEN** its disabled header omits aria-expanded as well as aria-controls
+- **AND** the existing empty-product content and disabled behavior remain unchanged
 
 ### Requirement: Nested dialogs MUST give keyboard ownership to the active surface
 
@@ -251,6 +262,7 @@ the trigger-matched panel width inside a 16-pixel right viewport gutter when
 the trigger is near the right edge. This bound MUST be recomputed on resize.
 The panel MUST cap its maximum width at the viewport width minus 32 pixels
 so long option labels cannot widen it beyond that limit.
+The panel MUST also stay within the vertical viewport gutters using the available space above or below its trigger, and MUST recompute that bound on resize.
 
 #### Scenario: A right-edge trigger opens a bounded panel
 
@@ -265,6 +277,11 @@ so long option labels cannot widen it beyond that limit.
 - **GIVEN** the same trigger and an open period listbox
 - **WHEN** the viewport shrinks to 280 pixels
 - **THEN** the panel's left position becomes 204 pixels
+
+#### Scenario: A bottom-edge trigger opens and resizes
+
+- **WHEN** a visible bottom-edge trigger opens its period choices or the viewport resizes
+- **THEN** the panel uses the available vertical space inside the existing viewport gutters, placing above when needed and allowing its options to scroll
 
 ### Requirement: Period swipes distinguish navigation from vertical scrolling
 
