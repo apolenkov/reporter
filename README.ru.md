@@ -43,6 +43,10 @@ PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \
 pnpm dev
 ```
 
+`pnpm deps:up` применяет [deploy/local-dev/deps.yaml](deploy/local-dev/deps.yaml) в
+пространстве имен `wr-dev`: PostgreSQL, Redis, Mailpit и Gotenberg, все на localhost.
+`pnpm deps:down` удаляет их и сохраняет тома с данными.
+
 Откройте [localhost:3000](http://localhost:3000). В [руководстве по запуску](docs/quick-start.md)
 описаны вход без SSO и проверка одноразовой базы.
 
