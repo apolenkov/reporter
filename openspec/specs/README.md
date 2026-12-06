@@ -83,6 +83,8 @@ This index maps every durable capability to one canonical home. Product capabili
 - [lead-report-health-pulse](./lead-report-health-pulse/spec.md) — A read-only, problem-first pulse opens contextual unit health without interrupting report authoring. `[roles: Lead]`
 - [lead-status-overview](./lead-status-overview/spec.md) — Lead Overview groups reporting units clearly and keeps the reading grid and canonical health vocabulary coherent. `[roles: Lead]`
 - [lead-overview-timeline](./lead-overview-timeline/spec.md) — The temporal columns of the Lead Overview read authoritative period sources, state their emptiness plainly and match their source counts. `[roles: Lead]`
+- [lead-contextual-quick-entry](./lead-contextual-quick-entry/spec.md) — A detailed form opened from quick entry keeps its entry week, and narrow risk and decision capture stays usable on a phone. `[roles: Lead]`
+- [lead-overview-responsive-shell](./lead-overview-responsive-shell/spec.md) — The Lead Overview shows submission blockers, keeps Submit reachable on a phone and names every status a confirmation would promote. `[roles: Lead]`
 - [lead-status-overview-actions](./lead-status-overview-actions/spec.md) — Lead Overview edits and creates Current and Next items through one canonical editor, composer and progress-interaction path. `[roles: Lead]`
 - [lead-overview-week-moves](./lead-overview-week-moves/spec.md) — Lead Overview moves an item between Current and Next in place by drag, hover icons, keyboard or touch, with Undo and server-state convergence. `[roles: Lead]`
 - [lead-product-accordion-identity](./lead-product-accordion-identity/spec.md) — Repeated lead-scope product accordions keep stable, instance-local accessible identity. `[roles: Lead]`
