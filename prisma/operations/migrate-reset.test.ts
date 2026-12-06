@@ -8,7 +8,7 @@ const environment = {
   DATABASE_URL:
     "postgresql://weeklyreport:secret@127.0.0.1:5432/weeklyreport_e2e",
   NODE_ENV: "test",
-  PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "давай",
+  PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "e2e test database only",
 } as const;
 
 describe("migrate reset boundary", () => {

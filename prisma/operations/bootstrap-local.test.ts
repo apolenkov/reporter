@@ -13,7 +13,7 @@ const environment = {
   DATABASE_URL,
   E2E_DATABASE_URL: DATABASE_URL,
   NODE_ENV: "development",
-  PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "давай",
+  PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "e2e test database only",
 } as const;
 
 const passingSpawn: LocalBootstrapSpawn = () => ({

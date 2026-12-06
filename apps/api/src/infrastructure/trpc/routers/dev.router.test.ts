@@ -143,7 +143,7 @@ describe("dev.wipeAndReseed — destructive guard runs before the first spawn", 
     expect(execFileMock).toHaveBeenCalledTimes(2);
     for (const [, , options] of execFileMock.mock.calls) {
       expect(options.env?.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION).toBe(
-        "давай",
+        "e2e test database only",
       );
     }
     expect(process.env.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION).toBe("");
@@ -170,7 +170,7 @@ describe("dev.wipeAndReseed — destructive guard runs before the first spawn", 
     if (options === undefined) throw new TypeError("expected spawn options");
     expect(options.env).toMatchObject({
       PATH: process.env.PATH,
-      PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "давай",
+      PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "e2e test database only",
     });
   });
 });
@@ -198,7 +198,10 @@ describe("dev.wipeAndReseed — variant is required, never defaulted", () => {
 
 describe("dev.wipeAndReseed — one reseed at a time", () => {
   it("rejects a concurrent call and accepts a new one after completion", async () => {
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
     const caller = buildCaller(true);
     let release: () => void = () => undefined;
     execFileMock.mockImplementationOnce(
@@ -220,7 +223,10 @@ describe("dev.wipeAndReseed — one reseed at a time", () => {
   });
 
   it("releases the flag when the reset fails", async () => {
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
     const caller = buildCaller(true);
     execFileMock.mockRejectedValueOnce(new Error("boom"));
 
@@ -314,7 +320,10 @@ describe("dev reseed diagnostic transport boundary", () => {
     execFileMock
       .mockResolvedValueOnce({ stdout: "reset complete", stderr: "" })
       .mockRejectedValueOnce(error);
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
     const response = await reseedResponse();
     expect(response.status).toBe(500);
     const body: unknown = await response.json();
@@ -341,7 +350,10 @@ describe("dev reseed diagnostic transport boundary", () => {
     execFileMock
       .mockResolvedValueOnce({ stdout: "internal-reset-marker", stderr: "" })
       .mockResolvedValueOnce({ stdout: "internal-seed-marker", stderr: "" });
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
     const response = await reseedResponse();
     expect(response.status).toBe(200);
     const body: unknown = await response.json();
@@ -362,7 +374,10 @@ describe("dev.wipeAndReseed failure logging", () => {
     errorCalls.filter(([message]) => message === "dev reseed step failed");
 
   it("logs a failed seed step once with exit metadata and no child text", async () => {
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
     const { logger, errorCalls, allCalls } = spyLogger();
     execFileMock
       .mockResolvedValueOnce({ stdout: "ok", stderr: "" })
@@ -406,7 +421,10 @@ describe("dev.wipeAndReseed failure logging", () => {
   });
 
   it("logs a timed-out reset once as step reset and never spawns seed", async () => {
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
     const { logger, errorCalls } = spyLogger();
     execFileMock.mockRejectedValueOnce(
       Object.assign(new Error("timeout"), {

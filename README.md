@@ -5,9 +5,9 @@
 
 # WeeklyReport
 
-[![CI](https://github.com/apolenkov/weeklyreport/actions/workflows/ci.yml/badge.svg)](https://github.com/apolenkov/weeklyreport/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/apolenkov/weeklyreport/actions/workflows/codeql.yml/badge.svg)](https://github.com/apolenkov/weeklyreport/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/apolenkov/weeklyreport/badge)](https://scorecard.dev/viewer/?uri=github.com/apolenkov/weeklyreport)
+[![CI](https://github.com/apolenkov/reporter/actions/workflows/ci.yml/badge.svg)](https://github.com/apolenkov/reporter/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/apolenkov/reporter/actions/workflows/codeql.yml/badge.svg)](https://github.com/apolenkov/reporter/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/apolenkov/reporter/badge)](https://scorecard.dev/viewer/?uri=github.com/apolenkov/reporter)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Node.js 26](https://img.shields.io/badge/node-26-339933)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6)
@@ -33,7 +33,7 @@ kubectl config use-context orbstack
 pnpm install
 cp .env.example .env
 pnpm deps:up
-PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай' \
+PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \
   pnpm db:bootstrap:local demo
 pnpm dev
 ```

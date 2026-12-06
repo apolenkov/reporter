@@ -4,8 +4,8 @@ The public repository runs checks on [GitHub Actions](adr/0026-github-actions-ch
 The GitLab pipeline below is for a GitLab-hosted installation. Set the release
 registry and deployment variables for that installation before use.
 
-Owner decision 2026-10-20, confirmed 2026-10-21 (TASK-622): checks run locally;
-CI deploys. Owner decision 2026-10-28 (TASK-709): images are built locally on
+Owner decision 2026-10-20, confirmed 2026-10-21: checks run locally;
+CI deploys. Owner decision 2026-10-28: images are built locally on
 Mac (`pnpm images:build` via OrbStack Docker buildx) and pushed to the registry
 before deployment. Pipelines are limited to same-project merge requests and
 default-branch pushes; schedules, tags, web/API starts and ordinary branch pushes
@@ -50,8 +50,8 @@ history and the synthetic HEAD/history controls remain required.
 Run `pnpm check:push` and `pnpm build`, recording the source SHA, command, exit
 status and logs in the external handoff evidence directory. The hook clears Git-local repository variables before checks so temporary Git
 fixtures cannot mutate the calling worktree. Existing CI
-hook skips remain unchanged; `AGENT_*` variables no longer skip the check
-(only `WR_SKIP_PUSH_CHECKS=1` does), and a skipped hook is **NOT VERIFIED**. Agents must run
+hook skips remain unchanged; agents are not exempt from any hook (only
+`WR_SKIP_PUSH_CHECKS=1` skips the push check), and a skipped hook is **NOT VERIFIED**. Agents must run
 `pnpm check:push` explicitly before publishing.
 
 On the owner's shared host, use `run-checks <worktree> 'pnpm check:push'` so the
@@ -62,7 +62,7 @@ coverage, mutation, and DB integration tests.
 Before each database-backed phase, coordinate the exact synthetic target with
 other sessions, print its credential-masked address, verify the destructive
 guard, set `NODE_ENV=test` and per-command
-`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=давай`, then run
+`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=e2e test database only`, then run
 `pnpm db:migrate:reset` against that same target. Supply matching DATABASE_URL
 and E2E_DATABASE_URL explicitly, Redis DB15 for the main target (lane a/b use
 DB1/2), and reachable Postgres/Redis/Mailpit. Follow [AGENTS.md](../AGENTS.md) and
@@ -96,8 +96,8 @@ a pre-push side effect. No GitLab project setting or schedule is changed here.
 
 ## Build and deployment
 
-Images are built locally on Mac via OrbStack Docker buildx using `pnpm images:build`
-(TASK-709). The release coordinates live in one committed file,
+Images are built locally on Mac via OrbStack Docker buildx using `pnpm images:build`.
+The release coordinates live in one committed file,
 `deploy/images/release.env`:
 
 - `IMAGE_REGISTRY` (currently `registry.example.com:5005/example/weeklyreport`), and

@@ -6,7 +6,7 @@
 pnpm install
 cp .env.example .env
 pnpm deps:up # Postgres, Redis, Mailpit, Gotenberg in the wr-dev namespace
-PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай' \
+PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \
   pnpm db:bootstrap:local demo
 pnpm dev # web on :3000, api on :3002
 ```
@@ -38,7 +38,7 @@ Subject ≤ 100 chars. Body is free-form (multi-line line length unrestricted).
 
 `pnpm install` installs lefthook git hooks (the `prepare` script, `lefthook.yml`):
 
-- pre-commit — `prettier --check`, ESLint and Stylelint on staged files (skipped in CI, for agents (`AGENT_*`) and during merges and rebases);
+- pre-commit — `prettier --check`, ESLint and Stylelint on staged files (skipped in CI and during merges and rebases);
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits (plus `merge:` and
   `Merge branch …`), scope from the list; titles take the form `type(scope): subject`;
   CI does not repeat it;
@@ -55,7 +55,7 @@ Before committing, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`,
 
 ## Pushing and CI
 
-The canonical remote is [apolenkov/weeklyreport](https://github.com/apolenkov/weeklyreport)
+The canonical remote is [apolenkov/reporter](https://github.com/apolenkov/reporter)
 (`origin`). Work on a branch and open a pull request to `main`.
 
 The [CI workflow](.github/workflows/ci.yml) runs independent jobs on pull

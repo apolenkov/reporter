@@ -96,7 +96,7 @@ jobs:
       - run: pnpm --filter @weeklyreport/api db:generate
       - name: Reset and seed the disposable database
         env:
-          PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: давай
+          PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: e2e test database only
         run: |
           node --import tsx --input-type=module -e '
             import { parseE2eRuntimeDatabaseTarget } from "./prisma/guards/_destructive-guard.ts";
@@ -108,7 +108,7 @@ jobs:
       - name: Enforce API and web coverage thresholds
         env:
           # API suites truncate test tables only after checking explicit consent.
-          PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: давай
+          PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: e2e test database only
         run: |
           node --import tsx --input-type=module -e '
             import { parseE2eRuntimeDatabaseTarget } from "./prisma/guards/_destructive-guard.ts";
@@ -175,7 +175,7 @@ jobs:
       NODE_ENV: development
       DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/weeklyreport_e2e
       E2E_DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/weeklyreport_e2e
-      PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: давай
+      PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: e2e test database only
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: "6379"
       REDIS_DB: "15"

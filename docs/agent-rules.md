@@ -79,7 +79,7 @@ Web uses port 3000; API port 3002. Dev authentication is forbidden in production
 - Before every destructive operation, resolve and print the credential-masked
   target, prove loopback and exact eligibility, and require
   `prisma/guards/_destructive-guard.ts`. Set
-  `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай'` for that command.
+  `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'` for that command.
 - Before each database-backed test/E2E phase, use guarded reset and explicit seed
   on the same target. Prisma7 reset does not auto-seed. Coordinate shared users.
 - Redis must use an explicit DB: product/dev0, main E2E15, provisioned lanes a/b1/2. Derive
@@ -160,7 +160,7 @@ Create the session before the task's first browser command and reuse it. Verify
 observable DOM/network/screenshot outcomes and inspect whole screenshots. A
 visible defect, failed or unknown result is not PASS.
 
-The remote is `origin` = github.com/apolenkov/weeklyreport (moved from GitLab on
+The remote is `origin` = github.com/apolenkov/reporter (moved from GitLab on
 2026-11-19). Work on a branch and open a pull request to `main`; merge when the
 GitHub Actions CI ([ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md)) is
 green and delete the branch. Local gates and the pre-push hook
