@@ -36,3 +36,6 @@ Coverage depends on the service images listed in
 in [the development manifest](../../deploy/local-dev/deps.yaml). Pre-push keeps
 its existing checks. Production builds, mutation testing, and browser E2E
 remain on-demand commands. GitLab remains an optional deployment route.
+
+[ADR 0027](0027-github-actions-builds-production-artifacts-without-publishing.md)
+later moved the production build into CI and counts the browser E2E job.
