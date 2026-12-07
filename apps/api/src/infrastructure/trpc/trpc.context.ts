@@ -39,7 +39,7 @@ export { clearOrgCache } from "./trpc.session-hydration.js";
 const DEV_SESSION: UserSession = {
   userId: "a0000000-0000-4000-8000-000000000099",
   email: "head@weeklyreport.local",
-  name: "Антон К.",
+  name: "Demo Head",
   role: "head",
   activeReportId: "a0000000-0000-4000-8000-000000000001",
   activeReportSectionId: null,
