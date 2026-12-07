@@ -42,7 +42,7 @@ export const LEAD_FORM_FIXTURE = {
     "Завершил рефакторинг модуля авторизации в Маркетинговом портале",
   nextText: "Запланировал ревью архитектуры с платформенной командой",
   carriedText: "Перенёс A/B тесты на новую инфраструктуру",
-  carriedProductName: "CRM-Data Lake",
+  carriedProductName: "Личный кабинет",
   explicitNextText: "E2E explicit next commitment",
   previousText: "Перенос: продолжить рефакторинг авторизации",
   singleStageProductName: "E2E single-stage product",

@@ -24,7 +24,7 @@ export const DEVELOPMENT_LEAD_CONTENT: Record<string, LeadContent> = {
         status: ItemWorkflowStatus.in_progress,
       },
       {
-        text: "Зафиксил 4 бага по интеграции SDK с CRM",
+        text: "Зафиксил 4 бага по интеграции SDK рассылок",
         tag: "bugfix",
         status: ItemWorkflowStatus.done,
       },
