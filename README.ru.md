@@ -18,7 +18,7 @@
 проектов, планы, риски и решения. Руководитель проверяет секции, публикует
 общий отчет и выгружает его в PDF.
 
-![Еженедельный отчет в WeeklyReport: лид добавляет статус, руководитель проверяет секцию, статус попадает в PDF](https://github.com/apolenkov/reporter/releases/download/readme-media/demo.gif)
+![Еженедельный отчет в WeeklyReport: лид добавляет статус, руководитель проверяет и публикует общий отчет, статус попадает в PDF](https://github.com/apolenkov/reporter/releases/download/readme-media/demo-20261208-3.gif)
 
 Запись сделана на тестовых данных (`pnpm db:bootstrap:local demo`). Файл
 лежит в [релизе readme-media](https://github.com/apolenkov/reporter/releases/tag/readme-media).
