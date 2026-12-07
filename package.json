@@ -33,6 +33,7 @@
     "spec:check": "openspec validate --all --strict",
     "test:e2e-setup": "node --import tsx --test --experimental-test-module-mocks e2e/setup/*.test.ts",
     "test:e2e": "node --import tsx --test --test-concurrency=1 e2e/lead-form/*.test.ts",
+    "test:e2e-pdf": "node --import tsx --test --test-concurrency=1 e2e/pdf-export/*.test.ts",
     "typecheck": "tsc6 --project tsconfig.prisma.json --noEmit && tsc6 --project tsconfig.scripts.json --noEmit && tsc6 --project e2e/tsconfig.json --noEmit && turbo run typecheck",
     "test": "turbo run test && vitest run --config vitest.prisma.config.ts && pnpm test:cleanliness && pnpm test:operations && pnpm test:eslint-suppressions && pnpm test:e2e-setup",
     "test:eslint-suppressions": "vitest run --testTimeout=30000 scripts/gates/eslint-suppressions.test.ts",

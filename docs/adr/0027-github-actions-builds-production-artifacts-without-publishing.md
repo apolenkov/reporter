@@ -2,7 +2,7 @@
 
 **Status:** accepted
 **Date:** 2026-12-06
-**Superseded-by:** None
+**Superseded-by:** [ADR 0030](0030-ci-renders-a-pdf-with-the-real-renderer.md) (PDF export sentence only)
 
 ## Context
 
