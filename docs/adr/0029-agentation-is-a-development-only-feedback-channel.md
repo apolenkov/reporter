@@ -65,8 +65,9 @@ runs in `pnpm test:operations`.
 - A reader finds one record that says what is development-only and where the
   guards are.
 - A new import of the package outside the feature directory, a move of either
-  package into `dependencies`, or an enabling value in a deployment file fails
-  `pnpm test:operations`.
+  package into `dependencies`, or an enabling value written next to a flag name
+  on one line (`NAME: value` or `NAME=value`) in a deployment file fails
+  `pnpm test:operations`. A Kubernetes `name`/`value` pair is not checked.
 - The tables remain in a production database. They are unused there, and
   removing them would be a separate migration that has to decide what happens to
   the stored records.
