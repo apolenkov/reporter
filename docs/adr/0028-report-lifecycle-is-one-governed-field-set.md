@@ -82,8 +82,8 @@ forbids a committed row with only part of a lifecycle written.
 A new state or transition touches four places: a migration that replaces the
 CHECK constraints it affects, the list of legal combinations in the shared
 schema, a builder for the new kind, and the README scheme.
-`lifecycle-write-gate.test.ts` fails when a writer sets a lifecycle column
-without the builder. `report-lifecycle-check.integration.test.ts` checks the
+`lifecycle-write-gate.test.ts` fails when production code in `apps/api/src`
+sets a lifecycle column without the builder. `report-lifecycle-check.integration.test.ts` checks the
 constraints on a real database with hand-written rows, so a new transition also
 needs a database test of the row it writes.
 
