@@ -73,10 +73,15 @@ Use the [security policy](SECURITY.md) for private vulnerability reports.
 
 - **`pnpm test` runs workspace unit tests, Prisma tests, and the root repository
   cleanliness and operations checks; it does not run database integration
-  tests.** To run the API integration suite, provision the test services and
-  prepare the disposable target as described in the [test setup](docs/onboarding.md).
-  From the repository root, run `pnpm test:integration`. The suite fails if
-  Mailpit is unavailable.
+  tests.** It needs `DATABASE_URL` in the environment or in `.env`, as does
+  `pnpm check:push`. `prisma.config.ts` reads the variable when Prisma loads it.
+  These checks do not connect to the database, so any PostgreSQL URL works, for
+  example the one CI uses:
+  `DATABASE_URL=postgresql://ci:ci@localhost:5432/weeklyreport_ci pnpm test`.
+  To run the API integration suite, provision the test services and prepare the
+  disposable target as described in the [test setup](docs/onboarding.md). From
+  the repository root, run `pnpm test:integration`. The suite fails if Mailpit
+  is unavailable.
 - **`pnpm dev` starts both web (3000) + api (3002) in parallel.** Stop the run
   from its owning terminal with `Ctrl-C`. If a port is occupied, inspect the
   exact listener with `lsof -nP -iTCP:3000 -sTCP:LISTEN` or port `3002`, then
