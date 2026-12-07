@@ -120,9 +120,7 @@ export class BullmqTerminalJobRemoval implements TerminalJobRemoval {
         // The handle can be captured just before its job enters the terminal
         // set, so the observed snapshot may carry no finish stamp yet: the
         // terminal identity cannot be fenced, and removal must not be attempted.
-        // Answer identity-changed before touching Redis (design.md, "Validate
-        // captured id, terminal timestamp and serialized fields before invoking
-        // Redis").
+        // Answer identity-changed before touching Redis.
         if (
           typeof snapshot.finishedOn !== "number" ||
           !Number.isSafeInteger(snapshot.finishedOn) ||
