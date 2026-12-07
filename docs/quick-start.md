@@ -77,9 +77,10 @@ repository cleanliness и operations. Интеграционные тесты AP
 него не входят: запускайте их отдельно через
 `pnpm --filter @weeklyreport/api test:integration`.
 
-Для `pnpm test` и `pnpm check:push` задайте `DATABASE_URL` в окружении процесса.
-Prisma-тесты только читают переменную и не подключаются к базе, поэтому подойдет
-любой URL PostgreSQL, например тот, что использует CI:
+Для `pnpm test` и `pnpm check:push` задайте `DATABASE_URL` в окружении или в `.env`.
+Переменную читает `prisma.config.ts`, когда Prisma его загружает. К базе эти
+проверки не подключаются, поэтому подойдет любой URL PostgreSQL, например тот,
+что использует CI:
 `postgresql://ci:ci@localhost:5432/weeklyreport_ci`.
 
 ## Отладка

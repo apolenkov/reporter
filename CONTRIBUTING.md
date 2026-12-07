@@ -71,9 +71,10 @@ Use the [security policy](SECURITY.md) for private vulnerability reports.
 
 - **`pnpm test` runs workspace unit tests, Prisma tests, and the root repository
   cleanliness and operations checks; it does not run database integration
-  tests.** It needs `DATABASE_URL` in the process environment, as does
-  `pnpm check:push`. The Prisma tests only read the variable and never connect
-  to the database, so any PostgreSQL URL works, for example the one CI uses:
+  tests.** It needs `DATABASE_URL` in the environment or in `.env`, as does
+  `pnpm check:push`. `prisma.config.ts` reads the variable when Prisma loads it.
+  These checks do not connect to the database, so any PostgreSQL URL works, for
+  example the one CI uses:
   `DATABASE_URL=postgresql://ci:ci@localhost:5432/weeklyreport_ci pnpm test`.
   To run the API integration suite, provision the test services and prepare the
   disposable target as described in the [test setup](docs/onboarding.md). From
