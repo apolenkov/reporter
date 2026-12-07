@@ -75,6 +75,15 @@ Slide mode is outside this presentation requirement.
 - **AND** the header retains the submitted count and Publish remains enabled
 - **AND** no message claims that leads have not submitted their sections
 
+#### Scenario: A red-only draft co-owner is not the global representative
+
+- **GIVEN** submitted and draft sections co-own a red product and the draft has no record content
+- **WHEN** the submitted section is the full-report red representative and the head views Leads
+- **THEN** the draft-hidden signal includes that draft section
+- **AND** Show all reveals its own expandable product panel without copying the other author's attention text
+- **AND** the same panel delivery holds when representative order is reversed
+- **AND** the full report retains exactly one global product-red callout
+
 ### Requirement: Submission gates publish and rollback, not authorization to access drafts
 
 Section submission MUST gate only the publish precondition and the

@@ -149,7 +149,7 @@ function ProductRowActions({
       <button
         type="button"
         onClick={() => onEdit(product)}
-        className={`btn-press inline-flex min-h-[34px] ${PRODUCT_ROW_TOUCH_TARGET_CLASS} items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-starbucks-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]`}
+        className={`btn-press inline-flex min-h-[34px] ${PRODUCT_ROW_TOUCH_TARGET_CLASS} items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]`}
         aria-label={`Edit ${product.name}`}
       >
         Edit

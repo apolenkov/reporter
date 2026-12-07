@@ -53,7 +53,7 @@ const assertLocalBootstrapContract = (
   );
   assert.ok(
     quickStart.includes(
-      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай' \\\n  pnpm db:bootstrap:local demo",
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \\\n  pnpm db:bootstrap:local demo",
     ),
   );
   assert.ok(
@@ -84,7 +84,7 @@ test("local bootstrap contract rejects target and consent drift", () => {
     "/weeklyreport_dev",
   );
   const wrongConsent = readme.replace(
-    "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай'",
+    "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'",
     "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='yes'",
   );
   assert.notEqual(wrongTarget, localEnvironment);

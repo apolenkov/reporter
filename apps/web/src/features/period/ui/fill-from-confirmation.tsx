@@ -76,7 +76,7 @@ function UncopiedDraftsNote({ count }: { readonly count: number }) {
       week will not be copied. You can read {count === 1 ? "it" : "them"} in{" "}
       <Link
         href={REPORTS_ROUTE}
-        className="font-semibold text-[var(--color-starbucks-accent)] underline underline-offset-2"
+        className="font-semibold text-[var(--color-brand-accent)] underline underline-offset-2"
       >
         History
       </Link>

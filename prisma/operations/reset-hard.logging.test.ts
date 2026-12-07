@@ -73,7 +73,10 @@ describe("runResetHard logging", () => {
 
     vi.stubEnv("DATABASE_URL", COLON_PASSWORD_URL);
     vi.stubEnv("NODE_ENV", "test");
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
 
     const originalProfile = process.argv[2];
     process.argv[2] = "minimal";
@@ -125,7 +128,10 @@ function offlineClient(queryRows: { tablename: string }[] = []) {
   );
   vi.stubEnv("DATABASE_URL", COLON_PASSWORD_URL);
   vi.stubEnv("NODE_ENV", "test");
-  vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+  vi.stubEnv(
+    "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+    "e2e test database only",
+  );
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   return { end, disconnect, execute };
 }

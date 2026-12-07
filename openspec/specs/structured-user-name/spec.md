@@ -111,6 +111,12 @@ form.
 - **WHEN** parts are lastName="Берёзов", firstName="Александр", middleName=null
 - **THEN** the short form is "Берёзов А."
 
+#### Scenario: A trimmed surname is absent in an admitted read
+
+- **WHEN** an admitted user read has a whitespace surname and present given or patronymic initials
+- **THEN** its short display form joins only the present parts without a leading separator
+- **AND** normal surname, initial capitalization and whole Unicode code points retain their existing output
+
 ### Requirement: Initials derive surname + given name
 
 The shared initials helper SHALL return surname-initial + given-name-initial
@@ -172,3 +178,27 @@ The admin user save input SHALL validate `name`, `lastName`, `firstName`, `middl
 
 - **WHEN** the admin snapshot or restore parses a stored user whose free-text field is whitespace-only or contains a null byte
 - **THEN** the read contract accepts the stored value unchanged
+
+### Requirement: Short form fallback from a plain name
+
+When structured parts are absent, the short form derived from a plain
+surname-first name string SHALL consist of the first token (the surname) and the
+dotted initials of at most the next two tokens, the same "first and second
+token" rule as the initials fallback. Compound given names or surnames written
+with spaces are not recognized in a plain string.
+
+#### Scenario: A plain name with extra given tokens
+
+- **WHEN** a record has only the name "Петров Алексей Иван Дмитрий Павел"
+- **THEN** the short form is "Петров А.И."
+
+#### Scenario: A patronymic suffix is a token
+
+- **WHEN** a record has only the name "Алиев Рашид Гейдар оглы"
+- **THEN** the short form is "Алиев Р.Г."
+
+#### Scenario: A compound given name loses the patronymic without parts
+
+- **WHEN** a record has only the name "Иванова Анна Мария Петровна"
+- **THEN** the short form is "Иванова А.М."
+- **AND** structured parts give "Иванова А.П."

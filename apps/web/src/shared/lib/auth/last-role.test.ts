@@ -49,7 +49,7 @@ describe("last-role helper", () => {
   const sample: LastRoleRecord = {
     role: "head",
     email: "head@weeklyreport.local",
-    name: "Антон К.",
+    name: "Demo Head",
   };
 
   it("round-trips a valid record through localStorage", () => {

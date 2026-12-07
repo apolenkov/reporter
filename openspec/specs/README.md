@@ -14,6 +14,7 @@ This index maps every durable capability to one canonical home. Product capabili
 - [user-name-display](./user-name-display/spec.md) — Each surface uses its canonical full or short user-name form, including cross-author owner labels. `[roles: Lead, Head, Viewer, Admin]`
 - [route-error-recovery](./route-error-recovery/spec.md) — Route and global error boundaries expose consistent recovery without promising unverified data preservation. `[roles: Lead, Head, Viewer, Admin]`
 - [route-query-normalization](./route-query-normalization/spec.md) — Optional route query values remain scalar and predictable for deep links and repeated-parameter fallbacks. `[roles: Lead, Head, Viewer, Admin]`
+- [reporter-role-naming](./reporter-role-naming/spec.md) — The report author role reads Reporter everywhere users see it, while stored identifiers stay `lead`, and its pages live under `/reporter`. `[roles: Lead, Admin]`
 
 #### Prepare
 
@@ -51,6 +52,7 @@ This index maps every durable capability to one canonical home. Product capabili
 - [pdf-export-client-status](./pdf-export-client-status/spec.md) — Defines how the export button recovers from status-query errors, keeps polling to a terminal result, survives a control remount and opens no blank tab. `[roles: Lead, Head, Viewer, Admin]`
 - [trends-query-window](./trends-query-window/spec.md) — Trends derives its date window from the current date and shows an explicit empty state when no results exist. `[roles: Head, Admin]`
 - [trends-chart-semantics](./trends-chart-semantics/spec.md) — Trends shows history, lead submissions and comparison as accessible tables with status badges, full period dates and keyboard-scrollable regions. `[roles: Head, Admin]`
+- [search-input-accessible-name](./search-input-accessible-name/spec.md) — The shared search control names itself after its scope, so assistive technology says what is searched. `[roles: Lead, Head, Viewer, Admin]`
 
 ### Lead
 
@@ -58,6 +60,7 @@ This index maps every durable capability to one canonical home. Product capabili
 
 - [carry-over-automation](./carry-over-automation/spec.md) — Unfinished prior-period work carries into the next period through one race-safe automatic write. `[roles: Lead]`
 - [lead-form-data-loading](./lead-form-data-loading/spec.md) — One tested hook owns lead-form queries, enablement, visibility gating, cache purges, and redirects. `[roles: Lead]`
+- [reporter-fast-entry](./reporter-fast-entry/spec.md) — A Reporter lands on the current report with the first empty This week line focused and the units that need work expanded. `[roles: Lead]`
 
 #### Draft
 
@@ -78,7 +81,10 @@ This index maps every durable capability to one canonical home. Product capabili
 - [lead-report-controls-integrity](./lead-report-controls-integrity/spec.md) — Lead report controls avoid no-ops, accidental dialogs, clipped popovers, stale busy states, and mismatched summary populations. `[roles: Lead]`
 - [unified-report-authoring](./unified-report-authoring/spec.md) — Lead report authoring keeps inline editing, lineage, recovery, and progress semantics coherent across sections. `[roles: Lead]`
 - [lead-report-health-pulse](./lead-report-health-pulse/spec.md) — A read-only, problem-first pulse opens contextual unit health without interrupting report authoring. `[roles: Lead]`
-- [lead-status-overview](./lead-status-overview/spec.md) — Lead Overview groups reporting units clearly and keeps the reading grid, temporal sources and canonical health vocabulary coherent. `[roles: Lead]`
+- [lead-status-overview](./lead-status-overview/spec.md) — Lead Overview groups reporting units clearly and keeps the reading grid and canonical health vocabulary coherent. `[roles: Lead]`
+- [lead-overview-timeline](./lead-overview-timeline/spec.md) — The temporal columns of the Lead Overview read authoritative period sources, state their emptiness plainly and match their source counts. `[roles: Lead]`
+- [lead-contextual-quick-entry](./lead-contextual-quick-entry/spec.md) — A detailed form opened from quick entry keeps its entry week, and narrow risk and decision capture stays usable on a phone. `[roles: Lead]`
+- [lead-overview-responsive-shell](./lead-overview-responsive-shell/spec.md) — The Lead Overview shows submission blockers, keeps Submit reachable on a phone and names every status a confirmation would promote. `[roles: Lead]`
 - [lead-status-overview-actions](./lead-status-overview-actions/spec.md) — Lead Overview edits and creates Current and Next items through one canonical editor, composer and progress-interaction path. `[roles: Lead]`
 - [lead-overview-week-moves](./lead-overview-week-moves/spec.md) — Lead Overview moves an item between Current and Next in place by drag, hover icons, keyboard or touch, with Undo and server-state convergence. `[roles: Lead]`
 - [lead-product-accordion-identity](./lead-product-accordion-identity/spec.md) — Repeated lead-scope product accordions keep stable, instance-local accessible identity. `[roles: Lead]`
@@ -148,6 +154,7 @@ Authority model:
 
 - [ai-prompt-management](./ai-prompt-management/spec.md) — Admin-managed feature prompt revisions remain typed, immutable, versioned, and fail closed at runtime. `[roles: Admin]`
 - [ai-provider-configuration](./ai-provider-configuration/spec.md) — One organization-wide AI provider follows an administrator-only draft, test, activation, disable, and restore lifecycle. `[roles: Admin]`
+- [ai-provider-test-queue](./ai-provider-test-queue/spec.md) — Provider test requests survive queue failures: the handoff is recoverable, the audit records an enqueue only when it happened and retries never cross suite versions. `[roles: Admin]`
 - [ai-provider-admin-layout](./ai-provider-admin-layout/spec.md) — The top-level Admin AI surface keeps provider configuration compact, accessible, aligned, responsive, and free of horizontal overflow. `[roles: Admin]`
 - [admin-dialog-focus-management](./admin-dialog-focus-management/spec.md) — Admin CRUD dialogs move focus inside on open and restore it to the initiating control on close. `[roles: Admin]`
 - [admin-reminders-ui](./admin-reminders-ui/spec.md) — Admins configure reminder policies through plain-language cards, inline editing, presets, and explicit permanent removal. `[roles: Admin]`
@@ -202,7 +209,8 @@ Authority model:
 - [lead-assistant-provider-resilience](./lead-assistant-provider-resilience/spec.md) — Bounds assistant context and provider retries while returning deterministic recovery outcomes without automatic failover.
 - [manual-publish-telemetry](./manual-publish-telemetry/spec.md) — Emits publish counters only after a successful manual transition and records the real prior state.
 - [operational-logger-wiring](./operational-logger-wiring/spec.md) — Injects the shared operational logger into service providers as a required dependency.
-- [period-scheduler-wiring](./period-scheduler-wiring/spec.md) — Makes scheduler composition executable, rejects overlapping periods under concurrency, and emits committed transition audit events.
+- [period-scheduler-wiring](./period-scheduler-wiring/spec.md) — Makes scheduler composition executable, guards period transitions as compare-and-set and emits committed transition audit events.
+- [period-range-integrity](./period-range-integrity/spec.md) — Period lookups, editable ranges, manual dates and deadlines stay consistent under concurrency and clock changes.
 - [prod-trace-sampling](./prod-trace-sampling/spec.md) — Configures production OTLP export, parent-aware sampling, and loud untraced boot logging.
 - [queue-reliability-monitoring](./queue-reliability-monitoring/spec.md) — Monitors DLQs, Redis memory, retention, and queue shutdown behavior.
 - [scope-accessed-audit](./scope-accessed-audit/spec.md) — Audits legitimate cross-group weekly-report reads without changing returned data.
@@ -259,6 +267,8 @@ Authority model:
 - [ui-crawl-evidence](./ui-crawl-evidence/spec.md) — Defines how the tester-kit crawler keeps diagnostic causes, confirmed screenshot and video references and response statistics honest in its report. `[roles: Shared]`
 - [ui-crawl-request-ledger](./ui-crawl-request-ledger/spec.md) — Defines how the tester-kit crawler keeps reused XHR observations and its shared request ledger honest, so corrupt history and lock failures fail closed. `[roles: Shared]`
 - [tester-kit-coverage](./tester-kit-coverage/spec.md) — The tester-kit proves its own coverage with guarded lifecycle fixtures, per-procedure success evidence and reset between runs. `[roles: Shared]`
+- [api-test-adapter-fidelity](./api-test-adapter-fidelity/spec.md) — Keeps the in-memory feedback repository and the fake Redis faithful to the real adapters on the boundaries API tests exercise.
+- [test-data-lifecycle](./test-data-lifecycle/spec.md) — Makes test fixtures clean up what they create, attempt every cleanup step and report cleanup failures without hiding the original one.
 
 ### Lint, tooling, and repository process
 

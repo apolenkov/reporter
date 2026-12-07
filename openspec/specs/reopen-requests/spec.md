@@ -412,6 +412,11 @@ than replacing prior rows.
 - **THEN** the prior rows remain visible throughout
 - **AND** the recovered rows append to them
 
+#### Scenario: Background refresh preserves response focus
+
+- **WHEN** a background refresh fails while a response field holds focus
+- **THEN** Retry remains reachable without taking focus; user-requested Load more failure retains its Retry autofocus
+
 ### Requirement: Dashboard response focus stays with the selected row
 
 The dashboard reopen queue MUST move focus from a row's Respond action to that

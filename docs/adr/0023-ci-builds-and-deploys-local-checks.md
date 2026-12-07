@@ -1,6 +1,6 @@
 # CI builds and deploys; checks run locally
 
-**Status:** accepted by owner, implementation proposed in TASK-622
+**Status:** accepted by owner
 **Date:** 2026-10-21
 **Superseded-by:** [ADR 0025](0025-github-actions-runs-checks.md) (CI scope on GitHub; `.gitlab-ci.yml` stays for GitLab-hosted deployment)
 

@@ -8,9 +8,9 @@
 
 ADR 0023 moved lint, tests and audits to the local pre-push gate so that the
 shared GitLab runner served only builds and deployment. On 2026-11-19 the
-repository moved to github.com/apolenkov/weeklyreport and the GitLab project
+repository moved to github.com/apolenkov/reporter and the GitLab project
 was deleted. There is no shared runner to protect any more, and the owner wants
-every public repository to show a green CI (TASK-919, 2026-11-22).
+every public repository to show a green CI (2026-11-22).
 
 ## Decision
 

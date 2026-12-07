@@ -36,7 +36,7 @@ export function PeriodsArchiveSection({
         <button
           type="button"
           onClick={onToggle}
-          className="flex items-center gap-2 text-base font-semibold text-[var(--color-foreground)] hover:text-[var(--color-starbucks-accent)]"
+          className="flex items-center gap-2 text-base font-semibold text-[var(--color-foreground)] hover:text-[var(--color-brand-accent)]"
           aria-expanded={expanded}
           aria-controls="periods-archive-body"
           data-testid="periods-archive-toggle"

@@ -242,7 +242,7 @@ reported explicitly.
 The Lead browser regression setup MUST accept only an explicit loopback
 PostgreSQL target named exactly `weeklyreport_e2e`, accepted by the repository
 destructive guard with `NODE_ENV` non-production and
-`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай'`. It MUST display the target
+`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'`. It MUST display the target
 without credentials and perform a guarded reset followed by an explicit seed
 before browser execution. All regression Redis clients and any cleanup MUST
 use logical DB 15; cleanup MUST pass the same PostgreSQL guard and consent.

@@ -39,8 +39,10 @@ PgBouncer. `pdfdata` holds exported files separately from the database.
    described in [Secrets](kubernetes.md#secrets). Do not copy local `.env` values
    into production. Keep the encryption key and its version recoverable outside
    the cluster, together with the values and Secret recovery procedure.
-3. Build the release with the `build-images` CI job and verify its result and
-   `image-digests.txt`. All four repository images use the same commit SHA in
+3. Build the release on a workstation with `pnpm images:build` (see
+   [Build and deployment](gitlab-ci.md#build-and-deployment)) and check that the
+   registry lists all four images for the release commit. All four repository
+   images use the same commit SHA in
    `images.tag`. `NEXT_PUBLIC_*` inputs belong to the image build, not Helm
    runtime configuration. `NEXT_PUBLIC_SENTRY_DSN` is compiled into the Web image;
    changing it requires a new image build and deployment. The build and chart
@@ -302,7 +304,7 @@ does not authorize it. The procedure remains **untested in production**.
    # Append to the existing env list; substitute the exact postgres.db below.
    env:
      - { name: CONFIRM_RESTORE_TARGET, value: "production|postgres|5432|<db>" }
-     - { name: PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION, value: "давай" }
+     - { name: RESTORE_CONSENT, value: "restore the target database" }
      - { name: ALLOW_PROD_DESTRUCTIVE, value: "yes" }
    ```
 
@@ -567,13 +569,19 @@ The PDF artifact generation compatibility constraint above also applies.
 
 ## CI
 
-GitLab runs only `build-images` and optional manual `deploy-production`.
+GitHub Actions runs the jobs in [ci.yml](../.github/workflows/ci.yml) on pull
+requests and pushes to `main`: checks, coverage, browser acceptance, supply-chain
+checks, and a production build that builds the four release images without
+pushing them ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
+GitLab defines only the optional manual `deploy-production` job.
 Run `pnpm check:push` locally for format, lint, typecheck, tests, spec validation,
-dependency audit and secrets. `pnpm build` remains required acceptance evidence.
-Coverage, mutation and Postgres/Redis/Mailpit integration checks run locally on
-demand with guarded reset and explicit seed. See [gitlab-ci.md](gitlab-ci.md)
-for the complete job-to-command table, tool prerequisites and evidence paths.
-PDF export, browser acceptance and deployment read-back stay separate checks.
+dependency audit and secrets. The `coverage` job also runs the API integration
+tests against runner-local services. Mutation tests and the standalone
+`pnpm test:integration` run locally on demand with guarded reset and explicit
+seed. See
+[gitlab-ci.md](gitlab-ci.md) for the complete job-to-command table, tool
+prerequisites and evidence paths. PDF export and deployment read-back stay
+separate checks; a green CI run proves neither.
 
 ## Load check
 

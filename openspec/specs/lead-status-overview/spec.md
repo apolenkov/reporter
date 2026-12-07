@@ -2,8 +2,9 @@
 
 ## Purpose
 
-Keep the lead Overview readable and contained by grouping reporting units,
-using authoritative temporal sources and the canonical health vocabulary.
+Keep the lead Overview readable and contained by grouping reporting units
+and using the canonical health vocabulary. Its temporal columns are specified in
+`lead-overview-timeline`.
 
 ## Requirements
 
@@ -78,48 +79,6 @@ data MUST remain visible under their stored labels.
 - **THEN** Overview appends one historical reporting unit using the stored parent label
 - **AND** the source item is not dropped or silently reassigned
 
-### Requirement: Temporal columns MUST use authoritative period sources
-
-Every reporting unit MUST expose `Previously planned`, `Current week`, and
-`Next week`. `Previously planned` MUST contain next-period commitments from the
-immediate predecessor of the selected period: `type=next` items and independently
-stored nonblank `nextStepText` on Current items. For a Current item's commitment,
-the column MUST show the next-step text, not its previous reported result.
-Cancelled predecessor records MUST remain visible as historical resolutions,
-not active commitments. A valid immutable published
-snapshot is authoritative; when none exists, a submitted live section MAY be
-used. Draft predecessor content and the selected period's `carriedOver` subset
-MUST NOT be presented as the complete prior plan. Current MUST use the selected
-section's `type=current` results. Next MUST use its `type=next` items and separate
-Current-item next commitments. Projecting a commitment MUST preserve the Current
-result and stable lineage without creating a second editable occurrence. Each
-column MUST show its real period range or an explicit unavailable state.
-
-#### Scenario: The predecessor is published
-
-- **WHEN** the immediate prior period has a valid published snapshot containing the lead's section
-- **THEN** Previously planned renders that frozen section's next-period commitments and historical resolutions
-- **AND** later live-table changes cannot alter the rendered prior plan
-
-#### Scenario: A current result has an independent next commitment
-
-- **WHEN** a selected Current item contains both a reported result and nonblank `nextStepText`
-- **THEN** Current week shows the result and Next week shows the separate commitment
-- **AND** both projections retain the same stable lineage and one editable occurrence
-- **AND** the authoritative successor's Previously planned column uses the commitment text rather than repeating the result
-
-#### Scenario: Only a predecessor draft exists
-
-- **WHEN** the immediate prior period has no published snapshot and the lead's section is draft
-- **THEN** Previously planned shows an explicit unavailable state
-- **AND** no draft item is represented as an agreed plan
-
-#### Scenario: Current work was not in the prior plan
-
-- **WHEN** a current item has no matching prior planned stable identity
-- **THEN** Current week marks it as unplanned
-- **AND** the item remains visible exactly once
-
 ### Requirement: Overview status MUST reuse canonical health semantics
 
 A Product header MUST use the current risk-floored owned-stage status and stage
@@ -147,47 +106,6 @@ valid model values and MUST NOT be relabelled as a different health.
 - **WHEN** a unit is `at-risk` or `blocked`
 - **THEN** the canonical label, tone, and dot are rendered once
 
-### Requirement: Overview MUST be compact, expandable, and contained
-
-At desktop widths of at least 80 rem, all reporting units MUST form a flat
-matrix with shared temporal boundaries, thin row separators, and no nested item
-card chrome or document-level horizontal overflow. The identity column and the
-three temporal columns MUST use four equal flexible tracks. Every cell in a
-unit row MUST share that row's computed height. Within an item, description and
-tag MUST own the flexible region while continuity and Edit occupy one stable
-trailing rail; text growth MUST wrap without moving actions into a separate
-column or causing document overflow. A collapsed unit MUST show at most two
-item previews per column and an operable count for hidden items; activation
-MUST expand the full content inline. At smaller widths the same columns MUST
-remain reachable in a contained sequential layout. Disclosure controls MUST
-expose `aria-expanded` and `aria-controls`, and collapsed content MUST not
-remain keyboard-focusable.
-
-#### Scenario: A column contains more than two items
-
-- **WHEN** Overview renders a collapsed temporal column with five source items
-- **THEN** two previews and an operable `+3 more` control are visible
-- **AND** activating that control reveals all five items inline exactly once
-
-#### Scenario: Overview renders at desktop width
-
-- **WHEN** Overview renders at 1280 by 900 or 1728 by 962
-- **THEN** the three time columns align across reporting units
-- **AND** document `scrollWidth` does not exceed `clientWidth`
-
-#### Scenario: Desktop rows contain different amounts of text
-
-- **WHEN** Overview renders at 1280x900 or 1728x962
-- **THEN** all four column boundaries align across every reporting unit
-- **AND** each cell within a row has equal height
-- **AND** the document has no horizontal overflow
-
-#### Scenario: An editable unplanned item wraps
-
-- **WHEN** an unplanned Current item has a multi-line description
-- **THEN** the `Unplanned` marker stays with the item's metadata row beneath the description
-- **AND** the description, marker, and actions remain readable without overlap
-
 ### Requirement: Overview read path MUST preserve access and lifecycle invariants
 
 The Overview tRPC read path MUST use a canonical protected procedure chain and
@@ -206,24 +124,6 @@ or published snapshots.
 - **WHEN** the same Overview is loaded multiple times
 - **THEN** report and lifecycle rows remain unchanged
 - **AND** each temporal source count equals its rendered item count
-
-### Requirement: Empty temporal cells MUST state their emptiness in plain language
-
-Status Overview MUST show empty desktop cells as `—` plus sr-only `No item in this period`, with the dash hidden from assistive technology. On mobile, one plain-language line per unit MUST state that other periods are empty, without naming each empty period or repeating dates. Empty cells MUST NOT render create controls; creation for an empty editable period stays reachable from the unit header Add item control, including for an entirely empty unit on mobile.
-
-#### Scenario: A temporal cell has no content
-
-- **WHEN** a Previously planned, Current week, or Next week desktop cell has no item
-- **THEN** it shows `—` visually and `No item in this period` to a screen reader
-- **AND** no edit, next-step or Add control exists inside the empty cell
-- **AND** historical and read-only views expose no write controls
-
-#### Scenario: Empty periods are compacted on mobile
-
-- **WHEN** a mobile reporting unit contains empty temporal cells
-- **THEN** one plain-language line states that other periods are empty, such as `No items in other periods`
-- **AND** individual empty lanes remain collapsed and do not repeat dates or name each empty period
-- **AND** the unit header Add item control stays visible, also when the unit has no items
 
 ### Requirement: Earlier open work MUST be collapsed by default
 
@@ -285,12 +185,104 @@ a click. The text the lead typed MUST remain in the editor in both cases.
 - **THEN** that radio is selected, or it is disabled
 - **AND** the lead's typed text is still in the Description field
 
-### Requirement: Timeline grid omits leading left border on the first column
+### Requirement: A derived Next commitment row exposes no terminal outcome action
 
-At intermediate and wide viewports (`md` and up), the 3-column timeline grid MUST NOT render a left border on its first column ("Previously planned"), preserving separator borders between columns without adding an outer border to the container.
+A Next-week row that projects the same Current record's commitment
+(`focusNextStep`) MUST NOT offer the terminal "Update status" outcome action
+in its overflow or its primary status interaction; that record's terminal
+progress belongs to its Current occurrence. Genuine Next items and editable
+Current items MUST keep their terminal outcome action, and the derived row's
+supported week-move action MUST remain available.
 
-#### Scenario: Status overview timeline columns rendered at md
+#### Scenario: A Current result carries a next-step commitment
 
-- **WHEN** the status overview timeline header or lineage row renders at `md`
-- **THEN** the first column has no left border
-- **AND** the second and third columns retain `border-l`
+- **GIVEN** an editable Current item with a separate next-week commitment
+- **WHEN** the derived Next row's actions are rendered
+- **THEN** no terminal status action invokes resolution from that row
+- **AND** the Current occurrence and genuine Next items keep their terminal
+  action
+
+### Requirement: The basic Overview editor MUST state why an invalid plan blocks Save
+
+When the item's next step makes the update invalid, a blocked Save MUST show the
+actual validation message in an alert, reveal the next-step field so the lead can
+clear it in place, and MUST move focus to that field. The editor MUST keep the
+lead's draft until the lead cancels.
+
+#### Scenario: A completed item still carries a next step
+
+- **GIVEN** the Overview editor is open on an item that has a next step
+- **WHEN** the lead chooses Done and activates Save update
+- **THEN** no update is saved
+- **AND** the alert states that a completed item cannot have a next step
+- **AND** the next-step field is revealed and focused, with the lead's other edits kept
+
+### Requirement: Expanded reporting units show their entire timeline
+
+A Lead MUST see all rows of an expanded product or activity, including unanswered plans. Every desktop column MUST retain its week heading while the grid scrolls. A gap between records MUST remain visually empty and expose the week-specific empty description to screen readers. These presentation rules supersede the two-row preview and visible dash of the earlier quick-entry layout. The wide product header MUST group the status, record counts and creation action on one line when space permits.
+
+#### Scenario: A product has five timeline rows
+
+- **WHEN** its unit is expanded
+- **THEN** all five rows are visible without another disclosure and the three week columns stay aligned
+- **AND** collapsing the unit removes its body from keyboard navigation
+
+#### Scenario: A Lead works through last week's plans
+
+- **WHEN** three plans have one answered outcome
+- **THEN** the progress strip shows one of three answered and links to the first of the two remaining plans
+- **AND** each answer applies to a single plan
+
+### Requirement: Make editing visible before interaction
+
+An editable unit MUST be a distinct card on a muted canvas with a separate header and a muted read-only previous week. An editable record MUST show a dotted text cue and pencil at rest on desktop and touch. Hover MUST add a highlight and Edit. An empty entry MUST show a bordered input and plus sign. Unanswered prior plans MUST show the five individual verdicts beside the question. Unit creation MUST remain discoverable while editing is temporarily unavailable and MUST respect read-only permissions.
+
+#### Scenario: A Lead scans a week on a phone
+
+- **WHEN** the Lead opens an editable week
+- **THEN** they can distinguish read-only history from editable items and locate the input without hovering
+- **AND** each pending plan offers Done, In progress, Next week, Paused and Won't do
+
+### Requirement: Keep reporting controls compact
+
+The overview MUST name its four steps and keep chat, view and filter controls in View options. Week and stage labels MUST use This week and Stage. The detailed entry form MUST use Save. The bottom record summary MUST link to individual records in their units while creation stays with the parent. Risk and decision capture MUST use application-styled 44 px choices and a primary save action.
+
+#### Scenario: A Lead looks for a risk or a different report view
+
+- **WHEN** a record is listed in the summary
+- **THEN** its link reveals the record at its reporting unit
+- **AND** secondary viewing controls are accessible through View options
+
+### Requirement: Overview MUST be compact and contained
+
+At desktop widths of at least 80 rem, all reporting units MUST form a flat
+matrix with shared temporal boundaries, thin row separators, and no nested item
+card chrome or document-level horizontal overflow. The identity column and the
+three temporal columns MUST use four equal flexible tracks. Every cell in a
+unit row MUST share that row's computed height. Within an item, description and
+tag MUST own the flexible region while continuity and Edit occupy one stable
+trailing rail; text growth MUST wrap without moving actions into a separate
+column or causing document overflow. A collapsed unit MUST hide its body; an expanded unit MUST show every row
+of its timeline inline. At smaller widths the same columns MUST
+remain reachable in a contained sequential layout. Disclosure controls MUST
+expose `aria-expanded` and `aria-controls`, and collapsed content MUST not
+remain keyboard-focusable.
+
+#### Scenario: Overview renders at desktop width
+
+- **WHEN** Overview renders at 1280 by 900 or 1728 by 962
+- **THEN** the three time columns align across reporting units
+- **AND** document `scrollWidth` does not exceed `clientWidth`
+
+#### Scenario: Desktop rows contain different amounts of text
+
+- **WHEN** Overview renders at 1280x900 or 1728x962
+- **THEN** all four column boundaries align across every reporting unit
+- **AND** each cell within a row has equal height
+- **AND** the document has no horizontal overflow
+
+#### Scenario: An editable unplanned item wraps
+
+- **WHEN** an unplanned Current item has a multi-line description
+- **THEN** the `Unplanned` marker stays with the item's metadata row beneath the description
+- **AND** the description, marker, and actions remain readable without overlap

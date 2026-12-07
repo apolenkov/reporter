@@ -57,7 +57,7 @@ function runRestore(
     [passwordVariable]: fixtureSecret,
     PGDATABASE: "weeklyreport_test",
     CONFIRM_RESTORE_TARGET: "test|db.example.com|5432|weeklyreport_test",
-    PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "давай",
+    RESTORE_CONSENT: "restore the target database",
     ...overrides,
   };
   const result = spawnSync("/bin/sh", [restoreScript, dump], {
@@ -126,7 +126,7 @@ test("undeployed environment labels execute nothing", () => {
 test("missing or incorrect per-run consent executes nothing", () => {
   for (const consent of ["", "yes"]) {
     const { calls, result } = runRestore({
-      PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: consent,
+      RESTORE_CONSENT: consent,
     });
     assert.equal(result.status, 3);
     assert.match(result.stderr, /explicit per-run destructive consent/);

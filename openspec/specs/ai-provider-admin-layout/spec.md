@@ -101,6 +101,11 @@ opened, and opening Diagnostics MUST NOT change provider lifecycle state.
 - **AND** opening diagnostics does not change provider lifecycle state or the
   active configuration
 
+#### Scenario: Unmeasured embeddings are explicit
+
+- **WHEN** a revision has null embedding dimensions
+- **THEN** both diagnostic and retained measurement displays say "not measured" while numeric measurements retain their value
+
 ### Requirement: Settings tablist scrolls horizontally but never vertically
 
 The outer `TabsList` rendered by `SettingsTab` MUST constrain vertical overflow
@@ -160,6 +165,11 @@ inventing a new lifecycle state or changing server semantics.
   shown from the existing read model
 - **AND** a recoverable error includes an actionable next step without exposing
   provider response bodies or credentials
+
+#### Scenario: Persisted test blocks activation
+
+- **WHEN** the selected validated revision has a latest queued or running test
+- **THEN** Activate remains visible but disabled with a wait reason and its workflow step does not claim availability
 
 ### Requirement: AI readiness is a status strip, not part of the tabs
 

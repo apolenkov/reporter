@@ -128,7 +128,7 @@ describe("getOrgPublic", () => {
     expect(branchTagOfLastCapture()).toBe("decode");
   });
 
-  // TASK-503.88 / C3636 control for the public SSR reader: a whitespace-only
+  // Control for the public SSR reader: a whitespace-only
   // brand in the org.getPublic payload is out of contract, so the root metadata
   // and landing identity fall back to the generic identity. Bounded to this
   // reader — it says nothing about the authenticated session identity or any

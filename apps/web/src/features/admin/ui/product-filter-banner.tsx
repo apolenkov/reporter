@@ -16,7 +16,7 @@ export function ProductFilterBanner({
       </span>
       <Link
         href={`${ADMIN_ROUTE}?tab=products`}
-        className="text-sm font-semibold text-[var(--color-starbucks-accent)] hover:text-[var(--color-primary)]"
+        className="text-sm font-semibold text-[var(--color-brand-accent)] hover:text-[var(--color-primary)]"
       >
         Reset
       </Link>

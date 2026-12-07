@@ -8,21 +8,23 @@ Requires the frozen published snapshot to order sections deterministically, matc
 
 ### Requirement: The frozen published snapshot orders sections deterministically
 
-The query that builds the durable published-report snapshot MUST apply an
-explicit `orderBy` on the `sections` relation of
-`reportFullIncludeForSnapshot`, so the frozen section order is deterministic
-at freeze time and does not depend on Postgres heap order. This ordering
-MUST match the author-name ordering `getAssembledReport`'s live preview
-already applies (`compareSections`), so a viewer or lead reading the
-published artifact sees the same section order the head saw in the preview
-before publishing.
+The build path that produces the durable published-report snapshot MUST order
+sections by the same comparator the live preview applies
+(`authorName` via `localeCompare("ru")`), computed on the mapped read model
+inside the shared `buildAssembledReportFromPrismaRow` so every freeze path —
+initial publish and re-publish alike — stores exactly the order the head saw.
+The query-level `orderBy` on `author.name` with an `id` tiebreak MUST remain as
+a deterministic pre-sort, but database collation MUST NOT be the authority for the frozen
+order, and identical author display names MUST remain stable through the
+`id`-ordered query input.
 
 #### Scenario: Published section order matches the preview order
 
 - **GIVEN** a report with sections authored by three or more different
   leads, created in a non-alphabetical order
 - **WHEN** the report is published and its frozen snapshot is read
-- **THEN** the sections appear in author-name order
+- **THEN** the sections appear in author-name order under the same
+  `localeCompare("ru")` comparator the preview used
 - **AND** that order matches the order `getAssembledReport`'s live preview
   produced for the same sections before publishing
 

@@ -81,8 +81,8 @@ if [ "${CONFIRM_RESTORE_TARGET:-}" != "$target" ]; then
   exit 3
 fi
 
-if [ "${PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION:-}" != "давай" ]; then
-  echo "refusing: restore requires explicit per-run destructive consent" >&2
+if [ "${RESTORE_CONSENT:-}" != "restore the target database" ]; then
+  echo "refusing: restore requires explicit per-run destructive consent (RESTORE_CONSENT)" >&2
   exit 3
 fi
 

@@ -123,7 +123,7 @@ The export store, worker and download owners have their own colocated tests;
 root unit tests are not database/browser/deployment acceptance.
 
 Follow [the code standard](./exemplary-code-standard.md#verification),
-[AGENTS.md](../AGENTS.md#database-safety) for exact disposable targets, and
-[the browser rules](../AGENTS.md#browser-verification) for observable acceptance.
+[the agent rules](agent-rules.md#database-safety) for exact disposable targets, and
+[the browser rules](agent-rules.md#browser-verification) for observable acceptance.
 Keep commands, exit codes, source SHA and independent review separate from
 inventory declarations. Retain raw evidence outside this curated guide.

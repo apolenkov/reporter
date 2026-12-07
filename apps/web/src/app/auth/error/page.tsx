@@ -28,7 +28,7 @@ export default async function AuthErrorPage({ searchParams }: Props) {
       className="flex min-h-svh items-center justify-center bg-[var(--color-card)] p-6"
     >
       <div className="w-full max-w-sm space-y-6 text-center">
-        <p className="font-[family-name:var(--font-sans)] text-sm font-semibold tracking-wide text-[var(--color-starbucks-accent)]">
+        <p className="font-[family-name:var(--font-sans)] text-sm font-semibold tracking-wide text-[var(--color-brand-accent)]">
           Weekly Report
         </p>
         <div
@@ -47,7 +47,7 @@ export default async function AuthErrorPage({ searchParams }: Props) {
         </p>
         <Link
           href="/"
-          className="btn-press inline-flex items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-starbucks-accent)] px-6 py-3 font-[family-name:var(--font-sans)] text-sm font-medium text-[var(--color-primary-foreground)] shadow-sm transition-shadow hover:shadow-md"
+          className="btn-press inline-flex items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-3 font-[family-name:var(--font-sans)] text-sm font-medium text-[var(--color-primary-foreground)] shadow-sm transition-shadow hover:shadow-md"
           style={{ minHeight: "var(--touch-target-min)" }}
           aria-label="Return to login page"
         >

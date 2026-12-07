@@ -288,3 +288,52 @@ or section-version guards.
   lock after it, within permitted grace
 - **THEN** both the stored submittedAt timestamp and late=true use the same
   post-lock clock reading rather than the earlier request start
+
+### Requirement: Single revoke retains its existing caller scope in the write
+
+Single revoke MUST carry the existing router-generated scope through its repository and transaction into the same atomic predicate as section identity, submitted status, editable report relation and optional judged version. Scope MUST NOT override those invariants. Unavailable scoped targets MUST return the existing not-found response without disclosing foreign existence. Parent lifecycle locking and the verdict caller's locked entitlement/version gate MUST remain unchanged.
+
+#### Scenario: A scoped author is unavailable at the single-revoke write
+
+- **GIVEN** the initial scoped read succeeded
+- **WHEN** the current author no longer matches the head's scope before the atomic revoke write
+- **THEN** the mutation changes no status, version or audit stamps
+- **AND** scoped unavailability returns the existing not-found error
+
+#### Scenario: An authorized admin or in-group head revokes
+
+- **WHEN** an admitted admin empty scope or in-group head scope reaches the editable submitted write
+- **THEN** the same existing transition may apply
+- **AND** the verdict path retains its expectedVersion after locked entitlement
+
+### Requirement: Editable projections share their current lifecycle owner
+
+The locked Report matcher, current editable selector and product-assignment editable scan MUST derive their existing draft/open and published/reopened lifecycle subset from one owner. Complete canonical lifecycle validation, row locks, outcomes and deterministic report-id order MUST remain unchanged.
+
+#### Scenario: Date policies remain distinct
+
+- **WHEN** the current editable selector is built for a clock instant
+- **THEN** it retains periodStart at or before that instant
+- **AND** direct locked eligibility and the all-editable product assignment scan retain their existing absence of a date bound
+
+### Requirement: Viewer cannot write report section content
+
+The reports.saveDraft, reports.submit and leadForm.fillFrom API procedures MUST reject Viewer with FORBIDDEN before invoking section persistence, even if that user remains the section author. Lead, Head and Admin MUST retain own-section writes subject to existing author, lifecycle and version gates. Denials MUST retain role-denied and failed mutation audit events. Report reads and assigned review acknowledgements, comments and verdicts MUST keep their existing permissions.
+
+#### Scenario: A demoted author attempts a content write
+
+- **GIVEN** the current authenticated role is Viewer and a draft section still names that user as its author
+- **WHEN** the user saves, submits or fills the section from their own source section
+- **THEN** the procedure returns FORBIDDEN without changing the persisted section
+- **AND** role-denied and failed mutation audit events are emitted
+
+#### Scenario: Content writer edits their own section
+
+- **GIVEN** a Lead, Head or Admin owns an editable section and provides a valid payload
+- **WHEN** they save, submit or fill the section from their own source section
+- **THEN** the existing service ownership and lifecycle gates admit the versioned write
+
+#### Scenario: Content writer addresses another author's section
+
+- **WHEN** a Lead, Head or Admin saves, submits or fills a foreign authored section, or fills from a foreign authored source
+- **THEN** the existing author guard rejects the write with FORBIDDEN and leaves content unchanged

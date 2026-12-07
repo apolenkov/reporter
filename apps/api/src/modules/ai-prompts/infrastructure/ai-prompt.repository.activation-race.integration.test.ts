@@ -122,7 +122,7 @@ describe("AI prompt activation lock order (integration)", () => {
     await disconnectTestPrisma();
   });
 
-  // C0854 / TASK-503.49: an activation that read the old pointer races an
+  // an activation that read the old pointer races an
   // activation of the same candidate and a restore of the old revision, the
   // schedule a review claims locks the two revisions in opposite order.
   it("settles a stale activation racing a restore of the previous revision without a database error", async () => {

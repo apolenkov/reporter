@@ -41,6 +41,11 @@ section MUST NOT re-implement the lifecycle locally.
   counters per `lead-report-controls-integrity`, and the hook's signal
   handling makes the no-reopen guarantee uniform across sections
 
+#### Scenario: Pending risk deletion rechecks current read-only state
+
+- **WHEN** a pending risk deletion is confirmed after the section becomes read-only
+- **THEN** the local list and its owner callback stay unchanged and Cancel remains available
+
 ### Requirement: Edit dialogs use the mount/unmount shell pattern
 
 The lead edit dialogs MUST use the mount/unmount shell pattern:
@@ -190,3 +195,36 @@ Lead editor dialogs and discard confirmation dialogs MUST protect asynchronous s
 - **GIVEN** an open item, decision, or risk editor dialog
 - **WHEN** a save action is triggered and in flight (`isPending = true`)
 - **THEN** the Save button in the dialog footer is disabled and indicates saving state (`savePending = true`)
+
+### Requirement: Item status changes refresh reported dependent errors
+
+Changing an Item status MUST re-evaluate only previously reported next-step and pause-reason errors using the same current save rules. A corrected error MUST disappear before another Save; still-invalid content MUST retain its appropriate error. Pristine fields MUST NOT acquire errors merely from status selection. Unrelated errors, draft text, save payload, caps and dismissal/pending protections MUST remain.
+
+#### Scenario: A completed-item next-step error is corrected by resuming
+
+- **GIVEN** Save reported that a completed Item cannot retain its nonempty next step
+- **WHEN** the user selects In progress without modifying the plan
+- **THEN** the stale completed error disappears and the plan remains intact
+- **AND** a still-over-limit plan retains its current limit error
+- **AND** unrelated Description or stage errors remain
+
+### Requirement: Lead deck dialogs wait for their owned portal target
+
+On the public Lead report Slides surface, a dialog owned by the deck MUST wait
+for its deck container before mounting portaled content. Resolving that
+container MUST NOT first mount the content in the document body and remount it
+inside the deck. Dialogs outside a deck-owned portal context MUST retain their
+existing document-body placement and server-rendering behavior.
+
+#### Scenario: A dialog is present during the initial deck mount
+
+- **GIVEN** a Lead Slides deck with dialog content during its initial mount
+- **WHEN** its portal container resolves from the mounted deck
+- **THEN** that content mounts once inside the deck container
+- **AND** it is never first mounted as a document-body child
+
+#### Scenario: A dialog has no deck-owned portal context
+
+- **WHEN** a dialog outside the deck renders and hydrates
+- **THEN** its server markup remains empty
+- **AND** its client content mounts in the document body without a hydration mismatch

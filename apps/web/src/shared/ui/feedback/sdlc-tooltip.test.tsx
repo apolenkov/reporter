@@ -119,7 +119,7 @@ describe("SdlcTooltipProvider positioning", () => {
   });
 });
 
-// TASK-503.79 / C5298: the provider keeps its state until hide/scroll/resize and
+// the provider keeps its state until hide/scroll/resize and
 // a removed anchor fires no mouseleave, so the tooltip must follow its owner.
 describe("SdlcTooltipProvider anchor lifetime", () => {
   it("removes the lock badge tooltip when the hovered badge unmounts", async () => {

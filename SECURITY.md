@@ -7,7 +7,7 @@ current `main` branch.
 
 ## Report a vulnerability
 
-Use [GitHub private vulnerability reporting](https://github.com/apolenkov/weeklyreport/security/advisories/new).
+Use [GitHub private vulnerability reporting](https://github.com/apolenkov/reporter/security/advisories/new).
 Keep credentials, user records, private logs, and live-system reproduction
 details out of public issues, pull requests, and commits.
 

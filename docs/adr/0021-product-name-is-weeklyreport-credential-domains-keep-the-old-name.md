@@ -31,7 +31,7 @@ test certificates (CN `customreport-test-*`) are not rewritten.
 ## Consequences
 
 All users sign in once; the revocation list starts empty (a token revoked before the rename stays valid for at most its one-hour lifetime; owner decision 2026-10-13: MVP, nothing is migrated); analytics, telemetry and assistant caches start cold.
-Database names, environment variables and CI (TASK-369.03) and metric names,
-tracing and deployment (TASK-369.04) follow in their own changes. The final
+Database names, environment variables and CI, and metric names,
+tracing and deployment, follow in their own changes. The final
 `git grep -i customreport` may match only the credential domains, ADR 0020, the
 SAML fixtures and documented negative tests.

@@ -30,7 +30,7 @@ spec:
       containers:
         - name: postgres
           # Existing PostgreSQL 15 files need the same major and Bookworm collation.
-          # Trixie changes glibc collation 2.36 to 2.41 (TASK-359, 2026-10-09).
+          # Trixie changes glibc collation 2.36 to 2.41 (2026-10-09).
           image: pgvector/pgvector:0.8.7-pg15-bookworm@sha256:47af0b65960b14f1c6945aa4ccae37836c632e9a6fe0eea9160936e616e5b2e9
           # pg_stat_statements mines real slow-query stats; statements over
           # 200ms are logged to the pod log.

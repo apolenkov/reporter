@@ -134,7 +134,7 @@ function ProductToggleRow({
               ownershipLoading ||
               ownershipError,
           )}
-          className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-starbucks-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
+          className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
         />
         <ProductRowLabel
           name={product.name}

@@ -33,6 +33,11 @@ synthetic errors (e.g. the dashboard watchdog sites) remain direct
   while the same error object persists
 - **THEN** no additional log entry or toast is emitted
 
+#### Scenario: Latest destination resolution fails
+
+- **WHEN** the reports/latest destination query transitions into error
+- **THEN** the existing error-policy seam logs its event, component and procedure once while its retry and empty-state behavior remain available
+
 ### Requirement: Load-failure toasts use formatClientErrorMessage
 
 Every user-facing load-failure toast MUST be produced by
@@ -122,3 +127,19 @@ on that page.
   lead-form editor are mounted
 - **THEN** exactly one log entry for `reports.getActive` is emitted
 - **AND** at most one "Failed to load active report" toast is shown
+
+### Requirement: Query error episodes preserve reporting and suppress repeated toasts
+
+The query policy seam MUST log each new error transition with the existing safe event/component/procedure context. A load-failure toast MUST appear at most once before the next successful query result. Pending retry states MUST NOT end an error episode. Head active-period and development user-list failures MUST use the existing log-only seam.
+
+#### Scenario: Retries fail before recovery
+
+- **WHEN** an empty query fails, retries through pending and fails with a new error
+- **THEN** both failures are logged and exactly one toast is shown
+- **AND** after a successful query the next failure may show a new toast
+
+#### Scenario: Silent query owners fail
+
+- **WHEN** Head active-period or dev.listUsers fails
+- **THEN** the owner emits the contextual policy log without adding a toast
+- **AND** a same-error rerender emits no duplicate

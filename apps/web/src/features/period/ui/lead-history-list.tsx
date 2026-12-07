@@ -187,7 +187,7 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
       style={{
         textDecoration: "none",
         color: "inherit",
-        borderLeft: "3px solid var(--color-starbucks-accent)",
+        borderLeft: "3px solid var(--color-brand-accent)",
       }}
     >
       <div className="mb-3 flex items-center justify-between">
@@ -202,7 +202,7 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
           label="On track statuses"
           short="on track"
           count={entry.trafficLights.green}
-          className="bg-[var(--color-starbucks-accent)]"
+          className="bg-[var(--color-brand-accent)]"
         />
         <TrafficDot
           label="At risk statuses"

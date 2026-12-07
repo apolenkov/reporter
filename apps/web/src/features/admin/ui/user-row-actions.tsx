@@ -51,7 +51,7 @@ function UserActivationButton(
         pending: props.activatePending,
         action: props.onActivate,
         className:
-          "text-[var(--color-starbucks-accent)] hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]",
+          "text-[var(--color-brand-accent)] hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]",
       };
   const blockedAsSelf = props.isSelf && props.user.isActive;
   return (
@@ -132,7 +132,7 @@ export function UserRowActions({
       <button
         type="button"
         onClick={() => onEdit(user)}
-        className={`${ROUTINE_ACTION_CLASS} text-[var(--color-starbucks-accent)] hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]`}
+        className={`${ROUTINE_ACTION_CLASS} text-[var(--color-brand-accent)] hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]`}
         aria-label={`Edit ${user.name}`}
       >
         Edit

@@ -62,7 +62,7 @@ describe("UserRowActions", () => {
       name: "Activate Alice Lead",
     });
     expect(activate).toHaveClass(
-      "text-[var(--color-starbucks-accent)]",
+      "text-[var(--color-brand-accent)]",
       "hover:border-[var(--color-border-accent-hover)]",
       "hover:bg-[var(--color-success)]",
     );

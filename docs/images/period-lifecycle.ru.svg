@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+  <title id="title">Жизненный цикл отчёта</title>
+  <desc id="desc">Четыре состояния периода scheduled, open, published и archived, переходы между ними и шесть допустимых сочетаний полей жизненного цикла.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#5c7086"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" rx="24" fill="#f2f6fa"/>
+  <rect x="24" y="24" width="1152" height="592" rx="20" fill="#fff" stroke="#c8d7e6"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#142a41">
+    <text x="48" y="76" font-size="32" font-weight="700">Жизненный цикл отчёта</text>
+    <text x="48" y="113" font-size="16" fill="#48647f">periodState — главное состояние. status, periodStatus, archived и аудит-поля пишутся вместе с ним в одной транзакции.</text>
+    <rect x="40" y="140" width="216" height="160" rx="12" fill="#f2f6fa" stroke="#aabed2"/>
+    <text x="56" y="172" font-size="20" font-weight="700">scheduled</text>
+    <text x="56" y="200" font-size="14" fill="#48647f">status: draft</text>
+    <text x="56" y="223" font-size="14" fill="#48647f">periodStatus: open</text>
+    <text x="56" y="246" font-size="14" fill="#48647f">archived: false</text>
+    <rect x="338" y="140" width="216" height="160" rx="12" fill="#e8f4fc" stroke="#70a9cb"/>
+    <text x="354" y="172" font-size="20" font-weight="700">open</text>
+    <text x="354" y="200" font-size="14" fill="#48647f">status: draft</text>
+    <text x="354" y="223" font-size="14" fill="#48647f">periodStatus: open</text>
+    <text x="354" y="246" font-size="14" fill="#48647f">после возврата:</text>
+    <text x="354" y="269" font-size="14" fill="#48647f">status: published</text>
+    <text x="354" y="292" font-size="14" fill="#48647f">periodStatus: reopened</text>
+    <rect x="636" y="140" width="216" height="160" rx="12" fill="#ddf5f0" stroke="#6fb8aa"/>
+    <text x="652" y="172" font-size="20" font-weight="700">published</text>
+    <text x="652" y="200" font-size="14" fill="#48647f">status: published</text>
+    <text x="652" y="223" font-size="14" fill="#48647f">periodStatus: published</text>
+    <text x="652" y="246" font-size="14" fill="#48647f">archived: false</text>
+    <rect x="934" y="140" width="216" height="160" rx="12" fill="#f2f6fa" stroke="#aabed2"/>
+    <text x="950" y="172" font-size="20" font-weight="700">archived</text>
+    <text x="950" y="200" font-size="14" fill="#48647f">archived: true</text>
+    <text x="950" y="223" font-size="14" fill="#48647f">status и periodStatus</text>
+    <text x="950" y="246" font-size="14" fill="#48647f">остаются прежними</text>
+    <g fill="none" stroke="#5c7086" stroke-width="2.5" marker-end="url(#arrow)">
+      <path d="M269 224H335"/>
+      <path d="M567 202H633"/>
+      <path d="M633 244H567"/>
+      <path d="M865 202H931"/>
+      <path d="M931 244H865"/>
+    </g>
+    <g font-size="12" fill="#48647f" text-anchor="middle">
+      <text x="302" y="196">наступил</text>
+      <text x="302" y="212">день старта</text>
+      <text x="600" y="194">публикация</text>
+      <text x="600" y="264">возврат</text>
+      <text x="898" y="194">в архив</text>
+      <text x="898" y="264">из архива</text>
+    </g>
+    <text x="48" y="326" font-size="13" fill="#48647f">Черновик тоже можно архивировать; период после возврата — нельзя.</text>
+    <path d="M48 342H1152" stroke="#c8d7e6"/>
+    <text x="48" y="374" font-size="17" fill="#48647f">Шесть допустимых сочетаний</text>
+    <g font-size="14" font-weight="700">
+      <text x="48" y="406">periodState</text>
+      <text x="220" y="406">status</text>
+      <text x="360" y="406">archived</text>
+      <text x="480" y="406">periodStatus</text>
+      <text x="660" y="406">когда</text>
+    </g>
+    <path d="M48 414H1152" stroke="#c8d7e6"/>
+    <g font-size="14">
+      <text x="48" y="440">scheduled</text>
+      <text x="220" y="440">draft</text>
+      <text x="360" y="440">false</text>
+      <text x="480" y="440">open</text>
+      <text x="660" y="440" fill="#48647f">создан до дня старта</text>
+      <text x="48" y="464">open</text>
+      <text x="220" y="464">draft</text>
+      <text x="360" y="464">false</text>
+      <text x="480" y="464">open</text>
+      <text x="660" y="464" fill="#48647f">редактируется</text>
+      <text x="48" y="488">open</text>
+      <text x="220" y="488">published</text>
+      <text x="360" y="488">false</text>
+      <text x="480" y="488">reopened</text>
+      <text x="660" y="488" fill="#48647f">возвращён на правку</text>
+      <text x="48" y="512">published</text>
+      <text x="220" y="512">published</text>
+      <text x="360" y="512">false</text>
+      <text x="480" y="512">published</text>
+      <text x="660" y="512" fill="#48647f">опубликован</text>
+      <text x="48" y="536">archived</text>
+      <text x="220" y="536">draft</text>
+      <text x="360" y="536">true</text>
+      <text x="480" y="536">open</text>
+      <text x="660" y="536" fill="#48647f">в архиве до публикации</text>
+      <text x="48" y="560">archived</text>
+      <text x="220" y="560">published</text>
+      <text x="360" y="560">true</text>
+      <text x="480" y="560">published</text>
+      <text x="660" y="560" fill="#48647f">в архиве после публикации</text>
+    </g>
+    <text x="48" y="598" font-size="14" fill="#48647f">Проверяется в трёх местах: ограничение CHECK Report_lifecycle_tuple_check, общая схема currentPeriodLifecycleSchema и единственный сборщик buildTransition().</text>
+  </g>
+</svg>

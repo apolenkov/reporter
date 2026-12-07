@@ -68,7 +68,7 @@ export function AssigneeLabel({ stage }: { readonly stage: StageAssignment }) {
       title={stage.assignee ?? "Unassigned"}
       style={{
         color: isMine
-          ? "var(--color-starbucks-accent)"
+          ? "var(--color-brand-accent)"
           : "var(--color-muted-foreground)",
         fontWeight: isMine
           ? ASSIGNEE_FONT_WEIGHT_MINE

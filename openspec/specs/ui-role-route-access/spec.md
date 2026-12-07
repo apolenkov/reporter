@@ -10,9 +10,11 @@ Render role-based route denials through one environment-agnostic in-page wall th
 
 Every role gate (per-layout or per-page) MUST deny access by rendering the shared
 in-page `ForbiddenPage` at the requested URL — never by redirecting the visitor
-elsewhere. A role-prefixed route (`/lead/*`, `/head/*`, `/admin/*`) MUST NOT be
+elsewhere. A role-prefixed route (`/reporter/*`, `/head/*`, `/admin/*`) MUST NOT be
 reachable by a role outside its allowed set unless an explicit, documented
-cross-role exception exists.
+cross-role exception exists. The permanent redirect from a legacy `/lead/*` path
+to the same `/reporter/*` path is a route move, not a denial, and runs before any
+role gate.
 
 #### Scenario: A denied role sees the in-page wall
 
@@ -22,7 +24,7 @@ cross-role exception exists.
 #### Scenario: The lead preview route is lead-only
 
 - **WHEN** a non-lead role (head, admin, or viewer) opens
-  `/lead/report/:id/preview`
+  `/reporter/report/:id/preview`
 - **THEN** the page renders the in-page `ForbiddenPage` wall (the preview is a
   lead self-review surface scoped to the viewer's own authorId, so it is
   meaningless for other roles)

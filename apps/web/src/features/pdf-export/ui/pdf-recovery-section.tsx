@@ -196,7 +196,7 @@ function PdfRecoveryTable({
                   type="button"
                   onClick={() => onRetry(job)}
                   disabled={retryPending}
-                  className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-starbucks-accent)] bg-transparent px-4 py-1.5 text-xs font-semibold text-[var(--color-starbucks-accent)] transition-colors hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-transparent px-4 py-1.5 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
                   aria-label={`Retry PDF export ${job.jobId}`}
                 >
                   {retryingId === job.jobId && retryPending
@@ -283,7 +283,7 @@ export function PdfRecoverySection() {
       <p className="text-sm text-[var(--color-muted-foreground)]">
         <Link
           href="/reports"
-          className="font-semibold text-[var(--color-starbucks-accent)] underline underline-offset-2 hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+          className="font-semibold text-[var(--color-brand-accent)] underline underline-offset-2 hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
         >
           Exports are generated from a report
         </Link>

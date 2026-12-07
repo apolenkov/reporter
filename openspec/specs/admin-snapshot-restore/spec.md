@@ -170,9 +170,14 @@ can reference a user created by the same restore. A group with no head in
 the snapshot MUST have its stored `headUserId` cleared to `null`.
 
 Before assigning a non-null head, restore MUST lock that user row and re-read
-the current role. The role MUST be `head` or `admin`; restore MUST reject the
-write otherwise. User role updates MUST use the same user-first lock and MUST
-reject demoting a user referenced by any current `ReportingGroup.headUserId`.
+the current role and reporting group. The role MUST be `head` or `admin`;
+a `head` user MUST have `reportingGroupId` equal to the assigned group id,
+while an `admin` user MAY head any number of groups independently of their
+reporting group. Restore MUST reject ineligible assignments. Ordinary group
+assignments and user role/group updates MUST use the same user-first lock.
+Ordinary user updates MUST check every retained headed group and reject any
+final role or membership mismatch, including admin-to-head transitions.
+Stored head pointers MUST NOT gain a new `isActive` eligibility condition.
 
 #### Scenario: a snapshot import sets a new group's head
 
@@ -225,6 +230,56 @@ parent-first section provision takes `KEY SHARE` locks while inserting its
 `ReportSection` and `ProjectStatus` foreign keys; the weaker row lock retains
 ownership serialization and remains compatible with those checks, preventing a
 User/Report or Project/Report deadlock.
+
+#### Scenario: an ordinary group assignment rejects a foreign Head
+
+- **WHEN** an ordinary group write assigns a head whose reportingGroupId differs from the target group id
+- **THEN** it rejects with CONFLICT after locking that user and leaves the group unchanged
+- **AND** matching Head and Admin cross-group assignments remain available
+
+#### Scenario: a headed user cannot move away while retaining the pointer
+
+- **WHEN** an ordinary update moves a Head to another group while their previous group still points to them
+- **THEN** it rejects with CONFLICT and leaves the user and head pointer unchanged
+- **AND** an Admin may change their own reporting group while retaining cross-group pointers
+
+#### Scenario: an Admin with multiple headings becomes Head
+
+- **GIVEN** an Admin heads two groups and their desired reporting group matches only the first
+- **WHEN** an ordinary user update changes their role to head
+- **THEN** it checks both headings and rejects the retained foreign pointer without changing any row
+
+#### Scenario: snapshot validation rejects a foreign Head before writes
+
+- **WHEN** a snapshot assigns a head user to a group outside their snapshot reportingGroupId
+- **THEN** snapshot validation rejects that pointer before the restore transaction
+- **AND** a snapshot Admin may head multiple groups regardless of their reportingGroupId
+
+#### Scenario: restore atomically moves a Head and reassigns or clears the old pointer
+
+- **GIVEN** a current Head is assigned to their own group
+- **WHEN** one snapshot moves the Head to another group and clears or reassigns the old head pointer to an eligible user
+- **THEN** restore validates the projected final graph and commits all changes atomically
+- **AND** it does not reject the transient old pointer before applying the final graph
+
+#### Scenario: restore cannot retain a foreign live heading outside its payload
+
+- **GIVEN** a live group omitted from an additive restore points to an Admin
+- **WHEN** the snapshot changes that user to Head of a different included group
+- **THEN** the projected final graph rejects the retained foreign pointer before any restore write
+
+#### Scenario: concurrent Head assignment and user transfer preserve membership
+
+- **WHEN** an ordinary Head assignment and that user's group update run concurrently
+- **THEN** both serialize on the same user-first lock in either ordering
+- **AND** the later incompatible operation rejects without a partial write
+- **AND** the committed Head pointer matches the user's reporting group
+
+#### Scenario: inactive stored Head references remain restorable
+
+- **WHEN** a snapshot contains an inactive head user whose reporting group matches their headed group
+- **THEN** restore preserves that eligible pointer and inactive state
+- **AND** existing inactive-user authorization denial remains unchanged
 
 ### Requirement: Snapshot restore preserves reminder rule ownership
 
@@ -393,6 +448,13 @@ the restore transaction.
 - **THEN** the execution payload, cycle, and schedule validate against version 1
 - **AND** version 2 retains the current report and policy schedule identity
 
+#### Scenario: An invalid reminder URL returns a validation issue
+
+- **WHEN** admin snapshot validation receives a relative or malformed reminder execution sectionUrl
+- **THEN** safe validation returns failure with the existing URL issue at that execution's queuePayload.sectionUrl
+- **AND** recovery cross-reference validation does not throw a URL parsing exception
+- **AND** valid absolute URLs and mismatched report-id suffixes retain their existing admission behavior
+
 ### Requirement: Snapshot restore preserves user active/deactivated status
 
 Admin recovery restore (`saveSnapshot`) MUST write each user's `isActive`
@@ -473,3 +535,53 @@ inverted.
 - **GIVEN** an already stored published snapshot whose `periodEnd` is earlier than `periodStart`
 - **WHEN** the snapshot is read for the archive, analytics, history, open work or PDF export, or exported as an admin snapshot
 - **THEN** the read succeeds and returns the stored period unchanged
+
+### Requirement: Published Item occurrences preserve section-local lineage uniqueness
+
+Published snapshot admission MUST preserve the existing Item section-local stableId uniqueness invariant before recovery/read projections. Distinct physical Item IDs MUST NOT share a stableId within one frozen section. The later duplicate MUST be identified deterministically. Cross-section/period lineage reuse and the separate physical record-type identity namespace MUST remain unchanged.
+
+#### Scenario: Two frozen Items claim one section-local lineage
+
+- **WHEN** a recovered published section contains distinct Item IDs with the same stableId
+- **THEN** snapshot and admin period admission reject the later Item at its stableId field before restore
+
+#### Scenario: Lineage continues in another section or period
+
+- **WHEN** distinct sections, authors or publication periods reuse a lineage stableId
+- **THEN** that reuse remains valid when physical record identities are distinct
+- **AND** risks and decisions do not acquire an Item-only uniqueness rule
+
+### Requirement: Snapshot restore reports a unique identity collision as a conflict
+
+When a unique constraint rejects a row that snapshot restore writes, because a
+live row already holds that identity (for example one a concurrent targeted
+save created first), restore MUST roll back completely and fail with the
+snapshot conflict error (`CONFLICT`). Any other restore failure MUST propagate
+unchanged.
+
+#### Scenario: A targeted save creates a snapshot identity first
+
+- **GIVEN** a snapshot that contains a reporting group absent from the database
+- **AND** an administrator saves a reporting group with the same id before the restore inserts it
+- **WHEN** the restore insert hits the unique constraint
+- **THEN** restore fails with `CONFLICT`
+- **AND** none of the snapshot is written
+
+### Requirement: Mandatory reminder recovery dates reject null before coercion
+
+Mandatory reminder fireAt, deadline, scheduledFor, createdAt and updatedAt MUST reject null before date coercion. Valid Date and ISO recovery inputs MUST retain their instants. Nullable sentAt MUST keep its existing lifecycle semantics; explicit epoch dates MUST NOT be rejected by this null guard.
+
+#### Scenario: Invalid reminder persistence timestamp
+
+- **WHEN** a coherent snapshot contains null execution createdAt or updatedAt
+- **THEN** the shared snapshot rejects that field before any restore transaction
+
+#### Scenario: Other required reminder date is null
+
+- **WHEN** a rule fireAt/deadline or execution scheduledFor is null
+- **THEN** the owning reminder schema rejects null before coercion
+
+#### Scenario: Valid exported reminder dates round-trip
+
+- **WHEN** recovery receives valid Date values or their ISO serialization
+- **THEN** the parsed instants remain equal and nullable sentAt remains null

@@ -87,7 +87,7 @@ for port in "$PGPORT_LOCAL" "$REDISPORT_LOCAL"; do
 done
 export DATABASE_URL="postgresql://weeklyreport:${DB_PASSWORD}@127.0.0.1:$PGPORT_LOCAL/weeklyreport_e2e"
 export E2E_AI_PROVIDER_API_KEY=""
-export PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай'
+export PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'
 export REDIS_HOST=127.0.0.1 REDIS_PORT=$REDISPORT_LOCAL REDIS_DB=15
 cd "$REPO"
 [ -d node_modules ] || pnpm install --frozen-lockfile

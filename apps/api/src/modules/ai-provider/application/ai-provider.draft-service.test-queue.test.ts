@@ -118,7 +118,7 @@ const harness = (
 const auditedEvents = (record: ReturnType<typeof vi.fn>): string[] =>
   record.mock.calls.map(([entry]) => (entry as { event: string }).event);
 
-describe("AiProviderDraftService.test enqueue, audit and returned state (TASK-503.50 C0890)", () => {
+describe("AiProviderDraftService.test enqueue, audit and returned state", () => {
   it("control: a created execution is enqueued once, audited once and returned as queued", async () => {
     const { service, enqueue, record } = harness(
       { id: executionId, created: true, state: "queued" },
@@ -151,7 +151,7 @@ describe("AiProviderDraftService.test enqueue, audit and returned state (TASK-50
   });
 
   // Current behaviour only: re-enqueueing a running execution and recovering a stuck one stay
-  // open for the C0890 Root decision, so this case pins the audit and returned-state obligations.
+  // open for a separate decision, so this case pins the audit and returned-state obligations.
   it("does not enqueue, does not audit and returns the current running state for an execution that is already running", async () => {
     const { service, enqueue, record } = harness(
       { id: executionId, created: false, state: "running" },

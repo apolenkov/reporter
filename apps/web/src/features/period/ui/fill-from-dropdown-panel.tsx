@@ -39,7 +39,7 @@ function PeriodSearchInput({
         name="periodSearch"
         autoComplete="off"
         type="text"
-        className="w-full max-md:min-h-[var(--touch-target-min)] rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-card)] px-3 py-1.5 pl-8 text-[13px] text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:border-[var(--color-starbucks-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)] focus:outline-none"
+        className="w-full max-md:min-h-[var(--touch-target-min)] rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-card)] px-3 py-1.5 pl-8 text-[13px] text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)] focus:outline-none"
         placeholder="Search reports…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -63,7 +63,7 @@ function PeriodRowButton({
       className={[
         "flex w-full cursor-pointer items-center gap-3 rounded-lg p-2.5 text-left transition-colors",
         isPrevious
-          ? "border border-[var(--color-starbucks-accent)] bg-[var(--color-success)] hover:brightness-95"
+          ? "border border-[var(--color-brand-accent)] bg-[var(--color-success)] hover:brightness-95"
           : "border border-transparent bg-[var(--color-background)] hover:bg-[var(--color-surface-hover)]",
       ].join(" ")}
       onClick={onSelect}
@@ -81,7 +81,7 @@ function PeriodRowButton({
             </span>
           )}
           {isPrevious && (
-            <span className="inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-[var(--color-starbucks-accent)] px-2 py-0.5 text-xs font-semibold text-[var(--color-primary-foreground)]">
+            <span className="inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-2 py-0.5 text-xs font-semibold text-[var(--color-primary-foreground)]">
               Latest submitted
             </span>
           )}

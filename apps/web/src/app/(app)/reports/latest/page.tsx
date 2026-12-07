@@ -97,7 +97,7 @@ function ReportsLatestContent() {
             onClick={() => {
               void latestQ.refetch().catch(() => undefined);
             }}
-            className="btn-press mt-4 inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-starbucks-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
+            className="btn-press mt-4 inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
           >
             Try again
           </button>

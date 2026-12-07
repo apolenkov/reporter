@@ -157,7 +157,7 @@ function rosterCaller(
 }
 
 describe("review.acknowledgements response contract", () => {
-  // TASK-503.39: Root adopted own-receipt-only Viewer payloads.
+  // Root adopted own-receipt-only Viewer payloads.
   it("Viewer receives only their four-field receipt", async () => {
     const { caller, getViewerCanReview } = rosterCaller("viewer", [
       PEER_ACK,

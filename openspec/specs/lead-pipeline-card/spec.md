@@ -75,10 +75,13 @@ where `computeCompleteness` counts a stage when
 `status !== "empty" || coveredByOwnRisk`. Foreign coverage MUST NOT inflate the
 counter:
 
-1. A foreign or cross-author covering risk MAY color the chip (display
-   floor) but MUST NOT set `coveredByOwnRisk` and MUST NOT count toward
-   this lead's completeness — another lead's risk never finishes this
-   lead's input.
+1. A foreign or cross-author covering risk shown in Everyone mode MUST
+   color the chip (display floor) but MUST NOT set `coveredByOwnRisk`, MUST
+   NOT count toward this lead's completeness — another lead's risk never
+   finishes this lead's input — and MUST NOT block the lead's own status
+   toggle, which is guarded by the lead's own covering risks only. Toggling
+   such a chip MUST save the lead's status and show a non-blocking hint that
+   another lead's risk keeps the stage colored.
 
 This MUST hold on reload: `coveredByOwnRisk` is derived from the
 persisted own risks plus the raw per-stage status, never from transient
@@ -96,11 +99,18 @@ floored display state.
 
 #### Scenario: a foreign covering risk colors but does not count
 
-- **WHEN** an untouched stage the lead owns is covered only by another
-  author's risk
+- **WHEN** in Everyone mode an untouched stage the lead owns is covered only
+  by another author's risk
 - **THEN** the chip renders at the covering severity (display floor)
 - **AND** the completeness counter does NOT count that stage —
   `coveredByOwnRisk` is false for a foreign risk
+
+#### Scenario: toggling a chip colored by a foreign risk saves and hints
+
+- **WHEN** in Everyone mode the lead toggles the status of their own stage
+  whose chip is colored only by another author's risk
+- **THEN** the lead's status is saved
+- **AND** a non-blocking hint says another lead's risk keeps the stage colored
 
 ### Requirement: The pipeline chip distinguishes risk-covered from explicit status
 

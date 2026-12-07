@@ -79,7 +79,7 @@ context: |
     `prisma/guards/_destructive-guard.ts`: loopback only, raw URL path exactly
     `weeklyreport_e2e` or `weeklyreport_e2e_lane_[a-o]_test`, no query/fragment
     or encoded aliases, `NODE_ENV != production`, and exact per-run
-    `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай'`; no
+    `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'`; no
     `ALLOW_PROD_DESTRUCTIVE` bypass exists for these flows
   - Development operations use the same exact target contract; production
     restore remains a separate entrypoint and contract

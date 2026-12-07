@@ -328,7 +328,7 @@ describe("createContextFactory — PDF JWT be-the-requester scope", () => {
     const prisma = makeRequesterPrisma({
       id: HEAD_REQUESTER_ID,
       email: "head@weeklyreport.local",
-      name: "Антон К.",
+      name: "Demo Head",
       role: "head",
       reportingGroupId: GRANTED_GROUP_ID,
     });

@@ -135,7 +135,7 @@ without DevOps: `deploy/local-prod/` replaces the corporate IdP and SMTP relay,
 and `deploy/helm/weeklyreport/values-local-prod.example.yaml` is the matching
 values file. Nothing in it is a production artefact.
 
-After TASK-369 the stand uses the database role `weeklyreport` and the databases
+After the product rename the stand uses the database role `weeklyreport` and the databases
 `weeklyreport_production` and `weeklyreport_e2e`. Recreate an older `wr-local-prod`
 stand the way it was installed (not with `deploy/tester-kit/stop.sh`, which belongs to
 the tester kit), or, on an existing volume, run `CREATE ROLE weeklyreport …`,

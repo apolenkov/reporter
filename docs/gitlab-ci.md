@@ -4,8 +4,8 @@ The public repository runs checks on [GitHub Actions](adr/0026-github-actions-ch
 The GitLab pipeline below is for a GitLab-hosted installation. Set the release
 registry and deployment variables for that installation before use.
 
-Owner decision 2026-10-20, confirmed 2026-10-21 (TASK-622): checks run locally;
-CI deploys. Owner decision 2026-10-28 (TASK-709): images are built locally on
+Owner decision 2026-10-20, confirmed 2026-10-21: checks run locally;
+CI deploys. Owner decision 2026-10-28: images are built locally on
 Mac (`pnpm images:build` via OrbStack Docker buildx) and pushed to the registry
 before deployment. Pipelines are limited to same-project merge requests and
 default-branch pushes; schedules, tags, web/API starts and ordinary branch pushes
@@ -23,7 +23,7 @@ do not create pipelines.
 | coverage          | `pnpm test:coverage` in GitHub Actions and on demand.                                                                                            |
 | api-integration   | `pnpm test:coverage` runs combined API unit/integration coverage once then Web coverage; `pnpm test:integration` offers integration-only checks. |
 | migrate-reset     | `pnpm db:migrate:reset` on demand: guarded reset followed by explicit full seed.                                                                 |
-| production-build  | `pnpm build` is required local acceptance evidence. Image builds use Dockerfiles directly and never consumed this job's artifacts.               |
+| production-build  | No GitLab job. GitHub Actions runs `pnpm build` and builds the four images without pushing; `pnpm build` stays acceptance evidence.              |
 | renovate          | Operator-triggered local container command below; no scheduled update job in CI.                                                                 |
 | build-images      | Local workstation (Mac with OrbStack): `pnpm images:build` builds and pushes `api`, `migrate`, `web`, `backup` tagged with commit SHA.           |
 | deploy-production | GitLab, conditional manual production deployment; verifies image existence in registry before mutating the cluster.                              |
@@ -50,8 +50,8 @@ history and the synthetic HEAD/history controls remain required.
 Run `pnpm check:push` and `pnpm build`, recording the source SHA, command, exit
 status and logs in the external handoff evidence directory. The hook clears Git-local repository variables before checks so temporary Git
 fixtures cannot mutate the calling worktree. Existing CI
-hook skips remain unchanged; `AGENT_*` variables no longer skip the check
-(only `WR_SKIP_PUSH_CHECKS=1` does), and a skipped hook is **NOT VERIFIED**. Agents must run
+hook skips remain unchanged; agents are not exempt from any hook (only
+`WR_SKIP_PUSH_CHECKS=1` skips the push check), and a skipped hook is **NOT VERIFIED**. Agents must run
 `pnpm check:push` explicitly before publishing.
 
 On the owner's shared host, use `run-checks <worktree> 'pnpm check:push'` so the
@@ -62,7 +62,7 @@ coverage, mutation, and DB integration tests.
 Before each database-backed phase, coordinate the exact synthetic target with
 other sessions, print its credential-masked address, verify the destructive
 guard, set `NODE_ENV=test` and per-command
-`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=давай`, then run
+`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION="e2e test database only"`, then run
 `pnpm db:migrate:reset` against that same target. Supply matching DATABASE_URL
 and E2E_DATABASE_URL explicitly, Redis DB15 for the main target (lane a/b use
 DB1/2), and reachable Postgres/Redis/Mailpit. Follow [AGENTS.md](../AGENTS.md) and
@@ -96,8 +96,8 @@ a pre-push side effect. No GitLab project setting or schedule is changed here.
 
 ## Build and deployment
 
-Images are built locally on Mac via OrbStack Docker buildx using `pnpm images:build`
-(TASK-709). The release coordinates live in one committed file,
+Images are built locally on Mac via OrbStack Docker buildx using `pnpm images:build`.
+The release coordinates live in one committed file,
 `deploy/images/release.env`:
 
 - `IMAGE_REGISTRY` (currently `registry.example.com:5005/example/weeklyreport`), and
@@ -111,7 +111,8 @@ not a documented cluster fact: the cluster architecture is not in the
 repository, so the owner confirms it before a release.
 
 In a fresh clone, add the installation's GitLab repository as the `gitlab`
-remote. Replace the example URL and fetch `main` before building.
+remote before a release build that pushes. Replace the example URL and fetch
+`main` first.
 
 ```bash
 git remote add gitlab https://gitlab.example.com/example/weeklyreport.git
@@ -121,8 +122,9 @@ git fetch gitlab main
 If the `gitlab` remote is already set to that installation, run only the fetch.
 This creates or updates the `gitlab/main` reference used by `images:build`.
 
-The command requires a clean git tree. HEAD must match `gitlab/main` or be an
-ancestor or descendant of it. For the web image, set the required `WR_NEXT_PUBLIC_*`
+The command requires a clean git tree. A build that pushes also requires HEAD to
+match `gitlab/main` or be an ancestor or descendant of it; `--no-push` does not
+read `gitlab/main`. For the web image, set the required `WR_NEXT_PUBLIC_*`
 build parameters in `deploy/images/web-public.env` or in the environment.
 Authenticate to the registry before pushing. The command builds all 4
 images (`api`, `migrate`, `web`, `backup`) with `--platform` set to `IMAGE_PLATFORM`,
@@ -131,7 +133,8 @@ registry index (`docker buildx imagetools inspect --raw`) and fails unless the
 index lists `IMAGE_PLATFORM`.
 
 Options: `--target`/`--only` selects images (comma-separated); `--no-push` builds
-and loads locally without registry publication, for local testing.
+and loads locally without registry publication, for local testing and for the
+`production-build` job in GitHub Actions.
 In Lefthook pre-push, `images:build` triggers only when `WR_IMAGES_ON_PUSH=1` is explicitly set.
 
 `deploy-production` runs in GitLab CI using `alpine/helm` on `img-build` runners with

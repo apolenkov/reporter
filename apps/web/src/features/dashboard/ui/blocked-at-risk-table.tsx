@@ -81,7 +81,7 @@ function ToggleHeader({
   return (
     <button
       type="button"
-      className={`flex w-full items-center justify-between p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-starbucks-accent)] focus-visible:ring-offset-2 ${
+      className={`flex w-full items-center justify-between p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] focus-visible:ring-offset-2 ${
         hasItems
           ? "cursor-pointer hover:bg-[var(--color-surface-hover)]"
           : "cursor-default"

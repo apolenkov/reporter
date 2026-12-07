@@ -24,7 +24,7 @@ const FROZEN_ENVELOPE_ID = "period-envelope-frozen";
 
 const FIELD_BASE_CLASS =
   "w-full rounded-[var(--radius-sm)] border px-3 py-2 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
-const FIELD_CLASS = `${FIELD_BASE_CLASS} border-[var(--color-border)] bg-[var(--color-card)] focus-visible:border-[var(--color-starbucks-accent)]`;
+const FIELD_CLASS = `${FIELD_BASE_CLASS} border-[var(--color-border)] bg-[var(--color-card)] focus-visible:border-[var(--color-brand-accent)]`;
 const INVALID_FIELD_CLASS = `${FIELD_BASE_CLASS} border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] focus-visible:border-[var(--color-destructive)]`;
 
 function OptionalHint() {

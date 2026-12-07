@@ -49,8 +49,8 @@ export const SEED_REPORTING_GROUPS: readonly SeedReportingGroup[] = [
 ] as const;
 
 // Synthetic names use surname-first ФИО; `name` is the composed display
-// value and the surname initials match the compact display form
-// («Антон К.» → Кедров Антон …). `position` is the admin-maintained HR title.
+// value and the surname initials match the compact display form.
+// `position` is the admin-maintained HR title.
 export const SEED_USERS: readonly SeedUser[] = [
   {
     id: HEAD_USER_ID,

@@ -14,7 +14,7 @@ const target = {
 };
 const control = { name: "Inspect health", tag: "button" } as ProbedControl;
 
-// C4184 (TASK-503.09): a cause whose first line is empty must not erase the press-hung diagnostic.
+// a cause whose first line is empty must not erase the press-hung diagnostic.
 describe("press hung reason", () => {
   it.each([
     ["empty cause", "", "press failed without a message"],

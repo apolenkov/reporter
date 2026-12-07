@@ -44,19 +44,34 @@ direct vulnerability reports to GitHub private vulnerability reporting.
 
 - **WHEN** a contributor visits the issue chooser
 - **THEN** they can use a bug or feature template or follow the private security reporting link
-- **AND** `GET /repos/apolenkov/weeklyreport/private-vulnerability-reporting`
+- **AND** `GET /repos/apolenkov/reporter/private-vulnerability-reporting`
   returns `enabled: true`
 
-### Requirement: The Russian README reflects the repository
+### Requirement: The README reflects the repository in English and Russian
 
-The README SHALL retain the hero and existing quick-start commands, describe
-the package boundaries, and show where the quality checks are configured to run.
-It SHALL link the contribution, security, documentation, and license files.
+`README.md` SHALL be written in English and `README.ru.md` SHALL carry the same
+content in Russian; each file SHALL link to the other. Both SHALL retain the hero
+and the existing quick-start commands, describe the package boundaries, show the
+report lifecycle fields as a scheme, and show where the quality checks are
+configured to run. They SHALL link the contribution, security, documentation, and
+license files, and SHALL describe how the project is built using only records in
+the repository. The demo recording SHALL be linked from a release of this
+repository and SHALL NOT be stored in the tree.
 
 #### Scenario: A reader checks coverage and setup
 
 - **WHEN** a reader uses the README to find the coverage floors and local setup
 - **THEN** the floors match the Vitest configuration and the quick-start block is preserved
+
+#### Scenario: A reader switches language
+
+- **WHEN** a reader opens `README.md` or `README.ru.md`
+- **THEN** the file links to the other language and shows the same quick-start block
+
+#### Scenario: A reader opens the demo
+
+- **WHEN** a reader follows the demo link in either README
+- **THEN** the link resolves to an asset of a release of this repository
 
 ### Requirement: Repository images have traceable sources
 

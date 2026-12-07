@@ -120,7 +120,7 @@ describe("StageAssignmentEditor", () => {
       expect(label?.querySelector('[aria-hidden="true"]')).toHaveStyle({
         backgroundColor:
           name === "Design"
-            ? "var(--color-starbucks-gold)"
+            ? "var(--color-brand-gold)"
             : "var(--color-muted-foreground)",
       });
     }

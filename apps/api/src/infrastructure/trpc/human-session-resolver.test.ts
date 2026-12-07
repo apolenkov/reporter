@@ -195,7 +195,7 @@ describe("resolveHumanSession", () => {
   });
 
   // Statement budget per authenticated request: the live-access read serves the
-  // isActive gate, role, group name, own section and viewer grants (TASK-145.62).
+  // isActive gate, role, group name, own section and viewer grants.
   it.each(["viewer", "lead", "head"] as const)(
     "resolves a %s with a single database statement",
     async (role) => {

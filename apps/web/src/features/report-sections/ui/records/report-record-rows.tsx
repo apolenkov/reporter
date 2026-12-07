@@ -96,7 +96,7 @@ export function RiskRecordContent({
               <span className="text-xs font-bold text-[var(--color-muted-foreground)]">
                 Mitigation
               </span>
-              <span className="text-[13px] leading-snug text-[var(--color-starbucks-accent)]">
+              <span className="text-[13px] leading-snug text-[var(--color-brand-accent)]">
                 {risk.mitigation}
               </span>
             </>

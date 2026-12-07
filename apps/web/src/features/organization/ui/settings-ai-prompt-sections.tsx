@@ -38,7 +38,7 @@ export function PromptEditor({
           </summary>
           <textarea
             aria-label={`${displayName} prompt`}
-            className="mt-3 min-h-64 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 py-2 text-sm font-normal focus:border-[var(--color-starbucks-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
+            className="mt-3 min-h-64 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 py-2 text-sm font-normal focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
             value={instructions[slot]}
             onChange={(event) => onChange(slot, event.target.value)}
             disabled={busy}
@@ -84,7 +84,7 @@ export function PromptHistory({
           <button
             key={bundle.id}
             type="button"
-            className={`flex w-full items-center justify-between rounded border px-3 py-2 text-left text-sm ${bundle.id === selected.id ? "border-[var(--color-starbucks-accent)] bg-[var(--color-surface-hover)]" : "border-[var(--color-border)]"}`}
+            className={`flex w-full items-center justify-between rounded border px-3 py-2 text-left text-sm ${bundle.id === selected.id ? "border-[var(--color-brand-accent)] bg-[var(--color-surface-hover)]" : "border-[var(--color-border)]"}`}
             aria-pressed={bundle.id === selected.id}
             onClick={() => onSelect(bundle)}
           >

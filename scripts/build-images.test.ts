@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -224,4 +232,146 @@ test("the CLI refuses before any git or Docker call when the release file is mis
     /Missing release config: deploy\/images\/release\.env/u,
   );
   assert.doesNotMatch(result.stderr, /git /u);
+});
+
+// Fixture repositories must resolve their own Git directory: an inherited GIT_DIR
+// or GIT_WORK_TREE would point the fixture's git calls at the repository that
+// runs the tests. Every GIT_* variable is dropped, then the config is pinned.
+function isolatedGitEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const [name, value] of Object.entries(process.env)) {
+    if (!name.startsWith("GIT_")) env[name] = value;
+  }
+  return {
+    ...env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    ...extra,
+  };
+}
+
+function runImageCli(directory: string, args: readonly string[]) {
+  // The fake docker lives outside the checkout, which must stay clean.
+  const tools = mkdtempSync(join(tmpdir(), "build-images-docker-"));
+  workspaces.add(tools);
+  const bin = join(tools, "bin");
+  mkdirSync(bin);
+  const log = join(tools, "docker.log");
+  writeFileSync(join(bin, "docker"), `#!/bin/sh\necho "$@" >> '${log}'\n`, {
+    mode: 0o755,
+  });
+  const result = spawnSync(
+    resolve(import.meta.dirname, "..", "node_modules", ".bin", "tsx"),
+    [resolve(import.meta.dirname, "build-images.ts"), ...args],
+    {
+      cwd: directory,
+      encoding: "utf8",
+      env: isolatedGitEnv({ PATH: `${bin}:${process.env.PATH ?? ""}` }),
+    },
+  );
+  const calls = existsSync(log)
+    ? readFileSync(log, "utf8").trim().split("\n")
+    : [];
+  return { result, calls };
+}
+
+// A repository shaped like a fresh GitHub checkout: the committed release
+// files, no gitlab remote and so no gitlab/main reference.
+function makeCheckout(): string {
+  const directory = mkdtempSync(join(tmpdir(), "build-images-"));
+  workspaces.add(directory);
+  const root = resolve(import.meta.dirname, "..");
+  mkdirSync(join(directory, "deploy", "images"), { recursive: true });
+  for (const file of ["release.env", "web-public.env"]) {
+    copyFileSync(
+      join(root, "deploy", "images", file),
+      join(directory, "deploy", "images", file),
+    );
+  }
+  const git = (...args: string[]): void => {
+    execFileSync("/usr/bin/git", args, {
+      cwd: directory,
+      env: isolatedGitEnv(),
+    });
+  };
+  git("init", "--quiet");
+  git("add", ".");
+  git(
+    "-c",
+    "user.name=test",
+    "-c",
+    "user.email=test@example.test",
+    "commit",
+    "--quiet",
+    "-m",
+    "test",
+  );
+  return directory;
+}
+
+test("a build that pushes nothing needs no gitlab/main reference", () => {
+  const { result, calls } = runImageCli(makeCheckout(), [
+    "--no-push",
+    "--only",
+    "backup,web",
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.match(call, /--platform linux\/amd64/u);
+    assert.match(call, /--load/u);
+    assert.doesNotMatch(call, /--push/u);
+  }
+  const web = calls.find((call) => call.includes("Dockerfile.web")) ?? "";
+  assert.match(web, /API_URL=http:\/\/api:3001/u);
+  assert.match(web, /NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES=admin/u);
+});
+
+test("a pushing build without gitlab/main refuses before any Docker call", () => {
+  const { result, calls } = runImageCli(makeCheckout(), ["--only", "backup"]);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /gitlab\/main/u);
+  assert.deepEqual(calls, []);
+});
+
+test("a dirty working tree is refused even when nothing is pushed", () => {
+  const directory = makeCheckout();
+  writeFileSync(join(directory, "stray.txt"), "uncommitted\n");
+  const { result, calls } = runImageCli(directory, ["--no-push"]);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /Working tree is dirty/u);
+  assert.deepEqual(calls, []);
+});
+
+test("an inherited GIT_DIR does not send the fixture's git calls to another repository", () => {
+  const outer = mkdtempSync(join(tmpdir(), "build-images-outer-"));
+  workspaces.add(outer);
+  execFileSync("/usr/bin/git", ["init", "--quiet"], {
+    cwd: outer,
+    env: isolatedGitEnv(),
+  });
+  const before = readFileSync(join(outer, ".git", "HEAD"), "utf8");
+  const saved = process.env.GIT_DIR;
+  process.env.GIT_DIR = join(outer, ".git");
+  try {
+    const { result, calls } = runImageCli(makeCheckout(), [
+      "--no-push",
+      "--only",
+      "backup",
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(calls.length, 1);
+  } finally {
+    if (saved === undefined) delete process.env.GIT_DIR;
+    else process.env.GIT_DIR = saved;
+  }
+  assert.equal(readFileSync(join(outer, ".git", "HEAD"), "utf8"), before);
+  assert.equal(
+    execFileSync("/usr/bin/git", ["rev-list", "--all", "--count"], {
+      cwd: outer,
+      encoding: "utf8",
+      env: isolatedGitEnv(),
+    }).trim(),
+    "0",
+  );
 });

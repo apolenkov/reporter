@@ -73,7 +73,7 @@ const STUB_ORG = {
 const HEAD_ROLE = {
   role: "head",
   email: "head@weeklyreport.local",
-  name: "Антон К.",
+  name: "Demo Head",
 } as const;
 
 // One holder for the whole file; beforeEach empties it instead of rebinding.
@@ -210,7 +210,7 @@ describe("Landing page — last-role hint", () => {
     const hint = await screen.findByTestId("last-role-hint");
     expect(hint).toBeInTheDocument();
     expect(hint).toHaveClass("min-h-40");
-    expect(hint).toHaveTextContent("Антон К.");
+    expect(hint).toHaveTextContent("Demo Head");
     expect(hint).toHaveTextContent("Head");
   });
 

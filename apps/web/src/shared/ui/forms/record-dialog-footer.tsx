@@ -62,7 +62,7 @@ export function RecordDialogFooter({
         onClick={onSave}
         disabled={saveDisabled || savePending}
         aria-busy={savePending || undefined}
-        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-starbucks-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[40px]"
+        className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[40px]"
       >
         {savePending ? "Saving…" : saveLabel}
       </button>

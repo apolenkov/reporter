@@ -168,7 +168,7 @@ function Harness({
   );
 }
 
-// TASK-503.62 / C4817. A Blocker prefill raised while the report is read-only
+// A Blocker prefill raised while the report is read-only
 // opens nothing (openCreate is a no-op), but the host keeps the prefill. The
 // next permitted manual Add must start from an empty form.
 describe("Slides risk quick add — a prefill refused while read-only", () => {

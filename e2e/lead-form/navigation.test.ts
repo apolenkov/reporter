@@ -345,7 +345,7 @@ void test("Report and Slides preserve the selected period and record visibility"
 });
 
 void test("repeated archive toggles never raise a React update-depth error", async () => {
-  // TASK-145.29.01: one unreproduced "Maximum update depth exceeded" at
+  // one unreproduced "Maximum update depth exceeded" at
   // use-lead-form-chrome.ts setShowArchivePeriods; no code loop was found.
   await openReadOnlyReport();
   await findRole("button", "Previous period", "click");

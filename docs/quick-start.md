@@ -30,7 +30,7 @@ cp .env.example .env
 pnpm deps:up
 
 # 4. Создать точную disposable-базу, применить миграции и залить профиль
-PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай' \
+PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \
   pnpm db:bootstrap:local demo
 # stress — тот же продуктовый набор с большим объёмом данных
 
