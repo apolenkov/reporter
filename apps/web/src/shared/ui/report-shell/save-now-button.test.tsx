@@ -363,7 +363,7 @@ describe("SaveNowButton", () => {
 
     const btn = screen.getByRole<HTMLButtonElement>("button");
     expect(btn.getAttribute("aria-busy")).toBe("true");
-    expect(btn.className).toContain("bg-[var(--color-starbucks-accent)]");
+    expect(btn.className).toContain("bg-[var(--color-brand-accent)]");
     expect(btn.className).toContain("text-[var(--color-primary-foreground)]");
     // The busy accent is full opacity; the resting disabled fill is not.
     expect(btn.className).toContain("disabled:opacity-100");
@@ -383,7 +383,7 @@ describe("SaveNowButton", () => {
 
       const btn = screen.getByRole<HTMLButtonElement>("button");
       expect(btn.getAttribute("aria-busy")).toBe("false");
-      expect(btn.className).not.toContain("bg-[var(--color-starbucks-accent)]");
+      expect(btn.className).not.toContain("bg-[var(--color-brand-accent)]");
     },
   );
 
@@ -405,7 +405,7 @@ describe("SaveNowButton", () => {
 
     const btn = screen.getByRole<HTMLButtonElement>("button");
     expect(btn.getAttribute("aria-busy")).toBe("false");
-    expect(btn.className).not.toContain("bg-[var(--color-starbucks-accent)]");
+    expect(btn.className).not.toContain("bg-[var(--color-brand-accent)]");
   });
 
   it("does not call forceSave when disabled in saving state (repeat-click guard)", () => {

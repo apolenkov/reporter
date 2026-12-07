@@ -10,7 +10,7 @@ import {
 } from "./settings-periods-fields-base-helpers";
 
 const NUMBER_INPUT_CLASS =
-  "w-40 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-starbucks-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
+  "w-40 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
 const NUMBER_INPUT_ERROR_CLASS = `${NUMBER_INPUT_CLASS} border-[var(--color-destructive)]`;
 const FIELD_LABEL_CLASS =
   "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
@@ -135,7 +135,7 @@ export function ToggleField({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-1 h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-starbucks-accent)]"
+        className="mt-1 h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-accent)]"
       />
       <span>
         <span className="block font-medium">{title}</span>
@@ -175,7 +175,7 @@ export function WorkingDaysField({
               value={opt.value}
               checked={value === opt.value}
               onChange={() => onChange(opt.value)}
-              className="h-4 w-4 accent-[var(--color-starbucks-accent)]"
+              className="h-4 w-4 accent-[var(--color-brand-accent)]"
             />
             <span>{opt.label}</span>
           </label>

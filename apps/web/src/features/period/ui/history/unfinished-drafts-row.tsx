@@ -26,7 +26,7 @@ export function UnfinishedDraftsRow({
     return (
       <button
         type="button"
-        className="mt-1.5 inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 self-start rounded-[var(--radius-pill)] px-2 text-[13px] font-semibold text-[var(--color-starbucks-accent)] underline-offset-2 hover:underline sm:min-h-8"
+        className="mt-1.5 inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 self-start rounded-[var(--radius-pill)] px-2 text-[13px] font-semibold text-[var(--color-brand-accent)] underline-offset-2 hover:underline sm:min-h-8"
         aria-label={`View ${countLabel(kept, "unfinished draft", "unfinished drafts")} kept in ${periodLabel}`}
         onClick={() =>
           onView({

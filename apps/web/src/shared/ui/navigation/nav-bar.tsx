@@ -62,7 +62,7 @@ export function NavBar() {
       {/* Teal bottom accent — 3px tealA, rounded top corners. */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div
-          className="h-[3px] rounded-t bg-[var(--color-starbucks-accent)]"
+          className="h-[3px] rounded-t bg-[var(--color-brand-accent)]"
           data-testid="nav-accent"
         />
       </div>

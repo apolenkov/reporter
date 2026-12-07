@@ -8,8 +8,9 @@ Keeps the temporal columns of the Lead Overview truthful: they read authoritativ
 
 ### Requirement: Temporal columns MUST use authoritative period sources
 
-Every reporting unit MUST expose `Previously planned`, `Current week`, and
-`Next week`. `Previously planned` MUST contain next-period commitments from the
+Every reporting unit MUST expose three columns that the specifications call
+`Previously planned`, `Current week`, and `Next week`. Their headings read
+`Last week`, `This week` and `Next week`. `Previously planned` MUST contain next-period commitments from the
 immediate predecessor of the selected period: `type=next` items and independently
 stored nonblank `nextStepText` on Current items. For a Current item's commitment,
 the column MUST show the next-step text, not its previous reported result.
@@ -48,24 +49,6 @@ column MUST show its real period range or an explicit unavailable state.
 - **THEN** Current week marks it as unplanned
 - **AND** the item remains visible exactly once
 
-### Requirement: Empty temporal cells MUST state their emptiness in plain language
-
-Status Overview MUST show empty desktop cells as `—` plus sr-only `No item in this period`, with the dash hidden from assistive technology. On mobile, one plain-language line per unit MUST state that other periods are empty, without naming each empty period or repeating dates. Empty cells MUST NOT render create controls; creation for an empty editable period stays reachable from the unit header Add item control, including for an entirely empty unit on mobile.
-
-#### Scenario: A temporal cell has no content
-
-- **WHEN** a Previously planned, Current week, or Next week desktop cell has no item
-- **THEN** it shows `—` visually and `No item in this period` to a screen reader
-- **AND** no edit, next-step or Add control exists inside the empty cell
-- **AND** historical and read-only views expose no write controls
-
-#### Scenario: Empty periods are compacted on mobile
-
-- **WHEN** a mobile reporting unit contains empty temporal cells
-- **THEN** one plain-language line states that other periods are empty, such as `No items in other periods`
-- **AND** individual empty lanes remain collapsed and do not repeat dates or name each empty period
-- **AND** the unit header Add item control stays visible, also when the unit has no items
-
 ### Requirement: Timeline grid omits leading left border on the first column
 
 At intermediate and wide viewports (`md` and up), the 3-column timeline grid MUST NOT render a left border on its first column ("Previously planned"), preserving separator borders between columns without adding an outer border to the container.
@@ -88,3 +71,20 @@ different filter than the rendered columns use.
 - **GIVEN** a resolved item rendered in a temporal column
 - **WHEN** the source counts are projected
 - **THEN** that column's count includes the resolved row
+
+### Requirement: Empty temporal cells stay empty and name their week
+
+Status Overview MUST leave an empty cell visually empty, without a dash, and give it a screen-reader description that names its week, `No entry in` followed by the column label. When the grid is narrower than 1087 px, one set of `Reporting week` tabs for the whole grid MUST name the three weeks and each known date range, and empty cells MUST NOT repeat them. Empty cells MUST NOT render create controls; creation for an editable week stays reachable from the entry input of the reporting unit for that week, and historical and read-only views MUST expose no write controls.
+
+#### Scenario: A temporal cell has no content
+
+- **WHEN** a Last week, This week, or Next week desktop cell has no item
+- **THEN** it shows no text or dash and a screen reader hears `No entry in` and the column label
+- **AND** no edit, next-step or Add control exists inside the empty cell
+- **AND** historical and read-only views expose no write controls
+
+#### Scenario: Weeks are named once on mobile
+
+- **WHEN** a grid narrower than 1087 px contains empty temporal cells
+- **THEN** one set of `Reporting week` tabs names the three weeks and each known date range
+- **AND** the empty cells do not repeat the dates or name each empty period

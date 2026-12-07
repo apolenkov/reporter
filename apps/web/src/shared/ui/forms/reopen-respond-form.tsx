@@ -51,7 +51,7 @@ function ReopenRespondActions({
         data-interaction-effect="mutation-required"
         onClick={onApprove}
         disabled={isPending}
-        className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-starbucks-accent)] px-4 py-2 text-xs font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)] disabled:opacity-50"
+        className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)] disabled:opacity-50"
       >
         {isPending && pendingDecision === "approved" ? "Saving…" : "Approve"}
       </button>
@@ -71,7 +71,7 @@ export function ReopenRespondForm({
   textareaRef,
 }: ReopenRespondFormProps) {
   return (
-    <div className="mt-3 space-y-2 rounded-[var(--radius)] border border-[var(--color-starbucks-accent)] bg-[var(--color-approval-surface)] p-3">
+    <div className="mt-3 space-y-2 rounded-[var(--radius)] border border-[var(--color-brand-accent)] bg-[var(--color-approval-surface)] p-3">
       <label
         htmlFor={`reopen-note-${requestId}`}
         className="block text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]"
@@ -88,7 +88,7 @@ export function ReopenRespondForm({
         onChange={(event) => onNoteChange(event.target.value)}
         maxLength={MAX_REOPEN_NOTE_LENGTH}
         placeholder="Example: approved, please update the report…"
-        className="w-full resize-y rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm focus-visible:border-[var(--color-starbucks-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-starbucks-accent)]"
+        className="w-full resize-y rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm focus-visible:border-[var(--color-brand-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
         style={{ minHeight: "60px" }}
       />
       <ReopenRespondActions

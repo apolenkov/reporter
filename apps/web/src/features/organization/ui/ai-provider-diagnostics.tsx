@@ -38,7 +38,7 @@ export function AiProviderDiagnostics({
         id={diagnosticsSummaryId}
         aria-controls={diagnosticsPanelId}
         aria-expanded={diagnosticsOpen}
-        className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-sm)] py-1 text-sm font-semibold text-[var(--color-foreground)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-starbucks-accent)] [&::-webkit-details-marker]:hidden"
+        className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-sm)] py-1 text-sm font-semibold text-[var(--color-foreground)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] [&::-webkit-details-marker]:hidden"
         onClick={(event) => {
           event.preventDefault();
           setDiagnosticsOpen((isOpen) => !isOpen);

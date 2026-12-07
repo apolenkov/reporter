@@ -11,7 +11,7 @@ export default function NotFound() {
       className="flex min-h-svh items-center justify-center bg-[var(--color-background)] p-6"
     >
       <div className="w-full max-w-sm space-y-6 text-center">
-        <p className="font-[family-name:var(--font-sans)] text-5xl font-semibold tracking-tight text-[var(--color-starbucks-accent)]">
+        <p className="font-[family-name:var(--font-sans)] text-5xl font-semibold tracking-tight text-[var(--color-brand-accent)]">
           404
         </p>
         <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-foreground)]">
@@ -22,7 +22,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="btn-press inline-flex items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-starbucks-accent)] px-6 py-3 font-[family-name:var(--font-sans)] text-sm font-medium text-[var(--color-primary-foreground)] shadow-sm transition-shadow hover:shadow-md"
+          className="btn-press inline-flex items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-3 font-[family-name:var(--font-sans)] text-sm font-medium text-[var(--color-primary-foreground)] shadow-sm transition-shadow hover:shadow-md"
           style={{ minHeight: "var(--touch-target-min)" }}
         >
           Go to home

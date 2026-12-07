@@ -29,7 +29,7 @@ export function AdminEntityDialogActions({
         type="submit"
         disabled={isSaving || !canSave}
         {...saveButtonAttributes}
-        className="btn-press rounded-[var(--radius-pill)] bg-[var(--color-starbucks-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] max-md:min-h-[var(--touch-target-min)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-press rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] max-md:min-h-[var(--touch-target-min)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isSaving ? "Saving…" : saveLabel}
       </button>

@@ -33,7 +33,7 @@ export default async function AdminPage({ searchParams }: Props) {
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-starbucks-green)]">
+            <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-brand-green)]">
               Admin Panel
             </h1>
           </div>
@@ -48,7 +48,7 @@ export default async function AdminPage({ searchParams }: Props) {
                   href={`${ADMIN_ROUTE}?tab=${t}`}
                   className={`relative flex items-center gap-1.5 rounded-[var(--radius-pill)] px-4 py-2 text-sm font-semibold capitalize tracking-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 ${
                     activeTab === t
-                      ? "bg-[var(--color-starbucks-accent)] text-[var(--color-primary-foreground)] shadow-[0_1px_3px_var(--color-ring)]"
+                      ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] shadow-[0_1px_3px_var(--color-ring)]"
                       : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
                   }`}
                   style={{ minHeight: "var(--touch-target-min)" }}

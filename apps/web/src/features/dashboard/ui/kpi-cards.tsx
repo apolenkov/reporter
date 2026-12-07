@@ -29,13 +29,13 @@ function SubmissionsCard({
   return (
     <section
       className={KPI_CARD_CLASS}
-      style={{ borderLeft: "3px solid var(--color-starbucks-accent)" }}
+      style={{ borderLeft: "3px solid var(--color-brand-accent)" }}
       aria-label={`Submissions: ${submitted} of ${total}, ${pendingCount} pending`}
     >
       <div
         className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full"
         style={{
-          background: `conic-gradient(var(--color-starbucks-accent) 0% ${submissionPercent}%, var(--color-border) ${submissionPercent}% 100%)`,
+          background: `conic-gradient(var(--color-brand-accent) 0% ${submissionPercent}%, var(--color-border) ${submissionPercent}% 100%)`,
         }}
         title={`${submitted} of ${total} reporters submitted this week (${submissionPercent}%)`}
       >

@@ -199,7 +199,7 @@ function HeaderStatusBadge({
   // Light-teal success badge reads as progress, not a locked signal.
   if (isSubmitted) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-success)] px-2.5 py-1 text-xs font-semibold text-[var(--color-starbucks-accent)]">
+      <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-success)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-accent)]">
         <CircleCheck aria-hidden="true" className="size-3" />
         Submitted
       </span>

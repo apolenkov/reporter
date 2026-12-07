@@ -1,4 +1,10 @@
-## ADDED Requirements
+# lead-contextual-quick-entry Specification
+
+## Purpose
+
+Keeps a Lead in context when a quick entry grows into a detailed record: the form retains the entry week, and narrow risk and decision capture stays usable on a phone.
+
+## Requirements
 
 ### Requirement: Contextual details retain the entry week
 

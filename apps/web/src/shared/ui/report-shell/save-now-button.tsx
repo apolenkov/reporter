@@ -58,7 +58,7 @@ function deriveSaveView(
 // NOT green: brand green stays the single forward-commit (Submit). The busy
 // state is report-toolbar-layout's one exemption to that single-primary rule.
 const SAVING_CLASS_NAME =
-  "border-[var(--color-starbucks-accent)] bg-[var(--color-starbucks-accent)] text-[var(--color-primary-foreground)] disabled:opacity-100";
+  "border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] disabled:opacity-100";
 const REST_CLASS_NAME =
   "border-[var(--color-border)] bg-transparent text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-40";
 

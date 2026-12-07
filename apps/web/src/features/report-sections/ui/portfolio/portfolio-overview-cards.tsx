@@ -40,7 +40,7 @@ const EMPTY_BADGE_BORDER = "var(--color-border-strong)";
 
 // Shared class tokens keep the interactive and empty product cards aligned.
 const PRODUCT_CARD_BASE =
-  "group grid min-h-[76px] w-full grid-cols-[1.75rem_minmax(0,1fr)_1.5rem] items-center gap-2 overflow-hidden rounded-lg p-2.5 text-left transition-[box-shadow,border-color,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-starbucks-accent)] focus-visible:ring-offset-2";
+  "group grid min-h-[76px] w-full grid-cols-[1.75rem_minmax(0,1fr)_1.5rem] items-center gap-2 overflow-hidden rounded-lg p-2.5 text-left transition-[box-shadow,border-color,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] focus-visible:ring-offset-2";
 const PRODUCT_CARD_EMPTY =
   "cursor-default text-[var(--color-muted-foreground)]";
 const PRODUCT_CARD_INTERACTIVE =

@@ -19,7 +19,7 @@ import {
 
 function deltaClass(delta: number): string {
   if (delta > 0) return "text-[var(--color-destructive)]";
-  if (delta < 0) return "text-[var(--color-starbucks-accent)]";
+  if (delta < 0) return "text-[var(--color-brand-accent)]";
   return "";
 }
 

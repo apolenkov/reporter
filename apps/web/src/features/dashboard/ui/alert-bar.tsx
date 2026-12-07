@@ -22,7 +22,7 @@ function AlertIcon() {
       aria-hidden="true"
       viewBox="0 0 24 24"
       className="h-5 w-5 flex-shrink-0"
-      style={{ color: "var(--color-starbucks-gold)" }}
+      style={{ color: "var(--color-brand-gold)" }}
       stroke="currentColor"
       fill="none"
       strokeWidth={2}
@@ -108,7 +108,7 @@ function ConfigureRemindersLink() {
     >
       <Link
         href={`${ADMIN_ROUTE}?tab=reminders`}
-        className="text-xs font-semibold text-[var(--color-starbucks-accent)] underline-offset-4 hover:underline"
+        className="text-xs font-semibold text-[var(--color-brand-accent)] underline-offset-4 hover:underline"
       >
         Configure reminders
       </Link>
@@ -151,7 +151,7 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps) {
         }}
         disabled={dispatchMut.isPending || ruleId === null}
         aria-busy={dispatchMut.isPending}
-        className="btn-press ml-auto inline-flex min-h-[36px] items-center rounded-[var(--radius-pill)] border border-[var(--color-starbucks-accent)] bg-[var(--color-starbucks-accent)] px-3.5 py-1.5 font-[family-name:var(--font-sans)] text-[13px] font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-press ml-auto inline-flex min-h-[36px] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-3.5 py-1.5 font-[family-name:var(--font-sans)] text-[13px] font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         title={ruleId ? undefined : "Active deadline reminder required."}
       >
         {dispatchMut.isPending ? "Requesting…" : "Send Reminder"}

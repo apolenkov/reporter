@@ -10,7 +10,7 @@ export function RankMark({ rank }: { readonly rank: number }) {
     <span
       className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold tabular-nums"
       style={{
-        background: "var(--color-starbucks-gold)",
+        background: "var(--color-brand-gold)",
         color: "var(--color-foreground)",
       }}
       title={`Priority ${rank}`}

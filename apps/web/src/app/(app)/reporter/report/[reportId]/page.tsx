@@ -38,7 +38,7 @@ function preservedSearchParams(
 
 // Soft brand wash under the form chrome; fades into page background by 160px.
 const LEAD_FORM_PAGE_BG =
-  "bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-starbucks-green)_4%,transparent)_0%,var(--color-background)_160px)]";
+  "bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-green)_4%,transparent)_0%,var(--color-background)_160px)]";
 
 export default async function LeadReportByIdPage({
   params,

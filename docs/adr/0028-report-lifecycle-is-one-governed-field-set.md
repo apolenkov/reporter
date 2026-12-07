@@ -87,6 +87,5 @@ sets a lifecycle column without the builder. `report-lifecycle-check.integration
 constraints on a real database with hand-written rows, so a new transition also
 needs a database test of the row it writes.
 
-A bug fix that changes one lifecycle column in isolation is usually rejected
-by the constraint or by the schema, but not always: a change from one legal row
-to another passes both. Every lifecycle change has to go through a transition.
+A bug fix that changes one lifecycle column in isolation is rejected by the
+constraint or by the schema. The change has to go through a transition.

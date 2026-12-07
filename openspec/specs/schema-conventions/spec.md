@@ -223,3 +223,23 @@ Expanded DICP write rejection MUST be delivered only after the invisible-only sa
 - **WHEN** delivery readiness for expanded DICP validation is assessed
 - **THEN** the acceptance record contains a separate expanded-set stored-value scan or explicit migration decision
 - **AND** local results do not claim to establish production data safety
+
+### Requirement: Activity text is written through its format guard and read as stored
+
+ProjectActivity name and each jiraAccounts element MUST use the existing safeText format guard at create and update boundaries with their unchanged name200 and account100 bounds. The read model MUST return the stored text through storedText: it MUST reject an empty string and text that contains a null byte, and MUST accept every other string exactly as stored, including text that safeText would refuse. Existing read defaults/readonly and cardinality/UUID policies MUST remain unchanged.
+
+#### Scenario: Malformed persisted display text
+
+- **WHEN** Activity read parsing receives an empty string or null-byte text in name or a Jira account
+- **THEN** the owning shared parser rejects that field
+
+#### Scenario: Stored text is read as stored
+
+- **WHEN** Activity read parsing receives whitespace-only text, zero-width-only text, visible surrounding spaces, multiline text or text longer than the write bound
+- **THEN** it returns the string with its exact bytes
+- **AND** its existing collection contracts remain unchanged
+
+#### Scenario: A writer submits text that safeText refuses
+
+- **WHEN** Activity create or update receives whitespace-only, zero-width-only or null-byte text in name or a Jira account
+- **THEN** the shared parser rejects the write

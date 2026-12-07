@@ -45,7 +45,7 @@ const STATUS_LABEL: Record<ReopenRequest["status"], string> = {
 const STATUS_PALETTE: Record<ReopenRequest["status"], string> = {
   pending:
     "bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk-fg)]",
-  approved: "bg-[var(--color-success)] text-[var(--color-starbucks-accent)]",
+  approved: "bg-[var(--color-success)] text-[var(--color-brand-accent)]",
   rejected:
     "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]",
 };

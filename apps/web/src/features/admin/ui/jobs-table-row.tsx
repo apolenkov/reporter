@@ -56,7 +56,7 @@ function JobErrorCell({
         <button
           type="button"
           onClick={() => onToggleExpand(jobId)}
-          className="mt-1 text-xs font-semibold text-[var(--color-starbucks-accent)] hover:underline"
+          className="mt-1 text-xs font-semibold text-[var(--color-brand-accent)] hover:underline"
           aria-expanded={isExpanded}
           aria-label={
             isExpanded
@@ -108,7 +108,7 @@ export function JobsTableRow({
           type="button"
           onClick={() => onRetry(job.id)}
           disabled={retryDisabled}
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-starbucks-accent)] bg-transparent px-4 py-1.5 text-xs font-semibold text-[var(--color-starbucks-accent)] transition-colors hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-transparent px-4 py-1.5 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
           aria-label={`Retry job ${job.id}`}
         >
           {isRetrying ? "Retrying…" : "Retry"}

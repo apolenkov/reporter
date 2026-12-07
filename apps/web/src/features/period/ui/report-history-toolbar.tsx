@@ -21,14 +21,14 @@ function HistoryArchiveToggle({
   return (
     <div className="flex min-h-10 shrink-0 items-center">
       <label
-        className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-starbucks-accent)] bg-[var(--color-card)] px-3 text-sm font-semibold text-[var(--color-starbucks-accent)] transition-colors hover:bg-[var(--color-success)] hover:text-[var(--color-starbucks-accent)] focus-within:ring-2 focus-within:ring-[var(--color-ring)]"
+        className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-card)] px-3 text-sm font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] hover:text-[var(--color-brand-accent)] focus-within:ring-2 focus-within:ring-[var(--color-ring)]"
         title="Past weeks and closed reports"
       >
         <input
           type="checkbox"
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
-          className="h-4 w-4 accent-[var(--color-starbucks-accent)]"
+          className="h-4 w-4 accent-[var(--color-brand-accent)]"
           aria-label={
             archiveCount > 0
               ? `Show archived reports (${archiveCount})`

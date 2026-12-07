@@ -7,9 +7,9 @@ import { ToolbarIconButton } from "./toolbar-icon-button";
 const ARCHIVE_TOGGLE_LABEL = "Show closed (archived) report periods";
 
 const CHECKED_CLASS =
-  "cursor-pointer border-[var(--color-starbucks-accent)] bg-[var(--color-success)] text-[var(--color-starbucks-accent)]";
+  "cursor-pointer border-[var(--color-brand-accent)] bg-[var(--color-success)] text-[var(--color-brand-accent)]";
 const UNCHECKED_CLASS =
-  "cursor-pointer border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] hover:border-[var(--color-starbucks-accent)] hover:text-[var(--color-starbucks-accent)]";
+  "cursor-pointer border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)]";
 
 interface ArchiveToggleProps {
   readonly checked: boolean;
