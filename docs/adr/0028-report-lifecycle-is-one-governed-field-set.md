@@ -34,8 +34,11 @@ six combinations.
 
 The rule is enforced in three places:
 
-- the Postgres CHECK constraint `Report_lifecycle_tuple_check`, added by the
-  migration `20260930100000_report_lifecycle_check`;
+- two Postgres CHECK constraints: `Report_lifecycle_tuple_check`, added by the
+  migration `20260930100000_report_lifecycle_check`, and
+  `Report_auto_archived_state_check`, added by
+  `20261012110000_report_autoarchive_flag_check`, which keeps an auto-archived
+  row archived;
 - the shared schema `currentPeriodLifecycleSchema` in `packages/shared`, which
   validates a row read at an API or persistence boundary, for example before
   unarchive writes;
@@ -47,8 +50,10 @@ no database, so timestamps and the acting user arrive in `ctx`. It returns a
 branded `LifecycleWrite`, and the mapped type behind it means a new transition
 kind without a builder does not compile. The ten kinds are `create`,
 `schedule`, `open`, `publish`, `autoPublish`, `reopen`, `archive`,
-`autoArchive`, `unarchive` and `restore`. The caller applies the result in the
-same transaction as a guarded `updateMany`.
+`autoArchive`, `unarchive` and `restore`. A caller that moves an existing
+period applies the result with a guarded `updateMany`. Creating or scheduling a
+period inserts it with `report.create`, and snapshot restore writes it with
+`report.update` or `report.create`.
 
 Two transitions are asymmetric. Reopen sets `periodState` to `open` and
 `periodStatus` to `reopened`, leaves `status` at `published` and clears
@@ -75,10 +80,12 @@ forbids a committed row with only part of a lifecycle written.
 ## Consequences
 
 A new state or transition touches four places: a migration that replaces the
-CHECK constraint, the list of legal combinations in the shared schema, a
-builder for the new kind, and the README scheme. The tests
-`period-transition.test.ts` and `report-lifecycle-check-contract.test.ts` fail
-when the builder and the constraint disagree.
+CHECK constraints it affects, the list of legal combinations in the shared
+schema, a builder for the new kind, and the README scheme.
+`lifecycle-write-gate.test.ts` fails when production code in `apps/api/src`
+sets a lifecycle column without the builder. `report-lifecycle-check.integration.test.ts` checks the
+constraints on a real database with hand-written rows, so a new transition also
+needs a database test of the row it writes.
 
 A bug fix that changes one lifecycle column in isolation is rejected by the
 constraint or by the schema. The change has to go through a transition.
