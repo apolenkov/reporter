@@ -8,7 +8,7 @@
 
 ADR 0027 left PDF export against a real Gotenberg outside CI. The unit and
 integration tests use a fake renderer, so nothing automated notices when the
-print page, the export worker or the renderer configuration stops producing the
+print page, the export worker or a renderer release stops producing the
 report.
 
 ## Decision
@@ -29,4 +29,6 @@ mutation testing stays outside CI.
 
 Every shard pulls the renderer image because service containers cannot be
 limited to one matrix entry. The web app listens on all interfaces of the runner
-so that the renderer container can reach it.
+so that the renderer container can reach it. The CI service carries its own
+renderer settings, so the test does not cover the settings of local development
+or of the chart; only the image is checked to be the same.

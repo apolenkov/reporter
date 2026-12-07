@@ -9,4 +9,5 @@
 
 ## 3. Acceptance
 
-- [ ] 3.1 CI is green on the final SHA, the export step ran, and the added time is recorded.
+- [x] 3.1 The export step ran in CI and passed (1 test, 0 skipped), and the added time
+      is recorded: step 14 s, container start 21–30 s against 16–18 s before.

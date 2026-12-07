@@ -198,3 +198,20 @@ test("GitLab CI does not build container images", () => {
   assert.doesNotMatch(read(".gitlab-ci.yml"), /docker\.sock/u);
   assert.doesNotMatch(read(".gitlab-ci.yml"), /buildkit|buildctl|rootless/iu);
 });
+
+test("the GitHub export check renders with the local development image", () => {
+  const workflow = parse(read(".github/workflows/ci.yml")) as {
+    readonly jobs: {
+      readonly "browser-e2e": {
+        readonly services: { readonly gotenberg: { readonly image: string } };
+      };
+    };
+  };
+  const local = localDependencyImages().filter(({ image }) =>
+    image.startsWith("gotenberg/gotenberg:"),
+  );
+  assert.deepEqual(
+    local.map(({ image }) => image),
+    [workflow.jobs["browser-e2e"].services.gotenberg.image],
+  );
+});
