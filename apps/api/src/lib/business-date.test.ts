@@ -466,7 +466,7 @@ describe("getCurrentWeekBounds — periodLengthDays override", () => {
   });
 });
 
-describe("business-date: computeDeadline DST gap and fold (TASK-503.33 C0576)", () => {
+describe("business-date: computeDeadline DST gap and fold", () => {
   // America/New_York 2026: spring-forward Sun 03-08 (02:00→03:00), fall-back Sun 11-01 (02:00→01:00).
   const schedule = (hour: number, minute: number) => ({
     workingDays: "mon-sun" as const,

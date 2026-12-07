@@ -51,7 +51,7 @@ describe("assertTestDatabaseUrl", () => {
   const sharedUrl = "postgresql://u:p@localhost:5432/weeklyreport_e2e";
   const consent = {
     NODE_ENV: "test",
-    PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "давай",
+    PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "e2e test database only",
     DATABASE_URL: sharedUrl,
   } as const;
 
@@ -168,7 +168,10 @@ describe("assertTestDatabaseUrl", () => {
       vi.stubEnv("DATABASE_URL", developerUrl);
       vi.stubEnv("E2E_DATABASE_URL", sharedUrl);
       vi.stubEnv("NODE_ENV", "test");
-      vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+      vi.stubEnv(
+        "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+        "e2e test database only",
+      );
 
       await expect(cleanDatabase()).rejects.toThrow(/DATABASE_URL.*required/iu);
       expect(poolConstructor).not.toHaveBeenCalled();
@@ -184,7 +187,10 @@ describe("assertTestDatabaseUrl", () => {
     );
     vi.stubEnv("DATABASE_URL", sharedUrl);
     vi.stubEnv("NODE_ENV", "test");
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
 
     expect(() => createTestPrisma()).toThrow(/not loopback/iu);
     await expect(cleanDatabase()).rejects.toThrow(/not loopback/iu);
@@ -197,7 +203,10 @@ describe("assertTestDatabaseUrl", () => {
     vi.stubEnv("E2E_DATABASE_URL", sharedUrl);
     vi.stubEnv("DATABASE_URL", sharedUrl);
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
 
     await expect(cleanDatabase()).rejects.toThrow(/production/iu);
     expect(poolConstructor).not.toHaveBeenCalled();
@@ -212,7 +221,10 @@ describe("assertTestDatabaseUrl", () => {
     );
     vi.stubEnv("DATABASE_URL", sharedUrl);
     vi.stubEnv("NODE_ENV", "test");
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
 
     expect(() => createTestPrisma()).toThrow(/same database target/iu);
     await expect(cleanDatabase()).rejects.toThrow(/same database target/iu);
@@ -238,7 +250,10 @@ describe("assertTestDatabaseUrl", () => {
         `postgresql://u:p@${developerHost}:5432/weeklyreport_e2e`,
       );
       vi.stubEnv("NODE_ENV", "test");
-      vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+      vi.stubEnv(
+        "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+        "e2e test database only",
+      );
 
       expect(() => createTestPrisma()).toThrow(/same database target/iu);
       await expect(cleanDatabase()).rejects.toThrow(/same database target/iu);
@@ -261,7 +276,10 @@ describe("assertTestDatabaseUrl", () => {
     vi.stubEnv("E2E_DATABASE_URL", sharedUrl);
     vi.stubEnv("DATABASE_URL", sharedUrl);
     vi.stubEnv("NODE_ENV", "test");
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
 
     const client = createTestPrisma();
     vi.stubEnv(
@@ -283,7 +301,10 @@ describe("assertTestDatabaseUrl", () => {
       "postgres://developer:other@localhost:5432/weeklyreport_e2e",
     );
     vi.stubEnv("NODE_ENV", "test");
-    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+    vi.stubEnv(
+      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+      "e2e test database only",
+    );
 
     createTestPrisma();
     // Both explicit envs move together so the matching-target check still

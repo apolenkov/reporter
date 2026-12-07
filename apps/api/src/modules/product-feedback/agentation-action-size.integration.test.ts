@@ -17,7 +17,7 @@ import {
   FeedbackLimitError,
 } from "./product-feedback.repository";
 
-// TASK-503.18 C3623 contract (008, option A): one event carries at most 1 MiB.
+// Contract: one event carries at most 1 MiB.
 const MAX_ACTION_EVENT_BYTES = 1024 * 1024;
 
 describe("Agentation action event size", () => {

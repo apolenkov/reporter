@@ -144,7 +144,7 @@ function renderOverviewWithFailingSave() {
   );
 }
 
-// TASK-503.21 / C4929: changeWeek ignores every call while a submission exists,
+// changeWeek ignores every call while a submission exists,
 // including after a failed save, yet the failed-save dialog keeps the week
 // radios enabled. A clickable control must not be a silent no-op.
 // The item title opens the inline text editor; the canonical editor is

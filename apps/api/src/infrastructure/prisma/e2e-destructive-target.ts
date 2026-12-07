@@ -12,7 +12,7 @@
 // restore is a separate shell entrypoint and does not use this module.
 import { isLoopbackHost, parseLoopbackHost } from "./loopback-host.js";
 
-export const E2E_DESTRUCTIVE_CONSENT = "давай" as const;
+export const E2E_DESTRUCTIVE_CONSENT = "e2e test database only" as const;
 export const E2E_DATABASE_NAME = "weeklyreport_e2e" as const;
 const E2E_RUNTIME_DATABASE_PATTERN = /^weeklyreport_e2e(?:_lane_[a-o]_test)?$/u;
 

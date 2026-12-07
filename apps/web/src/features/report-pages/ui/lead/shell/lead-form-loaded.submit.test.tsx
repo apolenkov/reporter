@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/reporter/report",
 }));
 
-describe("LeadForm native form submit (TASK-503.64 C4872)", () => {
+describe("LeadForm native form submit", () => {
   it("cancels a native submit so Enter in a field cannot reload the page and drop the draft", async () => {
     const { Wrapper } = buildLeadLoadHarness();
     render(<LeadForm />, { wrapper: Wrapper });

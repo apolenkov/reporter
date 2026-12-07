@@ -253,11 +253,11 @@ describe("ConfirmDeleteDialog — a11y regression", () => {
   });
 });
 
-// TASK-503.43 contracts for the frozen shared-confirmation clauses. RED = fails on
+// Contracts for the frozen shared-confirmation clauses. RED = fails on
 // the current source; "control" = holds today and must keep holding. jsdom proves
 // DOM/focus contracts only; native AT, Tab order and request counts stay with the
-// separate native windows named in the TASK-503.43 contract.
-describe("ConfirmDeleteDialog — shared confirmation contracts (TASK-503.43)", () => {
+// separate native windows named in the contract.
+describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
   const deleteButton = () => screen.getByRole("button", { name: /delete/i });
 
   describe("C5240 one-shot confirm while the host has not reported pending yet", () => {
@@ -499,7 +499,7 @@ describe("ConfirmDeleteDialog — shared confirmation contracts (TASK-503.43)", 
 
     // Synthetic: React clears refs of unmounted elements, so a stale node needs an
     // out-of-React removal. Proves the focus seam only; public removed-opener
-    // admission stays deferred (TASK-503.43 contract, C5246).
+    // admission stays deferred (per the contract).
     it("falls back to the previously focused element when the explicit trigger node is disconnected", async () => {
       const detached = document.createElement("button");
       const triggerRef: { current: HTMLElement | null } = { current: detached };

@@ -50,7 +50,7 @@ function renderedOrder(report: WeeklyProductReport): string[] {
   );
 }
 
-// TASK-503.71 / C4915. The item editor offers a priority rank for Next Week
+// The item editor offers a priority rank for Next Week
 // items too, yet only Current Week is read in rank order.
 describe("Accordion Next Week — read order of ranked items", () => {
   const ranked = [makeItem("r2", 2), makeItem("u1", null), makeItem("r1", 1)];

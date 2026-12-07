@@ -272,7 +272,7 @@ describe("provider test execution identity", () => {
     });
   });
 
-  describe("unique-identity fallback (TASK-503.50 C0956)", () => {
+  describe("unique-identity fallback", () => {
     const racing = (winner: { testSuiteVersion: string }) => {
       const uniqueViolation = Object.assign(new Error("Unique constraint"), {
         code: "P2002",

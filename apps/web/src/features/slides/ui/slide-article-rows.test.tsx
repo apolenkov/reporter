@@ -406,7 +406,7 @@ describe("SlidePriorityStrip rank badge", () => {
   });
 });
 
-// TASK-503.73 / C5180: a tooltip belongs to its anchor; the provider keeps it
+// a tooltip belongs to its anchor; the provider keeps it
 // until hide/scroll/resize, and an unmounted anchor never fires mouseleave.
 describe("hovered anchor lifetime", () => {
   function renderDeck(rows: readonly GridRow[], withBadge: boolean) {

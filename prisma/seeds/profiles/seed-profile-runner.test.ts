@@ -15,7 +15,10 @@ beforeEach(() => {
     "postgresql://synthetic:synthetic@127.0.0.1:5432/weeklyreport_e2e",
   );
   vi.stubEnv("NODE_ENV", "test");
-  vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+  vi.stubEnv(
+    "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+    "e2e test database only",
+  );
   vi.stubEnv("SEED_REFERENCE_DATE", undefined);
   vi.mocked(spawnSync).mockReset();
   vi.mocked(spawnSync).mockReturnValue({

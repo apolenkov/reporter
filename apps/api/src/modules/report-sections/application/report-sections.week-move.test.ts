@@ -1,4 +1,4 @@
-// Lead plan direct manipulation (TASK-766): moving an item between the current
+// Lead plan direct manipulation: moving an item between the current
 // and next week is a plain `type` change on the section draft save. The
 // client-supplied stableId, text and progress must survive the move unchanged.
 import type {

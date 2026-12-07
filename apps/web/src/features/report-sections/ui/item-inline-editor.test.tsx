@@ -100,7 +100,7 @@ describe("ItemInlineEditor", () => {
     expect(onSave).not.toHaveBeenCalled();
     const guidance = document.querySelector<HTMLElement>('[role="alert"]');
     expect(guidance).not.toBeNull();
-    // TASK-503.22 / C5002: the focused fallback also states the actual rule.
+    // the focused fallback also states the actual rule.
     expect(guidance).toHaveTextContent(
       "A completed item cannot have a next step.",
     );

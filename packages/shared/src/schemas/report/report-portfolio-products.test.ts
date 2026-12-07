@@ -86,7 +86,7 @@ describe("buildPortfolioProductsFromSnapshotSections referenced-only products", 
   });
 });
 
-describe("buildPortfolioProductsFromSnapshotSections occurrence bound (TASK-503.20 C3735)", () => {
+describe("buildPortfolioProductsFromSnapshotSections occurrence bound", () => {
   const product = uuid(4, 9);
   const owned = (author: number, stages: number) =>
     makeSection({

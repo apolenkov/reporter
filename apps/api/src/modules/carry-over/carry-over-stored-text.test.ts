@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { makeReportSectionReadModel } from "../../test-utils/report-section-fixtures.js";
 import { mergeCarriedIntoTargets } from "./carry-over-plan.js";
 
-// TASK-503.108: U+2060 alone passed the earlier write rule; the current write
+// U+2060 alone passed the earlier write rule; the current write
 // rule rejects it. Carry-over copies stored rows and must keep them exactly.
 const LEGACY = "⁠";
 const ACTIVITY_ID = "10000000-0000-4000-8000-000000000005";

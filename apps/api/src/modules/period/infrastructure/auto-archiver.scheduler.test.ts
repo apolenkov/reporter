@@ -369,12 +369,12 @@ describe("AutoArchiverScheduler", () => {
     });
   });
 
-  // TASK-503.52 / C1207. The audit is emitted after the archive transaction has
+  // The audit is emitted after the archive transaction has
   // committed, so its failure cannot undo the archive. The throwing audit sink
   // is a fault injection, not an admitted production path (the production
   // AppLogger does not throw synchronously, see
   // wave2/claude-E-C1165-C1207/SOURCE-PREFLIGHT.md); the policy follows the
-  // accepted TASK-503.32 post-outcome contract.
+  // accepted post-outcome contract.
   it("control: a working audit sink reports the archived period", async () => {
     const prisma = withReminderTransaction({
       report: {
@@ -449,7 +449,7 @@ describe("AutoArchiverScheduler", () => {
     expect(audit.periodAutoArchive).toHaveBeenCalledTimes(1);
   });
 
-  // TASK-503.52 / C1165. Reporting a committed archive is best-effort, so the
+  // Reporting a committed archive is best-effort, so the
   // guard must contain a throwing log sink itself: the fallback error line is
   // guarded too, and the audit stays independent from the log. Without the
   // nested catch the fallback logger.error escapes and aborts the tick.

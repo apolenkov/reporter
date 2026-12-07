@@ -9,7 +9,7 @@ import { requirePublishedSnapshot } from "./published-snapshot.js";
 
 type Row = Parameters<typeof buildAssembledReportFromPrismaRow>[0];
 
-// TASK-503.108: text and a stage name that earlier write rules admitted and
+// text and a stage name that earlier write rules admitted and
 // the current ones reject — U+2060 (reject-invisible-only-safe-text) and
 // U+3164 HANGUL FILLER (the later invisible family). Publication, snapshot
 // JSON, snapshot reads and projections must keep them exactly.

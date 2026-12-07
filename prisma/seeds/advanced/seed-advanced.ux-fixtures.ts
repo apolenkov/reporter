@@ -28,7 +28,7 @@ import {
 import { upsertSection } from "./seed-advanced.rows.js";
 
 // Synthetic fixtures for UX rows that the regular dataset cannot reach
-// (TASK-145.43). Every row is deterministic and idempotent like the rest of
+// Every row is deterministic and idempotent like the rest of
 // the advanced dataset.
 //
 //   LO-14 / T4: a one-day period older than the history weeks in which the

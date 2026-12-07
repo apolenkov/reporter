@@ -246,7 +246,7 @@ atomic decision across clients. Reuse of the same job id MUST NOT authorize
 removing a job whose captured snapshot differs. Waiting, active, delayed and completed jobs
 MUST remain intact.
 
-#### Scenario: C0757 public retry wins after the failed-state read
+#### Scenario: Public retry wins after the failed-state read
 
 - **GIVEN** a valid failed email-reminder job refers to a real durable execution
 - **AND** Remove has read that job's failed state and identity

@@ -223,7 +223,7 @@ Adapter принимает этот ключ только от loopback-соед
 одноразовой. После запуска локальных Postgres и Redis выполни:
 
 ```bash
-PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай' \
+PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \
   pnpm db:bootstrap:local demo
 ```
 
@@ -267,11 +267,12 @@ AI-провайдеров и промптов. Управляющая запис
   принимает только loopback и точные базы `weeklyreport_e2e` или
   `weeklyreport_e2e_lane_[a-o]_test`, без query/fragment, кодированных или
   лишних path-сегментов. Для каждой операции нужен отдельный
-  `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай'`; `ALLOW_PROD_DESTRUCTIVE`
+  `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'`; `ALLOW_PROD_DESTRUCTIVE`
   этот guard не обходит.
 - Локальные операции с одноразовой тестовой БД также используют этот exact
-  guard. Production restore остаётся отдельным entrypoint, но требует того же
-  явного одноразового согласия вдобавок к точному target и production-флагу.
+  guard. Production restore остаётся отдельным entrypoint: он не использует это согласие и
+  требует свой `RESTORE_CONSENT='restore the target database'` вдобавок к точному target и
+  production-флагу.
 - Redis требует явный `REDIS_DB`: обычная разработка использует логическую DB
   0, а одноразовые тестовые операции — DB, закреплённую за базой: 15 для
   `weeklyreport_e2e`, 1..12 для lane a..l (`weeklyreport_e2e_lane_a_test` → 1,
@@ -370,9 +371,9 @@ workspace, Prisma-тесты и проверки repository cleanliness и opera
 откажет, если `DATABASE_URL` отсутствует или указывает на другой host, порт
 или имя базы. Интеграционные suites работают от reset-baseline, а не от cleanup.
 Для запуска очистки на каждой команде нужен механический токен
-`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='давай'`; повторное разрешение
+`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'`; повторное разрешение
 владельца для указанной одноразовой цели не требуется. Правила — в
-[`AGENTS.md`](../AGENTS.md#database-safety).
+[`agent-rules.md`](agent-rules.md#database-safety).
 
 Пользовательские сценарии проверяют в работающем приложении через реальный
 браузер по разделу [Browser verification](agent-rules.md#browser-verification):

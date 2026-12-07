@@ -11,7 +11,7 @@ import {
   type WeeklyReportRow,
 } from "./weekly-report-read-model.js";
 
-// TASK-503.108: U+2060 alone passed the earlier write rule; the current write
+// U+2060 alone passed the earlier write rule; the current write
 // rule rejects it. Reading a stored row must not re-apply the write rule.
 const LEGACY = "⁠";
 const ACTIVITY_ID = "10000000-0000-4000-8000-000000000005";

@@ -793,7 +793,7 @@ decision. A concurrent retry or changed snapshot under the same stable job id
 MUST be preserved. A changed-state or changed-identity outcome MUST
 reject replacement before enqueue, preserving the original attempt and context.
 
-#### Scenario: C1358 public retry wins after a terminal recovery read
+#### Scenario: Public retry wins after a terminal recovery read
 
 - **GIVEN** a failed reminder job has valid payload and a real durable execution
 - **AND** recovery observed its terminal state and original job identity

@@ -315,7 +315,7 @@ describe("PublishLockButton", () => {
       expect(document.body).toHaveFocus();
     });
 
-    // TASK-503.59 / C4678: the request is armed on success but the status flip
+    // the request is armed on success but the status flip
     // follows the report refetch; focus the user moved meanwhile is not taken.
     it("keeps focus the user moved elsewhere while the published status is still pending", async () => {
       const { rerender } = render(
@@ -338,7 +338,7 @@ describe("PublishLockButton", () => {
       expect(elsewhere).toHaveFocus();
     });
 
-    // TASK-503.59 / C4678: declining to take moved focus must also retire the
+    // declining to take moved focus must also retire the
     // armed request, so a later foreign status cycle with focus on the page
     // cannot spend it and pull focus to the successor control.
     it("retires the armed hand-off so a later foreign transition leaves focus alone", async () => {
@@ -433,7 +433,7 @@ describe("PublishLockButton", () => {
       expect(document.body).toHaveFocus();
     });
 
-    // TASK-503.59 / C4678 (symmetric): the Publish hand-off after reopen.
+    // Symmetric case: the Publish hand-off after reopen.
     it("keeps focus the user moved elsewhere while the reopened status is still pending", async () => {
       const { rerender } = render(
         <>

@@ -18,7 +18,10 @@ async function loadResetHard(): Promise<typeof import("./reset-hard.js")> {
     "postgresql://test:test@127.0.0.1:5432/weeklyreport_e2e",
   );
   vi.stubEnv("NODE_ENV", "test");
-  vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "давай");
+  vi.stubEnv(
+    "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
+    "e2e test database only",
+  );
   return import("./reset-hard.js");
 }
 

@@ -8,7 +8,7 @@ import {
 } from "@weeklyreport/ui/components/ui/dropdown-menu";
 import { describe, expect, it } from "vitest";
 
-// TASK-503.81 C5363: the primitives style with the presence selector
+// the primitives style with the presence selector
 // `data-[inset]:pl-8`, so `inset={false}` must not emit the attribute at all.
 function renderMenu(inset: boolean | undefined) {
   // exactOptionalPropertyTypes: pass the prop only when it is defined.

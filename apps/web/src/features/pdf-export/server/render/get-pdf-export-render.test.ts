@@ -73,7 +73,7 @@ describe("getPdfExportRender", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
-  // TASK-503.108: U+2060 alone passed the earlier write rule; the current
+  // U+2060 alone passed the earlier write rule; the current
   // write rule rejects it. A published report holding it must still print.
   it("returns a stored section whose text the write rule now rejects", async () => {
     vi.stubEnv("API_URL", "http://api:3002");

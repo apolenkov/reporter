@@ -1,4 +1,4 @@
-// C3778 (TASK-503.117): proves the canonical guard under the real tsx loader
+// proves the canonical guard under the real tsx loader
 // in a child process, because the sibling in-process suite only substitutes
 // process.argv in the current process. Consumers launch the guard's callers
 // with `tsx prisma/seeds/...` (see package.json), so this mirrors that.
