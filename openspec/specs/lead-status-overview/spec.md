@@ -106,47 +106,6 @@ valid model values and MUST NOT be relabelled as a different health.
 - **WHEN** a unit is `at-risk` or `blocked`
 - **THEN** the canonical label, tone, and dot are rendered once
 
-### Requirement: Overview MUST be compact, expandable, and contained
-
-At desktop widths of at least 80 rem, all reporting units MUST form a flat
-matrix with shared temporal boundaries, thin row separators, and no nested item
-card chrome or document-level horizontal overflow. The identity column and the
-three temporal columns MUST use four equal flexible tracks. Every cell in a
-unit row MUST share that row's computed height. Within an item, description and
-tag MUST own the flexible region while continuity and Edit occupy one stable
-trailing rail; text growth MUST wrap without moving actions into a separate
-column or causing document overflow. A collapsed unit MUST show at most two
-item previews per column and an operable count for hidden items; activation
-MUST expand the full content inline. At smaller widths the same columns MUST
-remain reachable in a contained sequential layout. Disclosure controls MUST
-expose `aria-expanded` and `aria-controls`, and collapsed content MUST not
-remain keyboard-focusable.
-
-#### Scenario: A column contains more than two items
-
-- **WHEN** Overview renders a collapsed temporal column with five source items
-- **THEN** two previews and an operable `+3 more` control are visible
-- **AND** activating that control reveals all five items inline exactly once
-
-#### Scenario: Overview renders at desktop width
-
-- **WHEN** Overview renders at 1280 by 900 or 1728 by 962
-- **THEN** the three time columns align across reporting units
-- **AND** document `scrollWidth` does not exceed `clientWidth`
-
-#### Scenario: Desktop rows contain different amounts of text
-
-- **WHEN** Overview renders at 1280x900 or 1728x962
-- **THEN** all four column boundaries align across every reporting unit
-- **AND** each cell within a row has equal height
-- **AND** the document has no horizontal overflow
-
-#### Scenario: An editable unplanned item wraps
-
-- **WHEN** an unplanned Current item has a multi-line description
-- **THEN** the `Unplanned` marker stays with the item's metadata row beneath the description
-- **AND** the description, marker, and actions remain readable without overlap
-
 ### Requirement: Overview read path MUST preserve access and lifecycle invariants
 
 The Overview tRPC read path MUST use a canonical protected procedure chain and
@@ -257,3 +216,73 @@ lead's draft until the lead cancels.
 - **THEN** no update is saved
 - **AND** the alert states that a completed item cannot have a next step
 - **AND** the next-step field is revealed and focused, with the lead's other edits kept
+
+### Requirement: Expanded reporting units show their entire timeline
+
+A Lead MUST see all rows of an expanded product or activity, including unanswered plans. Every desktop column MUST retain its week heading while the grid scrolls. A gap between records MUST remain visually empty and expose the week-specific empty description to screen readers. These presentation rules supersede the two-row preview and visible dash of the earlier quick-entry layout. The wide product header MUST group the status, record counts and creation action on one line when space permits.
+
+#### Scenario: A product has five timeline rows
+
+- **WHEN** its unit is expanded
+- **THEN** all five rows are visible without another disclosure and the three week columns stay aligned
+- **AND** collapsing the unit removes its body from keyboard navigation
+
+#### Scenario: A Lead works through last week's plans
+
+- **WHEN** three plans have one answered outcome
+- **THEN** the progress strip shows one of three answered and links to the first of the two remaining plans
+- **AND** each answer applies to a single plan
+
+### Requirement: Make editing visible before interaction
+
+An editable unit MUST be a distinct card on a muted canvas with a separate header and a muted read-only previous week. An editable record MUST show a dotted text cue and pencil at rest on desktop and touch. Hover MUST add a highlight and Edit. An empty entry MUST show a bordered input and plus sign. Unanswered prior plans MUST show the five individual verdicts beside the question. Unit creation MUST remain discoverable while editing is temporarily unavailable and MUST respect read-only permissions.
+
+#### Scenario: A Lead scans a week on a phone
+
+- **WHEN** the Lead opens an editable week
+- **THEN** they can distinguish read-only history from editable items and locate the input without hovering
+- **AND** each pending plan offers Done, In progress, Next week, Paused and Won't do
+
+### Requirement: Keep reporting controls compact
+
+The overview MUST name its four steps and keep chat, view and filter controls in View options. Week and stage labels MUST use This week and Stage. The detailed entry form MUST use Save. The bottom record summary MUST link to individual records in their units while creation stays with the parent. Risk and decision capture MUST use application-styled 44 px choices and a primary save action.
+
+#### Scenario: A Lead looks for a risk or a different report view
+
+- **WHEN** a record is listed in the summary
+- **THEN** its link reveals the record at its reporting unit
+- **AND** secondary viewing controls are accessible through View options
+
+### Requirement: Overview MUST be compact and contained
+
+At desktop widths of at least 80 rem, all reporting units MUST form a flat
+matrix with shared temporal boundaries, thin row separators, and no nested item
+card chrome or document-level horizontal overflow. The identity column and the
+three temporal columns MUST use four equal flexible tracks. Every cell in a
+unit row MUST share that row's computed height. Within an item, description and
+tag MUST own the flexible region while continuity and Edit occupy one stable
+trailing rail; text growth MUST wrap without moving actions into a separate
+column or causing document overflow. A collapsed unit MUST hide its body; an expanded unit MUST show every row
+of its timeline inline. At smaller widths the same columns MUST
+remain reachable in a contained sequential layout. Disclosure controls MUST
+expose `aria-expanded` and `aria-controls`, and collapsed content MUST not
+remain keyboard-focusable.
+
+#### Scenario: Overview renders at desktop width
+
+- **WHEN** Overview renders at 1280 by 900 or 1728 by 962
+- **THEN** the three time columns align across reporting units
+- **AND** document `scrollWidth` does not exceed `clientWidth`
+
+#### Scenario: Desktop rows contain different amounts of text
+
+- **WHEN** Overview renders at 1280x900 or 1728x962
+- **THEN** all four column boundaries align across every reporting unit
+- **AND** each cell within a row has equal height
+- **AND** the document has no horizontal overflow
+
+#### Scenario: An editable unplanned item wraps
+
+- **WHEN** an unplanned Current item has a multi-line description
+- **THEN** the `Unplanned` marker stays with the item's metadata row beneath the description
+- **AND** the description, marker, and actions remain readable without overlap
