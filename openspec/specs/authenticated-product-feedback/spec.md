@@ -344,3 +344,79 @@ shared enums.
   `FEEDBACK_STATUSES`
 - **THEN** the migration contract test fails until a new migration aligns the
   database constraint
+
+### Requirement: Malformed feedback list URL is rejected as invalid input
+
+Authenticated GET /feedback MUST reject a nonempty URL filter that cannot be parsed with the existing relative-path policy as 400 invalid_request before repository access. Empty/absent and non-string filter behavior, focus context, role/product scope and no-store MUST remain unchanged. Unexpected server faults MUST remain 500.
+
+#### Scenario: A malformed host is supplied as URL filter
+
+- **WHEN** an authenticated list request supplies http://[ as its URL query
+- **THEN** it receives 400 invalid_request with no persistence access
+- **AND** the response remains no-store
+
+#### Scenario: Relative and absolute filters retain focus
+
+- **WHEN** a valid relative or absolute report URL carries legacy feedback focus
+- **THEN** the list retains its pathname scope and focus identifier
+- **AND** an unexpected repository failure remains a server error
+
+### Requirement: The action response reports an advisory listener count
+
+`POST /sessions/:id/action` MUST answer with
+`delivered: { sseListeners, webhooks, total }`, as the installed
+`agentation-mcp` reference server does. `sseListeners` MUST be the number of
+agent SSE listeners (`?agent=true`) connected to this API process when the
+response is built, counting global and session-scoped listeners alike;
+`webhooks` is `0` and `total` equals `sseListeners`. The count is advisory: it
+MUST NOT be presented as an acknowledgement that any listener received the
+`action.requested` event, nor as a count of listeners for that session.
+Each listener reads stored events through its own authorized, scope-filtered
+polling, which runs independently of the action request; there is no ordering
+between the response and any delivery, and a listener counted in the response
+may never receive the event on that connection. Other API processes' listeners
+are not counted.
+
+#### Scenario: Listeners of another session are counted but not served
+
+- **GIVEN** one agent listener is connected to the stream of session B
+- **WHEN** an action is requested for session A
+- **THEN** the response reports `sseListeners` of at least `1`
+- **AND** the listener for session B does not receive session A's event
+
+#### Scenario: A global agent listener receives the action
+
+- **GIVEN** an authorized agent listener is connected to the global stream
+- **WHEN** an action is requested for a session it may read
+- **THEN** while that connection stays open and its polls succeed, the
+  listener receives `action.requested`
+- **AND** the response does not depend on that delivery
+
+#### Scenario: The count does not confirm delivery
+
+- **WHEN** a counted listener disconnects before its poll reads the event
+- **THEN** that connection does not deliver it, and the response already sent
+  is unchanged
+
+### Requirement: Feedback storage mapping MUST validate domain enums
+
+The adapter MUST check a stored feedback row's `type` and `status` against the
+shared feedback enums before it returns the row as a domain record. A value
+outside those enums MUST NOT be passed on as a trusted value.
+
+#### Scenario: Database contains an out-of-enum feedback type
+
+- **WHEN** a stored feedback row has a `type` that is not a shared feedback type
+- **THEN** the repository throws `FeedbackInvalidStatusError`
+- **AND** the error message names the row ID
+
+#### Scenario: Database contains historical or corrupted out-of-enum feedback status
+
+- **WHEN** a stored feedback row has a `status` that is not a shared feedback status
+- **THEN** the repository throws `FeedbackInvalidStatusError`
+- **AND** the error message names the row ID
+
+#### Scenario: Database contains valid feedback enums
+
+- **WHEN** a stored feedback row has a `type` and a `status` from the shared enums
+- **THEN** the repository returns the mapped record with those values unchanged

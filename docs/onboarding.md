@@ -278,8 +278,8 @@ AI-провайдеров и промптов. Управляющая запис
   `..._b_` → 2, …). Очистка сначала выполняет `SELECT <DB>` и только затем
   `FLUSHDB`; DB 0, 13, 14 и чужие DB не очищаются.
 
-Подробные правила — в [`../AGENTS.md`](../AGENTS.md), раздел
-**Database safety**.
+Подробные правила — в [`agent-rules.md`](agent-rules.md#database-safety),
+раздел **Database safety**.
 
 ## 6. Наблюдаемость (логи, метрики, ошибки)
 
@@ -357,7 +357,7 @@ workspace, Prisma-тесты и проверки repository cleanliness и opera
 
 Конфиги API `vitest.integration.config.ts` и `vitest.coverage.config.ts` загружают
 `.env.test`; `apps/web/vitest.config.ts` этот файл не загружает. По MVP-политике
-одной базы (решение владельца 2026-09-18, см. [`AGENTS.md`](../AGENTS.md#database-safety))
+одной базы (решение владельца 2026-09-18, см. [`agent-rules.md`](agent-rules.md#database-safety))
 обычная локальная разработка и последовательные тесты используют loopback-базу
 `weeklyreport_e2e` —
 образец [`.env.test.example`](../.env.test.example) несёт только E2E-цель.
@@ -375,7 +375,7 @@ workspace, Prisma-тесты и проверки repository cleanliness и opera
 [`AGENTS.md`](../AGENTS.md#database-safety).
 
 Пользовательские сценарии проверяют в работающем приложении через реальный
-браузер по разделу [Browser verification](../AGENTS.md#browser-verification):
+браузер по разделу [Browser verification](agent-rules.md#browser-verification):
 перед действием называют ожидаемое наблюдаемое следствие и подтверждают его
 DOM-, сетевыми наблюдениями или снимком экрана. Результат «неизвестно» или
 «не удалось» успехом не считается; решающим критерием приёмки остаются

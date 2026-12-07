@@ -150,6 +150,11 @@ the currently selected parent under the existing product/activity rules.
   selecting a stage
 - **THEN** saving is rejected with the current missing-stage error
 
+#### Scenario: Unresolved parents remain recoverable
+
+- **WHEN** an Item or Risk has an unresolved requested parent with valid options
+- **THEN** the editor does not classify absence as zero-owned-stage product; saving valid prose reports a parent error without emitting, and selecting a valid parent clears that error under existing stage rules
+
 ### Requirement: Record creation MUST use an editable Product-stage default from this draft
 
 Lead Report Item, Risk, and Decision creation MUST pre-select the last saved eligible singleton stage for that Product in this draft. Only a successful Save of exactly one stage advances it; Cancel, a failed Save, or a deliberate multi-select leaves the previous default. The memory MUST survive an editor remount and MUST end on reload or a draft or report change. The default MUST be editable, MUST never select all owned stages, and MUST yield to explicit prefill and stored edit stages.

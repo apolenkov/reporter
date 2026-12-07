@@ -75,7 +75,16 @@ restore editing. An earlier success MUST NOT discard text accepted after submit.
 
 ### Requirement: Review comment composition MUST enforce the shared text boundary locally
 
-The review-comment composer MUST expose an associated 2,000-character limit derived from the shared review schema. Empty or invisible-only comments and comments over the limit MUST block mutation with concise field feedback. Over-limit input MUST remain available for correction, and serialized server validation details MUST NOT be displayed to the user.
+The review-comment composer MUST expose an associated 2,000-character limit
+derived from the shared review schema. The boundary MUST measure the text the
+composer submits: leading and trailing whitespace is not part of the comment, so
+the associated counter, the empty/invisible check and the length check MUST all
+use the draft's trimmed value while the raw draft stays visible and editable.
+Empty or invisible-only comments and comments over the limit MUST block mutation
+with concise field feedback. A comment mutation MUST carry exactly the validated
+text, without a second normalization step. Over-limit input MUST remain
+available for correction, and serialized server validation details MUST NOT be
+displayed to the user. The composer MUST synchronously block repeated submissions in the same tick.
 
 #### Scenario: A reviewer pastes an over-limit comment
 
@@ -88,11 +97,27 @@ The review-comment composer MUST expose an associated 2,000-character limit deri
 - **WHEN** a reviewer submits 2,000 visible characters
 - **THEN** exactly one comment mutation carries the valid anchor and full text
 
+#### Scenario: Surrounding whitespace does not change the submitted comment
+
+- **WHEN** a reviewer enters a draft whose trimmed content fits the limit but
+  whose raw length exceeds it only by surrounding whitespace
+- **THEN** the counter and the field feedback describe the trimmed payload and
+  the composer admits the comment
+- **AND** the mutation carries that trimmed payload while the raw draft stays
+  visible
+
 #### Scenario: Server validation rejects a comment
 
 - **WHEN** the comment mutation returns serialized validation details
 - **THEN** the composer preserves the draft and shows concise user-facing feedback
 - **AND** raw serialized validation output is not rendered
+
+#### Scenario: Two same-tick submits trigger only one mutation
+
+- **GIVEN** a review-comment composer with valid text
+- **WHEN** the submit action is triggered multiple times in the same tick before state re-render
+- **THEN** exactly one comment mutation is dispatched
+- **AND** subsequent same-tick submit calls are ignored by the synchronous guard
 
 ### Requirement: A delete confirmation follows the live comment and permission
 
@@ -146,3 +171,19 @@ and the validation error MUST be a separate element carrying `role="alert"`.
 - **WHEN** the draft becomes invalid
 - **THEN** the limit hint remains and the validation error is announced from
   its own `role="alert"` element
+
+### Requirement: Comment feedback uses the existing code-point budget
+
+The comment composer SHALL classify length feedback using the same code-point length as its current schema and character counter. Unsupported drafts within the existing budget SHALL retain the current visible-character refusal without a false over-limit error. This requirement does not change the limit, schema, raw draft retention or mutation admission.
+
+#### Scenario: Unsupported draft remains within the code-point budget
+
+- **WHEN** an invalid raw draft contains 1000 non-BMP characters and one unsupported NUL code point
+- **THEN** the composer displays 1001 / 2000 and its existing visible-character refusal
+- **AND** it retains the draft and does not submit a mutation
+
+#### Scenario: Actual overflow retains its current refusal
+
+- **WHEN** a raw draft contains 2001 non-BMP code points
+- **THEN** the composer retains it and reports the existing over-limit refusal
+- **AND** submission is permitted only after correction to a schema-valid draft within the existing budget

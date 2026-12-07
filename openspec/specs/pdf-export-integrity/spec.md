@@ -22,6 +22,13 @@ synthetic identity.
 - THEN the worker session is resolved from that user and its current access
   state is checked
 
+#### Scenario: A valid token with a denied requester is terminal
+
+- **WHEN** a valid PDF-export token names a missing, inactive or revoked requester
+- **THEN** protected tRPC procedures reject the request as unauthenticated
+- **AND** no development identity is established even when development authentication is enabled
+- **AND** technical access or hydration failures still propagate as server faults
+
 ### Requirement: A PDF job is an immutable scoped publication
 
 When a PDF export is requested, the job MUST atomically persist the publication

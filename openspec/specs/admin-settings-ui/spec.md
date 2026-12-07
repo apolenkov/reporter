@@ -75,6 +75,16 @@ ships.
   "Save period policy", the inline success reads "Period policy saved", and the
   mutation toast label is "Period policy"
 
+#### Scenario: Deadline time is cleared
+
+- **WHEN** the administrator clears Deadline time
+- **THEN** the form reports an inline linked HH:MM error, preserves the invalid edit without committing it, and blocks Save until a valid minute-precision time is entered
+
+#### Scenario: Numeric help survives invalid input
+
+- **WHEN** a numeric Period Policy field is valid or invalid
+- **THEN** its business hint remains in its accessible description and an invalid value adds the linked error without replacing the hint
+
 ### Requirement: Settings Sub-Tab Forms Preserve Unsaved Edits and Report Revalidation Failures Distinctly
 
 A Settings sub-tab form MUST NOT overwrite an in-progress edit when its
@@ -131,6 +141,17 @@ landing-page cache is never reported as a fully clean save.
   Periods, Reminders) has no unsaved edits (freshly loaded, or right after
   its own save completed) and the source query's data changes
 - **THEN** the form fields update to reflect the new server values
+
+#### Scenario: Correcting one invalid field preserves focus
+
+- **WHEN** an administrator corrects one of multiple invalid Period Policy fields
+- **THEN** focus stays in the edited field and Save remains blocked for other active errors
+
+#### Scenario: Independent period-policy fields change before the next render
+
+- **WHEN** an administrator changes period length to 14 days and grace period to 48 hours before the form rerenders
+- **THEN** both committed values remain in the same unsaved period-policy draft
+- **AND** neither field change restores the other field's earlier value
 
 ### Requirement: A pending settings save owns its visible draft
 
@@ -256,3 +277,79 @@ both edits in the saved patch.
   applied in the same tick
 - **THEN** the draft holds both the numeric value and the toggled value
 - **AND** saving submits both values in the period-policy patch
+
+### Requirement: Notification email form uses shared settings admission
+
+Settings Notifications MUST admit its normalized from-email payload using the same shared settings contract as admin.updateSettings. Invalid syntax and an address over 254 characters MUST show the existing inline error and block Save before mutation. Empty/whitespace clearing, trimming and pending-draft ownership MUST remain unchanged.
+
+#### Scenario: The from-email is too long
+
+- **WHEN** the admin enters a syntactically valid 255-character address
+- **THEN** the form shows the linked invalid-email hint and disables Save
+- **AND** no update mutation occurs
+
+#### Scenario: Valid input or clear is saved
+
+- **WHEN** the admin enters a valid 254-character address, an ordinary trimmed address or empty/whitespace clear
+- **THEN** Save emits the existing normalized address or null payload
+
+### Requirement: Organization identity fields contain meaningful content
+
+The `admin.updateOrganization` input and shared stored/public organization projections MUST reject `shortName` or `fullName` containing only whitespace. Nonblank values MUST retain their original characters and existing length and HTML-delimiter limits.
+
+#### Scenario: Direct API input cannot save a blank identity
+
+- **WHEN** either organization name contains only spaces, tabs or line breaks
+- **THEN** the shared input validator rejects it before the organization write
+- **AND** stored and public validators enforce the same boundary
+
+#### Scenario: Nonblank names retain their content
+
+- **WHEN** a valid organization name contains meaningful content and surrounding spaces
+- **THEN** validation preserves its original characters
+
+### Requirement: Period policy integer fields validate the raw draft without browser sanitization
+
+The Settings → Periods integer fields (period length, default deadline days,
+grace period hours, auto-archive weeks and reopen window hours) SHALL validate
+the admin's draft text only with the field's integer parser. The browser
+control SHALL NOT sanitize, normalize or step the text while it is being
+edited. Invalid draft text SHALL remain visible exactly as entered, with its
+inline bounds error, and Save SHALL stay disabled until every active field
+holds a whole number within bounds. A valid draft MAY be re-rendered in
+canonical integer form after it commits. Each field SHALL state its accepted
+range in its accessible description.
+
+#### Scenario: A non-numeric draft stays visible
+
+- **WHEN** an admin types `12days` into Reopen window (hours) while reopen is allowed
+- **THEN** the field shows `12days`
+- **AND** the inline error reads `Whole number between 0 and 168 required`
+- **AND** Save period policy is disabled
+
+#### Scenario: A parser-accepted sign commits
+
+- **WHEN** an admin types `+8` into Period length (days) with a saved value of 7
+- **THEN** the draft commits 8 with no error
+
+#### Scenario: The range is announced
+
+- **WHEN** an assistive technology reads Period length (days)
+- **THEN** its accessible description includes `Must be 1..31 days`
+
+### Requirement: Manual period dialogs require parseable supplied envelope dates
+
+The Admin Periods create and edit dialogs MUST reject a supplied start or end value that cannot produce a valid Date in their existing UTC submit format. The affected field MUST expose an associated inline error and submission MUST remain disabled until corrected. Valid dates, optional create ends, required edit ends and deadline semantics MUST retain their existing behavior.
+
+#### Scenario: A supplied envelope date is unparseable
+
+- **WHEN** a supplied start or end value cannot produce a valid submit Date
+- **THEN** its field exposes an associated validation error
+- **AND** submission is disabled and no manual-period mutation is sent
+
+#### Scenario: An invalid envelope date is corrected
+
+- **GIVEN** an invalid start or supplied end value blocks the dialog
+- **WHEN** the Admin corrects it to a valid ordered envelope
+- **THEN** its field error clears and submission is enabled
+- **AND** submission preserves the existing UTC start and end-of-day values
