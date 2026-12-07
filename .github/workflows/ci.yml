@@ -171,6 +171,19 @@ jobs:
         ports:
           - 1025:1025
           - 8025:8025
+      gotenberg:
+        # Same image as deploy/local-dev/deps.yaml. It prints the web app that
+        # runs on the runner, so only that host alias is allowed. The image
+        # ships a Docker health check.
+        image: gotenberg/gotenberg:8.39.0-chromium@sha256:558943677cf9092df83ff654c2645856dcb9ddf777f359243789688e74f3bcdd
+        env:
+          API_TIMEOUT: 150s
+          CHROMIUM_ALLOW_LIST: '^http://host\.docker\.internal:[0-9]+/'
+          CHROMIUM_DENY_PRIVATE_IPS: "false"
+          CHROMIUM_DENY_PUBLIC_IPS: "true"
+        ports:
+          - 3010:3000
+        options: --add-host=host.docker.internal:host-gateway
     env:
       NODE_ENV: development
       DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/weeklyreport_e2e
@@ -189,9 +202,9 @@ jobs:
       API_URL: http://127.0.0.1:3002
       FRONTEND_URL: http://127.0.0.1:3000
       APP_BASE_URL: http://127.0.0.1:3000
-      PDF_BASE_URL: http://127.0.0.1:3000
+      PDF_BASE_URL: http://host.docker.internal:3000
       PDF_OUTPUT_DIR: /tmp/e2e-pdfs
-      GOTENBERG_URL: http://127.0.0.1:3999
+      GOTENBERG_URL: http://127.0.0.1:3010
       E2E_BASE_URL: http://127.0.0.1:3000
       AUTH_DEV_MODE: "true"
       AUTH_DEV_MODE_ALLOW_TEST: "true"
@@ -246,7 +259,7 @@ jobs:
           node --import tsx prisma/operations/migrate-reset.ts
           pnpm db:seed:profile minimal
           (cd apps/api && nohup pnpm exec tsx src/main.ts > "$LOG_DIR/api.out" 2>&1 &)
-          (cd apps/web && nohup node scripts/run-next.ts dev --webpack --hostname 127.0.0.1 --port 3000 > "$LOG_DIR/web.out" 2>&1 &)
+          (cd apps/web && nohup node scripts/run-next.ts dev --webpack --hostname 0.0.0.0 --port 3000 > "$LOG_DIR/web.out" 2>&1 &)
           for _ in $(seq 1 90); do
             if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:3000/ && curl -sS --max-time 5 -o /dev/null http://127.0.0.1:3002/; then exit 0; fi
             sleep 2
@@ -257,6 +270,14 @@ jobs:
         # Each shard has its own databases, so shards run in parallel; the
         # command mirrors the test:e2e script plus node's --test-shard.
         run: node --import tsx --test --test-concurrency=1 --test-reporter=tap --test-shard=${{ matrix.shard }}/${{ strategy.job-total }} e2e/lead-form/*.test.ts
+      # One shard is enough for the export: it checks the renderer path, not the
+      # browser scenarios.
+      - name: Export a PDF through the real renderer
+        if: ${{ !cancelled() && matrix.shard == 2 }}
+        run: |
+          sudo apt-get install --yes --no-install-recommends poppler-utils \
+            || { sudo apt-get update && sudo apt-get install --yes --no-install-recommends poppler-utils; }
+          pnpm test:e2e-pdf
       - name: Report runner process and thread limits
         if: ${{ !cancelled() }}
         run: |

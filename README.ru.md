@@ -100,6 +100,7 @@ Nodemailer отправляет уведомления через SMTP.
 | Снимок и достижимая история Git, Gitleaks с маскированием значений | `pnpm scan:secrets`                                  | CI `supply-chain`, pre-push                                                             |
 | Аудит зависимостей                                                 | `pnpm audit:dependencies`                            | CI `supply-chain`, pre-push                                                             |
 | Браузерные сценарии, четыре параллельных шарда                     | `pnpm test:e2e`                                      | CI `browser-e2e`                                                                        |
+| Выгрузка PDF настоящим рендерером                                  | `pnpm test:e2e-pdf`                                  | CI `browser-e2e`, один шард                                                             |
 | Формат сообщения коммита                                           | `pnpm exec commitlint --edit`                        | Lefthook `commit-msg`                                                                   |
 | Сборка приложений                                                  | `pnpm build`                                         | CI `production-build`, локально перед сдачей                                            |
 | Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | CI `production-build`                                                                   |
