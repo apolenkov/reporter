@@ -26,7 +26,7 @@ export const STATUS_LABELS: Readonly<Record<LeadInfo["status"], string>> = {
 
 export const STATUS_CLASSES: Readonly<Record<LeadInfo["status"], string>> = {
   submitted:
-    "border-[var(--color-starbucks-accent)] bg-[var(--color-success)] text-[var(--color-primary)]",
+    "border-[var(--color-brand-accent)] bg-[var(--color-success)] text-[var(--color-primary)]",
   draft:
     "border-[var(--color-status-dot-at-risk)] bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk-fg)]",
   pending:

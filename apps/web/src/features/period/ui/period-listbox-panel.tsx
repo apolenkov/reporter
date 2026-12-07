@@ -88,7 +88,7 @@ function PeriodOptionRow({
       className={[
         "flex max-md:min-h-[var(--touch-target-min)] cursor-pointer items-center gap-2 px-3 py-2 text-[13px]",
         isSelected
-          ? "font-semibold text-[var(--color-starbucks-accent)]"
+          ? "font-semibold text-[var(--color-brand-accent)]"
           : "text-[var(--color-foreground)]",
         isActive ? "bg-[var(--color-surface-hover)]" : "",
       ].join(" ")}

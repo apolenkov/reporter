@@ -103,7 +103,7 @@ function TrafficLightFooter({ stats }: { readonly stats: HistoryStats }) {
     >
       <span className="inline-flex items-center gap-1">
         <span
-          className="h-2 w-2 rounded-full bg-[var(--color-starbucks-accent)]"
+          className="h-2 w-2 rounded-full bg-[var(--color-brand-accent)]"
           aria-hidden="true"
         />{" "}
         {totalGreen} on track
@@ -229,7 +229,7 @@ function Stat({
 }) {
   const valueColor =
     accent === "primary"
-      ? "var(--color-starbucks-accent)"
+      ? "var(--color-brand-accent)"
       : accent === "warn"
         ? "var(--color-status-at-risk-fg)"
         : accent === "muted"

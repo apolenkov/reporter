@@ -30,7 +30,7 @@ describe("RankMark", () => {
     const marker = screen.getByTitle("Priority 1");
     expect(marker).toHaveTextContent("1");
     expect(marker).toHaveStyle({
-      background: "var(--color-starbucks-gold)",
+      background: "var(--color-brand-gold)",
       color: "var(--color-foreground)",
     });
   });

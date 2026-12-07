@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { profileLabel } from "./ai-provider-configuration-fields.types";
 
 export const FIELD_CLASS =
-  "mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-foreground)] shadow-xs outline-none transition focus:border-[var(--color-starbucks-accent)] focus:ring-2 focus:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-hover)] disabled:text-[var(--color-muted-foreground)]";
+  "mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 text-sm text-[var(--color-foreground)] shadow-xs outline-none transition focus:border-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-hover)] disabled:text-[var(--color-muted-foreground)]";
 
 export function Field({
   label,
@@ -34,7 +34,7 @@ export function SectionHeading({
 }: Readonly<{ eyebrow: string; title: string; description: string }>) {
   return (
     <div>
-      <p className="text-xs font-semibold tracking-[0.12em] text-[var(--color-starbucks-accent)] uppercase">
+      <p className="text-xs font-semibold tracking-[0.12em] text-[var(--color-brand-accent)] uppercase">
         {eyebrow}
       </p>
       <h4 className="mt-1 text-sm font-semibold text-[var(--color-foreground)]">

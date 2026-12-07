@@ -29,9 +29,7 @@ describe("desktop application paper surface", () => {
     expect(paperCss).toContain("radial-gradient");
     expect(paperCss).toContain("conic-gradient");
     expect(paperCss).toContain("color-mix(in srgb, var(--color-primary)");
-    expect(paperCss).toContain(
-      "color-mix(in srgb, var(--color-starbucks-gold)",
-    );
+    expect(paperCss).toContain("color-mix(in srgb, var(--color-brand-gold)");
   });
 
   it("keeps the decorative surface free of semantic or animated content", () => {

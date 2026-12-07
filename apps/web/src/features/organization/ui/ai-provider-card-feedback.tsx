@@ -51,7 +51,7 @@ export function AiProviderCardFeedback({
       )}
       {revision?.lifecycle === "preparing" && (
         <p
-          className="mt-4 border-l-2 border-[var(--color-starbucks-accent)] pl-3 text-sm text-[var(--color-muted-foreground)]"
+          className="mt-4 border-l-2 border-[var(--color-brand-accent)] pl-3 text-sm text-[var(--color-muted-foreground)]"
           data-testid="ai-preparation-progress"
         >
           Preparation: {revision.progress.completed}/{revision.progress.total}{" "}
@@ -61,7 +61,7 @@ export function AiProviderCardFeedback({
       )}
       {message && !operationFailed && (
         <p
-          className="mt-4 border-l-2 border-[var(--color-starbucks-accent)] pl-3 text-sm text-[var(--color-muted-foreground)]"
+          className="mt-4 border-l-2 border-[var(--color-brand-accent)] pl-3 text-sm text-[var(--color-muted-foreground)]"
           role="status"
         >
           {message}

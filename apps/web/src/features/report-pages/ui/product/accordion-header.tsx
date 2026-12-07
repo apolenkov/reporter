@@ -86,7 +86,7 @@ export function AccordionHeader({
     <button
       type="button"
       id={hasContent ? toggleId : undefined}
-      className={`flex w-full items-center justify-between gap-3 p-4 text-left transition-[background-color,border-color,box-shadow] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-starbucks-accent)] focus-visible:ring-offset-2 ${
+      className={`flex w-full items-center justify-between gap-3 p-4 text-left transition-[background-color,border-color,box-shadow] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] focus-visible:ring-offset-2 ${
         hasContent
           ? "cursor-pointer hover:bg-[var(--color-surface-muted)]"
           : "cursor-default bg-[var(--color-background)]"

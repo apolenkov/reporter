@@ -200,9 +200,9 @@ function StageChoices({
 const STAGE_CHOICE_CLASS =
   "inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] border px-3 py-1 text-xs font-semibold transition-colors";
 const STAGE_CHOICE_CHECKED_CLASS =
-  "border-[var(--color-starbucks-accent)] bg-[var(--color-success)] text-[var(--color-primary)]";
+  "border-[var(--color-brand-accent)] bg-[var(--color-success)] text-[var(--color-primary)]";
 const STAGE_CHOICE_UNCHECKED_CLASS =
-  "border-[var(--color-border-strong)] bg-[var(--color-card)] text-[var(--color-foreground)] hover:border-[var(--color-starbucks-accent)]";
+  "border-[var(--color-border-strong)] bg-[var(--color-card)] text-[var(--color-foreground)] hover:border-[var(--color-brand-accent)]";
 
 function StageChoice({
   stage,
@@ -221,7 +221,7 @@ function StageChoice({
     >
       <input
         type="checkbox"
-        className="h-3.5 w-3.5 accent-[var(--color-starbucks-accent)]"
+        className="h-3.5 w-3.5 accent-[var(--color-brand-accent)]"
         checked={checked}
         onChange={() => onToggle(stage)}
       />

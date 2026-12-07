@@ -82,7 +82,7 @@ export function ChatIcon() {
     <svg
       viewBox="0 0 24 24"
       className="h-4 w-4 flex-shrink-0"
-      stroke="var(--color-starbucks-accent)"
+      stroke="var(--color-brand-accent)"
       fill="none"
       strokeWidth={2}
       strokeLinecap="round"

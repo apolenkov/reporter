@@ -69,7 +69,7 @@ function DialogActions({
         className={`btn-press inline-flex items-center justify-center gap-2 max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] px-4 py-2 font-[family-name:var(--font-sans)] text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           isDestructive
             ? "bg-[var(--color-destructive)] text-[var(--color-destructive-foreground)] hover:bg-destructive/90"
-            : "bg-[var(--color-starbucks-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
+            : "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
         }`}
       >
         {isPending && pendingLabel ? (

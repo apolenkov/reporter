@@ -47,7 +47,7 @@ function StatusRow({
       {actionLabel && onAction ? (
         <button
           type="button"
-          className="ml-2 font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-starbucks-accent)]"
+          className="ml-2 font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
           onClick={onAction}
         >
           {actionLabel}

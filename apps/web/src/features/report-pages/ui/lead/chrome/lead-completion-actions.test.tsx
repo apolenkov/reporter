@@ -355,9 +355,9 @@ describe("LeadCompletionActions", () => {
     );
     const submit = screen.getByRole("button", { name: "Submit" });
     const retry = screen.getByRole("button", { name: "Retry saving draft" });
-    expect(submit.className).toContain("bg-[var(--color-starbucks-accent)]");
+    expect(submit.className).toContain("bg-[var(--color-brand-accent)]");
     // The resting Retry is a neutral outline control, never a second primary.
-    expect(retry.className).not.toContain("bg-[var(--color-starbucks-accent)]");
+    expect(retry.className).not.toContain("bg-[var(--color-brand-accent)]");
 
     rerender(
       <LeadCompletionActions
@@ -369,7 +369,7 @@ describe("LeadCompletionActions", () => {
     expect(busy).toBe(retry);
     // Accent while in flight is the one transient exemption; Submit keeps the
     // single resting accent fill beside it.
-    expect(busy.className).toContain("bg-[var(--color-starbucks-accent)]");
-    expect(submit.className).toContain("bg-[var(--color-starbucks-accent)]");
+    expect(busy.className).toContain("bg-[var(--color-brand-accent)]");
+    expect(submit.className).toContain("bg-[var(--color-brand-accent)]");
   });
 });

@@ -5,7 +5,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 const TEXTAREA_BORDER_ERROR =
   "border-[var(--color-destructive)] focus:border-[var(--color-destructive)] focus:shadow-[var(--shadow-focus-destructive)]";
 const TEXTAREA_BORDER_DEFAULT =
-  "border-[var(--color-border-strong)] focus:border-[var(--color-starbucks-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)]";
+  "border-[var(--color-border-strong)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)]";
 
 interface RecordTextareaFieldProps {
   readonly id: string;

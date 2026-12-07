@@ -38,10 +38,10 @@ function QueueLink({
     <a
       href={href}
       aria-label={`${label} ${leadName} report section`}
-      className={`inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-starbucks-accent)] px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-starbucks-accent)] ${
+      className={`inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] ${
         label === "Review"
-          ? "bg-[var(--color-starbucks-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
-          : "bg-[var(--color-card)] text-[var(--color-starbucks-accent)] hover:bg-[var(--color-success)]"
+          ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
+          : "bg-[var(--color-card)] text-[var(--color-brand-accent)] hover:bg-[var(--color-success)]"
       }`}
     >
       {label}
