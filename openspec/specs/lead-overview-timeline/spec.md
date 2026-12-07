@@ -74,7 +74,7 @@ different filter than the rendered columns use.
 
 ### Requirement: Empty temporal cells stay empty and name their week
 
-Status Overview MUST leave an empty cell visually empty, without a dash, and give it a screen-reader description that names its week, `No entry in` followed by the column label. When the grid is narrower than 1087 px, one set of `Reporting week` tabs for the whole grid MUST name the three weeks and their date ranges, and empty cells MUST NOT repeat them. Empty cells MUST NOT render create controls; creation for an editable week stays reachable from the entry input of the reporting unit for that week, and historical and read-only views MUST expose no write controls.
+Status Overview MUST leave an empty cell visually empty, without a dash, and give it a screen-reader description that names its week, `No entry in` followed by the column label. When the grid is narrower than 1087 px, one set of `Reporting week` tabs for the whole grid MUST name the three weeks and each known date range, and empty cells MUST NOT repeat them. Empty cells MUST NOT render create controls; creation for an editable week stays reachable from the entry input of the reporting unit for that week, and historical and read-only views MUST expose no write controls.
 
 #### Scenario: A temporal cell has no content
 
@@ -86,5 +86,5 @@ Status Overview MUST leave an empty cell visually empty, without a dash, and giv
 #### Scenario: Weeks are named once on mobile
 
 - **WHEN** a grid narrower than 1087 px contains empty temporal cells
-- **THEN** one set of `Reporting week` tabs names the three weeks and their date ranges
+- **THEN** one set of `Reporting week` tabs names the three weeks and each known date range
 - **AND** the empty cells do not repeat the dates or name each empty period
