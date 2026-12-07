@@ -232,7 +232,7 @@ describe("SearchService", () => {
         makeHit({
           id: projectId,
           type: "project",
-          title: "CRM-Sales Hub",
+          title: "Центр уведомлений",
           rank: 0.8,
           reportId: undefined,
           reportSectionId: undefined,
@@ -261,7 +261,7 @@ describe("SearchService", () => {
         makeHit({
           id: projectId,
           type: "project",
-          title: "CRM-Sales Hub",
+          title: "Центр уведомлений",
           rank: 0.8,
           reportId: undefined,
           reportSectionId: undefined,
@@ -508,7 +508,7 @@ describe("SearchService", () => {
         makeHit({
           id: projectId,
           type: "project",
-          title: "CRM-Sales Hub",
+          title: "Центр уведомлений",
           rank: 0.8,
           reportId: undefined,
           reportSectionId: undefined,
