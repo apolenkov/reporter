@@ -32,9 +32,9 @@ const PRODUCT_ROWS = [
   { id: PROD_PAYMENTS, name: "Платёжный шлюз", leadId: LEAD_OLGA },
   { id: PROD_HR, name: "HR-система", leadId: LEAD_SERGEY },
   // Vasily's extra products give the product switcher multiple choices.
-  { id: PROD_CRM_SALES, name: "CRM-Sales Hub", leadId: LEAD_1 },
-  { id: PROD_CRM_DATA, name: "CRM-Data Lake", leadId: LEAD_1 },
-  { id: PROD_CRM_360, name: "CRM-Customer 360", leadId: LEAD_1 },
+  { id: PROD_CRM_SALES, name: "Центр уведомлений", leadId: LEAD_1 },
+  { id: PROD_CRM_DATA, name: "Личный кабинет", leadId: LEAD_1 },
+  { id: PROD_CRM_360, name: "Каталог товаров", leadId: LEAD_1 },
 ].map((product) => ({ ...product, archived: false }));
 
 // GroupProduct: one owning group per product (@@unique([productId])). Product

@@ -443,10 +443,10 @@ async function focusMissingCurrent(): Promise<void> {
   assert(link);
   assert.equal(
     await getText(link),
-    "Project CRM-Customer 360 needs at least one Current Week item.",
+    "Project Каталог товаров needs at least one Current Week item.",
   );
   await command(["click", link]);
-  const entryName = "Add what happened — CRM-Customer 360, This week";
+  const entryName = "Add what happened — Каталог товаров, This week";
   await command([
     "wait",
     "--fn",
@@ -457,7 +457,7 @@ async function focusMissingCurrent(): Promise<void> {
   assert.equal(
     await isVisible(
       await scopedRef(
-        { role: "article", name: "Product CRM-Customer 360" },
+        { role: "article", name: "Product Каталог товаров" },
         "textbox",
         entryName,
       ),
@@ -557,7 +557,7 @@ void test("confirming suggested continuations clears the review counter and its 
   await clearRequests();
   const review = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const missingCurrent =
-    "Project CRM-Customer 360 needs at least one Current Week item.";
+    "Project Каталог товаров needs at least one Current Week item.";
   await findRole("link", review, "text");
   await findRole("link", missingCurrent, "text");
   // Each carried item gets its own status; there is no bulk confirmation.

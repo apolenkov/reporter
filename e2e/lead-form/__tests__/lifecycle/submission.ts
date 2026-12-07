@@ -31,7 +31,7 @@ import {
 
 export async function prepareSubmission(): Promise<void> {
   for (const productName of [
-    "CRM-Customer 360",
+    "Каталог товаров",
     LEAD_FORM_FIXTURE.singleStageProductName,
   ]) {
     const form = {
@@ -45,7 +45,7 @@ export async function prepareSubmission(): Promise<void> {
       `E2E current commitment for ${productName}`,
     ]);
     await waitScope(form);
-    if (productName === "CRM-Customer 360") {
+    if (productName === "Каталог товаров") {
       // The stage chooser starts on Planning; pick Development only.
       await clickIn(form, "Stage: Planning");
       const stages = { role: "toolbar", name: "Stage" };
