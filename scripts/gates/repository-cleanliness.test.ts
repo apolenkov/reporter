@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   assertRepositoryClean,
@@ -17,7 +17,16 @@ import {
 const execFileAsync = promisify(execFile);
 const roots: string[] = [];
 
+// Git hooks export GIT_DIR, GIT_INDEX_FILE and friends. The temporary
+// repositories below must never inherit that target.
+function clearHookGitEnvironment(): void {
+  for (const key of Object.keys(process.env)) {
+    if (key.startsWith("GIT_")) vi.stubEnv(key, undefined);
+  }
+}
+
 async function repository(): Promise<string> {
+  clearHookGitEnvironment();
   const root = await mkdtemp(join(tmpdir(), "weeklyreport-clean-"));
   roots.push(root);
   await execFileAsync("git", ["init", "-q", "-b", "main"], { cwd: root });
@@ -29,12 +38,28 @@ async function repository(): Promise<string> {
 }
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await Promise.all(
     roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
   );
 });
 
 describe("repository cleanliness", () => {
+  it("is not redirected by GIT_ variables that a hook exports", async () => {
+    vi.stubEnv("GIT_DIR", join(tmpdir(), "weeklyreport-clean-wrong-target"));
+    vi.stubEnv(
+      "GIT_INDEX_FILE",
+      join(tmpdir(), "weeklyreport-clean-wrong-index"),
+    );
+    const root = await repository();
+    await writeFile(join(root, "note.txt"), "note");
+    await execFileAsync("git", ["add", "."], { cwd: root });
+    expect(validateInventory(await inventoryRepository(root))).toEqual([]);
+    await expect(readFile(join(root, ".git/HEAD"), "utf8")).resolves.toContain(
+      "main",
+    );
+  });
+
   it("detects tracked OpenSpec archive and deferred topology", async () => {
     const root = await repository();
     await mkdir(join(root, "openspec/changes/archive"), { recursive: true });
