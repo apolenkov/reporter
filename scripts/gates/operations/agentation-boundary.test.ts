@@ -70,7 +70,7 @@ test("the Agentation packages are development dependencies only", () => {
 
 test("only the product feedback feature imports the Agentation package", () => {
   const importsPackage =
-    /(?:from\s+|import\s*(?:\(\s*)?|require\s*\(\s*)["']agentation(?:-mcp)?(?:\/[^"']*)?["']/u;
+    /(?:from|import|require)\s*(?:\(\s*)?["']agentation(?:-mcp)?(?:\/[^"']*)?["']/u;
   const importers = trackedFiles("apps", "packages", "scripts", "e2e", "prisma")
     .filter((path) => /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/u.test(path))
     .filter((path) => importsPackage.test(read(path)));
