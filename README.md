@@ -135,42 +135,17 @@ An excerpt of the output of `pnpm test:cleanliness`.
 
 ## How this project is built
 
-The maintainer sets the work, approves its requirements in
-[OpenSpec](openspec/specs/) and accepts every change. Coding agents work in the
-repository under the rules in [AGENTS.md](AGENTS.md) and
-[docs/agent-rules.md](docs/agent-rules.md). The [review rules](REVIEW.md) ask for
-a review in a fresh context, and for a model from a different family when a
-model wrote the change.
-
-What the repository records, at commit `413df32` (2026-12-06):
-
-- 5,221 commits since 2026-04-06. Nine carry a Claude or Codex co-author
-  trailer, the first dated 2026-11-30. Twelve merge commits from April 2026
-  merge branches named `worktree-agent-…`. The history does not say which tool
-  wrote the other commits.
-- 21 pull requests merged between 2026-11-24 and 2026-12-06, all opened and
-  merged from the maintainer's account. One more, #5, was closed unmerged.
-- Requirements live in OpenSpec capability specifications. A change is proposed
-  under `openspec/changes/` and moves into `openspec/specs/` when it is done.
-
-Decisions are recorded in [docs/adr/](docs/adr/). These set the shape of the
-project:
-
-- [ADR 0025](docs/adr/0025-github-actions-runs-checks.md) moved the checks to
-  GitHub Actions and kept `.gitlab-ci.yml` only as the deployment pipeline for
-  a GitLab-hosted installation; [ADR 0026](docs/adr/0026-github-actions-checks-coverage-and-supply-chain.md)
-  added the coverage and supply-chain jobs.
-- [ADR 0020](docs/adr/0020-mvp-shares-one-disposable-database.md) makes the MVP
-  share one disposable database, which is why destructive scripts guard the
-  exact target.
-- [ADR 0024](docs/adr/0024-status-graph-lock-stays-one-global-lane-until-traffic-is-measured.md)
-  keeps one global lock lane until traffic is measured; no load evidence
-  exists yet.
-- [ADR 0028](docs/adr/0028-report-lifecycle-is-one-governed-field-set.md) fixes
-  the report lifecycle fields described above.
-
-History before 2026-11-24, when this repository was created, was transferred
-from the author's earlier private repository.
+Decisions:
+[one governed field set for a report's lifecycle](docs/adr/0028-report-lifecycle-is-one-governed-field-set.md),
+[one global status lock until traffic is measured](docs/adr/0024-status-graph-lock-stays-one-global-lane-until-traffic-is-measured.md),
+[one disposable local database for the MVP](docs/adr/0020-mvp-shares-one-disposable-database.md).
+Coding agents work under [AGENTS.md](AGENTS.md). At `051c689` (2026-12-08), 23
+of 5,238 commits carry a Claude or Codex co-author trailer, the earliest dated
+2026-11-30. Most other commits do not name a tool.
+History before 2026-11-24 was transferred from an earlier repository. All 38
+pull requests merged since this GitHub repository was created on 2026-11-24, up
+to that commit, were merged from the author's account.
+More: [how it was built](docs/how-it-was-built.md).
 
 ## Documentation
 
