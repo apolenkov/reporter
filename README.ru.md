@@ -23,6 +23,9 @@
 Запись сделана на тестовых данных (`pnpm db:bootstrap:local demo`). Файл
 лежит в [релизе readme-media](https://github.com/apolenkov/reporter/releases/tag/readme-media).
 
+Быстрый ввод с озвучкой (синтезированный голос, 70 секунд):
+[quick-entry-ru.mp4](https://github.com/apolenkov/reporter/releases/download/quick-entry-video/quick-entry-ru.mp4).
+
 ![Браузер обращается к Next.js, запросы tRPC идут в NestJS, API работает с PostgreSQL, очередями Redis, PDF-сервисом и SMTP](docs/images/architecture.ru.png)
 
 Схема по исходникам приложений. Команда отрисовки
