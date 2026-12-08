@@ -10,6 +10,7 @@ Temporary review data and run artifacts do not belong in this directory.
 | [`images/`](images/)         | Architecture, quality-gate and lifecycle diagrams (SVG, English and `.ru`), CLI captures for the [README](../README.md).    |
 | [`adr/`](adr/README.md)      | Architecture and product decisions, including [GitHub checks](adr/0026-github-actions-checks-coverage-and-supply-chain.md). |
 | `exemplary-code-standard.md` | Current code-quality and maintainability standard.                                                                          |
+| `how-it-was-built.md`        | How the project is built: agent participation and decisions ([ru](how-it-was-built.ru.md)).                                 |
 | `onboarding.md`              | New-contributor guide: setup, development, testing, workflows.                                                              |
 | `quick-start.md`             | Local setup steps, dev login, main commands and delivery gates.                                                             |
 | `environment.md`             | Environment precedence and safe contracts for dev, tests, local dependencies, production Helm, and CI.                      |
