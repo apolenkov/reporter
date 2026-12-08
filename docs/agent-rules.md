@@ -160,8 +160,9 @@ Create the session before the task's first browser command and reuse it. Verify
 observable DOM/network/screenshot outcomes and inspect whole screenshots. A
 visible defect, failed or unknown result is not PASS.
 
-The remote is `origin` = github.com/apolenkov/reporter (moved from GitLab on
-2026-11-19). Work on a branch and open a pull request to `main`; merge when the
+The remote is `origin` = github.com/apolenkov/reporter. The project moved from
+GitLab to GitHub on 2026-11-19; its history has been in this repository since
+2026-11-24. Work on a branch and open a pull request to `main`; merge when the
 GitHub Actions CI ([ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md)) is
 green and delete the branch. Local gates and the pre-push hook
 (`pnpm check:push`) still run and are never bypassed. CI runs the jobs in
