@@ -215,3 +215,36 @@ test("the GitHub export check renders with the local development image", () => {
     [workflow.jobs["browser-e2e"].services.gotenberg.image],
   );
 });
+
+test("the GitHub export check runs on a shard of the browser matrix", () => {
+  const workflow = parse(read(".github/workflows/ci.yml")) as {
+    readonly jobs: {
+      readonly "browser-e2e": {
+        readonly strategy: {
+          readonly matrix: { readonly shard: readonly number[] };
+        };
+        readonly steps: readonly {
+          readonly if?: string;
+          readonly run?: string;
+        }[];
+      };
+    };
+  };
+  const browser = workflow.jobs["browser-e2e"];
+  const pdfSteps = browser.steps.filter((step) =>
+    step.run?.includes("pnpm test:e2e-pdf"),
+  );
+  assert.equal(pdfSteps.length, 1, "exactly one step exports the PDF");
+  const [step] = pdfSteps;
+  const match = /^\$\{\{ !cancelled\(\) && matrix\.shard == (\d+) \}\}$/u.exec(
+    step?.if ?? "",
+  );
+  assert.ok(
+    match,
+    "the PDF export step must have the expected shard condition",
+  );
+  assert.ok(
+    browser.strategy.matrix.shard.includes(Number(match[1])),
+    "the PDF export shard must exist in the browser matrix",
+  );
+});
