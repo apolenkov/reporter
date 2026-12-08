@@ -12,7 +12,10 @@ import {
   PERIOD_TELEMETRY,
   type PeriodTelemetry,
 } from "./period-telemetry.port.js";
-import { emitPublishSideEffects } from "./publish-side-effects.js";
+import {
+  emitPublishSideEffects,
+  invalidatePeriodAnalytics,
+} from "./publish-side-effects.js";
 
 export class PeriodAccessError extends Error {
   constructor(message: string) {
@@ -120,7 +123,10 @@ function assertPublishRaceIsIdempotent(
 export class PeriodService {
   private readonly invalidateAnalyticsCache: AnalyticsCacheInvalidator;
   private readonly readReopenPolicy: ReopenPolicyReader;
-  private readonly onSideEffectError: (error: unknown) => void;
+  private readonly onSideEffectError: (
+    operation: "publish" | "reopen",
+    error: unknown,
+  ) => void;
 
   constructor(
     @Inject(PERIOD_REPOSITORY)
@@ -140,8 +146,8 @@ export class PeriodService {
         reopenWindowHours: policy.reopenWindowHours,
       };
     };
-    this.onSideEffectError = (error) => {
-      logger.warn("publish side-effect failed", {
+    this.onSideEffectError = (operation, error) => {
+      logger.warn(`${operation} side-effect failed`, {
         error: error instanceof Error ? error.message : String(error),
       });
     };
@@ -195,7 +201,7 @@ export class PeriodService {
       {
         telemetry: this.telemetry,
         invalidateAnalyticsCache: this.invalidateAnalyticsCache,
-        onSideEffectError: this.onSideEffectError,
+        onSideEffectError: (error) => this.onSideEffectError("publish", error),
       },
       {
         priorStatus,
@@ -304,7 +310,9 @@ export class PeriodService {
     await this.repository.reopenPeriod(reportId, report, {
       enforceSingleReopen: session.role !== "admin",
     });
-    await this.invalidateAnalyticsCache();
+    await invalidatePeriodAnalytics(this.invalidateAnalyticsCache, (error) =>
+      this.onSideEffectError("reopen", error),
+    );
 
     return { success: true, reportId };
   }

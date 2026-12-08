@@ -52,9 +52,19 @@ export async function emitPublishSideEffects<S extends PeriodStatus>(
   } catch (error) {
     reportSideEffectError(deps.onSideEffectError, error);
   }
+  await invalidatePeriodAnalytics(
+    deps.invalidateAnalyticsCache,
+    deps.onSideEffectError,
+  );
+}
+
+export async function invalidatePeriodAnalytics(
+  invalidate: () => Promise<void>,
+  report: (error: unknown) => void,
+): Promise<void> {
   try {
-    await deps.invalidateAnalyticsCache();
+    await invalidate();
   } catch (error) {
-    reportSideEffectError(deps.onSideEffectError, error);
+    reportSideEffectError(report, error);
   }
 }
