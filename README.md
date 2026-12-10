@@ -80,11 +80,13 @@ shared schema and a single transition builder enforce them.
 [ADR 0028](docs/adr/0028-report-lifecycle-is-one-governed-field-set.md) records
 the decision.
 
-![Period states scheduled, open, published and archived with the transitions between them, and the six legal combinations of the lifecycle fields](https://github.com/apolenkov/reporter/releases/download/task-1338-media/period-lifecycle.png)
+![Period states scheduled, open, published and archived with the transitions between them, and the six legal combinations of the lifecycle fields](docs/images/period-lifecycle.svg)
+
+PNG export: [period-lifecycle.png](https://github.com/apolenkov/reporter/releases/download/task-1338-media/period-lifecycle.png).
 
 The scheme follows `prisma/schema.prisma` and
 `apps/api/src/modules/period/domain/period-transition.ts`. Render command:
-`rsvg-convert docs/images/period-lifecycle.svg -o docs/images/period-lifecycle.png`.
+`rsvg-convert docs/images/period-lifecycle.svg -o /tmp/period-lifecycle.png`.
 
 ## Quality
 
@@ -120,10 +122,12 @@ measurement includes the integration tests against PostgreSQL, Redis and
 Mailpit. LCOV and JSON summaries are in the `vitest-coverage` artifact once
 Vitest has produced its reports.
 
-![Commit and push hooks, parallel CI jobs, and the separate CodeQL and Scorecard runs](https://github.com/apolenkov/reporter/releases/download/task-1338-media/quality-gates.png)
+![Commit and push hooks, parallel CI jobs, and the separate CodeQL and Scorecard runs](docs/images/quality-gates.svg)
+
+PNG export: [quality-gates.png](https://github.com/apolenkov/reporter/releases/download/task-1338-media/quality-gates.png).
 
 The diagram follows the Lefthook and GitHub Actions configuration. Render command:
-`rsvg-convert docs/images/quality-gates.svg -o docs/images/quality-gates.png`.
+`rsvg-convert docs/images/quality-gates.svg -o /tmp/quality-gates.png`.
 
 ![Terminal showing the result of the strict OpenSpec check](docs/images/openspec-check.png)
 
