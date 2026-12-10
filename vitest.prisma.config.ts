@@ -1,15 +1,24 @@
+import { existsSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 
+import { parse as parseEnvironmentFile } from "dotenv";
 import { defineConfig, mergeConfig } from "vitest/config";
 
 import baseConfig from "./vitest.base.config.ts";
 
 // Entrypoint tests import seed scripts that require DATABASE_URL before their
-// mocked work starts; the suite never connects to a database. Falling back to
-// the URL CI uses keeps a fresh checkout and the pre-push hook independent of
-// an untracked .env file.
+// mocked work starts; the suite never connects to a database. An exported
+// DATABASE_URL wins, then the project env file, and the URL CI uses is the
+// last resort so a fresh checkout works without any settings.
+function projectDatabaseUrl(): string | undefined {
+  const environmentPath = path.resolve(process.cwd(), ".env");
+  if (!existsSync(environmentPath)) return undefined;
+  return parseEnvironmentFile(readFileSync(environmentPath)).DATABASE_URL;
+}
+
 const databaseUrl =
   process.env.DATABASE_URL ||
+  projectDatabaseUrl() ||
   "postgresql://ci:ci@localhost:5432/weeklyreport_ci";
 
 // Root-level code under prisma/ and the tester-kit crawler under scripts/ui-crawl and scripts/full-run
