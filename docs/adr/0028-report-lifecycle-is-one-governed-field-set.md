@@ -29,8 +29,10 @@ Only six combinations of `periodState`, `status`, `archived` and `periodStatus`
 are legal, and the provenance columns must agree with them: a draft row has no
 publication, publisher, reopen time or audit flag, a published row has a
 publication time, a reopened row has a reopen time, and an auto-archived row is
-archived. [The scheme in the README](../images/period-lifecycle.png) lists the
-six combinations.
+archived. The SVG scheme below lists the six combinations. A PNG export is
+available as [period-lifecycle.png](https://github.com/apolenkov/reporter/releases/download/task-1338-media/period-lifecycle.png).
+
+![Period states and the six legal lifecycle-field combinations](../images/period-lifecycle.svg)
 
 The rule is enforced in three places:
 

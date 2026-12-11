@@ -78,11 +78,13 @@ Nodemailer отправляет уведомления через SMTP.
 ограничение CHECK в базе, общая схема и единый построитель переходов. Решение
 записано в [ADR 0028](docs/adr/0028-report-lifecycle-is-one-governed-field-set.md).
 
-![Состояния периода scheduled, open, published и archived, переходы между ними и шесть допустимых сочетаний полей жизненного цикла](docs/images/period-lifecycle.ru.png)
+![Состояния периода scheduled, open, published и archived, переходы между ними и шесть допустимых сочетаний полей жизненного цикла](docs/images/period-lifecycle.ru.svg)
+
+PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/releases/download/task-1338-media/period-lifecycle.ru.png).
 
 Схема по `prisma/schema.prisma` и
 `apps/api/src/modules/period/domain/period-transition.ts`. Команда отрисовки
-`rsvg-convert docs/images/period-lifecycle.ru.svg -o docs/images/period-lifecycle.ru.png`.
+`rsvg-convert docs/images/period-lifecycle.ru.svg -o /tmp/period-lifecycle.ru.png`.
 
 ## Качество
 
@@ -117,10 +119,12 @@ Nodemailer отправляет уведомления через SMTP.
 интеграционные тесты с PostgreSQL, Redis и Mailpit. LCOV и JSON-сводки
 доступны в артефакте `vitest-coverage`, когда Vitest сформирует отчеты.
 
-![Хуки проверки коммита и push, параллельные задания CI и отдельные запуски CodeQL и Scorecard](docs/images/quality-gates.ru.png)
+![Хуки проверки коммита и push, параллельные задания CI и отдельные запуски CodeQL и Scorecard](docs/images/quality-gates.ru.svg)
+
+PNG-файл: [quality-gates.ru.png](https://github.com/apolenkov/reporter/releases/download/task-1338-media/quality-gates.ru.png).
 
 Схема по конфигам Lefthook и GitHub Actions. Команда отрисовки
-`rsvg-convert docs/images/quality-gates.ru.svg -o docs/images/quality-gates.ru.png`.
+`rsvg-convert docs/images/quality-gates.ru.svg -o /tmp/quality-gates.ru.png`.
 
 ![Терминал с итогом строгой проверки OpenSpec](docs/images/openspec-check.png)
 
