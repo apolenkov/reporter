@@ -291,7 +291,7 @@ test("production documents the browser DSN as a build-time input", () => {
 test("local checks retain the former CI verification routes", () => {
   assert.equal(
     packageJson.scripts["check:push"],
-    "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm spec:check && pnpm audit:dependencies && pnpm scan:secrets",
+    "pnpm --filter @weeklyreport/api db:generate && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm spec:check && pnpm audit:dependencies && pnpm scan:secrets",
   );
   assert.equal(
     packageJson.scripts["audit:dependencies"],
