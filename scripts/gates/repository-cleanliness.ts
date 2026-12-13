@@ -10,6 +10,7 @@ const BYTES_PER_KIB = 1024;
 const MAX_BUFFER_KIB = 128;
 const MAX_BUFFER_SIZE = MAX_BUFFER_KIB * BYTES_PER_KIB * BYTES_PER_KIB;
 const OPENSPEC_INDEX_PATH = "openspec/specs/README.md";
+const OPENSPEC_INDEX_PART = /^openspec\/specs\/[^/]+\.md$/u;
 const OPENSPEC_SPEC_PATH = /^openspec\/specs\/([^/]+)\/spec\.md$/u;
 const ALLOWED_IGNORED_FILES = new Set([
   "apps/web/next-env.d.ts",
@@ -175,7 +176,13 @@ export async function validateOpenSpecIndex(
     return [`openspec-index: missing ${OPENSPEC_INDEX_PATH}`];
   }
 
-  const index = await readFile(resolve(rootInput, OPENSPEC_INDEX_PATH), "utf8");
+  // The index is README.md plus the sibling Markdown parts it links to.
+  const parts = await Promise.all(
+    tracked
+      .filter((path) => OPENSPEC_INDEX_PART.test(path))
+      .map((path) => readFile(resolve(rootInput, path), "utf8")),
+  );
+  const index = parts.join("\n");
   const indexedNames = [
     ...index.matchAll(/\]\(\.\/([^/]+)\/spec\.md\)/gu),
   ].flatMap((match) => (match[1] ? [match[1]] : []));

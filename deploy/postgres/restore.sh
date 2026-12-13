@@ -1,4 +1,5 @@
 #!/bin/sh
+# Stays shell: runs inside the postgres alpine backup image, which has no Node.
 # Restore a pg_dump custom-format archive over one explicitly named database.
 set -eu
 

@@ -61,7 +61,7 @@ It MUST retain an existing non-null head pointer.
 
 ### Requirement: Local stand bootstrap admits a matching IdP signing identity
 
-`deploy/local-prod/setup.sh` MUST validate that `idp.crt` and `idp.key` are parseable and share a public key before invoking Kubernetes. It MUST preserve a valid existing pair unchanged and MUST NOT replace an incomplete, malformed, or mismatched existing pair automatically.
+`deploy/local-prod/setup.ts` MUST validate that `idp.crt` and `idp.key` are parseable and share a public key before invoking Kubernetes. It MUST preserve a valid existing pair unchanged and MUST NOT replace an incomplete, malformed, or mismatched existing pair automatically.
 
 #### Scenario: Existing valid identity is reused
 
@@ -78,7 +78,7 @@ It MUST retain an existing non-null head pointer.
 
 ### Requirement: Local stand bootstrap propagates identity preparation errors
 
-`deploy/local-prod/setup.sh` MUST generate an IdP pair only when both files are absent. A generation or certificate/key conversion failure MUST return a nonzero exit status, expose its diagnostic on stderr, and prevent Kubernetes operations.
+`deploy/local-prod/setup.ts` MUST generate an IdP pair only when both files are absent. A generation or certificate/key conversion failure MUST return a nonzero exit status, expose its diagnostic on stderr, and prevent Kubernetes operations.
 
 #### Scenario: Fresh identity is generated
 
@@ -94,7 +94,7 @@ It MUST retain an existing non-null head pointer.
 
 ### Requirement: Local stand bootstrap never publishes partial secrets
 
-`deploy/local-prod/setup.sh` MUST NOT leave a partially generated `secrets.env`
+`deploy/local-prod/setup.ts` MUST NOT leave a partially generated `secrets.env`
 in the state directory when secret generation is interrupted. A following run
 MUST generate every required secret before Kubernetes operations. A generated
 `secrets.env` MUST have mode `600`.

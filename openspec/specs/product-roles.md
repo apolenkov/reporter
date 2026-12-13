@@ -1,0 +1,64 @@
+# WeeklyReport capability map: Head, Viewer and Admin
+
+The other product capabilities are listed in [README.md](README.md).
+
+## Product capabilities
+
+### Head
+
+#### Review
+
+- [head-dashboard-clarity](./head-dashboard-clarity/spec.md) — The dashboard emphasizes triage through one activity feed, compact period summaries, actionable reminders, and deduplicated product-grouped risks. `[roles: Head, Admin]`
+- [head-report-visibility](./head-report-visibility/spec.md) — Heads see live drafts before submission while submission continues to gate publish and rollback. `[roles: Head, Admin]`
+- [report-card-clarity](./report-card-clarity/spec.md) — Product cards remain scannable, scope-correct, aligned, owner-attributed, and free of duplicated attention signals. `[roles: Lead, Head, Viewer]`
+- [review-verdict-integrity](./review-verdict-integrity/spec.md) — Every verdict records the reviewed section version and rejects concurrent resubmission races. `[roles: Head, Admin]`
+
+#### Publish
+
+- [period-lifecycle-ui](./period-lifecycle-ui/spec.md) — Only heads and admins receive confirmed publish and reopen controls backed by canonical period status. `[roles: Head, Admin]`
+- [review-acknowledge-placement](./review-acknowledge-placement/spec.md) — Review acknowledgement sits inside publish-and-lock as supporting context rather than a separate gate. `[roles: Head, Admin]`
+
+#### Consume/Search
+
+- [head-slide-density](./head-slide-density/spec.md) — Head deck chrome adds carousel navigation, fullscreen exit, and single status presentation around the shared slide article. `[roles: Head, Admin, Viewer]`
+- [head-surface-parity](./head-surface-parity/spec.md) — Head slides, dashboard, and report toolbar remove redundant chrome while sharing the report control vocabulary. `[roles: Head, Admin]`
+- [dashboard-interaction-stability](./dashboard-interaction-stability/spec.md) — Dashboard interactions keep their controls stable and actionable. `[roles: Head, Admin]`
+
+### Viewer
+
+#### Consume/Search
+
+- [viewer-report-navigation](./viewer-report-navigation/spec.md) — Viewer Status resolves to the current allowed report, defaults live content to submitted sections, and exposes an explicit Show all control. `[roles: Viewer]`
+- [viewer-published-search](./viewer-published-search/spec.md) — Viewer Search returns only published content the viewer can open and routes results inside the viewer surface. `[roles: Viewer]`
+
+Authority model:
+
+- `viewer-report-navigation` defines Status authority and the live submission-state boundary: submitted by default, Show all only for the current period.
+- `viewer-published-search` keeps Search authority published-only.
+- The durable specifications above are the complete authority contract; this index does not duplicate their requirements.
+
+### Admin
+
+#### Configure
+
+- [ai-prompt-management](./ai-prompt-management/spec.md) — Admin-managed feature prompt revisions remain typed, immutable, versioned, and fail closed at runtime. `[roles: Admin]`
+- [ai-provider-configuration](./ai-provider-configuration/spec.md) — One organization-wide AI provider follows an administrator-only draft, test, activation, disable, and restore lifecycle. `[roles: Admin]`
+- [ai-provider-test-queue](./ai-provider-test-queue/spec.md) — Provider test requests survive queue failures: the handoff is recoverable, the audit records an enqueue only when it happened and retries never cross suite versions. `[roles: Admin]`
+- [ai-provider-admin-layout](./ai-provider-admin-layout/spec.md) — The top-level Admin AI surface keeps provider configuration compact, accessible, aligned, responsive, and free of horizontal overflow. `[roles: Admin]`
+- [admin-dialog-focus-management](./admin-dialog-focus-management/spec.md) — Admin CRUD dialogs move focus inside on open and restore it to the initiating control on close. `[roles: Admin]`
+- [admin-reminders-ui](./admin-reminders-ui/spec.md) — Admins configure reminder policies through plain-language cards, inline editing, presets, and explicit permanent removal. `[roles: Admin]`
+- [admin-settings-ui](./admin-settings-ui/spec.md) — Admin Settings provides honest live policy controls and resilient unsaved form state. `[roles: Admin]`
+- [admin-navigation-responsive](./admin-navigation-responsive/spec.md) — Defines Admin tab and primary navigation, Settings secondary navigation and the responsive access to operational alerts and records on every supported viewport. `[roles: Admin]`
+- [admin-snapshot-restore](./admin-snapshot-restore/spec.md) — Admin snapshot restore recovers selected admin entities, reminder delivery state, and immutable published report documents while preserving reporting-group head assignments. `[roles: Admin]`
+- [admin-snapshot-reminder-restore](./admin-snapshot-reminder-restore/spec.md) — Snapshot restore keeps reminder rules, policies and delivery state. `[roles: Admin]`
+- [admin-stage-assignment](./admin-stage-assignment/spec.md) — Stage-to-lead assignment saves atomically against the composite uniqueness rule. `[roles: Admin]`
+- [slide-capacity-signals](./slide-capacity-signals/spec.md) — Product assignment warns an admin when a lead's ownership load becomes presentation-heavy. `[roles: Admin]`
+- [admin-user-group-form](./admin-user-group-form/spec.md) — Admin user forms preserve explicit group absence while keeping role-specific validation and payloads consistent. `[roles: Admin]`
+- [structured-user-name](./structured-user-name/spec.md) — Admin-managed surname, given name, patronymic, display name, short form, and initials derive consistently. `[roles: Admin, Shared]`
+- [user-position](./user-position/spec.md) — Admins maintain a user's job title in the contract, table, and edit form. `[roles: Admin]`
+
+#### Prepare
+
+- [reliable-reminder-delivery](./reliable-reminder-delivery/spec.md) — Reminder retries use atomic claims and surface uncertain SMTP delivery explicitly under worker and database failures. `[roles: Admin, Lead, Head]`
+- [reminder-schedule-integrity](./reminder-schedule-integrity/spec.md) — Reminder rules and derived schedules stay consistent with policies and periods. `[roles: Admin, Lead, Head]`
+- [reminder-delivery-recovery](./reminder-delivery-recovery/spec.md) — Failed and stale reminder executions are recorded and recovered without duplicates. `[roles: Admin, Lead, Head]`

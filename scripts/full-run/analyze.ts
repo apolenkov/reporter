@@ -1,4 +1,4 @@
-// Builds report.md / report.json for a full-run directory (see deploy/tester-kit/full-run.sh).
+// Builds report.md / report.json for a full-run directory (see deploy/tester-kit/full-run.ts).
 // Usage: analyze.ts <run-dir>
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";

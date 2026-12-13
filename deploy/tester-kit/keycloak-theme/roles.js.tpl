@@ -1,4 +1,4 @@
-// Quick sign-in by role for the LOCAL tester stand only. setup.sh renders the
+// Quick sign-in by role for the LOCAL tester stand only. setup.ts renders the
 // passwords from secrets.env into this file; it is mounted into Keycloak as a
 // ConfigMap theme, never committed with real values. Clicking a role fills the
 // real Keycloak form and submits it, so the sign-in is the normal SAML flow.

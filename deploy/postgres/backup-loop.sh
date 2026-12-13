@@ -1,4 +1,5 @@
 #!/bin/sh
+# Stays shell: runs inside the postgres alpine backup image, which has no Node.
 # Periodic pg_dump loop for the production stack.
 #
 # Holds one PostgreSQL session across the complete dump.

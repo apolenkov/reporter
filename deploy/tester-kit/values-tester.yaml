@@ -1,8 +1,8 @@
 # Tester kit values for a local cluster (OrbStack or Docker Desktop Kubernetes),
 # namespace wr-tester. Derived from ../helm/weeklyreport/values-local-prod.example.yaml.
 # The database name is the one the repository destructive guard accepts, so
-# reset.sh can reseed it from a checkout. start.sh passes images.registry,
-# images.tag and the IdP certificate; secrets come from setup.sh.
+# reset.ts can reseed it from a checkout. start.ts passes images.registry,
+# images.tag and the IdP certificate; secrets come from setup.ts.
 
 images:
   registry: wr
@@ -23,7 +23,7 @@ persistence:
 
 postgres:
   db: weeklyreport_e2e
-  # Statistics for full-run.sh: preloaded libraries, plans of slow statements
+  # Statistics for full-run.ts: preloaded libraries, plans of slow statements
   # and a statement log. The collector writes pgdata/log/wr-run.log, a file the
   # analysis reads; the stand is synthetic, so statement values are not sensitive.
   args:
@@ -74,9 +74,9 @@ backup:
   retentionDays: 1
 
 api:
-  # V8 coverage for full-run.sh. The chart has no scratch volume, so the files go
+  # V8 coverage for full-run.ts. The chart has no scratch volume, so the files go
   # to a directory of the pdfdata volume, which survives the container restart
-  # that flushes them; full-run.sh empties it after collecting.
+  # that flushes them; full-run.ts empties it after collecting.
   extraEnv:
     NODE_V8_COVERAGE: /app/data/pdfs/cov
   env:

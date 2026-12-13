@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -13,12 +12,21 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { afterEach, test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 
-import { KUBECTL_STUB } from "./tester-kit-start.fixtures.ts";
+import { KUBECTL_STUB, writeStub } from "./tester-kit-start.fixtures.ts";
 
-const startScript = resolve("deploy/tester-kit/start.sh");
-const envScript = resolve("deploy/tester-kit/env.sh");
+// Each case boots Node several times (start.ts, the stubs, reset); the default
+// 5 s is too tight on a loaded machine.
+vi.setConfig({ testTimeout: 30_000 });
+
+const startScript = resolve("deploy/tester-kit/start.ts");
+const envDriver = resolve(
+  "scripts/gates/operations/tester-kit-env.fixtures.ts",
+);
+const ENV_FUNCTIONS = ["pf_start", "pf_stop"]
+  .map((name) => `${name}() { "$NODE_BIN" "$PF_DRIVER" ${name} "$@"; }`)
+  .join("\n");
 const fixtureSecret = "fixture-only-registry-secret";
 const fixtureRoots = new Set<string>();
 
@@ -28,23 +36,6 @@ afterEach(() => {
   }
   fixtureRoots.clear();
 });
-
-// Every external command start.sh shells out to is replaced by a PATH stub that
-// records its argv; cluster, registry and database behaviour is scripted
-// through the environment so no real Kubernetes, Docker or psql runs.
-const writeStub = (
-  bin: string,
-  name: string,
-  body: string,
-  shebang = "#!/bin/sh",
-): void => {
-  const file = join(bin, name);
-  writeFileSync(
-    file,
-    `${shebang}\nprintf '%s %s\\n' '${name}' "$*" >> "$PROBE_LOG"\n${body}\n`,
-  );
-  chmodSync(file, 0o755);
-};
 
 const runStart = (
   overrides: NodeJS.ProcessEnv,
@@ -65,7 +56,12 @@ const runStart = (
   const path = process.env.PATH;
   assert.ok(path);
   writeStub(bin, "kubectl", KUBECTL_STUB);
-  writeStub(bin, "bash", "exit 0");
+  // Sibling scripts are recorded and skipped; inline programs run for real.
+  writeStub(
+    bin,
+    "node",
+    `case "$1" in *.ts) exit 0 ;; esac\nexec "${process.execPath}" "$@"`,
+  );
   writeStub(bin, "nohup", 'exec "$@"');
   // Busy checks see free ports; the owned-listener probe (-p) answers ready.
   writeStub(bin, "lsof", 'case "$*" in *"-p "*) exit 0 ;; *) exit 1 ;; esac');
@@ -78,7 +74,7 @@ const runStart = (
     writeStub(bin, name, "exit 0");
   }
   const capturedCfg = join(directory, "captured.json");
-  const result = spawnSync("/bin/bash", [startScript, ...args], {
+  const result = spawnSync(process.execPath, [startScript, ...args], {
     env: {
       ...process.env,
       PATH: `${bin}:${path}`,
@@ -121,7 +117,7 @@ test("a failed first-start User probe refuses instead of resetting", () => {
     ["--tag", "fixture-tag"],
   );
   assert.notEqual(result.status, 0, "failed probe reported success");
-  assert.doesNotMatch(calls, /reset\.sh/, "failed probe ran the reset");
+  assert.doesNotMatch(calls, /reset\.ts/, "failed probe ran the reset");
   assert.match(result.stderr, /psql: connection refused|refus/i);
 });
 
@@ -133,7 +129,7 @@ test.each(["", "invalid", "-1", "0\n7"])(
       ["--tag", "fixture-tag"],
     );
     assert.notEqual(result.status, 0);
-    assert.doesNotMatch(calls, /reset\.sh/);
+    assert.doesNotMatch(calls, /reset\.ts/);
     assert.doesNotMatch(result.stdout, /Ready/);
   },
 );
@@ -144,7 +140,7 @@ test("an empty User table runs the guarded reset once", () => {
     ["--tag", "fixture-tag"],
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.match(calls, /bash .*reset\.sh --yes/);
+  assert.match(calls, /node .*reset\.ts --yes/);
 });
 
 test("a populated User table skips the reset", () => {
@@ -153,7 +149,7 @@ test("a populated User table skips the reset", () => {
     ["--tag", "fixture-tag"],
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.doesNotMatch(calls, /reset\.sh/);
+  assert.doesNotMatch(calls, /reset\.ts/);
 });
 
 test("registry pull credentials stay off child argv while a pull secret applies", () => {
@@ -216,7 +212,7 @@ test("credentials with JSON control characters still form a valid dockerconfig",
   );
 });
 
-// env.sh fixtures: pf_start/pf_stop run in a real shell against disposable
+// env.ts fixtures: pf_start/pf_stop run in a real shell against disposable
 // child processes only. The kubectl stub is a long-lived script that keeps its
 // argv (so ps identity checks see the recorded forward target) and reaps its
 // own sleep child on TERM, so nothing leaks past the test.
@@ -248,11 +244,12 @@ const runEnv = (
       "lsof",
       String.raw`a="$*"; case "$a" in *"-p "*) p=$(printf '%s' "$a" | sed 's/.*-p \([0-9]*\).*/\1/'); kill -0 "$p" 2>/dev/null ;; *) exit 1 ;; esac`,
     );
-  const result = spawnSync("/bin/bash", ["-c", `. "$ENVSH"\n${script}`], {
+  const result = spawnSync("/bin/bash", ["-c", `${ENV_FUNCTIONS}\n${script}`], {
     env: {
       ...process.env,
       PATH: `${bin}:${path}`,
-      ENVSH: envScript,
+      NODE_BIN: process.execPath,
+      PF_DRIVER: envDriver,
       STATE_DIR: stateDir,
       NS: "wr-tester",
       PROBE_LOG: probeLog,
@@ -562,5 +559,5 @@ test("concurrent pf_start leaves no forward alive after pf_stop", () => {
 // C0089: one stalled health request must not outlast the readiness loop.
 test("a stalled health request cannot hang start beyond its bound", () => {
   const { result } = runStart({ WR_TEST_STALL: "1" }, ["--tag", "fixture-tag"]);
-  assert.equal(result.error, undefined, "start.sh hung on a stalled curl");
+  assert.equal(result.error, undefined, "start.ts hung on a stalled curl");
 });

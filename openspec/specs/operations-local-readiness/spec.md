@@ -244,7 +244,7 @@ already been published MUST stay in place.
 
 ### Requirement: Standalone tester stop enforces shared target admission
 
-`deploy/tester-kit/stop.sh` MUST apply the same local context and namespace admission as guarded tester writes before accessing or deleting resources. Supported contexts remain `orbstack` and `docker-desktop`; namespaces remain `wr-tester` or `wr-tester-*`. Stop MUST pin its resource calls to that admitted context and MUST NOT require a live API pod for target admission.
+`deploy/tester-kit/stop.ts` MUST apply the same local context and namespace admission as guarded tester writes before accessing or deleting resources. Supported contexts remain `orbstack` and `docker-desktop`; namespaces remain `wr-tester` or `wr-tester-*`. Stop MUST pin its resource calls to that admitted context and MUST NOT require a live API pod for target admission.
 
 #### Scenario: Stop receives an unsafe target
 
@@ -259,7 +259,7 @@ already been published MUST stay in place.
 
 ### Requirement: Tester-stand bootstrap fails closed
 
-The tester-kit `start.sh` MUST NOT treat a failed first-start `User` count
+The tester-kit `start.ts` MUST NOT treat a failed first-start `User` count
 query as an empty dataset: probe stderr MUST stay visible, a non-zero probe
 MUST abort the run without invoking the guarded reset, and the reset MUST run
 only after a successful count of `0`. When `--registry` pull credentials are
@@ -270,17 +270,17 @@ line; the registry configuration MUST pass through a private file under the
 #### Scenario: First-start user probe fails
 
 - **WHEN** the `User` count query exits non-zero (unreachable postgres, auth failure, missing table)
-- **THEN** `start.sh` exits non-zero without running the reset
+- **THEN** `start.ts` exits non-zero without running the reset
 - **AND** the probe's stderr remains visible to the operator
 
 #### Scenario: Verified empty dataset resets
 
 - **WHEN** the `User` count query succeeds with `0`
-- **THEN** `start.sh` invokes the guarded reset once and continues
+- **THEN** `start.ts` invokes the guarded reset once and continues
 
 #### Scenario: Registry credentials configured
 
-- **WHEN** `start.sh --registry` runs with `REGISTRY_USER` and `REGISTRY_PASSWORD`
+- **WHEN** `start.ts --registry` runs with `REGISTRY_USER` and `REGISTRY_PASSWORD`
 - **THEN** the pull-secret manifest is applied without the password appearing on any child argv
 - **AND** the private registry file is removed afterwards
 
@@ -292,7 +292,7 @@ line; the registry configuration MUST pass through a private file under the
 
 ### Requirement: Port-forward helpers verify process identity
 
-The `env.sh` port-forward helpers MUST NOT treat a bare PID as proof of an
+The `env.ts` port-forward helpers MUST NOT treat a bare PID as proof of an
 owned forward. `pf_start` MUST record the spawned child's PID together with
 its start time and forward target, `pf_stop` MUST signal the recorded PID
 only while the live process still matches that recorded identity, and a

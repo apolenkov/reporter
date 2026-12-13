@@ -37,11 +37,24 @@ test.each([
     const crawlArgs = join(fixture, "crawl-args.log");
     const mergeArgs = join(fixture, "merge-args.log");
     const output = join(fixture, "chosen output --out-text");
-    for (const path of [here, bin, state, join(fixture, "node_modules")]) {
+    const shared = join(fixture, "deploy/shared");
+    for (const path of [
+      shared,
+      here,
+      bin,
+      state,
+      join(fixture, "node_modules"),
+    ]) {
       mkdirSync(path, { recursive: true });
     }
-    for (const source of ["walk.sh", "env.sh", "guard.sh"]) {
-      copyFileSync(resolve("deploy/tester-kit", source), join(here, source));
+    for (const source of [
+      "shared/clock.ts",
+      "shared/proc.ts",
+      "tester-kit/walk.ts",
+      "tester-kit/env.ts",
+      "tester-kit/guard.ts",
+    ]) {
+      copyFileSync(resolve("deploy", source), join(fixture, "deploy", source));
     }
     writeFileSync(
       join(state, "secrets.env"),
@@ -53,7 +66,12 @@ test.each([
       });
     executable(
       join(bin, "node"),
-      String.raw`if [ "$2" = scripts/ui-crawl/merge.ts ]; then
+      String.raw`# The reset callee is only a boundary, never a guard/DB receipt.
+if [[ "$1" == */reset.ts ]]; then
+  printf "reset\n" >> "$WR_TEST_EVENTS"
+  exit "$WR_TEST_RESET_EXIT"
+fi
+if [ "$2" = scripts/ui-crawl/merge.ts ]; then
   printf "merge\n" >> "$WR_TEST_EVENTS"
   printf '%s\0' "$@" > "$WR_TEST_MERGE_ARGS"
 else
@@ -61,11 +79,6 @@ else
   printf '%s\0' "$@" > "$WR_TEST_CRAWL_ARGS"
   exit "$WR_TEST_CRAWL_EXIT"
 fi`,
-    );
-    // The reset executable is only a callee boundary, never a guard/DB receipt.
-    executable(
-      join(here, "reset.sh"),
-      String.raw`printf "reset\n" >> "$WR_TEST_EVENTS"; exit "$WR_TEST_RESET_EXIT"`,
     );
     for (const tool of ["agent-browser", "ffmpeg"]) {
       executable(join(bin, tool), "exit 0");
@@ -80,9 +93,9 @@ fi`,
     );
     try {
       const result = spawnSync(
-        "/bin/bash",
+        process.execPath,
         [
-          join(here, "walk.sh"),
+          join(here, "walk.ts"),
           ...(full
             ? ["--full", "--states", "draft", "--roles", "viewer"]
             : ["--quick"]),

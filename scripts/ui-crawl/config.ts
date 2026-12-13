@@ -137,7 +137,7 @@ function fixture(
     process.env.CRAWL_SYNTHETIC_ORIGIN !== url
   )
     throw new Error(
-      "Synthetic fixtures require the guarded canonical tester stand; use walk.sh --full",
+      "Synthetic fixtures require the guarded canonical tester stand; use walk.ts --full",
     );
   const manifest = readStateManifest(
     JSON.parse(readFileSync(file, "utf8")) as unknown,

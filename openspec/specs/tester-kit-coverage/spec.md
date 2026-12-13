@@ -45,7 +45,7 @@ success or refusal. The stand MUST be reset after it.
 
 ### Requirement: One command starts, runs and reports
 
-`full-run.sh` MUST bring the stand up itself, with the image already deployed
+`full-run.ts` MUST bring the stand up itself, with the image already deployed
 when there is one, whenever it is not running or its collection settings are
 off; it MUST then run the quick walk, the full walk, the scenario and the
 human-like pass, collect logs and statistics, reset the stand and write
@@ -53,12 +53,12 @@ human-like pass, collect logs and statistics, reset the stand and write
 
 #### Scenario: The stand is not running
 
-- **WHEN** `full-run.sh` starts and no api deployment exists
-- **THEN** it runs `start.sh` and continues once collection is on
+- **WHEN** `full-run.ts` starts and no api deployment exists
+- **THEN** it runs `start.ts` and continues once collection is on
 
 ### Requirement: Accepted tester stop bounds namespace deletion waiting
 
-`deploy/tester-kit/stop.sh` MUST use a finite namespace-deletion wait after its context/namespace guard and user confirmation. After a deletion timeout or error it MUST attempt all three port-forward cleanups and return the deletion failure status. Cancellation MUST preserve the namespace and forward records without deletion or cleanup.
+`deploy/tester-kit/stop.ts` MUST use a finite namespace-deletion wait after its context/namespace guard and user confirmation. After a deletion timeout or error it MUST attempt all three port-forward cleanups and return the deletion failure status. Cancellation MUST preserve the namespace and forward records without deletion or cleanup.
 
 #### Scenario: Namespace finalizers prevent deletion completion
 

@@ -27,7 +27,7 @@ export const PROCEDURE_REASONS: Readonly<Record<string, Reason>> = {
   },
   "dev.wipeAndReseed": {
     kind: "dev-only",
-    why: `${DEV_MODE} and wipes the database; the stand is reset by reset.sh instead, under the destructive guard`,
+    why: `${DEV_MODE} and wipes the database; the stand is reset by reset.ts instead, under the destructive guard`,
   },
   "admin.aiProvider.test": {
     kind: "external",

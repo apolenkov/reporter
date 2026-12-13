@@ -37,10 +37,13 @@ function setupFixture(
     bin = join(root, "bin"),
     state = join(root, "state"),
     events = join(root, "events");
-  for (const path of [here, bin, state]) mkdirSync(path, { recursive: true });
-  copyFileSync(resolve("deploy", owner, "setup.sh"), join(here, "setup.sh"));
-  if (owner === "tester-kit")
-    copyFileSync(resolve("deploy/tester-kit/env.sh"), join(here, "env.sh"));
+  const shared = join(root, "deploy/shared");
+  for (const path of [shared, here, bin, state])
+    mkdirSync(path, { recursive: true });
+  const sources = ["shared/proc.ts", "shared/secrets.ts", `${owner}/setup.ts`];
+  if (owner === "tester-kit") sources.push("tester-kit/env.ts");
+  for (const source of sources)
+    copyFileSync(resolve("deploy", source), join(root, "deploy", source));
   for (const name of ["idp.key", "idp.crt"])
     writeFileSync(join(state, name), "synthetic certificate marker\n");
   for (const name of ["realm.template.json", "keycloak.yaml", "mailpit.yaml"])
@@ -82,7 +85,7 @@ case "$*" in *'apply -f -'*) cat >/dev/null ;; esac`,
     };
     // A missing synthetic key must not be supplied by the parent machine.
     for (const key of requiredKeys) delete env[key];
-    const result = spawnSync("/bin/bash", [join(here, "setup.sh")], {
+    const result = spawnSync(process.execPath, [join(here, "setup.ts")], {
       encoding: "utf8",
       timeout: 15_000,
       env,

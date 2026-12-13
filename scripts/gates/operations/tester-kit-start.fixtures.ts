@@ -1,3 +1,23 @@
+import { chmodSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+// Every external command start.ts shells out to is replaced by a PATH stub that
+// records its argv; cluster, registry and database behaviour is scripted
+// through the environment so no real Kubernetes, Docker or psql runs.
+export const writeStub = (
+  bin: string,
+  name: string,
+  body: string,
+  shebang = "#!/bin/sh",
+): void => {
+  const file = join(bin, name);
+  writeFileSync(
+    file,
+    `${shebang}\nprintf '%s %s\\n' '${name}' "$*" >> "$PROBE_LOG"\n${body}\n`,
+  );
+  chmodSync(file, 0o755);
+};
+
 // The kubectl stub parses every --from-file payload exactly the way the real
 // client must accept it: strict JSON.parse of the file bytes. A document that
 // is not valid JSON (e.g. raw control characters inside a string) fails the
