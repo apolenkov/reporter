@@ -1,7 +1,6 @@
 // Evidence collection around a reset, run by full-run.ts as the reset hooks.
 import {
   closeSync,
-  existsSync,
   mkdirSync,
   openSync,
   readdirSync,
@@ -61,9 +60,21 @@ async function toFile(
 
 export { toFile as kubectlToFile };
 
+// Read without an existence check first: a missing counter is segment zero.
+function readSegment(file: string): number {
+  try {
+    return Number(readFileSync(file, "utf8"));
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return 0;
+    }
+    throw error;
+  }
+}
+
 function nextSegment(runDirectory: string): string {
   const file = `${runDirectory}/.seg`;
-  const previous = existsSync(file) ? Number(readFileSync(file, "utf8")) : 0;
+  const previous = readSegment(file);
   writeFileSync(file, `${previous + 1}\n`);
   return String(previous).padStart(2, "0");
 }
