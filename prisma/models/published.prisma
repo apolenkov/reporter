@@ -1,0 +1,112 @@
+// Immutable publish-time authorization projection. Identifiers deliberately
+// do not reference mutable section/user/group rows: recovery may restore the
+// frozen report without that live graph, and later ownership changes must not
+// rewrite historical visibility.
+model PublishedSectionScope {
+  reportId         String
+  reportSectionId  String
+  authorId         String
+  groupId          String
+  // Incomplete risks/decisions left out of this frozen section. Both null on a
+  // section frozen before omissions were counted: unknown, never zero.
+  omittedRisks     Int?
+  omittedDecisions Int?
+  report           Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, reportSectionId])
+  @@index([groupId, reportId])
+  @@index([authorId, reportId])
+}
+
+// Immutable, bounded full-text projection derived from publishedSnapshot.
+// It carries no FK to mutable records or groups; Report is its sole lifecycle
+// owner and deletes cascade only when the frozen report itself is deleted.
+model PublishedSearchDocument {
+  reportId        String
+  reportSectionId String
+  recordType      PublishedSearchRecordType
+  recordId        String
+  stableId        String
+  groupId         String
+  projectId       String?
+  title           String
+  searchText      String
+  createdAt       DateTime
+  searchTsv       Unsupported("tsvector")?  @default(dbgenerated("to_tsvector('russian'::regconfig, COALESCE(\"searchText\", ''::text))"))
+  report          Report                    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, recordType, recordId])
+  @@index([recordType, stableId])
+  @@index([groupId, createdAt(sort: Desc)])
+  @@index([searchTsv], type: Gin)
+}
+
+model PdfExportJob {
+  id                  String          @id @default(uuid())
+  reportId            String
+  // Immutable publication identity captured in the same write as the job.
+  // The worker must never resolve a mutable Report row for rendering.
+  publicationAt       DateTime
+  publicationSnapshot Json
+  publicationGroupIds String[]
+  status              PdfExportStatus @default(pending)
+  // Monotonic dispatch generation; every retry increments it by exactly one.
+  generation          Int             @default(1)
+  templateVersion     String
+  filePath            String?
+  checksum            String?
+  error               String?
+  requestedBy         String
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  report              Report          @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+  @@index([requestedBy])
+  @@index([createdAt(sort: Desc)])
+  @@index([publicationGroupIds], type: Gin)
+  @@index([status, createdAt(sort: Desc)])
+}
+
+// Content-addressed semantic cache. This table intentionally has no report,
+// record, ACL, or text columns; canonical occurrences remain the only source
+// of report data. Prisma cannot read/write the unsupported vector field, so
+// the semantic repository uses parameterized SQL for that field.
+model SemanticEmbedding {
+  contentHash  String
+  provider     String
+  model        String
+  inputVersion String
+  dimensions   Int
+  vector       Unsupported("vector")
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  // `provider` stores the stable, non-secret endpoint identity derived from
+  // profile + normalized base URL. Dimensions are part of the identity so a
+  // staged embedding scope can coexist with the active scope.
+  @@id([contentHash, provider, model, inputVersion, dimensions])
+  @@index([provider, model, inputVersion, dimensions])
+}
+
+// Singleton generation bumped by database triggers on every mutable row that
+// can contribute to semantic report input. Activation compares it in the same
+// transaction that changes the active pointer.
+model SemanticSourceState {
+  id         String   @id @default("singleton")
+  generation BigInt   @default(0)
+  updatedAt  DateTime @updatedAt
+}
+
+enum PdfExportStatus {
+  pending
+  completed
+  failed
+  recovery_required
+}
+
+enum PublishedSearchRecordType {
+  item
+  risk
+  decision
+}

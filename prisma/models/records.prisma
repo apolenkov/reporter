@@ -1,0 +1,161 @@
+model Item {
+  id              String                   @id @default(uuid())
+  // Durable lineage key, distinct from the volatile PK `id`. saveSection
+  // delete-recreates child rows on every write (the DB re-mints `id`), so
+  // record-level features (comment anchors, move-in-place, the published
+  // lifecycle lock) key on `stableId` — minted once, preserved through the
+  // recreate, and copied onto a carried clone so a позиция keeps one identity
+  // across periods.
+  stableId        String                   @default(uuid())
+  reportSectionId String
+  // XOR parent: exactly one of projectId / activityId is non-null (hand-written
+  // CHECK in the init migration). An activity-parented item carries no stage.
+  projectId       String?
+  activityId      String?
+  type            ItemType
+  text            String
+  tag             String
+  workflowStatus  ItemWorkflowStatus
+  carriedOver     Boolean                  @default(false)
+  priorityRank    Int?
+  // require-paused-item-reason: paused items must carry visible reason text;
+  // every other workflow status must leave this field null. The shared write
+  // schema and the canonical init CHECK enforce the same invariant.
+  pausedReason    String?
+  // Next-period intent is independent of this period's reported result.
+  nextStepText    String?
+  // Server-owned cancellation state; ordinary draft saves preserve it by lineage.
+  resolution      Json?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  searchTsv       Unsupported("tsvector")? @default(dbgenerated("to_tsvector('russian'::regconfig, COALESCE(text, ''::text))"))
+  stageNames      String[]                 @default([])
+  project         Project?                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  activity        ProjectActivity?         @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  reportSection   ReportSection            @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+  // review-acknowledgement: reviewer comments anchored to this item (cascade
+  // on delete; saveSection preserves them across its recreate — see the
+  // comment-transfer step in report-sections.prisma-repository).
+  recordComments  RecordComment[]
+
+  @@unique([reportSectionId, stableId])
+  @@index([reportSectionId])
+  @@index([projectId])
+  @@index([activityId])
+  @@index([reportSectionId, priorityRank])
+  @@index([stableId])
+  @@index([searchTsv], type: Gin)
+}
+
+// Append-preserving command receipt and domain audit. No Item FK: section saves
+// recreate Item ids, while the stableId and these events must survive.
+model ItemOutcomeEvent {
+  id              String        @id
+  reportSectionId String
+  stableId        String
+  requestHash     String
+  outcome         String
+  reason          String?
+  actorId         String
+  actorName       String
+  occurredAt      DateTime      @default(now())
+  sourceReportId  String?
+  beforeState     Json
+  afterState      Json
+  reversesEventId String?
+  reportSection   ReportSection @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+
+  @@index([reportSectionId, stableId, occurredAt])
+  @@index([stableId, occurredAt])
+}
+
+model Risk {
+  id              String                   @id @default(uuid())
+  // Durable lineage key, distinct from the volatile PK `id` (see Item.stableId).
+  // Risks get mint + preserve-through-save only — carry-over does not clone
+  // risks today, so there is no cross-period copy path to extend yet.
+  stableId        String                   @default(uuid())
+  reportSectionId String
+  // XOR parent: exactly one of projectId / activityId is non-null (hand-written
+  // CHECK in the init migration).
+  projectId       String?
+  activityId      String?
+  risk            String
+  // Null marks a detail its author has not written yet: the risk is an
+  // author-private draft until both are present (lead-incomplete-record-drafts).
+  impact          String?
+  mitigation      String?
+  // Mandatory, no default — every write must carry an explicit
+  // at-risk/blocked value (Risk_severity_check CHECK enforces the vocabulary).
+  severity        String
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  searchTsv       Unsupported("tsvector")? @default(dbgenerated("to_tsvector('russian'::regconfig, ((((COALESCE(risk, ''::text) || ' '::text) || COALESCE(impact, ''::text)) || ' '::text) || COALESCE(mitigation, ''::text)))"))
+  stageNames      String[]                 @default([])
+  project         Project?                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  activity        ProjectActivity?         @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  reportSection   ReportSection            @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+  // review-acknowledgement: reviewer comments anchored to this risk (cascade).
+  recordComments  RecordComment[]
+
+  @@unique([reportSectionId, stableId])
+  @@index([reportSectionId])
+  @@index([projectId])
+  @@index([activityId])
+  @@index([stableId])
+  @@index([searchTsv], type: Gin)
+}
+
+model Decision {
+  id              String                   @id @default(uuid())
+  // Durable lineage key, distinct from the volatile PK `id` (see Item.stableId).
+  // Copied onto a carried clone by carry-over so an unresolved decision keeps
+  // one identity across periods.
+  stableId        String                   @default(uuid())
+  reportSectionId String
+  // XOR parent: exactly one of productId / activityId is non-null (hand-written
+  // CHECK in the init migration). Full parity — an activity owns decisions too.
+  productId       String?
+  activityId      String?
+  text            String
+  owner           String
+  deadline        DateTime?
+  // Null marks an author-private draft decision whose impact is not written yet.
+  impact          String?
+  resolvedAt      DateTime?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  searchTsv       Unsupported("tsvector")? @default(dbgenerated("to_tsvector('russian'::regconfig, COALESCE(text, ''::text))"))
+  stageNames      String[]                 @default([])
+  reportSection   ReportSection            @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+  // Restrict on parent delete (matching Item/Risk/ProjectStatus): hard product
+  // or activity deletion is unsupported; retire via the `archived` flag instead.
+  project         Project?                 @relation(fields: [productId], references: [id], onDelete: Restrict)
+  activity        ProjectActivity?         @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  // review-acknowledgement: reviewer comments anchored to this decision (cascade).
+  recordComments  RecordComment[]
+
+  @@unique([reportSectionId, stableId])
+  @@index([reportSectionId])
+  @@index([productId])
+  @@index([activityId])
+  @@index([stableId])
+  @@index([searchTsv], type: Gin)
+}
+
+enum ItemType {
+  current
+  next
+}
+
+// Progress only — alarms (at-risk/blocked) are never stored on an item, they
+// derive from covering risks (record-status-derivation). Per-type vocabulary:
+// Week placement and progress are independent; both types accept every value.
+// Enforced by shared Zod + a hand-written CHECK in the init migration.
+enum ItemWorkflowStatus {
+  planned
+  in_progress
+  paused
+  postponed
+  done
+}

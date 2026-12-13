@@ -1,0 +1,133 @@
+model Project {
+  id               String                   @id @default(uuid())
+  name             String
+  archived         Boolean                  @default(false)
+  leadId           String
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  // Prisma maps PostgreSQL stored generated columns to dbgenerated defaults;
+  // the migration keeps the physical GENERATED ALWAYS AS definition.
+  searchTsv        Unsupported("tsvector")? @default(dbgenerated("to_tsvector('russian'::regconfig, COALESCE(name, ''::text))"))
+  items            Item[]
+  lead             User                     @relation(fields: [leadId], references: [id])
+  projectStatuses  ProjectStatus[]
+  risks            Risk[]
+  stageStatuses    StageStatus[]
+  stageAssignments StageAssignment[]
+  // Explicit product ownership edge to ReportingGroup. Person scope remains
+  // on `lead.reportingGroupId`; product scope reads this relation.
+  groupProducts    GroupProduct[]
+  // Product-parented decisions. The parent FK is nullable because a decision
+  // may be activity-parented instead (XOR); Restrict keeps authored rows.
+  decisions        Decision[]
+  // Activities linked to this product via the M:N ProjectActivityProduct join.
+  // The link is label-only display metadata; it never feeds product health.
+  activityProducts ProjectActivityProduct[]
+
+  @@index([leadId])
+  @@index([archived])
+  @@index([searchTsv], type: Gin)
+}
+
+// Explicit Group → Product ownership edge:
+//   - a product belongs to exactly one reporting group, enforced by
+//     `@@unique([productId])`; a group can contain many products;
+//   - lead rotation does not change product ownership at the group level;
+//   - head dashboards can read «my group's products» without joining through User.
+model GroupProduct {
+  id        String         @id @default(uuid())
+  groupId   String
+  productId String
+  createdAt DateTime       @default(now())
+  group     ReportingGroup @relation(fields: [groupId], references: [id])
+  product   Project        @relation(fields: [productId], references: [id])
+
+  // One-group-per-product invariant. A product belongs to exactly one
+  // reporting group; a group can contain many products.
+  @@unique([productId])
+  @@index([groupId])
+}
+
+// A first-class, stage-less reporting unit beside Products. Admin-provisioned;
+// belongs to exactly one reporting group via the required authoritative
+// `groupId` (never re-derived from a lead's group, so lead rotation does not
+// move it). Links to product(s) M:N via ProjectActivityProduct — a LABEL-ONLY
+// link that never entangles product health. Owns its own items/risks/decisions
+// (XOR parent); its status is derived from those, never from an SDLC stage.
+// `jiraAccounts` is plain text; Jira is not integrated.
+model ProjectActivity {
+  id               String                   @id @default(uuid())
+  name             String
+  groupId          String
+  jiraAccounts     String[]
+  archived         Boolean                  @default(false)
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  group            ReportingGroup           @relation(fields: [groupId], references: [id])
+  leads            ProjectActivityLead[]
+  activityStatuses ActivityStatus[]
+  // M:N label-only links to products; reconciled by the admin activity CRUD.
+  activityProducts ProjectActivityProduct[]
+  // Activity-parented records (XOR with a product parent). Restrict on delete —
+  // retire an activity via `archived`, never hard-delete its owned records.
+  items            Item[]
+  risks            Risk[]
+  decisions        Decision[]
+
+  @@index([groupId])
+  @@index([archived])
+}
+
+// M:M attachment: many leads report one activity; each attached lead reports
+// their own weekly status through their own section.
+model ProjectActivityLead {
+  id         String          @id @default(uuid())
+  activityId String
+  leadId     String
+  createdAt  DateTime        @default(now())
+  activity   ProjectActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  lead       User            @relation("ProjectActivityLeadUser", fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, leadId])
+  @@index([leadId])
+}
+
+// M:N label-only link between an activity and the product(s) it reports against.
+// Cascade on the activity side (mirrors ProjectActivityLead); label-only on the
+// product side (a product is retired via `archived`, never hard-deleted), so no
+// Cascade there. Reconciled by the admin activity CRUD to `linkedProductIds`.
+model ProjectActivityProduct {
+  id         String          @id @default(uuid())
+  activityId String
+  productId  String
+  createdAt  DateTime        @default(now())
+  activity   ProjectActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  product    Project         @relation(fields: [productId], references: [id])
+
+  @@unique([activityId, productId])
+  @@index([productId])
+}
+
+model Stage {
+  id               String            @id @default(uuid())
+  name             String            @unique
+  sortOrder        Int               @default(0)
+  createdAt        DateTime          @default(now())
+  stageStatuses    StageStatus[]
+  stageAssignments StageAssignment[]
+}
+
+model StageAssignment {
+  id        String   @id @default(uuid())
+  userId    String
+  stageId   String
+  projectId String
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage     Stage    @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([stageId, projectId])
+  @@index([userId])
+  @@index([projectId])
+}

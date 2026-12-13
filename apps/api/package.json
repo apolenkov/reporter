@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:coverage": "NODE_OPTIONS=--throw-deprecation vitest run --config vitest.coverage.config.ts --coverage --fileParallelism=false",
     "test:integration": "NODE_OPTIONS=--throw-deprecation vitest run --config vitest.integration.config.ts --fileParallelism=false",
-    "db:generate": "prisma generate --schema=../../prisma/schema.prisma",
+    "db:generate": "prisma generate --schema=../../prisma",
     "test:mutation": "stryker run"
   },
   "dependencies": {

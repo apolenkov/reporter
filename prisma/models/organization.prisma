@@ -1,0 +1,69 @@
+// Org-wide knobs the admin can change without a redeploy. The canonical init
+// creates `id='singleton'`; `notificationFromEmail` is the only nullable
+// setting without a SQL default. Semantics:
+//   - workingDays            : calendar used to calculate period deadlines.
+//   - gracePeriodHours +
+//     allowLateSubmissions   : when allowLateSubmissions=true, leads can
+//                              submit within (deadline + grace); outside the
+//                              window submission is blocked. When false, the
+//                              deadline is hard.
+//   - autoPublishAfterDeadline: scheduler will fire at (deadline + grace);
+//                              missing sections render «Не сдал» placeholder.
+//                              The toggle is persisted and consumed by the scheduler.
+// Brand identity (short + full name) lives on the `Organization` singleton;
+// readers consume it via `OrganizationService.getPublic()` or the per-request
+// `auth.me.organization` hydration on the wire.
+model AppSettings {
+  id                           String           @id @default("singleton")
+  autoCreatePeriods            Boolean          @default(false)
+  defaultDeadlineDays          Int              @default(5)
+  periodLengthDays             Int              @default(7)
+  workingDays                  WorkingDays      @default(MON_FRI)
+  gracePeriodHours             Int              @default(24)
+  defaultTimezone              String           @default("Europe/Moscow")
+  defaultReminderAudience      ReminderAudience @default(LEAD_WITH_DRAFT)
+  notificationFromEmail        String?
+  allowLateSubmissions         Boolean          @default(true)
+  autoPublishAfterDeadline     Boolean          @default(false)
+  autoArchiveWeeksAfterPublish Int              @default(0)
+  // Manual period deadlines use deadlineTime in defaultTimezone; publish and
+  // reopen gates use allowReopenAfterPublish and reopenWindowHours.
+  deadlineTime                 String           @default("18:00")
+  allowReopenAfterPublish      Boolean          @default(true)
+  reopenWindowHours            Int              @default(72)
+  // Org-wide opt-in for the lead form's unified by-state view (a presentation
+  // projection over Item.type/workflowStatus/carriedOver — ADR 0011). Off =
+  // classic Current-week / Next-week two-section format. No record-shape
+  // change rides this flag; physical Item.type storage is untouched.
+  unifiedActivityView          Boolean          @default(false)
+  updatedAt                    DateTime         @updatedAt
+}
+
+// Organization identity singleton. shortName is the compact brand string
+// rendered in the nav-bar / page chrome (≤16 chars); fullName is the
+// long-form description used on the landing hero and in PDF report headers.
+// Singleton invariant enforced at the application layer via `id='singleton'`
+// and a baseline row in the canonical init migration. `prisma/seed.ts` may
+// update the row with the same product defaults; admins can override via
+// Settings → Identity tab.
+model Organization {
+  id        String   @id @default("singleton")
+  shortName String
+  fullName  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// The org «working days» policy surfaced in AppSettings.
+// It DOES drive deadline calculation: `computeDeadline` (apps/api/src/lib/
+// business-date.ts) selects the business-day set from this policy — mon-fri = 5
+// days, mon-sat = 6, mon-sun = 7 — and is called with `settings.workingDays`
+// from period-creator.scheduler.ts and period-admin.service.ts. Wire format
+// mirrors the screaming-snake convention of ReminderAudience;
+// admin.prisma-repository.ts owns the wire ↔ Prisma mapper
+// (`mon-fri | mon-sat | mon-sun`).
+enum WorkingDays {
+  MON_FRI
+  MON_SAT
+  MON_SUN
+}

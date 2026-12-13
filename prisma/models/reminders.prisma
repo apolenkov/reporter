@@ -1,0 +1,95 @@
+model ReminderRule {
+  id         String              @id @default(uuid())
+  reportId   String
+  policyId   String
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  kind       ReminderRuleKind
+  fireAt     DateTime
+  // Immutable schedule basis for this rule version. Historical executions
+  // validate against it after the owning Report deadline changes.
+  deadline   DateTime
+  timezone   String              @default("Europe/Moscow")
+  status     ReminderRuleStatus  @default(active)
+  version    Int                 @default(1)
+  executions ReminderExecution[]
+  report     Report              @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  policy     ReminderPolicy      @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, policyId, version], map: "uq_rule_report_policy_version")
+  @@index([reportId, policyId, version(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@index([status, fireAt])
+  @@index([policyId])
+}
+
+// ReminderPolicy is a parameterized template that ReminderRule rows
+// reference. One policy declares (kind, offsetMinutes, timezone, audience)
+// and acts as the source-of-truth for every concrete rule scheduled against
+// a report.
+model ReminderPolicy {
+  id            String           @id @default(uuid())
+  kind          ReminderRuleKind
+  offsetMinutes Int
+  timezone      String           @default("Europe/Moscow")
+  audience      ReminderAudience
+  active        Boolean          @default(true)
+  validFrom     DateTime         @default(now())
+  validUntil    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  rules         ReminderRule[]
+
+  // Canonical SQL CHECK ReminderPolicy_kind_audience_check admits only
+  // deadline→lead-with-draft and escalation→head-of-late.
+
+  @@index([kind, active])
+  @@index([active])
+  @@index([validFrom, validUntil])
+}
+
+model ReminderExecution {
+  id             String                  @id @default(uuid())
+  ruleId         String
+  // Persisted recipient identity; the dedupeKey embeds the email for
+  // uniqueness but is never parsed back to reconstruct it.
+  recipientEmail String
+  dedupeKey      String                  @unique
+  status         ReminderExecutionStatus @default(pending)
+  sentAt         DateTime?
+  error          String?
+  // Canonical SQL CHECK ReminderExecution_lifecycle_check binds status to
+  // sentAt/error; Prisma schema syntax cannot express cross-column checks.
+  // Immutable renderer payload; excluded from routine admin listings but
+  // included in the explicit admin-recovery snapshot contract.
+  queuePayload   Json
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  rule           ReminderRule            @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([ruleId])
+  @@index([status])
+}
+
+enum ReminderExecutionStatus {
+  pending
+  sending
+  sent
+  failed
+}
+
+enum ReminderRuleKind {
+  deadline
+  escalation
+}
+
+enum ReminderAudience {
+  LEAD_WITH_DRAFT
+  HEAD_OF_LATE
+}
+
+enum ReminderRuleStatus {
+  active
+  paused
+}

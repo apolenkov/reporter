@@ -1,0 +1,73 @@
+// review-acknowledgement: a group-level "seen" receipt. One row per
+// (acknowledger, group, period): reportId pins the period, groupId makes it
+// per-group so a viewer with access to two groups in one period can
+// acknowledge one without the other. Re-acknowledging is an idempotent upsert
+// that keeps the first seenAt. Requires only group access — never the reviewer flag.
+model ReviewAcknowledgement {
+  id       String         @id @default(uuid())
+  userId   String
+  reportId String
+  groupId  String
+  // First view: set on create, never moved by a repeat acknowledge.
+  seenAt   DateTime       @default(now())
+  user     User           @relation("ReviewAckUser", fields: [userId], references: [id], onDelete: Restrict)
+  report   Report         @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  group    ReportingGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, reportId, groupId])
+  @@index([reportId, groupId])
+  @@index([groupId])
+}
+
+// review-acknowledgement: a per-section verdict by a designated reviewer.
+// One row per (section, reviewer); posting again upserts. `judgedVersion`
+// records the ReportSection.version at verdict time — a verdict is CURRENT
+// only while judgedVersion equals the section's version, so a re-submission
+// (which bumps version) makes a prior verdict stale with no clearing step.
+model SectionReview {
+  id              String        @id @default(uuid())
+  reportSectionId String
+  reviewerId      String
+  verdict         ReviewVerdict
+  judgedVersion   Int
+  // Reviewer reason for changes_requested; NULL for approvals and legacy rows.
+  comment         String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  reportSection   ReportSection @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+  reviewer        User          @relation("SectionReviewReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@unique([reportSectionId, reviewerId])
+  @@index([reportSectionId])
+  @@index([reviewerId])
+}
+
+// review-acknowledgement: a reviewer comment anchored to exactly one concrete
+// record — an Item, Risk, or Decision (the discriminated FK trio; exactly one
+// non-null, enforced by a hand-written CHECK in the init migration and the Zod
+// input). Each anchor cascades so a comment dies with its record. Comments are
+// flat (no reply threads), and `reviewerId` identifies the human author.
+model RecordComment {
+  id         String    @id @default(uuid())
+  reviewerId String
+  text       String
+  itemId     String?
+  riskId     String?
+  decisionId String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  reviewer   User      @relation("RecordCommentReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  item       Item?     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  risk       Risk?     @relation(fields: [riskId], references: [id], onDelete: Cascade)
+  decision   Decision? @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+  @@index([riskId])
+  @@index([decisionId])
+  @@index([reviewerId])
+}
+
+enum ReviewVerdict {
+  approved
+  changes_requested
+}

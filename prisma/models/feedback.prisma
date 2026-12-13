@@ -1,0 +1,169 @@
+// Authenticated product feedback remains in the original tables so replacing
+// the widget transport does not rewrite or discard existing records.
+model ProductFeedback {
+  id                     String                      @id @default(cuid())
+  projectName            String
+  type                   String
+  message                String                      @db.Text
+  status                 String                      @default("open")
+  url                    String
+  urlPattern             String?
+  screenshotUrl          String?                     @db.Text
+  screenshotRegion       Json?
+  diagnostics            Json?
+  viewport               String
+  userAgent              String
+  authorUserId           String
+  authorName             String
+  authorEmail            String
+  authorReportingGroupId String?
+  clientId               String                      @unique
+  resolvedAt             DateTime?
+  createdAt              DateTime                    @default(now())
+  updatedAt              DateTime                    @updatedAt
+  author                 User                        @relation("ProductFeedbackAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+  annotations            ProductFeedbackAnnotation[]
+
+  @@index([projectName, status, createdAt(sort: Desc)])
+  @@index([projectName, authorUserId, createdAt(sort: Desc)])
+  @@index([projectName, authorReportingGroupId, status, createdAt(sort: Desc)])
+  @@index([projectName, url])
+  @@index([authorUserId])
+  @@map("SitepingFeedback")
+}
+
+model ProductFeedbackAnnotation {
+  id               String          @id @default(cuid())
+  feedbackId       String
+  cssSelector      String          @db.Text
+  xpath            String          @db.Text
+  textSnippet      String          @db.Text
+  elementTag       String
+  elementId        String?
+  textPrefix       String          @db.Text
+  textSuffix       String          @db.Text
+  fingerprint      String
+  neighborText     String          @db.Text
+  anchorKey        String?
+  xPct             Float
+  yPct             Float
+  wPct             Float
+  hPct             Float
+  scrollX          Float
+  scrollY          Float
+  viewportW        Int
+  viewportH        Int
+  devicePixelRatio Float           @default(1)
+  createdAt        DateTime        @default(now())
+  feedback         ProductFeedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  @@index([feedbackId])
+  @@map("SitepingAnnotation")
+}
+
+// Agentation's browser/MCP wire data. Kept separate from the legacy feedback
+// tables so existing ProductFeedback rows and their status semantics remain
+// untouched while the PostgreSQL database becomes the production source of truth.
+model AgentationSession {
+  id                     String                 @id
+  url                    String
+  status                 String                 @default("active")
+  projectId              String                 @default("weekly-report")
+  metadata               Json?
+  authorUserId           String
+  authorReportingGroupId String?
+  authorRole             String
+  authorName             String
+  authorEmail            String
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+  author                 User                   @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+  annotations            AgentationAnnotation[]
+  events                 AgentationEvent[]
+
+  @@unique([authorUserId, url])
+  @@index([authorUserId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+}
+
+model AgentationAnnotation {
+  id                     String                    @id
+  clientId               String
+  sessionId              String
+  x                      Float
+  y                      Float
+  comment                String                    @db.Text
+  element                String                    @db.Text
+  elementPath            String                    @db.Text
+  timestamp              BigInt
+  selectedText           String?                   @db.Text
+  boundingBox            Json?
+  nearbyText             String?                   @db.Text
+  cssClasses             String?                   @db.Text
+  nearbyElements         String?                   @db.Text
+  computedStyles         String?                   @db.Text
+  fullPath               String?                   @db.Text
+  accessibility          String?                   @db.Text
+  isMultiSelect          Boolean                   @default(false)
+  isFixed                Boolean                   @default(false)
+  reactComponents        String?                   @db.Text
+  sourceFile             String?                   @db.Text
+  drawingIndex           Int?
+  elementBoundingBoxes   Json?
+  placement              Json?
+  rearrange              Json?
+  url                    String?
+  kind                   String                    @default("feedback")
+  intent                 String?
+  severity               String?
+  status                 String                    @default("pending")
+  resolvedAt             DateTime?
+  resolvedBy             String?
+  authorUserId           String
+  authorReportingGroupId String?
+  authorRole             String
+  authorName             String
+  authorEmail            String
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+  session                AgentationSession         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  author                 User                      @relation("AgentationAnnotationAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+  threadMessages         AgentationThreadMessage[]
+
+  @@unique([sessionId, authorUserId, clientId])
+  @@index([sessionId, timestamp])
+  @@index([status, createdAt])
+  @@index([authorUserId, status, createdAt])
+}
+
+model AgentationEvent {
+  id           String             @id @default(uuid())
+  sequence     BigInt             @unique @default(autoincrement())
+  type         String
+  sessionId    String?
+  annotationId String?
+  payload      Json
+  createdAt    DateTime           @default(now())
+  authorUserId String?
+  author       User?              @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  session      AgentationSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, sequence])
+  @@index([sequence])
+  @@index([authorUserId])
+}
+
+model AgentationThreadMessage {
+  id           String               @id
+  annotationId String
+  role         String
+  content      String               @db.Text
+  timestamp    BigInt
+  authorUserId String?
+  createdAt    DateTime             @default(now())
+  annotation   AgentationAnnotation @relation(fields: [annotationId], references: [id], onDelete: Cascade)
+  author       User?                @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+
+  @@index([annotationId, timestamp])
+  @@index([authorUserId])
+}

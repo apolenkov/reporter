@@ -41,7 +41,7 @@ AI-провайдеров и промптов. Управляющая запис
 `REPORT_ASSISTANT_OUTBOUND_DATA_APPROVED=true` в окружении API. Значение ключа
 никуда не коммитится; в лог выводится только masked-суффикс.
 
-- Схема — `prisma/schema.prisma`. После init любые изменения оформляются
+- Схема — `prisma/schema.prisma` и модели в `prisma/models/`. После init любые изменения оформляются
   отдельной forward-only additive Prisma migration и применяются через
   `prisma migrate deploy`; init и migration history должны оставаться
   синхронными. DB-native инварианты, которые Prisma не выражает, добавляются

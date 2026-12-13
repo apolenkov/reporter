@@ -1,0 +1,263 @@
+model Report {
+  id                     String                    @id @default(uuid())
+  periodStart            DateTime
+  periodEnd              DateTime
+  // Nullable by ruling F16 (allow-deadline-explicit-clear): an admin may
+  // clear a period's deadline; deadline-driven automation (gate, reminders,
+  // auto-publish) must then skip that period EXPLICITLY, never via fallback.
+  deadline               DateTime?
+  status                 ReportStatus              @default(draft)
+  publishedAt            DateTime?
+  publishedById          String?
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+  periodStatus           PeriodStatus              @default(open)
+  reopenedAt             DateTime?
+  weekLabel              String?
+  // Lifecycle flag set by the auto-archiver scheduler
+  // when `AppSettings.autoArchiveWeeksAfterPublish > 0` AND
+  // `publishedAt + weeks * 7d < now`. Indexed alongside periodStart so the
+  // archive dashboard's "last N un-archived" query stays cheap.
+  archived               Boolean                   @default(false)
+  // Lifecycle audit flags surfaced by the period state-machine.
+  // `autoPublished` is set true when the auto-publish scheduler flips
+  // status=draft→published at deadline+grace (vs an explicit head
+  // action). `autoArchived` mirrors that for the auto-archive scheduler.
+  autoPublished          Boolean                   @default(false)
+  autoArchived           Boolean                   @default(false)
+  // Explicit archive lifecycle state. Writers update it atomically with
+  // `status`, `archived`, and `periodStatus`; each field serves a current
+  // product query or state transition. SCHEDULED is reserved for future
+  // periods minted by the PeriodCreator scheduler.
+  // Note: `PeriodState` and `PeriodStatus` are intentionally separate
+  // state machines — `periodStatus` carries the reopen flavour
+  // (open/published/reopened, no archived); `periodState` carries the
+  // archive lifecycle (scheduled/open/published/archived, no reopened).
+  // On reopen we revert `periodState` to `open` while flipping
+  // `periodStatus` to `reopened` so editability and publication lineage remain explicit.
+  periodState            PeriodState               @default(open)
+  // Immutable publish-time read model for archive and
+  // director-facing published views. Reopen/draft edits after publication
+  // must not mutate the published output until the next publish writes a
+  // replacement snapshot. The canonical init also enforces that a report
+  // with status=published always has this persisted snapshot.
+  publishedSnapshot      Json?
+  publishedSectionScopes PublishedSectionScope[]
+  publishedSearchDocs    PublishedSearchDocument[]
+  carryOverSources       CarryOverExecution[]      @relation("CarryOverSource")
+  carryOverTargets       CarryOverExecution[]      @relation("CarryOverTarget")
+  pdfExportJobs          PdfExportJob[]
+  reminderRules          ReminderRule[]
+  publishedBy            User?                     @relation("PublishedBy", fields: [publishedById], references: [id], onDelete: Restrict)
+  sections               ReportSection[]
+  // review-acknowledgement: group-level seen receipts pinned to this period.
+  reviewAcknowledgements ReviewAcknowledgement[]
+  // Partial EXCLUDE constraint "Report_no_live_period_overlap" on the closed
+  // [periodStart, periodEnd] tsrange is hand-written in the canonical init
+  // because Prisma cannot express PostgreSQL exclusion constraints.
+  // It keeps editable live ranges non-overlapping while allowing durable
+  // published/archived republish history to share an envelope.
+
+  @@index([periodStart(sort: Desc)])
+  @@index([publishedById])
+  @@index([status, periodStart(sort: Desc)])
+  @@index([archived, periodStart(sort: Desc)])
+  @@index([periodState, periodStart(sort: Desc)])
+}
+
+model ReportSection {
+  id                String              @id @default(uuid())
+  reportId          String
+  authorId          String
+  status            ReportSectionStatus @default(draft)
+  submittedAt       DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  // Optimistic-concurrency row revision: every section write does a
+  // compare-and-set on this column and increments it, so a stale writer's
+  // delete-then-recreate cannot silently clobber a newer save (a conflict
+  // surfaces as 409). Distinct from the published-snapshot version.
+  version           Int                 @default(1)
+  revokedAt         DateTime?
+  revokedBy         String?
+  // Stamped true by submitSection when
+  // `now > Report.deadline` (regardless of grace-period). Used by head
+  // dashboard + lead form to render a "late" badge.
+  late              Boolean             @default(false)
+  decisions         Decision[]
+  items             Item[]
+  itemOutcomeEvents ItemOutcomeEvent[]
+  projectStatuses   ProjectStatus[]
+  reopenRequests    ReopenRequest[]
+  author            User                @relation("ReportSectionAuthor", fields: [authorId], references: [id])
+  report            Report              @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  risks             Risk[]
+  stageStatuses     StageStatus[]
+  // review-acknowledgement: per-section verdicts (one per reviewer).
+  sectionReviews    SectionReview[]
+  // Per-period weekly statuses for the author's attached Project Activities
+  // (stage-less units beside products). Seeded at section provisioning and
+  // delete-recreated by saveSection like ProjectStatus.
+  activityStatuses  ActivityStatus[]
+
+  @@unique([reportId, authorId])
+  @@index([authorId])
+  @@index([status])
+}
+
+model ProjectStatus {
+  id              String              @id @default(uuid())
+  reportSectionId String
+  projectId       String
+  status          TrafficLightStatus?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  project         Project             @relation(fields: [projectId], references: [id])
+  reportSection   ReportSection       @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+
+  @@unique([reportSectionId, projectId])
+  @@index([projectId])
+}
+
+// Per-period weekly status of one activity on one lead's section. Mirrors
+// ProjectStatus: a ReportSection child row, seeded default-green at section
+// provisioning and delete-recreated by saveSection under the section's
+// optimistic lock. Restrict on activity delete (retire via `archived`).
+model ActivityStatus {
+  id              String              @id @default(uuid())
+  reportSectionId String
+  activityId      String
+  status          TrafficLightStatus?
+  // Weekly override of the catalogue activity name; null means "use catalogue".
+  titleOverride   String?
+  // Weekly description; the catalogue has no description field to override.
+  note            String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  reportSection   ReportSection       @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+  activity        ProjectActivity     @relation(fields: [activityId], references: [id])
+
+  @@unique([reportSectionId, activityId])
+  @@index([activityId])
+}
+
+model StageStatus {
+  id              String              @id @default(uuid())
+  reportSectionId String
+  projectId       String
+  stageId         String
+  status          TrafficLightStatus?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  // Restrict on project delete (matching Item/Risk/ProjectStatus): hard product
+  // deletion is unsupported; retire a product via the `archived` flag instead.
+  project         Project             @relation(fields: [projectId], references: [id])
+  reportSection   ReportSection       @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+  stage           Stage               @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  @@unique([reportSectionId, projectId, stageId])
+  @@index([projectId])
+  @@index([stageId])
+}
+
+model CarryOverExecution {
+  id             String            @id @default(uuid())
+  sourceReportId String
+  targetReportId String
+  dedupeKey      String            @unique
+  status         CarryOverStatus   @default(completed)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  sourceReport   Report            @relation("CarryOverSource", fields: [sourceReportId], references: [id])
+  targetReport   Report            @relation("CarryOverTarget", fields: [targetReportId], references: [id])
+  records        CarryOverRecord[]
+
+  @@index([sourceReportId])
+  @@index([targetReportId])
+}
+
+model CarryOverRecord {
+  id               String             @id @default(uuid())
+  executionId      String
+  sourceItemId     String?
+  sourceDecisionId String?
+  targetItemId     String?
+  targetDecisionId String?
+  recordType       String
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  execution        CarryOverExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId])
+}
+
+model ReopenRequest {
+  id              String              @id @default(uuid())
+  reportSectionId String
+  requestedById   String
+  reason          String?
+  status          ReopenRequestStatus @default(pending)
+  reviewedById    String?
+  reviewedAt      DateTime?
+  reviewNote      String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  reportSection   ReportSection       @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
+  requestedBy     User                @relation("ReopenRequester", fields: [requestedById], references: [id])
+  reviewedBy      User?               @relation("ReopenReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  // reopen-request-lifecycle: at most one pending request per section.
+  // Enforced by a PARTIAL unique index `ReopenRequest_one_pending_per_section`
+  // ON ("reportSectionId") WHERE "status" = 'pending'. Prisma cannot express a
+  // partial-index predicate, so the index is hand-written in the init migration
+  // (prisma/migrations/20260530162224_init/migration.sql). Approved/rejected
+  // rows are unconstrained, so a section can be reopened, re-submitted, and
+  // requested again.
+
+  @@index([status, createdAt])
+  @@index([reportSectionId])
+  @@index([requestedById])
+  @@index([reviewedById])
+}
+
+enum ReportStatus {
+  draft
+  published
+}
+
+enum ReportSectionStatus {
+  draft
+  submitted
+}
+
+enum TrafficLightStatus {
+  green
+  yellow
+  red
+}
+
+enum CarryOverStatus {
+  completed
+}
+
+enum PeriodStatus {
+  open
+  published
+  reopened
+}
+
+// Canonical report lifecycle state. The companion `status`, `periodStatus`,
+// `archived`, audit flags, and applicable timestamps remain separate fields
+// and are written atomically with this state; `periodStatus` carries reopen
+// semantics while this enum carries the archive lifecycle.
+enum PeriodState {
+  scheduled
+  open
+  published
+  archived
+}
+
+enum ReopenRequestStatus {
+  pending
+  approved
+  rejected
+}

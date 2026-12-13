@@ -1,0 +1,136 @@
+model User {
+  id                       String                    @id @default(uuid())
+  // Live email identity is case-insensitive: besides this exact-case unique,
+  // migrations own UNIQUE INDEX "User_email_lower_key" on lower(email),
+  // matching the snapshot comparator. `samlId` stays a verbatim external key.
+  email                    String                    @unique
+  name                     String
+  // Structured ФИО parts (surname-first). `name` stays the stored,
+  // denormalized display value recomputed from these on admin write.
+  // lastName/firstName are NOT NULL; SAML stubs synthesize them
+  // (lastName = whole displayName, firstName = " " placeholder, middleName =
+  // null) since the IdP name order isn't known — an admin completes them later.
+  lastName                 String
+  firstName                String
+  middleName               String?
+  // Admin-maintained HR job title (должность), distinct from the access
+  // `role`. Free-text, nullable, never sourced from the IdP.
+  position                 String?
+  role                     Role
+  samlId                   String                    @unique
+  reportingGroupId         String?
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  notificationOptOut       Boolean                   @default(false)
+  // Soft-deactivation flag. false = deactivated.
+  // Sessions are immediately revoked in Redis; Prisma is the authoritative
+  // source for the isActive state.
+  isActive                 Boolean                   @default(true)
+  reportingGroup           ReportingGroup?           @relation(fields: [reportingGroupId], references: [id])
+  ledProjects              Project[]
+  reopenRequestsRequested  ReopenRequest[]           @relation("ReopenRequester")
+  reopenRequestsReviewed   ReopenRequest[]           @relation("ReopenReviewer")
+  publishedReports         Report[]                  @relation("PublishedBy")
+  authoredReportSections   ReportSection[]           @relation("ReportSectionAuthor")
+  stageAssignments         StageAssignment[]
+  // Back-relations for group headship and viewer-group access.
+  ledGroups                ReportingGroup[]          @relation("GroupHead")
+  viewerGroupAccess        ViewerGroupAccess[]       @relation("ViewerGroupAccessViewer")
+  // review-acknowledgement back-relations. A user authors acknowledgement
+  // receipts, section verdicts, and record comments as a reviewer.
+  reviewAcknowledgements   ReviewAcknowledgement[]   @relation("ReviewAckUser")
+  sectionReviews           SectionReview[]           @relation("SectionReviewReviewer")
+  recordComments           RecordComment[]           @relation("RecordCommentReviewer")
+  // Project Activities this lead is attached to (M:M via the join below).
+  projectActivityLeads     ProjectActivityLead[]     @relation("ProjectActivityLeadUser")
+  productFeedback          ProductFeedback[]         @relation("ProductFeedbackAuthor")
+  agentationSessions       AgentationSession[]
+  agentationAnnotations    AgentationAnnotation[]    @relation("AgentationAnnotationAuthor")
+  agentationEvents         AgentationEvent[]
+  agentationThreadMessages AgentationThreadMessage[]
+
+  @@index([reportingGroupId])
+}
+
+model ReportingGroup {
+  id                     String                  @id @default(uuid())
+  name                   String
+  description            String?
+  archived               Boolean                 @default(false)
+  // Optional FK to the User (role=head or role=admin) who runs
+  // this reporting group. Nullable because freshly-created groups may not
+  // have a leader assigned yet; a UI guard nudges admins to set one.
+  // Application-level invariant (not DB CHECK): the referenced User's role
+  // must be 'head' or 'admin'.
+  headUserId             String?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  users                  User[]
+  head                   User?                   @relation("GroupHead", fields: [headUserId], references: [id], onDelete: SetNull)
+  viewerAccess           ViewerGroupAccess[]
+  // review-acknowledgement: group-level seen receipts for this group's report.
+  reviewAcknowledgements ReviewAcknowledgement[]
+  // Explicit M:M edge to Project (products owned by
+  // this group). Inverse of GroupProduct.group. See `GroupProduct` model.
+  groupProducts          GroupProduct[]
+  // Project Activities owned by this group (authoritative `groupId`).
+  projectActivities      ProjectActivity[]
+
+  @@index([archived])
+  @@index([headUserId])
+}
+
+// Viewer↔group M:M access table. A viewer (e.g. Дарья) can be
+// granted visibility into N reporting groups; admins manage rows here from
+// the Users tab. head/admin/lead do NOT use this table — their visibility
+// is derived from User.reportingGroupId (head) or full access (admin) or
+// own section only (lead).
+model ViewerGroupAccess {
+  id           String         @id @default(uuid())
+  viewerUserId String
+  groupId      String
+  // review-acknowledgement: per-row reviewer designation. When true, this
+  // viewer may post per-section verdicts and per-record comments on THIS
+  // group's sections (head/admin are reviewers implicitly). Designation never
+  // crosses groups — it lives on the (viewer, group) row, so a viewer granted
+  // canReview for group A cannot review group B.
+  canReview    Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  viewer       User           @relation("ViewerGroupAccessViewer", fields: [viewerUserId], references: [id], onDelete: Cascade)
+  group        ReportingGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([viewerUserId, groupId])
+  @@index([viewerUserId])
+  @@index([groupId])
+}
+
+model UserActionLog {
+  id            String           @id @default(uuid())
+  userId        String
+  role          Role?
+  procedure     String
+  targetId      String?
+  status        UserActionStatus
+  reason        String?
+  ip            String?
+  correlationId String
+  durationMs    Int
+  createdAt     DateTime         @default(now())
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([procedure, createdAt(sort: Desc)])
+  @@index([correlationId])
+  @@index([createdAt(sort: Desc)])
+}
+
+enum Role {
+  lead
+  head
+  viewer
+  admin
+}
+
+enum UserActionStatus {
+  success
+  fail
+}

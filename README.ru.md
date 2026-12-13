@@ -82,7 +82,7 @@ Nodemailer отправляет уведомления через SMTP.
 
 PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/releases/download/task-1338-media/period-lifecycle.ru.png).
 
-Схема по `prisma/schema.prisma` и
+Схема по `prisma/models/report.prisma` и
 `apps/api/src/modules/period/domain/period-transition.ts`. Команда отрисовки
 `rsvg-convert docs/images/period-lifecycle.ru.svg -o /tmp/period-lifecycle.ru.png`.
 

@@ -5,6 +5,8 @@ import { dirname, join, parse } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { readPrismaSchema } from "./read-schema.js";
+
 const require = createRequire(import.meta.url);
 const migration = readFileSync(
   new URL(
@@ -13,10 +15,7 @@ const migration = readFileSync(
   ),
   "utf8",
 );
-const schema = readFileSync(
-  new URL("./schema.prisma", import.meta.url),
-  "utf8",
-);
+const schema = readPrismaSchema();
 
 function packageRoot(packageName: string): string {
   let directory = dirname(require.resolve(packageName));

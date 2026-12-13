@@ -47,6 +47,7 @@ COPY --from=migrator-deps /tmp/migrate-deps/package.json ./package.json
 COPY --from=migrator-deps /app/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY --from=migrator-deps /app/prisma/migration.config.ts ./prisma.config.ts
 COPY --from=migrator-deps /app/prisma/schema.prisma ./prisma/schema.prisma
+COPY --from=migrator-deps /app/prisma/models ./prisma/models
 COPY --from=migrator-deps /app/prisma/migrations ./prisma/migrations
 ARG BUILD_VERSION
 LABEL org.opencontainers.image.revision=${BUILD_VERSION}
@@ -54,6 +55,7 @@ RUN test -f /app/package.json && \
     test -f /app/pnpm-lock.yaml && \
     test -f /app/prisma.config.ts && \
     test -f /app/prisma/schema.prisma && \
+    test -f /app/prisma/models/report.prisma && \
     test -f /app/prisma/migrations/migration_lock.toml && \
     test ! -e /app/apps && test ! -e /app/packages && \
     test ! -e /app/scripts && test ! -e /app/prisma/operations && \
