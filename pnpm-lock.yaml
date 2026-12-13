@@ -271,6 +271,9 @@ importers:
       '@types/eslint-plugin-jsx-a11y':
         specifier: ^6.10.1
         version: 6.10.1(jiti@2.7.0)(supports-color@10.2.2)
+      '@types/k6':
+        specifier: ^2.4.1
+        version: 2.4.1
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -4191,6 +4194,9 @@ packages:
 
   '@types/jsonwebtoken@9.0.10':
     resolution: {integrity: sha512-asx5hIG9Qmf/1oStypjanR7iKTv0gXQ1Ov/jfrX6kS/EO0OFni8orbmGCn0672NHR3kXHwpAwR+B368ZGN/2rA==}
+
+  '@types/k6@2.4.1':
+    resolution: {integrity: sha512-kzF2cGnkZJML9Nk2hIgU0d2gdCvuT5Ux/7pk3bw/rd5i5RaqbO3N28l+eFcF+vHJOwU5HoYC7LP2idtmQhi4SQ==}
 
   '@types/lodash@4.17.25':
     resolution: {integrity: sha512-+K1NIO8I+F9/wNulfVvu23QYd0Pe9/OCqRrim4NoYIf1VoEDL90Ve4ClzpyqBLc7NpGGWRvYNCKZ1BE/Jpf8dQ==}
@@ -11850,6 +11856,8 @@ snapshots:
     dependencies:
       '@types/ms': 2.1.0
       '@types/node': 26.6.6
+
+  '@types/k6@2.4.1': {}
 
   '@types/lodash@4.17.25': {}
 

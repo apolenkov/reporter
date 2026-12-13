@@ -22,5 +22,7 @@
     // here would typecheck an import that fails at runtime.
     "paths": {}
   },
-  "include": ["scripts/**/*.ts"]
+  "include": ["scripts/**/*.ts", "deploy/**/*.ts"],
+  // The k6 scenario runs inside k6, not Node: tsconfig.k6.json owns it.
+  "exclude": ["deploy/tester-kit/load"]
 }

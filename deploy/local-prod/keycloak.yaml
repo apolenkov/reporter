@@ -1,6 +1,6 @@
 # LOCAL STAND-IN for the corporate Keycloak/SAML IdP. Never deploy to production.
 # Dev-mode Keycloak with an in-memory (dev-file) database, realm imported at
-# start from the Secret `keycloak-realm` created by setup.sh (it holds the
+# start from the Secret `keycloak-realm` created by setup.ts (it holds the
 # realm signing key, so it stays outside Git). Browser access: port-forward
 # svc/keycloak 8081:8080 and use http://localhost:8081.
 apiVersion: apps/v1

@@ -40,7 +40,7 @@ function runGroups(api: Api, names: readonly string[]): readonly string[] {
  * Synthetic API scenario for the tester stand: the handlers the crawler leaves alone as dangerous are called
  * as the signed-in role, in an order that keeps each step valid. Usage:
  *   scenario.ts --url http://localhost:8080 --out <dir> [--only admin,reports]
- * The stand must be freshly reset; run reset.sh afterwards. Exit 1 when a call did not end as the step expected.
+ * The stand must be freshly reset; run reset.ts afterwards. Exit 1 when a call did not end as the step expected.
  */
 function main(): number {
   const { values } = parseArgs({

@@ -186,7 +186,7 @@ exec "$TEST_OPENSSL" "$@"`,
       options.relativeStateDir === true ? root : process.cwd();
     const runStateDir = options.relativeStateDir === true ? "state" : state;
     const runOnce = (interruptSecretsWrite: boolean) =>
-      spawnSync("/bin/bash", [resolve("deploy/local-prod/setup.sh")], {
+      spawnSync(process.execPath, [resolve("deploy/local-prod/setup.ts")], {
         cwd: runDirectory,
         encoding: "utf8",
         timeout: 15_000,

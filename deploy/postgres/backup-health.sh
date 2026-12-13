@@ -1,4 +1,5 @@
 #!/bin/sh
+# Stays shell: runs inside the postgres alpine backup image, which has no Node.
 # Healthcheck for the backup service: the container is healthy only while a
 # RECENT dump exists. A process that is merely alive proves nothing — the
 # failure mode worth catching is a loop that keeps running while every pg_dump

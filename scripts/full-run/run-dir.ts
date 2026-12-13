@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Files of one full-run directory (see deploy/tester-kit/full-run.sh). */
+/** Files of one full-run directory (see deploy/tester-kit/full-run.ts). */
 export interface RunDir {
   path: string;
   read: (relative: string) => string;

@@ -323,11 +323,21 @@ export const coreConfig: Linter.Config[] = [
   // project service can discover, so their `node:*` imports would resolve to
   // `any`. Point them at the project that typechecks these entrypoints.
   {
-    files: ["scripts/**/*.ts", "tools/**/*.ts"],
+    files: ["scripts/**/*.ts", "tools/**/*.ts", "deploy/**/*.ts"],
+    ignores: ["deploy/tester-kit/load/**"],
     languageOptions: {
       parserOptions: {
         projectService: false,
         project: ["./tsconfig.scripts.json"],
+      },
+    },
+  },
+  {
+    files: ["deploy/tester-kit/load/**/*.ts"],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: ["./tsconfig.k6.json"],
       },
     },
   },

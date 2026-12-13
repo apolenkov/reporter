@@ -32,6 +32,7 @@ function resetFixture(options: {
   const state = join(root, "state");
   const events = join(root, "events");
   for (const path of [
+    join(root, "deploy/shared"),
     here,
     bin,
     state,
@@ -39,8 +40,14 @@ function resetFixture(options: {
     join(root, "apps/api"),
   ])
     mkdirSync(path, { recursive: true });
-  for (const file of ["reset.sh", "env.sh", "guard.sh"])
-    copyFileSync(resolve("deploy/tester-kit", file), join(here, file));
+  for (const file of [
+    "shared/proc.ts",
+    "shared/secrets.ts",
+    "tester-kit/reset.ts",
+    "tester-kit/env.ts",
+    "tester-kit/guard.ts",
+  ])
+    copyFileSync(resolve("deploy", file), join(root, "deploy", file));
   writeFileSync(join(here, "post-seed.sql"), "SELECT 1;\n");
   writeFileSync(
     join(state, "secrets.env"),
@@ -83,32 +90,36 @@ count=$((count + 1)); printf '%s' "$count" > "$TEST_STATE/lsof-count"
   );
   stub("sleep", "/bin/sleep 0.01");
   try {
-    const result = spawnSync("/bin/bash", [join(here, "reset.sh"), "--yes"], {
-      encoding: "utf8",
-      timeout: 15_000,
-      env: {
-        ...process.env,
-        PATH: `${bin}:${process.env.PATH ?? ""}`,
-        STATE_DIR: state,
-        NS: "wr-tester",
-        KUBECONFIG: "/dev/null",
-        WR_TESTER_LOCK_OWNER: undefined,
-        WR_PRE_RESET_HOOK: "",
-        WR_POST_RESET_HOOK: "",
-        TEST_EVENTS: events,
-        TEST_STATE: state,
-        TEST_NODE: process.execPath,
-        TEST_REPLICAS: options.replicas ?? "3",
-        TEST_CAPTURE_EXIT: String(options.captureExit ?? 0),
-        TEST_OPERATION_EXIT: String(options.operationExit ?? 0),
-        TEST_RESTORE_EXIT: String(options.restoreExit ?? 0),
-        TEST_SCALE_EXIT: String(options.scaleExit ?? 0),
-        TEST_FORWARD_FAILURE: options.forwardFailure ? "1" : "0",
-        TEST_BACKUP_SUSPEND: options.backupSuspend ?? "false",
-        TEST_SUSPEND_CAPTURE_EXIT: String(options.suspendCaptureExit ?? 0),
-        TEST_ACTIVE_BACKUP: options.activeBackup ?? "",
+    const result = spawnSync(
+      process.execPath,
+      [join(here, "reset.ts"), "--yes"],
+      {
+        encoding: "utf8",
+        timeout: 15_000,
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH ?? ""}`,
+          STATE_DIR: state,
+          NS: "wr-tester",
+          KUBECONFIG: "/dev/null",
+          WR_TESTER_LOCK_OWNER: undefined,
+          WR_PRE_RESET_HOOK: "",
+          WR_POST_RESET_HOOK: "",
+          TEST_EVENTS: events,
+          TEST_STATE: state,
+          TEST_NODE: process.execPath,
+          TEST_REPLICAS: options.replicas ?? "3",
+          TEST_CAPTURE_EXIT: String(options.captureExit ?? 0),
+          TEST_OPERATION_EXIT: String(options.operationExit ?? 0),
+          TEST_RESTORE_EXIT: String(options.restoreExit ?? 0),
+          TEST_SCALE_EXIT: String(options.scaleExit ?? 0),
+          TEST_FORWARD_FAILURE: options.forwardFailure ? "1" : "0",
+          TEST_BACKUP_SUSPEND: options.backupSuspend ?? "false",
+          TEST_SUSPEND_CAPTURE_EXIT: String(options.suspendCaptureExit ?? 0),
+          TEST_ACTIVE_BACKUP: options.activeBackup ?? "",
+        },
       },
-    });
+    );
     const calls = existsSync(events) ? readFileSync(events, "utf8") : "";
     const logs = Object.fromEntries(
       ["pf-reset-postgres.log", "pf-reset-redis.log"].map((name) => [

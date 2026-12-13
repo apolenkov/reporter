@@ -14,7 +14,7 @@ import { join, resolve } from "node:path";
 
 import { afterEach, test } from "vitest";
 
-const setupScript = resolve("deploy/tester-kit/setup.sh");
+const setupScript = resolve("deploy/tester-kit/setup.ts");
 const fixtureRoots = new Set<string>();
 const fixtureRandomHex = "00112233445566778899aabbccddeeff";
 
@@ -25,7 +25,7 @@ afterEach(() => {
   fixtureRoots.clear();
 });
 
-// Every external command setup.sh shells out to is a PATH stub that records its
+// Every external command setup.ts shells out to is a PATH stub that records its
 // argv. openssl fails on the step named by FAIL_AT; kubectl must never be reached.
 const writeStub = (bin: string, name: string, body: string): void => {
   const file = join(bin, name);
@@ -77,7 +77,7 @@ const runSetup = (failAt: FailAt, existingIdp: boolean) => {
     writeFileSync(join(stateDir, "idp.crt"), "fixture-cert\n");
   }
 
-  const result = spawnSync("/bin/bash", [setupScript], {
+  const result = spawnSync(process.execPath, [setupScript], {
     encoding: "utf8",
     env: {
       PATH: `${bin}:/usr/bin:/bin`,
@@ -96,7 +96,7 @@ const runSetup = (failAt: FailAt, existingIdp: boolean) => {
   };
 };
 
-test("setup.sh stops before kubectl when the IdP certificate request fails and shows the openssl error", () => {
+test("setup.ts stops before kubectl when the IdP certificate request fails and shows the openssl error", () => {
   const run = runSetup("req", false);
 
   assert.notEqual(run.status, 0);
@@ -104,7 +104,7 @@ test("setup.sh stops before kubectl when the IdP certificate request fails and s
   assert.doesNotMatch(run.probe, /^kubectl /m);
 });
 
-test("setup.sh stops before kubectl when one password segment fails to generate and writes no half-empty secrets", () => {
+test("setup.ts stops before kubectl when one password segment fails to generate and writes no half-empty secrets", () => {
   const run = runSetup("rand4", true);
 
   assert.notEqual(run.status, 0);
@@ -113,7 +113,7 @@ test("setup.sh stops before kubectl when one password segment fails to generate 
   assert.doesNotMatch(run.output, new RegExp(fixtureRandomHex));
 });
 
-test("setup.sh stops before kubectl when the IdP certificate DER export fails", () => {
+test("setup.ts stops before kubectl when the IdP certificate DER export fails", () => {
   const run = runSetup("x509", true);
 
   assert.notEqual(run.status, 0);

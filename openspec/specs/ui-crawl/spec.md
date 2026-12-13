@@ -283,7 +283,7 @@ checkboxes and radios MUST keep their current admission.
 
 ### Requirement: Requested quick-walk reset preserves both outcomes
 
-`deploy/tester-kit/walk.sh --quick --reset` MUST attempt its existing guarded reset entrypoint after the crawler returns, even when the crawler fails. A crawler failure MUST remain the primary exit status; a reset failure MUST be reported independently and MUST make an otherwise successful crawl exit non-zero. A quick run without --reset MUST NOT introduce a reset attempt.
+`deploy/tester-kit/walk.ts --quick --reset` MUST attempt its existing guarded reset entrypoint after the crawler returns, even when the crawler fails. A crawler failure MUST remain the primary exit status; a reset failure MUST be reported independently and MUST make an otherwise successful crawl exit non-zero. A quick run without --reset MUST NOT introduce a reset attempt.
 
 #### Scenario: Quick crawler fails and reset succeeds
 
@@ -309,7 +309,7 @@ checkboxes and radios MUST keep their current admission.
 
 ### Requirement: Tester-kit output overrides use one destination
 
-The tester-kit `walk.sh` runner MUST accept `--out directory` and
+The tester-kit `walk.ts` runner MUST accept `--out directory` and
 `--out=directory` with the same non-empty destination. Quick crawl output, full
 state output and the final full-run merge MUST derive from that destination.
 

@@ -137,7 +137,7 @@ values file. Nothing in it is a production artefact.
 
 After the product rename the stand uses the database role `weeklyreport` and the databases
 `weeklyreport_production` and `weeklyreport_e2e`. Recreate an older `wr-local-prod`
-stand the way it was installed (not with `deploy/tester-kit/stop.sh`, which belongs to
+stand the way it was installed (not with `deploy/tester-kit/stop.ts`, which belongs to
 the tester kit), or, on an existing volume, run `CREATE ROLE weeklyreport …`,
 `CREATE DATABASE weeklyreport_production OWNER weeklyreport;` and
 `CREATE DATABASE weeklyreport_e2e OWNER weeklyreport;`.
@@ -147,8 +147,8 @@ SHA=$(git rev-parse HEAD); STATE=<dir outside Git>
 # 1. images (one at a time): wr/api, wr/migrate, wr/web, wr/backup tagged $SHA,
 #    same targets and build args as scripts/build-images.ts
 # 2. dependencies: generates secrets/IdP key into $STATE, Secrets, Keycloak, Mailpit
-STATE_DIR=$STATE deploy/local-prod/setup.sh
-# 3. chart (copy the example outside Git first; the cert comes from setup.sh).
+STATE_DIR=$STATE deploy/local-prod/setup.ts
+# 3. chart (copy the example outside Git first; the cert comes from setup.ts).
 #    First install; on an existing release use the upgrade command from
 #    "Install and upgrade" with the same values.
 helm install weeklyreport deploy/helm/weeklyreport -n wr-local-prod \

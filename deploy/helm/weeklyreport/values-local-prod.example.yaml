@@ -1,7 +1,7 @@
 # LOCAL STAND-IN values for a dev cluster (OrbStack, namespace wr-local-prod).
-# Dependencies (Keycloak, Mailpit, Secrets) come from deploy/local-prod/setup.sh;
+# Dependencies (Keycloak, Mailpit, Secrets) come from deploy/local-prod/setup.ts;
 # see docs/kubernetes.md "Local self-hosted stand". No secrets here: the Secret
-# `weeklyreport-secrets` is created by setup.sh, the IdP certificate is passed
+# `weeklyreport-secrets` is created by setup.ts, the IdP certificate is passed
 # with `--set-string api.env.KEYCLOAK_SAML_CERT="$(cat <state>/idp-cert.b64)"`.
 # Images are the locally built wr/<name>:<git sha>; install with
 # `--set images.tag=<sha>`.

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2024"],
+    "types": ["k6"],
+    // k6 strips types itself, so only erasable syntax may appear.
+    "erasableSyntaxOnly": true
+  },
+  "include": ["deploy/tester-kit/load/**/*.ts"]
+}

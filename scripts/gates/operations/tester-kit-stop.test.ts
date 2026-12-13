@@ -36,8 +36,8 @@ fi
     );
     try {
       const result = spawnSync(
-        "/bin/bash",
-        [resolve("deploy/tester-kit/stop.sh"), "--yes"],
+        process.execPath,
+        [resolve("deploy/tester-kit/stop.ts"), "--yes"],
         {
           encoding: "utf8",
           timeout: 15_000,
@@ -113,8 +113,8 @@ exit ${cleanupExit}
       writeFileSync(join(fixture, `pf-${name}.pid`), "\n");
     try {
       const result = spawnSync(
-        "/bin/bash",
-        [resolve("deploy/tester-kit/stop.sh"), "--yes"],
+        process.execPath,
+        [resolve("deploy/tester-kit/stop.ts"), "--yes"],
         {
           encoding: "utf8",
           timeout: 15_000,
@@ -174,8 +174,8 @@ printf '%s\n' "$*" >> "$WR_CANCEL_LOG"
     writeFileSync(join(fixture, `pf-${name}.pid`), "\n");
   try {
     const result = spawnSync(
-      "/bin/bash",
-      [resolve("deploy/tester-kit/stop.sh")],
+      process.execPath,
+      [resolve("deploy/tester-kit/stop.ts")],
       {
         input: "no\n",
         encoding: "utf8",

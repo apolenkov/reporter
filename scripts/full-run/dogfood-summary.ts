@@ -47,7 +47,7 @@ export function jevSignals(raw: string, startPath: string): string[] {
   return signals;
 }
 
-/** Section of report.md for the human-like pass written by dogfood.sh. */
+/** Section of report.md for the human-like pass written by dogfood.ts. */
 export function dogfoodSection(run: RunDir): string[] {
   if (!run.exists("dogfood/summary.tsv"))
     return ["", "## 10. Human-like pass", "", "_not run_"];
