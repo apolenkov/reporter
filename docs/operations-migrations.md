@@ -10,7 +10,7 @@ migration blocks API startup; inspect `kubectl -n <ns> logs deployment/api -c mi
 and follow [failed migration recovery](kubernetes.md#rollback-and-failed-migrations).
 
 The repository has a canonical init migration followed by forward-only additive
-migrations synchronized with `schema.prisma`. Never rewrite applied migration
+migrations synchronized with the Prisma schema. Never rewrite applied migration
 history or fold a new production change back into init. Add a new timestamped
 migration, verify it against an exact disposable target, and deploy it with
 `prisma migrate deploy`.

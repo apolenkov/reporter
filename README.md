@@ -84,7 +84,7 @@ the decision.
 
 PNG export: [period-lifecycle.png](https://github.com/apolenkov/reporter/releases/download/task-1338-media/period-lifecycle.png).
 
-The scheme follows `prisma/schema.prisma` and
+The scheme follows `prisma/models/report.prisma` and
 `apps/api/src/modules/period/domain/period-transition.ts`. Render command:
 `rsvg-convert docs/images/period-lifecycle.svg -o /tmp/period-lifecycle.png`.
 

@@ -7,7 +7,7 @@ interface Env {
 }
 
 export default defineConfig({
-  schema: "prisma/schema.prisma",
+  schema: "prisma",
   migrations: {
     path: "prisma/migrations",
     seed: "pnpm --dir apps/api exec tsx ../../prisma/seeds/profiles/seed-profile.ts full",

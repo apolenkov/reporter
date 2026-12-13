@@ -2,13 +2,15 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readPrismaSchema } from "../read-schema.js";
+
 const read = (path: string): string =>
   readFileSync(new URL(path, import.meta.url), "utf8");
 
 const migration = read(
   "./20261110090000_incomplete_record_drafts/migration.sql",
 );
-const schema = read("../schema.prisma");
+const schema = readPrismaSchema();
 
 describe("incomplete record drafts migration", () => {
   it("relaxes only the three detail columns", () => {

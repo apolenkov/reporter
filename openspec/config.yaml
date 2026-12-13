@@ -85,7 +85,7 @@ context: |
     restore remains a separate entrypoint and contract
   - Before the first production deployment, the canonical init may be re-baselined.
     After production deployment, applied migrations are forward-only. Keep history
-    synchronized with `schema.prisma`, and prove it only by recreating an exact
+    synchronized with the Prisma schema, and prove it only by recreating an exact
     disposable DB target from `AGENTS.md` behind the destructive guard and
     per-run consent
 
@@ -93,7 +93,7 @@ context: |
   pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm spec:check
 
   # Sources of truth (read before proposing)
-  - `prisma/schema.prisma` — current data model
+  - `prisma/schema.prisma` and `prisma/models/` — current data model
   - `packages/shared/src/schemas/` — canonical Zod schemas
   - `openspec/specs/` — durable product and engineering contracts
 
