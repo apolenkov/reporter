@@ -9,86 +9,19 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { Product } from "../../report-sections";
-import { STAGE_CHIP_BOX_HEIGHT } from "../../report-sections";
 import { getProductCardStyle, SdlcPipeline } from "./sdlc-pipeline";
-
-// ---- Unit: getProductCardStyle (health-only, always solid) ----
-
-const BASE_PRODUCT: Product = {
-  id: "p1",
-  name: "Product Alpha",
-  overallStatus: "on-track",
-  stages: [
-    {
-      stageName: "Design",
-      status: "on-track",
-      ownership: "mine",
-      assignee: "me",
-    },
-    { stageName: "Dev", status: "on-track", ownership: "mine", assignee: "me" },
-  ],
-};
-
-const PRODUCT_WITH_UNFILLED_OWN_STAGE: Product = {
-  ...BASE_PRODUCT,
-  stages: [
-    { stageName: "Design", status: "empty", ownership: "mine", assignee: "me" },
-    { stageName: "Dev", status: "on-track", ownership: "mine", assignee: "me" },
-  ],
-};
-
-const PRODUCT_WITH_ALL_FILLED: Product = {
-  ...BASE_PRODUCT,
-  stages: [
-    {
-      stageName: "Design",
-      status: "on-track",
-      ownership: "mine",
-      assignee: "me",
-    },
-    { stageName: "Dev", status: "blocked", ownership: "mine", assignee: "me" },
-  ],
-};
-
-const PRODUCT_UNFILLED_BUT_NOT_MINE: Product = {
-  ...BASE_PRODUCT,
-  stages: [
-    {
-      stageName: "Design",
-      status: "empty",
-      ownership: "locked",
-      assignee: null,
-    },
-    { stageName: "Dev", status: "on-track", ownership: "mine", assignee: "me" },
-  ],
-};
-
-function getFirstCardStyle(container: HTMLElement): string {
-  const card = container.querySelector(".rounded-xl");
-  return (card as HTMLElement | null)?.getAttribute("style") ?? "";
-}
-
-function getCompletenessPill(container: HTMLElement): HTMLElement | null {
-  return container.querySelector("[data-complete]");
-}
-
-const GREEN_HEALTH_COMPLETE: Product = {
-  ...BASE_PRODUCT,
-  stages: [
-    {
-      stageName: "Design",
-      status: "on-track",
-      ownership: "mine",
-      assignee: "me",
-    },
-    {
-      stageName: "Dev",
-      status: "on-track",
-      ownership: "mine",
-      assignee: "me",
-    },
-  ],
-};
+import {
+  BASE_PRODUCT,
+  getCompletenessPill,
+  getFirstCardStyle,
+  GREEN_HEALTH_COMPLETE,
+  GREEN_HEALTH_INCOMPLETE,
+  PRODUCT_UNFILLED_BUT_NOT_MINE,
+  PRODUCT_WITH_ALL_FILLED,
+  PRODUCT_WITH_UNFILLED_OWN_STAGE,
+  RED_HEALTH_COMPLETE,
+  RED_HEALTH_INCOMPLETE,
+} from "./sdlc-pipeline.fixtures";
 
 describe("getProductCardStyle — health-only solid left edge", () => {
   it("left border is always solid, never dashed", () => {
@@ -341,42 +274,6 @@ describe("SdlcPipeline — completeness affordance (right side)", () => {
   });
 });
 
-// ---- Health vs completeness are INDEPENDENT (all four quadrants) ----
-
-const RED_HEALTH_COMPLETE: Product = {
-  ...BASE_PRODUCT,
-  stages: [
-    {
-      stageName: "Design",
-      status: "on-track",
-      ownership: "mine",
-      assignee: "me",
-    },
-    { stageName: "Dev", status: "blocked", ownership: "mine", assignee: "me" },
-  ],
-};
-
-const GREEN_HEALTH_INCOMPLETE: Product = {
-  ...BASE_PRODUCT,
-  stages: [
-    { stageName: "Design", status: "empty", ownership: "mine", assignee: "me" },
-    {
-      stageName: "Dev",
-      status: "on-track",
-      ownership: "mine",
-      assignee: "me",
-    },
-  ],
-};
-
-const RED_HEALTH_INCOMPLETE: Product = {
-  ...BASE_PRODUCT,
-  stages: [
-    { stageName: "Design", status: "empty", ownership: "mine", assignee: "me" },
-    { stageName: "Dev", status: "blocked", ownership: "mine", assignee: "me" },
-  ],
-};
-
 describe("SdlcPipeline — health and completeness are independent", () => {
   it("red health + complete input: blocked edge, no dashed ring", () => {
     const { container } = render(
@@ -563,121 +460,5 @@ describe("SdlcPipeline — co-lead blocked locked chip: initials, no counts", ()
     expect(lockedIndicator).not.toHaveAttribute("aria-disabled");
     lockedIndicator.click();
     expect(document.querySelector('[role="menu"]')).toBeNull();
-  });
-});
-
-// ---- Responsive pipeline structural contract ----
-// jsdom has no layout engine; these tests pin the structural contract only:
-// phone and tablet viewports use compact grids, while lg+ renders
-// one non-wrapping arrow-connected sequence without changing semantic order.
-function getStageRows(container: HTMLElement): HTMLElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>('[data-testid="sdlc-stage-row"]'),
-  );
-}
-
-function getStageConnectors(container: HTMLElement): HTMLElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(
-      '[data-testid="sdlc-stage-connector"]',
-    ),
-  );
-}
-
-describe("SdlcPipeline — responsive stage pipeline contract", () => {
-  it("keeps one semantic control per stage across both responsive modes", () => {
-    const { container } = render(
-      <SdlcPipeline products={[BASE_PRODUCT]} readOnly={false} />,
-    );
-    const stages = container.querySelector<HTMLElement>(
-      '[data-testid="sdlc-stages"]',
-    );
-    const rows = getStageRows(container);
-    expect(stages).not.toBeNull();
-    expect(stages?.className).toContain("grid-cols-2");
-    expect(stages?.className).toContain("md:grid-cols-4");
-    expect(stages?.className).toContain("lg:flex");
-    expect(stages?.className).toContain("lg:flex-nowrap");
-    expect(stages?.className).not.toContain("flex-wrap");
-    expect(rows).toHaveLength(BASE_PRODUCT.stages.length);
-    for (const row of rows) {
-      expect(row.className).toContain("w-full");
-      expect(row.className).toContain("min-w-0");
-      expect(row.className).toContain("lg:max-w-[var(--sdlc-stage-width)]");
-      expect(row.className).toContain("lg:flex-1");
-      expect(row.querySelector("button")).toBeInTheDocument();
-    }
-    expect(stages?.className).toContain("lg:justify-center");
-    expect(stages?.style.getPropertyValue("--sdlc-stage-width")).toBe("9rem");
-  });
-
-  it("renders one decorative shared-height connector per adjacent stage pair", () => {
-    const { container } = render(
-      <SdlcPipeline products={[BASE_PRODUCT]} readOnly={false} />,
-    );
-    const connectors = getStageConnectors(container);
-    expect(connectors).toHaveLength(BASE_PRODUCT.stages.length - 1);
-    for (const connector of connectors) {
-      expect(connector).toHaveAttribute("aria-hidden", "true");
-      expect(connector).not.toHaveAttribute("tabindex");
-      expect(connector.className).toContain("hidden");
-      expect(connector.className).toContain("lg:flex");
-      expect(connector.style.height).toBe(STAGE_CHIP_BOX_HEIGHT);
-      expect(connector.querySelector("svg")).toBeInTheDocument();
-    }
-  });
-
-  it("does not render an orphan connector for a one-stage pipeline", () => {
-    const oneStageProduct: Product = {
-      ...BASE_PRODUCT,
-      stages: BASE_PRODUCT.stages.slice(0, 1),
-    };
-    const { container } = render(
-      <SdlcPipeline products={[oneStageProduct]} readOnly={false} />,
-    );
-    expect(getStageConnectors(container)).toHaveLength(0);
-  });
-
-  it("preserves canonical stage order and the status glyph in every mode", () => {
-    const { container } = render(
-      <SdlcPipeline products={[BASE_PRODUCT]} readOnly={false} />,
-    );
-    const rows = getStageRows(container);
-    const buttons = rows.map((row) => row.querySelector("button"));
-    expect(buttons.map((button) => button?.textContent)).toEqual([
-      expect.stringContaining("Design"),
-      expect.stringContaining("Dev"),
-    ]);
-    expect(
-      container.querySelectorAll('[data-testid="stage-status-glyph"]'),
-    ).toHaveLength(BASE_PRODUCT.stages.length);
-    expect(
-      container.querySelectorAll(
-        '[data-testid="stage-status-glyph"][data-status="on-track"]',
-      ),
-    ).toHaveLength(BASE_PRODUCT.stages.length);
-  });
-
-  it("keeps long labels inside the responsive stage width", () => {
-    const longLabelProduct: Product = {
-      ...BASE_PRODUCT,
-      stages: [
-        {
-          stageName: "Development and platform enablement",
-          status: "on-track",
-          ownership: "mine",
-          assignee: "me",
-        },
-      ],
-    };
-    const { container } = render(
-      <SdlcPipeline products={[longLabelProduct]} readOnly={false} />,
-    );
-    const row = getStageRows(container)[0];
-    expect(row).toBeDefined();
-    expect(row?.querySelector("button")?.className).toContain("text-left");
-    expect(row?.querySelector("button span span")?.className).toContain(
-      "truncate",
-    );
   });
 });

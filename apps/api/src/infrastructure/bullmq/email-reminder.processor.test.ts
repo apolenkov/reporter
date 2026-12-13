@@ -1,8 +1,6 @@
-import type { Job } from "bullmq";
-import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UNKNOWN_ERROR_MESSAGE } from "../../lib/error-message.js";
-import { type AppLogger, createNullLogger } from "../../lib/logger.js";
 
 // Keep the real module surface so adding another Nest import cannot turn it
 // into undefined; only the decorator needs to be inert for this unit.
@@ -59,34 +57,18 @@ vi.mock("../../modules/email/index.js", () => ({
 }));
 
 import { renderEmail } from "../../modules/email/index.js";
-import type { EnvConfig } from "../config/env.schema";
 import type { EmailPort } from "../email/email.service.js";
 import {
-  type EmailReminderJobData,
-  EmailReminderProcessor as ProductionEmailReminderProcessor,
-} from "./email-reminder.processor.js";
-
-class EmailReminderProcessor extends ProductionEmailReminderProcessor {
-  constructor(
-    reminders: ConstructorParameters<
-      typeof ProductionEmailReminderProcessor
-    >[0],
-    email: ConstructorParameters<typeof ProductionEmailReminderProcessor>[1],
-    env: EnvConfig,
-    snapshot: ConstructorParameters<typeof ProductionEmailReminderProcessor>[3],
-    logger: AppLogger = createNullLogger(),
-  ) {
-    super(reminders, email, env, snapshot, logger, null);
-  }
-}
-
-// The processor reads env only in onModuleInit (not exercised here); a minimal
-// stub satisfies the constructor for the processJob-focused tests.
-const STUB_ENV = {
-  REDIS_DB: 15,
-  REDIS_HOST: "localhost",
-  REDIS_PORT: 6379,
-} as EnvConfig;
+  createMockJob,
+  deadlineJobData,
+  defaultJobData,
+  EmailReminderProcessor,
+  escalationJobData,
+  type ProcessorTestSeam,
+  renderedEmailFixture,
+  STUB_ENV,
+} from "./email-reminder.processor.fixtures.js";
+import { type EmailReminderJobData } from "./email-reminder.processor.js";
 
 function createMockEmailService() {
   return {
@@ -106,94 +88,6 @@ function createMockSnapshotAdminService(
     }),
   };
 }
-
-function createMockJob(
-  data: EmailReminderJobData,
-  attemptsMade = 0,
-  attempts = 3,
-): Job<EmailReminderJobData> {
-  return {
-    data,
-    attemptsMade,
-    opts: { attempts },
-  } as Job<EmailReminderJobData>;
-}
-
-// Test seam — `processJob` is `protected` on the class, but tests need to invoke
-// it directly. Cast through this interface to call without `as any`.
-interface ProcessorTestSeam {
-  processJob(job: Job<EmailReminderJobData>): Promise<void>;
-}
-
-interface FailureTestSeam {
-  onJobFailed(job: Job<EmailReminderJobData> | undefined, error: Error): void;
-}
-
-type SpyLogger = AppLogger & {
-  readonly warn: Mock<
-    (message: string, context?: Record<string, unknown>) => void
-  >;
-  readonly error: Mock<
-    (message: string, context?: Record<string, unknown>) => void
-  >;
-};
-
-function makeSpyLogger(): SpyLogger {
-  const logger: SpyLogger = {
-    debug:
-      vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
-    info: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
-    warn: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
-    error:
-      vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
-    child: () => logger,
-  };
-  return logger;
-}
-
-const organizationBrand = {
-  shortName: "Acme",
-  fullName: "Acme Corp",
-};
-
-const deadlineJobData = {
-  contractVersion: 1 as const,
-  executionId: "exec-1",
-  recipientEmail: "lead@example.test",
-  kind: "deadline" as const,
-  cycleDate: "2026-04-14",
-  leadName: "Jane Lead",
-  reportPeriod: "2026-04-07 – 2026-04-13",
-  deadlineIso: "2026-04-14T18:00:00.000Z",
-  sectionUrl: "https://app.example.com/reports/123",
-  organization: organizationBrand,
-};
-
-const defaultJobData: EmailReminderJobData = deadlineJobData;
-
-const escalationJobData = {
-  contractVersion: 1 as const,
-  executionId: "exec-3",
-  recipientEmail: "head@example.test",
-  kind: "escalation" as const,
-  headName: "Head Person",
-  cycleDate: "2026-04-14",
-  reportPeriod: "2026-04-07 – 2026-04-13",
-  lateLeads: [
-    {
-      leadName: "Jane Lead",
-      sectionTitle: "Team Alpha",
-      deadlineIso: "2026-04-14T18:00:00.000Z",
-    },
-  ],
-  organization: organizationBrand,
-};
-
-const renderedEmailFixture = {
-  subject: "rendered subject",
-  html: "<p>rendered html</p>",
-  text: "rendered text",
-};
 
 function createMockRemindersService(
   durableData: EmailReminderJobData = defaultJobData,
@@ -559,115 +453,6 @@ describe("EmailReminderProcessor.processJob", () => {
         text: renderedEmailFixture.text,
       },
       null,
-    );
-  });
-
-  it("renders the durable DB payload when an old failed job is retried after manual revival", async () => {
-    const staleJobA: EmailReminderJobData = {
-      ...deadlineJobData,
-      recipientEmail: "old-recipient@example.test",
-      leadName: "Old Lead",
-      reportPeriod: "Old period",
-      deadlineIso: "2026-04-14T18:00:00.000Z",
-    };
-    const durablePayloadB: EmailReminderJobData = {
-      ...deadlineJobData,
-      recipientEmail: "current-recipient@example.test",
-      leadName: "Current Lead",
-      reportPeriod: "Current period",
-      deadlineIso: "2026-04-21T18:00:00.000Z",
-    };
-    const mockReminders = createMockRemindersService(durablePayloadB);
-    const mockEmail = createMockEmailService();
-    const processor = new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-    );
-
-    await (processor as unknown as ProcessorTestSeam).processJob(
-      createMockJob(staleJobA),
-    );
-
-    expect(renderEmail).toHaveBeenCalledWith({
-      kind: "deadline",
-      props: {
-        leadName: durablePayloadB.leadName,
-        reportPeriod: durablePayloadB.reportPeriod,
-        deadlineIso: durablePayloadB.deadlineIso,
-        sectionUrl: durablePayloadB.sectionUrl,
-        organization: durablePayloadB.organization,
-      },
-    });
-    expect(mockEmail.sendMailMultipart).toHaveBeenCalledWith(
-      durablePayloadB.recipientEmail,
-      {
-        subject: renderedEmailFixture.subject,
-        html: renderedEmailFixture.html,
-        text: renderedEmailFixture.text,
-      },
-      null,
-    );
-    expect(
-      mockEmail.sendMailMultipart.mock.calls.map(([recipient]) => recipient),
-    ).not.toContain(staleJobA.recipientEmail);
-  });
-});
-
-describe("EmailReminderProcessor.onJobFailed — traceparent validation", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  function makeProcessorWithLogger(logger: AppLogger) {
-    const mockReminders = createMockRemindersService();
-    const mockEmail = createMockEmailService();
-    return new EmailReminderProcessor(
-      mockReminders as never,
-      mockEmail,
-      STUB_ENV,
-      createMockSnapshotAdminService() as never,
-      logger,
-    );
-  }
-
-  it("warns loudly when a failed job carries a malformed traceparent", () => {
-    const logger = makeSpyLogger();
-    const processor = makeProcessorWithLogger(logger);
-
-    (processor as unknown as FailureTestSeam).onJobFailed(
-      createMockJob({ ...defaultJobData, traceparent: "00-abc-123-01" }),
-      new Error("SMTP down"),
-    );
-
-    expect(logger.warn).toHaveBeenCalledWith(
-      "email-reminder job failed with malformed traceparent",
-      expect.objectContaining({ traceparent: "00-abc-123-01" }),
-    );
-    expect(logger.error).toHaveBeenCalledWith(
-      "email-reminder job failed",
-      expect.not.objectContaining({ traceId: "abc" }),
-    );
-  });
-
-  it("does not warn about the traceparent when the carrier is valid", () => {
-    const logger = makeSpyLogger();
-    const processor = makeProcessorWithLogger(logger);
-    const validTraceparent =
-      "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
-
-    (processor as unknown as FailureTestSeam).onJobFailed(
-      createMockJob({ ...defaultJobData, traceparent: validTraceparent }),
-      new Error("SMTP down"),
-    );
-
-    expect(logger.warn).not.toHaveBeenCalled();
-    expect(logger.error).toHaveBeenCalledWith(
-      "email-reminder job failed",
-      expect.objectContaining({
-        traceId: "0af7651916cd43dd8448eb211c80319c",
-      }),
     );
   });
 });

@@ -17,7 +17,7 @@ import {
   publishReportFixture,
   seedOutcomeItem,
   seedPriorPlan,
-} from "./item-outcome.integration.fixtures";
+} from "./item-outcome.integration.fixtures.js";
 import { resolvePlanTx } from "./item-outcome.transaction";
 
 const STALE_SOURCE_MESSAGE =

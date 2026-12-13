@@ -1,18 +1,11 @@
 import { randomUUID } from "node:crypto";
 
 import {
-  PDF_EXPORT_QUEUE_NAME,
   publishedReportSnapshotSchema,
   QUEUE_NAMES,
   type QueueName,
 } from "@weeklyreport/shared";
-import {
-  type Job,
-  Queue,
-  QueueEvents,
-  UnrecoverableError,
-  Worker,
-} from "bullmq";
+import { Queue, QueueEvents, UnrecoverableError, Worker } from "bullmq";
 import {
   afterAll,
   afterEach,
@@ -23,17 +16,11 @@ import {
   vi,
 } from "vitest";
 
-import {
-  assertE2eRuntimeDestructiveTarget,
-  assertRedisDbMatchesDatabase,
-} from "../../../../../prisma/guards/_destructive-guard.js";
 import { listPdfRecoveryPage } from "../../bootstrap/jobs-service.js";
 import { AdminBullmqJobsQueue } from "../../infrastructure/bullmq/admin-jobs-queue.adapter.js";
 import { getBullMQOptions } from "../../infrastructure/bullmq/bullmq-options";
 import { PdfExportReconciliationScheduler } from "../../infrastructure/bullmq/pdf-export-reconciliation.scheduler.js";
-import type { EnvConfig } from "../../infrastructure/config/env.schema";
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
-import { requireEnv } from "../../lib/env";
 import { createNullLogger } from "../../lib/logger";
 import { expectDefined } from "../../test-utils/expect-defined.js";
 import { NOOP_PDF_EXPORT_TELEMETRY } from "../../test-utils/pdf-export.js";
@@ -48,78 +35,24 @@ import {
 import { PdfExportPrismaRepository } from "../pdf-export/pdf-export.prisma-repository";
 import { PdfExportService } from "../pdf-export/pdf-export.service";
 import { PdfExportBullmqEnqueuer } from "../pdf-export/pdf-export-bullmq-enqueuer.adapter.js";
-import type { AdminPdfExportRetryOutcome } from "./admin-jobs.port.js";
+import {
+  assertSafeRedisMutation,
+  barrier,
+  FIRST_ATTEMPT_ERROR,
+  PDF_EXPORT_ENV,
+  type PdfJob,
+  QUEUE_NAME,
+  queueJobId,
+  REDIS_ENV,
+  RETRY_CHECKSUM,
+  type RetrySeam,
+  SCRIPT_NAME,
+  SECOND_ATTEMPT_ERROR,
+  WAIT_TIMEOUT_MS,
+} from "./jobs.pdf-retry.integration.fixtures.js";
 import { JobsService } from "./jobs.service";
 
-// Real Postgres + BullMQ proof for the generation-bound pdf-export retry: the
-// durable row lock, the generation advance, and the fresh generation-scoped
-// enqueue all run against the actual adapters. The Worker only returns or
-// throws metadata — rendering, browsers and providers are out of scope for
-// state verification. Stale-worker reconciliation races are covered by the
-// pdf-export module's own integration suite.
-const QUEUE_NAME = PDF_EXPORT_QUEUE_NAME;
-const SCRIPT_NAME = "jobs.pdf-retry.integration";
-const FIRST_ATTEMPT_ERROR = "attempt-A failed";
-const SECOND_ATTEMPT_ERROR = "attempt-B exploded";
-const RETRY_CHECKSUM = "sha256:retry-second-attempt";
-const WAIT_TIMEOUT_MS = 10_000;
-const PDF_EXPORT_ENV = {
-  PDF_BASE_URL: "http://localhost:3000",
-  PDF_EXPORT_JWT_SECRET: "test-pdf-export-secret-at-least-32-chars",
-};
-
-// getBullMQOptions reads REDIS_HOST, REDIS_PORT and REDIS_DB; a partial stub
-// from the live test env avoids validateEnv() (which parses the full schema
-// and process.exit(1)s under the minimal integration env).
-const REDIS_ENV = {
-  REDIS_DB: Number(requireEnv(process.env, "REDIS_DB")),
-  REDIS_HOST: requireEnv(process.env, "REDIS_HOST"),
-  REDIS_PORT: Number(requireEnv(process.env, "REDIS_PORT")),
-} as unknown as EnvConfig;
-
-function assertSafeRedisMutation(): void {
-  const databaseUrl = requireEnv(process.env, "E2E_DATABASE_URL");
-  assertE2eRuntimeDestructiveTarget(SCRIPT_NAME, databaseUrl, process.env);
-  assertRedisDbMatchesDatabase(SCRIPT_NAME, databaseUrl, REDIS_ENV.REDIS_DB);
-}
-
 assertSafeRedisMutation();
-
-type PdfJob = Job<unknown, unknown>;
-
-type RetrySeam = (input: {
-  jobId: string;
-  expectedGeneration: number;
-}) => Promise<AdminPdfExportRetryOutcome>;
-
-const queueJobId = (jobId: string, generation: number): string =>
-  `${jobId}-g${generation}`;
-
-// Two-sided handoff primitive: the held party calls signal() when it reaches
-// the barrier, then awaits `gate`, which only an explicit release() opens —
-// a timeout must fail the test, never silently let the held party through.
-// Entry is observed by polling isEntered() inside a bounded vi.waitFor, so an
-// absent signal rejects instead of hanging the test.
-function barrier(): {
-  isEntered: () => boolean;
-  gate: Promise<void>;
-  signal: () => void;
-  release: () => void;
-} {
-  let entered = false;
-  let release: () => void = () => undefined;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return {
-    isEntered: () => entered,
-    gate,
-    signal: () => {
-      entered = true;
-    },
-    release,
-  };
-}
 
 async function waitForCondition(check: () => void): Promise<void> {
   await vi.waitFor(check, { timeout: WAIT_TIMEOUT_MS });
@@ -583,250 +516,5 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
     expect(
       await expectDefined(await queue.getJob(queueJobId(jobId, 3))).getState(),
     ).toBe("waiting");
-  });
-
-  it("a repeat of the same selected generation is an idempotent no-op", async () => {
-    const jobId = TEST_IDS.pdfJob1;
-    await durableFailedExport(jobId);
-    await worker.pause();
-
-    await expect(
-      jobsService.retryFailed({
-        queue: QUEUE_NAME,
-        jobId: queueJobId(jobId, 1),
-      }),
-    ).resolves.toEqual({ retried: true, jobId: queueJobId(jobId, 1) });
-
-    // The superseded g1 entry is gone, so a repeated UI request is the
-    // structured no-op for a pruned job and dispatches nothing.
-    await expect(
-      jobsService.retryFailed({
-        queue: QUEUE_NAME,
-        jobId: queueJobId(jobId, 1),
-      }),
-    ).resolves.toEqual({ retried: false, jobId: queueJobId(jobId, 1) });
-
-    const row = await exportRow(jobId);
-    expect(row).toMatchObject({ status: "pending", generation: 2 });
-    // Still exactly one fresh dispatch — the repeat added nothing.
-    await expect(queue.getJob(queueJobId(jobId, 3))).resolves.toBeUndefined();
-    expect(
-      await expectDefined(await queue.getJob(queueJobId(jobId, 2))).getState(),
-    ).toBe("waiting");
-  });
-
-  it("lists and retries quarantined exports with no Redis job at all", async () => {
-    const jobId = TEST_IDS.pdfJob1;
-    // A pending(g1) row whose queue job never existed — the exact orphan
-    // shape the scan quarantines.
-    await createDurableExport(jobId, 1);
-    await repo.runLockedExportJob(jobId, async (job, writes) => {
-      await writes.markRecoveryRequired(expectDefined(job).generation);
-    });
-    await expect(queue.getJob(queueJobId(jobId, 1))).resolves.toBeUndefined();
-
-    const listed = await jobsService.listPdfRecovery();
-    expect(listed.jobs).toHaveLength(1);
-    expect(listed.jobs[0]).toMatchObject({
-      jobId,
-      reportId: testData.report.id,
-      generation: 1,
-      requestedBy: testData.head.id,
-      status: "recovery_required",
-    });
-
-    await worker.pause();
-    const result = await jobsService.retryPdfRecovery({
-      jobId,
-      expectedGeneration: 1,
-    });
-
-    expect(result).toEqual({ jobId, outcome: "retried" });
-    expect(retrySpy).toHaveBeenCalledWith({
-      jobId,
-      expectedGeneration: 1,
-    });
-    expect(await exportRow(jobId)).toMatchObject({
-      status: "pending",
-      generation: 2,
-    });
-    expect(
-      await expectDefined(await queue.getJob(queueJobId(jobId, 2))).getState(),
-    ).toBe("waiting");
-    await expect(jobsService.listPdfRecovery()).resolves.toEqual({
-      jobs: [],
-      nextCursor: null,
-    });
-  });
-
-  it("pages recovery rows by createdAt then id and keeps the cursor stable after a retry", async () => {
-    const ids = [TEST_IDS.pdfJob1, TEST_IDS.pdfJob2, randomUUID()];
-    for (const id of ids) {
-      await createDurableExport(id, 1);
-      await repo.runLockedExportJob(id, async (job, writes) => {
-        await writes.markRecoveryRequired(expectDefined(job).generation);
-      });
-    }
-    // Equal createdAt forces the id tie-breaker on every boundary.
-    await prisma.pdfExportJob.updateMany({
-      where: { id: { in: ids } },
-      data: { createdAt: new Date("2026-09-01T10:00:00.000Z") },
-    });
-    const ordered = [...ids].sort();
-
-    const first = await jobsService.listPdfRecovery({ limit: 2 });
-    expect(first.jobs.map((job) => job.jobId)).toEqual(ordered.slice(0, 2));
-    const cursor = expectDefined(first.nextCursor ?? undefined);
-
-    await worker.pause();
-    await jobsService.retryPdfRecovery({
-      jobId: expectDefined(ordered[0]),
-      expectedGeneration: 1,
-    });
-
-    const second = await jobsService.listPdfRecovery({ cursor, limit: 2 });
-    expect(second).toEqual({
-      jobs: [expect.objectContaining({ jobId: ordered[2] })],
-      nextCursor: null,
-    });
-  });
-
-  it("commits the generation advance even when the fresh enqueue fails", async () => {
-    const jobId = TEST_IDS.pdfJob1;
-    await durableFailedExport(jobId);
-
-    // The queue add inside the dispatch leg rejects: the committed
-    // pending(g2) row stays — it is exactly the orphan the scan quarantines
-    // for the recovery surface. Nothing falls back to an in-place retry.
-    vi.spyOn(enqueuer, "enqueue").mockRejectedValueOnce(
-      new Error("redis add lost"),
-    );
-
-    await expect(
-      jobsService.retryFailed({
-        queue: QUEUE_NAME,
-        jobId: queueJobId(jobId, 1),
-      }),
-    ).rejects.toThrow("redis add lost");
-
-    const row = await exportRow(jobId);
-    expect(row).toMatchObject({
-      status: "pending",
-      generation: 2,
-      filePath: null,
-      checksum: null,
-    });
-    await expect(queue.getJob(queueJobId(jobId, 2))).resolves.toBeUndefined();
-  });
-
-  it("declines a retained entry whose payload jobId disagrees with its queue id", async () => {
-    const jobId = TEST_IDS.pdfJob1;
-    await createDurableExport(jobId);
-    await repo.markExportFailed(jobId, 1, FIRST_ATTEMPT_ERROR);
-    const before = await exportRow(jobId);
-    const alienJobId = randomUUID();
-    // The queue id claims `${jobId}-g1` while the payload names a different
-    // durable jobId — the adapter-side binding rejects it before the seam.
-    await enqueueFailedExport(
-      {
-        jobId: alienJobId,
-        reportId: testData.report.id,
-        requestedBy: testData.head.id,
-        generation: 1,
-      },
-      queueJobId(jobId, 1),
-    );
-
-    const result = await jobsService.retryFailed({
-      queue: QUEUE_NAME,
-      jobId: queueJobId(jobId, 1),
-    });
-    expect(result).toEqual({
-      retried: false,
-      jobId: queueJobId(jobId, 1),
-      reason: "PDF export payload identity is missing or mismatched.",
-    });
-
-    // No seam call, no durable write, no queue mutation.
-    expect(retrySpy).not.toHaveBeenCalled();
-    expect(
-      await expectDefined(await queue.getJob(queueJobId(jobId, 1))).getState(),
-    ).toBe("failed");
-    expect(processCalls).toBe(1);
-    expect(await exportRow(jobId)).toEqual(before);
-    await expect(
-      prisma.pdfExportJob.findUnique({ where: { id: alienJobId } }),
-    ).resolves.toBeNull();
-  });
-
-  it("declines a legacy bare-id queue entry even when its payload is well-formed", async () => {
-    const jobId = TEST_IDS.pdfJob1;
-    await createDurableExport(jobId);
-    await repo.markExportFailed(jobId, 1, FIRST_ATTEMPT_ERROR);
-    const before = await exportRow(jobId);
-    // Pre-protocol entries carry the bare durable id — they are inert
-    // residue and must never drive a retry.
-    await enqueueFailedExport(
-      {
-        jobId,
-        reportId: testData.report.id,
-        requestedBy: testData.head.id,
-        generation: 1,
-      },
-      jobId,
-    );
-
-    const result = await jobsService.retryFailed({
-      queue: QUEUE_NAME,
-      jobId,
-    });
-    expect(result).toEqual({
-      retried: false,
-      jobId,
-      reason: "PDF export payload identity is missing or mismatched.",
-    });
-
-    expect(retrySpy).not.toHaveBeenCalled();
-    expect(await expectDefined(await queue.getJob(jobId)).getState()).toBe(
-      "failed",
-    );
-    expect(await exportRow(jobId)).toEqual(before);
-  });
-
-  it("the fresh generation job carries the durable row's identity, not a poisoned payload's", async () => {
-    const jobId = TEST_IDS.pdfJob1;
-    await durableFailedExport(jobId);
-    const before = await exportRow(jobId);
-
-    // A tampered retained payload can claim any reportId/requestedBy — the
-    // retry binds only the caller-selected generation, and the fresh
-    // dispatch is built from the durable row.
-    const g1 = expectDefined(await queue.getJob(queueJobId(jobId, 1)));
-    await g1.updateData({
-      jobId,
-      reportId: randomUUID(),
-      requestedBy: randomUUID(),
-      generation: 1,
-    });
-    await worker.pause();
-
-    await expect(
-      jobsService.retryFailed({
-        queue: QUEUE_NAME,
-        jobId: queueJobId(jobId, 1),
-      }),
-    ).resolves.toEqual({ retried: true, jobId: queueJobId(jobId, 1) });
-
-    const g2 = expectDefined(await queue.getJob(queueJobId(jobId, 2)));
-    expect(g2.data).toMatchObject({
-      jobId,
-      reportId: testData.report.id,
-      requestedBy: testData.head.id,
-      generation: 2,
-    });
-    const after = await exportRow(jobId);
-    expect(after.status).toBe("pending");
-    expect(after.generation).toBe(2);
-    expect(publicationProjection(after)).toEqual(publicationProjection(before));
   });
 });

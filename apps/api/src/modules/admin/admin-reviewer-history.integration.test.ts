@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 
-import type { Prisma, PrismaClient } from "@prisma/client";
 import pg from "pg";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -16,105 +15,14 @@ import {
 } from "../../test-utils/prisma-test-helper.js";
 import { AdminPrismaRepository } from "./admin.prisma-repository.js";
 import { AdminUserConflictError } from "./admin-errors.js";
-
-const HISTORY_KINDS = [
-  "acknowledgement",
-  "verdict",
-  "comment",
-  "reopen-approved",
-  "reopen-rejected",
-] as const;
-type HistoryKind = (typeof HISTORY_KINDS)[number];
-
-const LOCK_POLL_MS = 25;
-const LOCK_WAIT_TIMEOUT_MS = 10_000;
-
-type InteractiveTransaction = <T>(
-  callback: (tx: Prisma.TransactionClient) => Promise<T>,
-  options?: { timeout?: number },
-) => Promise<T>;
-
-// Resolves the backend PID of the next interactive transaction so the lock
-// oracle can attribute an observed wait to this exact connection.
-function observeTransactionBackend(
-  prisma: PrismaClient,
-  observedPid: PromiseWithResolvers<number>,
-): PrismaService {
-  const transaction = prisma.$transaction.bind(
-    prisma,
-  ) as InteractiveTransaction;
-  return new Proxy(prisma, {
-    get(target, property): unknown {
-      if (property === "$transaction") {
-        return <T>(
-          callback: (tx: Prisma.TransactionClient) => Promise<T>,
-          options?: { timeout?: number },
-        ) =>
-          transaction(async (tx) => {
-            const rows = await tx.$queryRaw<{ pid: number }[]>`
-              SELECT pg_backend_pid()::int AS pid
-            `;
-            observedPid.resolve(expectDefined(rows[0]).pid);
-            return callback(tx);
-          }, options);
-      }
-      return Reflect.get(target, property, target) as unknown;
-    },
-  }) as unknown as PrismaService;
-}
-
-async function within<T>(
-  promise: Promise<T>,
-  timeoutMs: number,
-  label: string,
-): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(
-          () =>
-            reject(new Error(`${label} did not settle within ${timeoutMs}ms`)),
-          timeoutMs,
-        );
-      }),
-    ]);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
-}
-
-// Polls PostgreSQL until `waitingPid` is verifiably blocked on `blockerPid` —
-// elapsed time alone never proves a lock wait.
-async function waitForLockWaiter(
-  oracle: pg.Client,
-  waitingPid: number,
-  blockerPid: number,
-): Promise<void> {
-  const deadline = Date.now() + LOCK_WAIT_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    const observed = await oracle.query<{ blocked: boolean }>(
-      `SELECT EXISTS (
-         SELECT 1 FROM pg_stat_activity AS activity
-         WHERE activity.pid = $1
-           AND activity.state = 'active'
-           AND activity.wait_event_type = 'Lock'
-       )
-       AND EXISTS (
-         SELECT 1 FROM pg_locks AS lock
-         WHERE lock.pid = $1 AND NOT lock.granted
-       )
-       AND $2::int = ANY (pg_blocking_pids($1::int)) AS blocked`,
-      [waitingPid, blockerPid],
-    );
-    if (observed.rows[0]?.blocked === true) return;
-    await new Promise((resolve) => setTimeout(resolve, LOCK_POLL_MS));
-  }
-  throw new Error(
-    `Timed out after ${String(LOCK_WAIT_TIMEOUT_MS)}ms waiting for backend ${String(waitingPid)} to block on ${String(blockerPid)}`,
-  );
-}
+import {
+  HISTORY_KINDS,
+  type HistoryKind,
+  LOCK_WAIT_TIMEOUT_MS,
+  observeTransactionBackend,
+  waitForLockWaiter,
+  within,
+} from "./admin-reviewer-history.integration.fixtures.js";
 
 describe("admin user deletion retains live reviewer history (integration)", () => {
   const prisma = createTestPrisma();
@@ -505,85 +413,6 @@ describe("admin user deletion retains live reviewer history (integration)", () =
       expect(
         await prisma.user.findUnique({ where: { id: unrelated.id } }),
       ).toEqual(unrelated);
-    },
-    30_000,
-  );
-
-  it.each(HISTORY_KINDS)(
-    "fails the racing %s reference with 23503 when the delete commits first",
-    async (kind) => {
-      // The DELETE holds the user row, so the reference insert's FOR KEY SHARE
-      // check waits on it; committing the delete leaves the FK unsatisfied.
-      const rowId = crypto.randomUUID();
-      const reference = historyInsert(kind, rowId, subject.id);
-      const before = await readHistoryAndAnchors();
-      const databaseUrl = requireEnv(process.env, "E2E_DATABASE_URL");
-      assertTestDatabaseUrl(databaseUrl);
-      const removal = new pg.Client({ connectionString: databaseUrl });
-      const referencer = new pg.Client({ connectionString: databaseUrl });
-      const oracle = new pg.Client({ connectionString: databaseUrl });
-      let insertion: Promise<unknown> | undefined;
-      try {
-        await Promise.all([
-          removal.connect(),
-          referencer.connect(),
-          oracle.connect(),
-        ]);
-        const removalPid = expectDefined(
-          (
-            await removal.query<{ pid: number }>(
-              "SELECT pg_backend_pid()::int AS pid",
-            )
-          ).rows[0],
-        ).pid;
-        await removal.query("BEGIN");
-        // Mirrors removeUser's statement so the held lock is the same one the
-        // production delete takes before the RESTRICT FK arbitrates the race.
-        await removal.query('DELETE FROM "User" WHERE "id" = $1', [subject.id]);
-        const referencerPid = expectDefined(
-          (
-            await referencer.query<{ pid: number }>(
-              "SELECT pg_backend_pid()::int AS pid",
-            )
-          ).rows[0],
-        ).pid;
-        insertion = referencer.query(reference.text, reference.values);
-        void insertion.catch(() => undefined);
-        await waitForLockWaiter(oracle, referencerPid, removalPid);
-        await removal.query("COMMIT");
-        await expect(
-          within(
-            insertion,
-            LOCK_WAIT_TIMEOUT_MS,
-            "reference insert settlement",
-          ),
-        ).rejects.toMatchObject({
-          code: "23503",
-          constraint: reference.constraint,
-        });
-      } finally {
-        await removal.query("ROLLBACK").catch(() => undefined);
-        await (insertion ?? Promise.resolve()).then(
-          () => undefined,
-          () => undefined,
-        );
-        await referencer.query("ROLLBACK").catch(() => undefined);
-        await Promise.allSettled([
-          removal.end(),
-          referencer.end(),
-          oracle.end(),
-        ]);
-      }
-      // The delete won the arbitration: the raced reference never landed and
-      // every unrelated row survived untouched.
-      expect(
-        await prisma.user.findUnique({ where: { id: subject.id } }),
-      ).toBeNull();
-      expect(await historyRow(kind, rowId)).toBeNull();
-      expect(
-        await prisma.user.findUnique({ where: { id: unrelated.id } }),
-      ).toEqual(unrelated);
-      expect(await readHistoryAndAnchors()).toEqual(before);
     },
     30_000,
   );

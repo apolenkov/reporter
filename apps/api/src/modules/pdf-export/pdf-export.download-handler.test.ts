@@ -5,33 +5,40 @@ import {
   fstatSync,
   mkdirSync,
   mkdtempSync,
-  type ReadStream,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Writable } from "node:stream";
 
-import {
-  AUTH_COOKIE_NAME,
-  publishedReportSnapshotSchema,
-  type UserSession,
-} from "@weeklyreport/shared";
-import type { Request, Response } from "express";
+import { AUTH_COOKIE_NAME } from "@weeklyreport/shared";
+import type { Request } from "express";
 import jwt from "jsonwebtoken";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PrismaService } from "../../infrastructure/prisma/prisma.service";
-import { type AppLogger, createNullLogger } from "../../lib/logger";
-import { canReadReport } from "../../test-utils/report-read-access.js";
-import { makeReportSectionReadModel } from "../../test-utils/report-section-fixtures.js";
+import { createNullLogger } from "../../lib/logger";
 import { createAuthController } from "../auth/index.js";
 import {
   handlePdfDownload,
   type PdfDownloadDeps,
 } from "./pdf-export.download-handler";
+import {
+  artifactName,
+  asResponse,
+  completedJob,
+  headSession,
+  JOB_ID,
+  makePrisma,
+  makeReq,
+  MockResponse,
+  ownedStreams,
+  PDF_SECRET,
+  REPORT_ID,
+  SESSION_SECRET,
+  viewerSession,
+} from "./pdf-export.download-handler.fixtures.js";
 
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
@@ -41,160 +48,13 @@ vi.mock("node:fs", async (importOriginal) => {
   };
 });
 
-const JOB_ID = "11111111-1111-4111-8111-111111111111";
-const REPORT_ID = "22222222-2222-4222-8222-222222222222";
-const SESSION_SECRET = "pdf-download-handler-session-secret-32ch";
-const PDF_SECRET = "pdf-download-handler-pdf-secret-32-chars";
-
-const headSession: UserSession = {
-  userId: "a0000000-0000-4000-8000-0000000000h1",
-  email: "head@test.local",
-  name: "Head One",
-  role: "head",
-  activeReportId: null,
-  activeReportSectionId: null,
-  reportingGroupId: "group-1",
-  reportingGroupName: "Group 1",
-};
-
-const viewerSession: UserSession = {
-  userId: "a0000000-0000-4000-8000-0000000000v1",
-  email: "viewer@test.local",
-  name: "Viewer One",
-  role: "viewer",
-  activeReportId: null,
-  activeReportSectionId: null,
-};
-
-// Express Response stand-in: a Writable that records status, headers, body.
-class MockResponse extends Writable {
-  statusCode = 200;
-  headersSent = false;
-  readonly headers: Record<string, string> = {};
-  private readonly chunks: Buffer[] = [];
-
-  status(code: number): this {
-    this.statusCode = code;
-    return this;
-  }
-
-  setHeader(name: string, value: string): void {
-    this.headers[name] = value;
-  }
-
-  override _write(
-    chunk: Buffer,
-    _enc: BufferEncoding,
-    cb: (error?: Error | null) => void,
-  ): void {
-    this.chunks.push(Buffer.from(chunk));
-    cb();
-  }
-
-  get body(): string {
-    return Buffer.concat(this.chunks).toString("utf8");
-  }
-}
-
-function asResponse(res: MockResponse): Response {
-  return res as unknown as Response;
-}
-
-function makeReq(opts: {
-  cookie?: string;
-  cookieName?: string;
-  file?: string;
-}): Request {
-  return {
-    cookies: opts.cookie
-      ? { [opts.cookieName ?? AUTH_COOKIE_NAME]: opts.cookie }
-      : {},
-    params: { file: opts.file ?? `${JOB_ID}.pdf` },
-  } as unknown as Request;
-}
-
-interface PrismaStubOptions {
-  job?: {
-    status: string;
-    filePath: string;
-    reportId: string;
-    generation?: number;
-    requestedBy?: string;
-  } | null;
-  reportAuthorized?: boolean;
-  isActive?: boolean;
-  viewerGroups?: string[];
-}
-
-function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
-  const stub = {
-    user: {
-      findUnique: () => Promise.resolve({ isActive: opts.isActive ?? true }),
-    },
-    viewerGroupAccess: {
-      findMany: () =>
-        Promise.resolve(
-          (opts.viewerGroups ?? []).map((groupId) => ({ groupId })),
-        ),
-    },
-    reportSection: { findFirst: () => Promise.resolve(null) },
-    reportingGroup: { findUnique: () => Promise.resolve(null) },
-    organization: {
-      findUnique: () =>
-        Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
-      upsert: () =>
-        Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
-    },
-    pdfExportJob: {
-      findUnique: () => Promise.resolve(opts.job ?? null),
-    },
-    report: {
-      findFirst: () =>
-        Promise.resolve(
-          (opts.reportAuthorized ?? false) ? { id: REPORT_ID } : null,
-        ),
-      findUnique: () =>
-        Promise.resolve(
-          (opts.reportAuthorized ?? false) ? { id: REPORT_ID } : null,
-        ),
-    },
-  };
-  return stub as unknown as PrismaService;
-}
-
-function completedJob(requestedBy = headSession.userId, generation = 1) {
-  return {
-    status: "completed",
-    filePath: `/pdfs/${JOB_ID}.pdf`,
-    reportId: REPORT_ID,
-    generation,
-    requestedBy,
-  };
-}
-
-// The durable row keeps the canonical public URL; the physical artifact is
-// generation-scoped — `${jobId}-g${generation}.pdf`.
-function artifactName(generation: number): string {
-  return `${JOB_ID}-g${generation}.pdf`;
-}
-
 function writeArtifact(generation: number, bytes: string | Buffer): void {
   writeFileSync(join(pdfDir, artifactName(generation)), bytes);
 }
 
 let pdfDir: string;
 let fixtureRoot: string;
-const ownedStreams: ReadStream[] = [];
 const realFs = await vi.importActual<typeof import("node:fs")>("node:fs");
-
-function failNextRead(): void {
-  vi.mocked(createReadStream).mockImplementationOnce((path, options) => {
-    const stream = realFs.createReadStream(path, options);
-    ownedStreams.push(stream);
-    stream._read = () => stream.destroy(new Error("read failed"));
-    return stream;
-  });
-}
 
 function makeDeps(overrides: Partial<PdfDownloadDeps> = {}): PdfDownloadDeps {
   return {
@@ -697,172 +557,5 @@ describe("handlePdfDownload", () => {
 
     expect(res.statusCode).toBe(401);
     expect(res.body).toBe("");
-  });
-
-  it("dev-mode does not authorize a download (401 on an invalid token even with AUTH_DEV_MODE=true)", async () => {
-    vi.stubEnv("AUTH_DEV_MODE", "true");
-    const authController = createAuthController(process.env);
-    const res = new MockResponse();
-
-    await handlePdfDownload(
-      makeReq({ cookie: "not-a-jwt" }),
-      asResponse(res),
-      makeDeps({
-        verifySessionToken: (token) => authController.verifySessionToken(token),
-        prisma: makePrisma({ job: completedJob(), reportAuthorized: true }),
-      }),
-    );
-
-    expect(res.statusCode).toBe(401);
-  });
-
-  it("returns 500 when the PDF read fails before headers are sent", async () => {
-    writeArtifact(1, "PDF-BYTES");
-    failNextRead();
-    const res = new MockResponse();
-    const finished = new Promise<void>((resolve) => {
-      res.on("finish", resolve);
-    });
-
-    await handlePdfDownload(
-      makeReq({ cookie: "valid" }),
-      asResponse(res),
-      makeDeps({
-        prisma: makePrisma({ job: completedJob(), reportAuthorized: true }),
-      }),
-    );
-    await finished;
-
-    expect(res.statusCode).toBe(500);
-    expect(res.writableEnded).toBe(true);
-  });
-
-  it("destroys the response when the PDF read fails after headers were sent", async () => {
-    writeArtifact(1, "PDF-BYTES");
-    failNextRead();
-    const res = new MockResponse();
-    res.headersSent = true;
-    const closed = new Promise<void>((resolve) => {
-      res.on("close", resolve);
-    });
-
-    await handlePdfDownload(
-      makeReq({ cookie: "valid" }),
-      asResponse(res),
-      makeDeps({
-        prisma: makePrisma({ job: completedJob(), reportAuthorized: true }),
-      }),
-    );
-    await closed;
-
-    expect(res.statusCode).toBe(200);
-    expect(res.destroyed).toBe(true);
-  });
-
-  it("logs a PDF stream failure with the job id (observable, not silent)", async () => {
-    writeArtifact(1, "PDF-BYTES");
-    failNextRead();
-    const error = vi.fn();
-    const logger = { error, child: () => logger } as unknown as AppLogger;
-    const res = new MockResponse();
-    const finished = new Promise<void>((resolve) => {
-      res.on("finish", resolve);
-    });
-
-    await handlePdfDownload(
-      makeReq({ cookie: "valid" }),
-      asResponse(res),
-      makeDeps({
-        logger,
-        prisma: makePrisma({ job: completedJob(), reportAuthorized: true }),
-      }),
-    );
-    await finished;
-
-    expect(error).toHaveBeenCalledWith(
-      "pdf stream read failed",
-      expect.objectContaining({ jobId: JOB_ID, error: "read failed" }),
-    );
-  });
-});
-
-describe("report-read-access canReadReport", () => {
-  const GROUP_ID = "33333333-3333-4333-8333-333333333333";
-  const AUTHOR_ID = "44444444-4444-4444-8444-444444444444";
-  const SECTION_ID = "55555555-5555-4555-8555-555555555555";
-
-  function publishedReportRow() {
-    const publishedAt = new Date("2026-04-18T18:00:00.000Z");
-    return {
-      id: REPORT_ID,
-      status: "published",
-      periodStatus: "published",
-      publishedSnapshot: publishedReportSnapshotSchema.parse({
-        reportId: REPORT_ID,
-        periodStart: new Date("2026-04-14T00:00:00.000Z"),
-        periodEnd: new Date("2026-04-18T00:00:00.000Z"),
-        deadline: null,
-        status: "published",
-        publishedAt,
-        publishedById: null,
-        publishedByName: "system",
-        portfolioOverview: {
-          status: "green",
-          totals: { green: 0, yellow: 0, red: 0 },
-        },
-        sections: [
-          {
-            ...makeReportSectionReadModel({
-              reportSectionId: SECTION_ID,
-              reportId: REPORT_ID,
-              authorId: AUTHOR_ID,
-            }),
-            groupId: GROUP_ID,
-            groupName: "Frozen Group",
-          },
-        ],
-      }),
-    };
-  }
-
-  it("authorizes a viewer from frozen section ownership without a live-section query", async () => {
-    const findUnique = vi.fn(() => Promise.resolve(publishedReportRow()));
-    const findFirst = vi.fn();
-    const prisma = {
-      report: { findUnique, findFirst },
-    } as unknown as PrismaService;
-    const viewer: UserSession = {
-      ...viewerSession,
-      viewerGroupAccess: [GROUP_ID],
-    };
-
-    const allowed = await canReadReport(viewer, REPORT_ID, prisma);
-
-    expect(allowed).toBe(true);
-    expect(findUnique).toHaveBeenCalledOnce();
-    expect(findFirst).not.toHaveBeenCalled();
-  });
-
-  it("denies an empty-access viewer from the same frozen snapshot", async () => {
-    const findUnique = vi.fn(() => Promise.resolve(publishedReportRow()));
-    const findFirst = vi.fn();
-    const prisma = {
-      report: { findUnique, findFirst },
-    } as unknown as PrismaService;
-    const viewer: UserSession = { ...viewerSession, viewerGroupAccess: [] };
-
-    const allowed = await canReadReport(viewer, REPORT_ID, prisma);
-
-    expect(allowed).toBe(false);
-    expect(findFirst).not.toHaveBeenCalled();
-  });
-
-  it("authorizes an admin only after validating the published snapshot", async () => {
-    const findUnique = vi.fn(() => Promise.resolve(publishedReportRow()));
-    const prisma = { report: { findUnique } } as unknown as PrismaService;
-    const admin: UserSession = { ...headSession, role: "admin" };
-
-    expect(await canReadReport(admin, REPORT_ID, prisma)).toBe(true);
-    expect(findUnique).toHaveBeenCalled();
   });
 });

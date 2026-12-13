@@ -1,6 +1,6 @@
 // Stub tRPC proxy; drive captured mutationFn, not a real network.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FailedJob } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
@@ -28,20 +28,13 @@ vi.mock("../../../shared/lib/errors/client-error-reporting", () => ({
 }));
 
 import { JobsTab } from "./jobs-tab";
-
-const BASE_DESCRIPTORS = [
-  { path: ["admin", "jobs", "retryFailed"], mutation: true as const },
-  { path: ["admin", "jobs", "removeFailed"], mutation: true as const },
-  { path: ["admin", "dlqCount"], query: { count: 0, byQueue: [] } },
-];
-
-function withInfiniteListFilter(mock: ReturnType<typeof createMockTRPC>) {
-  const listFailed = mock.proxy.admin.jobs.listFailed;
-  Object.assign(listFailed, {
-    infiniteQueryFilter: () => listFailed.pathFilter(),
-  });
-  return mock;
-}
+import {
+  BASE_DESCRIPTORS,
+  makeJob,
+  makePagedMockTRPC,
+  renderPendingTab,
+  withInfiniteListFilter,
+} from "./jobs-tab.fixtures.js";
 
 function makeMockTRPC(jobs: FailedJob[]) {
   const listQuery = vi.fn(() =>
@@ -57,16 +50,6 @@ function makeMockTRPC(jobs: FailedJob[]) {
     ]),
   );
   return { ...mock, listQuery };
-}
-
-function makePendingMockTRPC() {
-  return withInfiniteListFilter(
-    createMockTRPC([
-      // "pending" — never resolves so listQuery.isPending stays true.
-      { path: ["admin", "jobs", "listFailed"], query: "pending" },
-      ...BASE_DESCRIPTORS,
-    ]),
-  );
 }
 
 function makeRecoveringMockTRPC() {
@@ -90,42 +73,6 @@ function makeRecoveringMockTRPC() {
   return { ...mock, listQuery };
 }
 
-function makeJob(id: string, overrides: Partial<FailedJob> = {}): FailedJob {
-  return {
-    id,
-    name: "send-reminder-email",
-    failedReason: "SMTP timeout connecting to mailhog:1025",
-    stacktrace: ["at smtpClient.send (smtp.ts:42)"],
-    attemptsMade: 3,
-    timestamp: Date.UTC(2026, 4, 1, 9, 0, 0),
-    ...overrides,
-  };
-}
-
-// Two cursor pages of 50; the factory pages by the injected `cursor`.
-function makePagedMockTRPC() {
-  const firstPage = Array.from({ length: 50 }, (_, i) =>
-    makeJob(`job-${String(i).padStart(3, "0")}`),
-  );
-  const secondPage = Array.from({ length: 7 }, (_, i) =>
-    makeJob(`job-${String(50 + i).padStart(3, "0")}`),
-  );
-  return withInfiniteListFilter(
-    createMockTRPC([
-      {
-        path: ["admin", "jobs", "listFailed"],
-        query: (input: { cursor?: number }) => {
-          if (input.cursor === 0 || input.cursor === undefined) {
-            return Promise.resolve({ jobs: firstPage, nextCursor: 50 });
-          }
-          return Promise.resolve({ jobs: secondPage, nextCursor: null });
-        },
-      },
-      ...BASE_DESCRIPTORS,
-    ]),
-  );
-}
-
 function renderTab(jobs: FailedJob[]) {
   const { proxy, captured, listQuery } = makeMockTRPC(jobs);
   const qc = new QueryClient({
@@ -142,23 +89,6 @@ function renderTab(jobs: FailedJob[]) {
   }
   render(<JobsTab />, { wrapper: Wrapper });
   return { captured, listQuery };
-}
-
-function renderPendingTab() {
-  const { proxy } = makePendingMockTRPC();
-  const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  function Wrapper({ children }: { readonly children: ReactNode }) {
-    return (
-      <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
-      </QueryClientProvider>
-    );
-  }
-  render(<JobsTab />, { wrapper: Wrapper });
 }
 
 describe("JobsTab — JobsSkeleton a11y attributes", () => {
@@ -581,124 +511,5 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     });
     const message = toastSuccess.mock.calls[0]?.[0];
     expect(String(message)).toMatch(/job-1/);
-  });
-
-  it("on retry result {retried: false}: info toast (job no longer exists)", async () => {
-    const { captured } = renderTab([makeJob("job-9")]);
-    expectDefined(
-      captured["admin.jobs.retryFailed"],
-    ).mutationFn.mockResolvedValue({
-      retried: false,
-      jobId: "job-9",
-    });
-
-    await screen.findByText("job-9");
-    await userEvent.click(
-      screen.getByRole("button", { name: /Retry job job-9/i }),
-    );
-
-    await waitFor(() => {
-      expect(toastInfo).toHaveBeenCalled();
-    });
-  });
-
-  it("on retry result {removed: true}: info toast explains stale job cleanup", async () => {
-    const { captured } = renderTab([makeJob("job-stale")]);
-    expectDefined(
-      captured["admin.jobs.retryFailed"],
-    ).mutationFn.mockResolvedValue({
-      retried: false,
-      removed: true,
-      reason: "Reminder execution missing.",
-      jobId: "job-stale",
-    });
-
-    await screen.findByText("job-stale");
-    await userEvent.click(
-      screen.getByRole("button", { name: /Retry job job-stale/i }),
-    );
-
-    await waitFor(() => {
-      expect(toastInfo).toHaveBeenCalledWith("Reminder execution missing.");
-    });
-  });
-
-  it("confirms removal with the selected queue and job, then refreshes the UI", async () => {
-    const jobs = [makeJob("job-remove")];
-    const { captured, listQuery } = renderTab(jobs);
-    const removeMutationFn = expectDefined(
-      captured["admin.jobs.removeFailed"],
-    ).mutationFn;
-    removeMutationFn.mockImplementation(() => {
-      jobs.splice(0);
-      return Promise.resolve({ removed: true, jobId: "job-remove" });
-    });
-
-    await screen.findByText("job-remove");
-    await userEvent.selectOptions(
-      screen.getByLabelText("Failed job queue"),
-      "pdf-export",
-    );
-    const callsBeforeRemove = listQuery.mock.calls.length;
-    await userEvent.click(
-      screen.getByRole("button", { name: "Remove failed job job-remove" }),
-    );
-
-    const dialog = await screen.findByRole("alertdialog", {
-      name: "Remove failed job?",
-    });
-    expect(removeMutationFn).not.toHaveBeenCalled();
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Remove" }),
-    );
-
-    await waitFor(() => expect(removeMutationFn).toHaveBeenCalledOnce());
-    expect(removeMutationFn.mock.calls[0]?.[0]).toEqual({
-      queue: "pdf-export",
-      jobId: "job-remove",
-    });
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
-    expect(toastSuccess).toHaveBeenCalledWith(
-      "Job job-remove removed from failed jobs.",
-    );
-    await waitFor(() =>
-      expect(listQuery).toHaveBeenCalledTimes(callsBeforeRemove + 1),
-    );
-    expect(screen.queryByText("job-remove")).not.toBeInTheDocument();
-    expect(
-      screen.getByText("No failed PDF export jobs. Queue is clean."),
-    ).toBeInTheDocument();
-  });
-
-  it("cancels removal without invoking the mutation", async () => {
-    const { captured } = renderTab([makeJob("job-cancel")]);
-    const removeMutationFn = expectDefined(
-      captured["admin.jobs.removeFailed"],
-    ).mutationFn;
-
-    await screen.findByText("job-cancel");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Remove failed job job-cancel" }),
-    );
-    const dialog = await screen.findByRole("alertdialog", {
-      name: "Remove failed job?",
-    });
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Cancel" }),
-    );
-    expect(removeMutationFn).not.toHaveBeenCalled();
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Retry job job-cancel" }),
-    ).toBeEnabled();
-  });
-
-  it("renders the queue header so the head knows which queue is shown", async () => {
-    renderTab([]);
-    expect(
-      await screen.findByRole("heading", { name: /Failed Jobs/i }),
-    ).toBeInTheDocument();
   });
 });

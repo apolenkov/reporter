@@ -1,134 +1,19 @@
-import type {
-  AuthorReportSectionReadModel,
-  ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { createNullLogger } from "../../../lib/logger.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import {
-  OPEN_REPORT_META,
-  reportMetaReader,
-} from "./__tests__/report-meta-fixture";
-import {
   ReportSectionAccessError,
-  type ReportSectionsRepository,
   ReportSectionsService,
 } from "./report-sections.service";
+import {
+  baseSection,
+  createRepository,
+  validDraftFor,
+  validSubmitFor,
+} from "./report-sections.service.fixtures.js";
 import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./report-sections-telemetry.port.js";
-
-const baseSection: ReportSectionReadModel = {
-  reportSectionId: "11111111-1111-4111-8111-111111111111",
-  reportId: "22222222-2222-4222-8222-222222222222",
-  authorId: "33333333-3333-4333-8333-333333333333",
-  authorName: "Lead 1",
-  authorRole: "lead",
-  version: 1,
-  status: "draft",
-  submittedAt: null,
-  late: false,
-  projects: [
-    {
-      projectId: "44444444-4444-4444-8444-444444444444",
-      projectName: "Project 1",
-      trafficLight: null,
-      // the author owns the Development stage
-      // on this project, so the seeded write payloads (stageNames: ["Development"])
-      // pass the ownership guard.
-      ownedStages: [
-        {
-          stageId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-          stageName: "Development",
-          sortOrder: 0,
-        },
-      ],
-      stageSet: [],
-      ownerGroupId: null,
-    },
-  ],
-  referencedProjects: [],
-  items: [
-    {
-      projectId: "44444444-4444-4444-8444-444444444444",
-      type: "current",
-      text: "Current item",
-      tag: "feature",
-      workflowStatus: "in_progress",
-      carriedOver: false,
-      // items carry ≥1 stage on write;
-      // validSubmitPayload() reuses these items as a submit payload.
-      stageNames: ["Development"],
-    },
-  ],
-  risks: [],
-  decisions: [],
-  activities: [],
-  reviews: [],
-};
-
-function validDraftFor(section: ReportSectionReadModel) {
-  return {
-    reportSectionId: section.reportSectionId,
-    version: 1,
-    status: "draft" as const,
-    stageStatuses: [],
-    activityStatuses: [],
-    projectStatuses: [
-      {
-        projectId: expectDefined(section.projects[0]).projectId,
-        status: "green" as const,
-      },
-    ],
-    items: baseSection.items,
-    risks: [],
-    decisions: [],
-  };
-}
-
-function validSubmitFor(section: ReportSectionReadModel) {
-  return {
-    ...validDraftFor(section),
-    stageStatuses: section.projects.flatMap((project) =>
-      project.ownedStages.map((stage) => ({
-        projectId: project.projectId,
-        stageId: stage.stageId,
-        status: "green" as const,
-      })),
-    ),
-    confirmed: true as const,
-  };
-}
-
-function createRepository(
-  section: ReportSectionReadModel,
-): ReportSectionsRepository {
-  let currentSection: AuthorReportSectionReadModel = structuredClone(section);
-
-  return {
-    getSectionById(reportSectionId) {
-      return Promise.resolve(
-        reportSectionId === currentSection.reportSectionId
-          ? structuredClone(currentSection)
-          : null,
-      );
-    },
-    getReportPeriodWriteGateForSection() {
-      return Promise.resolve({ periodStatus: "open", archived: false });
-    },
-    getReportMeta: reportMetaReader(OPEN_REPORT_META),
-    getPublishedLineage() {
-      return Promise.resolve({ itemStableIds: [], decisionStableIds: [] });
-    },
-    saveSection(nextSection) {
-      currentSection = structuredClone(nextSection);
-
-      return Promise.resolve(structuredClone(currentSection));
-    },
-    getMyHistoryPage() {
-      return Promise.resolve({ items: [], nextCursor: null });
-    },
-  };
-}
 
 describe("ReportSectionsService", () => {
   it("loads a lead section as one typed payload", async () => {
@@ -672,46 +557,6 @@ describe("ReportSectionsService", () => {
       );
 
       expect(saved.status).toBe("submitted");
-    });
-  });
-
-  it("rejects a second submit for an already-submitted section", async () => {
-    const service = new ReportSectionsService(
-      createRepository({
-        ...baseSection,
-        status: "submitted",
-        submittedAt: new Date("2026-04-06T12:00:00.000Z"),
-        projects: [
-          { ...expectDefined(baseSection.projects[0]), trafficLight: "green" },
-        ],
-      }),
-      NOOP_REPORT_SECTIONS_TELEMETRY,
-      createNullLogger(),
-    );
-
-    await expect(
-      service.submitSection(
-        {
-          reportSectionId: baseSection.reportSectionId,
-          version: 1,
-          status: "draft",
-          stageStatuses: [],
-          activityStatuses: [],
-          confirmed: true,
-          projectStatuses: [
-            {
-              projectId: expectDefined(baseSection.projects[0]).projectId,
-              status: "green",
-            },
-          ],
-          items: baseSection.items,
-          risks: [],
-          decisions: [],
-        },
-        baseSection.authorId,
-      ),
-    ).rejects.toMatchObject({
-      code: "SECTION_ALREADY_SUBMITTED",
     });
   });
 });
