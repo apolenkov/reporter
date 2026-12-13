@@ -38,3 +38,8 @@ export const KUBECTL_STUB = `case "$*" in
 esac
 if [ "\${1:-}" = apply ] || [ "\${3:-}" = apply ]; then cat >> "$APPLY_STDIN"; fi
 exit 0`;
+
+// Shell stand-ins that route the pidfile functions to the TypeScript driver.
+export const ENV_FUNCTIONS = ["pf_start", "pf_stop"]
+  .map((name) => `${name}() { "$NODE_BIN" "$PF_DRIVER" ${name} "$@"; }`)
+  .join("\n");

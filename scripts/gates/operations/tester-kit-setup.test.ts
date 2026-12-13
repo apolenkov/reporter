@@ -14,6 +14,8 @@ import { join, resolve } from "node:path";
 
 import { afterEach, test } from "vitest";
 
+import { assertExited } from "./spawn-assert.fixtures.ts";
+
 const setupScript = resolve("deploy/tester-kit/setup.ts");
 const fixtureRoots = new Set<string>();
 const fixtureRandomHex = "00112233445566778899aabbccddeeff";
@@ -99,6 +101,7 @@ const runSetup = (failAt: FailAt, existingIdp: boolean) => {
 test("setup.ts stops before kubectl when the IdP certificate request fails and shows the openssl error", () => {
   const run = runSetup("req", false);
 
+  assertExited(run);
   assert.notEqual(run.status, 0);
   assert.match(run.output, /openssl: req failed \(stub\)/);
   assert.doesNotMatch(run.probe, /^kubectl /m);
@@ -107,6 +110,7 @@ test("setup.ts stops before kubectl when the IdP certificate request fails and s
 test("setup.ts stops before kubectl when one password segment fails to generate and writes no half-empty secrets", () => {
   const run = runSetup("rand4", true);
 
+  assertExited(run);
   assert.notEqual(run.status, 0);
   assert.doesNotMatch(run.probe, /^kubectl /m);
   assert.equal(existsSync(join(run.stateDir, "secrets.env")), false);
@@ -116,6 +120,7 @@ test("setup.ts stops before kubectl when one password segment fails to generate 
 test("setup.ts stops before kubectl when the IdP certificate DER export fails", () => {
   const run = runSetup("x509", true);
 
+  assertExited(run);
   assert.notEqual(run.status, 0);
   assert.match(run.output, /openssl: x509 failed \(stub\)/);
   assert.doesNotMatch(run.probe, /^kubectl /m);
