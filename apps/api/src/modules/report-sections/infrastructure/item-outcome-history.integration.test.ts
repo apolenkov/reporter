@@ -23,7 +23,7 @@ import {
   publishReportFixture,
   seedOutcomeItem,
   unchangedDraftPayload,
-} from "./item-outcome.integration.fixtures";
+} from "./item-outcome.integration.fixtures.js";
 import { resolvePlanTx } from "./item-outcome.transaction";
 import { LeadFormPrismaRepository } from "./lead-form.prisma-repository";
 import { ReportSectionsPrismaRepository } from "./report-sections.prisma-repository";

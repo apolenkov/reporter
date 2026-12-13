@@ -1,21 +1,28 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
-import { createMockTRPC } from "../../../test-utils/mock-trpc";
-import type { AdminProductView, AdminUserView } from "../model/admin-types";
+import type { AdminProductView } from "../model/admin-types";
 import { ProductsTab } from "./products-tab";
+import {
+  INACTIVE_LEAD_ID,
+  inactiveLead,
+  LEAD_ID,
+  mockLead,
+  mockProduct,
+  openAddAndPickLead,
+  PRODUCT_ID,
+  renderTab,
+  SECOND_PRODUCT_ID,
+  secondProduct,
+} from "./products-tab.fixtures";
 
 vi.mock("sonner", () => ({
   toast: {
@@ -58,101 +65,6 @@ vi.mock("../../../shared/ui/dialogs/confirm-delete-dialog", () => ({
       </div>
     ) : null,
 }));
-
-const LEAD_ID = "u-lead-1";
-const INACTIVE_LEAD_ID = "u-lead-inactive";
-const PRODUCT_ID = "p-product-1";
-const SECOND_PRODUCT_ID = "p-product-2";
-
-const mockLead: AdminUserView = {
-  id: LEAD_ID,
-  name: "Alice",
-  lastName: "Alice",
-  firstName: "Lead",
-  middleName: null,
-  position: null,
-  email: "alice@example.com",
-  role: "lead",
-  groupId: "g1",
-  department: "Engineering",
-  isActive: true,
-};
-
-const inactiveLead: AdminUserView = {
-  ...mockLead,
-  id: INACTIVE_LEAD_ID,
-  name: "Bob",
-  lastName: "Bob",
-  isActive: false,
-};
-
-const mockProduct: AdminProductView = {
-  id: PRODUCT_ID,
-  name: "Test Product",
-  leadOwnerId: LEAD_ID,
-  stages: [],
-  status: "active",
-};
-
-const secondProduct: AdminProductView = {
-  ...mockProduct,
-  id: SECOND_PRODUCT_ID,
-  name: "Second Product",
-};
-
-function renderTab(opts?: {
-  products?: AdminProductView[];
-  users?: AdminUserView[];
-  productFilter?: string | null;
-  countsError?: boolean;
-  fetchOwnership?: () => unknown;
-}) {
-  const { proxy, captured } = createMockTRPC([
-    {
-      path: ["admin", "listStageAssignmentCounts"],
-      query: opts?.countsError
-        ? Promise.reject(new Error("counts failed"))
-        : [],
-    },
-    {
-      path: ["admin", "listProductGroupOwnership"],
-      query: opts?.fetchOwnership ?? [],
-    },
-    { path: ["admin", "saveProject"], mutation: true },
-    { path: ["admin", "deleteProject"], mutation: true },
-    // Minimal stubs for other admin paths that invalidateAdmin may touch.
-    { path: ["admin", "snapshot"] },
-    { path: ["admin", "getSettings"] },
-    { path: ["admin", "getOrganization"] },
-    { path: ["org", "getPublic"] },
-    { path: ["auth", "me"] },
-    { path: ["weeklyReport", "get"] },
-  ]);
-
-  const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-
-  function Wrapper({ children }: { readonly children: ReactNode }) {
-    return (
-      <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
-      </QueryClientProvider>
-    );
-  }
-
-  const result = render(
-    <ProductsTab
-      products={opts?.products ?? [mockProduct]}
-      users={opts?.users ?? [mockLead]}
-      productFilter={opts?.productFilter ?? null}
-    />,
-    { wrapper: Wrapper },
-  );
-  return { ...result, captured };
-}
 
 describe("ProductsTab — group ownership", () => {
   it("loads every row's owning group with one batched query", async () => {
@@ -403,17 +315,6 @@ describe("ProductsTab — focus management", () => {
   });
 });
 
-function openAddAndPickLead() {
-  const addBtn = screen.getByRole("button", { name: /add new product/i });
-  fireEvent.click(addBtn);
-  fireEvent.change(screen.getByLabelText(/^reporter$/i), {
-    target: { value: LEAD_ID },
-  });
-  fireEvent.change(screen.getByLabelText(/product name/i), {
-    target: { value: "New Product" },
-  });
-}
-
 describe("ProductsTab — slide-capacity advisory", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -573,151 +474,5 @@ describe("ProductsTab — retained owner in edit dialog", () => {
       archived: false,
     });
     expect(toast.error).not.toHaveBeenCalled();
-  });
-});
-
-describe("ProductsTab — unresolved lead owner", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("keeps a vanished lead as a disabled unavailable option until the admin reselects", async () => {
-    const replacementLead: AdminUserView = {
-      ...mockLead,
-      id: "u-lead-2",
-      name: "Carol",
-      lastName: "Carol",
-    };
-    const user = userEvent.setup();
-    const { rerender, captured } = renderTab({
-      products: [],
-      users: [mockLead],
-    });
-
-    openAddAndPickLead();
-
-    // A users refresh drops the picked lead while the draft keeps its id.
-    rerender(
-      <ProductsTab
-        products={[]}
-        users={[replacementLead]}
-        productFilter={null}
-      />,
-    );
-
-    // The stale id stays the select's value via a disabled unavailable
-    // option; Carol is a genuinely different, enabled choice.
-    const select = screen.getByLabelText(/^reporter$/i);
-    expect(select).toHaveValue(LEAD_ID);
-    const staleOption = within(select).getByRole("option", {
-      name: /unavailable/i,
-    });
-    expect(staleOption).toHaveValue(LEAD_ID);
-    expect(staleOption).toBeDisabled();
-    expect(
-      within(select).getByRole("option", { name: "Carol L." }),
-    ).toBeEnabled();
-
-    // Save is still blocked instead of silently submitting Carol.
-    await user.click(screen.getByRole("button", { name: "Add product" }));
-    expect(captured["admin.saveProject"]?.calls).toHaveLength(0);
-    expect(toast.error).toHaveBeenCalledWith(
-      expect.stringMatching(/reporter/i),
-    );
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText(/product name/i)).toHaveValue("New Product");
-
-    // A real user change picks Carol — the DOM value actually differs now.
-    await user.selectOptions(select, replacementLead.id);
-    await user.click(screen.getByRole("button", { name: "Add product" }));
-
-    await waitFor(() =>
-      expect(captured["admin.saveProject"]?.calls).toHaveLength(1),
-    );
-    expect(captured["admin.saveProject"]?.calls[0]).toMatchObject({
-      name: "New Product",
-      leadId: replacementLead.id,
-      leadName: "Carol",
-    });
-  });
-
-  it("blocks Restore with a toast when the product owner is missing from the users list", async () => {
-    const orphanedArchived: AdminProductView = {
-      ...mockProduct,
-      status: "archived",
-      leadOwnerId: "u-missing-owner",
-    };
-    const user = userEvent.setup();
-    const { captured } = renderTab({
-      products: [orphanedArchived],
-      users: [mockLead],
-    });
-
-    await user.click(
-      screen.getByRole("button", { name: `Restore ${orphanedArchived.name}` }),
-    );
-
-    expect(captured["admin.saveProject"]?.calls).toHaveLength(0);
-    expect(toast.error).toHaveBeenCalledWith(
-      expect.stringMatching(/reporter/i),
-    );
-  });
-});
-
-describe("ProductsTab — truthful empty states", () => {
-  it.each([
-    {
-      name: "archived-only without a filter",
-      products: [{ ...mockProduct, status: "archived" as const }],
-      filter: null,
-      search: "",
-      expected: "No active products yet.",
-    },
-    {
-      name: "empty catalog without a filter",
-      products: [],
-      filter: null,
-      search: "",
-      expected: "No active products yet.",
-    },
-    {
-      name: "unmatched search",
-      products: [mockProduct],
-      filter: null,
-      search: "missing",
-      expected: "No products match the search.",
-    },
-    {
-      name: "empty catalog with search",
-      products: [],
-      filter: null,
-      search: "missing",
-      expected: "No products match the search.",
-    },
-    {
-      name: "unmatched product deep link",
-      products: [mockProduct],
-      filter: "missing",
-      search: "",
-      expected: "No products match the search.",
-    },
-  ])("$name", async ({ products, filter, search, expected }) => {
-    const user = userEvent.setup();
-    renderTab({ products, productFilter: filter });
-    if (search)
-      await user.type(screen.getByTestId("products-local-search"), search);
-    expect(screen.getByTestId("products-table")).toHaveTextContent(expected);
-    if (products.some((product) => product.status === "archived")) {
-      expect(
-        screen.getByRole("heading", { name: "Archived (1)" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: `Restore ${mockProduct.name}` }),
-      ).toBeEnabled();
-    }
-    if (filter)
-      expect(
-        screen.getByText("Product from search not found"),
-      ).toBeInTheDocument();
   });
 });

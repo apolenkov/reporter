@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import type { MyHistoryEntry } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +9,23 @@ import { expectDefined } from "../../../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { LeadReportAssistantStore } from "../../lead-report-assistant-store";
 import { LeadForm } from "./lead-form";
-import { makeLeadFormSectionFixture } from "./lead-form-test-fixtures";
+import {
+  AUTHOR_ID,
+  type BuildOpts,
+  clickEveryone,
+  clickMineOnly,
+  CO_OWNER_NAME,
+  FOREIGN_DECISION_TEXT,
+  FOREIGN_ITEM_TEXT,
+  FOREIGN_RISK_TEXT,
+  FULL_CONTENT_ROW,
+  keyFor,
+  makeHistoryEntry,
+  makeSection,
+  REPORT_ID,
+  SECTION_ID,
+  STATUS_ONLY_ROW,
+} from "./lead-form-visibility.fixtures.js";
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -27,22 +42,6 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => navState.searchParams,
   usePathname: () => "/reporter/report",
 }));
-
-const SECTION_ID = "11111111-1111-4111-8111-111111111111";
-const REPORT_ID = "33333333-3333-4333-8333-333333333333";
-const PROJECT_ID = "22222222-2222-4222-8222-222222222222";
-const AUTHOR_ID = "44444444-4444-4444-8444-444444444444";
-const CO_OWNER_ID = "55555555-5555-4555-8555-555555555555";
-
-// Unique foreign strings so a DOM/cache leak is unambiguous.
-const FOREIGN_DECISION_TEXT = "ForeignDecisionXYZ";
-const FOREIGN_RISK_TEXT = "ForeignRiskXYZ";
-const FOREIGN_ITEM_TEXT = "ForeignItemXYZ";
-const CO_OWNER_NAME = "Cohen Owner";
-
-function keyFor(userId: string, reportId: string): string {
-  return `leadRecordVisibility:${userId}:${reportId}`;
-}
 
 // jsdom in this test environment does not expose window.localStorage; the hook is
 // exercised against an in-memory Storage stub (same approach as the hook test).
@@ -67,140 +66,6 @@ function installStorageStub(): void {
     value: stub,
     configurable: true,
   });
-}
-
-function makeSection() {
-  return makeLeadFormSectionFixture({
-    reportSectionId: SECTION_ID,
-    reportId: REPORT_ID,
-    authorId: AUTHOR_ID,
-    projects: [
-      {
-        projectId: PROJECT_ID,
-        projectName: "Shared Product",
-        trafficLight: "green" as const,
-        ownedStages: [
-          {
-            stageId: "88888888-8888-4888-8888-888888888888",
-            stageName: "Development",
-            sortOrder: 3,
-          },
-        ],
-        // Product stage set includes own Development and co-lead Testing so the
-        // foreign Testing stage can render as a locked chip in Everyone mode.
-        stageSet: [
-          {
-            stageId: "88888888-8888-4888-8888-888888888888",
-            stageName: "Development",
-            sortOrder: 3,
-          },
-          {
-            stageId: "99999999-9999-4999-8999-999999999999",
-            stageName: "Testing",
-            sortOrder: 4,
-          },
-        ],
-      },
-    ],
-    items: [
-      {
-        id: "66666666-6666-4666-8666-666666666666",
-        projectId: PROJECT_ID,
-        type: "current" as const,
-        text: "OwnItemABC",
-        stageNames: ["Development"],
-        tag: "tag",
-        workflowStatus: "in_progress" as const,
-        carriedOver: false,
-      },
-    ],
-    decisions: [
-      {
-        id: "77777777-7777-4777-8777-777777777777",
-        productId: PROJECT_ID,
-        text: "OwnDecisionABC",
-        stageNames: ["Development"],
-        owner: "Test Lead",
-        impact: "Impact",
-      },
-    ],
-  });
-}
-
-// Status-only row: co-lead red "Testing" (unassigned for this lead). Health
-// folds it in via the always-fetched status read in both toggle states.
-const FOREIGN_STAGE = "Testing";
-const STATUS_ONLY_ROW = {
-  projectId: PROJECT_ID,
-  projectName: "Shared Product",
-  authorId: CO_OWNER_ID,
-  authorInitials: "CO",
-  stageNames: [FOREIGN_STAGE],
-  stages: [{ stageName: FOREIGN_STAGE, status: "red" as const }],
-};
-
-// One full-content row (Everyone read): the co-owner's item/risk/decision text
-// + their full name. Mirrors the backend CrossAuthorSectionRow shape consumed
-// by the mapForeign* mappers.
-const FULL_CONTENT_ROW = {
-  authorId: CO_OWNER_ID,
-  authorName: CO_OWNER_NAME,
-  items: [
-    {
-      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      projectId: PROJECT_ID,
-      type: "current",
-      text: FOREIGN_ITEM_TEXT,
-      workflowStatus: "in_progress",
-      stageNames: [FOREIGN_STAGE],
-    },
-  ],
-  risks: [
-    {
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      projectId: PROJECT_ID,
-      risk: FOREIGN_RISK_TEXT,
-      impact: "Foreign impact",
-      mitigation: "Foreign mitigation",
-      severity: "blocked",
-      stageNames: [FOREIGN_STAGE],
-    },
-  ],
-  decisions: [
-    {
-      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-      productId: PROJECT_ID,
-      text: FOREIGN_DECISION_TEXT,
-      owner: CO_OWNER_NAME,
-      impact: "Foreign decision impact",
-      deadline: null,
-      stageNames: [FOREIGN_STAGE],
-    },
-  ],
-};
-
-interface BuildOpts {
-  seedEveryone?: boolean;
-  seedHistory?: boolean;
-}
-
-function makeHistoryEntry(): MyHistoryEntry {
-  return {
-    sectionId: SECTION_ID,
-    reportId: REPORT_ID,
-    periodStart: new Date("2026-08-03T00:00:00.000Z"),
-    periodEnd: new Date("2026-08-09T00:00:00.000Z"),
-    reportStatus: "draft",
-    sectionStatus: "draft",
-    archived: false,
-    submittedAt: null,
-    publishedAt: null,
-    itemCount: 1,
-    riskCount: 0,
-    decisionCount: 1,
-    priorityCount: 0,
-    productCount: 1,
-  };
 }
 
 function buildHarness(opts: BuildOpts = {}) {
@@ -296,20 +161,6 @@ function buildHarness(opts: BuildOpts = {}) {
   }
 
   return { Wrapper, captured, queryClient, contentFetch };
-}
-
-async function clickEveryone(): Promise<void> {
-  const everyone = await screen.findByRole("button", { name: "Everyone" });
-  act(() => {
-    everyone.click();
-  });
-}
-
-function clickMineOnly(): void {
-  const mine = screen.getByRole("button", { name: "Mine only" });
-  act(() => {
-    mine.click();
-  });
 }
 
 beforeEach(() => {
@@ -618,41 +469,5 @@ describe("LeadForm — Record visibility: purge on toggle/identity/report", () =
     await waitFor(() =>
       expect(removeSpy.mock.calls.length).toBeGreaterThan(callsBefore),
     );
-  });
-});
-
-describe("LeadForm — Record visibility: publish/export independence", () => {
-  it("slides reuse the loaded Everyone content without another read", async () => {
-    // The form owns the privileged read. Slides receive its settled result;
-    // they must not issue a second cross-author query or hide the rows.
-    const { Wrapper, contentFetch } = buildHarness({
-      seedEveryone: true,
-      seedHistory: true,
-    });
-    render(
-      <Wrapper>
-        <LeadForm mode="slides" />
-      </Wrapper>,
-    );
-    expect(await screen.findByText(FOREIGN_DECISION_TEXT)).toBeInTheDocument();
-    expect(screen.getByText(FOREIGN_ITEM_TEXT)).toBeInTheDocument();
-    expect(screen.getByText(FOREIGN_RISK_TEXT)).toBeInTheDocument();
-    expect(contentFetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("foreign slides deck (?authorId) fires NO crossAuthorContent read even with persisted Everyone", async () => {
-    // Foreign authorId slides deck keeps the content read disabled on the
-    // toolbar host, regardless of the user's persisted Everyone toggle.
-    navState.searchParams = new URLSearchParams(`authorId=${CO_OWNER_ID}`);
-    const { Wrapper, contentFetch } = buildHarness({ seedEveryone: true });
-    render(
-      <Wrapper>
-        <LeadForm mode="slides" />
-      </Wrapper>,
-    );
-    await waitFor(() => {
-      expect(screen.queryByText(FOREIGN_DECISION_TEXT)).toBeNull();
-    });
-    expect(contentFetch).not.toHaveBeenCalled();
   });
 });

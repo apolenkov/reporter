@@ -1,7 +1,4 @@
-import type {
-  MyHistoryEntry,
-  ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import type { CrossAuthorRow } from "../lead-cross-author";
@@ -10,148 +7,20 @@ import {
   ACTIVITY_ID,
   CURRENT_ITEM_ID,
   DECISION_ID,
-  makeDraftMergeSection,
   PROJECT_ID,
 } from "./draft/lead-form-draft-merge-test-fixtures";
+import { buildLeadFormLoadedViewModel } from "./lead-form-loaded-view-model";
 import {
-  buildLeadFormLoadedViewModel,
-  type LeadFormLoadedInput,
-} from "./lead-form-loaded-view-model";
-import { leadPeriodLabel } from "./lead-period-label";
-
-const FOREIGN_AUTHOR_ID = "f0f0f0f0-f0f0-4f0f-8f0f-f0f0f0f0f0f0";
-const NEXT_ITEM_ID = "12121212-1212-4121-8121-121212121212";
-const CURRENT_ITEM_RANK = 2;
-const NEXT_ITEM_RANK = 5;
-
-function makeSection(): ReportSectionReadModel {
-  const section = makeDraftMergeSection();
-  return {
-    ...section,
-    items: [
-      ...section.items,
-      {
-        id: NEXT_ITEM_ID,
-        stableId: "34343434-3434-4343-8343-343434343434",
-        projectId: PROJECT_ID,
-        activityId: null,
-        type: "next",
-        text: "Planned next item",
-        tag: "general",
-        workflowStatus: "postponed",
-        carriedOver: false,
-        stageNames: [],
-        priorityRank: NEXT_ITEM_RANK,
-        pausedReason: null,
-      },
-    ],
-  };
-}
-
-function makeForeignContent(): CrossAuthorContentRow[] {
-  return [
-    {
-      authorId: FOREIGN_AUTHOR_ID,
-      authorName: "Foreign Lead",
-      authorRole: "lead",
-      items: [
-        {
-          id: "fi-current",
-          projectId: PROJECT_ID,
-          type: "current",
-          text: "Foreign current item",
-          workflowStatus: "paused",
-          stageNames: ["Development"],
-        },
-        {
-          id: "fi-next",
-          projectId: PROJECT_ID,
-          type: "next",
-          text: "Foreign next item",
-          workflowStatus: "planned",
-          stageNames: [],
-        },
-      ],
-      risks: [
-        {
-          id: "fr-1",
-          projectId: PROJECT_ID,
-          risk: "Foreign risk",
-          impact: "Foreign impact",
-          mitigation: "Foreign mitigation",
-          severity: "at-risk",
-          stageNames: ["Testing"],
-        },
-      ],
-      decisions: [
-        {
-          id: "fd-1",
-          productId: PROJECT_ID,
-          text: "Foreign decision",
-          owner: "Foreign Owner",
-          impact: "Foreign impact",
-          deadline: null,
-          stageNames: [],
-        },
-      ],
-    },
-  ];
-}
-
-function makeInput(
-  overrides: Partial<LeadFormLoadedInput> = {},
-): LeadFormLoadedInput {
-  const section = makeSection();
-  return {
-    active: section,
-    draftSection: section,
-    serverReadOnly: false,
-    canRequestReopen: false,
-    publishedLineage: { itemStableIds: [], decisionStableIds: [] },
-    history: [],
-    crossAuthors: [],
-    foreignContent: undefined,
-    isEveryone: false,
-    visibilityHydrated: true,
-    isForeignSlidesDeck: false,
-    isSubmitted: false,
-    selectedPeriodId: "",
-    showArchivePeriods: false,
-    ...overrides,
-  };
-}
-
-// Everyone selected, hydrated, own deck — the full-content merge context.
-function makeEveryoneInput(
-  overrides: Partial<LeadFormLoadedInput> = {},
-): LeadFormLoadedInput {
-  return makeInput({
-    isEveryone: true,
-    foreignContent: makeForeignContent(),
-    ...overrides,
-  });
-}
-
-function makeHistoryEntry(
-  reportId: string,
-  periodStart: string,
-  overrides: Partial<MyHistoryEntry> = {},
-): MyHistoryEntry {
-  return {
-    sectionId: `section-${reportId}`,
-    reportId,
-    periodStart: new Date(periodStart),
-    periodEnd: new Date(periodStart),
-    reportStatus: "draft",
-    sectionStatus: "draft",
-    submittedAt: null,
-    publishedAt: null,
-    ...overrides,
-  };
-}
-
-const foreignRowIds = (rows: readonly { id: string }[]): string[] =>
-  rows.filter((row) => row.id.startsWith("foreign:")).map((row) => row.id);
+  CURRENT_ITEM_RANK,
+  FOREIGN_AUTHOR_ID,
+  foreignRowIds,
+  makeEveryoneInput,
+  makeHistoryEntry,
+  makeInput,
+  makeSection,
+  NEXT_ITEM_ID,
+  NEXT_ITEM_RANK,
+} from "./lead-form-loaded-view-model.fixtures";
 
 describe("cross-author loaded display gating", () => {
   it("merges foreign read-only rows when Everyone is hydrated on an own deck", () => {
@@ -628,50 +497,5 @@ describe("unified activity and activity alarm derivations", () => {
     );
     expect(atRisk?.item.status).toBe("at-risk");
     expect(atRisk?.bucket).toBe("in-progress");
-  });
-});
-
-describe("period breadcrumb label", () => {
-  const history = [
-    makeHistoryEntry("report-new", "2026-06-15"),
-    makeHistoryEntry("report-mid", "2026-06-08"),
-    makeHistoryEntry("report-old", "2026-06-01", { archived: true }),
-  ];
-  const build = (selectedPeriodId: string) =>
-    buildLeadFormLoadedViewModel(makeInput({ history, selectedPeriodId }));
-
-  it("labels the addressed visible period", () => {
-    const vm = build("report-mid");
-    expect(leadPeriodLabel(vm, "report-mid")).toBe("Week 24, Jun 8, 2026");
-  });
-
-  it("labels a retained selected archived period exactly", () => {
-    const vm = build("report-old");
-    expect(leadPeriodLabel(vm, "report-old")).toBe("Week 23, Jun 1, 2026");
-  });
-
-  it.each([null, undefined])(
-    "falls back to the newest visible period for an absent address (%s)",
-    (reportId) => {
-      const vm = build("report-new");
-      expect(leadPeriodLabel(vm, reportId)).toBe("Week 25, Jun 15, 2026");
-    },
-  );
-
-  it("returns undefined for a provided id outside the visible periods", () => {
-    // A valid older report can sit outside the bounded history page; its label
-    // must never be borrowed from an unrelated visible period.
-    const vm = build("report-new");
-    expect(leadPeriodLabel(vm, "report-not-in-history")).toBeUndefined();
-  });
-
-  it("treats an empty string as a provided-but-missing id, not an absent address", () => {
-    const vm = build("report-new");
-    expect(leadPeriodLabel(vm, "")).toBeUndefined();
-  });
-
-  it("returns undefined when no period is visible", () => {
-    const vm = buildLeadFormLoadedViewModel(makeInput({ history: [] }));
-    expect(leadPeriodLabel(vm, null)).toBeUndefined();
   });
 });

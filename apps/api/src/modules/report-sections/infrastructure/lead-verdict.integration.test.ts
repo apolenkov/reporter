@@ -17,7 +17,7 @@ import {
   seedOutcomeItem,
   seedPriorPlan,
   unchangedDraftPayload,
-} from "./item-outcome.integration.fixtures";
+} from "./item-outcome.integration.fixtures.js";
 import { ReportSectionsPrismaRepository } from "./report-sections.prisma-repository";
 
 // The web client expresses a plan verdict on a linked occurrence, and "Confirm

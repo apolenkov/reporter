@@ -31,7 +31,7 @@ import {
   publishReportFixture,
   seedOutcomeItem,
   unchangedDraftPayload,
-} from "./item-outcome.integration.fixtures";
+} from "./item-outcome.integration.fixtures.js";
 import {
   promotePlanTx,
   resolvePlanTx,

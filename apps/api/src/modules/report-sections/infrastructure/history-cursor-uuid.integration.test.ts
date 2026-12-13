@@ -17,7 +17,7 @@ import { LeadFormConstraintError } from "../domain/lead-form-shared.js";
 import {
   publishReportFixture,
   seedOutcomeItem,
-} from "./item-outcome.integration.fixtures";
+} from "./item-outcome.integration.fixtures.js";
 import { LeadFormPrismaRepository } from "./lead-form.prisma-repository";
 import { ReportSectionsPrismaRepository } from "./report-sections.prisma-repository";
 

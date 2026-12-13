@@ -12,7 +12,7 @@ import {
   PROJECT_ID_1,
   SECTION_ID,
   validDraft,
-} from "./report-sections.contract.fixtures";
+} from "./report-sections.contract.fixtures.js";
 import { ReportSectionsService } from "./report-sections.service";
 import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./report-sections-telemetry.port.js";
 

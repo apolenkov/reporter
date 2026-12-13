@@ -11,7 +11,7 @@ import {
   PROJECT_ID_2,
   SECTION_ID,
   validDraft,
-} from "./report-sections.contract.fixtures";
+} from "./report-sections.contract.fixtures.js";
 import {
   ReportSectionDomainError,
   ReportSectionNotFoundError,

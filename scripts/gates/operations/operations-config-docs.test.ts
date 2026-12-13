@@ -7,8 +7,18 @@ import { test } from "vitest";
 import { mergeNextEnvironment } from "../../../apps/web/scripts/run-next.ts";
 
 const read = (path: string): string => readFileSync(resolve(path), "utf8");
-const operations = read("docs/operations.md");
-const onboarding = read("docs/onboarding.md");
+const readDocs = (...paths: string[]) => paths.map(read).join("\n");
+const operations = readDocs(
+  "docs/operations.md",
+  "docs/operations-backups.md",
+  "docs/operations-migrations.md",
+);
+const onboarding = readDocs(
+  "docs/onboarding.md",
+  "docs/onboarding-environment.md",
+  "docs/onboarding-database.md",
+  "docs/onboarding-openspec.md",
+);
 const readme = read("README.md");
 const localEnvironment = read(".env.example");
 const integrationEnvironment = read(".env.test.example");
@@ -422,7 +432,7 @@ test("AI credential-key documentation rejects a planted rotation claim", () => {
 });
 
 test("external production controls remain blocked until external read-back", () => {
-  const operationsText = read("docs/operations.md");
+  const operationsText = operations;
   assert.match(operationsText, /External first-production prerequisites/);
   assert.match(operationsText, /BLOCKED/);
   [

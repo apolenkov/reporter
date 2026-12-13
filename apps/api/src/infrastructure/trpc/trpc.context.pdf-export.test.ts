@@ -1,46 +1,24 @@
 import type { INestApplication } from "@nestjs/common";
-import { TRPCError } from "@trpc/server";
-import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
-import { AUTH_COOKIE_NAME, type DbRole } from "@weeklyreport/shared";
-import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
 
-import { createAuditLogger } from "../../lib/audit-logger";
 import { createNullLogger } from "../../lib/logger";
 import { SessionRevocationService } from "../../modules/admin/index.js";
 import { PrismaService } from "../prisma/prisma.service";
-import type { TrpcContext } from "./trpc.context";
-import { createContextFactory as createContextFactoryImpl } from "./trpc.context";
-
-const testContextEnv = () => ({
-  NODE_ENV: (process.env.NODE_ENV ?? "test") as
-    "development" | "production" | "test",
-  AUTH_DEV_MODE: process.env.AUTH_DEV_MODE === "true",
-  AUTH_DEV_MODE_ALLOW_TEST: process.env.AUTH_DEV_MODE_ALLOW_TEST as
-    "true" | "false" | undefined,
-  AUTH_JWT_SECRET:
-    process.env.AUTH_JWT_SECRET ?? "integration-test-secret-32-chars-or-more",
-  PDF_EXPORT_JWT_SECRET:
-    process.env.PDF_EXPORT_JWT_SECRET ?? "pdf-export-secret-32-chars-or-more",
-});
-
-function createContextFactory(
-  app: INestApplication,
-  logger: ReturnType<typeof createNullLogger>,
-) {
-  return createContextFactoryImpl(app, logger, testContextEnv());
-}
 import {
-  anyRoleProcedure,
-  headProcedure,
-  router as testTrpcRouter,
-} from "./trpc.middleware";
-
-interface MockNestApp {
-  get: (token: unknown) => unknown;
-}
+  createContextFactory,
+  GRANTED_GROUP_ID,
+  HEAD_REQUESTER_ID,
+  makeReq,
+  type MockNestApp,
+  PDF_JOB_ID,
+  PDF_SECRET,
+  type RequesterUser,
+  SESSION_SECRET,
+  TEST_REPORT_ID,
+  VIEWER_REQUESTER_ID,
+} from "./trpc.context.pdf-export.fixtures.js";
+import { headProcedure, router as testTrpcRouter } from "./trpc.middleware";
 
 function makePrismaStub() {
   return {
@@ -100,31 +78,6 @@ function makeAppHarness(prisma: object): {
 function makeApp(prisma: object): INestApplication {
   return makeAppHarness(prisma).app;
 }
-
-function makeReq(cookieToken?: string): CreateExpressContextOptions {
-  const req = {
-    cookies: cookieToken ? { [AUTH_COOKIE_NAME]: cookieToken } : {},
-  } as unknown as Request;
-  const res = {} as Response;
-  return {
-    req,
-    res,
-    info: {
-      accept: null,
-      type: "query",
-      isBatchCall: false,
-      calls: [],
-      connectionParams: null,
-      signal: new AbortController().signal,
-      url: null,
-    },
-  };
-}
-
-const TEST_REPORT_ID = "11111111-2222-4333-8444-555555555555";
-const PDF_SECRET = "pdf-export-secret-32-chars-or-more";
-const PDF_JOB_ID = "a0000000-0000-4000-8000-000000000099";
-const SESSION_SECRET = "integration-test-secret-32-chars-or-more";
 
 describe("createContextFactory — PDF JWT verifier path", () => {
   beforeEach(() => {
@@ -249,21 +202,6 @@ describe("createContextFactory — PDF JWT verifier path", () => {
     });
   });
 });
-
-// PDF token with requestedBy rebuilds the requester's real session so the
-// worker renders scoped to their in-app view (not an empty viewer slice).
-
-const HEAD_REQUESTER_ID = "a1111111-2222-4333-8444-555555555555";
-const VIEWER_REQUESTER_ID = "a2222222-3333-4444-8555-666666666666";
-const GRANTED_GROUP_ID = "a3333333-4444-4555-8666-777777777777";
-
-interface RequesterUser {
-  id: string;
-  email: string;
-  name: string;
-  role: DbRole;
-  reportingGroupId: string | null;
-}
 
 function makeRequesterPrisma(user: RequesterUser | null) {
   return {
@@ -472,158 +410,5 @@ describe("createContextFactory — PDF JWT be-the-requester scope", () => {
     const factory = createContextFactory(makeApp(prisma), createNullLogger());
 
     await expect(factory(makeReq(token))).rejects.toBe(databaseError);
-  });
-});
-
-describe("pdfExportGuard — PDF synthetic session restrictions", () => {
-  // A tiny router over the same procedure helpers exercises the guard
-  // end-to-end without spinning up the full app router.
-  const testRouter = testTrpcRouter({
-    weeklyReport: testTrpcRouter({
-      get: anyRoleProcedure
-        .input(z.object({ reportId: z.string() }))
-        .query(({ input }) => ({ reportId: input.reportId, ok: true })),
-      list: anyRoleProcedure.query(() => ({ ok: true })),
-    }),
-    archive: testTrpcRouter({
-      detail: anyRoleProcedure
-        .input(z.object({ reportId: z.string() }))
-        .query(({ input }) => ({ reportId: input.reportId, ok: true })),
-      list: anyRoleProcedure.query(() => ({ ok: true })),
-    }),
-    admin: testTrpcRouter({
-      users: headProcedure.query(() => ({ ok: true })),
-    }),
-    pdfExport: testTrpcRouter({
-      render: anyRoleProcedure
-        .input(z.object({ reportId: z.string(), jobId: z.string() }))
-        .query(({ input }) => ({
-          reportId: input.reportId,
-          jobId: input.jobId,
-        })),
-    }),
-  });
-
-  function makePdfCtx(
-    reportId: string,
-    pdfJobId = "bbbbbbbb-2222-4333-8444-bbbbbbbbbbbb",
-  ): TrpcContext {
-    return {
-      session: {
-        userId: "a0000000-0000-4000-8000-00000000fdb0",
-        email: "pdf-worker@internal.weeklyreport.local",
-        name: "PDF Worker",
-        role: "viewer",
-        activeReportId: reportId,
-        activeReportSectionId: null,
-      },
-      logger: createNullLogger(),
-      auditLogger: createAuditLogger(createNullLogger()),
-      ip: "pdf-worker",
-      isPdfExport: true,
-      pdfReportId: reportId,
-      pdfJobId,
-    };
-  }
-
-  it("PDF session can call weeklyReport.get for its own reportId", async () => {
-    const reportId = "99999999-2222-4333-8444-cccccccccccc";
-    const caller = testRouter.createCaller(makePdfCtx(reportId));
-
-    const result = await caller.weeklyReport.get({ reportId });
-    expect(result).toEqual({ reportId, ok: true });
-  });
-
-  it("PDF session can call archive.detail for its own reportId", async () => {
-    const reportId = "99999999-2222-4333-8444-dddddddddddd";
-    const caller = testRouter.createCaller(makePdfCtx(reportId));
-
-    const result = await caller.archive.detail({ reportId });
-    expect(result).toEqual({ reportId, ok: true });
-  });
-
-  it("PDF session render requires both the bound reportId and jobId", async () => {
-    const reportId = "99999999-2222-4333-8444-111111111111";
-    const jobId = "bbbbbbbb-2222-4333-8444-bbbbbbbbbbbb";
-    const caller = testRouter.createCaller(makePdfCtx(reportId, jobId));
-
-    await expect(caller.pdfExport.render({ reportId, jobId })).resolves.toEqual(
-      {
-        reportId,
-        jobId,
-      },
-    );
-    await expect(
-      caller.pdfExport.render({
-        reportId: "99999999-2222-4333-8444-222222222222",
-        jobId,
-      }),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(
-      caller.pdfExport.render({
-        reportId,
-        jobId: "bbbbbbbb-2222-4333-8444-cccccccccccc",
-      }),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
-  });
-
-  it("PDF session for reportId=X CANNOT access weeklyReport.get for reportId=Y", async () => {
-    const ctxReportId = "aaaaaaaa-2222-4333-8444-aaaaaaaaaaaa";
-    const otherReportId = "bbbbbbbb-2222-4333-8444-bbbbbbbbbbbb";
-    const caller = testRouter.createCaller(makePdfCtx(ctxReportId));
-
-    await expect(
-      caller.weeklyReport.get({ reportId: otherReportId }),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
-  });
-
-  it("PDF session throws FORBIDDEN for non-allowlisted procedures (admin.users)", async () => {
-    const reportId = "99999999-2222-4333-8444-eeeeeeeeeeee";
-    const caller = testRouter.createCaller(makePdfCtx(reportId));
-
-    await expect(caller.admin.users()).rejects.toBeInstanceOf(TRPCError);
-    await expect(caller.admin.users()).rejects.toMatchObject({
-      code: "FORBIDDEN",
-    });
-  });
-
-  it("PDF session throws FORBIDDEN for procedures outside the allowlist (weeklyReport.list)", async () => {
-    const reportId = "99999999-2222-4333-8444-ffffffffffff";
-    const caller = testRouter.createCaller(makePdfCtx(reportId));
-
-    await expect(caller.weeklyReport.list()).rejects.toMatchObject({
-      code: "FORBIDDEN",
-    });
-  });
-
-  it("PDF session throws FORBIDDEN if input has no reportId field", async () => {
-    const reportId = "99999999-2222-4333-8444-aaaaaaaaaaab";
-    const caller = testRouter.createCaller(makePdfCtx(reportId));
-
-    await expect(caller.archive.list()).rejects.toMatchObject({
-      code: "FORBIDDEN",
-    });
-  });
-
-  it("non-PDF session (isPdfExport=false) is unaffected — head can call admin.users", async () => {
-    const headCtx: TrpcContext = {
-      session: {
-        userId: "a0000000-0000-4000-8000-000000000099",
-        email: "head@test.local",
-        name: "Head",
-        role: "head",
-        activeReportId: null,
-        activeReportSectionId: null,
-      },
-      logger: createNullLogger(),
-      auditLogger: createAuditLogger(createNullLogger()),
-      ip: "test",
-      isPdfExport: false,
-      pdfReportId: null,
-    };
-    const caller = testRouter.createCaller(headCtx);
-
-    const result = await caller.admin.users();
-    expect(result).toEqual({ ok: true });
   });
 });
