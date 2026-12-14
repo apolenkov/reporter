@@ -212,7 +212,7 @@ describe("SessionProvider first resolution for a non-authoring role", () => {
     const { Wrapper, queryClient } = buildHarness(() => current);
     const key = [["reports", "getActive"], { type: "query" }];
     render(<p>Viewer page</p>, { wrapper: Wrapper });
-    await waitFor(() => expect(readLastRole()?.role).toBe("lead"));
+    await waitFor(() => expect(readLastRole()?.role).toBe("head"));
     queryClient.setQueryData(key, { private: true });
     const mounted = screen.getByText("Viewer page");
     current = viewer;
