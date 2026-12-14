@@ -23,7 +23,12 @@ import {
   say,
   sourceEnv,
 } from "../shared/proc.ts";
-import { env, requireSecrets, SECRET_SPECS } from "../shared/secrets.ts";
+import {
+  env,
+  requireSecrets,
+  requireSecretShapes,
+  SECRET_SPECS,
+} from "../shared/secrets.ts";
 import { APP_PORT, HERE, KC_PORT, NS, STATE_DIR } from "./env.ts";
 
 const PRIVATE_DIRECTORY = 0o700;
@@ -173,6 +178,7 @@ await main(async () => {
   await ensureSecrets();
   Object.assign(process.env, await sourceEnv("./secrets.env"));
   requireSecrets();
+  requireSecretShapes();
 
   // IdP identity for the Keycloak realm.
   process.env.IDP_CERT_B64 = await derBase64(

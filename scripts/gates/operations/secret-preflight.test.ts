@@ -70,10 +70,10 @@ function setupFixture(
     writeFileSync(join(here, name), "{}\n");
   mkdirSync(join(here, "keycloak-theme"));
   writeFileSync(join(here, "keycloak-theme/roles.js.tpl"), "// fixture\n");
-  // local-prod also checks the shape of an existing file, so the valid flow
-  // needs shaped values; the refusal cases keep the leak marker.
+  // Both owners check the shape of an existing file, so the valid flow needs
+  // shaped values; the refusal cases keep the leak marker.
   const valueFor = (key: (typeof requiredKeys)[number]) =>
-    owner === "local-prod" && missing === null ? shapedSecret(key) : marker;
+    missing === null ? shapedSecret(key) : marker;
   writeFileSync(
     join(state, "secrets.env"),
     `${requiredKeys
