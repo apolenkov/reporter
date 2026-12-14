@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { SEED_PERIODS_REFERENCE_DATE } from "../../prisma/seeds/support/seed-periods.js";
 import { validateE2eRuntimeTarget } from "./runtime-target.js";
 import { runtimeSignal, trackRuntimeOperation } from "./shutdown.js";
 
@@ -149,6 +150,7 @@ export async function prepareE2eData(
       env: {
         ...process.env,
         DATABASE_URL: target.e2eDatabaseUrl,
+        SEED_REFERENCE_DATE: SEED_PERIODS_REFERENCE_DATE,
         REDIS_DB: target.redisDb,
         REDIS_HOST: target.redisHost,
         REDIS_PORT: String(target.redisPort),

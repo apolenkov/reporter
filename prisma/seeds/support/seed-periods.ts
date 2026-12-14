@@ -51,6 +51,9 @@ function weekLabel(monday: Date): string {
 // An explicit SEED_REFERENCE_DATE makes periods repeatable. When it is unset,
 // current time keeps local development data aligned with the active week.
 const NOW = seedReferenceDate();
+// The instant behind every period below. A process that seeds through a child
+// passes it on, so both keep the same weeks across a Monday rollover.
+export const SEED_PERIODS_REFERENCE_DATE = NOW.toISOString();
 const ACTIVE_MONDAY = mondayOfWeekUTC(NOW);
 const PREV_MONDAY = weekBefore(ACTIVE_MONDAY);
 const PREV2_MONDAY = weekBefore(PREV_MONDAY);
