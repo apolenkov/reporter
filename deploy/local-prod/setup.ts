@@ -27,7 +27,12 @@ import {
   sourceEnv,
   withCleanup,
 } from "../shared/proc.ts";
-import { env, requireSecrets, SECRET_SPECS } from "../shared/secrets.ts";
+import {
+  env,
+  requireSecrets,
+  requireSecretShapes,
+  SECRET_SPECS,
+} from "../shared/secrets.ts";
 
 const PRIVATE_DIRECTORY = 0o700;
 const PRIVATE_FILE = 0o600;
@@ -154,6 +159,7 @@ await main(async () => {
   await ensureSecrets();
   Object.assign(process.env, await sourceEnv("./secrets.env"));
   requireSecrets();
+  requireSecretShapes();
 
   process.env.IDP_CERT_B64 = await der("x509 -in idp.crt -outform der");
   process.env.IDP_KEY_B64 = await der(

@@ -28,6 +28,24 @@ const requiredKeys = [
 ] as const;
 const marker = "fixture-secret-value-not-diagnostic";
 
+function shapedSecret(key: (typeof requiredKeys)[number]): string {
+  const length = {
+    DB_PASSWORD: 32,
+    AUTH_JWT_SECRET: 64,
+    PDF_EXPORT_JWT_SECRET: 64,
+    AI_PROVIDER_CONFIG_ENCRYPTION_KEY: 64,
+    KC_ADMIN_PASSWORD: 24,
+    PW_LEAD1: 8,
+    PW_HEAD: 8,
+    PW_VIEWER: 8,
+    PW_ADMIN: 8,
+  }[key];
+  const prefix = key.startsWith("PW_")
+    ? `Wr-${key.slice(3).toLowerCase()}-`
+    : "";
+  return prefix + "a".repeat(length);
+}
+
 function setupFixture(
   owner: "tester-kit" | "local-prod",
   missing: string | null,
@@ -52,13 +70,17 @@ function setupFixture(
     writeFileSync(join(here, name), "{}\n");
   mkdirSync(join(here, "keycloak-theme"));
   writeFileSync(join(here, "keycloak-theme/roles.js.tpl"), "// fixture\n");
+  // local-prod also checks the shape of an existing file, so the valid flow
+  // needs shaped values; the refusal cases keep the leak marker.
+  const valueFor = (key: (typeof requiredKeys)[number]) =>
+    owner === "local-prod" && missing === null ? shapedSecret(key) : marker;
   writeFileSync(
     join(state, "secrets.env"),
     `${requiredKeys
       .flatMap((key) =>
         key === missing && !empty
           ? []
-          : [`${key}='${key === missing ? "" : marker}'`],
+          : [`${key}='${key === missing ? "" : valueFor(key)}'`],
       )
       .join("\n")}\n`,
     { mode: 0o600 },

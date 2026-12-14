@@ -26,7 +26,6 @@ function resolveCommand(name: string) {
 
 const openssl = resolveCommand("openssl");
 const cat = resolveCommand("cat");
-const secretMarker = "synthetic-secret-not-for-diagnostics";
 const failureMarker = "synthetic-openssl-preparation-failure";
 const requiredSecretNames = [
   "DB_PASSWORD",
@@ -54,6 +53,25 @@ const secretShapes: Readonly<
   PW_VIEWER: /^Wr-viewer-[0-9a-f]{8}$/u,
   PW_ADMIN: /^Wr-admin-[0-9a-f]{8}$/u,
 };
+
+// Synthetic values in the generated shape, assembled at run time.
+function shapedSecret(name: (typeof requiredSecretNames)[number]): string {
+  const length = {
+    DB_PASSWORD: 32,
+    AUTH_JWT_SECRET: 64,
+    PDF_EXPORT_JWT_SECRET: 64,
+    AI_PROVIDER_CONFIG_ENCRYPTION_KEY: 64,
+    KC_ADMIN_PASSWORD: 24,
+    PW_LEAD1: 8,
+    PW_HEAD: 8,
+    PW_VIEWER: 8,
+    PW_ADMIN: 8,
+  }[name];
+  const prefix = name.startsWith("PW_")
+    ? `Wr-${name.slice(3).toLowerCase()}-`
+    : "";
+  return prefix + "a".repeat(length);
+}
 
 function parseSecrets(contents: string) {
   return Object.fromEntries(
@@ -104,7 +122,7 @@ function runSetup(
     const initialSecrets =
       secrets === undefined
         ? requiredSecretNames
-            .map((name) => `${name}=${secretMarker}\n`)
+            .map((name) => `${name}=${shapedSecret(name)}\n`)
             .join("")
         : secrets;
     if (initialSecrets !== null)
@@ -261,7 +279,11 @@ test.each([
     assert.equal(mutated, false);
     assert.equal(unchanged, true);
     assert.match(result.stderr, /idp\.(crt|key)/u);
-    assert.ok(!`${result.stdout}${result.stderr}`.includes(secretMarker));
+    for (const name of requiredSecretNames)
+      assert.ok(
+        !`${result.stdout}${result.stderr}`.includes(shapedSecret(name)),
+        `the value of ${name} was printed`,
+      );
     assert.ok(
       !`${result.stdout}${result.stderr}`.includes("BEGIN PRIVATE KEY"),
     );
@@ -320,6 +342,37 @@ test.each(["", "DB_PASSWORD=ab", "DB_PASSWORD=ab\nAUTH_JWT_SECRET="])(
     assert.notEqual(result.status, 0);
     assert.equal(mutated, false);
     assert.match(result.stderr, /Missing required secret/u);
+  },
+);
+
+test.each([
+  ["PW_LEAD1", "Wr-lead1-"],
+  ["DB_PASSWORD", "c0ffee"],
+  ["PW_ADMIN", "Wr-admin-zzzzzzzz"],
+  ["AUTH_JWT_SECRET", `${"b".repeat(63)}Q`],
+] as const)(
+  "local-prod refuses an existing secrets.env with a malformed %s",
+  (bad, value) => {
+    const contents = requiredSecretNames
+      .map((name) => `${name}=${name === bad ? value : shapedSecret(name)}\n`)
+      .join("");
+    const { result, mutated, publishedSecrets } = runSetup(
+      "valid",
+      "",
+      contents,
+    );
+    assertExited(result);
+    assert.notEqual(result.status, 0);
+    assert.equal(mutated, false);
+    assert.equal(publishedSecrets, contents);
+    assert.match(result.stderr, new RegExp(`Invalid secret ${bad}`, "u"));
+    const printed = `${result.stdout}${result.stderr}`;
+    for (const line of contents.trim().split("\n")) {
+      const secretValue = line.slice(line.indexOf("=") + 1);
+      // The bare prefix is part of the message itself.
+      if (secretValue !== "Wr-lead1-")
+        assert.ok(!printed.includes(secretValue), "a secret value was printed");
+    }
   },
 );
 

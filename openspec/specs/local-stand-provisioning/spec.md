@@ -113,8 +113,14 @@ MUST generate every required secret before Kubernetes operations. A generated
 
 #### Scenario: An existing secret file is reused
 
-- **WHEN** `secrets.env` already exists
+- **WHEN** `secrets.env` already exists with every value in the generated shape
 - **THEN** setup sources it without rewriting its content
+
+#### Scenario: A malformed existing secret is refused
+
+- **WHEN** a value in `secrets.env` lacks its prefix, length or hex alphabet
+- **THEN** setup names the key, not the value, and exits nonzero before
+  invoking Kubernetes
 
 ### Requirement: Local stand provisioning refuses to change identities outside the fixture set
 

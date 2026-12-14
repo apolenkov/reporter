@@ -36,6 +36,26 @@ export function requireSecrets(): void {
   }
 }
 
+/**
+ * Refuses a value that does not have the generated shape, such as a password
+ * left short by an earlier failed generation. The value is never printed.
+ */
+export function requireSecretShapes(): void {
+  for (const { name, bytes, prefix } of SECRET_SPECS) {
+    const value = env(name);
+    const random = value.slice(prefix.length);
+    if (
+      !value.startsWith(prefix) ||
+      random.length !== bytes * 2 ||
+      !/^[0-9a-f]*$/u.test(random)
+    ) {
+      fail(
+        `Invalid secret ${name} in secrets.env: expected "${prefix}" and ${bytes * 2} hex characters. Remove that file to generate new secrets.`,
+      );
+    }
+  }
+}
+
 /** A variable the script cannot go on without (`set -u`). */
 export function env(name: string): string {
   return process.env[name] ?? fail(`${name}: unbound variable`);
