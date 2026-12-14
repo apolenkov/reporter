@@ -9,7 +9,9 @@ import {
 } from "./overview-input-provider";
 import type { OverviewPlanState } from "./overview-plan-command";
 
-const session = vi.hoisted(() => ({ user: { id: "first-user" } }));
+const session = vi.hoisted((): { user: { id: string } | null } => ({
+  user: { id: "first-user" },
+}));
 vi.mock("../../../../../shared/lib/auth/session-provider", () => ({
   useSession: () => session,
 }));
@@ -159,6 +161,28 @@ describe("overview session input retention", () => {
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(false);
     session.user = { id: "first-user" };
+    page.rerender(<Page reportId="first" />);
+    expect(screen.getByText("No retained input")).toBeInTheDocument();
+  });
+
+  it("keeps the mounted page and its input when the session arrives", () => {
+    session.user = null;
+    const page = render(<Page reportId="first" />);
+    fireEvent.click(screen.getByText("Type"));
+    const button = screen.getByText("Clear");
+    session.user = { id: "first-user" };
+    page.rerender(<Page reportId="first" />);
+    expect(screen.getByText("Clear")).toBe(button);
+    expect(screen.getByText("Retained reason")).toBeInTheDocument();
+  });
+
+  it("drops input on logout, before and after another user signs in", () => {
+    const page = render(<Page reportId="first" />);
+    fireEvent.click(screen.getByText("Type"));
+    session.user = null;
+    page.rerender(<Page reportId="first" />);
+    expect(screen.getByText("No retained input")).toBeInTheDocument();
+    session.user = { id: "second-user" };
     page.rerender(<Page reportId="first" />);
     expect(screen.getByText("No retained input")).toBeInTheDocument();
   });

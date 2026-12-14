@@ -71,17 +71,25 @@ function SessionInputMemory({ children }: { readonly children: ReactNode }) {
   );
 }
 
-// The layout survives route changes; its keyed child never survives a user change.
+// The layout survives route changes; its keyed child never survives a user
+// change. The session arriving after the first render is not a change: a new key
+// then would mount the whole page again under the user's hands.
 export function OverviewInputProvider({
   children,
 }: {
   readonly children: ReactNode;
 }) {
   const { user } = useSession();
+  const userId = user?.id ?? null;
+  const [owner, setOwner] = useState({ userId, generation: 0 });
+  if (owner.userId !== userId) {
+    setOwner({
+      userId,
+      generation: owner.generation + (owner.userId === null ? 0 : 1),
+    });
+  }
   return (
-    <SessionInputMemory key={user?.id ?? "anonymous"}>
-      {children}
-    </SessionInputMemory>
+    <SessionInputMemory key={owner.generation}>{children}</SessionInputMemory>
   );
 }
 
