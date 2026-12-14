@@ -5,7 +5,10 @@ import { AUTHORING_ROLES, type UserSession } from "@weeklyreport/shared";
 import { useEffect, useMemo, useState } from "react";
 
 import { useTRPC } from "../trpc/trpc-context";
-import { clearPrivateDraftCache } from "./private-draft-cache";
+import {
+  clearPrivateDraftCache,
+  hasPrivateDraftQueries,
+} from "./private-draft-cache";
 
 interface ObservedAccess {
   readonly userId: string | null;
@@ -29,14 +32,22 @@ export function usePrivateDraftCacheBoundary(
     [session],
   );
   const [settled, setSettled] = useState<ObservedAccess>();
+  // Read once, when the session first resolves: children have been querying
+  // since mount. With nothing to clear, unmounting the page would only mount
+  // everything a second time. Latched so that the cleanup cannot undo itself.
+  const [latched, setLatched] = useState<boolean>();
+  const found =
+    latched ?? (access !== undefined && hasPrivateDraftQueries(client, trpc));
+  if (access !== undefined && latched === undefined) setLatched(found);
   const changed =
     access !== undefined &&
     (access.userId !== settled?.userId ||
       access.canAuthor !== settled.canAuthor);
   const clearing =
     changed &&
-    (!access.canAuthor ||
-      (settled !== undefined && access.userId !== settled.userId));
+    (settled === undefined
+      ? !access.canAuthor && found
+      : !access.canAuthor || access.userId !== settled.userId);
 
   useEffect(() => {
     if (!clearing) return;

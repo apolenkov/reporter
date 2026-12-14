@@ -195,6 +195,86 @@ describe("SessionProvider + useSession", () => {
   });
 });
 
+describe("SessionProvider first resolution for a non-authoring role", () => {
+  const viewer = userSessionSchema.parse({ ...session, role: "viewer" });
+
+  it("keeps the page mounted when nothing private is cached", async () => {
+    const { Wrapper } = buildHarness(() => viewer);
+    render(<p>Viewer page</p>, { wrapper: Wrapper });
+    const mounted = screen.getByText("Viewer page");
+    await waitFor(() => expect(readLastRole()?.role).toBe("viewer"));
+    expect(screen.getByText("Viewer page")).toBe(mounted);
+    expect(screen.queryByText("Updating access…")).not.toBeInTheDocument();
+  });
+
+  it("clears drafts cached after load when the author is later demoted", async () => {
+    let current: UserSession = session;
+    const { Wrapper, queryClient } = buildHarness(() => current);
+    const key = [["reports", "getActive"], { type: "query" }];
+    render(<p>Viewer page</p>, { wrapper: Wrapper });
+    await waitFor(() => expect(readLastRole()?.role).toBe("head"));
+    queryClient.setQueryData(key, { private: true });
+    const mounted = screen.getByText("Viewer page");
+    current = viewer;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: [["auth", "me"]] });
+    });
+    await waitFor(() => expect(queryClient.getQueryData(key)).toBeUndefined());
+    expect(await screen.findByText("Viewer page")).not.toBe(mounted);
+  });
+
+  it.each(["loaded", "in flight"])(
+    "clears a draft %s before a first resolution as viewer",
+    async (state) => {
+      const me = Promise.withResolvers<UserSession>();
+      const { Wrapper, queryClient } = buildHarness(() => me.promise);
+      const key = [["reports", "getActive"], { type: "query" }];
+      render(<p>Viewer page</p>, { wrapper: Wrapper });
+      const mounted = screen.getByText("Viewer page");
+      if (state === "loaded") queryClient.setQueryData(key, { private: true });
+      else {
+        void queryClient
+          .query({
+            queryKey: key,
+            queryFn: () => Promise.withResolvers<never>().promise,
+          })
+          .catch(() => undefined);
+      }
+      act(() => {
+        me.resolve(viewer);
+      });
+      await waitFor(() =>
+        expect(
+          queryClient.getQueryCache().find({ queryKey: key }),
+        ).toBeUndefined(),
+      );
+      expect(await screen.findByText("Viewer page")).not.toBe(mounted);
+    },
+  );
+
+  it("keeps the page mounted when a draft query was never fetched", async () => {
+    const { Wrapper, queryClient } = buildHarness(() => viewer);
+    // What a disabled observer leaves: an idle query without data.
+    queryClient.getQueryCache().build(queryClient, {
+      queryKey: [["reports", "myHistory"], { type: "infinite" }],
+    });
+    render(<p>Viewer page</p>, { wrapper: Wrapper });
+    const mounted = screen.getByText("Viewer page");
+    await waitFor(() => expect(readLastRole()?.role).toBe("viewer"));
+    expect(screen.getByText("Viewer page")).toBe(mounted);
+  });
+
+  it("still unmounts the page and clears drafts left in the cache", async () => {
+    const { Wrapper, queryClient } = buildHarness(() => viewer);
+    const key = [["reports", "getActive"], { type: "query" }];
+    queryClient.setQueryData(key, { private: true });
+    render(<p>Viewer page</p>, { wrapper: Wrapper });
+    const mounted = screen.getByText("Viewer page");
+    await waitFor(() => expect(queryClient.getQueryData(key)).toBeUndefined());
+    expect(await screen.findByText("Viewer page")).not.toBe(mounted);
+  });
+});
+
 describe("SessionProvider dev resume persistence boundary", () => {
   it.each(["false", "true"])(
     "does not persist personal resume data in production with auth stub %s",
