@@ -26,7 +26,6 @@ function resolveCommand(name: string) {
 
 const openssl = resolveCommand("openssl");
 const cat = resolveCommand("cat");
-const secretMarker = "synthetic-secret-not-for-diagnostics";
 const failureMarker = "synthetic-openssl-preparation-failure";
 const requiredSecretNames = [
   "DB_PASSWORD",
@@ -280,7 +279,11 @@ test.each([
     assert.equal(mutated, false);
     assert.equal(unchanged, true);
     assert.match(result.stderr, /idp\.(crt|key)/u);
-    assert.ok(!`${result.stdout}${result.stderr}`.includes(secretMarker));
+    for (const name of requiredSecretNames)
+      assert.ok(
+        !`${result.stdout}${result.stderr}`.includes(shapedSecret(name)),
+        `the value of ${name} was printed`,
+      );
     assert.ok(
       !`${result.stdout}${result.stderr}`.includes("BEGIN PRIVATE KEY"),
     );
@@ -358,6 +361,7 @@ test.each([
       "",
       contents,
     );
+    assertExited(result);
     assert.notEqual(result.status, 0);
     assert.equal(mutated, false);
     assert.equal(publishedSecrets, contents);
