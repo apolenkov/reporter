@@ -74,9 +74,10 @@ async function ensureIdentity(): Promise<void> {
 async function writeSecrets(partial: string): Promise<void> {
   const lines: string[] = [];
   for (const { name, bytes, prefix } of SECRET_SPECS) {
-    // A failed rand leaves the value short, as in a heredoc substitution;
-    // an empty one is refused below.
     const random = await capture("openssl", ["rand", "-hex", String(bytes)]);
+    // A short password would pass the required-secret check: refuse here, so
+    // that no secrets.env is published.
+    if (random.status !== 0) fail(`could not generate ${name}`);
     lines.push(`${name}=${prefix}${random.text}\n`);
   }
   const descriptor = openSync(partial, "w");
