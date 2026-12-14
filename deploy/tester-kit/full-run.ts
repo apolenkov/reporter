@@ -218,10 +218,12 @@ async function walks(options: Options): Promise<void> {
   }
 }
 
-// A lock that cannot be taken is reported by testerLock; the scenario still runs.
+// The scenario writes to the stand, so it runs only under the lock; testerLock
+// reports why it could not be taken.
 async function runScenario(out: string): Promise<void> {
   const inherited = process.env.WR_TESTER_LOCK_OWNER;
-  testerLock();
+  const locked = testerLock();
+  if (locked !== 0) exit(locked);
   await withCleanup(
     async () => {
       const node = [
