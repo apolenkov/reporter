@@ -42,3 +42,7 @@ export function seedReferenceDate(): Date {
   }
   return new Date(raw);
 }
+
+// One instant for the whole process. Modules that derive periods when they load
+// share it, so a Monday starting between two imports cannot split their weeks.
+export const SEED_PROCESS_REFERENCE_DATE = seedReferenceDate().toISOString();

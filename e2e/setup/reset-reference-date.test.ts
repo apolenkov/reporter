@@ -3,7 +3,6 @@ import * as childProcess from "node:child_process";
 import { EventEmitter } from "node:events";
 import test, { mock } from "node:test";
 
-import { seedReferenceDate } from "../../prisma/seeds/support/seed-reference-date.js";
 import { mondayOfWeekUTC } from "../../prisma/seeds/support/utc-period-dates.js";
 
 const BEFORE_MONDAY = "2026-12-13T23:59:59.000Z";
@@ -38,6 +37,8 @@ mock.module(new URL("./runtime-target.ts", import.meta.url).href, {
 // has to be set before these imports.
 delete process.env.SEED_REFERENCE_DATE;
 mock.timers.enable({ apis: ["Date"], now: Date.parse(BEFORE_MONDAY) });
+const { seedReferenceDate } =
+  await import("../../prisma/seeds/support/seed-reference-date.js");
 const { SEED_REPORTS } =
   await import("../../prisma/seeds/support/seed-periods.js");
 const { prepareE2eData } = await import("./reset.js");
