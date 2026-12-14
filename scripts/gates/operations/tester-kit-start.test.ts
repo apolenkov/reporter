@@ -14,7 +14,12 @@ import { join, resolve } from "node:path";
 
 import { afterEach, test, vi } from "vitest";
 
-import { KUBECTL_STUB, writeStub } from "./tester-kit-start.fixtures.ts";
+import { assertExited } from "./spawn-assert.fixtures.ts";
+import {
+  ENV_FUNCTIONS,
+  KUBECTL_STUB,
+  writeStub,
+} from "./tester-kit-start.fixtures.ts";
 
 // Each case boots Node several times (start.ts, the stubs, reset); the default
 // 5 s is too tight on a loaded machine.
@@ -24,9 +29,6 @@ const startScript = resolve("deploy/tester-kit/start.ts");
 const envDriver = resolve(
   "scripts/gates/operations/tester-kit-env.fixtures.ts",
 );
-const ENV_FUNCTIONS = ["pf_start", "pf_stop"]
-  .map((name) => `${name}() { "$NODE_BIN" "$PF_DRIVER" ${name} "$@"; }`)
-  .join("\n");
 const fixtureSecret = "fixture-only-registry-secret";
 const fixtureRoots = new Set<string>();
 
@@ -116,9 +118,11 @@ test("a failed first-start User probe refuses instead of resetting", () => {
     },
     ["--tag", "fixture-tag"],
   );
-  assert.notEqual(result.status, 0, "failed probe reported success");
+  assertExited(result);
+  assert.equal(result.status, 1, "failed probe reported success");
   assert.doesNotMatch(calls, /reset\.ts/, "failed probe ran the reset");
-  assert.match(result.stderr, /psql: connection refused|refus/i);
+  assert.match(result.stderr, /psql: connection refused/);
+  assert.match(result.stderr, /Could not count users .* refusing to reset/);
 });
 
 test.each(["", "invalid", "-1", "0\n7"])(
@@ -128,7 +132,9 @@ test.each(["", "invalid", "-1", "0\n7"])(
       { PROBE_BEHAVIOR: 'printf "%s" "$PROBE_COUNT"', PROBE_COUNT: count },
       ["--tag", "fixture-tag"],
     );
-    assert.notEqual(result.status, 0);
+    assertExited(result);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /Invalid user count; refusing to reset/);
     assert.doesNotMatch(calls, /reset\.ts/);
     assert.doesNotMatch(result.stdout, /Ready/);
   },
@@ -404,6 +410,7 @@ test("pf_start refuses a forward whose child exits before listening", () => {
   writeStub(bin, "lsof", "exit 1");
   writeStub(bin, "sleep", "exit 0");
   const started = runEnv(directory, "pf_start app edge 18080 8080");
+  assertExited(started.result);
   assert.notEqual(started.result.status, 0, "dead forward reported ready");
   assert.match(started.result.stderr, /pf-app\.log|PF_BIND_REFUSED/u);
   assert.ok(

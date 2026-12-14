@@ -14,6 +14,8 @@ import { join, resolve } from "node:path";
 
 import { test } from "vitest";
 
+import { assertExited } from "./spawn-assert.fixtures.ts";
+
 function resolveCommand(name: string) {
   return realpathSync(
     execFileSync("/bin/bash", ["-c", `command -v ${name}`], {
@@ -254,6 +256,7 @@ test.each([
   "local-prod rejects %s before Kubernetes without replacing identity",
   (pairState) => {
     const { result, mutated, unchanged } = runSetup(pairState);
+    assertExited(result);
     assert.notEqual(result.status, 0);
     assert.equal(mutated, false);
     assert.equal(unchanged, true);
@@ -313,6 +316,7 @@ test.each(["", "DB_PASSWORD=ab", "DB_PASSWORD=ab\nAUTH_JWT_SECRET="])(
   "local-prod refuses an interrupted secrets.env %j before Kubernetes",
   (secrets) => {
     const { result, mutated } = runSetup("valid", "", secrets);
+    assertExited(result);
     assert.notEqual(result.status, 0);
     assert.equal(mutated, false);
     assert.match(result.stderr, /Missing required secret/u);
@@ -328,6 +332,7 @@ test("local-prod repairs a secrets.env interrupted mid-write on the next run", (
     publishedSecrets,
     publishedSecretsMode,
   } = runSetup("valid", "", null, { interruptSecretsWrite: true, rerun: true });
+  assertExited(result);
   assert.notEqual(
     result.status,
     0,
