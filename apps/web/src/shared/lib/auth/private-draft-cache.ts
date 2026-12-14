@@ -17,17 +17,31 @@ function withoutPrivateDiscovery(page: MyHistoryResult): MyHistoryResult {
   };
 }
 
+function privateFilters(trpc: TRPCProxy) {
+  return [
+    trpc.reports.getActive.pathFilter(),
+    trpc.leadForm.byPeriod.pathFilter(),
+    trpc.leadForm.retainedIncompleteRecords.pathFilter(),
+  ];
+}
+
+/** True when the cache already holds anything a draft could be read from. */
+export function hasPrivateDraftQueries(
+  client: QueryClient,
+  trpc: TRPCProxy,
+): boolean {
+  return [...privateFilters(trpc), trpc.reports.myHistory.pathFilter()].some(
+    (filter) => client.getQueryCache().findAll(filter).length > 0,
+  );
+}
+
 /** Called with session children unmounted: removing a query alone leaves mounted observers stale. */
 export async function clearPrivateDraftCache(
   client: QueryClient,
   trpc: TRPCProxy,
   preserveCompleteHistory: boolean,
 ): Promise<void> {
-  const privateQueries = [
-    trpc.reports.getActive.pathFilter(),
-    trpc.leadForm.byPeriod.pathFilter(),
-    trpc.leadForm.retainedIncompleteRecords.pathFilter(),
-  ];
+  const privateQueries = privateFilters(trpc);
   const history = trpc.reports.myHistory.pathFilter();
   await Promise.all(
     [...privateQueries, history].map((filter) => client.cancelQueries(filter)),

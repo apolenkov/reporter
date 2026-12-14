@@ -195,6 +195,45 @@ describe("SessionProvider + useSession", () => {
   });
 });
 
+describe("SessionProvider first resolution for a non-authoring role", () => {
+  const viewer = userSessionSchema.parse({ ...session, role: "viewer" });
+
+  it("keeps the page mounted when nothing private is cached", async () => {
+    const { Wrapper } = buildHarness(() => viewer);
+    render(<p>Viewer page</p>, { wrapper: Wrapper });
+    const mounted = screen.getByText("Viewer page");
+    await waitFor(() => expect(readLastRole()?.role).toBe("viewer"));
+    expect(screen.getByText("Viewer page")).toBe(mounted);
+    expect(screen.queryByText("Updating access…")).not.toBeInTheDocument();
+  });
+
+  it("clears drafts cached after load when the author is later demoted", async () => {
+    let current: UserSession = session;
+    const { Wrapper, queryClient } = buildHarness(() => current);
+    const key = [["reports", "getActive"], { type: "query" }];
+    render(<p>Viewer page</p>, { wrapper: Wrapper });
+    await waitFor(() => expect(readLastRole()?.role).toBe("lead"));
+    queryClient.setQueryData(key, { private: true });
+    const mounted = screen.getByText("Viewer page");
+    current = viewer;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: [["auth", "me"]] });
+    });
+    await waitFor(() => expect(queryClient.getQueryData(key)).toBeUndefined());
+    expect(await screen.findByText("Viewer page")).not.toBe(mounted);
+  });
+
+  it("still unmounts the page and clears drafts left in the cache", async () => {
+    const { Wrapper, queryClient } = buildHarness(() => viewer);
+    const key = [["reports", "getActive"], { type: "query" }];
+    queryClient.setQueryData(key, { private: true });
+    render(<p>Viewer page</p>, { wrapper: Wrapper });
+    const mounted = screen.getByText("Viewer page");
+    await waitFor(() => expect(queryClient.getQueryData(key)).toBeUndefined());
+    expect(await screen.findByText("Viewer page")).not.toBe(mounted);
+  });
+});
+
 describe("SessionProvider dev resume persistence boundary", () => {
   it.each(["false", "true"])(
     "does not persist personal resume data in production with auth stub %s",

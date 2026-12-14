@@ -5,7 +5,10 @@ import { AUTHORING_ROLES, type UserSession } from "@weeklyreport/shared";
 import { useEffect, useMemo, useState } from "react";
 
 import { useTRPC } from "../trpc/trpc-context";
-import { clearPrivateDraftCache } from "./private-draft-cache";
+import {
+  clearPrivateDraftCache,
+  hasPrivateDraftQueries,
+} from "./private-draft-cache";
 
 interface ObservedAccess {
   readonly userId: string | null;
@@ -29,14 +32,19 @@ export function usePrivateDraftCacheBoundary(
     [session],
   );
   const [settled, setSettled] = useState<ObservedAccess>();
+  // Read before any child has rendered: only an earlier identity can have left
+  // queries here. On a full load there is nothing, and unmounting the page to
+  // clear it would only mount everything a second time.
+  const [inherited] = useState(() => hasPrivateDraftQueries(client, trpc));
   const changed =
     access !== undefined &&
     (access.userId !== settled?.userId ||
       access.canAuthor !== settled.canAuthor);
   const clearing =
     changed &&
-    (!access.canAuthor ||
-      (settled !== undefined && access.userId !== settled.userId));
+    (settled === undefined
+      ? !access.canAuthor && inherited
+      : !access.canAuthor || access.userId !== settled.userId);
 
   useEffect(() => {
     if (!clearing) return;
