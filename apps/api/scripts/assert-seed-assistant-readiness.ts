@@ -51,6 +51,13 @@ function optionsForTier(tier: SeedReadinessTier): AssistantReadinessOptions {
 }
 
 async function main(tier: SeedReadinessTier): Promise<void> {
+  // The rows are compared with periods computed here, so the instant has to be
+  // the seed's. A date picked by this process can fall in another week.
+  if (process.env.SEED_REFERENCE_DATE === undefined) {
+    throw new Error(
+      "SEED_REFERENCE_DATE is required: pass the instant the seed used",
+    );
+  }
   // Initialize the search provider graph before the helper's repository import.
   await import("../src/modules/search/index.js");
   const { assertAssistantReadiness } =

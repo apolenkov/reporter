@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import { SEED_PROCESS_REFERENCE_DATE } from "./seed-reference-date.js";
+
 export type SeedReadinessTier = "full" | "demo";
 
 function isTier(value: unknown): value is SeedReadinessTier {
@@ -27,7 +29,11 @@ export function assertAssistantReadiness(tier: unknown): void {
     ["--import", import.meta.resolve("tsx"), apiScript, tier],
     {
       cwd: repoRoot,
-      env: { ...process.env, TSX_TSCONFIG_PATH: apiTsconfig },
+      env: {
+        ...process.env,
+        SEED_REFERENCE_DATE: SEED_PROCESS_REFERENCE_DATE,
+        TSX_TSCONFIG_PATH: apiTsconfig,
+      },
       shell: false,
       stdio: "inherit",
     },

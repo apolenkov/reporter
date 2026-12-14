@@ -1,6 +1,6 @@
 import { PeriodStatus, ReportStatus } from "@prisma/client";
 
-import { seedReferenceDate } from "../support/seed-reference-date.js";
+import { SEED_PROCESS_REFERENCE_DATE } from "../support/seed-reference-date.js";
 import {
   endOfDayUTC,
   fridayDeadlineFor,
@@ -22,7 +22,9 @@ export {
   plusDaysUTC,
 };
 
-export const ACTIVE_MONDAY = mondayOfWeekUTC(seedReferenceDate());
+export const ACTIVE_MONDAY = mondayOfWeekUTC(
+  new Date(SEED_PROCESS_REFERENCE_DATE),
+);
 export const ACTIVE_SUNDAY = endOfDayUTC(
   plusDaysUTC(ACTIVE_MONDAY, LAST_DAY_OF_WEEK_OFFSET),
 );

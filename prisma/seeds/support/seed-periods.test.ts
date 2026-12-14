@@ -13,6 +13,7 @@ async function loadPeriodProfiles(referenceDate: string) {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.useRealTimers();
   vi.resetModules();
 });
 
@@ -94,6 +95,21 @@ describe("seed reporting-period UTC boundaries", () => {
     );
     expect(support.SEED_REPORTS.active.weekLabel).toBe(
       `Week ${simple.isoWeekNumber(simple.ACTIVE_MONDAY)}`,
+    );
+  });
+
+  it("keeps both profiles on one week when Monday starts between their imports", async () => {
+    vi.stubEnv("SEED_REFERENCE_DATE", undefined);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-13T23:59:59.999Z"));
+    vi.resetModules();
+    const support = await import("./seed-periods.js");
+
+    vi.setSystemTime(new Date("2026-12-14T00:00:00.000Z"));
+    const simple = await import("../simple/seed-simple.period.js");
+
+    expect(simple.ACTIVE_MONDAY.toISOString()).toBe(
+      support.SEED_REPORTS.active.periodStart,
     );
   });
 
