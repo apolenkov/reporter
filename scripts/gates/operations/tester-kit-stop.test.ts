@@ -11,6 +11,8 @@ import { join, resolve } from "node:path";
 
 import { test } from "vitest";
 
+import { assertExited } from "./spawn-assert.fixtures.ts";
+
 test.each([
   ["shared-staging", "wr-tester", false],
   ["orbstack", "kube-system", false],
@@ -54,6 +56,7 @@ fi
       );
       const calls = readFileSync(log, "utf8").trim().split("\n");
       if (!admitted) {
+        assertExited(result);
         assert.notEqual(
           result.status,
           0,
