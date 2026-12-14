@@ -32,10 +32,13 @@ export function usePrivateDraftCacheBoundary(
     [session],
   );
   const [settled, setSettled] = useState<ObservedAccess>();
-  // Read before any child has rendered: only an earlier identity can have left
-  // queries here. On a full load there is nothing, and unmounting the page to
-  // clear it would only mount everything a second time.
-  const [inherited] = useState(() => hasPrivateDraftQueries(client, trpc));
+  // Read once, when the session first resolves: children have been querying
+  // since mount. With nothing to clear, unmounting the page would only mount
+  // everything a second time. Latched so that the cleanup cannot undo itself.
+  const [latched, setLatched] = useState<boolean>();
+  const found =
+    latched ?? (access !== undefined && hasPrivateDraftQueries(client, trpc));
+  if (access !== undefined && latched === undefined) setLatched(found);
   const changed =
     access !== undefined &&
     (access.userId !== settled?.userId ||
@@ -43,7 +46,7 @@ export function usePrivateDraftCacheBoundary(
   const clearing =
     changed &&
     (settled === undefined
-      ? !access.canAuthor && inherited
+      ? !access.canAuthor && found
       : !access.canAuthor || access.userId !== settled.userId);
 
   useEffect(() => {

@@ -25,13 +25,23 @@ function privateFilters(trpc: TRPCProxy) {
   ];
 }
 
-/** True when the cache already holds anything a draft could be read from. */
+/**
+ * True when a draft is cached or on its way. A disabled observer leaves an idle
+ * query without data, which holds nothing.
+ */
 export function hasPrivateDraftQueries(
   client: QueryClient,
   trpc: TRPCProxy,
 ): boolean {
   return [...privateFilters(trpc), trpc.reports.myHistory.pathFilter()].some(
-    (filter) => client.getQueryCache().findAll(filter).length > 0,
+    (filter) =>
+      client
+        .getQueryCache()
+        .findAll(filter)
+        .some(
+          ({ state }) =>
+            state.data !== undefined || state.fetchStatus !== "idle",
+        ),
   );
 }
 
