@@ -13,6 +13,8 @@ import { join, resolve } from "node:path";
 
 import { test } from "vitest";
 
+import { assertExited } from "./spawn-assert.fixtures.ts";
+
 function resetFixture(options: {
   replicas?: string;
   captureExit?: number;
@@ -160,6 +162,7 @@ test.each(["", "invalid", "-1"])(
   "reset refuses invalid replica prestate %j before scale",
   (replicas) => {
     const { result, calls, unlocked } = resetFixture({ replicas });
+    assertExited(result);
     assert.notEqual(result.status, 0);
     assert.doesNotMatch(calls, /scale deploy\/api/u);
     assert.equal(unlocked, true);
@@ -168,6 +171,7 @@ test.each(["", "invalid", "-1"])(
 
 test("failed replica read does not scale and releases owned lock", () => {
   const { result, calls, unlocked } = resetFixture({ captureExit: 17 });
+  assertExited(result);
   assert.notEqual(result.status, 0);
   assert.doesNotMatch(calls, /scale deploy\/api/u);
   assert.equal(unlocked, true);
@@ -177,6 +181,7 @@ test("failed forward retains its marker in a private log and blocks migrate", ()
   const { result, calls, logs, unlocked } = resetFixture({
     forwardFailure: true,
   });
+  assertExited(result);
   assert.notEqual(result.status, 0);
   assert.match(logs["pf-reset-postgres.log"] ?? "", /PF_BIND_REFUSED/u);
   assert.match(result.stderr, /postgres.*pf-reset-postgres\.log/u);
@@ -186,6 +191,7 @@ test("failed forward retains its marker in a private log and blocks migrate", ()
 
 test("empty reset password refuses before preparation and scale", () => {
   const { result, calls, unlocked } = resetFixture({ password: "" });
+  assertExited(result);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /DB_PASSWORD/u);
   assert.doesNotMatch(calls, /db:generate|scale deploy\/api/u);
@@ -194,6 +200,7 @@ test("empty reset password refuses before preparation and scale", () => {
 
 test("restore failure remains nonzero and releases lock", () => {
   const { result, unlocked } = resetFixture({ restoreExit: 19 });
+  assertExited(result);
   assert.notEqual(result.status, 0);
   assert.equal(unlocked, true);
 });
@@ -255,6 +262,7 @@ test("an unfinished backup blocks migrate and scale, then resumes backups", () =
   const { result, calls, unlocked } = resetFixture({
     activeBackup: "pod/backup-29000000-abcde",
   });
+  assertExited(result);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /backup/iu);
   assert.doesNotMatch(calls, MIGRATE);
@@ -265,6 +273,7 @@ test("an unfinished backup blocks migrate and scale, then resumes backups", () =
 
 test("unreadable backup suspension refuses before any patch or scale", () => {
   const { result, calls, unlocked } = resetFixture({ suspendCaptureExit: 9 });
+  assertExited(result);
   assert.notEqual(result.status, 0);
   assert.doesNotMatch(calls, /patch cronjob|scale deploy\/api|migrate-reset/u);
   assert.equal(unlocked, true);

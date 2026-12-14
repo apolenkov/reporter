@@ -7,7 +7,8 @@
 // (default: returned at 1280; "all" is the night mode, about 2 hours (7 x 16 min estimate)), the synthetic API scenario (handlers the
 // crawler skips as dangerous), the human-like pass, collect api/web/postgres logs, coverage and
 // statistics, build report.md, reset the stand again.
-// Evidence: ~/.local/state/wr-tester/full-run-<time>/ (override with --out).
+// Evidence: ~/.local/state/wr-tester/full-run-<time>/ (override with --out; a relative
+// path is taken from the current directory).
 // e2e (pnpm test:e2e) is not run: it needs dev-login and dev.runtimeTarget on a source run (weeklyreport_e2e), the stand uses SAML;
 // the e2e step only writes e2e.txt with this reason, and --no-e2e skips that note. Browser checks on the stand are walk.ts and this script.
 import {
@@ -17,6 +18,7 @@ import {
   openSync,
   writeFileSync,
 } from "node:fs";
+import { resolve } from "node:path";
 
 import { clock, timestamp } from "../shared/clock.ts";
 import {
@@ -310,7 +312,11 @@ async function analyze(): Promise<void> {
 const seconds = (): number => Math.floor(Date.now() / MS_PER_SECOND);
 
 async function fullRun(options: Options): Promise<void> {
-  context.directory = options.out || `${STATE_DIR}/full-run-${timestamp()}`;
+  // Resolved once against the caller's directory: the scenario and the analysis
+  // run with the repository as their base.
+  context.directory = resolve(
+    options.out || `${STATE_DIR}/full-run-${timestamp()}`,
+  );
   process.env.WR_RUN_DIR = context.directory;
   mkdirSync(context.directory, { recursive: true });
   const start = seconds();

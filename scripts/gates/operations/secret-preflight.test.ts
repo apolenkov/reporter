@@ -13,6 +13,8 @@ import { join, resolve } from "node:path";
 
 import { test } from "vitest";
 
+import { assertExited } from "./spawn-assert.fixtures.ts";
+
 const requiredKeys = [
   "DB_PASSWORD",
   "AUTH_JWT_SECRET",
@@ -104,6 +106,7 @@ for (const owner of ["tester-kit", "local-prod"] as const) {
     `${owner} rejects empty consumed key %s before Kubernetes mutation`,
     (key) => {
       const { result, mutated } = setupFixture(owner, key, true);
+      assertExited(result);
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, new RegExp(key, "u"));
       assert.equal(mutated, "");
@@ -112,6 +115,7 @@ for (const owner of ["tester-kit", "local-prod"] as const) {
   );
   test(`${owner} rejects unset consumed key before mutation`, () => {
     const { result, mutated } = setupFixture(owner, "AUTH_JWT_SECRET", false);
+    assertExited(result);
     assert.notEqual(result.status, 0);
     assert.equal(mutated, "");
     assert.match(result.stderr, /AUTH_JWT_SECRET/u);
