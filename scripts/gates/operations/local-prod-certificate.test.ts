@@ -351,3 +351,12 @@ test("local-prod repairs a secrets.env interrupted mid-write on the next run", (
   for (const name of requiredSecretNames)
     assert.match(published[name] ?? "", secretShapes[name], name);
 });
+
+test("local-prod writes no secrets when openssl rand fails", () => {
+  const { result, mutated, publishedSecrets } = runSetup("valid", "rand", null);
+  assert.notEqual(result.status, null, "setup did not exit on its own");
+  assert.notEqual(result.status, 0);
+  assert.equal(publishedSecrets, null, "a short secret was published");
+  assert.equal(mutated, false);
+  assert.match(result.stderr, /could not generate DB_PASSWORD/u);
+});
