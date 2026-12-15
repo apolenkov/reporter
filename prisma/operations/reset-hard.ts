@@ -233,7 +233,7 @@ export async function runResetHard(): Promise<void> {
         "@weeklyreport/api",
         "exec",
         "tsx",
-        "../seeds/profiles/seed-profile-validate/seed-profile.ts",
+        "../../prisma/seeds/profiles/seed-profile-validate/seed-profile.ts",
         profile,
       ],
       {

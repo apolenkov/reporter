@@ -62,7 +62,7 @@
       "allowedVersions": "6.5.3"
     },
     {
-      "description": "Recheck 2026-10-25: jsdom 30.1.3 (resolving @asamuzakjp/dom-selector 10.0.5, newer than the 10.0.3 seen on 2026-10-18) still breaks 8 web tests in 6 files that assert toHaveStyle with CSS custom properties (4316/4324 pass, 8 fail) while 30.1.2 keeps the identical tree green; e.g. src/features/slides/ui/slide-article-rows.test.tsx:378, src/features/report-sections/ui/item-card.test.tsx:61, src/features/report-pages/ui/product/product-accordion.test.tsx:343, src/features/report-sections/ui/portfolio/portfolio-overview-table.test.tsx:174, src/features/slides/ui/status-slide-deck.test.tsx:305, src/features/report-pages/ui/product/accordion-rows.test.tsx:28. Recheck when dom-selector resolves CSS custom properties in computed styles.",
+      "description": "Recheck 2026-10-25: jsdom 30.1.3 (resolving @asamuzakjp/dom-selector 10.0.5, newer than the 10.0.3 seen on 2026-10-18) still breaks 8 web tests in 6 files that assert toHaveStyle with CSS custom properties (4316/4324 pass, 8 fail) while 30.1.2 keeps the identical tree green; e.g. src/features/slides/ui/slide-article-grid/slide-article-rows.test.tsx:378, src/features/report-sections/ui/item-card-status-icons/item-card.test.tsx:61, src/features/report-pages/ui/product/product-accordion/product-accordion.test.tsx:343, src/features/report-sections/ui/portfolio/portfolio-overview-table.test.tsx:174, src/features/slides/ui/slide-layout/status-slide-deck.test.tsx:305, src/features/report-pages/ui/product/accordion-rows.test.tsx:28. Recheck when dom-selector resolves CSS custom properties in computed styles.",
       "matchPackageNames": ["jsdom"],
       "allowedVersions": "30.1.2"
     }
