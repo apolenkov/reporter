@@ -85,13 +85,28 @@ export const overrideConfig: Linter.Config[] = [
   {
     // Exception: this single shared test helper is the only place allowed to
     // use `Reflect.apply` — `rejectWith` must preserve arbitrary non-Error
-    // rejection reasons (undefined/string/plain object/abort reason) instead of
-    // coercing them, and `callUnchecked` must call runtime guards with
-    // intentionally statically-invalid arguments; both need reflection to avoid
-    // call typing and rejection-shape coercion. Tests import these helpers from
-    // `@weeklyreport/shared/test-utils` instead of keeping local copies.
+    // rejection reasons instead of coercing them to Error, and `callUnchecked`
+    // must call runtime guards with intentionally statically-invalid arguments.
+    // Direct reject(reason) and inferred Reflect.apply return types fail the
+    // lint/type gates, so reflection stays scoped to these two helpers. Tests
+    // import them from `@weeklyreport/shared/test-utils` instead of keeping
+    // local copies. The remaining restrictions (the `let` ban and named-export
+    // rule) still apply here.
     files: ["packages/shared/src/test-utils.ts"],
-    rules: { "no-restricted-syntax": "off" },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "VariableDeclaration[kind='let']",
+          message:
+            "Immutability regime: prefer const; restructure the binding instead of using let.",
+        },
+        {
+          selector: "ExportDefaultDeclaration",
+          message: "Use a named export.",
+        },
+      ],
+    },
   },
 
   // Tests keep type-aware safety and correctness checks, but product-only
