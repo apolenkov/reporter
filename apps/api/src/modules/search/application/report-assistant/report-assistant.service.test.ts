@@ -1,3 +1,4 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { OpenAiCompatibleFetch } from "../../infrastructure/openai-compatible/openai-compatible.transport.js";
@@ -370,8 +371,8 @@ describe("ReportAssistantService", () => {
         return Promise.reject(new Error("provider fetch signal is required"));
       }
       markFetchStarted?.();
-      return new Promise<Response>((_resolve, reject) => {
-        providerSignal.addEventListener("abort", () => reject(new Error("Request aborted")), {
+      return new Promise<Response>((resolve) => {
+        providerSignal.addEventListener("abort", () => resolve(rejectWith(providerSignal.reason)), {
           once: true,
         });
       });

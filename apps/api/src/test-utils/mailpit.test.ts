@@ -1,3 +1,4 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type MailpitMessage, pollForMessage } from "./mailpit.js";
@@ -29,8 +30,8 @@ describe("Mailpit polling deadline", () => {
         const signal = init?.signal;
         if (!signal) throw new Error("Polling must supply an abort signal");
         if (phase === "headers") {
-          return new Promise((_resolve, reject) => {
-            signal.addEventListener("abort", () => reject(new Error("Request aborted")), {
+          return new Promise((resolve) => {
+            signal.addEventListener("abort", () => resolve(rejectWith(signal.reason)), {
               once: true,
             });
           });

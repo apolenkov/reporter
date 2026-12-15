@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import type { Annotation } from "agentation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -124,10 +125,12 @@ describe("useAgentationDeliveryStatus", () => {
       "fetch",
       vi.fn((_url: string, options?: RequestInit) => {
         if (options?.signal) signals.push(options.signal);
-        return new Promise<Response>((_resolve, reject) => {
-          options?.signal?.addEventListener("abort", () => reject(new Error("Request aborted")), {
-            once: true,
-          });
+        return new Promise<Response>((resolve) => {
+          options?.signal?.addEventListener(
+            "abort",
+            () => resolve(rejectWith(options.signal?.reason)),
+            { once: true },
+          );
         });
       }),
     );
@@ -421,10 +424,12 @@ describe("useAgentationDeliveryStatus", () => {
       "fetch",
       vi.fn((_url: string, options?: RequestInit) => {
         if (options?.signal) signals.push(options.signal);
-        return new Promise<Response>((_resolve, reject) => {
-          options?.signal?.addEventListener("abort", () => reject(new Error("Request aborted")), {
-            once: true,
-          });
+        return new Promise<Response>((resolve) => {
+          options?.signal?.addEventListener(
+            "abort",
+            () => resolve(rejectWith(options.signal?.reason)),
+            { once: true },
+          );
         });
       }),
     );
