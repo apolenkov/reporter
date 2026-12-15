@@ -9,6 +9,7 @@ import {
   type ReportSection,
 } from "@prisma/client";
 import {
+  type ItemOutcomeEvent,
   itemOutcomeEventSchema,
   itemOutcomeStateSchema,
   itemResolutionSchema,
@@ -86,7 +87,7 @@ function requestHash(input: string): string {
   return createHash("sha256").update(input).digest("hex");
 }
 
-function buildOpenWorkItemDataImpl(sectionId: string) {
+export function buildOpenWorkItemData(sectionId: string): Prisma.ItemCreateManyInput[] {
   return OPEN_WORK_ITEMS.map((item) => ({
     id: item.id,
     stableId: item.id,
@@ -104,11 +105,6 @@ function buildOpenWorkItemDataImpl(sectionId: string) {
     nextStepText: null,
     resolution: Prisma.DbNull,
   }));
-}
-export function buildOpenWorkItemData(
-  ...args: Parameters<typeof buildOpenWorkItemDataImpl>
-): ReturnType<typeof buildOpenWorkItemDataImpl> {
-  return buildOpenWorkItemDataImpl(...args);
 }
 
 export function buildSectionItemLimitData(
@@ -181,7 +177,7 @@ async function createItemOutcomeEvent(
   prisma: PrismaClient,
   section: ReportSection,
   requestHashValue: string,
-  payload: ReturnType<typeof itemOutcomeEventSchema.parse>,
+  payload: ItemOutcomeEvent,
 ): Promise<void> {
   await prisma.itemOutcomeEvent.create({
     data: {

@@ -1,4 +1,4 @@
-import { type Call, createStand } from "./tester-kit-stand.fixtures.ts";
+import { type Call, createStand, type Stand } from "./tester-kit-stand.fixtures.ts";
 
 // External tools of full-run.ts. Sibling scripts are recorded and skipped; only
 // the reset hooks re-enter full-run.ts on the real Node, with the same PATH.
@@ -48,27 +48,7 @@ const KUBECTL = `case "$*" in
   *) unexpected "$@" ;;
 esac`;
 
-export function createFullRunStand(): {
-  root: string;
-  bin: string;
-  state: string;
-  stub: (name: string, body: string) => void;
-  run: (
-    script: string,
-    args?: readonly string[],
-    environment?: Record<string, string>,
-  ) => {
-    calls: Call[];
-    pid: number;
-    output: (string | null)[];
-    stdout: string;
-    stderr: string;
-    status: number | null;
-    signal: NodeJS.Signals | null;
-    error?: Error;
-  };
-  remove: () => void;
-} {
+export function createFullRunStand(): Stand {
   const stand = createStand();
   stand.stub("node", NODE);
   stand.stub("kubectl", KUBECTL);

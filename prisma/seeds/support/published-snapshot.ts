@@ -6,7 +6,7 @@ import {
   toPublishedSnapshotJson,
   toSectionRecordOmissions,
 } from "@weeklyreport/report-persistence";
-import { buildPublishedProjections } from "@weeklyreport/shared";
+import { buildPublishedProjections, type PublishedReportSnapshot } from "@weeklyreport/shared";
 
 async function replaceSeedPublishedProjections(
   tx: Prisma.TransactionClient,
@@ -30,16 +30,13 @@ async function replaceSeedPublishedProjections(
   }
 }
 
-function parseSeedPublishedSnapshotImpl(value: Prisma.JsonValue | null) {
+export function parseSeedPublishedSnapshot(
+  value: Prisma.JsonValue | null,
+): PublishedReportSnapshot | null {
   return parsePublishedSnapshot(value);
 }
-export function parseSeedPublishedSnapshot(
-  ...args: Parameters<typeof parseSeedPublishedSnapshotImpl>
-): ReturnType<typeof parseSeedPublishedSnapshotImpl> {
-  return parseSeedPublishedSnapshotImpl(...args);
-}
 
-export function provisionalPublishedSnapshot(input: {
+interface ProvisionalPublishedSnapshotInput {
   reportId: string;
   periodStart: Date;
   periodEnd: Date;
@@ -47,7 +44,11 @@ export function provisionalPublishedSnapshot(input: {
   publishedAt: Date;
   publishedById: string;
   publishedByName: string;
-}): Prisma.InputJsonValue {
+}
+
+export function provisionalPublishedSnapshot(
+  input: ProvisionalPublishedSnapshotInput,
+): Prisma.InputJsonValue {
   return toPublishedSnapshotJson({
     reportId: input.reportId,
     periodStart: input.periodStart,

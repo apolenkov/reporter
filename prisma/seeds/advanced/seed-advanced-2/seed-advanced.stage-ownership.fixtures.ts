@@ -33,14 +33,16 @@ export function captureAssignments(rows: Prisma.StageAssignmentCreateManyInput[]
   };
 }
 
-export function captureDemo(): {
+export interface DemoCapture {
   prisma: PrismaClient<Prisma.PrismaClientOptions, never>;
   sections: Prisma.ReportSectionUncheckedCreateInput[];
   assignments: Prisma.StageAssignmentCreateManyInput[];
   items: Prisma.ItemUncheckedCreateInput[];
   risks: Prisma.RiskUncheckedCreateInput[];
   decisions: Prisma.DecisionUncheckedCreateInput[];
-} {
+}
+
+export function captureDemo(): DemoCapture {
   const sections: Prisma.ReportSectionUncheckedCreateInput[] = [];
   const assignments: Prisma.StageAssignmentCreateManyInput[] = [];
   const items: Prisma.ItemUncheckedCreateInput[] = [];
@@ -83,7 +85,7 @@ export const stageNamesOf = (value: unknown): readonly string[] =>
   Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : [];
 
 export const ownedProjects = (
-  demo: ReturnType<typeof captureDemo>,
+  demo: DemoCapture,
   authorId: string,
 ): {
   projectId: string;
@@ -115,21 +117,25 @@ export type StoredRow = Record<string, unknown>;
 export const isRow = (value: unknown): value is StoredRow =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-// Only ordinary delegates and the declared FK ON UPDATE CASCADE are modeled.
-// Ownership and cleanup predicates come exclusively from the real writers.
-export function composedStore(): {
-  tables: {
-    reportSection: Map<string, StoredRow>;
-    stageAssignment: Map<string, StoredRow>;
-    projectStatus: Map<string, StoredRow>;
-    stageStatus: Map<string, StoredRow>;
-    item: Map<string, StoredRow>;
-    risk: Map<string, StoredRow>;
-    decision: Map<string, StoredRow>;
-  };
+export interface ComposedTables {
+  reportSection: Map<string, StoredRow>;
+  stageAssignment: Map<string, StoredRow>;
+  projectStatus: Map<string, StoredRow>;
+  stageStatus: Map<string, StoredRow>;
+  item: Map<string, StoredRow>;
+  risk: Map<string, StoredRow>;
+  decision: Map<string, StoredRow>;
+}
+
+export interface ComposedStore {
+  tables: ComposedTables;
   stageWrites: StoredRow[];
   prisma: PrismaClient<Prisma.PrismaClientOptions, never>;
-} {
+}
+
+// Only ordinary delegates and the declared FK ON UPDATE CASCADE are modeled.
+// Ownership and cleanup predicates come exclusively from the real writers.
+export function composedStore(): ComposedStore {
   const tables = {
     reportSection: new Map<string, StoredRow>(),
     stageAssignment: new Map<string, StoredRow>(),
@@ -231,7 +237,7 @@ export function composedStore(): {
   return { tables, stageWrites, prisma };
 }
 
-export const foreignStatuses = (store: ReturnType<typeof composedStore>): StoredRow[] =>
+export const foreignStatuses = (store: ComposedStore): StoredRow[] =>
   [...store.tables.stageStatus.values()].filter((status) => {
     const section = store.tables.reportSection.get(String(status.reportSectionId));
     return ![...store.tables.stageAssignment.values()].some(
