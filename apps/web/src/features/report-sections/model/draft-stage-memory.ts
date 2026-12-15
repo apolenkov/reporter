@@ -152,17 +152,15 @@ function settlePendingChoices(
     };
     if (sectionHasSingleton(section, target)) {
       confirmed.push({ recordId, stage });
-      continue;
+    } else if (serverId !== undefined && serverId !== recordId) {
+      // A newer choice already lives under the server row: remove only the stale
+      // draft-id entry.
+      if (pending.has(serverId)) {
+        dropped.push(recordId);
+      } else {
+        rekeyed.push({ from: recordId, to: serverId, stage });
+      }
     }
-    // Existing rows are already keyed by their server id.
-    if (serverId === undefined || serverId === recordId) continue;
-    // A newer choice already lives under the server row: remove only the stale
-    // draft-id entry.
-    if (pending.has(serverId)) {
-      dropped.push(recordId);
-      continue;
-    }
-    rekeyed.push({ from: recordId, to: serverId, stage });
   }
   return { confirmed, dropped, rekeyed };
 }
@@ -184,13 +182,13 @@ export function createDraftStageMemory(): DraftStageMemory {
           // product-less stages), and an in-flight save of the previous
           // singleton must not confirm a choice the lead has abandoned.
           pending.delete(selection.recordId);
-          continue;
+        } else {
+          // The latest choice for that row is the one a save can confirm.
+          pending.set(singleton.recordId, {
+            productId: singleton.productId,
+            stageName: singleton.stageName,
+          });
         }
-        // The latest choice for that row is the one a save can confirm.
-        pending.set(singleton.recordId, {
-          productId: singleton.productId,
-          stageName: singleton.stageName,
-        });
       }
     },
     confirmPersisted(section, identities = []) {

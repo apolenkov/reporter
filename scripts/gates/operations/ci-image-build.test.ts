@@ -35,17 +35,20 @@ function requireJob(name: string): Job {
 
 const deployJob = requireJob("deploy-production");
 
+function assertParseableEntries(name: string, key: string, lines: readonly unknown[]): void {
+  for (const entry of lines) {
+    assert.ok(
+      typeof entry === "string" || Array.isArray(entry),
+      `${name}.${key} has an entry GitLab cannot parse`,
+    );
+  }
+}
+
 test("every CI script entry is a string GitLab can parse", () => {
   for (const [name, job] of Object.entries(jobs)) {
     for (const key of ["before_script", "script", "after_script"]) {
       const lines = (job as Record<string, unknown> | undefined)?.[key];
-      if (!Array.isArray(lines)) continue;
-      for (const entry of lines) {
-        assert.ok(
-          typeof entry === "string" || Array.isArray(entry),
-          `${name}.${key} has an entry GitLab cannot parse`,
-        );
-      }
+      if (Array.isArray(lines)) assertParseableEntries(name, key, lines);
     }
   }
 });
@@ -73,8 +76,9 @@ test("every job runs on the img-build runner and deploy jobs are serialised", ()
   assert.equal(defaults.interruptible, true);
   const reserved = new Set(["workflow", "default", "stages", "variables"]);
   for (const [name, job] of Object.entries(config)) {
-    if (name.startsWith(".") || reserved.has(name)) continue;
-    assert.deepEqual(job.tags ?? defaults.tags, ["img-build"], name);
+    if (!(name.startsWith(".") || reserved.has(name))) {
+      assert.deepEqual(job.tags ?? defaults.tags, ["img-build"], name);
+    }
   }
   assert.ok(config["deploy-production"]?.resource_group, "deploy group");
 });
@@ -85,15 +89,18 @@ test("only production deploy jobs are not interruptible", () => {
   }) as Record<string, Record<string, unknown>> & {
     readonly default: Record<string, unknown>;
   };
-  const reserved = new Set(["workflow", "default", "stages", "variables"]);
   const uninterruptible = new Set(["deploy-production"]);
   for (const name of uninterruptible) {
     assert.equal(config[name]?.interruptible, false, `${name} interruptible`);
   }
   for (const [name, job] of Object.entries(config)) {
-    if (name.startsWith(".") || reserved.has(name)) continue;
-    if (uninterruptible.has(name)) continue;
-    assert.equal(job.interruptible ?? config.default.interruptible, true, `${name} interruptible`);
+    if (!uninterruptible.has(name)) {
+      assert.equal(
+        job.interruptible ?? config.default.interruptible,
+        true,
+        `${name} interruptible`,
+      );
+    }
   }
 });
 

@@ -256,12 +256,13 @@ const PLACEHOLDER_SECRET_PREFIX = /^(change-me|dev-only)/i;
 const addPlaceholderSecretIssues = (data: ValidatedEnv, ctx: z.RefinementCtx): void => {
   for (const key of ["AUTH_JWT_SECRET", "PDF_EXPORT_JWT_SECRET"] as const) {
     // Padding cannot hide a public placeholder: judge the trimmed content.
-    if (!PLACEHOLDER_SECRET_PREFIX.test(data[key].trim())) continue;
-    ctx.addIssue({
-      code: "custom",
-      message: `${key} must not be a placeholder value when NODE_ENV=production`,
-      path: [key],
-    });
+    if (PLACEHOLDER_SECRET_PREFIX.test(data[key].trim())) {
+      ctx.addIssue({
+        code: "custom",
+        message: `${key} must not be a placeholder value when NODE_ENV=production`,
+        path: [key],
+      });
+    }
   }
 };
 

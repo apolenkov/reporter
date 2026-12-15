@@ -84,7 +84,7 @@ const props: ReportContentProps = {
   onNavigateOverview: vi.fn(),
 };
 
-function renderReport() {
+function renderReport(): { rerender: (overrides: Partial<ReportContentProps>) => void } {
   const client = new QueryClient();
   const view = (overrides: Partial<ReportContentProps> = {}) => (
     <QueryClientProvider client={client}>
@@ -97,13 +97,13 @@ function renderReport() {
   };
 }
 
-function firstComposer() {
+function firstComposer(): HTMLElement {
   const composer = screen.getAllByRole("textbox")[0];
   if (!composer) throw new Error("Expected a review composer");
   return composer;
 }
 
-function submitFirstComment() {
+function submitFirstComment(): void {
   const form = firstComposer().closest("form");
   if (!form) throw new Error("Expected comment form");
   fireEvent.submit(form);

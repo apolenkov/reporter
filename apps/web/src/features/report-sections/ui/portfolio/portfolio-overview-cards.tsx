@@ -2,6 +2,7 @@
 
 import { shortNameFromName } from "@weeklyreport/shared";
 import type { CSSProperties } from "react";
+import type { JSX } from "react";
 
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type {
@@ -78,7 +79,7 @@ export function LeadOverviewCard({
 }: {
   readonly lead: LeadOverviewRow;
   readonly onNavigate: (leadId: string) => void;
-}) {
+}): JSX.Element {
   return (
     <button
       type="button"
@@ -138,7 +139,7 @@ export function ProductOverviewCard({
   readonly product: WeeklyPortfolioProduct;
   readonly onNavigate: (productId: string) => void;
   readonly controlsDetails: boolean;
-}) {
+}): JSX.Element {
   const isEmpty = !product.hasContent;
   return (
     <button

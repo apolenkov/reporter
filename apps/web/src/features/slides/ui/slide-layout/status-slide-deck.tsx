@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
 import type { SectionSlideModel } from "../../model/section-slide-contracts";
@@ -218,7 +218,7 @@ function DeckBody(props: DeckBodyProps) {
   );
 }
 
-export function StatusSlideDeck(props: StatusSlideDeckProps) {
+export function StatusSlideDeck(props: StatusSlideDeckProps): JSX.Element {
   // Hoisted to the persistent root (never remounted by `selectedIndex`
   // changes) so arrow-key/carousel navigation cannot tear down the actual
   // fullscreened element. Disabled on the lead branch, which owns its own

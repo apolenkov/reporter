@@ -26,6 +26,11 @@ import type {
   StageRow,
 } from "./admin-shared-types.js";
 
+interface AdminPeriodEnvelope extends PeriodEnvelope {
+  id: string;
+  periodState: PeriodState;
+}
+
 export interface AdminRepository {
   getSnapshot(): Promise<AdminSnapshot>;
   // Admin-recovery restore, run atomically. Additive-only: upserts every
@@ -96,14 +101,7 @@ export interface AdminRepository {
   }>;
   // Read one period's current envelope for the update path; null → the service
   // throws AdminPeriodNotFoundError. The envelope is also the audit from-snapshot.
-  readPeriodById(periodId: string): Promise<{
-    id: string;
-    periodStart: Date;
-    periodEnd: Date;
-    deadline: Date | null;
-    weekLabel: string | null;
-    periodState: PeriodState;
-  } | null>;
+  readPeriodById(periodId: string): Promise<AdminPeriodEnvelope | null>;
   // Patch the date envelope + weekLabel of an existing Report (partial PATCH:
   // writes only the keys present in `data`); returns the readPeriodById projection.
   updatePeriodManual(input: {
@@ -119,14 +117,7 @@ export interface AdminRepository {
       deadline?: Date | null;
       weekLabel?: string | null;
     };
-  }): Promise<{
-    id: string;
-    periodStart: Date;
-    periodEnd: Date;
-    deadline: Date | null;
-    weekLabel: string | null;
-    periodState: PeriodState;
-  }>;
+  }): Promise<AdminPeriodEnvelope>;
   // Explicit Group ↔ Product M:M edge mutations and read paths.
   attachProductToGroup(input: GroupProductEdgeInput): Promise<GroupProduct>;
   detachProductFromGroup(input: GroupProductEdgeInput): Promise<void>;

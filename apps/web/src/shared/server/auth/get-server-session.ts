@@ -1,6 +1,6 @@
 import "server-only";
 
-import { AUTH_COOKIE_NAME } from "@weeklyreport/shared";
+import { AUTH_COOKIE_NAME, type UserSession } from "@weeklyreport/shared";
 import { cookies } from "next/headers";
 
 import {
@@ -10,7 +10,7 @@ import {
   TRPC_BATCH_EMPTY_INPUT,
 } from "../transport/api-url";
 import { decodeAuthMeResponse } from "./decode-auth-me";
-export async function getServerSession() {
+export async function getServerSession(): Promise<UserSession | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
   if (!token && !shouldUseDevAuthFallback()) return null;

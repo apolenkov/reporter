@@ -5,7 +5,7 @@ import {
   CollapsibleTrigger,
 } from "@weeklyreport/ui/components/ui/collapsible";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
-import { useContext, useId, useState } from "react";
+import { type JSX, useContext, useId, useState } from "react";
 
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
@@ -18,7 +18,7 @@ export function OverviewUnitRecords({
   readonly unit: StatusOverviewUnit;
   readonly editable?: boolean | undefined;
   readonly onAddRecord: ItemHandlers["onAddRecord"];
-}) {
+}): JSX.Element {
   const { deleteRecord } = useContext(OverviewRecordContext);
   const [openId, setOpenId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);

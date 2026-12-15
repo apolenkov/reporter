@@ -38,7 +38,7 @@ function matchesExpected(
 
 function fakePrisma(
   currentAfterRead: LifecycleRow,
-  updateError?: unknown,
+  updateError?: Error,
   readRow: Record<string, unknown> = ARCHIVED_ROW,
 ) {
   const findUnique = vi.fn(() => Promise.resolve(readRow));

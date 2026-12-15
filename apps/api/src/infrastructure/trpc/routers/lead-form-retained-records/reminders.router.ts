@@ -9,50 +9,68 @@ import {
   captureMutationAuditInputMiddleware,
   headProcedure,
   router,
+  type TrpcMutationProcedure,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
 } from "../../trpc/trpc.middleware.js";
 
 const DEFAULT_EXECUTION_LIST_LIMIT = 20;
 
-export interface RemindersRouterDeps {
+interface RemindersRouterDeps {
   remindersService: RemindersService;
   weeklyReportService: Pick<WeeklyReportService, "getCurrentEditableId">;
 }
 
+const listExecutionsInputSchema = z
+  .object({ ruleId: z.uuid() })
+  .extend(paginationInputSchema.unwrap().partial().shape);
+const dispatchPendingInputSchema = z.object({
+  reportId: z.uuid(),
+  ruleId: z.uuid(),
+  leadId: z.uuid().optional(),
+});
+
+interface RemindersRouterRecordFields {
+  listExecutions: TrpcQueryProcedure<
+    z.input<typeof listExecutionsInputSchema>,
+    Awaited<ReturnType<RemindersService["listExecutions"]>>
+  >;
+  dispatchPending: TrpcMutationProcedure<
+    z.input<typeof dispatchPendingInputSchema>,
+    z.output<typeof reminderDispatchResultSchema>
+  >;
+}
+
+export type RemindersRouterRecord = {
+  [TKey in keyof RemindersRouterRecordFields]: RemindersRouterRecordFields[TKey];
+};
+
+type RemindersRouter = TrpcRouterOf<RemindersRouterRecord>;
+
 function createListExecutionsProcedure(deps: RemindersRouterDeps) {
-  return headProcedure
-    .input(z.object({ ruleId: z.uuid() }).extend(paginationInputSchema.unwrap().partial().shape))
-    .query(async ({ input, ctx }) => {
-      try {
-        const { ruleId, cursor, limit } = input;
-        const pagination =
-          cursor || limit ? { cursor, limit: limit ?? DEFAULT_EXECUTION_LIST_LIMIT } : undefined;
+  return headProcedure.input(listExecutionsInputSchema).query(async ({ input, ctx }) => {
+    try {
+      const { ruleId, cursor, limit } = input;
+      const pagination =
+        cursor || limit ? { cursor, limit: limit ?? DEFAULT_EXECUTION_LIST_LIMIT } : undefined;
 
-        // Non-admins see only their group's recipient rows. The allowlist
-        // is resolved here and applied inside the service BEFORE pagination
-        // so out-of-scope rows cannot consume page size or drive nextCursor.
-        const recipientAllowlist =
-          await deps.remindersService.scope.resolveExecutionsRecipientAllowlist(
-            ctx.session,
-            ruleId,
-          );
+      // Non-admins see only their group's recipient rows. The allowlist
+      // is resolved here and applied inside the service BEFORE pagination
+      // so out-of-scope rows cannot consume page size or drive nextCursor.
+      const recipientAllowlist =
+        await deps.remindersService.scope.resolveExecutionsRecipientAllowlist(ctx.session, ruleId);
 
-        return await deps.remindersService.listExecutions(ruleId, pagination, recipientAllowlist);
-      } catch (error) {
-        throw mapDomainError(error);
-      }
-    });
+      return await deps.remindersService.listExecutions(ruleId, pagination, recipientAllowlist);
+    } catch (error) {
+      throw mapDomainError(error);
+    }
+  });
 }
 
 // Client never sees lead emails; optional leadId scopes to one author.
 function createDispatchPendingProcedure(deps: RemindersRouterDeps) {
   return headProcedure
-    .input(
-      z.object({
-        reportId: z.uuid(),
-        ruleId: z.uuid(),
-        leadId: z.uuid().optional(),
-      }),
-    )
+    .input(dispatchPendingInputSchema)
     .use(captureMutationAuditInputMiddleware)
     .output(reminderDispatchResultSchema)
     .mutation(async ({ input, ctx }) => {
@@ -78,7 +96,7 @@ function createDispatchPendingProcedure(deps: RemindersRouterDeps) {
     });
 }
 
-export function createRemindersRouter(deps: RemindersRouterDeps) {
+export function createRemindersRouter(deps: RemindersRouterDeps): RemindersRouter {
   return router({
     listExecutions: createListExecutionsProcedure(deps),
     dispatchPending: createDispatchPendingProcedure(deps),

@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import type { JSX } from "react";
 
 import { STAGE_ICONS, STATUS_CONFIG } from "../../model/lead-submit-readiness/stage-chip-config";
 import { stageShortLabel } from "../../model/stage-ownership/stage-tags";
@@ -30,7 +31,7 @@ export function StageChipContent({
 }: {
   readonly stage: StageAssignment;
   readonly isLocked: boolean;
-}) {
+}): JSX.Element {
   return (
     <>
       <span className="flex min-w-0 items-center gap-2 truncate lg:gap-1.5">
@@ -51,7 +52,7 @@ export function StageChipContent({
   );
 }
 
-export function AssigneeLabel({ stage }: { readonly stage: StageAssignment }) {
+export function AssigneeLabel({ stage }: { readonly stage: StageAssignment }): JSX.Element {
   const isMine = stage.ownership === "mine";
   return (
     <span

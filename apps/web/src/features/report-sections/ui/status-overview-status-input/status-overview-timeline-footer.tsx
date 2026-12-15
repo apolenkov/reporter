@@ -1,4 +1,5 @@
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
+import type { JSX } from "react";
 
 import type {
   StatusOverviewCreateTarget,
@@ -22,7 +23,7 @@ export function UnitEntryInput({
   readonly source: "current" | "next";
   readonly onAddItem: (target: StatusOverviewCreateTarget, text: string) => void;
   readonly readOnly?: boolean;
-}) {
+}): JSX.Element | null {
   if (unit.historical) return null;
   const begin = (text: string) => {
     if (text && !readOnly) onAddItem({ source, unitKind: unit.kind, unitId: unit.id }, text);
@@ -56,7 +57,7 @@ export function StatusOverviewTimelineFooter({
   readonly editorSlot?: StatusOverviewEditorSlot | undefined;
   readonly recordSlot?: StatusOverviewRecordSlot | undefined;
   readonly ownedStageStarts?: readonly string[] | undefined;
-}) {
+}): JSX.Element | null {
   if (recordSlot?.unitKey === unit.key)
     return <div className="min-w-0 px-3 py-2">{recordSlot.content}</div>;
   const ineligible = unit.kind === "product" && ownedStageStarts?.length === 0;

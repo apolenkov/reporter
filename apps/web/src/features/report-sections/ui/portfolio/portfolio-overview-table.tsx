@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { pluralize } from "../../../../shared/lib/format/pluralize";
 import type {
   LeadOverviewRow,
@@ -69,7 +71,7 @@ function PortfolioOverviewGrid({
   );
 }
 
-export function PortfolioOverviewTable(props: PortfolioOverviewTableProps) {
+export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.Element {
   const isLead = props.scope === "lead";
   // Both row kinds arrive in display order from the mapper.
   const products = isLead ? [] : props.products;

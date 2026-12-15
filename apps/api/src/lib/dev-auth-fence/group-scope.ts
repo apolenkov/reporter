@@ -6,6 +6,12 @@ export type ScopeTarget = "user" | "reportSection" | "project";
 
 type GroupScopeSession = Pick<UserSession, "role" | "reportingGroupId" | "viewerGroupAccess">;
 
+function compareCodeUnits(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 export function groupScopeFilter(
   session: GroupScopeSession,
   target: ScopeTarget,
@@ -45,9 +51,7 @@ export function scopeDiscriminator(session: UserSession): string {
   if (session.role === "admin") return "admin";
   // Default code-unit sort spelled as a comparator: deterministic across
   // locales (localeCompare is not), which the cache key requires.
-  return [...computeAllowedGroupIds(session)]
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-    .join("|");
+  return [...computeAllowedGroupIds(session)].sort(compareCodeUnits).join("|");
 }
 
 // Shared source for groupScopeFilter and scopeDiscriminator. Returns [] for

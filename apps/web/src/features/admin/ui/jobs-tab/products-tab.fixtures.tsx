@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, type RenderResult, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
-import { createMockTRPC } from "../../../../test-utils/mock-trpc";
+import { type CapturedMutation, createMockTRPC } from "../../../../test-utils/mock-trpc";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import { ProductsTab } from "../products-tab/products-tab";
 
@@ -51,13 +51,19 @@ export const secondProduct: AdminProductView = {
   name: "Second Product",
 };
 
-export function renderTab(opts?: {
-  products?: AdminProductView[];
-  users?: AdminUserView[];
-  productFilter?: string | null;
-  countsError?: boolean;
-  fetchOwnership?: () => unknown;
-}) {
+interface RenderTabResult extends RenderResult {
+  readonly captured: Record<string, CapturedMutation>;
+}
+
+interface RenderTabOptions {
+  readonly products?: AdminProductView[];
+  readonly users?: AdminUserView[];
+  readonly productFilter?: string | null;
+  readonly countsError?: boolean;
+  readonly fetchOwnership?: () => unknown;
+}
+
+export function renderTab(opts?: RenderTabOptions): RenderTabResult {
   const { proxy, captured } = createMockTRPC([
     {
       path: ["admin", "listStageAssignmentCounts"],
@@ -101,7 +107,7 @@ export function renderTab(opts?: {
   return { ...result, captured };
 }
 
-export function openAddAndPickLead() {
+export function openAddAndPickLead(): void {
   const addBtn = screen.getByRole("button", { name: /add new product/i });
   fireEvent.click(addBtn);
   fireEvent.change(screen.getByLabelText(/^reporter$/i), {

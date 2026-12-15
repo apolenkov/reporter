@@ -2,6 +2,7 @@
 
 import type { RecordCommentView } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 // Shared read-only comment stack. `renderAction` injects a per-comment control
 // (e.g. Delete) without this component owning mutations — lead surface passes nothing.
@@ -13,7 +14,7 @@ export function ReviewCommentList({
   readonly comments: readonly RecordCommentView[];
   readonly className?: string;
   readonly renderAction?: (comment: RecordCommentView) => ReactNode;
-}) {
+}): JSX.Element | null {
   if (comments.length === 0) return null;
   return (
     <ul className={`flex flex-col gap-1.5 ${className ?? ""}`} aria-label="Reviewer comments">

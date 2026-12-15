@@ -242,6 +242,12 @@ describe("slide pending writes with real record dialogs", () => {
   });
 });
 
+function reloadStateLabel(isError: boolean, isLoading: boolean): string {
+  if (isError) return "failed";
+  if (isLoading) return "loading";
+  return "loaded";
+}
+
 function ReloadHarness() {
   const data = useLeadSlidesData({
     initialReportId: "report-1",
@@ -256,9 +262,7 @@ function ReloadHarness() {
     <>
       <button onClick={() => editor.onRowActivate?.(ref)}>Open loaded item</button>
       <button onClick={() => void data.refetchSection()}>Refresh loaded section</button>
-      <span data-testid="read-state">
-        {data.isError ? "failed" : data.isLoading ? "loading" : "loaded"}
-      </span>
+      <span data-testid="read-state">{reloadStateLabel(data.isError, data.isLoading)}</span>
       {editor.dialogs}
     </>
   );

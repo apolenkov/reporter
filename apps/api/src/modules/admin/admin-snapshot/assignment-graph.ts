@@ -103,22 +103,24 @@ function applySnapshotAssignments(rows: AssignmentRows, snapshot: AdminSnapshot)
 function assertGroupHeads(rows: AssignmentRows): void {
   for (const group of rows.groups.values()) {
     const head = group.headUserId ? rows.users.get(group.headUserId) : undefined;
-    if (head?.role === "admin" || (head?.role === "head" && head.reportingGroupId === group.id))
-      continue;
-    if (!group.headUserId) continue;
-    throw new AdminSnapshotConflictError(
-      `Snapshot group ${group.id} has an ineligible final head assignment.`,
-    );
+    const validHead =
+      head?.role === "admin" || (head?.role === "head" && head.reportingGroupId === group.id);
+    if (group.headUserId && !validHead) {
+      throw new AdminSnapshotConflictError(
+        `Snapshot group ${group.id} has an ineligible final head assignment.`,
+      );
+    }
   }
 }
 
 function assertActivityLeads(rows: AssignmentRows): void {
   for (const activity of rows.activities) {
     const lead = rows.users.get(activity.leadId);
-    if (lead?.role === "lead" && lead.reportingGroupId === activity.activity.groupId) continue;
-    throw new AdminSnapshotConflictError(
-      `Snapshot final graph leaves activity lead ${activity.leadId} outside its group.`,
-    );
+    if (!(lead?.role === "lead" && lead.reportingGroupId === activity.activity.groupId)) {
+      throw new AdminSnapshotConflictError(
+        `Snapshot final graph leaves activity lead ${activity.leadId} outside its group.`,
+      );
+    }
   }
 }
 
@@ -127,10 +129,11 @@ function assertProjectLeads(rows: AssignmentRows): void {
     const lead = rows.users.get(project.leadId);
     const validOwnership =
       project.ownershipGroupId === null || lead?.reportingGroupId === project.ownershipGroupId;
-    if (lead?.role === "lead" && validOwnership) continue;
-    throw new AdminSnapshotConflictError(
-      `Snapshot project ${project.id} has an invalid final lead ownership graph.`,
-    );
+    if (!(lead?.role === "lead" && validOwnership)) {
+      throw new AdminSnapshotConflictError(
+        `Snapshot project ${project.id} has an invalid final lead ownership graph.`,
+      );
+    }
   }
 }
 

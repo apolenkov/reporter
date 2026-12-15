@@ -79,7 +79,10 @@ export function createSessionCookie({
   });
 }
 
-export function createAuthController(env: Record<string, unknown>) {
+export function createAuthController(env: Record<string, unknown>): {
+  issueSessionCookie(payload: UserSession): { token: string; setCookieHeader: string };
+  verifySessionToken(token: string): UserSession;
+} {
   const jwtSigner = createJwtSigner(env);
 
   return {

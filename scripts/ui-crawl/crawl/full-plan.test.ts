@@ -39,31 +39,33 @@ function control(name: string, overrides: Partial<FullControl> = {}): FullContro
 describe("full crawl page families", () => {
   it("collapses record ids but keeps query views apart", () => {
     const id = "a0000000-0000-4000-8000-000000000001";
-    expect(fullFamilyKey(`http://x/reporter/report/${id}`)).toBe("/reporter/report/:id");
-    expect(fullFamilyKey("http://x/admin?tab=jobs&b=x")).toBe("/admin?b=x&tab=jobs");
-    expect(fullFamilyKey(`http://x/head/report/${id}?authorId=${id}&source=status`)).toBe(
+    expect(fullFamilyKey(`http://x.test/reporter/report/${id}`)).toBe("/reporter/report/:id");
+    expect(fullFamilyKey("http://x.test/admin?tab=jobs&b=x")).toBe("/admin?b=x&tab=jobs");
+    expect(fullFamilyKey(`http://x.test/head/report/${id}?authorId=${id}&source=status`)).toBe(
       "/head/report/:id",
     );
-    expect(fullFamilyKey("http://x/admin?tab=jobs")).not.toBe(
-      fullFamilyKey("http://x/admin?tab=users"),
+    expect(fullFamilyKey("http://x.test/admin?tab=jobs")).not.toBe(
+      fullFamilyKey("http://x.test/admin?tab=users"),
     );
   });
 
   it("treats the default admin views as the bare page", () => {
-    const bare = fullPageKey("http://x/admin");
-    expect(fullPageKey("http://x/admin?tab=users")).toBe(bare);
-    expect(fullFamilyKey("http://x/admin?tab=users")).toBe(fullFamilyKey("http://x/admin"));
-    expect(fullPageKey("http://x/admin?tab=ai&aiTab=provider")).toBe(
-      fullPageKey("http://x/admin?tab=ai"),
+    const bare = fullPageKey("http://x.test/admin");
+    expect(fullPageKey("http://x.test/admin?tab=users")).toBe(bare);
+    expect(fullFamilyKey("http://x.test/admin?tab=users")).toBe(
+      fullFamilyKey("http://x.test/admin"),
     );
-    expect(fullPageKey("http://x/admin?tab=ai&aiTab=provider&aiFeature=x")).toBe(
-      fullPageKey("http://x/admin?tab=ai"),
+    expect(fullPageKey("http://x.test/admin?tab=ai&aiTab=provider")).toBe(
+      fullPageKey("http://x.test/admin?tab=ai"),
     );
-    expect(fullPageKey("http://x/admin?tab=settings&settingsTab=identity")).toBe(
-      fullPageKey("http://x/admin?tab=settings"),
+    expect(fullPageKey("http://x.test/admin?tab=ai&aiTab=provider&aiFeature=x")).toBe(
+      fullPageKey("http://x.test/admin?tab=ai"),
     );
-    expect(fullPageKey("http://x/admin?tab=ai&aiTab=features")).not.toBe(
-      fullPageKey("http://x/admin?tab=ai"),
+    expect(fullPageKey("http://x.test/admin?tab=settings&settingsTab=identity")).toBe(
+      fullPageKey("http://x.test/admin?tab=settings"),
+    );
+    expect(fullPageKey("http://x.test/admin?tab=ai&aiTab=features")).not.toBe(
+      fullPageKey("http://x.test/admin?tab=ai"),
     );
   });
 

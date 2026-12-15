@@ -2,6 +2,7 @@ import { type Role, ROLE_LABEL } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Card, CardContent, CardHeader } from "@weeklyreport/ui/components/ui/card";
 import Link from "next/link";
+import type { JSX } from "react";
 
 // Only requiredRoles is rendered — the viewer's own role is withheld so
 // protected routes cannot be used to enumerate role state.
@@ -10,7 +11,7 @@ export interface ForbiddenPageProps {
   readonly homeHref: string;
 }
 
-export function ForbiddenPage({ requiredRoles, homeHref }: ForbiddenPageProps) {
+export function ForbiddenPage({ requiredRoles, homeHref }: ForbiddenPageProps): JSX.Element {
   const rolesLabel = requiredRoles.map((role) => ROLE_LABEL[role]).join(" or ");
   return (
     <main

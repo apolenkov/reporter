@@ -28,7 +28,7 @@ export const ACTIVE_ACTIVITY = {
 
 export const queryStates = new Map<string, QueryObserverResult>();
 
-export function setQueryState(key: string, overrides: QueryState) {
+export function setQueryState(key: string, overrides: QueryState): void {
   const input = {
     data: overrides.data,
     ...(overrides.error ? { error: overrides.error } : {}),

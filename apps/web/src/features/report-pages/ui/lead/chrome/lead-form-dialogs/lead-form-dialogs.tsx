@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { type ComponentProps, useEffect, useReducer, useRef } from "react";
+import { type ComponentProps, type JSX, useEffect, useReducer, useRef } from "react";
 
 import { useEditableListDialog } from "../../../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { ConfirmDeleteDialog } from "../../../../../../shared/ui/dialogs/confirm-delete-dialog";
@@ -229,7 +229,7 @@ export function LeadFormDialogs({
   promotions,
   draftSection,
   isSlidesMode,
-}: LeadFormDialogsProps) {
+}: LeadFormDialogsProps): JSX.Element {
   return (
     <>
       <SubmitConfirmDialogHost

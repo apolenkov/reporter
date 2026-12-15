@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { useIsOnline } from "../../../../../../shared/lib/query/use-is-online";
 import { isModifiedNavigation } from "../../../../../../shared/ui/feedback/modified-navigation";
@@ -204,7 +204,7 @@ export function LeadSubmitReadinessSummary({
   onSubmit,
   showSubmitAction,
   showAutosaveStatus = true,
-}: LeadSubmitReadinessSummaryProps) {
+}: LeadSubmitReadinessSummaryProps): JSX.Element {
   return (
     <section
       aria-labelledby="lead-submit-readiness-title"

@@ -7,7 +7,7 @@ export async function persistOverviewChange(
   target: UndoTarget,
   patch: DraftPatch,
   until: (predicate: (editor: ReadyEditor) => boolean) => Promise<ReadyEditor | null>,
-) {
+): Promise<string | false> {
   const { draft } = ready;
   const expected = workSignature(applyDraftPatch(draft.section, patch), target);
   if (expected === workSignature(draft.section, target)) return false;

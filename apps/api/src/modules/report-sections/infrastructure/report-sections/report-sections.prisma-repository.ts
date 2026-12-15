@@ -7,6 +7,7 @@ import {
 import {
   type AuthorReportSectionReadModel,
   type IncompleteRecordDeletion,
+  type MyHistoryResult,
   type PublishedLineage,
   type ReportStatus,
 } from "@weeklyreport/shared";
@@ -125,7 +126,10 @@ export class ReportSectionsPrismaRepository implements ReportSectionsRepository 
     }
   }
 
-  getMyHistoryPage(authorId: string, pagination: { cursor?: string | undefined; limit: number }) {
+  getMyHistoryPage(
+    authorId: string,
+    pagination: { cursor?: string | undefined; limit: number },
+  ): Promise<MyHistoryResult> {
     return queryMyHistoryPage(this.prisma, authorId, pagination);
   }
 }

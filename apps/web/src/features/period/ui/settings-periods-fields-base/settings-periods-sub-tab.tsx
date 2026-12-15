@@ -2,7 +2,7 @@
 
 import type { AppSettings } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { useServerSeededDraft } from "../../../../shared/hooks/drafts/use-server-seeded-draft";
 import { CheckIcon, useUpdateSettingsMut } from "../../../../shared/ui/settings/settings-tab";
@@ -151,7 +151,11 @@ function usePeriodPolicyForm(serverSettings: AppSettings) {
   };
 }
 
-export function PeriodsSubTab({ serverSettings }: { readonly serverSettings: AppSettings }) {
+export function PeriodsSubTab({
+  serverSettings,
+}: {
+  readonly serverSettings: AppSettings;
+}): JSX.Element {
   const {
     acceptedServerSeed,
     draft,

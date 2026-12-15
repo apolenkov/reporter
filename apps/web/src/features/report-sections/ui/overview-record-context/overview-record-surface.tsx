@@ -1,6 +1,6 @@
 import { PopoverContent } from "@weeklyreport/ui/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
-import { type ReactNode, type RefObject, useSyncExternalStore } from "react";
+import { type JSX, type ReactNode, type RefObject, useSyncExternalStore } from "react";
 
 import { cssLengthToPx } from "../css-length";
 const query = "(max-width: 760px), (pointer: coarse)";
@@ -75,7 +75,7 @@ export function OverviewRecordSurface({
   readonly nested: boolean;
   readonly close: () => void;
   readonly cancel: () => void;
-}) {
+}): JSX.Element {
   const sheet = useSyncExternalStore(
     subscribe,
     () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,

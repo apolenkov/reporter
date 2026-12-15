@@ -104,17 +104,21 @@ interface ReminderLifecycleTuple {
   readonly errorMessage: string | null;
 }
 
+function isReminderLifecycleValid(execution: ReminderLifecycleTuple): boolean {
+  if (execution.status === "sent") {
+    return execution.sentAt !== null && execution.errorMessage === null;
+  }
+  if (execution.status === "failed") {
+    return execution.sentAt === null && execution.errorMessage !== null;
+  }
+  return execution.sentAt === null && execution.errorMessage === null;
+}
+
 function validateReminderLifecycleTuple(
   execution: ReminderLifecycleTuple,
   context: z.RefinementCtx,
 ): void {
-  const valid =
-    execution.status === "sent"
-      ? execution.sentAt !== null && execution.errorMessage === null
-      : execution.status === "failed"
-        ? execution.sentAt === null && execution.errorMessage !== null
-        : execution.sentAt === null && execution.errorMessage === null;
-  if (!valid) {
+  if (!isReminderLifecycleValid(execution)) {
     context.addIssue({
       code: "custom",
       path: ["status"],

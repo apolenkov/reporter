@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { formatRelativePast } from "../../../../shared/lib/format/format-date";
 import type { LeadInfo } from "../../model/dashboard";
 import { LeadSecondaryActions } from "./lead-queue-actions";
@@ -71,7 +73,7 @@ export function LeadQueueDetail({
   readonly reportId: string;
   readonly detailId: string;
   readonly onMutated: () => void;
-}) {
+}): JSX.Element {
   return (
     <div id={detailId} className="border-t border-[var(--color-border)] px-3 py-4 sm:px-4">
       <LeadCountGrid lead={lead} />

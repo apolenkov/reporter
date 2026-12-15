@@ -130,6 +130,31 @@ function cutShort(
   return { steps: at.steps, next: at.index + 1 };
 }
 
+interface RecoveryScope {
+  readonly ctx: Ctx;
+  readonly page: PageRef;
+  readonly hungReason: string | null;
+  readonly counters: Counters;
+}
+
+function recoveredStep(
+  scope: RecoveryScope,
+  entry: Entry,
+  result: PressResult | undefined,
+): Readonly<{ step: StepRecord; stop: boolean }> {
+  const target = { key: scope.page.key, url: scope.page.url, shotBase: "" };
+  if (!result) {
+    return {
+      step: hung(scope.ctx, target, entry.control, scope.hungReason ?? "recovery failed"),
+      stop: true,
+    };
+  }
+  if (result.status === "gone") return { step: skipped(entry.control, GONE), stop: false };
+  const step = recoveredPress(scope.ctx, target, entry.control, result);
+  countPress(scope.counters, entry.control);
+  return { step, stop: false };
+}
+
 function recoveredRound(
   ctx: Ctx,
   page: PageRef,
@@ -141,25 +166,75 @@ function recoveredRound(
   }>,
 ): Round {
   const steps: StepRecord[] = [];
+  const scope: RecoveryScope = {
+    ctx,
+    page,
+    hungReason: recovery.hungReason,
+    counters: recovery.counters,
+  };
   let used = 0;
-  for (const { control, reason, live } of entries) {
-    if (reason || !live) {
-      steps.push(skipped(control, reason ?? "gone"));
-      continue;
-    }
-    const target = { key: page.key, url: page.url, shotBase: "" };
-    const result = recovery.outcome.results[used++];
-    if (!result) {
-      steps.push(hung(ctx, target, control, recovery.hungReason ?? "recovery failed"));
-      break;
-    }
-    if (result.status === "gone") steps.push(skipped(control, GONE));
-    else {
-      steps.push(recoveredPress(ctx, target, control, result));
-      countPress(recovery.counters, control);
+  for (const entry of entries) {
+    if (entry.reason || !entry.live) {
+      steps.push(skipped(entry.control, entry.reason ?? "gone"));
+    } else {
+      const result = recovery.outcome.results[used++];
+      const recovered = recoveredStep(scope, entry, result);
+      steps.push(recovered.step);
+      if (recovered.stop) break;
     }
   }
   return { steps, next: null, aborted: true };
+}
+
+type PressedEntry =
+  | Readonly<{ kind: "cut"; target: Target }>
+  | Readonly<{ kind: "pressed"; step: StepRecord; stop: boolean }>;
+
+interface PressScope {
+  readonly ctx: Ctx;
+  readonly page: PageRef;
+  readonly counters: Counters;
+}
+
+function pressEntryResult(
+  scope: PressScope,
+  entry: Entry,
+  result: PressResult | undefined,
+): PressedEntry {
+  const target = {
+    key: scope.page.key,
+    url: scope.page.url,
+    shotBase: `${scope.page.tag}-c${String(entry.index).padStart(SHOT_INDEX_WIDTH, "0")}`,
+  };
+  if (!result) return { kind: "cut", target };
+  const { step, stop } = pressOne(scope.ctx, target, entry.control, result);
+  if (result.status !== "gone") countPress(scope.counters, entry.control);
+  return { kind: "pressed", step, stop };
+}
+
+type PlannedEntry =
+  | Readonly<{ kind: "cut"; target: Target; used: number }>
+  | Readonly<{ kind: "done"; step: StepRecord; stop: boolean; used: number }>;
+
+function pressPlannedEntry(
+  scope: PressScope,
+  entry: Entry,
+  outcome: BatchOutcome,
+  used: number,
+): PlannedEntry {
+  if (entry.reason || !entry.live) {
+    return {
+      kind: "done",
+      step: skipped(entry.control, entry.reason ?? "gone"),
+      stop: false,
+      used,
+    };
+  }
+  const result = outcome.results[used];
+  const nextUsed = used + 1;
+  const pressed = pressEntryResult(scope, entry, result);
+  if (pressed.kind === "cut") return { kind: "cut", target: pressed.target, used: nextUsed };
+  return { kind: "done", step: pressed.step, stop: pressed.stop, used: nextUsed };
 }
 
 /** Presses the planned controls in one browser call; returns the steps and the next index to plan. */
@@ -177,24 +252,19 @@ export function pressEntries(
       counters,
     });
   const steps: StepRecord[] = [];
+  const scope: PressScope = { ctx, page, counters };
   let used = 0;
-  for (const { control, index, reason, live } of entries) {
-    if (reason || !live) {
-      steps.push(skipped(control, reason ?? "gone"));
-      continue;
-    }
-    const target = {
-      key: page.key,
-      url: page.url,
-      shotBase: `${page.tag}-c${String(index).padStart(SHOT_INDEX_WIDTH, "0")}`,
-    };
-    const result = outcome.results[used];
-    used += 1;
-    if (!result) return cutShort(ctx, { steps, target, control, index }, hungReason);
-    const { step, stop } = pressOne(ctx, target, control, result);
-    if (result.status !== "gone") countPress(counters, control);
-    steps.push(step);
-    if (stop) return { steps, next: index + 1 };
+  for (const entry of entries) {
+    const planned = pressPlannedEntry(scope, entry, outcome, used);
+    used = planned.used;
+    if (planned.kind === "cut")
+      return cutShort(
+        ctx,
+        { steps, target: planned.target, control: entry.control, index: entry.index },
+        hungReason,
+      );
+    steps.push(planned.step);
+    if (planned.stop) return { steps, next: entry.index + 1 };
   }
   return { steps, next: null };
 }

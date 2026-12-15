@@ -54,6 +54,24 @@ function formatHistoryTimestamp(value: Date | null | undefined, now: Date): stri
   return value == null ? null : formatRelativePast(value, now, "long");
 }
 
+function historySubmissionState(
+  submitted: boolean,
+  sectionStatus: MyHistoryEntry["sectionStatus"],
+): HistorySubmissionState {
+  if (submitted) return "submitted";
+  if (sectionStatus === "draft") return "not-submitted";
+  return "unavailable";
+}
+
+function compiledHistoryStatus(
+  archived: boolean | undefined,
+  reopened: boolean | undefined,
+): "archived" | "reopened" | "published" {
+  if (archived) return "archived";
+  if (reopened) return "reopened";
+  return "published";
+}
+
 export function mapHistoryEntries(
   api: readonly MyHistoryEntry[],
   now: Date = new Date(),
@@ -68,12 +86,7 @@ export function mapHistoryEntries(
     status: e.reopened && e.sectionStatus === "draft" ? "reopened" : e.sectionStatus,
     archived: e.archived ?? false,
     reopened: e.reopened,
-    submissionState:
-      e.submittedAt !== null
-        ? "submitted"
-        : e.sectionStatus === "draft"
-          ? "not-submitted"
-          : "unavailable",
+    submissionState: historySubmissionState(e.submittedAt !== null, e.sectionStatus),
     submittedAt: formatHistoryTimestamp(e.submittedAt, now),
     submittedAtTitle: e.submittedAt ? formatDateTime(e.submittedAt) : null,
     publishedAt: formatHistoryTimestamp(e.publishedAt, now),
@@ -104,7 +117,7 @@ export function mapCompiledHistoryEntries(
     href: `/reports/${encodeURIComponent(e.reportId)}`,
     weekLabel: formatWeekLabel(e.periodStart),
     dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd),
-    status: e.archived ? "archived" : e.reopened ? "reopened" : "published",
+    status: compiledHistoryStatus(e.archived, e.reopened),
     archived: e.archived,
     reopened: e.reopened,
     submissionState: "unavailable",

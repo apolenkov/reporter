@@ -2,6 +2,7 @@
 import { cn } from "@weeklyreport/ui/lib/utils";
 import { Popover as Primitive } from "radix-ui";
 import type { ComponentProps } from "react";
+import type { JSX } from "react";
 
 /** Controls an anchored overlay. */
 export const Popover = Primitive.Root;
@@ -10,7 +11,10 @@ export const PopoverAnchor = Primitive.Anchor;
 /** Opens the associated overlay. */
 export const PopoverTrigger = Primitive.Trigger;
 /** Portals the floating panel below its anchor. */
-export function PopoverContent({ className, ...props }: ComponentProps<typeof Primitive.Content>) {
+export function PopoverContent({
+  className,
+  ...props
+}: ComponentProps<typeof Primitive.Content>): JSX.Element {
   return (
     <Primitive.Portal>
       <Primitive.Content

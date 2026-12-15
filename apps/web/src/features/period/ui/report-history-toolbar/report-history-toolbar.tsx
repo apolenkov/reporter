@@ -2,6 +2,7 @@
 
 import type { Role } from "@weeklyreport/shared";
 import { Archive } from "lucide-react";
+import type { JSX } from "react";
 
 import { SearchInput } from "../../../../shared/ui/search/search-input";
 import { historySearchPlaceholder, historySearchScope } from "../../model/report-history-role";
@@ -49,7 +50,7 @@ export function HistoryToolbar({
   readonly includeArchive: boolean;
   readonly archiveCount: number;
   readonly onArchiveChange: (nextValue: boolean) => void;
-}) {
+}): JSX.Element {
   const searchScope = historySearchScope(role);
   return (
     <div

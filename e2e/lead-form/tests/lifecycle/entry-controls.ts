@@ -66,7 +66,7 @@ export const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
 
 export const RETRY_SAVE = "Retry save";
 
-export async function clickCompletion(name: "Submit" | typeof RETRY_SAVE) {
+export async function clickCompletion(name: "Submit" | typeof RETRY_SAVE): Promise<void> {
   const pattern = name === "Submit" ? SUBMIT_BUTTON : name;
   const data = await waitSnapshot(
     (observed) => refsByRole(observed, "button", pattern).length === 1,
@@ -187,7 +187,7 @@ async function clickPoint(x: number, y: number): Promise<void> {
   await command(["mouse", "up", "left"]);
 }
 
-export async function clickDisabledButton(data: BrowserSnapshot, name: string) {
+export async function clickDisabledButton(data: BrowserSnapshot, name: string): Promise<void> {
   const ref = disabledRef(data, "button", name);
   const box = await command(["get", "box", ref]);
   assert(typeof box.x === "number");

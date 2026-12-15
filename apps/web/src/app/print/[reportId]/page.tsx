@@ -1,5 +1,6 @@
 import type { Role } from "@weeklyreport/shared";
 import { redirect } from "next/navigation";
+import type { JSX } from "react";
 
 import { getPdfExportRender, getPrintRouteContext } from "../../../features/pdf-export/server";
 import { ErrorShell } from "./print-report-sections/print-report-shell";
@@ -23,7 +24,10 @@ function humanRedirectPath(role: Role, reportId: string): string {
   }
 }
 
-export default async function PrintReportPage({ params, searchParams }: Props) {
+export default async function PrintReportPage({
+  params,
+  searchParams,
+}: Props): Promise<JSX.Element> {
   const [{ reportId }, { jobId }, ctx] = await Promise.all([
     params,
     searchParams,

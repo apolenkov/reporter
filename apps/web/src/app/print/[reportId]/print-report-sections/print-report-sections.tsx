@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type { MapWeeklyReportResult } from "../../../../features/report-sections";
 import type { PrintActivityReport } from "../print-activity-projection";
 import { PrintActivitySection } from "../print-activity-section";
@@ -16,7 +18,7 @@ export function PrintReportHeader({
 }: {
   readonly periodLabel: string;
   readonly submissionSummary: string;
-}) {
+}): JSX.Element {
   return (
     <header
       style={{
@@ -44,7 +46,11 @@ export function PrintReportHeader({
   );
 }
 
-export function PrintProductReports({ view }: { readonly view: MapWeeklyReportResult }) {
+export function PrintProductReports({
+  view,
+}: {
+  readonly view: MapWeeklyReportResult;
+}): JSX.Element | null {
   if (view.products.length === 0) return null;
   return (
     <>
@@ -73,7 +79,7 @@ export function PrintActivityReports({
   reports,
 }: {
   readonly reports: readonly PrintActivityReport[];
-}) {
+}): JSX.Element | null {
   if (reports.length === 0) return null;
   return (
     <section>
@@ -95,7 +101,11 @@ export function PrintActivityReports({
   );
 }
 
-export function PrintPortfolioOverview({ view }: { readonly view: MapWeeklyReportResult }) {
+export function PrintPortfolioOverview({
+  view,
+}: {
+  readonly view: MapWeeklyReportResult;
+}): JSX.Element {
   return (
     <section style={{ marginBottom: "20px" }}>
       <h2
@@ -120,7 +130,7 @@ export function PrintReportFooter({
 }: {
   readonly generatedAt: string;
   readonly reportId: string;
-}) {
+}): JSX.Element {
   return (
     <footer
       style={{

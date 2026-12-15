@@ -10,6 +10,22 @@ export interface DecisionFieldErrors {
   stageNames?: string;
 }
 
+function decisionImpactError(
+  impact: string,
+  publishedLocked: boolean | undefined,
+  impactOptional: boolean | undefined,
+): DecisionFieldErrors {
+  if (impact.trim().length === 0) {
+    if (publishedLocked === true) {
+      return {
+        impact: "This decision has been published. Restore its Impact or enter a new one.",
+      };
+    }
+    if (impactOptional === true) return {};
+  }
+  return decisionProseError("Impact", impact, "impact");
+}
+
 export function collectDecisionErrors(args: {
   readonly text: string;
   readonly impact: string;
@@ -22,13 +38,7 @@ export function collectDecisionErrors(args: {
   const stageRequired = args.availableStages.length > 0 && args.effectiveStageNames.length === 0;
   return {
     ...decisionProseError("Decision text", args.text, "text"),
-    ...(args.publishedLocked === true && args.impact.trim().length === 0
-      ? {
-          impact: "This decision has been published. Restore its Impact or enter a new one.",
-        }
-      : args.impactOptional === true && args.impact.trim().length === 0
-        ? {}
-        : decisionProseError("Impact", args.impact, "impact")),
+    ...decisionImpactError(args.impact, args.publishedLocked, args.impactOptional),
     ...(stageRequired ? { stageNames: "Select at least one stage." } : {}),
   };
 }

@@ -2,6 +2,7 @@
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import type { RefObject } from "react";
+import type { JSX } from "react";
 
 import { RecordTextareaField } from "../../../shared/ui/forms/record-textarea-field";
 import type { ParentActivityOption, Product, RecordParent } from "../../report-sections";
@@ -224,7 +225,7 @@ function DecisionClassificationColumn({
   );
 }
 
-export function DecisionEditDialogFields(props: DecisionEditDialogFieldsProps) {
+export function DecisionEditDialogFields(props: DecisionEditDialogFieldsProps): JSX.Element {
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:items-stretch">
       <DecisionProseColumn {...props} />

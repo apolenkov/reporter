@@ -35,9 +35,17 @@ const DLQ_COUNT = {
   byQueue: [{ queue: "email-reminder", count: 1 }],
 };
 
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.href;
+  return input.url;
+}
+
 function requestPath(input: RequestInfo | URL): string {
-  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  return decodeURIComponent(new URL(url, "http://localhost").pathname).replace("/trpc/", "");
+  return decodeURIComponent(new URL(requestUrl(input), "http://localhost").pathname).replace(
+    "/trpc/",
+    "",
+  );
 }
 
 // httpBatchLink merges same-tick queries into one request; answer each

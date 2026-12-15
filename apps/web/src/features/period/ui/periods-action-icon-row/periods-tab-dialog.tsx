@@ -2,7 +2,7 @@
 
 import type { PeriodListItem } from "@weeklyreport/shared";
 import type { RefObject } from "react";
-import { useRef, useState } from "react";
+import { type JSX, useRef, useState } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { toIsoDateString } from "../../../../shared/lib/format/format-date";
@@ -182,7 +182,7 @@ export function CreatePeriodDialog({
   onCancel,
   onSubmit,
   isPending,
-}: CreatePeriodDialogProps) {
+}: CreatePeriodDialogProps): JSX.Element {
   // Edit semantics need the row itself; without it the dialog stays in create mode.
   const editedPeriod = mode === "edit" ? initialValues : undefined;
   const isEdit = editedPeriod !== undefined;

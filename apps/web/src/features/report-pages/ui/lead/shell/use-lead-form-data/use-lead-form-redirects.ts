@@ -18,6 +18,20 @@ interface UseLeadFormRedirectsInput {
   readonly shouldRouteHeadLikeAwayFromLeadForm: boolean;
 }
 
+function headReportDestination({
+  pinnedReportId,
+  query,
+  querySuffix,
+}: {
+  readonly pinnedReportId: string | undefined;
+  readonly query: string;
+  readonly querySuffix: string;
+}): string {
+  if (pinnedReportId) return `/head/report/${encodeURIComponent(pinnedReportId)}${querySuffix}`;
+  if (query) return `/head/report?${query}`;
+  return "/head/dashboard";
+}
+
 export function useLeadFormRedirects({
   pinnedReportId,
   redirectToCanonical,
@@ -78,11 +92,7 @@ export function useLeadFormRedirects({
     if (authorId) next.set("authorId", authorId);
     const query = next.toString();
     const querySuffix = query ? `?${query}` : "";
-    const destination = pinnedReportId
-      ? `/head/report/${encodeURIComponent(pinnedReportId)}${querySuffix}`
-      : query
-        ? `/head/report?${query}`
-        : "/head/dashboard";
+    const destination = headReportDestination({ pinnedReportId, query, querySuffix });
     router.replace(destination);
   }, [feedbackQuery, pinnedReportId, router, searchParams, shouldRouteHeadLikeAwayFromLeadForm]);
 }

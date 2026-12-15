@@ -1,4 +1,5 @@
 import { type Role, ROLE_LABEL } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { getLogoHref } from "./nav-active";
 
@@ -87,7 +88,7 @@ export function NavBrand({
   readonly userName: string | null;
   readonly identityMeta: string;
   readonly sessionLoading: boolean;
-}) {
+}): JSX.Element {
   // Stretches to its grid column (no justify-self-start) so min-w-0 can shrink
   // the identity instead of letting it overflow under the nav pills.
   return (

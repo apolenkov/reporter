@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import type { JSX } from "react";
 
 // Single size/focus home for toolbar icon controls (`--toolbar-control-h`;
 // rises to `--touch-target-min` below md — ui-control-density).
@@ -9,7 +10,12 @@ type ToolbarIconButtonProps = Omit<ComponentProps<"button">, "type"> & {
   readonly "aria-label": string;
 };
 
-export function ToolbarIconButton({ title, className, children, ...rest }: ToolbarIconButtonProps) {
+export function ToolbarIconButton({
+  title,
+  className,
+  children,
+  ...rest
+}: ToolbarIconButtonProps): JSX.Element {
   return (
     <button
       {...rest}

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
-import { type RefObject, useMemo, useRef } from "react";
+import { type JSX, type RefObject, useMemo, useRef } from "react";
 
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
@@ -139,7 +139,7 @@ function HeadReportBody(props: HeadReportBodyProps) {
   );
 }
 
-export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellProps) {
+export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellProps): JSX.Element {
   // Scope + archive filter in the URL so refresh/shared links restore them.
   const urlState = useReportShellUrlState({ stripParams: HEAD_STRIP_PARAMS });
   const deckRef = useRef<HTMLDivElement>(null);

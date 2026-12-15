@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { type JSX, useMemo } from "react";
 
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { isLead } from "../../../shared/lib/auth/role-predicates";
@@ -178,7 +178,11 @@ function isDocumentActionsPending(
   return sessionIsLoading && displayed !== undefined && displayed.status !== "no-period";
 }
 
-export function ViewerReportShell({ reportId, mode, authorId }: ViewerReportShellProps) {
+export function ViewerReportShell({
+  reportId,
+  mode,
+  authorId,
+}: ViewerReportShellProps): JSX.Element {
   const trpc = useTRPC();
   const session = useSession();
 

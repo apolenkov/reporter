@@ -106,18 +106,19 @@ function callbacksFor(
   return callbacks;
 }
 
+function mutationResult(kind: MockMutationOptions["kind"]): unknown {
+  if (kind === "remind") return { queued: 1, alreadyRequested: 0, failed: 0, skipped: 0 };
+  if (kind === "review") return { verdict: "changes_requested", unsubmitted: true };
+  return undefined;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
     isPending: false,
     mutate: (input: unknown, callOptions?: MutationCallbacks) => {
       mutate(input);
-      const result =
-        configuration.kind === "remind"
-          ? { queued: 1, alreadyRequested: 0, failed: 0, skipped: 0 }
-          : configuration.kind === "review"
-            ? { verdict: "changes_requested", unsubmitted: true }
-            : undefined;
+      const result = mutationResult(configuration.kind);
       callbacksFor(configuration, callOptions).onSuccess(result);
     },
   }));

@@ -3,6 +3,7 @@
 import type { Role } from "@weeklyreport/shared";
 import { Separator } from "@weeklyreport/ui/components/ui/separator";
 import type { ComponentProps, ReactNode, RefObject } from "react";
+import type { JSX } from "react";
 
 import type { FullscreenHandle } from "../../../../../../shared/hooks/browser/use-fullscreen";
 import { useSession } from "../../../../../../shared/lib/auth/session-provider";
@@ -82,7 +83,7 @@ export function LeadFormToolbarControls({
   fullscreenToggleRef,
   groupExpanded,
   setGroupExpanded,
-}: LeadFormToolbarControlsProps) {
+}: LeadFormToolbarControlsProps): JSX.Element {
   const { user } = useSession();
 
   return (
@@ -134,7 +135,7 @@ export function LeadOverviewToolbarControls({
   toolbarVisibility,
   onVisibilityChange,
   targetReportId,
-}: LeadOverviewToolbarControlsProps) {
+}: LeadOverviewToolbarControlsProps): JSX.Element {
   const { user } = useSession();
   const overviewHref = targetReportId
     ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(targetReportId)}`
@@ -199,7 +200,7 @@ export function ToolbarPeriodCluster({
   leadSubmittedAt,
   showArchivePeriods,
   onShowArchivePeriodsChange,
-}: ToolbarPeriodClusterProps) {
+}: ToolbarPeriodClusterProps): JSX.Element {
   return (
     <div data-testid="toolbar-period-cluster" className={LEAD_TOOLBAR_PERIOD_CLUSTER_CLASS}>
       <div className="min-w-0 flex-1 md:flex-none">

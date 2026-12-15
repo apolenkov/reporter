@@ -162,12 +162,12 @@ export class WeeklyReportPrismaRepository implements WeeklyReportRepository {
     return queryCompiledHistory(this.prisma, session, includeArchive);
   }
 
-  getVisibleReportId(reportId: string, session: UserSession) {
+  getVisibleReportId(reportId: string, session: UserSession): Promise<string | null> {
     guardGroupScope(session);
     return queryVisibleReportId(this.prisma, reportId, session);
   }
 
-  getLatestPublishedVisibleId(session: UserSession) {
+  getLatestPublishedVisibleId(session: UserSession): Promise<string | null> {
     guardGroupScope(session);
     return queryLatestPublishedVisibleId(this.prisma, session);
   }

@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { type JSX, Suspense } from "react";
 
 import { HeadReportShell, WeeklyReportSkeleton } from "../../../../../features/report-pages";
 
@@ -11,7 +11,10 @@ interface Props {
   }>;
 }
 
-export default async function HeadReportByIdPage({ params, searchParams }: Props) {
+export default async function HeadReportByIdPage({
+  params,
+  searchParams,
+}: Props): Promise<JSX.Element> {
   const { reportId } = await params;
   const { authorId, mode: modeParam, review } = await searchParams;
   const mode = modeParam === "slides" ? "slides" : "form";

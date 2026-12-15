@@ -11,6 +11,26 @@ export interface ItemDialogSectionData {
   readonly risks?: readonly RiskEntry[] | undefined;
 }
 
+interface ItemDialogProps {
+  readonly dialogKey: string;
+  readonly open: boolean;
+  readonly editItem: KanbanItem | null;
+  readonly products: readonly Product[];
+  readonly activities: readonly { id: string; name: string }[] | undefined;
+  readonly week: "current" | "next";
+  readonly currentUserName: string | undefined;
+  readonly createSeedProductId: string | undefined;
+  readonly createSeedActivityId: string | undefined;
+  readonly stagesForProduct: ((productId: string) => readonly string[]) | undefined;
+  readonly ownPeriodRanks: readonly number[] | undefined;
+  readonly risks: readonly RiskEntry[] | undefined;
+  readonly onSave: (next: KanbanItem) => void;
+  readonly onCancel: () => void;
+  readonly pendingDelete: KanbanItem | null;
+  readonly onConfirmDelete: () => void;
+  readonly onCancelDelete: () => void;
+}
+
 export function buildItemDialogProps({
   section,
   dialog,
@@ -21,7 +41,7 @@ export function buildItemDialogProps({
   readonly dialog: UseEditableListDialogResult<KanbanItem>;
   readonly handlers: EditableListHandlers<KanbanItem>;
   readonly week: "current" | "next";
-}) {
+}): ItemDialogProps {
   const { dialogState } = dialog;
   const isEdit = dialogState.open && dialogState.mode === "edit";
   const isCreate = dialogState.open && dialogState.mode === "create";

@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
 import type { ParentActivityOption, Product, RiskEntry } from "../../../report-sections";
@@ -139,7 +141,7 @@ export function RisksSection({
   sectionAuthorName,
   addSignal = 0,
   unfinishedAllowed,
-}: RisksSectionProps) {
+}: RisksSectionProps): JSX.Element {
   const editing = useRiskListEditing({
     risks,
     readOnly,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { JSX } from "react";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -16,7 +17,7 @@ function formatDlqCountLabel(count: number, unavailable: boolean): string {
 }
 
 // Count badge sits on the Jobs tab corner (not a page-header badge).
-export function JobsTabLabel() {
+export function JobsTabLabel(): JSX.Element {
   const trpc = useTRPC();
   const countQuery = useQuery({
     ...trpc.admin.dlqCount.queryOptions(),

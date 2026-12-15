@@ -144,8 +144,9 @@ export async function seedStageAssignments(
         },
       },
     });
-    if (existing !== null) continue;
-    await upsertAssignment(prisma, row);
+    if (existing === null) {
+      await upsertAssignment(prisma, row);
+    }
   }
   const rows = await prisma.stageAssignment.findMany();
   return {

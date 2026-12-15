@@ -2,7 +2,8 @@ import { z } from "zod";
 
 // Presence-only validation preserves formatting in accepted multilingual text and emoji.
 /** Whether text has a character safeText treats as visible; clients reuse it to match the server. */
-export const hasVisibleText = (val: string) => /[^\s\p{Default_Ignorable_Code_Point}]/u.test(val);
+export const hasVisibleText = (val: string): boolean =>
+  /[^\s\p{Default_Ignorable_Code_Point}]/u.test(val);
 
 // Null bytes are PostgreSQL-incompatible.
 const noNullBytes = (val: string) => !val.includes("\u0000");
@@ -17,7 +18,9 @@ export const SAFE_TEXT_MAX_LENGTH = 500;
 export const INVISIBLE_TEXT_MESSAGE = "Text must contain visible characters";
 
 /** Zod string for user-facing text: rejects null bytes and invisible-only values. */
-export const safeText = (opts: { readonly min?: number; readonly max?: number } = {}) =>
+export const safeText = (
+  opts: { readonly min?: number; readonly max?: number } = {},
+): z.ZodString =>
   z
     .string()
     .min(opts.min ?? 1)
@@ -31,7 +34,7 @@ export const safeText = (opts: { readonly min?: number; readonly max?: number } 
 const MIN_VALID_YEAR = 2000;
 
 /** Zod coerced date that accepts year 2000 and later. */
-export const reportDate = () =>
+export const reportDate = (): z.ZodCoercedDate =>
   z.coerce.date().refine((d) => d.getUTCFullYear() >= MIN_VALID_YEAR, {
     message: "Date must be in year 2000 or later",
   });

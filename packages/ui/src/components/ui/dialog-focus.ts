@@ -18,6 +18,16 @@ interface DialogFocusOptions {
 const focusedElement = (): HTMLElement | null =>
   document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
+function resolveOpener(
+  explicit: HTMLElement | null | undefined,
+  restoreFocusToPrevious: boolean,
+  previousFocusRef: React.RefObject<HTMLElement | null>,
+): HTMLElement | null {
+  if (explicit?.isConnected) return explicit;
+  if (restoreFocusToPrevious) return previousFocusRef.current;
+  return null;
+}
+
 /** Composes caller focus handlers with dialog initial and restore targets. */
 export function useDialogFocus({
   initialFocusRef,
@@ -26,7 +36,10 @@ export function useDialogFocus({
   restoreFocusFallbackRef,
   onOpenAutoFocus,
   onCloseAutoFocus,
-}: DialogFocusOptions) {
+}: DialogFocusOptions): {
+  onOpenAutoFocus: (event: DialogAutoFocusEvent) => void;
+  onCloseAutoFocus: (event: DialogAutoFocusEvent) => void;
+} {
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
 
   function handleOpenAutoFocus(event: DialogAutoFocusEvent) {
@@ -44,11 +57,7 @@ export function useDialogFocus({
     // removed): fall back to the opener, then to the caller's container. With
     // no container left, focus stays where it is instead of inventing a target.
     const explicit = restoreFocusRef?.current;
-    const opener = explicit?.isConnected
-      ? explicit
-      : restoreFocusToPrevious
-        ? previousFocusRef.current
-        : null;
+    const opener = resolveOpener(explicit, restoreFocusToPrevious, previousFocusRef);
     const target = opener?.isConnected ? opener : restoreFocusFallbackRef?.current;
     if (!target?.isConnected) return;
     event.preventDefault();

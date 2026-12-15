@@ -29,6 +29,15 @@ const noopInvalidate: AnalyticsCacheInvalidator = () => Promise.resolve();
 const noGatingReopenPolicy: ReopenPolicyReader = () =>
   Promise.resolve({ allowReopenAfterPublish: true, reopenWindowHours: 0 });
 
+function reopenedPeriodState(
+  archived: boolean,
+  periodStatus: "published" | "reopened",
+): "archived" | "open" | "published" {
+  if (archived) return "archived";
+  if (periodStatus === "reopened") return "open";
+  return "published";
+}
+
 // Real-Prisma coverage for the single-active-reopen guard: the reopened marker
 // (`periodStatus='reopened'`, `archived=false`) is matched and archived rows
 // skipped; a head cannot reopen the next-latest while an admin can (recovery).
@@ -81,7 +90,7 @@ describe("PeriodService single-active-reopen guard (integration)", () => {
         // canonical periodState to 'open' (the reopen transition's asymmetry).
         status: "published",
         periodStatus,
-        periodState: archived ? "archived" : periodStatus === "reopened" ? "open" : "published",
+        periodState: reopenedPeriodState(archived, periodStatus),
         publishedAt: new Date(periodStart),
         ...(periodStatus === "reopened" ? { reopenedAt: new Date(periodStart) } : {}),
         archived,

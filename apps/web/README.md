@@ -29,11 +29,11 @@ log path directly to the API and leaves cache invalidation on Web.
 
 ## Main UI surfaces
 
-- `shared/ui/navigation` — session-aware, role-filtered navigation
-- `features/report-pages` — lead, head, and weekly report page composition
-- `features/report-sections` — lead editing, autosave, submit, and record cards
-- `features/admin/ui/admin-panel.tsx` — administration workspace
-- `shared/ui/report-shell` — shared report controls and section chrome
+- `apps/web/src/shared/ui/navigation` — session-aware, role-filtered navigation
+- `apps/web/src/features/report-pages` — lead, head, and weekly report page composition
+- `apps/web/src/features/report-sections` — lead editing, autosave, submit, and record cards
+- `apps/web/src/features/admin/ui/activities-table/admin-panel.tsx` — administration workspace
+- `apps/web/src/shared/ui/report-shell` — shared report controls and section chrome
 
 ## Development
 

@@ -74,7 +74,10 @@ function parseClaims(
     : null;
 }
 
-export function createClarificationTokenCodec(env: ClarificationTokenEnv) {
+export function createClarificationTokenCodec(env: ClarificationTokenEnv): {
+  encode(input: ClarificationTokenClaims): string;
+  decode(token: string, actorId: string): ClarificationTokenClaims | null;
+} {
   const signingKey = deriveClarificationSigningKey(requireAuthJwtSecret(env));
 
   return {

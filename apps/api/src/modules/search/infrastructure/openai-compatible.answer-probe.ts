@@ -24,13 +24,14 @@ const SYNTHETIC_GROUNDING: GroundingBundle = {
   estimatedTokens: 0,
 };
 
+function failureCodeSource(error: unknown): string | null {
+  if (error instanceof ReportAssistantProviderError) return error.providerCode ?? null;
+  if (error instanceof Error) return error.name;
+  return null;
+}
+
 export const safeFailureCode = (error: unknown): string => {
-  const source =
-    error instanceof ReportAssistantProviderError
-      ? error.providerCode
-      : error instanceof Error
-        ? error.name
-        : null;
+  const source = failureCodeSource(error);
   const normalized = (source ?? "capability_failed").replaceAll(/[^a-zA-Z0-9_.-]/gu, "_");
   return (normalized || "capability_failed").slice(0, MAX_FAILURE_CODE_LENGTH);
 };

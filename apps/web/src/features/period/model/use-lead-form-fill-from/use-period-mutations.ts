@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { invalidatePeriodLifecycle } from "../../../../shared/lib/query/cache-keys";
+import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
 // Server messages pipe through verbatim (overlap ranges, policy rejections, etc.).
@@ -93,6 +94,24 @@ function usePeriodRecordMutations(
   };
 }
 
+export interface PeriodMutations {
+  readonly publishMut: TRPCMutationResult<TRPCProxy["period"]["publish"]>;
+  readonly reopenMut: TRPCMutationResult<TRPCProxy["period"]["reopen"]>;
+  readonly archiveMut: TRPCMutationResult<TRPCProxy["admin"]["archivePeriod"]>;
+  readonly unarchiveMut: TRPCMutationResult<TRPCProxy["admin"]["unarchivePeriod"]>;
+  readonly createMut: TRPCMutationResult<TRPCProxy["admin"]["createPeriodManual"]>;
+  readonly updateMut: TRPCMutationResult<TRPCProxy["admin"]["updatePeriodManual"]>;
+  readonly deleteMut: TRPCMutationResult<TRPCProxy["admin"]["deleteReport"]>;
+}
+
+interface PeriodMutationCallbacks {
+  readonly onCreateSuccess: () => void;
+  readonly onEditSuccess: () => void;
+  readonly onPublishSuccess: () => void;
+  readonly onReopenSuccess: () => void;
+  readonly onDeleteSuccess: () => void;
+}
+
 // Periods-tab lifecycle mutations; dialog close via injected success callbacks.
 export function usePeriodMutations({
   onCreateSuccess,
@@ -100,13 +119,7 @@ export function usePeriodMutations({
   onPublishSuccess,
   onReopenSuccess,
   onDeleteSuccess,
-}: {
-  readonly onCreateSuccess: () => void;
-  readonly onEditSuccess: () => void;
-  readonly onPublishSuccess: () => void;
-  readonly onReopenSuccess: () => void;
-  readonly onDeleteSuccess: () => void;
-}) {
+}: PeriodMutationCallbacks): PeriodMutations {
   const notifyDone = usePeriodDoneNotifier();
   const stateMutations = usePeriodStateMutations(notifyDone, {
     onPublishSuccess,

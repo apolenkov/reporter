@@ -6,6 +6,7 @@ import {
   type IncompleteDraftSavePayload,
   incompleteDraftSaveSchema,
   MS_PER_SECOND,
+  type MyHistoryResult,
   type ReportSectionReadModel,
   reportSectionReadModelSchema,
   type SubmitSectionInput,
@@ -258,7 +259,10 @@ export class ReportSectionsService {
     return saved;
   }
 
-  async myHistory(authorId: string, pagination: { cursor?: string | undefined; limit: number }) {
+  async myHistory(
+    authorId: string,
+    pagination: { cursor?: string | undefined; limit: number },
+  ): Promise<MyHistoryResult> {
     return this.repository.getMyHistoryPage(authorId, pagination);
   }
 }

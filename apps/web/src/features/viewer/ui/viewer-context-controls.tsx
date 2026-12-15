@@ -1,4 +1,5 @@
 import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { ArchiveToggle } from "../../../shared/ui/report-shell/archive-toggle";
 import { ScopeToggle } from "../../../shared/ui/report-shell/report-breadcrumb/scope-toggle";
@@ -23,6 +24,34 @@ interface ViewerContextControlsProps {
   readonly historyTruncated: boolean;
 }
 
+function ViewerPeriodHistory({
+  historyError,
+  historyLoading,
+  periods,
+  reportId,
+  urlBuilder,
+}: Pick<
+  ViewerContextControlsProps,
+  "historyError" | "historyLoading" | "periods" | "reportId" | "urlBuilder"
+>): JSX.Element | null {
+  if (historyError) {
+    return (
+      <span
+        className="text-xs font-medium text-[var(--color-destructive)]"
+        role="alert"
+        data-testid="viewer-history-error"
+      >
+        Period history unavailable
+      </span>
+    );
+  }
+  if (historyLoading) {
+    return <PeriodNavigationSkeleton testId="viewer-period-navigation-skeleton" />;
+  }
+  if (periods.length === 0) return null;
+  return <PeriodNavigator periods={periods} currentPeriodId={reportId} urlBuilder={urlBuilder} />;
+}
+
 // Shared by both viewer render paths (page and slides).
 export function ViewerContextControls({
   periods,
@@ -38,22 +67,16 @@ export function ViewerContextControls({
   historyError,
   historyLoading,
   historyTruncated,
-}: ViewerContextControlsProps) {
+}: ViewerContextControlsProps): JSX.Element {
   return (
     <>
-      {historyError ? (
-        <span
-          className="text-xs font-medium text-[var(--color-destructive)]"
-          role="alert"
-          data-testid="viewer-history-error"
-        >
-          Period history unavailable
-        </span>
-      ) : historyLoading ? (
-        <PeriodNavigationSkeleton testId="viewer-period-navigation-skeleton" />
-      ) : periods.length > 0 ? (
-        <PeriodNavigator periods={periods} currentPeriodId={reportId} urlBuilder={urlBuilder} />
-      ) : null}
+      <ViewerPeriodHistory
+        historyError={historyError}
+        historyLoading={historyLoading}
+        periods={periods}
+        reportId={reportId}
+        urlBuilder={urlBuilder}
+      />
       {historyTruncated && (
         <span role="status" className="min-w-0 text-xs text-[var(--color-muted-foreground)]">
           Showing the latest {COMPILED_HISTORY_LIMIT} periods.

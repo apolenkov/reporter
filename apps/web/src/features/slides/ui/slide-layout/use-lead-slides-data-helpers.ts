@@ -1,13 +1,18 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import type { MyHistoryEntry, ReportSectionReadModel } from "@weeklyreport/shared";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useContext, useMemo } from "react";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
+import type {
+  TRPCProcedureOutput,
+  TRPCProxy,
+  TRPCQueryResult,
+} from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { withSlideSections } from "../../../report-sections";
@@ -16,6 +21,27 @@ import {
   resolveLeadSlideReportId,
 } from "../../model/lead-slide-periods";
 import { buildLeadDeckModel } from "../../model/lead-slides-deck-model";
+import type { SectionSlideModel } from "../../model/section-slide-contracts";
+
+type LeadSlideByPeriodProcedure = TRPCProxy["leadForm"]["byPeriod"];
+type LeadSlideByPeriodData = Omit<TRPCProcedureOutput<LeadSlideByPeriodProcedure>, "section"> & {
+  readonly section: ReportSectionReadModel;
+  readonly editableSection: ReportSectionReadModel;
+};
+type LeadSlideByPeriodQuery = UseQueryResult<
+  LeadSlideByPeriodData,
+  TRPCQueryResult<LeadSlideByPeriodProcedure>["error"]
+>;
+type LeadSlideCrossAuthorsProcedure = TRPCProxy["leadForm"]["crossAuthors"];
+type LeadSlideCrossAuthorsQuery = UseQueryResult<
+  TRPCProcedureOutput<LeadSlideCrossAuthorsProcedure>,
+  TRPCQueryResult<LeadSlideCrossAuthorsProcedure>["error"]
+>;
+
+interface LeadSlideSectionQueries {
+  readonly byPeriodQ: LeadSlideByPeriodQuery;
+  readonly crossAuthorsQ: LeadSlideCrossAuthorsQuery;
+}
 
 function isOwnLeadDeck(authorId: string | undefined, currentUserId: string | null): boolean {
   if (authorId === undefined) return true;
@@ -58,9 +84,16 @@ export function useLeadDeckRequest(
   };
 }
 
+interface LeadDeckPeriod {
+  readonly history: readonly MyHistoryEntry[] | undefined;
+  readonly targetReportId: string;
+  readonly isLoading: boolean;
+  readonly isError: boolean;
+}
+
 // Preserve an explicit report request; otherwise select the active or newest
 // available history option according to the period resolver.
-export function useLeadDeckPeriod(requestedReportId: string | null) {
+export function useLeadDeckPeriod(requestedReportId: string | null): LeadDeckPeriod {
   const trpc = useTRPC();
   const activeQ = useQuery(trpc.reports.getActive.queryOptions());
   const historyQ = useQuery(trpc.reports.myHistory.queryOptions({ limit: 50 }));
@@ -98,7 +131,7 @@ export function useLeadDeckPeriod(requestedReportId: string | null) {
 export function useLeadSlideSectionQueries(
   { authorId, isOwnDeck }: LeadDeckRequest,
   targetReportId: string,
-) {
+): LeadSlideSectionQueries {
   const trpc = useTRPC();
 
   const byPeriodQ = useQuery({
@@ -143,7 +176,7 @@ export function useLeadDeckSlides({
   isOwnDeck,
   isEveryone,
   visibilityHydrated,
-}: LeadDeckSourceData) {
+}: LeadDeckSourceData): SectionSlideModel[] {
   const foreignContentRows = useMemo(
     () => (isOwnDeck && isEveryone && visibilityHydrated ? (foreignContent ?? []) : []),
     [foreignContent, isEveryone, isOwnDeck, visibilityHydrated],

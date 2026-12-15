@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useReducer, useRef } from "react";
+import { type JSX, type ReactNode, useCallback, useEffect, useReducer, useRef } from "react";
 
 import { CheckIcon as SharedCheckIcon } from "../../icons/action-icons";
 
@@ -98,7 +98,7 @@ export function SaveNowButton({
   retryOnly = false,
   disabled = false,
   onFocusedRetryHidden,
-}: SaveNowButtonProps) {
+}: SaveNowButtonProps): JSX.Element | null {
   const { state, isInFlight, forceSave } = autosave;
   const [retryActive, setRetryActive] = useReducer(
     (_current: boolean, next: boolean) => next,

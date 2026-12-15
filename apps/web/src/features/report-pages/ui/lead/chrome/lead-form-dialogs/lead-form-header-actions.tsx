@@ -8,6 +8,7 @@ import {
   RefreshCw,
   TriangleAlert,
 } from "lucide-react";
+import type { JSX } from "react";
 
 import { isLead } from "../../../../../../shared/lib/auth/role-predicates";
 import { ReportBreadcrumb } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-breadcrumb";
@@ -267,7 +268,10 @@ function HeaderActionToolbar({
   );
 }
 
-export function LeadFormHeaderActions({ isSlidesMode, ...header }: LeadFormHeaderActionsProps) {
+export function LeadFormHeaderActions({
+  isSlidesMode,
+  ...header
+}: LeadFormHeaderActionsProps): JSX.Element {
   return (
     <header
       data-layout-key="lead-report-header"

@@ -92,16 +92,17 @@ function logFindings(
   logs: readonly PressLog[],
 ): void {
   for (const log of logs) {
-    if (log.kind === "network") continue;
-    add(
-      ctx,
-      { page: place.key, shot: place.shot },
-      {
-        severity: log.kind === "page-error" ? "high" : "medium",
-        kind: log.kind,
-        detail: log.detail,
-      },
-    );
+    if (log.kind !== "network") {
+      add(
+        ctx,
+        { page: place.key, shot: place.shot },
+        {
+          severity: log.kind === "page-error" ? "high" : "medium",
+          kind: log.kind,
+          detail: log.detail,
+        },
+      );
+    }
   }
 }
 
@@ -129,6 +130,10 @@ export function fullStep(
         detail: `${control.name}: ${press.ms} ms`,
       },
     );
+  let action: StepRecord["action"];
+  if (result.error) action = "error";
+  else if (reason) action = "skipped";
+  else action = "pressed";
   return {
     name: control.name,
     tag: control.tag,
@@ -136,7 +141,7 @@ export function fullStep(
     state: ctx.config.state,
     depth: place.depth,
     path: [...place.path, control.name],
-    action: result.error ? "error" : reason ? "skipped" : "pressed",
+    action,
     reason,
     urlChanged: press?.urlChanged ?? false,
     stateChanged: press ? press.before !== press.after : false,

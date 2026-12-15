@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import type { JSX } from "react";
 
 interface LeadFormAddButtonProps extends Pick<
   ComponentProps<"button">,
@@ -7,7 +8,12 @@ interface LeadFormAddButtonProps extends Pick<
   readonly children: ReactNode;
 }
 
-export function LeadFormAddButton({ children, disabled, onClick, title }: LeadFormAddButtonProps) {
+export function LeadFormAddButton({
+  children,
+  disabled,
+  onClick,
+  title,
+}: LeadFormAddButtonProps): JSX.Element {
   return (
     <button
       type="button"

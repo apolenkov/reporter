@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
 import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
@@ -65,7 +65,7 @@ export function StatusOverviewUnitRow({
   recordSlot,
   headerAction,
   ...handlers
-}: StatusOverviewUnitRowProps) {
+}: StatusOverviewUnitRowProps): JSX.Element {
   const [collapsed, setCollapsed] = useState(false);
   return (
     <article

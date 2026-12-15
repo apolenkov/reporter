@@ -105,6 +105,16 @@ export function resolveInitialDecisionStageNames(
   ];
 }
 
+function availableStagesForParent(
+  isActivityParent: boolean,
+  parentId: string | undefined,
+  stagesForProduct: ((productId: string) => readonly string[]) | undefined,
+): readonly string[] {
+  if (isActivityParent) return [];
+  if (!parentId) return [];
+  return stagesForProduct?.(parentId) ?? [];
+}
+
 export function deriveDecisionDialogModel(
   args: UseDecisionEditDialogArgs,
   parent: RecordParent,
@@ -114,11 +124,11 @@ export function deriveDecisionDialogModel(
   const parentId = parent.kind === "unresolved" ? undefined : parent.id;
   // Product parents need a concrete stage when the lead owns any; one owned
   // stage auto-selects; zero is a dead end. Activity parents hide stage UI.
-  const availableStages = isActivityParent
-    ? []
-    : parentId
-      ? (args.stagesForProduct?.(parentId) ?? [])
-      : [];
+  const availableStages = availableStagesForParent(
+    isActivityParent,
+    parentId,
+    args.stagesForProduct,
+  );
   const effectiveStageNames = computeEffectiveStageNames(stageNames, availableStages);
   const selectedProduct = parentId ? args.products?.find((p) => p.id === parentId) : undefined;
   return {

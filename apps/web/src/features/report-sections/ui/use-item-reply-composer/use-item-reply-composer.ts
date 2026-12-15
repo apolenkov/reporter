@@ -103,7 +103,37 @@ const noSubscription = () => () => undefined;
  * resolves an uncertain delivery, and discussion activity never reloads the
  * editor.
  */
-export function useItemDiscussion(item: StatusOverviewItem) {
+export function useItemDiscussion(item: StatusOverviewItem):
+  | {
+      comments: readonly Readonly<{
+        id: string;
+        reviewerId: string;
+        text: string;
+        createdAt: Date;
+        reviewerName?: string | undefined;
+      }>[];
+      reply: { notice?: never };
+    }
+  | {
+      comments: readonly Readonly<{
+        id: string;
+        reviewerId: string;
+        text: string;
+        createdAt: Date;
+        reviewerName?: string | undefined;
+      }>[];
+      reply: { notice: "unavailable" };
+    }
+  | {
+      comments: readonly Readonly<{
+        id: string;
+        reviewerId: string;
+        text: string;
+        createdAt: Date;
+        reviewerName?: string | undefined;
+      }>[];
+      reply: { composer: ItemReplyComposer; notice?: "stale"; onRefresh?: () => undefined };
+    } {
   const trpc = useTRPC();
   const target = discussionTarget(useItemReplyScope(), item);
   const store = target?.scope.store;

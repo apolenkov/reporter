@@ -6,6 +6,26 @@ import {
 } from "@weeklyreport/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
+function expectedRestoredReport(
+  operation: "publish" | "archive" | "reopen",
+): Readonly<Record<string, string | boolean>> {
+  if (operation === "publish") {
+    return {
+      status: "published",
+      periodState: "published",
+      periodStatus: "published",
+      archived: false,
+    };
+  }
+  if (operation === "archive") return { periodState: "archived", archived: true };
+  return {
+    status: "published",
+    periodState: "open",
+    periodStatus: "reopened",
+    archived: false,
+  };
+}
+
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { createPauseGate } from "../../../test-utils/paused-prisma.js";
 import {
@@ -173,23 +193,7 @@ describe("AdminPrismaRepository (integration)", () => {
         },
       });
       expect(finalReport).not.toBeNull();
-      expect(finalReport).toMatchObject(
-        operation === "publish"
-          ? {
-              status: "published",
-              periodState: "published",
-              periodStatus: "published",
-              archived: false,
-            }
-          : operation === "archive"
-            ? { periodState: "archived", archived: true }
-            : {
-                status: "published",
-                periodState: "open",
-                periodStatus: "reopened",
-                archived: false,
-              },
-      );
+      expect(finalReport).toMatchObject(expectedRestoredReport(operation));
       const expected = finalReport?.publishedSnapshot
         ? buildPublishedProjections(
             publishedReportSnapshotSchema.parse(finalReport.publishedSnapshot),

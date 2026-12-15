@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import { type Prisma, PrismaClient } from "@prisma/client";
 import pg from "pg";
 
 import { finalizePublishedSnapshots } from "../../../prisma/seeds/support/published-snapshot.js";
@@ -16,6 +16,35 @@ export const RETAINED_COPY_FIXTURE = {
   comment: "E2E source-only comment",
   activityId: ACTIVITY_ID,
 } as const;
+
+const RETAINED_COPY_SOURCE_SELECT = {
+  publishedSnapshot: true,
+  sections: {
+    where: { authorId: LEAD_FORM_FIXTURE.leadId },
+    include: {
+      risks: { include: { recordComments: true } },
+      decisions: { include: { recordComments: true } },
+    },
+  },
+} as const satisfies Prisma.ReportSelect;
+
+const RETAINED_COPY_TARGET_INCLUDE = {
+  risks: { include: { recordComments: true } },
+  decisions: { include: { recordComments: true } },
+} as const satisfies Prisma.ReportSectionInclude;
+
+type RetainedCopySource = Prisma.ReportGetPayload<{
+  select: typeof RETAINED_COPY_SOURCE_SELECT;
+}>;
+
+type RetainedCopyTarget = Prisma.ReportSectionGetPayload<{
+  include: typeof RETAINED_COPY_TARGET_INCLUDE;
+}>;
+
+interface RetainedCopyState {
+  source: RetainedCopySource;
+  target: RetainedCopyTarget;
+}
 
 async function withDatabase<T>(read: (prisma: PrismaClient) => Promise<T>): Promise<T> {
   const target = validateE2eRuntimeTarget("e2e-retained-copy");
@@ -93,20 +122,11 @@ export async function prepareRetainedCopySource(): Promise<void> {
   });
 }
 
-export function readRetainedCopyState() {
-  return withDatabase(async (prisma) => {
+export function readRetainedCopyState(): Promise<RetainedCopyState> {
+  return withDatabase(async (prisma): Promise<RetainedCopyState> => {
     const source = await prisma.report.findUniqueOrThrow({
       where: { id: OPEN_WORK_FIXTURE.archiveReportId },
-      select: {
-        publishedSnapshot: true,
-        sections: {
-          where: { authorId: LEAD_FORM_FIXTURE.leadId },
-          include: {
-            risks: { include: { recordComments: true } },
-            decisions: { include: { recordComments: true } },
-          },
-        },
-      },
+      select: RETAINED_COPY_SOURCE_SELECT,
     });
     const target = await prisma.reportSection.findUniqueOrThrow({
       where: {
@@ -115,10 +135,7 @@ export function readRetainedCopyState() {
           authorId: LEAD_FORM_FIXTURE.leadId,
         },
       },
-      include: {
-        risks: { include: { recordComments: true } },
-        decisions: { include: { recordComments: true } },
-      },
+      include: RETAINED_COPY_TARGET_INCLUDE,
     });
     return { source, target };
   });

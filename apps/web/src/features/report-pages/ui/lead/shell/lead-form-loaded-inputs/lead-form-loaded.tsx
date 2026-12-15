@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { type RefObject, useRef, useState } from "react";
+import { type JSX, type RefObject, useRef, useState } from "react";
 
 import {
   type FullscreenHandle,
@@ -193,7 +193,7 @@ function LoadedReportContent({
   );
 }
 
-export function LeadFormLoaded(props: LeadFormLoadedProps) {
+export function LeadFormLoaded(props: LeadFormLoadedProps): JSX.Element | null {
   const deckRef = useRef<HTMLDivElement>(null);
   const fullscreenToggleRef = useRef<HTMLButtonElement>(null);
   const [density, onDensityChange] = useState<SlideDensity>("document");

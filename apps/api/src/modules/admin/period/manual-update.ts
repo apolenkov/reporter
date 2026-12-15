@@ -21,6 +21,20 @@ import { periodOverlapGuarded } from "./overlap.js";
 
 const STALE_PERIOD_MESSAGE = "The period changed while it was being edited. Reload and try again.";
 
+const UPDATED_PERIOD_SELECT = {
+  id: true,
+  periodStart: true,
+  periodEnd: true,
+  deadline: true,
+  weekLabel: true,
+  periodState: true,
+  status: true,
+  periodStatus: true,
+  archived: true,
+} as const satisfies Prisma.ReportSelect;
+
+type UpdatedPeriod = Prisma.ReportGetPayload<{ select: typeof UPDATED_PERIOD_SELECT }>;
+
 interface ManualUpdateData {
   periodStart?: Date;
   periodEnd?: Date;
@@ -103,7 +117,7 @@ async function writeManualUpdate(
   reportId: string,
   lifecycle: LockedLifecycle,
   data: ManualUpdateData,
-) {
+): Promise<UpdatedPeriod> {
   const { count } = await tx.report.updateMany({
     where: { id: reportId, ...lifecycle },
     data,
@@ -113,17 +127,7 @@ async function writeManualUpdate(
   }
   return tx.report.findUniqueOrThrow({
     where: { id: reportId },
-    select: {
-      id: true,
-      periodStart: true,
-      periodEnd: true,
-      deadline: true,
-      weekLabel: true,
-      periodState: true,
-      status: true,
-      periodStatus: true,
-      archived: true,
-    },
+    select: UPDATED_PERIOD_SELECT,
   });
 }
 
@@ -134,7 +138,7 @@ export async function updatePeriodManual(
   prisma: PrismaService,
   input: Parameters<AdminRepository["updatePeriodManual"]>[0],
   now: Date = new Date(),
-) {
+): Promise<UpdatedPeriod> {
   return periodOverlapGuarded(() =>
     prisma.$transaction(async (tx) => {
       // Period coordinates order outcome lineage, so envelope moves share the

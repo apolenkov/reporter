@@ -71,7 +71,7 @@ type AutosaveRecovery =
 type PersistedSaveResult =
   import("../../../../../report-sections/model/autosave/autosave-types").PersistedSaveResult;
 
-interface LeadFormEditorDraftHandle extends LeadFormDraftHandle {
+export interface LeadFormEditorDraftHandle extends LeadFormDraftHandle {
   // Open-draft stage memory: one instance per draft generation.
   readonly stageMemory: DraftStageMemory;
   readonly abandonPersisted: (token: string) => void;

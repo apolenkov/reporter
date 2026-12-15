@@ -17,6 +17,27 @@ import {
 } from "react";
 import { z } from "zod";
 
+interface UseProductFeedbackInboxResult {
+  readonly items: FeedbackInboxItem[];
+  readonly loadedCount: number;
+  readonly total: number;
+  readonly hasMore: boolean;
+  readonly search: string;
+  readonly setSearch: Dispatch<SetStateAction<string>>;
+  readonly status: FilterValue<"in_progress" | "open" | "resolved" | "wont_fix">;
+  readonly setStatus: Dispatch<
+    SetStateAction<FilterValue<"in_progress" | "open" | "resolved" | "wont_fix">>
+  >;
+  readonly type: FilterValue<"question" | "change" | "bug" | "other">;
+  readonly setType: Dispatch<SetStateAction<FilterValue<"question" | "change" | "bug" | "other">>>;
+  readonly view: "error" | "empty" | "ready" | "loading";
+  readonly refresh: () => Promise<void>;
+  readonly changeStatus: (id: string, nextStatus: FeedbackStatus) => Promise<void>;
+  readonly editOriginal: (id: string, comment: string) => Promise<void>;
+  readonly reply: (id: string, content: string) => Promise<void>;
+  readonly dismiss: (id: string, reason: string) => Promise<void>;
+  readonly deleteFeedback: (id: string) => Promise<void>;
+}
 type FilterValue<T extends string> = T | "all";
 const FEEDBACK_UPDATE_ERROR = "Feedback update failed";
 const SAME_ORIGIN = "same-origin";
@@ -69,6 +90,23 @@ interface InboxSnapshot {
 
 const EMPTY_INBOX: InboxSnapshot = { items: [], total: 0 };
 
+function mutationMethod(path: string): "PATCH" | "PUT" | "POST" {
+  if (path === "/status") return "PATCH";
+  if (path === "") return "PUT";
+  return "POST";
+}
+
+function inboxView(
+  loading: boolean,
+  error: boolean,
+  itemCount: number,
+): "error" | "empty" | "ready" | "loading" {
+  if (loading) return "loading";
+  if (error) return "error";
+  if (itemCount === 0) return "empty";
+  return "ready";
+}
+
 function useFeedbackMutations(setInbox: Dispatch<SetStateAction<InboxSnapshot>>) {
   // Routes through `mutate` so the server-returned record (incl. updatedAt)
   // replaces the row instead of a local status-only patch.
@@ -77,7 +115,7 @@ function useFeedbackMutations(setInbox: Dispatch<SetStateAction<InboxSnapshot>>)
 
   const mutate = async (id: string, path: string, body: unknown) => {
     const response = await fetch(`/api/v1/feedback/${encodeURIComponent(id)}${path}`, {
-      method: path === "/status" ? "PATCH" : path === "" ? "PUT" : "POST",
+      method: mutationMethod(path),
       credentials: SAME_ORIGIN,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -110,7 +148,7 @@ function useFeedbackMutations(setInbox: Dispatch<SetStateAction<InboxSnapshot>>)
   return { changeStatus, editOriginal, reply, dismiss, deleteFeedback };
 }
 
-export function useProductFeedbackInbox(onError: () => void) {
+export function useProductFeedbackInbox(onError: () => void): UseProductFeedbackInboxResult {
   const [inbox, setInbox] = useState<InboxSnapshot>(EMPTY_INBOX);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -167,13 +205,7 @@ export function useProductFeedbackInbox(onError: () => void) {
   const { changeStatus, editOriginal, reply, dismiss, deleteFeedback } =
     useFeedbackMutations(setInbox);
 
-  const view = loading
-    ? "loading"
-    : error
-      ? "error"
-      : filteredItems.length === 0
-        ? "empty"
-        : "ready";
+  const view = inboxView(loading, error, filteredItems.length);
 
   return {
     items: filteredItems,

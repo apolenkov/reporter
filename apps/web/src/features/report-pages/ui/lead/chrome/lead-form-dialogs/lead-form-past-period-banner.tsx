@@ -1,4 +1,5 @@
 "use client";
+import type { JSX } from "react";
 
 interface LeadFormPastPeriodBannerProps {
   readonly pinnedReportId: string | undefined;
@@ -9,7 +10,7 @@ interface LeadFormPastPeriodBannerProps {
 export function LeadFormPastPeriodBanner({
   pinnedReportId,
   activeReportId,
-}: LeadFormPastPeriodBannerProps) {
+}: LeadFormPastPeriodBannerProps): JSX.Element | null {
   const isPastPeriod =
     Boolean(pinnedReportId) && activeReportId !== null && pinnedReportId !== activeReportId;
   if (!isPastPeriod) return null;

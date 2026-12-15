@@ -1,4 +1,5 @@
 "use client";
+import type { JSX } from "react";
 
 function StageChips({ stageTags }: { readonly stageTags: readonly string[] }) {
   if (stageTags.length === 0) return null;
@@ -60,7 +61,7 @@ export function MetaRow({
   ariaLabel,
   className = "mt-3",
   foreign = false,
-}: MetaRowProps) {
+}: MetaRowProps): JSX.Element {
   return (
     <div
       className={`${className} flex items-center justify-between gap-2`}

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { JSX } from "react";
 
 import type { WeeklyProductReport } from "../../../features/report-sections";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
@@ -113,7 +114,7 @@ function PrintNeedsAttention({ report }: PrintProductSectionProps) {
   );
 }
 
-export function PrintProductSection({ report }: PrintProductSectionProps) {
+export function PrintProductSection({ report }: PrintProductSectionProps): JSX.Element {
   return (
     <section style={{ marginBottom: "16px" }}>
       <PrintProductHeader report={report} />

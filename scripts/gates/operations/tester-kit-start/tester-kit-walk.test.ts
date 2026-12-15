@@ -109,10 +109,11 @@ fi`,
         return;
       }
       const observed = readFileSync(events, "utf8").trim().split("\n");
-      assert.deepEqual(
-        observed,
-        full ? ["reset", "crawl", "merge", "reset"] : requested ? ["crawl", "reset"] : ["crawl"],
-      );
+      let expectedEvents: string[];
+      if (full) expectedEvents = ["reset", "crawl", "merge", "reset"];
+      else if (requested) expectedEvents = ["crawl", "reset"];
+      else expectedEvents = ["crawl"];
+      assert.deepEqual(observed, expectedEvents);
       if (outputForm) {
         const args = readFileSync(crawlArgs, "utf8").split("\0").slice(0, -1);
         assert.equal(args.filter((arg) => arg === "--out" || arg.startsWith("--out=")).length, 1);

@@ -75,12 +75,16 @@ function deriveItemParentFields(args: DeriveItemEditFieldsArgs): ItemParentField
   };
 }
 
+function availableStagesFor(
+  parent: ItemParentFields,
+  stagesForProduct: DeriveItemEditFieldsArgs["stagesForProduct"],
+): readonly string[] {
+  if (parent.isActivityParent || !parent.parentId) return [];
+  return stagesForProduct?.(parent.parentId) ?? [];
+}
+
 function deriveItemStageFields(args: DeriveItemEditFieldsArgs, parent: ItemParentFields) {
-  const availableStages = parent.isActivityParent
-    ? []
-    : parent.parentId
-      ? (args.stagesForProduct?.(parent.parentId) ?? [])
-      : [];
+  const availableStages = availableStagesFor(parent, args.stagesForProduct);
   const effectiveStageNames = computeEffectiveStageNames(args.stageNames, availableStages);
   return {
     availableStages,

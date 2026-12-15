@@ -1,7 +1,7 @@
 import type { PeriodStatus, ReportSectionReadModel } from "@weeklyreport/shared";
 import { shortNameFromName } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import { ExportPdfButton } from "../../../../pdf-export";
 import type {
@@ -16,7 +16,13 @@ import { SCROLL_INTO_VIEW_DELAY_MS } from "../../product/accordion-tokens";
 import { ProductAccordion } from "../../product/product-accordion/product-accordion";
 import type { LeadGroup } from "./weekly-report-page-helpers";
 
-export function CenteredNotice({ title, body }: { readonly title: string; readonly body: string }) {
+export function CenteredNotice({
+  title,
+  body,
+}: {
+  readonly title: string;
+  readonly body: string;
+}): JSX.Element {
   return (
     <div className="flex flex-col items-center justify-center py-24 text-center">
       <p className="text-lg font-semibold text-[var(--color-foreground)]">{title}</p>
@@ -69,7 +75,7 @@ export function ReportAccordionBody({
   review,
   reviewModel,
   activitySections = [],
-}: ReportAccordionBodyProps) {
+}: ReportAccordionBodyProps): JSX.Element {
   const renderAccordion = (report: WeeklyProductReport, leadId?: string) => {
     const targetsInstance = leadId === undefined || focusedLeadId === leadId;
     const targetsProduct = focusedProductId === report.id && targetsInstance;
@@ -182,7 +188,7 @@ export function ReportOverviewBand({
   readonly leadOverviewRows: LeadOverviewRow[];
   readonly mountedProductIds: ReadonlySet<string>;
   readonly onNavigate: (targetId: string) => void;
-}) {
+}): JSX.Element {
   if (scope === "lead") {
     return <PortfolioOverviewTable scope="lead" leads={leadOverviewRows} onNavigate={onNavigate} />;
   }
@@ -202,7 +208,7 @@ export function ToolbarExportControl({
   canExportPdf: boolean;
   reportId: string;
   periodStatus: PeriodStatus;
-}) {
+}): JSX.Element | null {
   if (canExportPdf) {
     return <ExportPdfButton reportId={reportId} periodStatus={periodStatus} />;
   }
@@ -216,7 +222,7 @@ export function AcknowledgeSurface({
   readonly reviewModel: ReviewModel;
   readonly reportId: string;
   readonly placement: "header" | "body";
-}) {
+}): JSX.Element | null {
   if (!reviewModel.context || reviewModel.groups.length === 0) return null;
   return (
     <div data-testid={`acknowledge-${placement}`}>
@@ -239,7 +245,7 @@ export function ReviewModeVerdictSurface({
   readonly reviewModel: ReviewModel;
   readonly reviewMode: ReviewMode;
   readonly onNavigateSection?: ((reportSectionId: string) => void) | undefined;
-}) {
+}): JSX.Element | null {
   if (reviewMode !== "review" || !reviewModel.context) return null;
   return (
     <ReviewVerdictBand

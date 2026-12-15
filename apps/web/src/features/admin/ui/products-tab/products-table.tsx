@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveProductRow } from "../active-product-row";
 import { useProductOwnership } from "./use-group-products";
@@ -36,7 +38,7 @@ export function ProductsTable({
   onRestore,
   isArchiving,
   isSaving,
-}: ProductsTableProps) {
+}: ProductsTableProps): JSX.Element {
   const { owningGroupByProductId, ownershipLoading, ownershipError } =
     useProductOwnership(activeProducts);
   return (

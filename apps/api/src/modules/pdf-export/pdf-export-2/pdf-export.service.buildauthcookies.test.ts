@@ -83,13 +83,13 @@ describe("buildAuthCookies", () => {
 
   it("produces a domain-scoped cookie for an IP-based PDF_BASE_URL", () => {
     const originalEnv = process.env.PDF_BASE_URL;
-    process.env.PDF_BASE_URL = "http://10.0.0.5:3000";
+    process.env.PDF_BASE_URL = "http://127.0.0.1:3000";
 
     try {
       const service = createPdfExportService(createRepository(publishedReport));
       const cookies = service.buildAuthCookies("test-jwt-token");
 
-      expect(cookies[0]?.domain).toBe("10.0.0.5");
+      expect(cookies[0]?.domain).toBe("127.0.0.1");
     } finally {
       if (originalEnv === undefined) {
         delete process.env.PDF_BASE_URL;
@@ -101,13 +101,13 @@ describe("buildAuthCookies", () => {
 
   it("produces a domain-scoped cookie for a behind-proxy internal hostname", () => {
     const originalEnv = process.env.PDF_BASE_URL;
-    process.env.PDF_BASE_URL = "http://web-internal.cluster.local:3000";
+    process.env.PDF_BASE_URL = "http://web-internal.default.svc.cluster.local:3000";
 
     try {
       const service = createPdfExportService(createRepository(publishedReport));
       const cookies = service.buildAuthCookies("test-jwt-token");
 
-      expect(cookies[0]?.domain).toBe("web-internal.cluster.local");
+      expect(cookies[0]?.domain).toBe("web-internal.default.svc.cluster.local");
     } finally {
       if (originalEnv === undefined) {
         delete process.env.PDF_BASE_URL;

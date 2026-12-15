@@ -26,7 +26,7 @@ vi.mock("../crawl/driver.ts", () => ({
 vi.mock("../full-probe/page.ts", () => ({ crawlPages: transport.pages }));
 vi.mock("../pairwise/rate.ts", () => ({ configureRate: vi.fn(), pace: () => 0 }));
 
-const output = join(import.meta.dirname, "../../output/crawl-cleanup-tests");
+const output = join(import.meta.dirname, "../../../output/crawl-cleanup-tests");
 mkdirSync(output, { recursive: true });
 const fixtures: string[] = [];
 const lead: Role = {

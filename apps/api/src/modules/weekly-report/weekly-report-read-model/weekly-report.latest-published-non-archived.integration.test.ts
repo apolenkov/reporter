@@ -12,6 +12,15 @@ import {
 import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report.prisma-repository";
 import { WeeklyReportService } from "../weekly-report/weekly-report.service";
 
+function resolvePeriodState(
+  archived: boolean,
+  periodStatus: "open" | "published" | "reopened",
+): "archived" | "published" | "open" {
+  if (archived) return "archived";
+  if (periodStatus === "published") return "published";
+  return "open";
+}
+
 // Real-Prisma coverage for getLatestPublishedNonArchivedId (head reopen target).
 describe("WeeklyReportPrismaRepository.getLatestPublishedNonArchivedId (integration)", () => {
   const prisma = createTestPrisma();
@@ -50,7 +59,7 @@ describe("WeeklyReportPrismaRepository.getLatestPublishedNonArchivedId (integrat
         // Set periodState to match periodStatus so a published row is NOT subject
         // to the partial `one_open_per_boundary` index — two published rows may
         // legitimately share a periodStart (the tie case) without colliding.
-        periodState: archived ? "archived" : periodStatus === "published" ? "published" : "open",
+        periodState: resolvePeriodState(archived, periodStatus),
         archived,
         ...(periodStatus === "published"
           ? {

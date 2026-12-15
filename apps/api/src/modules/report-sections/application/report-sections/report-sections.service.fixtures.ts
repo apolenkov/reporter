@@ -1,4 +1,9 @@
-import type { AuthorReportSectionReadModel, ReportSectionReadModel } from "@weeklyreport/shared";
+import type {
+  AuthorReportSectionReadModel,
+  DraftSavePayload,
+  ReportSectionReadModel,
+  SubmitSectionPayload,
+} from "@weeklyreport/shared";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import { OPEN_REPORT_META, reportMetaReader } from "../tests/report-meta-fixture";
@@ -53,7 +58,12 @@ export const baseSection: ReportSectionReadModel = {
   reviews: [],
 };
 
-export function validDraftFor(section: ReportSectionReadModel) {
+type ValidDraftForPayload = Omit<DraftSavePayload, "projectStatuses" | "activityStatuses"> & {
+  readonly projectStatuses: SubmitSectionPayload["projectStatuses"];
+  readonly activityStatuses: readonly [];
+};
+
+export function validDraftFor(section: ReportSectionReadModel): ValidDraftForPayload {
   return {
     reportSectionId: section.reportSectionId,
     version: 1,
@@ -72,7 +82,7 @@ export function validDraftFor(section: ReportSectionReadModel) {
   };
 }
 
-export function validSubmitFor(section: ReportSectionReadModel) {
+export function validSubmitFor(section: ReportSectionReadModel): SubmitSectionPayload {
   return {
     ...validDraftFor(section),
     stageStatuses: section.projects.flatMap((project) =>

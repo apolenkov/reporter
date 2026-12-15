@@ -172,7 +172,7 @@ describe("ReportAssistantService", () => {
       harness.answerer.mockImplementation(
         (_input, signal?: AbortSignal) =>
           new Promise((_resolve, reject) => {
-            signal?.addEventListener("abort", () => reject(signal.reason));
+            signal?.addEventListener("abort", () => reject(new Error("Request aborted")));
           }),
       );
 

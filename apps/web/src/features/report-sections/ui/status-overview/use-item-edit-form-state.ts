@@ -1,10 +1,14 @@
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
+import type { KanbanItem } from "../../model/status-overview-next-step/types";
 import {
   createItemEditDraftStore,
+  type ItemEditDraftFields,
   type ItemEditDraftSeed,
+  type ItemEditDraftSetters,
   type ItemEditDraftStore,
 } from "../item-edit-dialog/item-edit-draft-store";
 
@@ -18,7 +22,7 @@ export interface ItemEditErrors {
 
 export interface ItemEditDiscardBaseline {
   readonly week: "current" | "next";
-  readonly fields: ReturnType<ItemEditDraftStore["getSnapshot"]>;
+  readonly fields: ItemEditDraftFields;
 }
 
 interface UseItemEditFormStateArgs extends ItemEditDraftSeed {
@@ -29,7 +33,18 @@ interface UseItemEditFormStateArgs extends ItemEditDraftSeed {
   readonly isPending?: boolean | undefined;
 }
 
-export function useItemEditFormState(args: UseItemEditFormStateArgs) {
+export interface ItemEditFormState extends ItemEditDraftFields, ItemEditDraftSetters {
+  readonly errors: ItemEditErrors;
+  readonly setErrors: Dispatch<SetStateAction<ItemEditErrors>>;
+  readonly isCreate: boolean;
+  readonly initial: KanbanItem;
+  readonly dialogSurfaceRef: RefObject<HTMLDivElement | null>;
+  readonly dirty: boolean;
+  readonly requestClose: () => void;
+  readonly discardDialog: ReactNode;
+}
+
+export function useItemEditFormState(args: UseItemEditFormStateArgs): ItemEditFormState {
   const [store] = useState(() => args.draftStore ?? createItemEditDraftStore(args));
   const fields = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const [errors, setErrors] = useState<ItemEditErrors>({});

@@ -1,4 +1,10 @@
-import { authorReportSectionReadModelSchema } from "@weeklyreport/shared";
+import type { QueryClient } from "@tanstack/react-query";
+import {
+  authorReportSectionReadModelSchema,
+  type ReportSectionReadModel,
+} from "@weeklyreport/shared";
+import type { ReactNode } from "react";
+import type { JSX } from "react";
 import { vi } from "vitest";
 
 import { leadFormGenerationOf, type StatusOverviewModel } from "../../../../../report-sections";
@@ -7,13 +13,42 @@ import { formSectionOf } from "../../../../../report-sections/model/form-section
 import { mapLeadProducts } from "../../../../../report-sections/model/item-status/lead-form-periods-products";
 import { makeDraftMergeSection } from "../../../../../report-sections/model/lead-form/draft/lead-form-draft-merge-test-fixtures";
 import type { LeadFormDraftSaveInput } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port";
-import { useLeadFormDraftCore } from "../../../../../report-sections/model/lead-form/use-lead-form-draft-core/use-lead-form-draft-core";
+import type { InMemoryLeadFormWriteAdapter } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import {
+  type LeadFormDraftCore,
+  useLeadFormDraftCore,
+} from "../../../../../report-sections/model/lead-form/use-lead-form-draft-core/use-lead-form-draft-core";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
-import { useOverviewRecordEditor } from "../use-overview-record-editor/use-overview-record-editor";
+import {
+  type OverviewRecordEditorResult,
+  useOverviewRecordEditor,
+} from "../use-overview-record-editor/use-overview-record-editor";
+
+interface RecordEditorHookResult {
+  readonly record: OverviewRecordEditorResult;
+  readonly draft: LeadFormDraftCore;
+  readonly editor: ReadyEditor;
+  readonly model: StatusOverviewModel;
+}
+
+interface RecordEditorHarnessResult {
+  readonly wrapper: ({ children }: { children: ReactNode }) => JSX.Element;
+  readonly calls: LeadFormDraftSaveInput[];
+  readonly queryClient: QueryClient;
+  readonly writePort: InMemoryLeadFormWriteAdapter;
+  readonly useEditor: (options?: {
+    readonly readOnly?: boolean;
+    readonly unavailable?: boolean;
+    readonly scopeChanged?: boolean;
+    readonly serverSection?: ReportSectionReadModel;
+  }) => RecordEditorHookResult;
+  readonly server: ReportSectionReadModel;
+  readonly reply: (request: LeadFormDraftSaveInput) => ReportSectionReadModel;
+}
 
 export function buildRecordEditorHarness(
   mutationFn?: NonNullable<Parameters<typeof buildAutosaveHarness>[0]>["mutationFn"],
-) {
+): RecordEditorHarnessResult {
   const server = makeDraftMergeSection();
   const reply = (request: LeadFormDraftSaveInput) =>
     formSectionOf(

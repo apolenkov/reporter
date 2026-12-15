@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { type JSX, useId } from "react";
 import { toast } from "sonner";
 
 import type { ReportPeriod } from "../../../report-sections";
@@ -131,7 +131,7 @@ export function PeriodNavigator({
   urlBuilder,
   showLeadSubmissionMarkers = false,
   leadSubmittedAt = null,
-}: PeriodNavigatorProps) {
+}: PeriodNavigatorProps): JSX.Element {
   // Per-lead marker is only known for the displayed period (one submittedAt,
   // not whole history). Shows when the lead surface opted in and is submitted.
   const selectedSubmitted = showLeadSubmissionMarkers && leadSubmittedAt != null;

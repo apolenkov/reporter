@@ -14,6 +14,33 @@ export type Step = Readonly<{
   value: unknown;
 }>;
 
+interface ProfileEntry {
+  calls: number;
+  ms: number;
+}
+
+interface BrowserStall {
+  kind: string;
+  ms: number;
+  at: string;
+}
+
+interface BrowserRestart {
+  kind: string;
+  flags: string;
+  at: string;
+}
+
+export interface Browser {
+  session: string;
+  batch: (commands: readonly (readonly string[])[]) => readonly Step[];
+  evaluate: (source: string) => unknown;
+  close: () => void;
+  profile: Map<string, ProfileEntry>;
+  stalls: BrowserStall[];
+  restarts: BrowserRestart[];
+}
+
 function completeBatch(stdout: string): boolean {
   try {
     const parsed: unknown = JSON.parse(stdout);
@@ -44,10 +71,10 @@ function sessionId(label: string, timeoutMs: number): string {
 }
 
 /** One named agent-browser session; every call is a plain CLI invocation. */
-export function createBrowser(label: string, timeoutMs = CLI_TIMEOUT_MS) {
+export function createBrowser(label: string, timeoutMs = CLI_TIMEOUT_MS): Browser {
   const session = sessionId(label, timeoutMs);
   /** Wall time per kind of CLI call, for the speed profile. */
-  const profile = new Map<string, { calls: number; ms: number }>();
+  const profile = new Map<string, ProfileEntry>();
   const diagnostics = createDiagnostics(label);
   const env: Env = { ...process.env, AGENT_BROWSER_SESSION: session };
   /** A batch with a failed command exits non-zero but still prints every result: keep that output. */
@@ -118,5 +145,3 @@ export function createBrowser(label: string, timeoutMs = CLI_TIMEOUT_MS) {
     restarts: diagnostics.restarts,
   };
 }
-
-export type Browser = ReturnType<typeof createBrowser>;

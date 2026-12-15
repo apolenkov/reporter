@@ -1,6 +1,7 @@
 "use client";
 
 import { Archive } from "lucide-react";
+import type { JSX } from "react";
 
 import { ToolbarIconButton } from "./segmented-toggle/toolbar-icon-button";
 
@@ -17,7 +18,7 @@ interface ArchiveToggleProps {
 }
 
 // No count badge — a number read as a call-to-action rather than a switch.
-export function ArchiveToggle({ checked, onChange }: ArchiveToggleProps) {
+export function ArchiveToggle({ checked, onChange }: ArchiveToggleProps): JSX.Element {
   return (
     <ToolbarIconButton
       role="switch"

@@ -11,7 +11,7 @@ import { PdfRendererHealthIndicator } from "./pdf-renderer.health.js";
 import { READINESS_PROBE_TIMEOUT_MS } from "./readiness-timeout.js";
 
 const RENDERER_ENV = {
-  GOTENBERG_URL: "http://gotenberg:3000",
+  GOTENBERG_URL: "http://gotenberg.test:3000",
 } as EnvConfig;
 
 describe("BullMQHealthIndicator", () => {
@@ -228,7 +228,7 @@ describe("PdfRendererHealthIndicator", () => {
     const result = await indicator.isHealthy("pdf_renderer");
 
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-      "http://gotenberg:3000/health",
+      "http://gotenberg.test:3000/health",
       expect.objectContaining({
         signal: expect.any(AbortSignal) as AbortSignal,
       }),

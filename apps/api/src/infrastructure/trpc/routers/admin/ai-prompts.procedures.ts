@@ -10,16 +10,49 @@ import {
   aiPromptOperationResultSchema,
   aiPromptRestoreInputSchema,
 } from "@weeklyreport/shared";
+import type { z } from "zod";
 
 import type { AiPromptService } from "../../../../modules/ai-prompts/index.js";
 import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
-import { adminProcedure, captureMutationAuditInputMiddleware } from "../../trpc/trpc.middleware.js";
+import {
+  adminProcedure,
+  captureMutationAuditInputMiddleware,
+  type TrpcMutationProcedure,
+  type TrpcProcedureRecord,
+  type TrpcQueryProcedure,
+} from "../../trpc/trpc.middleware.js";
 
 export interface AdminAiPromptDeps {
   aiPromptService: AiPromptService;
 }
 
-export function createAdminAiPromptProcedures(deps: AdminAiPromptDeps) {
+interface AdminAiPromptProceduresFields {
+  list: TrpcQueryProcedure<void, z.output<typeof aiPromptCatalogReadSchema>>;
+  get: TrpcQueryProcedure<
+    z.input<typeof aiPromptFeatureInputSchema>,
+    z.output<typeof aiPromptFeatureReadSchema>
+  >;
+  draft: TrpcMutationProcedure<
+    z.input<typeof aiPromptDraftInputSchema>,
+    z.output<typeof aiPromptBundleReadSchema>
+  >;
+  activate: TrpcMutationProcedure<
+    z.input<typeof aiPromptActivationInputSchema>,
+    z.output<typeof aiPromptOperationResultSchema>
+  >;
+  restore: TrpcMutationProcedure<
+    z.input<typeof aiPromptRestoreInputSchema>,
+    z.output<typeof aiPromptOperationResultSchema>
+  >;
+  discard: TrpcMutationProcedure<
+    z.input<typeof aiPromptDiscardInputSchema>,
+    z.output<typeof aiPromptDiscardResultSchema>
+  >;
+}
+
+export type AdminAiPromptProcedures = TrpcProcedureRecord<AdminAiPromptProceduresFields>;
+
+export function createAdminAiPromptProcedures(deps: AdminAiPromptDeps): AdminAiPromptProcedures {
   return {
     list: adminProcedure
       .output(aiPromptCatalogReadSchema)

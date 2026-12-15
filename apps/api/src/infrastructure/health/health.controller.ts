@@ -46,13 +46,13 @@ export class HealthController {
   // restart that makes OOM worse rather than better.
   @Get("live")
   @HealthCheck()
-  liveness() {
+  liveness(): Promise<Record<string, unknown>> {
     return this.health.check([]);
   }
 
   @Get("ready")
   @HealthCheck()
-  readiness() {
+  readiness(): Promise<Record<string, unknown>> {
     return this.health.check([
       () => this.prismaHealth.isHealthy("database"),
       () => this.redisHealth.isHealthy("redis"),
@@ -66,7 +66,7 @@ export class HealthController {
   // a renderer outage degrades exports, it never marks the API unready.
   @Get("pdf-renderer")
   @HealthCheck()
-  pdfRenderer() {
+  pdfRenderer(): Promise<Record<string, unknown>> {
     return this.health.check([() => this.pdfRendererHealth.isHealthy("pdf_renderer")]);
   }
 }

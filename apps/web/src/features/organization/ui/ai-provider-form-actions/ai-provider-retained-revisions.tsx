@@ -1,7 +1,7 @@
 "use client";
 
 import type { AiProviderControlRead } from "@weeklyreport/shared";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { embeddingDimensionsLabel } from "../ai-provider-configuration-fields.types";
@@ -78,7 +78,7 @@ export function AiProviderRetainedRevisions({
   discardPendingRevisionId,
   onRestore,
   onDiscard,
-}: AiProviderRetainedRevisionsProps) {
+}: AiProviderRetainedRevisionsProps): JSX.Element | null {
   const [confirmation, setConfirmation] = useState<{
     action: "restore" | "discard";
     revisionId: string;

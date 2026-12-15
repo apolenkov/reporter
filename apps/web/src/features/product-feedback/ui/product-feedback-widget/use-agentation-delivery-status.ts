@@ -16,6 +16,20 @@ import {
   sessionContainsClientIdWithinTimeout,
 } from "../agentation-delivery-confirmation";
 
+interface UseAgentationDeliveryStatusResult {
+  canRetry: boolean;
+  onAnnotationAdd: (annotation: Annotation) => void;
+  onAnnotationDelete: (annotation: Annotation) => void;
+  onAnnotationsClear: (annotations: Annotation[]) => void;
+  onSessionCreated: (sessionId: string, mountRevision: number) => void;
+  retry: () => void;
+  retryRevision: number;
+  retrySessionId: string | null;
+  retrying: boolean;
+  status: "idle" | "checking" | "retrying" | "unconfirmed";
+  unconfirmed: boolean;
+}
+
 export {
   AGENTATION_CONFIRMATION_DELAYS_MS,
   AGENTATION_CONFIRMATION_TIMEOUT_MS,
@@ -159,7 +173,7 @@ export function useAgentationDeliveryStatus({
   authorUserId,
   initialSessionId,
   scopeKey,
-}: UseAgentationDeliveryStatusOptions) {
+}: UseAgentationDeliveryStatusOptions): UseAgentationDeliveryStatusResult {
   const scope = useMemo(
     () => ({ authorUserId, initialSessionId, key: scopeKey }),
     [authorUserId, initialSessionId, scopeKey],

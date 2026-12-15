@@ -2,6 +2,7 @@
 
 import { shortName, shortNameFromName } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import type { AdminUserView, StageName } from "../../model/admin-types/admin-types";
 import {
@@ -161,7 +162,7 @@ export function StageAssignmentEditor({
   projectId,
   projectName,
   leads,
-}: StageAssignmentEditorProps) {
+}: StageAssignmentEditorProps): JSX.Element {
   const { stages, assignments, filteredLeads, isLoading, isError } = useStageAssignmentData(
     projectId,
     leads,

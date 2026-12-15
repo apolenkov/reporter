@@ -1,9 +1,9 @@
 /**
- * Structured ФИО helpers (surname-first); denormalized `name` recomputed on write.
+ * Structured full-name helpers (surname-first); denormalized `name` recomputed on write.
  * See `structured-user-name` / `user-name-display`.
  */
 
-/** Surname-first ФИО parts: lastName, firstName, optional middleName (patronymic). */
+/** Surname-first full-name parts: lastName, firstName, optional middleName (patronymic). */
 export interface UserNameParts {
   readonly lastName: string;
   readonly firstName: string;
@@ -17,7 +17,7 @@ function firstLetter(part?: string | null): string {
 
 /**
  * Canonical display name: surname-first, single-spaced; omit absent patronymic.
- * e.g. "Петров Алексей Иванович" / "Петров Алексей".
+ * e.g. "Petrov Alexey Ivanovich" / "Petrov Alexey".
  */
 export function composeName(parts: UserNameParts): string {
   return [parts.lastName, parts.firstName, parts.middleName]
@@ -27,8 +27,8 @@ export function composeName(parts: UserNameParts): string {
 }
 
 /**
- * Short form: surname + given/patronymic initials, e.g. "Берёзов А.В."
- * or "Берёзов А." when there is no patronymic.
+ * Short form: surname + given/patronymic initials, e.g. "Beryozov A.V."
+ * or "Beryozov A." when there is no patronymic.
  */
 export function shortName(parts: UserNameParts): string {
   const surname = parts.lastName.trim();

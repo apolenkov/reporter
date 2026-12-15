@@ -1,6 +1,7 @@
 "use client";
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
 
@@ -16,7 +17,7 @@ export function PausedReasonField({
   readonly value: string;
   readonly error: string | undefined;
   readonly onChange: (next: string) => void;
-}) {
+}): JSX.Element {
   // Save persists the trimmed draft and validates that same value, so the
   // counter must ignore surrounding whitespace instead of counting the draft.
   const savedCharacterCount = Array.from(value.trim()).length;

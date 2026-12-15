@@ -1,6 +1,7 @@
 "use client";
 
 import type { LeadVelocityOutput } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
 import {
@@ -18,7 +19,7 @@ export function LeadSubmissionsTable({
 }: {
   readonly rows: LeadVelocityOutput;
   readonly headingId: string;
-}) {
+}): JSX.Element {
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground">No submissions data in range.</p>;
   }

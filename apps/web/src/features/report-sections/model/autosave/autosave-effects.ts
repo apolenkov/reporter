@@ -78,7 +78,10 @@ export function reportOwnedFailure(
   if (isLeadFormWriteConflict(error)) args.onConflict?.(true);
 }
 
-export function armSaveTimer(callback: () => void, delay: number) {
+export function armSaveTimer(
+  callback: () => void,
+  delay: number,
+): { timer: NodeJS.Timeout; cancel: () => void } {
   const timer = setTimeout(callback, delay);
   return { timer, cancel: () => clearTimeout(timer) };
 }
@@ -116,7 +119,13 @@ export function autosaveDraftView(view: {
   readonly reportSectionId: string | null;
   readonly autosaveState: AutosaveState;
   readonly uncertain?: boolean;
-}) {
+}): {
+  payloadKey: string;
+  currentPayloadMatchesSavedBaseline: boolean;
+  dirty: boolean;
+  armed: boolean;
+  state: AutosaveState;
+} {
   const payloadKey = view.payload === null ? "" : encodeDraftSaveComparisonKey(view.payload);
   const hasPayload = payloadKey !== "";
   const currentPayloadMatchesSavedBaseline =

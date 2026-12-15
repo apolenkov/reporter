@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { PeriodComparisonInput } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { deriveTrendsWindow, latestPeriodPair } from "../../../../features/analytics";
 import { LeadSubmissionsTable } from "../../../../features/analytics/ui/lead-submissions.table";
@@ -8,9 +10,23 @@ import { PeriodComparisonTable } from "../../../../features/analytics/ui/period-
 import { TrafficLightHistoryTable } from "../../../../features/analytics/ui/traffic-light-history.table";
 import { TrendsSection } from "../../../../features/analytics/ui/trends-section";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
+import type {
+  TRPCProcedureOutput,
+  TRPCProxy,
+  TRPCQueryResult,
+} from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
-function useTrendsQueries() {
+interface TrendsQueries {
+  readonly history: TRPCQueryResult<TRPCProxy["analytics"]["trafficLightHistory"]>;
+  readonly historyData:
+    TRPCProcedureOutput<TRPCProxy["analytics"]["trafficLightHistory"]> | undefined;
+  readonly velocity: TRPCQueryResult<TRPCProxy["analytics"]["leadVelocity"]>;
+  readonly comparison: TRPCQueryResult<TRPCProxy["analytics"]["periodComparison"]>;
+  readonly periodPair: PeriodComparisonInput | null;
+}
+
+function useTrendsQueries(): TrendsQueries {
   const trpc = useTRPC();
   // Window relative to now — seed period-ends and real reports keep advancing.
   const { periodFrom, periodTo } = deriveTrendsWindow(new Date());
@@ -54,8 +70,6 @@ function useTrendsQueries() {
 
   return { history, historyData, velocity, comparison, periodPair };
 }
-
-type TrendsQueries = ReturnType<typeof useTrendsQueries>;
 
 function TrafficLightTrendsSection({
   history,
@@ -129,7 +143,7 @@ function PeriodComparisonTrendsSection({
   );
 }
 
-export default function TrendsPage() {
+export default function TrendsPage(): JSX.Element {
   const queries = useTrendsQueries();
 
   return (

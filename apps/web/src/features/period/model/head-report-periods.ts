@@ -10,6 +10,12 @@ interface PrependCandidate {
   readonly data: ActivePeriodData;
 }
 
+function entryPeriodState(entry: CompiledHistoryEntry): NonNullable<ReportPeriod["periodState"]> {
+  if (entry.archived) return "archived";
+  if (entry.reopened) return "open";
+  return "published";
+}
+
 function historyEntryToPeriod(
   entry: CompiledHistoryEntry,
   activeReportId: string | null,
@@ -28,8 +34,7 @@ function historyEntryToPeriod(
     periodEnd: live?.periodEnd ?? entry.periodEnd,
     archived: live?.archived ?? entry.archived,
     isCurrent: entry.reportId === activeReportId,
-    periodState:
-      live?.periodState ?? (entry.archived ? "archived" : entry.reopened ? "open" : "published"),
+    periodState: live?.periodState ?? entryPeriodState(entry),
   });
 }
 

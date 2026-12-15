@@ -162,12 +162,12 @@ describe("AI provider execution identity collisions (database)", () => {
       for (const [index, result] of settled.entries()) {
         if (result.status === "rejected") {
           expect(result.reason).toMatchObject({ code: "P2002" });
-          continue;
+        } else {
+          const row = await prisma.aiProviderTestExecution.findUnique({
+            where: { id: result.value.id },
+          });
+          expect(row?.testSuiteVersion).toBe(requested[index]);
         }
-        const row = await prisma.aiProviderTestExecution.findUnique({
-          where: { id: result.value.id },
-        });
-        expect(row?.testSuiteVersion).toBe(requested[index]);
       }
       const rows = await prisma.aiProviderTestExecution.findMany({
         where: { providerRevisionId: candidate.id },

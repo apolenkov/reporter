@@ -102,7 +102,7 @@ export async function writeRestoredOutcome(
   command: RestorePlanInput,
   source: ReportSectionReadModel["items"][number],
   transition: ReturnType<typeof restoreItemTransition>,
-) {
+): Promise<void> {
   if (command.undoEventId !== undefined) {
     if (command.undoEventId !== transition.reversesEventId) {
       throw new LeadFormConstraintError("This plan changed after the answer.");

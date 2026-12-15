@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { type JSX, type KeyboardEvent, useEffect, useRef } from "react";
 
 import { useDiscardGuard } from "../../../../../../shared/ui/dialogs/use-discard-guard";
 import { useInlineEditUnloadGuard } from "../../../../../report-sections/client";
@@ -88,7 +88,7 @@ function ComposerActions({
   );
 }
 
-export function OverviewPlanComposer(props: ComposerProps) {
+export function OverviewPlanComposer(props: ComposerProps): JSX.Element {
   useInlineEditUnloadGuard(isPlanInputEdited(props.state));
   const firstChoice = useRef<HTMLButtonElement>(null);
   useEffect(() => {

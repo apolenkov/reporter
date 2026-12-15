@@ -5,10 +5,22 @@ import { useQuery } from "@tanstack/react-query";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
-import { crossAuthorContentFetchEnabled } from "../../../../../report-sections";
+import {
+  crossAuthorContentFetchEnabled,
+  type CrossAuthorContentRow,
+} from "../../../../../report-sections";
 import type { RecordVisibility } from "../../../../../report-sections/client";
 import { useRecordVisibility } from "../../../../../report-sections/client";
 import { deriveDeckVisibility } from "../retained-record-copy-form/use-lead-form-data-helpers";
+
+export interface DeckVisibilityState {
+  readonly recordVisibility: RecordVisibility;
+  readonly visibilityHydrated: boolean;
+  readonly setRecordVisibility: (next: RecordVisibility) => void;
+  readonly isEveryone: boolean;
+  readonly isForeignSlidesDeck: boolean;
+  readonly toolbarVisibility: RecordVisibility;
+}
 
 export function useDeckVisibility({
   currentUserId,
@@ -20,14 +32,7 @@ export function useDeckVisibility({
   readonly targetReportId: string | null;
   readonly isSlidesMode: boolean;
   readonly slidesAuthorId: string | null;
-}): {
-  recordVisibility: RecordVisibility;
-  visibilityHydrated: boolean;
-  setRecordVisibility: (next: RecordVisibility) => void;
-  isEveryone: boolean;
-  isForeignSlidesDeck: boolean;
-  toolbarVisibility: RecordVisibility;
-} {
+}): DeckVisibilityState {
   const {
     visibility: recordVisibility,
     hydrated: visibilityHydrated,
@@ -63,7 +68,7 @@ export function useCrossAuthorContent({
   readonly isForeignSlidesDeck: boolean;
   readonly currentUserId: string | null;
   readonly sessionRole: SessionUser["role"] | null;
-}) {
+}): CrossAuthorContentResult {
   const trpc = useTRPC();
   const enabled =
     currentUserId !== null &&
@@ -98,4 +103,8 @@ export function useCrossAuthorContent({
     data: enabled ? query.data : undefined,
     isPending: enabled && query.isPending,
   };
+}
+export interface CrossAuthorContentResult {
+  readonly data: readonly CrossAuthorContentRow[] | undefined;
+  readonly isPending: boolean;
 }

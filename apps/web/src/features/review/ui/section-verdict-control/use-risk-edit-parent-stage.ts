@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useMemo, useState } from "react";
 
 import type {
@@ -32,14 +33,42 @@ interface UseRiskEditParentStageArgs {
   readonly stagesForProduct?: ((productId: string) => readonly string[]) | undefined;
 }
 
+function createSeedProduct(
+  products: readonly Product[],
+  defaultProductId: string | undefined,
+): Product | undefined {
+  if (defaultProductId) return products.find((p) => p.id === defaultProductId);
+  return products[0];
+}
+
+function productAvailableStages(
+  isActivityParent: boolean,
+  parentId: string | undefined,
+  stagesForProduct: RiskParentDerivationArgs["stagesForProduct"],
+): readonly string[] {
+  if (isActivityParent || !parentId) return [];
+  return stagesForProduct?.(parentId) ?? [];
+}
+
+interface RiskEditSeeds {
+  readonly severity: RiskSeverity;
+  readonly setSeverity: Dispatch<SetStateAction<RiskSeverity>>;
+  readonly parent: RecordParent;
+  readonly setParent: Dispatch<SetStateAction<RecordParent>>;
+  readonly stageNames: string[];
+  readonly setStageNames: Dispatch<SetStateAction<string[]>>;
+  readonly parentError: string | undefined;
+  readonly setParentError: Dispatch<SetStateAction<string | undefined>>;
+  readonly stageError: string | undefined;
+  readonly setStageError: Dispatch<SetStateAction<string | undefined>>;
+}
+
 // All four seeds are computed once on mount and stay sticky: re-deriving them
 // from the current parent would overwrite what the user has already typed.
-function useRiskEditSeeds(args: UseRiskEditParentStageArgs) {
+function useRiskEditSeeds(args: UseRiskEditParentStageArgs): RiskEditSeeds {
   const { risk, isCreate, products, activities, stagesForProduct } = args;
   const seedProduct = isCreate
-    ? args.defaultProductId
-      ? products.find((p) => p.id === args.defaultProductId)
-      : products[0]
+    ? createSeedProduct(products, args.defaultProductId)
     : products.find((p) => p.id === risk?.productId);
 
   // Chip-raise initialSeverity wins over the severity derived from the
@@ -105,6 +134,15 @@ interface RiskParentDerivationArgs {
   readonly stagesForProduct?: ((productId: string) => readonly string[]) | undefined;
 }
 
+interface RiskParentDerivations {
+  readonly preCheckedStages: readonly PreCheckedStage[];
+  readonly availableStages: readonly string[];
+  readonly effectiveStageNames: readonly string[];
+  readonly isDeadEnd: boolean;
+  readonly selectedActivity: ParentActivityOption | undefined;
+  readonly parentName: string;
+}
+
 // Tracks the selected parent (not the mount-time seed) so the stage strip and
 // the header name follow the user's current choice.
 function useRiskParentDerivations({
@@ -115,7 +153,7 @@ function useRiskParentDerivations({
   stageNames,
   risk,
   stagesForProduct,
-}: RiskParentDerivationArgs) {
+}: RiskParentDerivationArgs): RiskParentDerivations {
   const parentId = parent.kind === "unresolved" ? undefined : parent.id;
   const parentProduct = parentId ? products.find((p) => p.id === parentId) : undefined;
   const preCheckedStages = useMemo(
@@ -125,11 +163,7 @@ function useRiskParentDerivations({
   );
 
   // Activities own no SDLC stage — no stages and no dead-end.
-  const availableStages = isActivityParent
-    ? []
-    : parentId
-      ? (stagesForProduct?.(parentId) ?? [])
-      : [];
+  const availableStages = productAvailableStages(isActivityParent, parentId, stagesForProduct);
   const effectiveStageNames = computeEffectiveStageNames(stageNames, availableStages);
   const selectedActivity = parentId ? activities.find((a) => a.id === parentId) : undefined;
 
@@ -152,7 +186,32 @@ function useRiskParentDerivations({
   };
 }
 
-export function useRiskEditParentStage(args: UseRiskEditParentStageArgs) {
+interface PreCheckedStage {
+  readonly name: string;
+  readonly severity: RiskSeverity;
+}
+
+export interface RiskEditParentStage {
+  readonly preCheckedStages: readonly PreCheckedStage[];
+  readonly availableStages: readonly string[];
+  readonly effectiveStageNames: readonly string[];
+  readonly isDeadEnd: boolean;
+  readonly selectedActivity: ParentActivityOption | undefined;
+  readonly parentName: string;
+  readonly severity: RiskSeverity;
+  readonly setSeverity: Dispatch<SetStateAction<RiskSeverity>>;
+  readonly parent: RecordParent;
+  readonly stageNames: string[];
+  readonly parentError: string | undefined;
+  readonly setParentError: Dispatch<SetStateAction<string | undefined>>;
+  readonly stageError: string | undefined;
+  readonly setStageError: Dispatch<SetStateAction<string | undefined>>;
+  readonly isActivityParent: boolean;
+  readonly handleStageChange: (nextStageNames: string[]) => void;
+  readonly setParentAndStages: (nextParent: RecordParent) => void;
+}
+
+export function useRiskEditParentStage(args: UseRiskEditParentStageArgs): RiskEditParentStage {
   const { risk, products, activities, stagesForProduct } = args;
   const state = useRiskEditSeeds(args);
   const isActivityParent = state.parent.kind === "activity";

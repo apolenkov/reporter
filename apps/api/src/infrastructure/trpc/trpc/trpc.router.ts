@@ -31,25 +31,52 @@ import type { ReportAssistantService, SearchService } from "../../../modules/sea
 import type { TelemetryService } from "../../../modules/telemetry/index.js";
 import type { WeeklyReportService } from "../../../modules/weekly-report/index.js";
 import type { EnvConfig } from "../../config/env.schema";
-import { createActivityRouter } from "../routers/activity.router.js";
-import { createAdminRouter } from "../routers/admin/admin.router.js";
-import { createAiRouter } from "../routers/ai.router.js";
-import { createAnalyticsRouter } from "../routers/analytics.router.js";
-import { createArchiveRouter } from "../routers/archive.router.js";
-import { createAuthRouter } from "../routers/auth.router.js";
-import { createDevRouter } from "../routers/dev.router.js";
-import { createLeadFormRouter } from "../routers/lead-form-retained-records/lead-form.router.js";
-import { createOrganizationRouter } from "../routers/lead-form-retained-records/organization.router.js";
-import { createPdfExportRouter } from "../routers/lead-form-retained-records/pdf-export.router.js";
-import { createPeriodRouter } from "../routers/lead-form-retained-records/period.router.js";
-import { createProjectActivityRouter } from "../routers/lead-form-retained-records/project-activity.router.js";
-import { createRemindersRouter } from "../routers/lead-form-retained-records/reminders.router.js";
-import { createReportsRouter } from "../routers/reports/reports.router.js";
-import { createReviewRouter } from "../routers/reports/review.router.js";
-import { createSearchRouter } from "../routers/reports/search.router.js";
-import { createTelemetryRouter } from "../routers/reports/telemetry.router.js";
-import { createWeeklyReportRouter } from "../routers/reports/weekly-report.router.js";
-import { router } from "./trpc.middleware.js";
+import { type ActivityRouterRecord, createActivityRouter } from "../routers/activity.router.js";
+import { type AdminRouterRecord, createAdminRouter } from "../routers/admin/admin.router.js";
+import { type AiRouterRecord, createAiRouter } from "../routers/ai.router.js";
+import { type AnalyticsRouterRecord, createAnalyticsRouter } from "../routers/analytics.router.js";
+import { type ArchiveRouterRecord, createArchiveRouter } from "../routers/archive.router.js";
+import { type AuthRouterRecord, createAuthRouter } from "../routers/auth.router.js";
+import { createDevRouter, type DevRouterRecord } from "../routers/dev.router.js";
+import {
+  createLeadFormRouter,
+  type LeadFormRouterRecord,
+} from "../routers/lead-form-retained-records/lead-form.router.js";
+import {
+  createOrganizationRouter,
+  type OrganizationRouterRecord,
+} from "../routers/lead-form-retained-records/organization.router.js";
+import {
+  createPdfExportRouter,
+  type PdfExportRouterRecord,
+} from "../routers/lead-form-retained-records/pdf-export.router.js";
+import {
+  createPeriodRouter,
+  type PeriodRouterRecord,
+} from "../routers/lead-form-retained-records/period.router.js";
+import {
+  createProjectActivityRouter,
+  type ProjectActivityRouterRecord,
+} from "../routers/lead-form-retained-records/project-activity.router.js";
+import {
+  createRemindersRouter,
+  type RemindersRouterRecord,
+} from "../routers/lead-form-retained-records/reminders.router.js";
+import {
+  createReportsRouter,
+  type ReportsRouterRecord,
+} from "../routers/reports/reports.router.js";
+import { createReviewRouter, type ReviewRouterRecord } from "../routers/reports/review.router.js";
+import { createSearchRouter, type SearchRouterRecord } from "../routers/reports/search.router.js";
+import {
+  createTelemetryRouter,
+  type TelemetryRouterRecord,
+} from "../routers/reports/telemetry.router.js";
+import {
+  createWeeklyReportRouter,
+  type WeeklyReportRouterRecord,
+} from "../routers/reports/weekly-report.router.js";
+import { router, type TrpcRouterOf } from "./trpc.middleware.js";
 
 export interface AppRouterDeps {
   readonly prisma: PrismaClient;
@@ -98,7 +125,34 @@ export interface AppRouterDeps {
   readonly actionLogService: ActionLogService;
 }
 
-export function createAppRouter(deps: AppRouterDeps) {
+interface AppRouterRecordFields {
+  auth: AuthRouterRecord;
+  org: OrganizationRouterRecord;
+  dev: DevRouterRecord;
+  reports: ReportsRouterRecord;
+  review: ReviewRouterRecord;
+  pdfExport: PdfExportRouterRecord;
+  admin: AdminRouterRecord;
+  ai: AiRouterRecord;
+  archive: ArchiveRouterRecord;
+  reminders: RemindersRouterRecord;
+  period: PeriodRouterRecord;
+  weeklyReport: WeeklyReportRouterRecord;
+  leadForm: LeadFormRouterRecord;
+  analytics: AnalyticsRouterRecord;
+  search: SearchRouterRecord;
+  activity: ActivityRouterRecord;
+  projectActivity: ProjectActivityRouterRecord;
+  telemetry: TelemetryRouterRecord;
+}
+
+type AppRouterRecord = {
+  [TKey in keyof AppRouterRecordFields]: AppRouterRecordFields[TKey];
+};
+
+export type AppRouter = TrpcRouterOf<AppRouterRecord>;
+
+export function createAppRouter(deps: AppRouterDeps): AppRouter {
   return router({
     auth: createAuthRouter(),
     org: createOrganizationRouter(deps),
@@ -121,5 +175,3 @@ export function createAppRouter(deps: AppRouterDeps) {
     telemetry: createTelemetryRouter(deps),
   });
 }
-
-export type AppRouter = ReturnType<typeof createAppRouter>;

@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type { AdminProductView } from "../../model/admin-types/admin-types";
 import { type OwningGroup, useGroupProducts } from "../products-tab/use-group-products";
 
@@ -173,13 +175,66 @@ function ProductToggleList({
   );
 }
 
+function GroupProductsContent({
+  groupId,
+  state,
+}: {
+  readonly groupId: string;
+  readonly state: ReturnType<typeof useGroupProducts>;
+}): JSX.Element {
+  if (state.attachedLoading) {
+    return (
+      <div
+        className="py-1 text-xs text-[var(--color-muted-foreground)]"
+        data-testid="group-products-loading"
+        role="status"
+        aria-busy="true"
+        aria-label="Loading attached products"
+      >
+        Loading…
+      </div>
+    );
+  }
+  if (state.attachedError && state.visibleProducts.length === 0) {
+    return (
+      <div
+        className="py-1 text-xs text-[var(--color-destructive)]"
+        role="alert"
+        aria-label="Could not load attached products"
+      >
+        Could not load attached products
+      </div>
+    );
+  }
+  if (state.visibleProducts.length === 0) {
+    return (
+      <div className="py-1 text-xs text-[var(--color-muted-foreground)]">
+        No active products yet. Create one in the Products tab first.
+      </div>
+    );
+  }
+  return (
+    <ProductToggleList
+      groupId={groupId}
+      products={state.visibleProducts}
+      attachedIds={state.attachedIds}
+      owningGroupByProductId={state.owningGroupByProductId}
+      mutating={state.mutating}
+      attachedError={state.attachedError}
+      ownershipLoading={state.ownershipLoading}
+      ownershipError={state.ownershipError}
+      onToggle={state.toggle}
+    />
+  );
+}
+
 export function GroupProductsEditor({
   groupId,
   products,
 }: {
   readonly groupId: string;
   readonly products: readonly AdminProductView[];
-}) {
+}): JSX.Element {
   const state = useGroupProducts({ groupId, products });
 
   return (
@@ -194,41 +249,7 @@ export function GroupProductsEditor({
         Choose which available products belong to this group. Products owned by another group are
         locked here.
       </p>
-      {state.attachedLoading ? (
-        <div
-          className="py-1 text-xs text-[var(--color-muted-foreground)]"
-          data-testid="group-products-loading"
-          role="status"
-          aria-busy="true"
-          aria-label="Loading attached products"
-        >
-          Loading…
-        </div>
-      ) : state.attachedError && state.visibleProducts.length === 0 ? (
-        <div
-          className="py-1 text-xs text-[var(--color-destructive)]"
-          role="alert"
-          aria-label="Could not load attached products"
-        >
-          Could not load attached products
-        </div>
-      ) : state.visibleProducts.length === 0 ? (
-        <div className="py-1 text-xs text-[var(--color-muted-foreground)]">
-          No active products yet. Create one in the Products tab first.
-        </div>
-      ) : (
-        <ProductToggleList
-          groupId={groupId}
-          products={state.visibleProducts}
-          attachedIds={state.attachedIds}
-          owningGroupByProductId={state.owningGroupByProductId}
-          mutating={state.mutating}
-          attachedError={state.attachedError}
-          ownershipLoading={state.ownershipLoading}
-          ownershipError={state.ownershipError}
-          onToggle={state.toggle}
-        />
-      )}
+      <GroupProductsContent groupId={groupId} state={state} />
     </fieldset>
   );
 }

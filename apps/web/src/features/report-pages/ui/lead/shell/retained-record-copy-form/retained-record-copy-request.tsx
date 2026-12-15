@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AUTHORING_ROLES } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import { useSession } from "../../../../../../shared/lib/auth/session-provider";
@@ -45,6 +45,21 @@ function copyTargets(editor: ReadyEditor | null, model: StatusOverviewModel): re
           : section.activities.some((activity) => activity.activityId === unit.id)),
     )
     .map(({ kind, id, name }) => ({ kind, id, name }));
+}
+
+function copyBlockedReason({
+  checking,
+  readOnly,
+  pendingInput,
+}: {
+  readonly checking: boolean;
+  readonly readOnly: boolean;
+  readonly pendingInput: boolean;
+}): string | null {
+  if (checking) return "Checking the retained draft…";
+  if (readOnly) return "The current report is not editable.";
+  if (pendingInput) return "Finish or close the open input first.";
+  return null;
 }
 
 function CopySourceLoading({
@@ -117,14 +132,11 @@ function CopySourceRequest({
         </Button>
       </div>
     );
-  const blockedReason =
-    query.fetchStatus !== "idle"
-      ? "Checking the retained draft…"
-      : !props.editor || props.editor.view.viewModel.isReadOnly
-        ? "The current report is not editable."
-        : props.pendingInput
-          ? "Finish or close the open input first."
-          : null;
+  const blockedReason = copyBlockedReason({
+    checking: query.fetchStatus !== "idle",
+    readOnly: !props.editor || props.editor.view.viewModel.isReadOnly,
+    pendingInput: props.pendingInput,
+  });
   return (
     <RetainedRecordCopyForm
       copy={copy}
@@ -144,7 +156,7 @@ function EntitledCopyRequest(props: Parameters<typeof CopySourceRequest>[0]) {
   return <CopySourceRequest {...props} />;
 }
 
-export function RetainedRecordCopyRequest(props: RequestProps) {
+export function RetainedRecordCopyRequest(props: RequestProps): JSX.Element | null {
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();

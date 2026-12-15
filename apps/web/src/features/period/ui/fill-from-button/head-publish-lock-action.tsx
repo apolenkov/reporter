@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
-import { useContext } from "react";
+import { type JSX, useContext } from "react";
 import { toast } from "sonner";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
@@ -74,7 +74,9 @@ function useWeeklyReportForPublish(reportId: string) {
   return query;
 }
 
-export function HeadPublishLockAction({ reportId }: HeadPublishLockActionProps) {
+export function HeadPublishLockAction({
+  reportId,
+}: HeadPublishLockActionProps): JSX.Element | null {
   const trpc = useTRPC();
   const qc = useQueryClient();
   const sessionState = useContext(SessionContext);

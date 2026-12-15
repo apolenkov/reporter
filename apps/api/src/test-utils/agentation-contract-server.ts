@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import type { PrismaClient } from "@prisma/client";
 import {
   AUTH_COOKIE_NAME,
   DEFAULT_ORGANIZATION_IDENTITY,
@@ -27,11 +28,37 @@ const ORIGIN = "http://localhost:3000";
 // depend on stdout/stderr ordering.
 const STDERR_TAIL_BYTES = 4096;
 
+interface ContractActor {
+  userId: string;
+  role: UserSession["role"];
+  name: string;
+  email: string;
+}
+
+interface ContractRequestOptions {
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+}
+
+interface AgentationContractServer {
+  actors: ContractActor[];
+  prisma: PrismaClient;
+  client: Client;
+  request: (
+    path: string,
+    actor?: UserSession,
+    method?: string,
+    body?: unknown,
+    options?: ContractRequestOptions,
+  ) => Promise<Response>;
+  close: () => Promise<void>;
+}
+
 export async function connectWithStderrTail(
   client: Client,
   transport: StdioClientTransport,
   timeout: number,
-) {
+): Promise<void> {
   // Bytes, decoded once: decoding per chunk could split a multibyte character.
   let tail = Buffer.alloc(0);
   transport.stderr?.on("data", (chunk: Buffer) => {
@@ -47,7 +74,7 @@ export async function connectWithStderrTail(
   }
 }
 
-export async function startAgentationContractServer() {
+export async function startAgentationContractServer(): Promise<AgentationContractServer> {
   const prisma = createTestPrisma();
   clearOrgCache();
   const actors = ["lead", "lead", "admin"].map((role) => ({

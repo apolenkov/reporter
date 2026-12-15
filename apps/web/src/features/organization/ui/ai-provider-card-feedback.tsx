@@ -1,9 +1,25 @@
 import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { AiProviderOperationError } from "./ai-provider-form-actions/ai-provider-operation-error";
 
-const capabilityStatusLabel = (status: "passed" | "failed" | "inconclusive"): string =>
-  status === "passed" ? "Passed" : status === "failed" ? "Failed" : "Inconclusive";
+type CapabilityStatus = "passed" | "failed" | "inconclusive";
+
+function capabilityStatusLabel(status: CapabilityStatus): string {
+  if (status === "passed") return "Passed";
+  if (status === "failed") return "Failed";
+  return "Inconclusive";
+}
+
+function embeddingStatusFor(
+  revision: AiProviderControlRead["active"] | AiProviderConfigurationRead | null | undefined,
+): CapabilityStatus | null {
+  if (!revision?.testResult) return null;
+  if (revision.embeddings.mode === "reuse_generation") {
+    return revision.testResult.generation.status;
+  }
+  return revision.testResult.embeddings.status;
+}
 
 export function AiProviderCardFeedback({
   revision,
@@ -13,13 +29,9 @@ export function AiProviderCardFeedback({
   revision: AiProviderControlRead["active"] | AiProviderConfigurationRead;
   message: string | null;
   operationFailed?: boolean;
-}>) {
+}>): JSX.Element {
   const capabilityResult = revision?.testResult;
-  const embeddingStatus = capabilityResult
-    ? revision.embeddings.mode === "reuse_generation"
-      ? capabilityResult.generation.status
-      : capabilityResult.embeddings.status
-    : null;
+  const embeddingStatus = embeddingStatusFor(revision);
   return (
     <>
       {capabilityResult && (

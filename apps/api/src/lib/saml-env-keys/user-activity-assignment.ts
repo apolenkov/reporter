@@ -1,5 +1,11 @@
 import type { Prisma } from "@prisma/client";
 
+function compareCodeUnits(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 // Product already belongs to a different reporting group → CONFLICT; the
 // message names the current owner so the admin can detach first.
 export class AdminGroupProductConflictError extends Error {
@@ -137,7 +143,7 @@ async function lockProjectOwnershipUsers(
   });
   const userIds = [
     ...new Set([before?.leadId, desiredLeadId].filter((id): id is string => id !== undefined)),
-  ].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+  ].sort(compareCodeUnits);
   for (const userId of userIds) await lockUser(tx, userId);
   return before;
 }

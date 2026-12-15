@@ -5,7 +5,7 @@ import {
   SAFE_TEXT_MAX_LENGTH,
 } from "@weeklyreport/shared";
 import { Pencil } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactElement, useEffect, useRef, useState } from "react";
 
 import { useInlineEditUnloadGuard } from "../status-overview/use-inline-edit-unload-guard";
 import { activityDraftDirty, normalize } from "./status-overview-activity-draft";
@@ -31,7 +31,13 @@ function limitError(label: string, value: string, limit: number): string | undef
     : undefined;
 }
 
-export function activityFieldErrors(title: string, description: string) {
+interface ActivityFieldErrors {
+  readonly titleError: string | undefined;
+  readonly descriptionError: string | undefined;
+  readonly invalid: boolean;
+}
+
+export function activityFieldErrors(title: string, description: string): ActivityFieldErrors {
   const titleError = limitError("Weekly title", title, MAX_ACTIVITY_NAME_LENGTH);
   const descriptionError = limitError("Description", description, SAFE_TEXT_MAX_LENGTH);
   return {
@@ -47,7 +53,7 @@ function FieldError({
 }: {
   readonly id: string;
   readonly message: string | undefined;
-}) {
+}): ReactElement | null {
   return message === undefined ? null : (
     <span
       id={id}
@@ -59,11 +65,23 @@ function FieldError({
   );
 }
 
+interface ActivityFieldsDraft {
+  readonly title: string;
+  readonly description: string;
+  readonly dirty: boolean;
+  readonly stale: boolean;
+  readonly editTitle: (next: string) => void;
+  readonly editDescription: (next: string) => void;
+  readonly markClean: () => void;
+  readonly reset: () => void;
+  readonly cancel: () => void;
+}
+
 export function useActivityFieldsDraft(
   activityId: string,
   values: StatusOverviewActivityFieldsValue,
   onPendingChange: ((activityId: string, pending: boolean) => void) | undefined,
-) {
+): ActivityFieldsDraft {
   const [title, setTitle] = useState(values.titleOverride ?? "");
   const [description, setDescription] = useState(values.description ?? "");
   const [dirty, setDirty] = useState(false);
@@ -137,7 +155,7 @@ export function ActivityTitleField({
   readonly placeholder: string;
   readonly error: string | undefined;
   readonly onChange: (next: string) => void;
-}) {
+}): ReactElement | null {
   return (
     <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
       Weekly title
@@ -170,7 +188,7 @@ export function ActivityDescriptionField({
   readonly value: string;
   readonly error: string | undefined;
   readonly onChange: (next: string) => void;
-}) {
+}): ReactElement | null {
   return (
     <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
       Description
@@ -208,7 +226,7 @@ export function ActivityFieldActions({
   readonly descriptionId?: string | undefined;
   readonly onCancel: () => void;
   readonly onReset: () => void;
-}) {
+}): ReactElement | null {
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
       <button
@@ -240,8 +258,14 @@ export function ActivityFieldActions({
   );
 }
 
+export interface ActivityFieldsDisclosure {
+  readonly isOpen: (id: string) => boolean;
+  readonly setOpen: (id: string, next: boolean) => void;
+  readonly buttonRef: (id: string) => (element: HTMLButtonElement | null) => void;
+}
+
 /** Which Activities have their weekly fields open, plus focus return to the edit control. */
-export function useActivityFieldsDisclosure() {
+export function useActivityFieldsDisclosure(): ActivityFieldsDisclosure {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const returnFocusTo = useRef<string | null>(null);
@@ -268,8 +292,6 @@ export function useActivityFieldsDisclosure() {
   };
 }
 
-export type ActivityFieldsDisclosure = ReturnType<typeof useActivityFieldsDisclosure>;
-
 export function ActivityFieldsEditButton({
   activityId,
   name,
@@ -278,7 +300,7 @@ export function ActivityFieldsEditButton({
   readonly activityId: string;
   readonly name: string;
   readonly disclosure: ActivityFieldsDisclosure;
-}) {
+}): ReactElement | null {
   if (disclosure.isOpen(activityId)) return null;
   return (
     <button

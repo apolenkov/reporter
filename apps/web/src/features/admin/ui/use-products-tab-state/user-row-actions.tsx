@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@weeklyreport/ui/components/ui/dropdown-menu";
 import { MoreHorizontal, Trash2 } from "lucide-react";
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { useCurrentUserId } from "../../model/timezone-options/use-current-user-id";
@@ -121,7 +121,7 @@ export function UserRowActions({
   onDeactivate,
   onActivate,
   onDelete,
-}: UserRowActionsProps) {
+}: UserRowActionsProps): JSX.Element {
   const isSelf = useCurrentUserId() === user.id;
   return (
     <div className="flex flex-wrap items-center justify-start gap-2 sm:justify-end">

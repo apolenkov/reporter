@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 import { LANDING_TAGLINES } from "./landing-page.constants";
 
@@ -56,7 +56,7 @@ function CyclingTagline() {
 
 // Spec landing-page-hero, "Tagline array is empty": a misconfigured empty
 // array must omit the tagline element entirely, not render an empty <p>.
-export function TaglineCycler() {
+export function TaglineCycler(): JSX.Element | null {
   if (LANDING_TAGLINES.length === 0) return null;
   return <CyclingTagline />;
 }

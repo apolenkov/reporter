@@ -232,9 +232,14 @@ function trpcResponse(data: unknown): Response {
   });
 }
 
+function requestHref(request: RequestInfo | URL): string {
+  if (typeof request === "string") return request;
+  if (request instanceof URL) return request.href;
+  return request.url;
+}
+
 function transportInput(request: RequestInfo | URL): Record<string, unknown> {
-  const href =
-    typeof request === "string" ? request : request instanceof URL ? request.href : request.url;
+  const href = requestHref(request);
   const encoded = new URL(href, "http://localhost").searchParams.get("input");
   const batch = JSON.parse(encoded ?? "{}") as Record<string, { json?: Record<string, unknown> }>;
   return batch["0"]?.json ?? {};

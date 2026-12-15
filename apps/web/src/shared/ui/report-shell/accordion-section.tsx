@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { RotatingChevron } from "./report-breadcrumb/rotating-chevron";
 
@@ -181,6 +181,16 @@ function AccordionHeader({
   );
 }
 
+function currentOverrideFor(
+  signalChanged: boolean,
+  groupChanged: boolean,
+  storedOverride: boolean | null,
+): boolean | null {
+  if (signalChanged) return true;
+  if (groupChanged) return null;
+  return storedOverride;
+}
+
 // Each `groupExpanded` change clears the individual override, so a group command
 // wins; a later local click overrides it again until the next group change. A
 // subsequent `openSignal` change opens the section even after a local collapse.
@@ -203,7 +213,7 @@ function useAccordionExpansion(
       override: signalChanged ? true : null,
     });
   }
-  const currentOverride = signalChanged ? true : groupChanged ? null : expansion.override;
+  const currentOverride = currentOverrideFor(signalChanged, groupChanged, expansion.override);
   const expanded = currentOverride ?? groupExpanded ?? defaultOpen;
   return {
     expanded,
@@ -224,7 +234,7 @@ export function AccordionSection({
   testId,
   actions,
   children,
-}: AccordionSectionProps) {
+}: AccordionSectionProps): JSX.Element {
   const { expanded, toggleExpanded } = useAccordionExpansion(
     groupExpanded,
     defaultOpen,

@@ -4,7 +4,7 @@
 process.env.PDF_BASE_URL ??= "http://localhost:3000";
 // Required fail-closed config (syntactic z.url only): the cluster-internal
 // hostname never resolves inside unit tests because no test contacts it.
-process.env.GOTENBERG_URL ??= "http://gotenberg:3000";
+process.env.GOTENBERG_URL ??= "http://gotenberg.test:3000";
 process.env.APP_BASE_URL ??= "http://localhost:3000";
 process.env.API_HOST ??= "127.0.0.1";
 // The unit config pins REDIS_HOST through `test.env` (C2139); this default

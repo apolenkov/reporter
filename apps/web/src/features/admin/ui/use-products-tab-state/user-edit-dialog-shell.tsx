@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
+import type { JSX } from "react";
 
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 
@@ -19,7 +20,7 @@ export function UserEditDialogShell({
   ariaLabel,
   onClose,
   children,
-}: UserEditDialogShellProps) {
+}: UserEditDialogShellProps): JSX.Element {
   return (
     <DialogSurface
       surfaceRef={surfaceRef}

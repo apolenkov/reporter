@@ -23,7 +23,7 @@ const COMPLETE = {
   OTEL_SDK_DISABLED: "false",
   OTEL_TRACES_SAMPLER_ARG: "0.1",
   PDF_BASE_URL: "https://app.example.com",
-  GOTENBERG_URL: "http://gotenberg:3000",
+  GOTENBERG_URL: "http://gotenberg.test:3000",
   PDF_OUTPUT_DIR: "/var/lib/weeklyreport/pdfs",
   PDF_EXPORT_JWT_SECRET: "a-production-pdf-secret-at-least-32-chars",
   SMTP_HOST: "smtp.example.com",

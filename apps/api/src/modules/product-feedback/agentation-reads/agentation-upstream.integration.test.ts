@@ -93,9 +93,10 @@ describe("installed Agentation MCP against the authenticated adapter", () => {
   function findMatchingEvent(frames: readonly string[], type: string) {
     for (const frame of frames) {
       const data = frame.split("\n").find((line) => line.startsWith("data: "));
-      if (!data) continue;
-      const event = agentationSseEventSchema.parse(JSON.parse(data.slice("data: ".length)));
-      if (event.type === type) return event;
+      if (!!data) {
+        const event = agentationSseEventSchema.parse(JSON.parse(data.slice("data: ".length)));
+        if (event.type === type) return event;
+      }
     }
     return undefined;
   }

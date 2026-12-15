@@ -2,6 +2,7 @@
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { ComponentProps } from "react";
+import type { JSX } from "react";
 
 import type { CrossAuthorEntry } from "../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../report-sections";
@@ -46,7 +47,7 @@ export function LeadFormEditBridgeSections({
   visibilityHydrated,
   crossAuthorEntries,
   stagesForProduct,
-}: LeadFormEditBridgeSectionsProps) {
+}: LeadFormEditBridgeSectionsProps): JSX.Element {
   const { activityOptions, isReadOnly, ownRisks, products, risks } = viewModel;
   const risksSectionOpenSignal = risksOpenSignal(actions);
   return (

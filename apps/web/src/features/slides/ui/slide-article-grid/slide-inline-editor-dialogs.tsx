@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import type { JSX } from "react";
 
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { DecisionEditDialog } from "../../../period";
@@ -57,7 +58,7 @@ export function getActiveDecisionRecord(
   return record?.kind === "decision" ? record : null;
 }
 
-export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps) {
+export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): JSX.Element {
   const { inlineEditRecord, pendingDeleteRecord } = props;
   // The three edit dialogs differ only in the record they bind; catalogs and
   // cancel/delete wiring are identical for all of them.

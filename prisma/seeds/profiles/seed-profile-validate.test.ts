@@ -1,3 +1,4 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { formatSeedProfileValidationSummary } from "./seed-profile-validate/seed-profile-validate.js";
@@ -176,7 +177,7 @@ it.each(cases)("finalizes the actual validation entrypoint: $name", async (scena
   vi.doMock("./seed-profile-validate/seed-profile-validator.js", () => ({
     validateSeedProfile: () => {
       events.push("validate");
-      if (scenario.primaryFailed) return Promise.reject(scenario.primary);
+      if (scenario.primaryFailed) return rejectWith(scenario.primary);
       return Promise.resolve({
         profile: "minimal",
         counts: { users: 5, projects: 1, reports: 1, sections: 1, items: 1 },

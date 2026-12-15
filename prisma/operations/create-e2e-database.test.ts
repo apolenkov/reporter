@@ -1,3 +1,4 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const client = vi.hoisted(() => ({
@@ -139,11 +140,11 @@ it.each([
   const events: string[] = [];
   client.connect.mockImplementation(() => {
     events.push("connect");
-    return scenario.connectFailed ? Promise.reject(scenario.primary) : Promise.resolve();
+    return scenario.connectFailed ? rejectWith(scenario.primary) : Promise.resolve();
   });
   client.query.mockImplementation(() => {
     events.push("query");
-    return scenario.queryFailed ? Promise.reject(scenario.primary) : Promise.resolve({ rows: [] });
+    return scenario.queryFailed ? rejectWith(scenario.primary) : Promise.resolve({ rows: [] });
   });
   client.end.mockImplementation(() => {
     events.push("end");

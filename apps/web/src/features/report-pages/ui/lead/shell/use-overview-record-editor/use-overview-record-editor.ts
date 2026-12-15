@@ -69,12 +69,23 @@ function useRecordOpener({
   };
 }
 
+export interface OverviewRecordEditorResult {
+  readonly state: OverviewRecordState | null;
+  readonly open: (target: StatusOverviewRecordTarget) => void;
+  readonly openCopy: (copy: RetainedRecordCopy, target: StatusOverviewRecordTarget) => boolean;
+  readonly submit: () => void;
+  readonly switchKind: () => void;
+  readonly changeRisk: (value: RiskInput) => void;
+  readonly changeDecision: (value: DecisionInput) => void;
+  readonly close: () => void;
+}
+
 export function useOverviewRecordEditor(
   editor: ReadyEditor | null,
   model: StatusOverviewModel,
   reportId: string,
   blocked: boolean,
-) {
+): OverviewRecordEditorResult {
   const [state, setState] = useRetainedOverviewState("record", reportId);
   const open = useRecordOpener({ editor, model, state, setState, blocked });
   useOverviewRecordSubmission(editor, state, setState);

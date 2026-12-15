@@ -10,6 +10,8 @@ import {
 import type { QuickAddItem } from "../../../../../report-sections/client";
 import type { QuickAddKind } from "../overview-completion-focus/quick-add-button";
 import type { LeadFormAddSignals } from "../overview-completion-focus/use-lead-form-add-signals";
+import type { LeadFormDialogsQuickAdd } from "./lead-form-dialogs";
+import type { LeadFormEditSectionsActions } from "./lead-form-edit-sections";
 
 // Move on an occurrence whose saved next step already plans the next week only
 // acknowledges that plan; it never replaces the result with its continuation.
@@ -109,12 +111,18 @@ function buildQuickAddHandler(
   return (kind) => byKind[kind]();
 }
 
+export type LeadFormDraftActions = LeadFormEditSectionsActions &
+  LeadFormDialogsQuickAdd & {
+    readonly onQuickAdd: (kind: QuickAddKind) => void;
+    readonly onPromoteContinuation: (itemId: string, nextText: string) => void;
+  };
+
 export function buildDraftActions(
   draft: LeadFormDraftHandle,
   addSignals: LeadFormAddSignals,
   viewModel: { readonly products: readonly Product[] },
   section: ReportSectionReadModel,
-) {
+): LeadFormDraftActions {
   return {
     ...buildCollectionActions(draft),
     ...buildItemPatchActions(draft, section),

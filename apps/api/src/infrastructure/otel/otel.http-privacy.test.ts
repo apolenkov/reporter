@@ -72,7 +72,7 @@ beforeAll(() => {
   ]) {
     instrumentationCalls.push(vi.spyOn(prototype, "enable").mock.contexts);
   }
-  if (!startOtel({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector.invalid" }).started) {
+  if (!startOtel({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector.invalid.test" }).started) {
     throw new Error("Expected tracing to start");
   }
 });
@@ -344,7 +344,7 @@ function prismaTracingHelper(): PrismaTracingHelper | undefined {
 describe("third-party telemetry through the bootstrap SDK", () => {
   it("exports log records only through the bootstrap-owned global logger provider", async () => {
     const logExporter = logExporters.find(
-      (exporter) => exporter.url === "http://collector.invalid/v1/logs",
+      (exporter) => exporter.url === "http://collector.invalid.test/v1/logs",
     );
     if (!logExporter) {
       throw new Error("Expected the bootstrap OTLP log exporter");

@@ -1,6 +1,6 @@
 "use client";
 
-import { type Ref, useEffect, useState } from "react";
+import { type JSX, type Ref, useEffect, useState } from "react";
 
 import { SlideFullscreenButton } from "./slide-article-grid/slide-fullscreen-button";
 
@@ -54,7 +54,7 @@ export function DeckFullscreenOverlay({
 }: {
   readonly isFullscreen: boolean;
   readonly onToggle: () => void;
-}) {
+}): JSX.Element {
   return (
     <>
       <SlideFullscreenButton isFullscreen={isFullscreen} onToggle={onToggle} variant="floating" />
@@ -72,7 +72,7 @@ export function DeckToolbarControls({
   readonly isFullscreen: boolean;
   readonly onToggle: () => void;
   readonly toggleRef: Ref<HTMLButtonElement>;
-}) {
+}): JSX.Element {
   return (
     <SlideFullscreenButton isFullscreen={isFullscreen} onToggle={onToggle} buttonRef={toggleRef} />
   );

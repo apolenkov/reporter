@@ -17,6 +17,15 @@ import { createStubAppRouterDeps } from "../../../test-utils/prisma-test-helper/
 import type { PrismaService } from "../../prisma/prisma.service";
 import { createAppRouter } from "../trpc/trpc.router.js";
 
+function resolvePeriodState(
+  archived: boolean,
+  periodStatus: "open" | "published" | "reopened",
+): "archived" | "published" | "open" {
+  if (archived) return "archived";
+  if (periodStatus === "published") return "published";
+  return "open";
+}
+
 // Real-Prisma: latestForViewer prefers current editable (viewer-visible
 // section via getCurrentEditableId) else newest published else null. Shared
 // repository query means the two paths cannot diverge.
@@ -62,7 +71,7 @@ describe("reports.latestForViewer (integration)", () => {
         archived,
         ...(periodStatus !== "open" ? { publishedAt } : {}),
         ...(periodStatus === "reopened" ? { reopenedAt: publishedAt } : {}),
-        periodState: archived ? "archived" : periodStatus === "published" ? "published" : "open",
+        periodState: resolvePeriodState(archived, periodStatus),
         ...(periodStatus !== "open"
           ? {
               publishedSnapshot: publishedSnapshotFixture({

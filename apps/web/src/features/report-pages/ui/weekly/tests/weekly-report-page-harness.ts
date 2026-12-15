@@ -71,4 +71,4 @@ export function makeWeeklyReportData(
   });
 }
 
-export type WeeklyReportData = ReturnType<typeof makeWeeklyReportData>;
+export type WeeklyReportData = WeeklyReportReadModel;

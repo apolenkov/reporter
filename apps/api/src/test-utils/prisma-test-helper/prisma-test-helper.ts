@@ -217,7 +217,15 @@ async function seedUsers(prisma: PrismaClient, reportingGroupId: string) {
   return { head, lead };
 }
 
-export async function seedTestData(prisma: PrismaClient) {
+export interface SeedTestData {
+  head: Prisma.UserGetPayload<object>;
+  lead: Prisma.UserGetPayload<object>;
+  project: Prisma.ProjectGetPayload<object>;
+  report: Prisma.ReportGetPayload<object>;
+  section: Prisma.ReportSectionGetPayload<object>;
+}
+
+export async function seedTestData(prisma: PrismaClient): Promise<SeedTestData> {
   await prisma.appSettings.upsert({
     where: { id: "singleton" },
     update: {},

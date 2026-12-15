@@ -7,7 +7,7 @@ import { validateE2eRuntimeTarget } from "../setup/running-app-target/runtime-ta
 import { command, headSession } from "./browser.js";
 import { waitSnapshot } from "./helpers.js";
 
-export async function assertMutation(procedure: string, expected: object) {
+export async function assertMutation(procedure: string, expected: object): Promise<void> {
   const session = headSession();
   await waitSnapshot(
     async () => {

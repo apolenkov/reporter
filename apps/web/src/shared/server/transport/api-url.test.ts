@@ -42,10 +42,10 @@ describe("requireApiUrl", () => {
 
   it.each([
     ["http://localhost:3002/", "http://localhost:3002"],
-    ["http://api:3002", "http://api:3002"],
+    ["http://api.test:3002", "http://api.test:3002"],
     ["https://api.example.com/base/", "https://api.example.com/base"],
     ["HTTPS://api.example.com/base/", "https://api.example.com/base"],
-    ["http://api:3001///", "http://api:3001"],
+    ["http://api.test:3001///", "http://api.test:3001"],
     ["https://api.example.com/base//nested///", "https://api.example.com/base//nested"],
   ])("normalizes %s for appending API routes", (input, expected) => {
     vi.stubEnv("API_URL", input);

@@ -15,8 +15,17 @@ import {
   runAutoCarryOverWithRetry,
 } from "../../../../modules/carry-over/index.js";
 import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
-import { adminProcedure, captureMutationAuditInputMiddleware } from "../../trpc/trpc.middleware.js";
-import { createReopenRequestsProcedures } from "./reopen-requests/reopen-requests.procedures.js";
+import {
+  adminProcedure,
+  captureMutationAuditInputMiddleware,
+  type TrpcMutationProcedure,
+  type TrpcProcedureRecord,
+  type TrpcQueryProcedure,
+} from "../../trpc/trpc.middleware.js";
+import {
+  createReopenRequestsProcedures,
+  type ReopenRequestsProcedures,
+} from "./reopen-requests/reopen-requests.procedures.js";
 
 const MAX_PERIOD_LIST_LIMIT = 200;
 // A keyset cursor names a real row. Accept a Date (superjson transport) or a
@@ -61,6 +70,46 @@ function buildPeriodEditChanges(diff: PeriodPatchDiff) {
   };
 }
 
+const listPeriodsByStateInputSchema = z.object({
+  bucket: periodListBucketSchema,
+  cursor: periodListCursorSchema.optional(),
+  limit: z.number().int().min(1).max(MAX_PERIOD_LIST_LIMIT).optional(),
+});
+const periodIdInputSchema = z.object({ periodId: z.uuid() });
+const reportIdInputSchema = z.object({ reportId: z.uuid() });
+
+interface AdminPeriodsProceduresFields {
+  listPeriodsByState: TrpcQueryProcedure<
+    z.input<typeof listPeriodsByStateInputSchema>,
+    Awaited<ReturnType<PeriodAdminService["listPeriodsByState"]>>
+  >;
+  archivePeriod: TrpcMutationProcedure<
+    z.input<typeof periodIdInputSchema>,
+    Awaited<ReturnType<PeriodAdminService["archivePeriod"]>>
+  >;
+  unarchivePeriod: TrpcMutationProcedure<
+    z.input<typeof periodIdInputSchema>,
+    Awaited<ReturnType<PeriodAdminService["unarchivePeriod"]>>
+  >;
+  deleteReport: TrpcMutationProcedure<
+    z.input<typeof reportIdInputSchema>,
+    Awaited<ReturnType<PeriodAdminService["deleteReport"]>>
+  >;
+  createPeriodManual: TrpcMutationProcedure<
+    z.input<typeof adminCreatePeriodManualSchema>,
+    Awaited<ReturnType<PeriodAdminService["createPeriodManual"]>>
+  >;
+  updatePeriodManual: TrpcMutationProcedure<
+    z.input<typeof adminUpdatePeriodManualSchema>,
+    Awaited<ReturnType<PeriodAdminService["updatePeriodManual"]>>["result"]
+  >;
+}
+
+export type AdminPeriodsProcedures = TrpcProcedureRecord<AdminPeriodsProceduresFields> &
+  ReopenRequestsProcedures;
+
+// Escape hatch past the daily cron; audit stays on the router so SIEM gets
+// real-user attribution (vs system+cron auto-create).
 // Escape hatch past the daily cron; audit stays on the router so SIEM gets
 // real-user attribution (vs system+cron auto-create).
 function createManualPeriodProcedures(deps: AdminPeriodsDeps) {
@@ -116,13 +165,7 @@ function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
   return {
     // Server-precomputed canReopen/canArchive so the UI needs no policy rules.
     listPeriodsByState: adminProcedure
-      .input(
-        z.object({
-          bucket: periodListBucketSchema,
-          cursor: periodListCursorSchema.optional(),
-          limit: z.number().int().min(1).max(MAX_PERIOD_LIST_LIMIT).optional(),
-        }),
-      )
+      .input(listPeriodsByStateInputSchema)
       .query(({ input }) =>
         withDomainErrorMapping(() =>
           deps.periodAdminService.listPeriodsByState(omitUndefinedProperties(input)),
@@ -130,7 +173,7 @@ function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
       ),
     // Atomic archived=true + periodState=archived (dual-state invariant).
     archivePeriod: adminProcedure
-      .input(z.object({ periodId: z.uuid() }))
+      .input(periodIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.periodAdminService.archivePeriod(input.periodId)),
@@ -138,14 +181,14 @@ function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
     // Derive next periodState from companion (status, periodStatus) fields — the
     // column lost the pre-archive distinction when overwritten with archived.
     unarchivePeriod: adminProcedure
-      .input(z.object({ periodId: z.uuid() }))
+      .input(periodIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.periodAdminService.unarchivePeriod(input.periodId)),
       ),
     // Guard: published periods cannot be deleted.
     deleteReport: adminProcedure
-      .input(z.object({ reportId: z.uuid() }))
+      .input(reportIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.periodAdminService.deleteReport(input.reportId)),
@@ -153,7 +196,7 @@ function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
   };
 }
 
-export function createAdminPeriodsProcedures(deps: AdminPeriodsDeps) {
+export function createAdminPeriodsProcedures(deps: AdminPeriodsDeps): AdminPeriodsProcedures {
   return {
     ...createPeriodLifecycleProcedures(deps),
     ...createManualPeriodProcedures(deps),

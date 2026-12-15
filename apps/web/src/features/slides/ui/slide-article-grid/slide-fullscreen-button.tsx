@@ -2,6 +2,7 @@
 
 import { Maximize2, Minimize2 } from "lucide-react";
 import type { Ref } from "react";
+import type { JSX } from "react";
 
 interface SlideFullscreenButtonProps {
   readonly isFullscreen: boolean;
@@ -17,7 +18,7 @@ export function SlideFullscreenButton({
   onToggle,
   variant = "default",
   buttonRef,
-}: SlideFullscreenButtonProps) {
+}: SlideFullscreenButtonProps): JSX.Element | null {
   if (variant === "floating" && !isFullscreen) return null;
 
   // Floating overlay keeps its labeled pill; the in-toolbar default is an

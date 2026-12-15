@@ -138,17 +138,19 @@ describe("buildAutoCarryOverDeps — published source authors", () => {
   });
 });
 
+interface AutoCarryOverSpies {
+  findPreviousReportId: ReturnType<typeof vi.fn>;
+  findExecutionByDedupeKey: ReturnType<typeof vi.fn>;
+  executeCarryOver: ReturnType<typeof vi.fn>;
+  listActiveSourceAuthorIds: ReturnType<typeof vi.fn>;
+  ensureSection: ReturnType<typeof vi.fn>;
+  info: ReturnType<typeof vi.fn>;
+  warn: ReturnType<typeof vi.fn>;
+}
+
 function makeDeps(overrides: Partial<AutoCarryOverDeps> = {}): {
   deps: AutoCarryOverDeps;
-  spies: {
-    findPreviousReportId: ReturnType<typeof vi.fn>;
-    findExecutionByDedupeKey: ReturnType<typeof vi.fn>;
-    executeCarryOver: ReturnType<typeof vi.fn>;
-    listActiveSourceAuthorIds: ReturnType<typeof vi.fn>;
-    ensureSection: ReturnType<typeof vi.fn>;
-    info: ReturnType<typeof vi.fn>;
-    warn: ReturnType<typeof vi.fn>;
-  };
+  spies: AutoCarryOverSpies;
 } {
   const spies = {
     findPreviousReportId: vi.fn().mockResolvedValue("source-1"),

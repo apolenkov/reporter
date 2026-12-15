@@ -1,4 +1,5 @@
 import type { AppSettings } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { AiTab } from "../../../organization";
 import { PeriodsTab } from "../../../period";
@@ -115,7 +116,7 @@ function SnapshotContent(props: AdminPanelContentProps) {
   );
 }
 
-export function AdminPanelContent(props: AdminPanelContentProps) {
+export function AdminPanelContent(props: AdminPanelContentProps): JSX.Element {
   switch (props.activeTab) {
     case "ai":
       return <AiTab />;

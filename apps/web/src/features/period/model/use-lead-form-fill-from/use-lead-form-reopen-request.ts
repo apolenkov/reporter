@@ -25,6 +25,15 @@ function useReopenDialog(generation: LeadFormGeneration | null) {
   };
 }
 
+interface LeadFormReopenRequestState {
+  reopenPending: boolean;
+  reopenError: string | null;
+  showReopenDialog: boolean;
+  openReopenDialog: () => void;
+  closeReopenDialog: () => void;
+  handleRequestReopen: (reason: string | undefined) => void;
+}
+
 export function useLeadFormReopenRequest({
   generation,
   sectionIdForActions,
@@ -33,7 +42,7 @@ export function useLeadFormReopenRequest({
   readonly generation: LeadFormGeneration | null;
   readonly sectionIdForActions: string | null;
   readonly writePort: LeadFormWritePort;
-}) {
+}): LeadFormReopenRequestState {
   const dialog = useReopenDialog(generation);
 
   const requestReopen = async (reason: string | undefined) => {

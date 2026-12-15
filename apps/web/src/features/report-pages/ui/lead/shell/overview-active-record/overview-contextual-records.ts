@@ -8,7 +8,14 @@ import {
   buildProductDecisionSave,
   collectDecisionErrors,
 } from "../../../../../period";
-import type { DecisionInput, Parent, Product, RiskInput } from "../../../../../report-sections";
+import type {
+  DecisionEntry,
+  DecisionInput,
+  Parent,
+  Product,
+  RiskEntry,
+  RiskInput,
+} from "../../../../../report-sections";
 import {
   buildActivityRiskEntry,
   buildProductRiskEntry,
@@ -56,7 +63,7 @@ function validateContext(
 
 export function prepareContextualRisk(
   args: Context & { readonly input: RiskInput },
-): Result<ReturnType<typeof buildProductRiskEntry>> {
+): Result<RiskEntry> {
   const input = {
     ...args.input,
     impact: args.input.impact ?? "",
@@ -99,7 +106,7 @@ export function prepareContextualDecision(
     readonly input: DecisionInput;
     readonly authorName: string;
   },
-): Result<ReturnType<typeof buildProductDecisionSave>> {
+): Result<DecisionEntry> {
   const input = { ...args.input, impact: args.input.impact ?? "" };
   const { errors, parent } = validateContext(args, args.input.stageNames);
   Object.assign(

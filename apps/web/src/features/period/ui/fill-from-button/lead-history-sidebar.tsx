@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type { HistoryEntry } from "../../../report-sections";
 import { deriveHistoryStats, type HistoryStats } from "../history/lead-history-stats";
 
@@ -19,7 +21,7 @@ export function LeadHistorySidebar({
   summaryTitle = "My History Summary",
   showStatus = true,
   viewerMode = false,
-}: LeadHistorySidebarProps) {
+}: LeadHistorySidebarProps): JSX.Element {
   const stats = deriveHistoryStats(entries);
 
   return (
@@ -185,6 +187,13 @@ function StatGrid({ children }: { readonly children: React.ReactNode }) {
   return <div className="grid grid-cols-2 gap-3">{children}</div>;
 }
 
+function statValueColor(accent: "foreground" | "primary" | "warn" | "muted"): string {
+  if (accent === "primary") return "var(--color-brand-accent)";
+  if (accent === "warn") return "var(--color-status-at-risk-fg)";
+  if (accent === "muted") return "var(--color-muted-foreground)";
+  return "var(--color-foreground)";
+}
+
 function Stat({
   label,
   value,
@@ -194,14 +203,7 @@ function Stat({
   readonly value: string;
   readonly accent?: "foreground" | "primary" | "warn" | "muted";
 }) {
-  const valueColor =
-    accent === "primary"
-      ? "var(--color-brand-accent)"
-      : accent === "warn"
-        ? "var(--color-status-at-risk-fg)"
-        : accent === "muted"
-          ? "var(--color-muted-foreground)"
-          : "var(--color-foreground)";
+  const valueColor = statValueColor(accent);
   return (
     <div className="flex h-full flex-col justify-between rounded-md bg-[var(--color-priority-row-bg)] px-3 py-2">
       <div

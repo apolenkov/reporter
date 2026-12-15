@@ -5,6 +5,7 @@ import type { AiProviderConfigurationRead } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
 import { toast } from "sonner";
 
+import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
 export const AI_PROVIDER_TEST_QUEUED_MESSAGE = "Provider test queued.";
@@ -53,11 +54,13 @@ const capabilityTestMessage = (revision: AiProviderConfigurationRead): string =>
   }
   const laneMessage = (label: string, lane: CapabilityLane): string | null => {
     const failed = lane.capabilities.find(({ status }) => status === "failed");
-    return failed
-      ? `${label} · ${CAPABILITY_LABELS[failed.capability]}: ${failureDescription(failed.failureCode)}`
-      : lane.status === "failed"
-        ? `${label}: the connection did not pass its required checks.`
-        : null;
+    if (failed) {
+      return `${label} · ${CAPABILITY_LABELS[failed.capability]}: ${failureDescription(failed.failureCode)}`;
+    }
+    if (lane.status === "failed") {
+      return `${label}: the connection did not pass its required checks.`;
+    }
+    return null;
   };
   const messages = [
     laneMessage("Generation", result.generation),
@@ -99,13 +102,28 @@ type AiProviderMutationsInput = Readonly<{
   setOperationFailed: Dispatch<SetStateAction<boolean>>;
 }>;
 
+interface AiProviderDraftMutations {
+  readonly save: TRPCMutationResult<TRPCProxy["admin"]["aiProvider"]["save"]>;
+  readonly test: TRPCMutationResult<TRPCProxy["admin"]["aiProvider"]["test"]>;
+  readonly discard: TRPCMutationResult<TRPCProxy["admin"]["aiProvider"]["discard"]>;
+}
+
+interface AiProviderLifecycleMutations {
+  readonly activate: TRPCMutationResult<TRPCProxy["admin"]["aiProvider"]["activate"]>;
+  readonly disable: TRPCMutationResult<TRPCProxy["admin"]["aiProvider"]["disable"]>;
+  readonly restore: TRPCMutationResult<TRPCProxy["admin"]["aiProvider"]["restore"]>;
+}
+
+export interface AiProviderMutations
+  extends AiProviderDraftMutations, AiProviderLifecycleMutations {}
+
 const useAiProviderDraftMutations = ({
   trpc,
   refresh,
   setSavedRevision,
   setMessage,
   setOperationFailed,
-}: AiProviderMutationsInput) => {
+}: AiProviderMutationsInput): AiProviderDraftMutations => {
   const save = useMutation(
     trpc.admin.aiProvider.save.mutationOptions({
       onMutate: () => {
@@ -173,7 +191,7 @@ const useAiProviderLifecycleMutations = ({
   setSavedRevision,
   setMessage,
   setOperationFailed,
-}: AiProviderMutationsInput) => {
+}: AiProviderMutationsInput): AiProviderLifecycleMutations => {
   const activate = useMutation(
     trpc.admin.aiProvider.activate.mutationOptions({
       onMutate: () => {
@@ -239,7 +257,7 @@ const useAiProviderLifecycleMutations = ({
   return { activate, disable, restore };
 };
 
-export const useAiProviderMutations = (input: AiProviderMutationsInput) => ({
+export const useAiProviderMutations = (input: AiProviderMutationsInput): AiProviderMutations => ({
   ...useAiProviderDraftMutations(input),
   ...useAiProviderLifecycleMutations(input),
 });

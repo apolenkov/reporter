@@ -95,15 +95,14 @@ function selectRolloverItems(
 ): SourceItem[] {
   const lineages = new Map<string | SourceItem, SourceItem[]>();
   for (const item of items) {
-    if (!isCarryableItem(item, targetProjectIds, targetActivityIds, targetItemLineage)) {
-      continue;
-    }
-    const key = item.stableId ?? item;
-    const lineage = lineages.get(key);
-    if (lineage === undefined) {
-      lineages.set(key, [item]);
-    } else {
-      lineage.push(item);
+    if (isCarryableItem(item, targetProjectIds, targetActivityIds, targetItemLineage)) {
+      const key = item.stableId ?? item;
+      const lineage = lineages.get(key);
+      if (lineage === undefined) {
+        lineages.set(key, [item]);
+      } else {
+        lineage.push(item);
+      }
     }
   }
   const selected: SourceItem[] = [];

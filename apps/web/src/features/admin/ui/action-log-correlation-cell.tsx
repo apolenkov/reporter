@@ -1,14 +1,14 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { copyToClipboard, shortId } from "../model/action-log-format";
 
 const COPY_FEEDBACK_MS = 1500;
 
-export function CorrelationCell({ value }: { readonly value: string }) {
+export function CorrelationCell({ value }: { readonly value: string }): JSX.Element {
   const [copied, setCopied] = useState(false);
   const feedbackTimer = useRef<number | null>(null);
 

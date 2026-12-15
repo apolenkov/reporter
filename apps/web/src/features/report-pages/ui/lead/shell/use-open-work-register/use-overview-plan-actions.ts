@@ -106,12 +106,28 @@ function usePlanDialogControls({
   };
 }
 
+export interface OverviewPlanActionsResult {
+  readonly change: (patch: Partial<OverviewPlanFields>) => void;
+  readonly choose: (outcome: PlanOutcome) => void;
+  readonly submit: () => void;
+  readonly close: () => void;
+  readonly dialog: OverviewPlanState | null;
+  readonly pending: boolean;
+  readonly error: string | null;
+  readonly recoveryReason: string | null;
+  readonly blockedReason: string | null;
+  readonly resolve: (item: StatusOverviewItem, focusKey?: string) => void;
+  readonly restore: (item: StatusOverviewItem, focusKey?: string) => void;
+  readonly promote: (item: StatusOverviewItem) => void;
+  readonly openWork: (item: OpenWorkRegisterItem) => void;
+}
+
 export function useOverviewPlanActions(
   editor: ReadyEditor | null,
   output: LeadStatusOverviewOutput,
   model: StatusOverviewModel,
   otherInputOpen: boolean,
-) {
+): OverviewPlanActionsResult {
   const [dialog, setDialog] = useRetainedOverviewState("plan", output.current.reportId);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

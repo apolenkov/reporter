@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { pluralize } from "../../../../shared/lib/format/pluralize";
 import type { KpiData } from "../../model/dashboard";
 
@@ -140,7 +142,7 @@ function RisksCard({
 }
 
 // Slim horizontal strip so three signals sit above content without tall cards.
-export function KpiCards({ data }: KpiCardsProps) {
+export function KpiCards({ data }: KpiCardsProps): JSX.Element {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <SubmissionsCard

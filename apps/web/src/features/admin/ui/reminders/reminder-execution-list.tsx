@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type JSX, useId } from "react";
 
 import { formatDateTime } from "../../../../shared/lib/format/format-date";
 import type { AdminReminderExecutionView } from "../../model/admin-types/admin-types";
@@ -55,7 +55,7 @@ function ExecutionRow({ execution }: { readonly execution: AdminReminderExecutio
   );
 }
 
-export function ReminderExecutionList({ executions }: ReminderExecutionListProps) {
+export function ReminderExecutionList({ executions }: ReminderExecutionListProps): JSX.Element {
   const scrollHintId = useId();
   return (
     <section

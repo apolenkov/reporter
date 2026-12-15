@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ComponentProps, useMemo, useState } from "react";
+import { type ComponentProps, type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
@@ -137,7 +137,7 @@ function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
   );
 }
 
-export function ReopenRequestsCard() {
+export function ReopenRequestsCard(): JSX.Element | null {
   const trpc = useTRPC();
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [note, setNote] = useState("");

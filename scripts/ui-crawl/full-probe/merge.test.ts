@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { mergeReports } from "./merge.ts";
 
-const root = join(import.meta.dirname, "../../output/crawl-merge-tests");
+const root = join(import.meta.dirname, "../../../output/crawl-merge-tests");
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });

@@ -116,7 +116,7 @@ The system MUST declare the canonical status union
 `apps/web/src/shared/lib/status/status-presentation.ts` MUST key its labels,
 icons, and tones by that shared type. Every other name for the vocabulary MUST
 be a type alias of `CanonicalStatus`; for example, `StageStatus` in
-`features/report-sections/model/traffic-light.ts` is the feature-domain alias,
+`apps/web/src/features/report-sections/model/status-overview-next-step/traffic-light.ts` is the feature-domain alias,
 never a re-declared literal union. Application modules MUST import the canonical
 type from `@weeklyreport/shared`, not from another feature.
 

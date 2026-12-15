@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProjectActivity } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { pluralize } from "../../../shared/lib/format/pluralize";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
@@ -112,7 +113,7 @@ export function ActiveActivityRow({
   onEdit,
   onArchive,
   isArchiving,
-}: ActiveActivityRowProps) {
+}: ActiveActivityRowProps): JSX.Element {
   const toggleId = `admin-activity-${activity.id}-lead-attachments-toggle`;
   const panelId = `admin-activity-${activity.id}-lead-attachments-panel`;
 

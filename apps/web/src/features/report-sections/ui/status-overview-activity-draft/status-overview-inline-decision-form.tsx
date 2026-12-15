@@ -1,4 +1,4 @@
-import { type RefObject, useId, useState } from "react";
+import { type JSX, type RefObject, useId, useState } from "react";
 
 import type { DecisionComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
@@ -9,7 +9,7 @@ const button =
   "min-h-11 rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:bg-[var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-50";
 type FieldProps = DecisionComposerProps & { readonly id: string };
 
-export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps) {
+export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps): JSX.Element {
   const { target, view, onSubmit, onCancel } = props;
   const id = useId();
   const primary = useFocusOnMount<HTMLTextAreaElement>();

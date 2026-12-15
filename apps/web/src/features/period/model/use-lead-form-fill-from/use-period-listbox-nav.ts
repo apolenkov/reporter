@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import {
   type Dispatch,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -8,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import type { AnchoredPanelCoordinates } from "../use-anchored-panel-position";
 import { useListboxPanelBehavior } from "./use-listbox-panel-behavior";
 
 const SWIPE_THRESHOLD_PX = 50;
@@ -156,6 +158,25 @@ function useSwipeNavigation(onPrev: () => void, onNext: () => void) {
 
 // PeriodNavigator listbox + swipe: trigger + portaled panel (native <option>
 // can't host badges). Focus stays on the trigger; highlight via aria-activedescendant.
+interface PeriodListboxNavState {
+  handleTouchStart: (e: ReactTouchEvent<HTMLDivElement>) => void;
+  handleTouchEnd: (e: ReactTouchEvent<HTMLDivElement>) => void;
+  handleTriggerKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
+  handleListKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement | HTMLDivElement>) => void;
+  activeIdx: number;
+  open: boolean;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+  setActiveIdx: Dispatch<SetStateAction<number>>;
+  toggleOpen: () => void;
+  selectOption: (periodId: string) => void;
+  listboxId: string;
+  optionIdPrefix: string;
+  hasOptions: boolean;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  panelRef: RefObject<HTMLDivElement | null>;
+  panelPos: AnchoredPanelCoordinates | null;
+}
+
 export function usePeriodListboxNav({
   instanceId,
   currentIndex,
@@ -164,7 +185,7 @@ export function usePeriodListboxNav({
   navigateTo,
   onPrev,
   onNext,
-}: PeriodListboxNavArgs) {
+}: PeriodListboxNavArgs): PeriodListboxNavState {
   // Per-instance scoped listbox/option ids so two navigators on one page
   // never collide on the DOM ids that aria-controls / aria-activedescendant
   // reference.

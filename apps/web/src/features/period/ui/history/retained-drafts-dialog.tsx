@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
 import Link from "next/link";
+import type { JSX } from "react";
 import { toast } from "sonner";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
@@ -211,7 +212,7 @@ function DialogBody({ source }: { readonly source: RetainedDraftsSource }) {
  * author's own past sections still keeps. Copying is explicit and goes through
  * a separate create composer: opening the view never creates or changes a record.
  */
-export function RetainedDraftsDialog({ source, onClose }: RetainedDraftsDialogProps) {
+export function RetainedDraftsDialog({ source, onClose }: RetainedDraftsDialogProps): JSX.Element {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent restoreFocusToPrevious>

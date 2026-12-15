@@ -2,6 +2,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { ArrowRight, Maximize2, MessageSquare, Trash2 } from "lucide-react";
 import type { RefObject } from "react";
+import type { JSX } from "react";
 import { toast } from "sonner";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
@@ -22,7 +23,7 @@ export function ReadOnlyPanel({
   submitted: boolean;
   discussion: boolean;
   openDiscussion: () => void;
-}) {
+}): JSX.Element {
   const close = () => {
     closePanel();
     trigger.current?.focus();
@@ -83,7 +84,7 @@ export function RecordDiscussion({
   setDiscussion: (open: boolean) => void;
   origin: RefObject<HTMLElement | null>;
   id: string;
-}) {
+}): JSX.Element {
   const heading = origin.current
     ?.closest("section")
     ?.querySelector<HTMLElement>("[data-overview-focus-heading]");

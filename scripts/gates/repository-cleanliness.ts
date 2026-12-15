@@ -106,9 +106,13 @@ async function findEmptyDirectories(root: string): Promise<string[]> {
     const entries = await readdir(directory, { withFileTypes: true });
     if (entries.length === 0) findings.push(relative(root, directory) || ".");
     for (const entry of entries) {
-      if (!entry.isDirectory() || entry.isSymbolicLink() || IGNORED_DIRECTORY_NAMES.has(entry.name))
-        continue;
-      await visit(join(directory, entry.name));
+      if (!(
+        !entry.isDirectory() ||
+        entry.isSymbolicLink() ||
+        IGNORED_DIRECTORY_NAMES.has(entry.name)
+      )) {
+        await visit(join(directory, entry.name));
+      }
     }
   };
   await visit(root);
@@ -213,10 +217,11 @@ export async function validateDependencyIntegrity(
   const root = resolve(rootInput);
   const findings: string[] = [];
   for (const path of tracked) {
-    if (!DEPENDENCY_MANIFEST_PATH.test(path)) continue;
-    const manifest = await readFile(resolve(root, path), "utf8");
-    if (manifestDeclaresPatchedDependencies(path, manifest))
-      findings.push(`dependency-patches: ${path}`);
+    if (DEPENDENCY_MANIFEST_PATH.test(path)) {
+      const manifest = await readFile(resolve(root, path), "utf8");
+      if (manifestDeclaresPatchedDependencies(path, manifest))
+        findings.push(`dependency-patches: ${path}`);
+    }
   }
   return findings.sort((left, right) => left.localeCompare(right));
 }

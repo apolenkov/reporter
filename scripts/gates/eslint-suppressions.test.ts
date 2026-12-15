@@ -10,6 +10,7 @@ import tseslint from "typescript-eslint";
 import { expect, test } from "vitest";
 
 import { maxParamsRule } from "../../eslint-config/max-params.ts";
+import { noLocalReturnTypeRule } from "../../eslint-config/no-local-return-type.ts";
 
 const maxParamsRuleId = "weeklyreport/max-params";
 
@@ -301,4 +302,49 @@ class Fake { constructor(@Injectable() a,b,c,d,e) {} }`,
       expect(message.messageId, source).toBe("exceed");
     }
   }
+});
+
+test("no-local-return-type resolves names by scope and catches aliases", () => {
+  const linter = new Linter();
+  const lint = (source: string) =>
+    linter.verify(
+      source,
+      {
+        files: ["**/*.ts"],
+        languageOptions: { parser: tseslint.parser },
+        plugins: { weeklyreport: { rules: { "no-local-return-type": noLocalReturnTypeRule } } },
+        rules: { "weeklyreport/no-local-return-type": "error" },
+      },
+      { filename: "scope.ts" },
+    );
+  const shadowed = `import { foo } from "./foo";
+export type Imported = ReturnType<typeof foo>;
+export function viaImport(): ReturnType<typeof foo> { return foo(); }
+export function viaLocal() {
+  const foo = (): number => 1;
+  return function inner(): ReturnType<typeof foo> { return foo(); };
+}
+`;
+  expect(lint(shadowed).map((message) => [message.ruleId, message.line])).toEqual([
+    ["weeklyreport/no-local-return-type", 6],
+  ]);
+
+  const alias = `export function localFn(): number { return 1; }
+type Local = ReturnType<typeof localFn>;
+`;
+  expect(lint(alias).map((message) => [message.ruleId, message.line])).toEqual([
+    ["weeklyreport/no-local-return-type", 2],
+  ]);
+});
+
+test("repo lint config rejects same-file ReturnType returns and Reflect.apply", async () => {
+  const repository = resolve(import.meta.dirname, "../..");
+  const eslint = new ESLint({ cwd: repository });
+  const [result] = await eslint.lintText(
+    `export function localTarget(): number {\n  return 1;\n}\nexport function wrapper(): ReturnType<typeof localTarget> {\n  return localTarget();\n}\nexport const reflected: unknown = Reflect.apply(Math.max, undefined, [1, 2]);\n`,
+    { filePath: join(repository, "apps/api/src/main.ts") },
+  );
+  const ruleIds = result?.messages.map((message) => message.ruleId) ?? [];
+  expect(ruleIds).toContain("weeklyreport/no-local-return-type");
+  expect(ruleIds).toContain("no-restricted-syntax");
 });

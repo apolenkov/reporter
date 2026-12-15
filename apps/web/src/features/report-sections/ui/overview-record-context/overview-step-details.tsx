@@ -1,6 +1,6 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
-import { useSyncExternalStore } from "react";
+import { type JSX, useSyncExternalStore } from "react";
 
 import type { ActiveRecordEditor } from "./overview-record-context";
 
@@ -16,7 +16,7 @@ export function OverviewStepDetails({
   restoreFocus: () => void;
   save: () => void;
   error: string;
-}) {
+}): JSX.Element {
   const { store } = editor;
   const fields = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   return (

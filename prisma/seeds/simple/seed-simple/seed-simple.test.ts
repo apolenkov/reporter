@@ -1,3 +1,4 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
 
 const operationError = new Error("Synthetic operation failure");
@@ -260,7 +261,7 @@ it.each(scenarios)("finalizes the actual simple seed entrypoint: $name", async (
   vi.doMock("../../support/seed-periods/wipe-seed-data.js", () => ({
     wipeSeedData: () => {
       events.push("write");
-      return scenario.primaryFailed ? Promise.reject(scenario.primary) : Promise.resolve();
+      return scenario.primaryFailed ? rejectWith(scenario.primary) : Promise.resolve();
     },
   }));
   vi.doMock("../seed-simple.access-and-policies.js", () => ({

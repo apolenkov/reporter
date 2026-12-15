@@ -60,7 +60,13 @@ export function useLeadFormFillFrom({
   readonly onConflict: () => void;
   readonly onFilled: (section: ReportSectionReadModel) => void;
   readonly writePort: LeadFormWritePort;
-}) {
+}): {
+  pendingFillFrom: boolean;
+  handleFillFrom: (sourceSectionId: string) => Promise<void> | undefined;
+  confirmPendingFillFrom: () => void;
+  cancelPendingFillFrom: () => void;
+  fillFromPending: boolean;
+} {
   const fillFrom = async (input: FillFromInput) => {
     try {
       const result = await writePort.fillFrom(input);

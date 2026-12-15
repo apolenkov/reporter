@@ -5,6 +5,7 @@ import type { PrismaService } from "../../../../infrastructure/prisma/prisma.ser
 import {
   AiProviderConfigurationRepository,
   type NewAiProviderRevision,
+  type StoredAiProviderRevision,
 } from "./ai-provider.repository.js";
 
 const revision = (id: string, lifecycle: AiProviderLifecycle = AiProviderLifecycle.draft) => ({
@@ -98,7 +99,6 @@ const draft = {
   compositeTestIdentity: "composite-identity",
 } satisfies NewAiProviderRevision;
 
-type RevisionRecord = ReturnType<typeof revision>;
 type CreateInput = Readonly<{ data: Readonly<Record<string, unknown>> }>;
 
 const buildHarness = () => {
@@ -113,10 +113,10 @@ const buildHarness = () => {
   });
   const controlUpdate = vi.fn<(input: unknown) => Promise<void>>().mockResolvedValue(undefined);
   const revisionCreate = vi
-    .fn<(input: CreateInput) => Promise<RevisionRecord>>()
+    .fn<(input: CreateInput) => Promise<StoredAiProviderRevision>>()
     .mockResolvedValue(revision("revision-new"));
   const revisionUpdate = vi
-    .fn<(input: unknown) => Promise<RevisionRecord>>()
+    .fn<(input: unknown) => Promise<StoredAiProviderRevision>>()
     .mockResolvedValue(active);
   const revisionUpdateMany = vi
     .fn<(input: unknown) => Promise<{ count: number }>>()
@@ -131,7 +131,7 @@ const buildHarness = () => {
     .fn<() => Promise<{ id: string }>>()
     .mockResolvedValue({ id: "singleton" });
   const configurationFindMany = vi
-    .fn<() => Promise<readonly RevisionRecord[]>>()
+    .fn<() => Promise<readonly StoredAiProviderRevision[]>>()
     .mockResolvedValue([active, revision("revision-old")]);
   const controlFindUnique = vi.fn().mockResolvedValue({
     id: "singleton",

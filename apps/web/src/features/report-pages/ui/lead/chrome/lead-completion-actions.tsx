@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useRef } from "react";
+import { type JSX, useCallback, useId, useRef } from "react";
 
 import { SaveNowButton } from "../../../../../shared/ui/report-shell/report-breadcrumb/save-now-button";
 import { pendingReviewLabel } from "../../../../report-sections";
@@ -32,7 +32,7 @@ export function LeadCompletionActions({
   reviewDisabled = false,
   saveDisabled = false,
   label,
-}: LeadCompletionActionsProps) {
+}: LeadCompletionActionsProps): JSX.Element {
   const reasonId = useId();
   const submitRef = useRef<HTMLButtonElement>(null);
   const groupRef = useRef<HTMLDivElement>(null);

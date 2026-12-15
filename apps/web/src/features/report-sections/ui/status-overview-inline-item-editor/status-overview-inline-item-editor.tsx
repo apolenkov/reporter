@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useLayoutEffect } from "react";
+import { type JSX, type RefObject, useLayoutEffect } from "react";
 
 import type { ItemInput, ItemTarget } from "../../model/contextual-entry-contract";
 import {
@@ -65,7 +65,9 @@ function itemValue(
   };
 }
 
-export function StatusOverviewInlineItemEditor(props: StatusOverviewInlineItemEditorProps) {
+export function StatusOverviewInlineItemEditor(
+  props: StatusOverviewInlineItemEditorProps,
+): JSX.Element {
   const { target } = props;
   const { dialogSurfaceRef, discardDialog, ...form } = useEntryForm(props);
   useCloseRef(props.requestCloseRef, form.requestClose);

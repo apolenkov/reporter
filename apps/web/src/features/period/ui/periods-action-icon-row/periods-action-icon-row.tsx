@@ -1,4 +1,5 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { formatPeriodRangeWithYear } from "../../../../shared/lib/format/format-date";
 import {
@@ -127,7 +128,7 @@ export function ActionIconRow({
   onEdit,
 }: {
   readonly row: PeriodListItem;
-} & PeriodActionHandlers) {
+} & PeriodActionHandlers): JSX.Element {
   return (
     <div
       className="inline-flex items-center gap-1"

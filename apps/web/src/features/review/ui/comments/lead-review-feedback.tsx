@@ -1,6 +1,7 @@
 "use client";
 
 import type { SectionReviewView } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { isModifiedNavigation } from "../../../../shared/ui/feedback/modified-navigation";
 import { ReviewCommentList } from "../../../../shared/ui/feedback/review-comment-list";
@@ -48,7 +49,7 @@ export function LeadReviewFeedback({
 }: {
   readonly records: readonly LeadReviewFeedbackRecord[];
   readonly reviews: readonly SectionReviewView[];
-}) {
+}): JSX.Element | null {
   // Reasons recorded with a current changes request; legacy verdicts have none.
   const reasons = reviews.filter(
     (review) => review.isCurrent && review.verdict === "changes_requested" && review.comment,

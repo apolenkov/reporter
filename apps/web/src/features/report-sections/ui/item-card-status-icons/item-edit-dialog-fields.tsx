@@ -2,6 +2,7 @@
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import type { RefObject } from "react";
+import type { JSX } from "react";
 
 import type { ChipChoice } from "../../../../shared/ui/forms/choice-chip-row";
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
@@ -73,7 +74,7 @@ export function ItemDescriptionField({
   onTextChange,
   textError,
   week,
-}: ItemDescriptionProps) {
+}: ItemDescriptionProps): JSX.Element {
   return (
     <RecordTextareaField
       id="item-text"
@@ -98,7 +99,7 @@ export function ItemNextStepField({
   onNextStepTextChange,
   nextStepTextareaRef,
   status,
-}: ItemNextStepProps) {
+}: ItemNextStepProps): JSX.Element {
   return (
     <NextStepField
       value={nextStepText}
@@ -120,7 +121,7 @@ export function ItemPriorityRankField({
   onPriorityRankChange,
   rankOptions,
   takenRanks,
-}: ItemPriorityRankProps) {
+}: ItemPriorityRankProps): JSX.Element {
   return (
     <div>
       <label
@@ -229,7 +230,7 @@ export function ItemStatusFields({
   pausedReason,
   pausedReasonError,
   onPausedReasonChange,
-}: ItemStatusProps) {
+}: ItemStatusProps): JSX.Element {
   return (
     <>
       <StatusSlotView
@@ -263,7 +264,7 @@ function ItemClassificationColumn(props: ItemClassificationProps) {
   );
 }
 
-export function ItemEditDialogFields(props: ItemEditDialogFieldsProps) {
+export function ItemEditDialogFields(props: ItemEditDialogFieldsProps): JSX.Element {
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:items-stretch">
       <div className="flex flex-1 flex-col gap-4">

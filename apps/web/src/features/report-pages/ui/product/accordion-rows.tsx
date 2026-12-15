@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type {
   WeeklyReportDecision,
   WeeklyReportItem,
@@ -11,7 +13,7 @@ import {
 import { Gutter, Rail, RankMark, StatusBadge } from "./accordion-row-primitives";
 import { CSS, itemRailTone, ROW_GRID, severityRailTone } from "./accordion-tokens";
 
-export function ItemRow({ item }: { readonly item: WeeklyReportItem }) {
+export function ItemRow({ item }: { readonly item: WeeklyReportItem }): JSX.Element {
   return (
     <div className={ROW_GRID} data-accordion-row="item">
       <span className="flex min-h-[18px] justify-center pt-px">
@@ -25,7 +27,7 @@ export function ItemRow({ item }: { readonly item: WeeklyReportItem }) {
   );
 }
 
-export function RiskRow({ risk }: { readonly risk: WeeklyReportRisk }) {
+export function RiskRow({ risk }: { readonly risk: WeeklyReportRisk }): JSX.Element {
   const tone = severityRailTone(risk.severity);
   return (
     <div className={ROW_GRID} data-accordion-row="risk">
@@ -45,7 +47,7 @@ export function EscalationRow({
 }: {
   readonly description: string;
   readonly severity: "blocked" | "at-risk";
-}) {
+}): JSX.Element {
   const isBlocked = severity === "blocked";
   const tone = severityRailTone(severity);
   return (
@@ -78,7 +80,11 @@ export function EscalationRow({
   );
 }
 
-export function DecisionRow({ decision }: { readonly decision: WeeklyReportDecision }) {
+export function DecisionRow({
+  decision,
+}: {
+  readonly decision: WeeklyReportDecision;
+}): JSX.Element {
   return (
     <div className={ROW_GRID} data-accordion-row="decision">
       <span className="min-h-[18px]" aria-hidden="true" />

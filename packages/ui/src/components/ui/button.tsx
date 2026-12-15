@@ -58,7 +58,7 @@ function Button({
       asChild?: boolean;
       onUnavailable?: () => void;
     }
->) {
+>): React.JSX.Element {
   const Comp = asChild ? Slot.Root : "button";
 
   return (

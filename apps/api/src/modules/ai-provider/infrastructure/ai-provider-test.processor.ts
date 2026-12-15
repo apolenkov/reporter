@@ -41,7 +41,9 @@ export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJo
     super(env, logger, cls, workerLiveness);
   }
 
-  protected override readonly extraWorkerOptions = () => ({ concurrency: 1 });
+  protected override readonly extraWorkerOptions = (): { concurrency: number } => ({
+    concurrency: 1,
+  });
 
   protected readonly onJobFailed = async (
     job: Job<AiProviderTestJobData> | undefined,

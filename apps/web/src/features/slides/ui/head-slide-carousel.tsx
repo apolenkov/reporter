@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Gauge } from "lucide-react";
-import { type Ref, useEffect, useRef } from "react";
+import { type JSX, type Ref, useEffect, useRef } from "react";
 
 import type { SectionSlideModel } from "../model/section-slide-contracts";
 
@@ -106,7 +106,7 @@ export function HeadSlideCarousel({
   readonly slides: readonly SectionSlideModel[];
   readonly selectedIndex: number;
   readonly onSelect: (index: number) => void;
-}) {
+}): JSX.Element {
   const selectedCardRef = useRef<HTMLButtonElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
 

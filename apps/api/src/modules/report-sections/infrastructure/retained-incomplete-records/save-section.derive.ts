@@ -5,7 +5,18 @@ import type { AuthorReportSectionReadModel } from "@weeklyreport/shared";
 
 import { ReportSectionDomainError } from "../../application/report-sections/report-sections.service";
 
-export function toProjectStatusRows(section: AuthorReportSectionReadModel, sectionId: string) {
+type ProjectTrafficLight = "green" | "yellow" | "red" | null;
+
+interface ProjectStatusRow {
+  reportSectionId: string;
+  projectId: string;
+  status: ProjectTrafficLight;
+}
+
+export function toProjectStatusRows(
+  section: AuthorReportSectionReadModel,
+  sectionId: string,
+): ProjectStatusRow[] {
   return section.projects.map((p) => ({
     reportSectionId: sectionId,
     projectId: p.projectId,
@@ -13,7 +24,15 @@ export function toProjectStatusRows(section: AuthorReportSectionReadModel, secti
   }));
 }
 
-export function toStageStatusRows(section: AuthorReportSectionReadModel, sectionId: string) {
+export function toStageStatusRows(
+  section: AuthorReportSectionReadModel,
+  sectionId: string,
+): {
+  reportSectionId: string;
+  projectId: string;
+  stageId: string;
+  status: "green" | "yellow" | "red" | null;
+}[] {
   return section.projects.flatMap((project) =>
     project.ownedStages.map((stage) => ({
       reportSectionId: sectionId,
@@ -24,7 +43,16 @@ export function toStageStatusRows(section: AuthorReportSectionReadModel, section
   );
 }
 
-export function toActivityStatusRows(section: AuthorReportSectionReadModel, sectionId: string) {
+export function toActivityStatusRows(
+  section: AuthorReportSectionReadModel,
+  sectionId: string,
+): {
+  reportSectionId: string;
+  activityId: string;
+  status: "green" | "yellow" | "red" | null;
+  titleOverride: string | null;
+  note: string | null;
+}[] {
   return section.activities.map((activity) => ({
     reportSectionId: sectionId,
     activityId: activity.activityId,
@@ -34,11 +62,28 @@ export function toActivityStatusRows(section: AuthorReportSectionReadModel, sect
   }));
 }
 
+interface ItemSaveRow {
+  stageNames: string[];
+  resolution?: Prisma.InputJsonValue;
+  projectId: string | null;
+  activityId: string | null;
+  type: "current" | "next";
+  text: string;
+  tag: string;
+  workflowStatus: "paused" | "planned" | "in_progress" | "postponed" | "done";
+  carriedOver: boolean;
+  priorityRank: number | null;
+  pausedReason: string | null;
+  nextStepText: string | null;
+  stableId?: string;
+  reportSectionId: string;
+}
+
 export function toItemRows(
   section: AuthorReportSectionReadModel,
   sectionId: string,
   resolutionByStableId: ReadonlyMap<string, Prisma.InputJsonValue> = new Map(),
-) {
+): ItemSaveRow[] {
   return section.items.map((i) => {
     const resolution = i.stableId === undefined ? undefined : resolutionByStableId.get(i.stableId);
     return {
@@ -70,7 +115,22 @@ export function toItemRows(
   });
 }
 
-export function toRiskRows(section: AuthorReportSectionReadModel, sectionId: string) {
+interface RiskSaveRow {
+  projectId: string | null;
+  activityId: string | null;
+  risk: string;
+  impact: string | null;
+  mitigation: string | null;
+  severity: "at-risk" | "blocked";
+  stageNames: string[];
+  stableId?: string;
+  reportSectionId: string;
+}
+
+export function toRiskRows(
+  section: AuthorReportSectionReadModel,
+  sectionId: string,
+): RiskSaveRow[] {
   return section.risks.map((r) => ({
     reportSectionId: sectionId,
     // Preserve the durable lineage key (see items above).
@@ -101,10 +161,23 @@ export function assertPersistableDecisionParents(
   }
 }
 
+interface DecisionSaveRow {
+  text: string;
+  owner: string;
+  deadline: Date | null;
+  impact: string | null;
+  resolvedAt: Date | null;
+  stageNames: string[];
+  productId: string | null;
+  activityId: string | null;
+  stableId?: string;
+  reportSectionId: string;
+}
+
 export function toDecisionRows(
   decisions: readonly AuthorReportSectionReadModel["decisions"][number][],
   sectionId: string,
-) {
+): DecisionSaveRow[] {
   return decisions.map((d) => ({
     reportSectionId: sectionId,
     // Preserve the durable lineage key (see items above).

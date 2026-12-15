@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import type { JSX } from "react";
 
 import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
 import {
@@ -38,7 +39,7 @@ export function DashboardSourceSlot({
   ready,
   source,
   title,
-}: DashboardSourceSlotProps) {
+}: DashboardSourceSlotProps): JSX.Element | null {
   if (source.isError || source.stalled) {
     return (
       <DashboardPanelIssue
@@ -52,7 +53,11 @@ export function DashboardSourceSlot({
   return ready ? children : <DashboardPanelLoading kind={kind} />;
 }
 
-export function DashboardActivityIssue({ source }: { readonly source: DashboardSourceState }) {
+export function DashboardActivityIssue({
+  source,
+}: {
+  readonly source: DashboardSourceState;
+}): JSX.Element | null {
   if (!source.isError && !source.stalled) return null;
   return (
     <DashboardPanelIssue
@@ -71,7 +76,7 @@ export function DashboardReviewIssue({
 }: {
   readonly ready: boolean;
   readonly source: DashboardSourceState;
-}) {
+}): JSX.Element | null {
   if (!source.isError && !source.stalled) {
     return ready ? null : (
       <p role="status" className="text-sm text-[var(--color-muted-foreground)]">

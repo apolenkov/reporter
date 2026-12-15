@@ -1,5 +1,5 @@
 import { isReopenAutoCloseNote } from "@weeklyreport/shared";
-import { type Ref, useEffect, useRef } from "react";
+import { type JSX, type Ref, useEffect, useRef } from "react";
 
 import {
   formatDateTime,
@@ -153,7 +153,7 @@ export function ReopenRequestCard({
   readonly onNoteChange: (value: string) => void;
   readonly onReject: () => void;
   readonly onApprove: () => void;
-}) {
+}): JSX.Element {
   const respondButtonRef = useRef<HTMLButtonElement>(null);
   const noteFieldRef = useRef<HTMLTextAreaElement>(null);
   const restoreFocusAfterCancelRef = useRef(false);

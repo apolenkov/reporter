@@ -24,6 +24,30 @@ interface FakeJob extends AdminJobHandle {
   readonly removeIfTerminal: ReturnType<typeof vi.fn<AdminJobHandle["removeIfTerminal"]>>;
 }
 
+function makeDomainReference(
+  queue: QueueName,
+  reminderExecutionId: string | null,
+  pdfExportIdentity: AdminPdfExportIdentity | null | undefined,
+  id: string,
+): AdminJobHandle["domainReference"] {
+  if (queue === "email-reminder") return { queue, reminderExecutionId };
+  if (queue === "pdf-export") {
+    return {
+      queue,
+      pdfExportIdentity:
+        pdfExportIdentity === undefined
+          ? {
+              jobId: id,
+              reportId: "report-1",
+              requestedBy: "user-1",
+              generation: 1,
+            }
+          : pdfExportIdentity,
+    };
+  }
+  return { queue };
+}
+
 function makeJob(
   overrides: Partial<FailedJob> & {
     id: string;
@@ -49,23 +73,12 @@ function makeJob(
       timestamp: 1_700_000_000_000,
       ...failedJobOverrides,
     },
-    domainReference:
-      queue === "email-reminder"
-        ? { queue, reminderExecutionId }
-        : queue === "pdf-export"
-          ? {
-              queue,
-              pdfExportIdentity:
-                pdfExportIdentity === undefined
-                  ? {
-                      jobId: overrides.id,
-                      reportId: "report-1",
-                      requestedBy: "user-1",
-                      generation: 1,
-                    }
-                  : pdfExportIdentity,
-            }
-          : { queue },
+    domainReference: makeDomainReference(
+      queue,
+      reminderExecutionId,
+      pdfExportIdentity,
+      overrides.id,
+    ),
     getState: vi.fn<() => Promise<string>>().mockResolvedValue(state),
     retry: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     removeIfTerminal: vi.fn<AdminJobHandle["removeIfTerminal"]>().mockResolvedValue("removed"),

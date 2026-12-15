@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type { Product } from "../../report-sections";
 
 interface AddItemButtonProps {
@@ -8,7 +10,7 @@ interface AddItemButtonProps {
 }
 
 // Disabled when no assigned product can seed the create dialog.
-export function AddItemButton({ defaultProduct, onAdd }: AddItemButtonProps) {
+export function AddItemButton({ defaultProduct, onAdd }: AddItemButtonProps): JSX.Element {
   return (
     <div className="flex justify-end">
       <button

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import type { CreateSeed } from "../../../shared/hooks/dialogs/editable-list-dialog.types";
 import { responsiveBoardGridClassName } from "../../../shared/ui/layout/responsive-board-grid";
@@ -22,7 +23,7 @@ export function ActivityLanesBlock({
   readOnly,
   onAdd,
   renderItem,
-}: ActivityLanesBlockProps) {
+}: ActivityLanesBlockProps): JSX.Element | null {
   if (lanes.length === 0) return null;
 
   return (

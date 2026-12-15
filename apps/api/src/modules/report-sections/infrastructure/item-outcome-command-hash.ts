@@ -3,6 +3,12 @@ import { createHash } from "node:crypto";
 import type { PromotePlanInput, ResolvePlanInput, RestorePlanInput } from "@weeklyreport/shared";
 
 export type OutcomeCommandOperation = "resolve" | "restore" | "promote";
+
+function compareCodeUnits(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
 type OutcomeCommand = ResolvePlanInput | RestorePlanInput | PromotePlanInput;
 
 // Version is a concurrency precondition, not command intent: a retry after
@@ -34,7 +40,7 @@ export function outcomeCommandHash(
               ? undefined
               : // Code-unit order: the hash must be identical across ICU
                 // versions and process locales (localeCompare is not).
-                [...new Set(resolve.stageNames)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+                [...new Set(resolve.stageNames)].sort(compareCodeUnits),
           priorityRank: resolve.priorityRank,
           parent:
             resolve.parent === undefined

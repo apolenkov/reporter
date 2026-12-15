@@ -9,6 +9,7 @@ import {
   PenTool,
   Search,
 } from "lucide-react";
+import type { JSX } from "react";
 import { toast } from "sonner";
 const stages = {
   Planning: Calendar,
@@ -20,7 +21,7 @@ const stages = {
   Support: LifeBuoy,
 };
 
-export function StageIcon({ name }: { readonly name: string }) {
+export function StageIcon({ name }: { readonly name: string }): JSX.Element {
   const Icon = Object.hasOwn(stages, name) ? stages[name as keyof typeof stages] : Layers;
   return (
     <Icon role="img" aria-label={`Stage: ${name}`} className="size-4">
@@ -28,7 +29,7 @@ export function StageIcon({ name }: { readonly name: string }) {
     </Icon>
   );
 }
-export function StageLegend() {
+export function StageLegend(): JSX.Element {
   return (
     <div
       role="group"
@@ -52,7 +53,7 @@ export function StageToggles({
   readonly owned: readonly string[];
   readonly selected: readonly string[];
   readonly onChange: (names: string[]) => void;
-}) {
+}): JSX.Element {
   return (
     <ToggleGroup
       type="multiple"

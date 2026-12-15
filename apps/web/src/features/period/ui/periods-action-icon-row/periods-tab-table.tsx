@@ -1,6 +1,7 @@
 "use client";
 
 import type { PeriodListItem, PeriodState } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import {
   formatDateWithYear,
@@ -29,7 +30,7 @@ function PeriodTableHeaderRow() {
   );
 }
 
-export function PeriodTable({ rows, testIdPrefix, ...actions }: PeriodTableProps) {
+export function PeriodTable({ rows, testIdPrefix, ...actions }: PeriodTableProps): JSX.Element {
   return (
     <div
       className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]"
@@ -165,6 +166,12 @@ const PROGRESS_TONE_STYLES = {
   red: CHIP_TONE.red,
 } as const;
 
+function progressTone(ratio: number): "success" | "amber" | "red" {
+  if (ratio >= 1) return "success";
+  if (ratio >= PROGRESS_AMBER_THRESHOLD) return "amber";
+  return "red";
+}
+
 // submitted/total with a 3-tier color scale for quick scan of lagging periods.
 function ProgressBadge({
   submitted,
@@ -189,7 +196,7 @@ function ProgressBadge({
     );
   }
   const ratio = submitted / total;
-  const tone = ratio >= 1 ? "success" : ratio >= PROGRESS_AMBER_THRESHOLD ? "amber" : "red";
+  const tone = progressTone(ratio);
   const c = PROGRESS_TONE_STYLES[tone];
   const pending = total - submitted;
   const tooltipText =

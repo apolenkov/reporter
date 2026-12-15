@@ -1,5 +1,6 @@
 import type { RecordOmissionSummary } from "@weeklyreport/shared";
 import type { CSSProperties, ReactNode } from "react";
+import type { JSX } from "react";
 
 import { recordOmissionNoticeText } from "../../../shared/lib/format/record-omission-text";
 import {
@@ -53,7 +54,7 @@ export function PrintExecutiveSummary({
   blockedCount,
   atRiskCount,
   decisionCount,
-}: PrintExecutiveSummaryProps) {
+}: PrintExecutiveSummaryProps): JSX.Element {
   return (
     <section style={{ marginBottom: "20px" }}>
       <h2
@@ -93,7 +94,7 @@ export function PrintRecordOmissionNotice({
   summary,
 }: {
   readonly summary: RecordOmissionSummary;
-}) {
+}): JSX.Element | null {
   const text = recordOmissionNoticeText(summary);
   if (text === null) return null;
   return (

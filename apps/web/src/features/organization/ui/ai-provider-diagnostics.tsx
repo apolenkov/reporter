@@ -2,13 +2,11 @@
 
 import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
 import { ChevronDown } from "lucide-react";
-import { useId, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
-import type { useAiProviderMutations } from "./ai-provider-form-actions/ai-provider-mutations";
+import type { AiProviderMutations } from "./ai-provider-form-actions/ai-provider-mutations";
 import { AiProviderRetainedRevisions } from "./ai-provider-form-actions/ai-provider-retained-revisions";
 import { AiProviderRevisionDetails } from "./ai-provider-form-actions/ai-provider-revision-details";
-
-type AiProviderMutations = ReturnType<typeof useAiProviderMutations>;
 
 export function AiProviderDiagnostics({
   revision,
@@ -20,7 +18,7 @@ export function AiProviderDiagnostics({
   data: AiProviderControlRead;
   mutations: AiProviderMutations;
   allBusy: boolean;
-}>) {
+}>): JSX.Element {
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const diagnosticsBaseId = useId();
   const diagnosticsSummaryId = `${diagnosticsBaseId}-summary`;
@@ -85,7 +83,7 @@ export function AiProviderDiagnostics({
 export function AiProviderLoadError({
   isFetching,
   onRetry,
-}: Readonly<{ isFetching: boolean; onRetry: () => void }>) {
+}: Readonly<{ isFetching: boolean; onRetry: () => void }>): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-3" role="alert">
       <p className="text-[var(--color-destructive)]">Failed to load AI configuration.</p>

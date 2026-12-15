@@ -1,5 +1,6 @@
 import type { Role } from "@weeklyreport/shared";
 import Link from "next/link";
+import type { JSX } from "react";
 
 import { isActiveLink } from "./nav-active";
 import { NavIcon } from "./nav-icon";
@@ -15,7 +16,7 @@ export function MobileNavLinks({
   readonly pathname: string;
   readonly role: Role | null;
   readonly onNavigate: () => void;
-}) {
+}): JSX.Element {
   return (
     <nav aria-label="Mobile navigation" className="flex flex-col p-2">
       {links.map((link) => {

@@ -137,6 +137,12 @@ export function toPublishedSnapshotJson(
   return JSON.parse(JSON.stringify(parsed)) as Prisma.InputJsonValue;
 }
 
+function portfolioStatus(totals: PortfolioOverview["totals"]): PortfolioOverview["status"] {
+  if (totals.red > 0) return "red";
+  if (totals.yellow > 0) return "yellow";
+  return "green";
+}
+
 export function computePortfolioOverviewFromReadSections(
   sections: readonly ReportSectionReadModel[],
 ): PortfolioOverview {
@@ -151,8 +157,7 @@ export function computePortfolioOverviewFromReadSections(
       { green: 0, yellow: 0, red: 0 },
     );
 
-  const status: PortfolioOverview["status"] =
-    totals.red > 0 ? "red" : totals.yellow > 0 ? "yellow" : "green";
+  const status = portfolioStatus(totals);
 
   return { status, totals };
 }

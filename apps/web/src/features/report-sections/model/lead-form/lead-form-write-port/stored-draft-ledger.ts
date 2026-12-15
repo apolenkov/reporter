@@ -79,7 +79,10 @@ function cachedSections(
  * must neither remove nor introduce deletion intent on an uncertain retry.
  * With no such version the save names nothing and the server decides.
  */
-export function useStoredDraftLedger() {
+export function useStoredDraftLedger(): {
+  record: (section: AuthorReportSectionReadModel) => void;
+  deletionsFor: (save: SavedRecords) => IncompleteRecordDeletion[];
+} {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const written = useRef(new Map<string, AuthorReportSectionReadModel>());

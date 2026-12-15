@@ -1,7 +1,7 @@
 "use client";
 
 import { type DbRole, ROLE_LABEL } from "@weeklyreport/shared";
-import { type FocusEventHandler, type SyntheticEvent, useState } from "react";
+import { type FocusEventHandler, type JSX, type SyntheticEvent, useState } from "react";
 
 import type { AdminGroupView } from "../../model/admin-types/admin-types";
 import type { UserFormData } from "../../model/timezone-options/user-form";
@@ -70,17 +70,16 @@ function TextField({
   );
 }
 
+function emailValidityMessage(validity: ValidityState): string | undefined {
+  if (validity.valid) return undefined;
+  if (validity.valueMissing) return "Email is required.";
+  return "Enter a valid email address.";
+}
+
 function IdentityFields({ form, onFormChange }: FormBinding) {
   const [emailError, setEmailError] = useState<string | undefined>(undefined);
   const validateEmail = (event: { currentTarget: HTMLInputElement }) => {
-    const { validity } = event.currentTarget;
-    setEmailError(
-      validity.valid
-        ? undefined
-        : validity.valueMissing
-          ? "Email is required."
-          : "Enter a valid email address.",
-    );
+    setEmailError(emailValidityMessage(event.currentTarget.validity));
   };
 
   return (
@@ -235,7 +234,7 @@ export function UserEditDialogFields({
   readonly groupOptions: readonly AdminGroupView[];
   readonly activeGroups: readonly AdminGroupView[];
   readonly roleLocked: boolean;
-}) {
+}): JSX.Element {
   return (
     <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
       <IdentityFields form={form} onFormChange={onFormChange} />

@@ -85,6 +85,25 @@ function getPdfExportIdentity(queueJobId: string, data: unknown): AdminPdfExport
   };
 }
 
+function getDomainReference(
+  queue: QueueName,
+  job: AdminQueueJob,
+): AdminJobHandle["domainReference"] {
+  if (queue === EMAIL_REMINDER_QUEUE_NAME) {
+    return {
+      queue,
+      reminderExecutionId: getReminderExecutionId(job.data),
+    };
+  }
+  if (queue === PDF_EXPORT_QUEUE_NAME) {
+    return {
+      queue,
+      pdfExportIdentity: getPdfExportIdentity(job.id ?? "", job.data),
+    };
+  }
+  return { queue };
+}
+
 export function createAdminJobHandle(
   queue: QueueName,
   job: AdminQueueJob,
@@ -99,18 +118,7 @@ export function createAdminJobHandle(
       attemptsMade: job.attemptsMade,
       timestamp: job.timestamp,
     }),
-    domainReference:
-      queue === EMAIL_REMINDER_QUEUE_NAME
-        ? {
-            queue,
-            reminderExecutionId: getReminderExecutionId(job.data),
-          }
-        : queue === PDF_EXPORT_QUEUE_NAME
-          ? {
-              queue,
-              pdfExportIdentity: getPdfExportIdentity(job.id ?? "", job.data),
-            }
-          : { queue },
+    domainReference: getDomainReference(queue, job),
     getState: () => job.getState(),
     retry: () => job.retry(),
     removeIfTerminal,

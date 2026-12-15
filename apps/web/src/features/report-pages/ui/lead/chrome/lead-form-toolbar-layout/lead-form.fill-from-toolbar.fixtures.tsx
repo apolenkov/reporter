@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
+import type { CapturedMutation } from "../../../../../../test-utils/mock-trpc";
 import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
 import { LeadReportAssistantStore } from "../../../lead-report-assistant-store";
 
@@ -14,7 +16,52 @@ const PROJECT_ID = "22222222-2222-4222-8222-222222222222";
 
 const AUTHOR_ID = "44444444-4444-4444-8444-444444444444";
 
-export function makeSection(overrides: { status?: "draft" | "submitted" } = {}) {
+interface FillFromToolbarSection {
+  reportSectionId: string;
+  reportId: string;
+  authorId: string;
+  authorName: string;
+  authorRole: "lead";
+  version: number;
+  status: "draft" | "submitted";
+  submittedAt: null;
+  referencedProjects: never[];
+  projects: {
+    projectId: string;
+    projectName: string;
+    trafficLight: "green";
+    ownedStages: { stageId: string; stageName: string; sortOrder: number }[];
+    stageSet: { stageId: string; stageName: string; sortOrder: number }[];
+  }[];
+  items: {
+    id: string;
+    stableId: string;
+    projectId: string;
+    type: "current";
+    text: string;
+    stageNames: string[];
+    tag: string;
+    workflowStatus: "in_progress";
+    carriedOver: boolean;
+  }[];
+  risks: never[];
+  decisions: {
+    id: string;
+    stableId: string;
+    productId: string;
+    text: string;
+    stageNames: string[];
+    owner: string;
+    impact: string;
+  }[];
+  priorities: { id: string; rank: number; text: string }[];
+  activities: never[];
+  reviews: never[];
+}
+
+export function makeSection(
+  overrides: { status?: "draft" | "submitted" } = {},
+): FillFromToolbarSection {
   return {
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
@@ -84,7 +131,18 @@ export function makeSection(overrides: { status?: "draft" | "submitted" } = {}) 
   };
 }
 
-export function submittedHistory(sourceSectionId: string) {
+interface SubmittedHistoryRow {
+  sectionId: string;
+  reportId: string;
+  periodStart: Date;
+  periodEnd: Date;
+  reportStatus: string;
+  sectionStatus: string;
+  submittedAt: Date;
+  publishedAt: Date;
+}
+
+export function submittedHistory(sourceSectionId: string): SubmittedHistoryRow[] {
   return [
     {
       sectionId: sourceSectionId,
@@ -108,7 +166,11 @@ export function buildHarness(
     myHistory?: readonly unknown[];
     unifiedActivityView?: boolean;
   } = {},
-) {
+): {
+  Wrapper: ({ children }: { children: ReactNode }) => JSX.Element;
+  captured: Record<string, CapturedMutation>;
+  queryClient: QueryClient;
+} {
   const { proxy, captured } = createMockTRPC([
     {
       path: ["ai", "availability"],

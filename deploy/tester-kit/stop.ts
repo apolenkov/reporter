@@ -28,9 +28,10 @@ await main(async () => {
   let result = deleted;
   for (const name of ["app", "keycloak", "mailpit"]) {
     const cleanup = await pfStop(name);
-    if (cleanup === 0) continue;
-    warn(`Could not stop ${name} port-forward (exit ${cleanup}).`);
-    result ||= cleanup;
+    if (cleanup !== 0) {
+      warn(`Could not stop ${name} port-forward (exit ${cleanup}).`);
+      result ||= cleanup;
+    }
   }
   if (result !== 0) exit(result);
   say(`Stopped. Secrets stay in ${STATE_DIR}.`);

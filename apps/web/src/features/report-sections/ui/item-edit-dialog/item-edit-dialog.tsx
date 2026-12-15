@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { type JSX, useId } from "react";
 
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
@@ -39,7 +39,7 @@ export interface ItemEditDialogProps {
 }
 
 // One mounted dialog owns one draft store; remounting seeds a fresh draft.
-export function ItemEditDialog({ open, ...rest }: ItemEditDialogProps) {
+export function ItemEditDialog({ open, ...rest }: ItemEditDialogProps): JSX.Element | null {
   if (!open) return null;
   return <ItemEditDialogContent {...rest} />;
 }

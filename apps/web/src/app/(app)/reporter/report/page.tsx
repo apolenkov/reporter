@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { type JSX, Suspense } from "react";
 
 import { LeadForm, LeadFormSkeleton } from "../../../../features/report-pages";
 
@@ -8,7 +8,7 @@ interface Props {
 
 // Addressable entry route: the form replaces it with the active report URL
 // once the current period is known.
-export default async function LeadReportPage({ searchParams }: Props) {
+export default async function LeadReportPage({ searchParams }: Props): Promise<JSX.Element> {
   const { mode } = await searchParams;
   const resolvedMode = mode === "slides" ? mode : "overview";
 

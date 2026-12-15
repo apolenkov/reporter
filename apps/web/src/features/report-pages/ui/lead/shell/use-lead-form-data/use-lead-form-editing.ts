@@ -1,15 +1,28 @@
 "use client";
 
 import type { MyHistoryEntry, ReportSectionReadModel } from "@weeklyreport/shared";
-import { useState } from "react";
+import { type Dispatch, type SetStateAction, useState } from "react";
 
 import type { CrossAuthorRow } from "../../../../../report-sections";
-import type { LeadFormGeneration } from "../../../../../report-sections";
-import type { DraftSaveContent } from "../../../../../report-sections/client";
+import type {
+  DraftPatch,
+  DraftStageMemory,
+  LeadFormGeneration,
+  LeadSubmitReadiness,
+  SubmitOutcome,
+} from "../../../../../report-sections";
+import type {
+  AutosaveSaveReceipt,
+  AutosaveSnapshot,
+  DraftSaveContent,
+  LeadFormOutcomeActions,
+} from "../../../../../report-sections/client";
 import type { LeadFormWritePort } from "../../../../../report-sections/client";
 import { useLeadFormDraft } from "../../../../../report-sections/client";
+import type { LeadFormAddSignals } from "../../chrome/overview-completion-focus/use-lead-form-add-signals";
 import { useLeadFormAddSignals } from "../../chrome/overview-completion-focus/use-lead-form-add-signals";
 import { useLeadFormChrome } from "../../chrome/overview-completion-focus/use-lead-form-chrome";
+import type { LeadFormWriteActions } from "../../chrome/overview-completion-focus/use-lead-form-write-actions";
 import { useLeadFormWriteActions } from "../../chrome/overview-completion-focus/use-lead-form-write-actions";
 
 export interface LeadFormEditingData {
@@ -37,9 +50,53 @@ function countUnsetOwnStages(payload: DraftSaveContent | null): number {
   return (payload?.stageStatuses ?? []).filter((status) => status.status == null).length;
 }
 
+type DraftRecovery =
+  import("../../../../../report-sections/model/autosave/autosave-types").AutosaveRecovery;
+type DraftSaveResult =
+  import("../../../../../report-sections/model/autosave/autosave-types").PersistedSaveResult;
+
+interface LeadFormDraftResult {
+  readonly generation: LeadFormGeneration | null;
+  readonly draft: ReportSectionReadModel | null;
+  readonly draftPayload: DraftSaveContent | null;
+  readonly dirty: boolean;
+  readonly autosave: AutosaveSnapshot;
+  readonly lastSaveReceipt: AutosaveSaveReceipt | null;
+  readonly receiptScope: string;
+  readonly stageMemory: DraftStageMemory;
+  readonly adoptServerSection: (section: ReportSectionReadModel) => void;
+  readonly outcomes: LeadFormOutcomeActions;
+  readonly version: number;
+  readonly isSubmitted: boolean;
+  readonly markUnsubmitted: () => void;
+  readonly setVersionSafe: (next: number) => void;
+  readonly save: () => Promise<void>;
+  readonly savePersisted: (token: string) => Promise<DraftSaveResult>;
+  readonly abandonPersisted: (token: string) => void;
+  readonly saveRecovery: DraftRecovery | null;
+  readonly retrySameAttempt: (token: string) => boolean;
+  readonly submit: () => Promise<SubmitOutcome>;
+  readonly reloadAfterConflict: () => void;
+  readonly apply: (patch: DraftPatch) => void;
+  readonly submitReadiness: LeadSubmitReadiness;
+}
+
+export interface LeadFormEditingResult {
+  readonly draft: LeadFormDraftResult;
+  readonly addSignals: LeadFormAddSignals;
+  readonly writeActions: LeadFormWriteActions;
+  readonly unsetOwnStageCount: number;
+  readonly groupExpanded: boolean;
+  readonly setGroupExpanded: Dispatch<SetStateAction<boolean>>;
+  readonly isSubmitted: boolean;
+  readonly selectedPeriodId: string | null;
+  readonly showArchivePeriods: boolean;
+  readonly setShowArchivePeriods: (next: boolean) => void;
+}
+
 // Draft engine, add-signals, write-action dialogs and page chrome are wired in
 // the same order LeadForm expects; hook order must stay stable across renders.
-export function useLeadFormEditing(args: UseLeadFormEditingArgs) {
+export function useLeadFormEditing(args: UseLeadFormEditingArgs): LeadFormEditingResult {
   const { generation, pinnedReportId, data, writePort } = args;
   const draft = useLeadFormDraft({
     generation,

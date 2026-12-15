@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentProps, type ComponentType, useId, useState } from "react";
+import { type ComponentProps, type ComponentType, type JSX, useId, useState } from "react";
 
 import { PAUSED_PROGRESS } from "../../../../shared/lib/status/item-progress-presentation";
 import type { AccordionReviewContext } from "../../../review/index";
@@ -114,7 +114,7 @@ export function ActivityRecordDetails({
   readonly card: HeadActivityRecords;
   readonly review?: AccordionReviewContext | undefined;
   readonly Row?: ActivityReviewRow | undefined;
-}) {
+}): JSX.Element {
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   return (

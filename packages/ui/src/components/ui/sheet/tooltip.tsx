@@ -8,7 +8,7 @@ import type * as React from "react";
 function TooltipProvider({
   delayDuration = 0,
   ...props
-}: Readonly<React.ComponentProps<typeof TooltipPrimitive.Provider>>) {
+}: Readonly<React.ComponentProps<typeof TooltipPrimitive.Provider>>): React.JSX.Element {
   return (
     <TooltipPrimitive.Provider
       data-slot="tooltip-provider"
@@ -19,14 +19,16 @@ function TooltipProvider({
 }
 
 /** Coordinates one tooltip trigger with its content panel. */
-function Tooltip({ ...props }: Readonly<React.ComponentProps<typeof TooltipPrimitive.Root>>) {
+function Tooltip({
+  ...props
+}: Readonly<React.ComponentProps<typeof TooltipPrimitive.Root>>): React.JSX.Element {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
 }
 
 /** Element that shows the tooltip on hover/focus. */
 function TooltipTrigger({
   ...props
-}: Readonly<React.ComponentProps<typeof TooltipPrimitive.Trigger>>) {
+}: Readonly<React.ComponentProps<typeof TooltipPrimitive.Trigger>>): React.JSX.Element {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
 }
 
@@ -42,7 +44,7 @@ function TooltipContent({
     /** Hides the default arrow for a consumer-provided tooltip surface. */
     readonly hideArrow?: boolean;
   }
->) {
+>): React.JSX.Element {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content

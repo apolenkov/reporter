@@ -10,7 +10,7 @@ export function sleep(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)), 0, 0, ms);
 }
 
-export type RoleName = "lead" | "head" | "viewer" | "admin";
+type RoleName = "lead" | "head" | "viewer" | "admin";
 
 /** One finished call: the evidence the report is built from. */
 export type CallRecord = Readonly<{
@@ -24,7 +24,7 @@ export type CallRecord = Readonly<{
   code: string;
 }>;
 
-export type Outcome = Readonly<{
+type Outcome = Readonly<{
   ok: boolean;
   status: number;
   code: string;
@@ -106,12 +106,31 @@ type CallSpec = Readonly<{
 
 const MESSAGE_CHARS = 240;
 
+export interface Api {
+  calls: CallRecord[];
+  as: (role: RoleName) => {
+    query: (
+      step: string,
+      path: string,
+      input?: unknown,
+      expected?: CallRecord["expected"],
+    ) => Outcome;
+    mutate: (
+      step: string,
+      path: string,
+      input?: unknown,
+      expected?: CallRecord["expected"],
+    ) => Outcome;
+  };
+  close: () => void;
+}
+
 /** Signed-in browsers per role; each one calls `/trpc` like the web client does. */
 export function createApi(
   url: string,
   passwords: Readonly<Record<string, string>>,
   ledgerDir: string,
-) {
+): Api {
   configureRate("trpc", `${ledgerDir}/trpc.log`, TRPC_BUDGET);
   configureRate("auth", `${ledgerDir}/auth.log`, AUTH_BUDGET);
   const browsers = new Map<RoleName, Browser>();
@@ -166,5 +185,3 @@ export function createApi(
     },
   };
 }
-
-export type Api = ReturnType<typeof createApi>;

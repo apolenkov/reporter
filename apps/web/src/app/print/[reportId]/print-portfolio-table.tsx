@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type { WeeklyPortfolioProduct } from "../../../features/report-sections";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import {
@@ -95,7 +97,7 @@ function PrintPortfolioRow({ product }: { readonly product: WeeklyPortfolioProdu
   );
 }
 
-export function PrintPortfolioTable({ products }: PrintPortfolioTableProps) {
+export function PrintPortfolioTable({ products }: PrintPortfolioTableProps): JSX.Element {
   return (
     <table
       style={{

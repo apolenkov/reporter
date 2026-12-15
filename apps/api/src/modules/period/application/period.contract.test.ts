@@ -50,16 +50,21 @@ const PERIOD_START = new Date("2026-04-06T00:00:00.000Z");
 const PERIOD_END = new Date("2026-04-12T23:59:59.999Z");
 const REOPENED_AT = new Date("2026-04-14T09:00:00.000Z");
 
+function resolvePeriodState(
+  archived: boolean | undefined,
+  periodStatus: PeriodStatus,
+): "archived" | "published" | "open" {
+  if (archived) return "archived";
+  if (periodStatus === "published") return "published";
+  return "open";
+}
+
 function toPeriodLifecycleExpectation(report: MockReport): PeriodLifecycleExpectation {
   const isPublished = report.periodStatus !== "open";
   return {
     periodStart: new Date(PERIOD_START),
     periodEnd: new Date(PERIOD_END),
-    periodState: report.archived
-      ? "archived"
-      : report.periodStatus === "published"
-        ? "published"
-        : "open",
+    periodState: resolvePeriodState(report.archived, report.periodStatus),
     status: isPublished ? "published" : "draft",
     periodStatus: report.periodStatus,
     archived: report.archived ?? false,

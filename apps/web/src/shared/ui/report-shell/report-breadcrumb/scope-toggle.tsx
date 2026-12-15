@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import { segmentClassName, SegmentedToggle } from "../segmented-toggle/segmented-toggle";
 
@@ -31,7 +31,7 @@ export function ScopeToggle<T extends ScopeValue>({
   allowedScopes,
   size = "sm",
   ariaLabel = "Slide scope",
-}: ScopeToggleProps<T>) {
+}: ScopeToggleProps<T>): JSX.Element {
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // WAI-ARIA radiogroup keyboard model: arrow keys move focus to the adjacent

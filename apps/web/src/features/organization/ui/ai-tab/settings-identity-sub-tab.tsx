@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_FULL_NAME_LENGTH, MAX_SHORT_NAME_LENGTH } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { CheckIcon } from "../../../../shared/ui/settings/settings-tab";
 import { useOrgIdentityForm } from "./use-org-identity-form";
@@ -161,7 +162,7 @@ function IdentityFields({ form }: { readonly form: OrgIdentityFormModel }) {
   );
 }
 
-export function IdentitySubTab() {
+export function IdentitySubTab(): JSX.Element {
   const form = useOrgIdentityForm();
   if (form.loadError) return <IdentityLoadError />;
   if (!form.isHydrated) return <IdentityLoading />;

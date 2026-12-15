@@ -33,6 +33,14 @@ const command = (
   ...overrides,
 });
 
+function workflowStatusForOutcome(
+  outcome: ResolvePlanInput["outcome"],
+): "done" | "in_progress" | "planned" {
+  if (outcome === "done") return "done";
+  if (outcome === "continue") return "in_progress";
+  return "planned";
+}
+
 describe("atomic item outcome transitions", () => {
   it.each(["done", "plan_next", "wont_do"] as const)(
     "resolves the prior next-step promise, not the old result, as %s",
@@ -95,9 +103,7 @@ describe("atomic item outcome transitions", () => {
         }),
       );
       expect(result.afterState.type).toBe(outcome === "plan_next" ? "next" : "current");
-      expect(result.afterState.workflowStatus).toBe(
-        outcome === "done" ? "done" : outcome === "continue" ? "in_progress" : "planned",
-      );
+      expect(result.afterState.workflowStatus).toBe(workflowStatusForOutcome(outcome));
       expect(result.afterState.nextStepText).toBeNull();
     },
   );

@@ -4,6 +4,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,7 +41,7 @@ const PROJECT_ID = "22222222-2222-2222-2222-222222222222";
 const AUTHOR_ID = "44444444-4444-4444-4444-444444444444";
 const STAGE_ID = "88888888-8888-4888-8888-888888888888";
 
-function makeSection() {
+function makeSection(): ReportSectionReadModel {
   return makeLeadFormSectionFixture({
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
@@ -72,8 +73,7 @@ function makeSection() {
 }
 
 function buildHarness(
-  section: () =>
-    ReturnType<typeof makeSection> | Promise<ReturnType<typeof makeSection>> = makeSection,
+  section: () => ReportSectionReadModel | Promise<ReportSectionReadModel> = makeSection,
 ) {
   const { proxy, captured } = createMockTRPC([
     {
@@ -158,8 +158,7 @@ async function flush() {
 }
 
 async function renderLoaded(
-  section: () =>
-    ReturnType<typeof makeSection> | Promise<ReturnType<typeof makeSection>> = makeSection,
+  section: () => ReportSectionReadModel | Promise<ReportSectionReadModel> = makeSection,
 ) {
   const harness = buildHarness(section);
   // The load cascade never settles under fake timers, so the form comes up on
@@ -241,8 +240,8 @@ describe("lead-form draft: autosave cadence", () => {
     const user = userEvent.setup();
     let serverSection = makeSection();
     let queryCount = 0;
-    let resolveRefetch!: (section: ReturnType<typeof makeSection>) => void;
-    const refetchSection = new Promise<ReturnType<typeof makeSection>>((resolve) => {
+    let resolveRefetch!: (section: ReportSectionReadModel) => void;
+    const refetchSection = new Promise<ReportSectionReadModel>((resolve) => {
       resolveRefetch = resolve;
     });
     const { Wrapper, captured } = buildHarness(() =>
@@ -254,7 +253,7 @@ describe("lead-form draft: autosave cadence", () => {
       </Wrapper>,
     );
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
-    let resolveFirstSave!: (section: ReturnType<typeof makeSection>) => void;
+    let resolveFirstSave!: (section: ReportSectionReadModel) => void;
     const saveDraft = expectDefined(captured["reports.saveDraft"]).mutationFn;
     saveDraft.mockImplementationOnce(
       () =>
@@ -319,8 +318,8 @@ describe("lead-form draft: autosave cadence", () => {
     vi.useRealTimers();
     const user = userEvent.setup();
     let queryCount = 0;
-    let resolveRefetch!: (section: ReturnType<typeof makeSection>) => void;
-    const refetchSection = new Promise<ReturnType<typeof makeSection>>((resolve) => {
+    let resolveRefetch!: (section: ReportSectionReadModel) => void;
+    const refetchSection = new Promise<ReportSectionReadModel>((resolve) => {
       resolveRefetch = resolve;
     });
     const { Wrapper, captured } = buildHarness(() =>
@@ -333,7 +332,7 @@ describe("lead-form draft: autosave cadence", () => {
     );
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    let resolveFirstSave!: (section: ReturnType<typeof makeSection>) => void;
+    let resolveFirstSave!: (section: ReportSectionReadModel) => void;
     const saveDraft = expectDefined(captured["reports.saveDraft"]).mutationFn;
     saveDraft.mockImplementationOnce(
       () =>

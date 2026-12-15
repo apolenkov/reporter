@@ -3,13 +3,70 @@ import type { Prisma as PrismaTypes } from "@prisma/client";
 export type AnnotationWithThread = PrismaTypes.AgentationAnnotationGetPayload<{
   include: { threadMessages: { orderBy: { timestamp: "asc" } } };
 }>;
-export type SessionWithAnnotations = PrismaTypes.AgentationSessionGetPayload<{
+type SessionWithAnnotations = PrismaTypes.AgentationSessionGetPayload<{
   include: {
     annotations: {
       include: { threadMessages: { orderBy: { timestamp: "asc" } } };
     };
   };
 }>;
+
+interface MappedAgentationThreadMessage {
+  id: string;
+  role: string;
+  content: string;
+  timestamp: number;
+}
+
+export interface MappedAgentationAnnotation {
+  id: string;
+  clientId: string;
+  sessionId: string;
+  x: number;
+  y: number;
+  comment: string;
+  element: string;
+  elementPath: string;
+  timestamp: number;
+  selectedText?: string;
+  boundingBox?: PrismaTypes.JsonValue;
+  nearbyText?: string;
+  cssClasses?: string;
+  nearbyElements?: string;
+  computedStyles?: string;
+  fullPath?: string;
+  accessibility?: string;
+  isMultiSelect: boolean;
+  isFixed: boolean;
+  reactComponents?: string;
+  sourceFile?: string;
+  drawingIndex?: number;
+  elementBoundingBoxes?: PrismaTypes.JsonValue;
+  placement?: PrismaTypes.JsonValue;
+  rearrange?: PrismaTypes.JsonValue;
+  url?: string;
+  kind: string;
+  intent?: string;
+  severity?: string;
+  status: string;
+  thread: MappedAgentationThreadMessage[];
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt?: string;
+  resolvedBy?: string;
+  authorId: string;
+}
+
+export interface MappedAgentationSession {
+  id: string;
+  url: string;
+  status: string;
+  projectId: string;
+  metadata?: PrismaTypes.JsonValue;
+  createdAt: string;
+  updatedAt: string;
+  annotations?: MappedAgentationAnnotation[];
+}
 
 function present<const Key extends string, Value>(
   key: Key,
@@ -18,7 +75,7 @@ function present<const Key extends string, Value>(
   return value === null ? {} : ({ [key]: value } as Record<Key, Value>);
 }
 
-export function mapAnnotation(row: AnnotationWithThread) {
+export function mapAnnotation(row: AnnotationWithThread): MappedAgentationAnnotation {
   return {
     id: row.id,
     clientId: row.clientId,
@@ -66,7 +123,7 @@ export function mapAnnotation(row: AnnotationWithThread) {
 
 export function mapSession(
   row: SessionWithAnnotations | PrismaTypes.AgentationSessionGetPayload<object>,
-) {
+): MappedAgentationSession {
   return {
     id: row.id,
     url: row.url,
@@ -79,13 +136,21 @@ export function mapSession(
   };
 }
 
+export interface MappedAgentationEvent {
+  payload: unknown;
+  timestamp: string;
+  sessionId?: string;
+  sequence: bigint;
+  type: string;
+}
+
 export function mapEvent(row: {
   sequence: bigint;
   type: string;
   sessionId: string | null;
   payload: unknown;
   createdAt: Date;
-}) {
+}): MappedAgentationEvent {
   return {
     sequence: row.sequence,
     type: row.type,

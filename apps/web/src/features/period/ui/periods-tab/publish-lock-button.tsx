@@ -1,7 +1,7 @@
 "use client";
 
 import type { PeriodStatus } from "@weeklyreport/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 
@@ -149,7 +149,7 @@ export function PublishLockButton({
   canPublish = true,
   publishDisabledReason = PUBLISH_REQUIREMENT_HINT,
   omittedRecordsNote,
-}: PublishLockButtonProps) {
+}: PublishLockButtonProps): JSX.Element {
   const [showDialog, setShowDialog] = useState(false);
   const publishButtonRef = useRef<HTMLButtonElement>(null);
   const focusPublishRef = useRef(false);

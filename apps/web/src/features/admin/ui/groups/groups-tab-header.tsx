@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
 import { TabFilter, TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 
@@ -29,7 +31,7 @@ export function GroupsTabHeader({
   search,
   onSearchChange,
   onAdd,
-}: GroupsTabHeaderProps) {
+}: GroupsTabHeaderProps): JSX.Element {
   return (
     <TabHeader
       title="Groups"

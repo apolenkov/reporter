@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { render, type RenderResult } from "@testing-library/react";
 import type { PeriodListItem } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 
+import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
-import { createMockTRPC } from "../../../../test-utils/mock-trpc";
+import { type CapturedMutation, createMockTRPC } from "../../../../test-utils/mock-trpc";
 import { PeriodsTab } from "./periods-tab";
 
 // ----- fixtures ------------------------------------------------------
@@ -62,13 +63,21 @@ export const archivedRow = makeRow({
 
 // ----- tRPC test double ----------------------------------------------
 
-export function renderTab(args?: {
-  active?: PeriodListItem[];
-  archive?: PeriodListItem[];
+interface RenderTabOptions {
+  readonly active?: PeriodListItem[];
+  readonly archive?: PeriodListItem[];
   // Archive page by server input (cursor included); defaults to one page.
-  archivePages?: (input: { cursor?: unknown }) => unknown;
-  activeError?: boolean;
-}) {
+  readonly archivePages?: (input: { cursor?: unknown }) => unknown;
+  readonly activeError?: boolean;
+}
+
+interface RenderTabResult extends RenderResult {
+  readonly captured: Record<string, CapturedMutation>;
+  readonly qc: QueryClient;
+  readonly trpc: TRPCProxy;
+}
+
+export function renderTab(args?: RenderTabOptions): RenderTabResult {
   const activeRows = args?.active ?? [openRow, publishedFresh, publishedStale];
   const archiveRows = args?.archive ?? [archivedRow];
 

@@ -1,5 +1,6 @@
 import { shortNameFromName } from "@weeklyreport/shared";
-import { useRef } from "react";
+import type { RefObject } from "react";
+import { type JSX, useRef } from "react";
 
 import { useSdlcTooltip } from "../../../../shared/ui/feedback/sdlc-tooltip";
 import { STAGE_ICONS } from "../../../report-sections";
@@ -7,7 +8,9 @@ import type { GridAuthor, GridTone } from "../../model/slide-grid-authors/slide-
 import { authorRoleLabel } from "../author-role-label";
 import { SLIDE_AUTHOR_BADGE_CLASS } from "./slide-layout";
 
-export function useHoverTooltip<T extends HTMLElement = HTMLSpanElement>(content: string) {
+export function useHoverTooltip<T extends HTMLElement = HTMLSpanElement>(
+  content: string,
+): { ref: RefObject<T | null>; onMouseEnter: () => void; onMouseLeave: () => void } {
   const ref = useRef<T | null>(null);
   const tooltip = useSdlcTooltip();
   return {
@@ -27,15 +30,18 @@ export function authorSlotBackground(author: GridAuthor): string {
   return `var(--slide-author-${String(author.colorIndex)})`;
 }
 
-export function AuthorBadge({ author }: { readonly author: GridAuthor | undefined }) {
+function authorBadgeLabel(author: GridAuthor | undefined): string {
+  if (author === undefined) return "Unknown author";
+  const shortName = shortNameFromName(author.name);
+  if (author.role === undefined) return shortName;
+  return `${shortName} · ${authorRoleLabel(author.role)}`;
+}
+
+export function AuthorBadge({ author }: { readonly author: GridAuthor | undefined }): JSX.Element {
   // The tooltip label mirrors the footer legend entry for pointer users
   // inspecting the persistent row marker.
   const unknown = author === undefined;
-  const label = unknown
-    ? "Unknown author"
-    : author.role === undefined
-      ? shortNameFromName(author.name)
-      : `${shortNameFromName(author.name)} · ${authorRoleLabel(author.role)}`;
+  const label = authorBadgeLabel(author);
   const tooltip = useHoverTooltip(label);
   // A missing author still surfaces the foreign-record marker as unknown.
   return (
@@ -102,7 +108,11 @@ function StageWatermark({ stageName }: { readonly stageName: string }) {
   );
 }
 
-export function StageWatermarks({ stageNames }: { readonly stageNames: readonly string[] }) {
+export function StageWatermarks({
+  stageNames,
+}: {
+  readonly stageNames: readonly string[];
+}): JSX.Element | null {
   if (stageNames.length === 0) return null;
   return (
     <span
@@ -118,7 +128,11 @@ export function StageWatermarks({ stageNames }: { readonly stageNames: readonly 
 }
 
 // Only stages that appear on the slide, in canonical pipeline order.
-export function StageLegend({ stageNames }: { readonly stageNames: readonly string[] }) {
+export function StageLegend({
+  stageNames,
+}: {
+  readonly stageNames: readonly string[];
+}): JSX.Element | null {
   if (stageNames.length === 0) return null;
   return (
     <div

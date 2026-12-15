@@ -2,13 +2,21 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
+import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
 // Each mutation wires its own cache invalidation and toast feedback so the
 // Users tab component only has to call `.mutate`.
 const onError = (err: { message: string }) => toast.error(err.message);
 
-export function useUserMutations(onSaved: () => void) {
+interface UserMutations {
+  readonly saveUserMut: TRPCMutationResult<TRPCProxy["admin"]["saveUser"]>;
+  readonly deleteUserMut: TRPCMutationResult<TRPCProxy["admin"]["deleteUser"]>;
+  readonly deactivateUserMut: TRPCMutationResult<TRPCProxy["admin"]["deactivateUser"]>;
+  readonly activateUserMut: TRPCMutationResult<TRPCProxy["admin"]["activateUser"]>;
+}
+
+export function useUserMutations(onSaved: () => void): UserMutations {
   const trpc = useTRPC();
   const qc = useQueryClient();
 

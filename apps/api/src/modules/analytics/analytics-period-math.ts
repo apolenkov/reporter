@@ -98,8 +98,8 @@ export function collectProjectNames(
   const statuses = reports.flatMap((r) => r.sections).flatMap((s) => s.projectStatuses);
   const names = new Map<string, string>();
   for (const ps of statuses) {
-    if (projectId && ps.projectId !== projectId) continue;
-    if (!names.has(ps.projectId)) names.set(ps.projectId, ps.project.name);
+    if (!(projectId && ps.projectId !== projectId) && !names.has(ps.projectId))
+      names.set(ps.projectId, ps.project.name);
   }
   return names;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { type RecordCommentView } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { shortItemLabel } from "../../../../shared/lib/format/short-label";
 import { ReviewCommentList } from "../../../../shared/ui/feedback/review-comment-list";
@@ -103,7 +104,7 @@ export function RecordComments({
   readonly subject?: string | undefined;
   readonly subjectReference?: string | undefined;
   readonly onMutated: () => void;
-}) {
+}): JSX.Element | null {
   const c = useRecordCommentState(anchor, currentUserId, onMutated);
   const { id, feedback, feedbackId, deleteCandidate } = c;
   // Retire stale confirmations, but keep in-flight deletes until they settle.

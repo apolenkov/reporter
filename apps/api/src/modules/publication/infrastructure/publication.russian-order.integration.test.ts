@@ -14,8 +14,8 @@ import { WeeklyReportPrismaRepository } from "../../weekly-report/weekly-report/
 import { PublicationService } from "../application/publication.service.js";
 import { PublicationPrismaRepository } from "./publication.prisma-repository";
 
-// Russian (ICU "ru") order. "Ёлкин" starts with U+0401, which sorts before
-// "Антонов" (U+0410) by code point, so the three orders differ.
+// Russian (ICU "ru") order. Names starting with U+0401 sort before names
+// starting with U+0410 by code point, so the three orders differ.
 const RUSSIAN_ORDER = ["Антонов", "Борисов", "Егоров", "Ёлкин", "Жуков"] as const;
 
 // Inserted out of order so neither insertion nor id order matches RUSSIAN_ORDER.
@@ -160,7 +160,7 @@ describe("publication Russian author order (integration)", () => {
     });
     expect(outcome.published).toBe(true);
 
-    // "Антонов" moves to the end of the live order; the snapshot must not move.
+    // The Antonov lead moves to the end of the live order; the snapshot must not move.
     const antonov = expectDefined(CYRILLIC_LEADS.find((lead) => lead.name === "Антонов"));
     await prisma.user.update({
       where: { id: antonov.id },

@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import type { DefaultArgs } from "@prisma/client/runtime/client";
 import type {
   AuthorReportSectionReadModel,
   DraftSavePayload,
@@ -6,7 +7,7 @@ import type {
 } from "@weeklyreport/shared";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
-import type { seedTestData } from "../../../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import type { SeedTestData } from "../../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { buildTransition } from "../../../period/index.js";
 import {
   buildAssembledReportFromPrismaRow,
@@ -14,7 +15,23 @@ import {
   toPublishedSnapshotJson,
 } from "../../index.js";
 
-type TestData = Awaited<ReturnType<typeof seedTestData>>;
+interface SeededPriorPlan {
+  report: Prisma.ReportGetPayload<object>;
+  section: Prisma.ReportSectionGetPayload<object>;
+  item: Prisma.ItemGetPayload<object>;
+  snapshot: Prisma.InputJsonValue;
+}
+
+interface PreparedOutcomeSource {
+  item: Prisma.ItemGetPayload<object>;
+  source: ResolvePlanInput["source"];
+  prior: SeededPriorPlan | null;
+}
+
+interface OutcomePeriodFixture {
+  report: Prisma.ReportGetPayload<object>;
+  section: Prisma.ReportSectionGetPayload<object>;
+}
 
 export const OUTCOME_STAGE = {
   id: "a1000000-0000-4000-a000-000000000001",
@@ -57,7 +74,10 @@ export const OUTCOME_CASES = (["current", "prior"] as const).flatMap((sourceKind
   ).map((expected) => ({ sourceKind, ...expected })),
 );
 
-export async function assignOutcomeStage(prisma: PrismaClient, testData: TestData): Promise<void> {
+export async function assignOutcomeStage(
+  prisma: PrismaClient,
+  testData: SeedTestData,
+): Promise<void> {
   await prisma.stage.create({
     data: { id: OUTCOME_STAGE.id, name: OUTCOME_STAGE.name, sortOrder: 3 },
   });
@@ -80,7 +100,12 @@ export function seedOutcomeItem(
     readonly workflowStatus?: "planned" | "in_progress" | "paused" | "postponed" | "done";
     readonly text?: string;
   },
-) {
+): Prisma.Prisma__ItemClient<
+  Prisma.ItemGetPayload<object>,
+  never,
+  DefaultArgs,
+  Prisma.PrismaClientOptions
+> {
   const type = input.type ?? "current";
   return prisma.item.create({
     data: {
@@ -143,7 +168,10 @@ export async function publishReportFixture(
   return snapshot;
 }
 
-export async function seedPriorPlan(prisma: PrismaClient, testData: TestData) {
+export async function seedPriorPlan(
+  prisma: PrismaClient,
+  testData: SeedTestData,
+): Promise<SeededPriorPlan> {
   const report = await prisma.report.create({
     data: {
       periodStart: new Date("2026-03-31T00:00:00.000Z"),
@@ -176,9 +204,9 @@ export async function seedPriorPlan(prisma: PrismaClient, testData: TestData) {
 
 export async function prepareOutcomeSource(
   prisma: PrismaClient,
-  testData: TestData,
+  testData: SeedTestData,
   kind: "current" | "prior",
-) {
+): Promise<PreparedOutcomeSource> {
   if (kind === "current") {
     const item = await seedOutcomeItem(prisma, {
       sectionId: testData.section.id,
@@ -204,9 +232,9 @@ export async function prepareOutcomeSource(
 
 export async function createOutcomePeriod(
   prisma: PrismaClient,
-  testData: TestData,
+  testData: SeedTestData,
   weekOffset: number,
-) {
+): Promise<OutcomePeriodFixture> {
   const periodStart = new Date(Date.UTC(2026, 3, 7 + weekOffset * 7, 0, 0, 0));
   const periodEnd = new Date(periodStart.getTime() + 6 * 86_400_000);
   const report = await prisma.report.create({

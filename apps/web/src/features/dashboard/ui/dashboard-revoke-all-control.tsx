@@ -1,7 +1,7 @@
 "use client";
 
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
 
@@ -67,7 +67,7 @@ export function DashboardRevokeAllControl({
   report,
   submittedCount,
   onRevokeAll,
-}: DashboardRevokeAllControlProps) {
+}: DashboardRevokeAllControlProps): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const canRevoke = Boolean(report && report.periodStatus !== "published" && submittedCount > 0);
   if (!canRevoke || !report) return null;

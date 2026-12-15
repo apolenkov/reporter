@@ -61,13 +61,24 @@ interface UnifiedActivityEditingArgs {
     ((week: "current" | "next", items: KanbanItem[]) => void) | undefined;
 }
 
+interface UnifiedActivityEditing {
+  readonly editState: UnifiedActivityEditState | null;
+  readonly pendingDelete: UnifiedActivityEntry | null;
+  readonly requestEdit: (entry: UnifiedActivityEntry) => void;
+  readonly requestDelete: (entry: UnifiedActivityEntry) => void;
+  readonly saveEdited: (next: KanbanItem) => void;
+  readonly confirmDelete: () => void;
+  readonly cancelEdit: () => void;
+  readonly cancelDelete: () => void;
+}
+
 // Foreign records are read-only regardless of the section's own lock, so both
 // entry points bail before touching state.
 export function useUnifiedActivityEditing({
   entries,
   readOnly,
   onWeekItemsChange,
-}: UnifiedActivityEditingArgs) {
+}: UnifiedActivityEditingArgs): UnifiedActivityEditing {
   const [editState, setEditState] = useState<UnifiedActivityEditState | null>(null);
   const [pendingDelete, setPendingDelete] = useState<UnifiedActivityEntry | null>(null);
 

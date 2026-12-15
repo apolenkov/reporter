@@ -63,52 +63,57 @@ const nestDecoratorNames = (sourceFile: ts.SourceFile): ReadonlySet<string> =>
     }),
   );
 
+async function entriesForSourceFile(file: string): Promise<readonly ConstructorInventoryEntry[]> {
+  const sourceText = readFileSync(file, "utf8");
+  const sourceFile = ts.createSourceFile(
+    file,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const decorators = nestDecoratorNames(sourceFile);
+  const classCandidates: {
+    node: ts.ClassDeclaration;
+    constructorDeclaration: ts.ConstructorDeclaration;
+  }[] = [];
+  ts.forEachChild(sourceFile, (node) => {
+    if (!ts.isClassDeclaration(node) || !node.name) return;
+    const classDecorators = ts
+      .getDecorators(node)
+      ?.map(decoratorName)
+      .filter((name): name is string => name !== null);
+    if (!classDecorators?.some((name) => decorators.has(name))) return;
+    const constructorDeclaration = node.members.find(ts.isConstructorDeclaration);
+    if (!constructorDeclaration || constructorDeclaration.parameters.length === 0) {
+      return;
+    }
+    classCandidates.push({ node, constructorDeclaration });
+  });
+  if (classCandidates.length === 0) return [];
+  const loadedModule = (await import(pathToFileURL(file).href)) as Readonly<
+    Record<string, unknown>
+  >;
+  return classCandidates.map(({ node, constructorDeclaration }) => {
+    const target = loadedModule[node.name?.text ?? ""] as ConstructorTarget | undefined;
+    if (!target) {
+      throw new Error(
+        `Nest class ${node.name?.text ?? "<anonymous>"} is not exported from ${relative(process.cwd(), file)}`,
+      );
+    }
+    return {
+      file,
+      className: node.name?.text ?? "<anonymous>",
+      target,
+      parameterCount: constructorDeclaration.parameters.length,
+    };
+  });
+}
+
 const constructorInventory = async (): Promise<readonly ConstructorInventoryEntry[]> => {
   const entries: ConstructorInventoryEntry[] = [];
   for (const file of collectSourceFiles(apiSourceRoot)) {
-    const sourceText = readFileSync(file, "utf8");
-    const sourceFile = ts.createSourceFile(
-      file,
-      sourceText,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
-    );
-    const decorators = nestDecoratorNames(sourceFile);
-    const classCandidates: ts.ClassDeclaration[] = [];
-    ts.forEachChild(sourceFile, (node) => {
-      if (!ts.isClassDeclaration(node) || !node.name) return;
-      const classDecorators = ts
-        .getDecorators(node)
-        ?.map(decoratorName)
-        .filter((name): name is string => name !== null);
-      if (!classDecorators?.some((name) => decorators.has(name))) return;
-      const constructorDeclaration = node.members.find(ts.isConstructorDeclaration);
-      if (!constructorDeclaration || constructorDeclaration.parameters.length === 0) {
-        return;
-      }
-      classCandidates.push(node);
-    });
-    if (classCandidates.length === 0) continue;
-    const loadedModule = (await import(pathToFileURL(file).href)) as Readonly<
-      Record<string, unknown>
-    >;
-    for (const node of classCandidates) {
-      const constructorDeclaration = node.members.find(ts.isConstructorDeclaration);
-      if (!constructorDeclaration) continue;
-      const target = loadedModule[node.name?.text ?? ""] as ConstructorTarget | undefined;
-      if (!target) {
-        throw new Error(
-          `Nest class ${node.name?.text ?? "<anonymous>"} is not exported from ${relative(process.cwd(), file)}`,
-        );
-      }
-      entries.push({
-        file,
-        className: node.name?.text ?? "<anonymous>",
-        target,
-        parameterCount: constructorDeclaration.parameters.length,
-      });
-    }
+    entries.push(...(await entriesForSourceFile(file)));
   }
   return entries;
 };

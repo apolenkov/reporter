@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type {
   WeeklyReportDecision,
   WeeklyReportItem,
@@ -46,7 +48,7 @@ function ItemOutcomeDetails({ item }: { readonly item: WeeklyReportItem }) {
   );
 }
 
-export function ItemRecordContent({ item }: { readonly item: WeeklyReportItem }) {
+export function ItemRecordContent({ item }: { readonly item: WeeklyReportItem }): JSX.Element {
   return (
     <div className="min-w-0 pt-px text-[14.5px] leading-normal text-[var(--color-foreground)]">
       <p className="[overflow-wrap:anywhere]">{item.text}</p>
@@ -65,7 +67,7 @@ export function ItemRecordContent({ item }: { readonly item: WeeklyReportItem })
   );
 }
 
-export function RiskRecordContent({ risk }: { readonly risk: WeeklyReportRisk }) {
+export function RiskRecordContent({ risk }: { readonly risk: WeeklyReportRisk }): JSX.Element {
   return (
     <div className="min-w-0 pt-px">
       <div className="text-[14.5px] leading-snug text-[var(--color-foreground)]">
@@ -95,7 +97,11 @@ export function RiskRecordContent({ risk }: { readonly risk: WeeklyReportRisk })
   );
 }
 
-export function DecisionRecordContent({ decision }: { readonly decision: WeeklyReportDecision }) {
+export function DecisionRecordContent({
+  decision,
+}: {
+  readonly decision: WeeklyReportDecision;
+}): JSX.Element {
   return (
     <span className="pt-px text-[14.5px] leading-normal text-[var(--color-foreground)]">
       {decision.text}

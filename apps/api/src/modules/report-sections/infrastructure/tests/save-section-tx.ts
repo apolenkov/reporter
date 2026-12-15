@@ -1,6 +1,6 @@
 // Transaction double for the save-section suites: every statement the save
 // transaction issues, observable and overridable per test.
-import { vi } from "vitest";
+import { type Mock, vi } from "vitest";
 
 import type { FabricatedRow } from "./report-sections-prisma-harness";
 
@@ -40,11 +40,60 @@ export interface StoredDetailRow {
   mitigation?: string | null;
 }
 
+type CountResult = Promise<{ count: number }>;
+
+interface SaveSectionTx {
+  $executeRaw: Mock<() => Promise<number>>;
+  $queryRaw: Mock<() => Promise<LifecycleGateRow[]>>;
+  reportSection: {
+    updateMany: Mock<() => Promise<{ count: number }>>;
+    findUnique: Mock<() => Promise<FabricatedRow | null>>;
+  };
+  projectStatus: {
+    deleteMany: Mock<() => CountResult>;
+    createMany: Mock<() => CountResult>;
+  };
+  stageStatus: {
+    deleteMany: Mock<() => CountResult>;
+    createMany: Mock<() => CountResult>;
+  };
+  activityStatus: {
+    deleteMany: Mock<() => CountResult>;
+    createMany: Mock<() => CountResult>;
+  };
+  item: {
+    findMany: Mock<() => Promise<unknown[]>>;
+    deleteMany: Mock<() => CountResult>;
+    createMany: Mock<() => CountResult>;
+  };
+  risk: {
+    findMany: Mock<() => Promise<StoredDetailRow[]>>;
+    deleteMany: Mock<() => CountResult>;
+    createMany: Mock<() => CountResult>;
+  };
+  decision: {
+    findMany: Mock<() => Promise<StoredDetailRow[]>>;
+    deleteMany: Mock<() => CountResult>;
+    createMany: Mock<() => CountResult>;
+  };
+  report: {
+    findMany: Mock<() => Promise<unknown[]>>;
+    findUnique: Mock<() => Promise<{ deadline: Date | null }>>;
+  };
+  publishedSearchDocument: {
+    findMany: Mock<() => Promise<PublishedLineageDocumentRow[]>>;
+  };
+  recordComment: {
+    findMany: Mock<() => Promise<unknown[]>>;
+    createMany: Mock<() => CountResult>;
+  };
+}
+
 export function makeSaveTx(
   updateCount: number,
   reReadResult: FabricatedRow | null,
   lifecycleRows: LifecycleGateRow[] = [OPEN_LIFECYCLE_ROW],
-) {
+): SaveSectionTx {
   const noop = vi.fn(() => Promise.resolve({ count: 0 }));
   return {
     // The publish/save row lock (SELECT ... FOR UPDATE on the parent

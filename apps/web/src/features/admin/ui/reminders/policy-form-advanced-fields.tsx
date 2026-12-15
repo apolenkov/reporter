@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 import { timezoneOptionsWith } from "../../model/timezone-options/timezone-options";
 import { POLICY_FORM_INPUT_CLASS, POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
@@ -110,7 +112,7 @@ function ValidUntilField({ form, onChange }: PolicyFieldProps) {
   );
 }
 
-export function PolicyFormAdvancedFields({ form, onChange }: PolicyFieldProps) {
+export function PolicyFormAdvancedFields({ form, onChange }: PolicyFieldProps): JSX.Element {
   return (
     <details
       data-testid="reminder-advanced"

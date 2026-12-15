@@ -33,6 +33,23 @@ type ResolvedCandidates = Extract<
   Awaited<ReturnType<typeof resolveReportAssistantCandidates>>,
   { kind: "resolved" }
 >;
+type TerminalResolvedCandidates = Exclude<
+  Awaited<ReturnType<typeof resolveReportAssistantCandidates>>,
+  { kind: "resolved" }
+>;
+
+function terminalOutcome(resolved: TerminalResolvedCandidates): ReportAssistantOutcome {
+  if (resolved.kind === "clarification_required") {
+    return {
+      kind: resolved.kind,
+      options: [...resolved.options],
+      total: resolved.total,
+      truncated: resolved.truncated,
+    };
+  }
+  if (resolved.kind === "no_results") return noResults(resolved.coverage);
+  return { kind: resolved.kind };
+}
 
 export type CandidatePreparation =
   | Readonly<{
@@ -163,17 +180,7 @@ export const prepareReportAssistantCandidates = async ({
   if (resolved.kind !== "resolved") {
     return {
       kind: "terminal",
-      outcome:
-        resolved.kind === "clarification_required"
-          ? {
-              kind: resolved.kind,
-              options: [...resolved.options],
-              total: resolved.total,
-              truncated: resolved.truncated,
-            }
-          : resolved.kind === "no_results"
-            ? noResults(resolved.coverage)
-            : { kind: resolved.kind },
+      outcome: terminalOutcome(resolved),
       trace: { ...trace, candidateCount: 0 },
     };
   }

@@ -1,4 +1,4 @@
-import { type MouseEvent, useState } from "react";
+import { type JSX, type MouseEvent, useState } from "react";
 
 import { countLabel } from "../../../../shared/lib/format/pluralize";
 import { SlideStatusBadge } from "../../../../shared/ui/feedback/slide-status-badge";
@@ -83,7 +83,7 @@ export function ReportHealthPulseView({
 }: {
   readonly health: ReportHealthPulse;
   readonly onInspect: OpenHealthDetail;
-}) {
+}): JSX.Element {
   const [open, setOpen] = useState(false);
   const attention = health.units.filter(
     (unit) =>
@@ -203,7 +203,7 @@ export function ReportHealthDetail({
   readonly unit: ReportHealthUnit;
   readonly panelId: string;
   readonly onClose: () => void;
-}) {
+}): JSX.Element {
   return (
     <section
       id={panelId}

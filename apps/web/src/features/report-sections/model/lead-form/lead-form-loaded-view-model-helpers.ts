@@ -131,6 +131,26 @@ export interface VisiblePeriodsResult {
   readonly visiblePeriods: ReportPeriod[];
 }
 
+function visiblePeriodsFor({
+  periods,
+  visibleNonArchivedPeriods,
+  selectedPeriod,
+  hasArchivedPeriods,
+  showArchivePeriods,
+}: {
+  readonly periods: readonly ReportPeriod[];
+  readonly visibleNonArchivedPeriods: ReportPeriod[];
+  readonly selectedPeriod: ReportPeriod | undefined;
+  readonly hasArchivedPeriods: boolean;
+  readonly showArchivePeriods: boolean;
+}): ReportPeriod[] {
+  if (!hasArchivedPeriods || showArchivePeriods || visibleNonArchivedPeriods.length === 0) {
+    return [...periods];
+  }
+  if (selectedPeriod?.archived) return [...visibleNonArchivedPeriods, selectedPeriod];
+  return visibleNonArchivedPeriods;
+}
+
 // Keep selected archived period visible; never empty the list if all archived.
 export function filterVisiblePeriods(
   periods: readonly ReportPeriod[],
@@ -142,11 +162,12 @@ export function filterVisiblePeriods(
     : undefined;
   const hasArchivedPeriods = periods.some((period) => period.archived);
   const visibleNonArchivedPeriods = periods.filter((period) => !period.archived);
-  const visiblePeriods =
-    !hasArchivedPeriods || showArchivePeriods || visibleNonArchivedPeriods.length === 0
-      ? [...periods]
-      : selectedPeriod?.archived
-        ? [...visibleNonArchivedPeriods, selectedPeriod]
-        : visibleNonArchivedPeriods;
+  const visiblePeriods = visiblePeriodsFor({
+    periods,
+    visibleNonArchivedPeriods,
+    selectedPeriod,
+    hasArchivedPeriods,
+    showArchivePeriods,
+  });
   return { hasArchivedPeriods, visiblePeriods };
 }

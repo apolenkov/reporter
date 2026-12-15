@@ -1,7 +1,7 @@
 "use client";
 
 import type { ProjectActivity } from "@weeklyreport/shared";
-import { useMemo } from "react";
+import { type JSX, useMemo } from "react";
 
 import { ConfirmDeleteDialog } from "../../../shared/ui/dialogs/confirm-delete-dialog";
 import { PlusIcon } from "../../../shared/ui/icons/action-icons";
@@ -49,7 +49,7 @@ function useActivityPickerData(
   };
 }
 
-export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps) {
+export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps): JSX.Element {
   const state = useActivitiesTabState();
   const { groupOptions, activeProducts, groupNameById } = useActivityPickerData(
     groups,

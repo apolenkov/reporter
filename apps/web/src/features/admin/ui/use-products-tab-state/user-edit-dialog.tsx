@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
@@ -32,7 +32,7 @@ export function UserEditDialog({
   isSaving,
   onSave,
   onClose,
-}: UserEditDialogProps) {
+}: UserEditDialogProps): JSX.Element {
   const currentUserId = useCurrentUserId();
   const isOwnAdminRow =
     editingUser !== null && editingUser.id === currentUserId && editingUser.role === "admin";

@@ -7,7 +7,9 @@ import {
   reviewDeleteCommentInputSchema,
   reviewListAcknowledgementsInputSchema,
   reviewVerdictInputSchema,
+  type SubmissionDashboardRow,
 } from "@weeklyreport/shared";
+import type { z } from "zod";
 
 import type { PublicationService } from "../../../../modules/publication/index.js";
 import type { ReviewService } from "../../../../modules/review/index.js";
@@ -20,9 +22,12 @@ import {
   leadershipProcedure,
   leadProcedure,
   router,
+  type TrpcMutationProcedure,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
 } from "../../trpc/trpc.middleware.js";
 
-export interface ReviewRouterDeps {
+interface ReviewRouterDeps {
   weeklyReportService: WeeklyReportService;
   reviewService: ReviewService;
   publicationService: PublicationService;
@@ -30,6 +35,48 @@ export interface ReviewRouterDeps {
   // Per-group scope + reviewer designation are enforced inside the service.
   reviewActionsService: ReviewActionsService;
 }
+
+interface ReviewRouterRecordFields {
+  leadItemDiscussion: TrpcQueryProcedure<
+    z.input<typeof leadItemDiscussionInputSchema>,
+    Awaited<ReturnType<ReviewActionsService["readOwnItemDiscussion"]>>
+  >;
+  leadItemComment: TrpcMutationProcedure<
+    z.input<typeof leadItemCommentInputSchema>,
+    Awaited<ReturnType<ReviewActionsService["commentOwnItem"]>>
+  >;
+  dashboard: TrpcQueryProcedure<void, SubmissionDashboardRow[]>;
+  assembledReport: TrpcQueryProcedure<
+    void,
+    Awaited<ReturnType<PublicationService["getAssembledPreview"]>>
+  >;
+  acknowledge: TrpcMutationProcedure<
+    z.input<typeof reviewAcknowledgeInputSchema>,
+    Awaited<ReturnType<ReviewActionsService["acknowledge"]>>
+  >;
+  acknowledgements: TrpcQueryProcedure<
+    z.input<typeof reviewListAcknowledgementsInputSchema>,
+    Awaited<ReturnType<ReviewActionsService["listAcknowledgements"]>>
+  >;
+  comment: TrpcMutationProcedure<
+    z.input<typeof reviewCommentInputSchema>,
+    Awaited<ReturnType<ReviewActionsService["comment"]>>
+  >;
+  deleteComment: TrpcMutationProcedure<
+    z.input<typeof reviewDeleteCommentInputSchema>,
+    Awaited<ReturnType<ReviewActionsService["deleteComment"]>>
+  >;
+  verdict: TrpcMutationProcedure<
+    z.input<typeof reviewVerdictInputSchema>,
+    Awaited<ReturnType<ReviewActionsService["verdict"]>>
+  >;
+}
+
+export type ReviewRouterRecord = {
+  [TKey in keyof ReviewRouterRecordFields]: ReviewRouterRecordFields[TKey];
+};
+
+type ReviewRouter = TrpcRouterOf<ReviewRouterRecord>;
 
 // Reviewer actions retain their leadership chain and per-group entitlement.
 function createReviewActionProcedures(deps: ReviewRouterDeps) {
@@ -76,7 +123,7 @@ function createReviewActionProcedures(deps: ReviewRouterDeps) {
   };
 }
 
-export function createReviewRouter(deps: ReviewRouterDeps) {
+export function createReviewRouter(deps: ReviewRouterDeps): ReviewRouter {
   return router({
     // Private live read: the ingress marks it no-store.
     leadItemDiscussion: leadProcedure

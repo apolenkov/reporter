@@ -168,6 +168,16 @@ function pageGrid(
   };
 }
 
+function slidePageLabel(
+  productName: string,
+  productPageIndex: number,
+  productPageTotal: number,
+): string {
+  if (productPageTotal === 1) return productName;
+  if (productPageIndex === 0) return `${productName} — 1 of ${String(productPageTotal)}`;
+  return `${productName} — continuation ${String(productPageIndex + 1)} of ${String(productPageTotal)}`;
+}
+
 function buildPage(
   model: SectionSlideModel,
   grid: SlideGridModel,
@@ -199,12 +209,7 @@ function buildPage(
     risks: page.risks.map((row) => row.text),
     decisions: page.decisions.map((row) => row.text),
     priorities: page.priorities.map((card) => card.text),
-    pageLabel:
-      productPageTotal === 1
-        ? product.name
-        : productPageIndex === 0
-          ? `${product.name} — 1 of ${String(productPageTotal)}`
-          : `${product.name} — continuation ${String(productPageIndex + 1)} of ${String(productPageTotal)}`,
+    pageLabel: slidePageLabel(product.name, productPageIndex, productPageTotal),
     grid: pageGrid(grid, product, pageProduct(product, records, productPageIndex === 0), page),
   };
 }

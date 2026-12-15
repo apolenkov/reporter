@@ -173,7 +173,10 @@ export function overviewItemFieldsUnchanged(before: KanbanItem, current: KanbanI
   return authoredFields(before) === authoredFields(current);
 }
 
-export function findOverviewDraftItem(editor: ReadyEditor, dialog: OverviewItemDialogState) {
+export function findOverviewDraftItem(
+  editor: ReadyEditor,
+  dialog: OverviewItemDialogState,
+): ReportSectionReadModel["items"][number] | undefined {
   if (dialog.mode === "create") return undefined;
   if (dialog.target.focusNextStep)
     return editor.draft.section.items.find((row) => row.id === dialog.target.recordId);

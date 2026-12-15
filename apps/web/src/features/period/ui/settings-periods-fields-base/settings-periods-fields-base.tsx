@@ -2,6 +2,7 @@
 
 import type { AppSettings } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
+import type { JSX } from "react";
 
 import {
   NumberField,
@@ -17,7 +18,11 @@ interface FieldGroupProps {
 }
 
 // Shell owns draft/Save; this component only renders the field group.
-export function PeriodBaseFields({ draft, setDraft, onValidityChange }: FieldGroupProps) {
+export function PeriodBaseFields({
+  draft,
+  setDraft,
+  onValidityChange,
+}: FieldGroupProps): JSX.Element {
   return (
     <>
       <PeriodShapeFields

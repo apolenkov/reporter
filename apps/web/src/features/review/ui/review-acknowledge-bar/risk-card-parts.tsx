@@ -1,4 +1,5 @@
 import { ArrowDownUp } from "lucide-react";
+import type { JSX } from "react";
 
 import { DeleteIcon, EditIcon } from "../../../../shared/ui/icons/action-icons";
 import { LockBadge } from "../../../../shared/ui/report-shell/lock-badge";
@@ -60,7 +61,7 @@ export function RiskCardActions({
   onEdit,
   onDelete,
   onToggleSeverity,
-}: RiskCardActionsProps) {
+}: RiskCardActionsProps): JSX.Element | null {
   if (locked) {
     return risk.foreign === true ? (
       <div className="ml-auto flex gap-1">
@@ -108,7 +109,7 @@ interface RiskCardSummaryProps {
 }
 
 // Risk prose and stage assignments are edited through the dialog.
-export function RiskCardSummary({ risk }: RiskCardSummaryProps) {
+export function RiskCardSummary({ risk }: RiskCardSummaryProps): JSX.Element {
   return (
     <div className="space-y-2 text-sm text-[var(--color-foreground)]">
       <div>

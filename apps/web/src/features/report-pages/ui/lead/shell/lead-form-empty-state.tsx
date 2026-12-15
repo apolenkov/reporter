@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { REPORTS_ROUTE } from "../../../../../shared/ui/navigation/nav-links/nav-links";
 
@@ -11,7 +12,7 @@ export function LeadFormEmptyState({
   readonly titleId: string;
   readonly title: string;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <section aria-labelledby={titleId} className="card-surface space-y-3 p-6">
       <h1

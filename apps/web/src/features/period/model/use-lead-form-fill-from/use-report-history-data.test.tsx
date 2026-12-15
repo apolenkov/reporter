@@ -80,13 +80,19 @@ interface HistoryRequest {
 }
 const batchInput = z.record(z.string(), z.object({ json: z.unknown() }));
 
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.href;
+  return input.url;
+}
+
 function renderHistory(
   role: Role,
   reply: (request: HistoryRequest, requestNumber: number) => Promise<Response>,
 ) {
   const requests: HistoryRequest[] = [];
   vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
-    const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const href = requestUrl(input);
     const url = new URL(href, "http://localhost");
     const request = {
       procedure: decodeURIComponent(url.pathname).replace("/trpc/", ""),

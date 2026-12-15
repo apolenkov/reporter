@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { WeeklyReportPage } from "../../../../features/report-pages";
 
 interface Props {
@@ -6,7 +8,7 @@ interface Props {
 
 // Addressable entry route: the page replaces it with the active report URL
 // once the current period is known.
-export default async function HeadReportPage({ searchParams }: Props) {
+export default async function HeadReportPage({ searchParams }: Props): Promise<JSX.Element> {
   const { authorId } = await searchParams;
   const resolvedAuthorId = typeof authorId === "string" ? authorId : undefined;
 

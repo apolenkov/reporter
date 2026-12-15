@@ -1,13 +1,14 @@
 "use client";
 
 import { WifiOff } from "lucide-react";
+import type { JSX } from "react";
 
 import { useIsOnline } from "../../../../../../shared/lib/query/use-is-online";
 import { OFFLINE_SAVING_STATUS } from "../autosave-state-copy";
 
 // Header twin of the Overview's offline status; pages that announce autosave
 // in their own live region skip it.
-export function OfflineSaveNotice({ saving }: { readonly saving: boolean }) {
+export function OfflineSaveNotice({ saving }: { readonly saving: boolean }): JSX.Element | null {
   const online = useIsOnline();
   if (online || !saving) return null;
   return (

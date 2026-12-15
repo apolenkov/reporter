@@ -141,7 +141,12 @@ export async function seedFillRows(prisma: PrismaClient, testData: TestData): Pr
   return source.sectionId;
 }
 
-export function targetRows(prisma: PrismaClient, testData: TestData) {
+export function targetRows(
+  prisma: PrismaClient,
+  testData: TestData,
+): Promise<
+  [{ id: string; text: string }[], { risk: string; id: string }[], { id: string; text: string }[]]
+> {
   const where = { reportSectionId: testData.section.id };
   return Promise.all([
     prisma.item.findMany({ where, select: { id: true, text: true } }),

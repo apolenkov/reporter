@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { type JSX, Suspense } from "react";
 
 import { WeeklyReportSkeleton } from "../../../../features/report-pages";
 import { ViewerReportShell } from "../../../../features/viewer";
@@ -12,7 +12,10 @@ interface Props {
 }
 
 // Read-only ViewerReportShell; mutation affordances stay off the viewer.
-export default async function PublishedReportPage({ params, searchParams }: Props) {
+export default async function PublishedReportPage({
+  params,
+  searchParams,
+}: Props): Promise<JSX.Element> {
   const { reportId } = await params;
   const { authorId, mode: modeParam } = await searchParams;
   const mode = modeParam === "slides" ? "slides" : "form";

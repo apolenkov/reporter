@@ -214,10 +214,11 @@ export function buildStatusOverviewColumns(
   const currentByStableId = new Map<string, SectionItem>();
   for (const item of input.currentSection.items) {
     const stableId = stableIdentity(item);
-    if (stableId === null) continue;
-    const known = currentByStableId.get(stableId);
-    if (known === undefined || (known.type === "next" && item.type === "current"))
-      currentByStableId.set(stableId, item);
+    if (stableId !== null) {
+      const known = currentByStableId.get(stableId);
+      if (known === undefined || (known.type === "next" && item.type === "current"))
+        currentByStableId.set(stableId, item);
+    }
   }
   const context = { input, priorIds, currentByStableId };
   const ordered = [...input.currentSection.items].sort(compareIdentityOrder);

@@ -29,6 +29,11 @@ type AxeViolation = Readonly<{
   sample: string;
 }>;
 
+interface PageVisitResult {
+  readonly record: PageRecord;
+  readonly links: readonly string[];
+}
+
 const INTERNAL = /\/(api|auth|monitoring|print)\b|logout|sign-?out/i;
 
 function slug(key: string): string {
@@ -136,12 +141,7 @@ function pressAll(ctx: Ctx, page: PageRef, probe: PageProbe): readonly StepRecor
   return steps;
 }
 
-function visitPage(
-  ctx: Ctx,
-  url: string,
-  index: number,
-  axeSource: string,
-): { record: PageRecord; links: readonly string[] } {
+function visitPage(ctx: Ctx, url: string, index: number, axeSource: string): PageVisitResult {
   const tag = `${String(index).padStart(2, "0")}-${slug(pageKey(url))}`;
   const loadMs = settle(ctx, url, "visit");
   const shot = captureScreenshot(ctx, {
@@ -187,7 +187,7 @@ function visitWithRecovery(
   url: string,
   index: number,
   axeSource: string,
-): ReturnType<typeof visitPage> {
+): PageVisitResult {
   const result = retryPage(ctx, () => visitPage(ctx, url, index, axeSource));
   if (result.ok) return result.value;
   const { detail } = result;
@@ -216,18 +216,19 @@ export function crawlPages(ctx: Ctx, start: string, axeSource: string): readonly
     url !== undefined && pages.length < ctx.config.maxPages;
     url = queue.shift()
   ) {
-    if (seen.has(pageKey(url))) continue;
-    seen.add(pageKey(url));
-    const { record, links } = visitWithRecovery(ctx, url, pages.length, axeSource);
-    pages.push(record);
-    if (record.key === "/") break;
-    const next = links.filter(
-      (link) =>
-        sameOrigin(link, ctx.config.url) &&
-        !INTERNAL.test(new URL(link).pathname) &&
-        !seen.has(pageKey(link)),
-    );
-    queue.push(...next);
+    if (!seen.has(pageKey(url))) {
+      seen.add(pageKey(url));
+      const { record, links } = visitWithRecovery(ctx, url, pages.length, axeSource);
+      pages.push(record);
+      if (record.key === "/") break;
+      const next = links.filter(
+        (link) =>
+          sameOrigin(link, ctx.config.url) &&
+          !INTERNAL.test(new URL(link).pathname) &&
+          !seen.has(pageKey(link)),
+      );
+      queue.push(...next);
+    }
   }
   return pages;
 }

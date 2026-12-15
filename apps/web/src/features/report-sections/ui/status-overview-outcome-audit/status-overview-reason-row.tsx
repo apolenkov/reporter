@@ -1,7 +1,7 @@
 "use client";
 
 import { SAFE_TEXT_MAX_LENGTH, safeText } from "@weeklyreport/shared";
-import { type SubmitEvent, useContext, useEffect, useId, useRef, useState } from "react";
+import { type JSX, type SubmitEvent, useContext, useEffect, useId, useRef, useState } from "react";
 
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 
@@ -67,7 +67,14 @@ function usePendingReason(
   }, [errorId, onReasonDraft, reason, input]);
 }
 
-export function ReasonRow({ label, placeholder, busy, error, onSubmit, onCancel }: ReasonRowProps) {
+export function ReasonRow({
+  label,
+  placeholder,
+  busy,
+  error,
+  onSubmit,
+  onCancel,
+}: ReasonRowProps): JSX.Element {
   const [reason, setReason] = useState("");
   const [invalid, setInvalid] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);

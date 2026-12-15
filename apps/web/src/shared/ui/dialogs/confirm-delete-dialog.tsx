@@ -6,7 +6,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
-import { type RefObject, useEffect, useRef } from "react";
+import { type JSX, type RefObject, useEffect, useRef } from "react";
 
 import { usePortalTarget } from "./document-body-portal";
 import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
@@ -39,7 +39,7 @@ export function ConfirmDeleteDialog({
   onConfirm,
   onCancel,
   ...contentProps
-}: ConfirmDeleteDialogProps) {
+}: ConfirmDeleteDialogProps): JSX.Element {
   const pending = isPending === true;
   // C5240: a host that reports isPending runs the pending protocol, so the first
   // confirm is spent; a host that leaves it out keeps confirming every time.

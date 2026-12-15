@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
@@ -197,7 +198,7 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
   it("deleteStageAssignment maps a missing row to a typed NOT_FOUND", async () => {
     const missing = { code: "P2025" };
     const tx = lockedTx([], ["report-1"], {
-      delete: vi.fn(() => Promise.reject(missing)),
+      delete: vi.fn(() => rejectWith(missing)),
     });
     const { prisma, $transaction } = prismaForTransactions([tx]);
     const repo = new AdminPrismaRepository(prisma);

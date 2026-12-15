@@ -22,6 +22,6 @@ export const OTHER_COMMENT: RecordCommentView = {
   text: "Another note.",
 };
 
-export function renderWithClient(ui: ReactElement) {
+export function renderWithClient(ui: ReactElement): ReturnType<typeof render> {
   return render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 }

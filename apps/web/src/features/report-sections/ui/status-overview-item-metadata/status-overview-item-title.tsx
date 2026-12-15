@@ -1,5 +1,5 @@
 import { Pencil } from "lucide-react";
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type JSX, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
@@ -42,7 +42,7 @@ export function StatusOverviewItemTitle({
   readonly triggerRef: RefObject<HTMLButtonElement | null>;
   readonly openRecord: () => void;
   readonly onEditItemText: ActionProps["onEditItemText"];
-}) {
+}): JSX.Element {
   const inlineEditable = editable && !!onEditItemText && item.editTarget?.focusNextStep !== true;
   const [editing, setEditing] = useState(false);
   const [previousInlineEditable, setPreviousInlineEditable] = useState(inlineEditable);
@@ -218,7 +218,7 @@ export function EditItemDetailsAction({
 }: {
   readonly item: StatusOverviewItem;
   readonly open: () => void;
-}) {
+}): JSX.Element {
   return (
     <button
       type="button"

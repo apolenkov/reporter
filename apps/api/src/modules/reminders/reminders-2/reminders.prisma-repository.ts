@@ -7,6 +7,10 @@ import {
 
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import type {
+  ClaimedReminderExecution,
+  ReminderExecutionRecordResult,
+} from "../reminders-3/reminders.types.js";
+import type {
   DueDeadlineRule,
   DueEscalationRule,
   RemindersRepository,
@@ -119,14 +123,16 @@ export class RemindersPrismaRepository implements RemindersRepository {
     execution: AdminReminderExecution,
     payload: ReminderQueuePayload,
     allowFailedRevival?: boolean,
-  ) => {
+  ): Promise<ReminderExecutionRecordResult> => {
     return insertExecutionOnConflict(this.prisma, execution, payload, allowFailedRevival);
   };
 
-  readonly getExecutionQueuePayload = (executionId: string) =>
+  readonly getExecutionQueuePayload = (executionId: string): Promise<ReminderQueuePayload | null> =>
     queryExecutionQueuePayload(this.prisma, executionId);
 
-  readonly transitionExecutionToSending = (executionId: string) => {
+  readonly transitionExecutionToSending = (
+    executionId: string,
+  ): Promise<ClaimedReminderExecution | null> => {
     return transitionExecutionToSending(this.prisma, executionId);
   };
 

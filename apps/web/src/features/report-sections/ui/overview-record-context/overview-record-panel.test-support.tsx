@@ -1,8 +1,14 @@
 import { render } from "@testing-library/react";
+import type { SetStateAction } from "react";
+import type { Mock } from "vitest";
 import { vi } from "vitest";
 
+import type { ItemStatus } from "../../model/item-status/item-status";
+import type { RecordParent } from "../../model/lead-submit-readiness/record-parent";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import type { KanbanItem } from "../../model/status-overview-next-step/types";
 import { resolveInitialItem } from "../item-card-status-icons/item-edit-dialog-helpers";
+import type { ItemEditDraftFields } from "../item-edit-dialog/item-edit-draft-store";
 import { createItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-store";
 import {
   item,
@@ -10,6 +16,32 @@ import {
 } from "../status-overview-inline-item-editor/status-overview-item-icons.test-support";
 import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
 import { OverviewRecordContext } from "./overview-record-context";
+
+interface SetupPanelResult {
+  save: Mock;
+  close: Mock;
+  store: {
+    initial: KanbanItem;
+    baseline: ItemEditDraftFields;
+    isCreate: boolean;
+    isDirty: (snapshot?: ItemEditDraftFields, reference?: ItemEditDraftFields) => boolean;
+    getSnapshot: () => ItemEditDraftFields;
+    isStatusChosen: () => boolean;
+    restoreSnapshot: (snapshot: ItemEditDraftFields, statusChosen: boolean) => void;
+    subscribe: (listener: () => void) => () => void;
+    setters: {
+      setText: (value: SetStateAction<string>) => void;
+      setNextStepText: (value: SetStateAction<string>) => void;
+      setStatus: (value: SetStateAction<ItemStatus>) => void;
+      setStartingStatus: (value: ItemStatus) => void;
+      setPausedReason: (value: SetStateAction<string>) => void;
+      setParent: (value: SetStateAction<RecordParent>) => void;
+      setPriorityRank: (value: SetStateAction<number | null>) => void;
+      setStageNames: (value: SetStateAction<string[]>) => void;
+    };
+  };
+  move: Mock;
+}
 export function setupPanel(
   step = false,
   options: {
@@ -19,7 +51,7 @@ export function setupPanel(
     pending?: boolean;
     error?: string;
   } = {},
-) {
+): SetupPanelResult {
   const record = options.record ?? (step ? projection : item);
   const move = vi.fn();
   const store = createItemEditDraftStore({

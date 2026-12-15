@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { createEditableListHandlers } from "../../../../shared/hooks/dialogs/create-editable-list-handlers";
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { buildItemDialogProps } from "../../model/item-dialog-props";
@@ -62,7 +64,7 @@ function createItemRenderer({
   );
 }
 
-export function NextWeekSection(props: NextWeekSectionProps) {
+export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
   const { items, products, activities } = props;
   const { readOnly = false, addSignal = 0 } = props;
   const defaultProduct = products[0];

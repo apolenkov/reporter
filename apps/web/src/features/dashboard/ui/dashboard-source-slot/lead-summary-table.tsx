@@ -3,7 +3,7 @@
 import { ROLE_LABEL } from "@weeklyreport/shared";
 import { ChevronDown } from "lucide-react";
 import type { RefObject } from "react";
-import { useRef, useState } from "react";
+import { type JSX, useRef, useState } from "react";
 
 import { pluralize } from "../../../../shared/lib/format/pluralize";
 import type { LeadInfo } from "../../model/dashboard";
@@ -222,7 +222,7 @@ export function LeadSummaryTable({
   expectedLeads,
   reportId,
   onMutated,
-}: LeadSummaryTableProps) {
+}: LeadSummaryTableProps): JSX.Element {
   return (
     <section className="card-surface min-w-0" aria-labelledby="lead-summary-heading">
       <header className="border-b border-[var(--color-border)] px-4 py-3">

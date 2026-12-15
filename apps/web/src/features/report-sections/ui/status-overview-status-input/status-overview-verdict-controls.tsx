@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 import { planOutcomeId } from "../../model/stage-ownership/status-overview-lineage";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
@@ -114,7 +114,7 @@ export function VerdictRail({
   readonly item: StatusOverviewItem;
   readonly onVerdict: VerdictHandler;
   readonly onDecided: () => void;
-}) {
+}): JSX.Element {
   const flow = useVerdictFlow(item, onVerdict, onDecided);
   const { asking, busy, error } = flow;
   if (asking !== null)

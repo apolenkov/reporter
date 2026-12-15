@@ -3,6 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import type { ReminderDispatchResult } from "@weeklyreport/shared";
 import Link from "next/link";
+import type { JSX } from "react";
 import { toast } from "sonner";
 
 import { toastMutationError } from "../../../shared/lib/errors/mutation-error-message";
@@ -106,7 +107,7 @@ function ConfigureRemindersLink() {
   );
 }
 
-export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps) {
+export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX.Element | null {
   const trpc = useTRPC();
   const dispatchMut = useMutation(
     trpc.reminders.dispatchPending.mutationOptions({

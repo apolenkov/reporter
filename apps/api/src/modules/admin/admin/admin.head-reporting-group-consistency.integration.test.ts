@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
+import { callUnchecked } from "@weeklyreport/shared/test-utils";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminUserActivityAssignmentConflictError } from "../../../lib/saml-env-keys/user-activity-assignment.js";
@@ -160,17 +161,15 @@ describe("AdminPrismaRepository (integration)", () => {
           users: snapshot.users.map((user) =>
             user.id === head.id ? { ...user, reportingGroupId: otherGroupId } : user,
           ),
-          groups: snapshot.groups.map((group) => ({
-            ...group,
-            headUserId:
-              group.id === TEST_IDS.group
-                ? oldPointer === "clear"
-                  ? null
-                  : replacementHeadId
-                : group.id === otherGroupId
-                  ? head.id
-                  : group.headUserId,
-          })),
+          groups: snapshot.groups.map((group) => {
+            let headUserId = group.headUserId;
+            if (group.id === TEST_IDS.group) {
+              headUserId = oldPointer === "clear" ? null : replacementHeadId;
+            } else if (group.id === otherGroupId) {
+              headUserId = head.id;
+            }
+            return { ...group, headUserId };
+          }),
         });
         await expect(prisma.user.findUnique({ where: { id: head.id } })).resolves.toMatchObject({
           role: "head",
@@ -285,7 +284,7 @@ describe("AdminPrismaRepository (integration)", () => {
                         if (txProperty !== "$queryRaw")
                           return Reflect.get(txTarget, txProperty, txTarget) as unknown;
                         return async (...args: unknown[]) => {
-                          const result: unknown = await Reflect.apply(
+                          const result: unknown = await callUnchecked(
                             txTarget.$queryRaw,
                             txTarget,
                             args,

@@ -1,5 +1,5 @@
-// Mapper chain memoizes on data inputs only — reviewMode reuses the view-model.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { RenderHookResult } from "@testing-library/react"; // Mapper chain memoizes on data inputs only — reviewMode reuses the view-model.
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
@@ -135,7 +135,7 @@ function renderPageHook(
     canReview?: boolean;
     lifecycle?: "open" | "published" | "archived";
   } = {},
-) {
+): RenderHookResult<WeeklyReportPageState, boolean> {
   const { canReview = !reviewIntent, lifecycle = "open" } = options;
   const data = makeActiveReportData();
   const authorizedData = {

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, Suspense, useEffect } from "react";
+import { type JSX, type ReactNode, Suspense, useEffect } from "react";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
@@ -38,6 +38,62 @@ function ResolvingStatus() {
   );
 }
 
+function ReportsLatestBody({
+  isResolving,
+  isError,
+  onRetry,
+}: {
+  readonly isResolving: boolean;
+  readonly isError: boolean;
+  readonly onRetry: () => void;
+}): JSX.Element {
+  if (isResolving) {
+    return <ResolvingStatus />;
+  }
+  if (isError) {
+    return (
+      <section
+        role="alert"
+        aria-labelledby="reports-latest-error-title"
+        className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center"
+      >
+        <h1
+          id="reports-latest-error-title"
+          className="text-base font-semibold text-[var(--color-foreground)]"
+        >
+          Status report unavailable
+        </h1>
+        <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
+          Could not load the status report.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="btn-press mt-4 inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
+        >
+          Try again
+        </button>
+      </section>
+    );
+  }
+  return (
+    <section
+      aria-labelledby="reports-latest-empty-title"
+      className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center"
+    >
+      <h1
+        id="reports-latest-empty-title"
+        className="text-base font-semibold text-[var(--color-foreground)]"
+      >
+        No status report yet
+      </h1>
+      <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
+        There is no report to show yet.
+      </p>
+    </section>
+  );
+}
+
 function ReportsLatestContent() {
   const trpc = useTRPC();
   const router = useRouter();
@@ -65,54 +121,18 @@ function ReportsLatestContent() {
 
   return (
     <ReportsLatestShell>
-      {isResolving ? (
-        <ResolvingStatus />
-      ) : latestQ.isError ? (
-        <section
-          role="alert"
-          aria-labelledby="reports-latest-error-title"
-          className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center"
-        >
-          <h1
-            id="reports-latest-error-title"
-            className="text-base font-semibold text-[var(--color-foreground)]"
-          >
-            Status report unavailable
-          </h1>
-          <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-            Could not load the status report.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              void latestQ.refetch().catch(() => undefined);
-            }}
-            className="btn-press mt-4 inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
-          >
-            Try again
-          </button>
-        </section>
-      ) : (
-        <section
-          aria-labelledby="reports-latest-empty-title"
-          className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center"
-        >
-          <h1
-            id="reports-latest-empty-title"
-            className="text-base font-semibold text-[var(--color-foreground)]"
-          >
-            No status report yet
-          </h1>
-          <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-            There is no report to show yet.
-          </p>
-        </section>
-      )}
+      <ReportsLatestBody
+        isResolving={isResolving}
+        isError={latestQ.isError}
+        onRetry={() => {
+          void latestQ.refetch().catch(() => undefined);
+        }}
+      />
     </ReportsLatestShell>
   );
 }
 
-export default function ReportsLatestPage() {
+export default function ReportsLatestPage(): JSX.Element {
   return (
     <Suspense
       fallback={

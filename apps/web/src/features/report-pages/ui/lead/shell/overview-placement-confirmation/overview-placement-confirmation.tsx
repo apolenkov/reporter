@@ -1,10 +1,14 @@
 import { AlertDialog } from "@weeklyreport/ui/components/ui/alert-dialog";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 export type OccupiedWeek = "current" | "next";
 
-export function usePlacementConfirmation(scope: string | null) {
+export function usePlacementConfirmation(scope: string | null): {
+  ask: (week: OccupiedWeek) => Promise<boolean>;
+  week: OccupiedWeek | null;
+  choose: (accept: boolean) => void;
+} {
   const pending = useRef<((accept: boolean) => void) | null>(null);
   const [prompt, setPrompt] = useState<{
     week: OccupiedWeek;
@@ -37,7 +41,7 @@ export function OverviewPlacementConfirmation({
 }: {
   week: OccupiedWeek | null | undefined;
   choose: (accept: boolean) => void;
-}) {
+}): JSX.Element | null {
   if (!week) return null;
   const current = week === "current";
   return (

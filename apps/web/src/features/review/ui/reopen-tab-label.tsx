@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { JSX } from "react";
 
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
@@ -14,7 +15,7 @@ function formatReopenCountLabel(count: number, unavailable: boolean): string {
 
 // Absolute corner badge (no layout shift on hydrate). No polling — refreshes
 // on focus and after respondReopenRequest invalidates the query.
-export function ReopenTabLabel() {
+export function ReopenTabLabel(): JSX.Element {
   const trpc = useTRPC();
   const countQuery = useQuery(
     trpc.admin.pendingReopenCount.queryOptions(undefined, {

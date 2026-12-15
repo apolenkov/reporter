@@ -108,11 +108,11 @@ function parts(root: string): Readonly<{
     const { part, reason } = readPart(root, dir);
     if (part === null) {
       missing.push({ role: dir, reason });
-      continue;
+    } else {
+      all.push([dir, part]);
+      for (const entry of part.missing ?? [])
+        missing.push({ role: `${dir}/${entry.role}`, reason: entry.reason });
     }
-    all.push([dir, part]);
-    for (const entry of part.missing ?? [])
-      missing.push({ role: `${dir}/${entry.role}`, reason: entry.reason });
   }
   return { all, missing };
 }

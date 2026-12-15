@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import type { JSX } from "react";
 
 import { countLabel } from "../../../../shared/lib/format/pluralize";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
@@ -112,6 +113,13 @@ interface FillFromDropdownPanelProps {
   readonly onSelect: (period: ReportPeriod) => void;
 }
 
+function pastReportsEmptyMessage(archivedHidden: boolean): string {
+  if (archivedHidden) {
+    return "No submitted reports in open periods. Show closed (archived) report periods to see more.";
+  }
+  return "No submitted past reports found.";
+}
+
 export function FillFromDropdownPanel({
   open,
   id,
@@ -124,7 +132,7 @@ export function FillFromDropdownPanel({
   search,
   onSearchChange,
   onSelect,
-}: FillFromDropdownPanelProps) {
+}: FillFromDropdownPanelProps): JSX.Element | null {
   if (!open || !pos) return null;
   return (
     <DocumentBodyPortal>
@@ -144,17 +152,16 @@ export function FillFromDropdownPanel({
       >
         {pastPeriods.length > 0 && <PeriodSearchInput value={search} onChange={onSearchChange} />}
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-          {pastPeriods.length === 0 ? (
+          {pastPeriods.length === 0 && (
             <p className="px-2 py-3 text-center text-[13px] text-[var(--color-muted-foreground)]">
-              {archivedHidden
-                ? "No submitted reports in open periods. Show closed (archived) report periods to see more."
-                : "No submitted past reports found."}
+              {pastReportsEmptyMessage(archivedHidden)}
             </p>
-          ) : filteredPeriods.length === 0 ? (
+          )}
+          {pastPeriods.length > 0 && filteredPeriods.length === 0 && (
             <p className="px-2 py-3 text-center text-[13px] text-[var(--color-muted-foreground)]">
               No reports match your search.
             </p>
-          ) : null}
+          )}
           {filteredPeriods.map((p) => (
             <PeriodRowButton
               key={p.id}

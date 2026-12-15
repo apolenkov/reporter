@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import type { CrossAuthorEntry } from "../../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
@@ -43,7 +44,7 @@ export function LeadFormEditSections({
   recordVisibility,
   visibilityHydrated,
   crossAuthorEntries,
-}: LeadFormEditSectionsProps) {
+}: LeadFormEditSectionsProps): JSX.Element {
   // Reviewer comments on this lead's OWN records, read from the authoritative
   // SERVER section (not the editable draft, whose in-place edits could drop
   // the joined comments).

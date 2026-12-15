@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import {
   STATUS_OVERVIEW_COLUMN_HEADER_IDS,
@@ -14,7 +15,7 @@ export function Lane({
   readonly column: (typeof STATUS_OVERVIEW_COLUMNS)[number];
   readonly className: string;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <div
       data-overview-lineage-lane={column.source}

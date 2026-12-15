@@ -8,7 +8,9 @@ import * as React from "react";
 import { useDialogFocus } from "./dialog-focus";
 
 /** Owns open state shared by a dialog trigger and content panel. */
-function Dialog({ ...props }: Readonly<React.ComponentProps<typeof DialogPrimitive.Root>>) {
+function Dialog({
+  ...props
+}: Readonly<React.ComponentProps<typeof DialogPrimitive.Root>>): React.JSX.Element {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
 }
 
@@ -64,7 +66,7 @@ function DialogContent({
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
-}: Readonly<DialogContentProps>) {
+}: Readonly<DialogContentProps>): React.JSX.Element {
   const focus = useDialogFocus({
     initialFocusRef,
     restoreFocusRef,
@@ -106,7 +108,7 @@ function DialogContent({
 function DialogTitle({
   className,
   ...props
-}: Readonly<React.ComponentProps<typeof DialogPrimitive.Title>>) {
+}: Readonly<React.ComponentProps<typeof DialogPrimitive.Title>>): React.JSX.Element {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
@@ -120,7 +122,7 @@ function DialogTitle({
 function DialogDescription({
   className,
   ...props
-}: Readonly<React.ComponentProps<typeof DialogPrimitive.Description>>) {
+}: Readonly<React.ComponentProps<typeof DialogPrimitive.Description>>): React.JSX.Element {
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"

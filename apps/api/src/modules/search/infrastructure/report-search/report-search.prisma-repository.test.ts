@@ -421,14 +421,18 @@ describe("ReportSearchPrismaRepository", () => {
           archived: false,
         },
       ];
-      const selectedPublishedRows =
-        options.publishedMode === "none"
-          ? []
-          : options.publishedMode === "named"
-            ? publishedRows.filter((row) => options.publishedLabels.includes(row.weekLabel))
-            : options.publishedMode === "latest"
-              ? publishedRows.slice(0, options.publishedCount)
-              : publishedRows;
+      let selectedPublishedRows: typeof publishedRows;
+      if (options.publishedMode === "none") {
+        selectedPublishedRows = [];
+      } else if (options.publishedMode === "named") {
+        selectedPublishedRows = publishedRows.filter((row) =>
+          options.publishedLabels.includes(row.weekLabel),
+        );
+      } else if (options.publishedMode === "latest") {
+        selectedPublishedRows = publishedRows.slice(0, options.publishedCount);
+      } else {
+        selectedPublishedRows = publishedRows;
+      }
       findMany
         .mockResolvedValueOnce(currentRows)
         .mockResolvedValueOnce(selectedPublishedRows)

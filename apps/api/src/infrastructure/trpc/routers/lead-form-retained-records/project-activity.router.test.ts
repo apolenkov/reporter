@@ -61,7 +61,7 @@ function setup() {
   return { caller, projectActivityService };
 }
 
-type Caller = ReturnType<typeof setup>["caller"];
+type Caller = ReturnType<ReturnType<typeof createProjectActivityRouter>["createCaller"]>;
 type ServiceMethod = "create" | "update" | "archive" | "attachLead" | "detachLead";
 
 describe("project activity router normalizes uppercase reference ids on every command", () => {

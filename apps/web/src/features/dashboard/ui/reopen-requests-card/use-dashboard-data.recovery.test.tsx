@@ -32,9 +32,13 @@ function response(data: unknown) {
     headers: { "content-type": "application/json" },
   });
 }
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.href;
+  return input.url;
+}
 function requestPath(input: RequestInfo | URL) {
-  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  return new URL(url, "http://localhost").pathname.replace("/trpc/", "");
+  return new URL(requestUrl(input), "http://localhost").pathname.replace("/trpc/", "");
 }
 
 it.each(cases)(

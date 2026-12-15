@@ -52,11 +52,29 @@ export type Cli = Readonly<{
   adminStateTabs: boolean;
 }>;
 
-function argumentsFor(argv: readonly string[]) {
-  return parseArgs({ args: [...argv], options: OPTIONS }).values;
+interface CliValues {
+  quick: boolean;
+  full: boolean;
+  "admin-state-tabs": boolean;
+  synthetic: boolean;
+  url: string;
+  out?: string | undefined;
+  roles: string;
+  role?: string | undefined;
+  states?: string | undefined;
+  widths: string;
+  "max-controls"?: string | undefined;
+  "max-pages"?: string | undefined;
+  "max-depth": string;
+  "fixture-manifest"?: string | undefined;
+  "no-video": boolean;
+  parallel: string;
+  secrets: string;
 }
 
-type CliValues = ReturnType<typeof argumentsFor>;
+function argumentsFor(argv: readonly string[]): CliValues {
+  return parseArgs({ args: [...argv], options: OPTIONS }).values;
+}
 
 function positive(value: string, flag: string): number {
   const number = Number(value);

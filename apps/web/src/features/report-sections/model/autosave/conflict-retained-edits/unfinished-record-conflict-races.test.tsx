@@ -1,14 +1,18 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { useState } from "react";
+import { type Dispatch, type SetStateAction, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../../test-utils/expect-defined";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
+import type { LeadFormDraftSaveInput } from "../../lead-form/lead-form-write-port/lead-form-write-port";
 import { LeadFormWriteError } from "../../lead-form/lead-form-write-port/lead-form-write-port";
 import { useDraftVersion } from "../../lead-form/use-lead-form-draft-core/use-lead-form-draft-parts";
 import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
-import { useDraftServerSync } from "../use-lead-form-autosave/use-lead-form-server-sync";
+import {
+  useDraftServerSync,
+  type UseDraftServerSyncResult,
+} from "../use-lead-form-autosave/use-lead-form-server-sync";
 import { buildAutosaveHarness } from "./use-lead-form-autosave-harness";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
@@ -77,7 +81,26 @@ function setup(initial = makeReportSectionFixture()) {
   );
   return { ...hook, requests, calls: h.calls };
 }
-type Harness = ReturnType<typeof setup>;
+interface Harness {
+  readonly result: {
+    readonly current: {
+      readonly draft: ReportSectionReadModel | null;
+      readonly setDraft: Dispatch<SetStateAction<ReportSectionReadModel | null>>;
+      readonly server: ReportSectionReadModel;
+      readonly setServer: Dispatch<SetStateAction<ReportSectionReadModel>>;
+      readonly sync: UseDraftServerSyncResult;
+      readonly version: number;
+    };
+  };
+  readonly rerender: (section: ReportSectionReadModel) => void;
+  readonly unmount: () => void;
+  readonly requests: {
+    readonly resolve: (section: ReportSectionReadModel) => void;
+    readonly reject: (error: Error) => void;
+  }[];
+  readonly calls: readonly LeadFormDraftSaveInput[];
+}
+
 function patch(h: Harness, change: (draft: ReportSectionReadModel) => ReportSectionReadModel) {
   act(() => h.result.current.setDraft((draft) => change(expectDefined(draft))));
 }

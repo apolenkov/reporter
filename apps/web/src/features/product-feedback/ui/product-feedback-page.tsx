@@ -7,7 +7,7 @@ import {
   type FeedbackType,
 } from "@weeklyreport/shared";
 import { LoaderCircle, MessageSquareText } from "lucide-react";
-import { useMemo } from "react";
+import { type JSX, useMemo } from "react";
 import { toast } from "sonner";
 
 import { useSession } from "../../../shared/lib/auth/session-provider";
@@ -181,7 +181,7 @@ function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
   );
 }
 
-export function ProductFeedbackPage() {
+export function ProductFeedbackPage(): JSX.Element {
   const { user } = useSession();
   const inbox = useProductFeedbackInbox(() => toast.error("Feedback could not be loaded."));
   const scopeLabel = useMemo(() => {

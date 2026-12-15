@@ -9,6 +9,7 @@ import unusedImports from "eslint-plugin-unused-imports";
 import tseslint from "typescript-eslint";
 
 import { maxParamsRule } from "./max-params.ts";
+import { noLocalReturnTypeRule } from "./no-local-return-type.ts";
 import { webApiRuntimeRule } from "./web-api-runtime.ts";
 
 const reactHooksPlugin = reactHooks as unknown as ESLint.Plugin;
@@ -55,6 +56,7 @@ export const coreConfig: Linter.Config[] = [
       weeklyreport: {
         rules: {
           "max-params": maxParamsRule,
+          "no-local-return-type": noLocalReturnTypeRule,
           "web-api-runtime": webApiRuntimeRule,
         },
       },
@@ -181,7 +183,13 @@ export const coreConfig: Linter.Config[] = [
           selector: "ExportDefaultDeclaration",
           message: "Use a named export.",
         },
+        {
+          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+          message:
+            "Do not use Reflect.apply; call the function directly or through a typed helper.",
+        },
       ],
+      "weeklyreport/no-local-return-type": "error",
 
       // ESLint core rules
       "prefer-rest-params": "error",

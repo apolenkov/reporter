@@ -1,5 +1,6 @@
 import { DropdownMenuTrigger } from "@weeklyreport/ui/components/ui/dropdown-menu";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { ICON_BUTTON_CLASS } from "../status-overview-inline-item-editor/status-overview-item-actions";
 export function StaticStatusIcon({
@@ -8,7 +9,7 @@ export function StaticStatusIcon({
 }: {
   readonly label: string;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <span
       role="img"
@@ -30,7 +31,7 @@ export function StatusTrigger({
   readonly label: string;
   readonly focusKey: string;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <DropdownMenuTrigger asChild>
       <button

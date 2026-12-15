@@ -1,4 +1,5 @@
 import type { PeriodStatus } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 const WORKING_REPORT_BANNER = "Working report — includes drafts";
 
@@ -26,7 +27,11 @@ export function deriveViewerAuthority(periodStatus: PeriodStatus): ViewerAuthori
   return VIEWER_AUTHORITY_BY_STATUS[periodStatus];
 }
 
-export function ViewerAuthorityLabel({ authority }: { readonly authority: ViewerAuthority }) {
+export function ViewerAuthorityLabel({
+  authority,
+}: {
+  readonly authority: ViewerAuthority;
+}): JSX.Element {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {authority.workingBanner ? (

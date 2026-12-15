@@ -1,7 +1,7 @@
 "use client";
 
 import { shortName } from "@weeklyreport/shared";
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
@@ -180,7 +180,7 @@ function GroupFormFields({
   );
 }
 
-export function GroupEditDialog(props: GroupEditDialogProps) {
+export function GroupEditDialog(props: GroupEditDialogProps): JSX.Element {
   const { editingGroup, isSaving, onClose } = props;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const closeIfIdle = () => {

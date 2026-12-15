@@ -19,6 +19,8 @@ import {
 } from "../lead-form-unfinished-save/lead-overview-details";
 import { OverviewPlacementConfirmation } from "../overview-placement-confirmation/overview-placement-confirmation";
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
+import type { JSX } from "react";
+
 import { OverviewGrid } from "../lead-form-unfinished-save/lead-overview-grid";
 import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
 import { openWorkOutsideTimeline } from "../lead-status-overview-2/open-work-register-model";
@@ -183,7 +185,7 @@ export function LeadStatusOverviewContent({
   editor,
   refreshError,
   onRefresh,
-}: LeadStatusOverviewContentProps) {
+}: LeadStatusOverviewContentProps): JSX.Element {
   const controller = useOverviewController({ targetReportId, output, editor });
   const { readyEditor, model, dialog, plan, verdict } = controller;
   const { itemSlot } = controller;

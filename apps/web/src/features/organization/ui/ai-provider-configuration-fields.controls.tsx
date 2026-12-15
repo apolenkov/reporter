@@ -1,5 +1,6 @@
 import type { AiProviderConnectionRole, AiProviderProfile } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { profileLabel } from "./ai-provider-configuration-fields.types";
 
@@ -10,7 +11,7 @@ export function Field({
   label,
   hint,
   children,
-}: Readonly<{ label: string; hint?: string; children: ReactNode }>) {
+}: Readonly<{ label: string; hint?: string; children: ReactNode }>): JSX.Element {
   return (
     <label className="block text-sm font-medium text-[var(--color-foreground)]">
       {label}
@@ -28,7 +29,7 @@ export function SectionHeading({
   eyebrow,
   title,
   description,
-}: Readonly<{ eyebrow: string; title: string; description: string }>) {
+}: Readonly<{ eyebrow: string; title: string; description: string }>): JSX.Element {
   return (
     <div>
       <p className="text-xs font-semibold tracking-[0.12em] text-[var(--color-brand-accent)] uppercase">
@@ -52,7 +53,7 @@ export function ProfileField({
   profiles: readonly AiProviderProfile[];
   busy: boolean;
   onChange: (value: AiProviderProfile) => void;
-}>) {
+}>): JSX.Element {
   return (
     <Field label="Provider">
       <select
@@ -83,7 +84,7 @@ export function EndpointField({
   baseUrl: string;
   busy: boolean;
   onChange: (value: string) => void;
-}>) {
+}>): JSX.Element {
   const accessibleLabel =
     connectionRole === "generation" ? "Generation endpoint" : "Embeddings endpoint";
   return (
@@ -114,7 +115,7 @@ export function CredentialField({
   configured: boolean;
   busy: boolean;
   onChange: (value: string) => void;
-}>) {
+}>): JSX.Element {
   return (
     <Field
       label={label}

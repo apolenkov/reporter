@@ -26,7 +26,7 @@ function DropdownMenuItem({
     inset?: boolean;
     variant?: "default" | "destructive";
   }
->) {
+>): React.JSX.Element {
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
@@ -55,7 +55,7 @@ function DropdownMenuLabel({
   React.ComponentProps<typeof DropdownMenuPrimitive.Label> & {
     inset?: boolean;
   }
->) {
+>): React.JSX.Element {
   return (
     <DropdownMenuPrimitive.Label
       data-slot="dropdown-menu-label"
@@ -70,7 +70,7 @@ function DropdownMenuLabel({
 function DropdownMenuSeparator({
   className,
   ...props
-}: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Separator>>) {
+}: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Separator>>): React.JSX.Element {
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"

@@ -95,7 +95,7 @@ export function useDashboardQueryRecovery({
   name,
   refetch,
   status,
-}: DashboardQueryRecoveryInput) {
+}: DashboardQueryRecoveryInput): { readonly retry: () => void; readonly stalled: boolean } {
   const [stalled, setStalled] = useState(false);
   const settled = hasData || isError;
   const retry = useCallback(() => {

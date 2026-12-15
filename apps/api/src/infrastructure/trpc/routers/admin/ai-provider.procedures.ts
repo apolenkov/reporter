@@ -6,16 +6,56 @@ import {
   aiProviderPreparationProgressSchema,
   aiProviderRevisionInputSchema,
 } from "@weeklyreport/shared";
+import type { z } from "zod";
 
 import type { AiProviderConfigurationService } from "../../../../modules/ai-provider/index.js";
 import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
-import { adminProcedure, captureMutationAuditInputMiddleware } from "../../trpc/trpc.middleware.js";
+import {
+  adminProcedure,
+  captureMutationAuditInputMiddleware,
+  type TrpcMutationProcedure,
+  type TrpcProcedureRecord,
+  type TrpcQueryProcedure,
+} from "../../trpc/trpc.middleware.js";
 
 export interface AdminAiProviderDeps {
   aiProviderService: AiProviderConfigurationService;
 }
 
-export function createAdminAiProviderProcedures(deps: AdminAiProviderDeps) {
+interface AdminAiProviderProceduresFields {
+  get: TrpcQueryProcedure<void, z.output<typeof aiProviderControlReadSchema>>;
+  save: TrpcMutationProcedure<
+    z.input<typeof aiProviderDraftSchema>,
+    z.output<typeof aiProviderConfigurationReadSchema>
+  >;
+  test: TrpcMutationProcedure<
+    z.input<typeof aiProviderRevisionInputSchema>,
+    z.output<typeof aiProviderConfigurationReadSchema>
+  >;
+  activate: TrpcMutationProcedure<
+    z.input<typeof aiProviderRevisionInputSchema>,
+    z.output<typeof aiProviderControlReadSchema>
+  >;
+  disable: TrpcMutationProcedure<void, z.output<typeof aiProviderControlReadSchema>>;
+  restore: TrpcMutationProcedure<
+    z.input<typeof aiProviderRevisionInputSchema>,
+    z.output<typeof aiProviderControlReadSchema>
+  >;
+  discard: TrpcMutationProcedure<
+    z.input<typeof aiProviderRevisionInputSchema>,
+    z.output<typeof aiProviderDiscardResultSchema>
+  >;
+  progress: TrpcQueryProcedure<
+    z.input<typeof aiProviderRevisionInputSchema>,
+    z.output<typeof aiProviderPreparationProgressSchema>
+  >;
+}
+
+export type AdminAiProviderProcedures = TrpcProcedureRecord<AdminAiProviderProceduresFields>;
+
+export function createAdminAiProviderProcedures(
+  deps: AdminAiProviderDeps,
+): AdminAiProviderProcedures {
   return {
     get: adminProcedure
       .output(aiProviderControlReadSchema)

@@ -1,5 +1,5 @@
 "use client";
-
+import type { Dispatch, SetStateAction } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -134,10 +134,34 @@ function useRemindersListState(policies: readonly AdminReminderPolicyView[]) {
   };
 }
 
+interface RemindersTabState {
+  readonly isSaving: boolean;
+  readonly handleNewReminder: () => void;
+  readonly handleEditReminder: (policy: AdminReminderPolicyView) => void;
+  readonly handleSave: () => void;
+  readonly handleToggleActive: (policy: AdminReminderPolicyView) => void;
+  readonly handleConfirmRemove: () => void;
+  readonly search: string;
+  readonly setSearch: Dispatch<SetStateAction<string>>;
+  readonly pendingDelete: AdminReminderPolicyView | null;
+  readonly setPendingDelete: Dispatch<SetStateAction<AdminReminderPolicyView | null>>;
+  readonly busyIds: ReadonlySet<string>;
+  readonly setBusyIds: Dispatch<SetStateAction<ReadonlySet<string>>>;
+  readonly now: Date;
+  readonly filteredPolicies: readonly AdminReminderPolicyView[];
+  readonly editor: RemindersEditor;
+  readonly form: PolicyFormState;
+  readonly setForm: Dispatch<SetStateAction<PolicyFormState>>;
+  readonly validityValid: boolean;
+  readonly validityReason: string | null;
+  readonly setOffsetValid: Dispatch<SetStateAction<boolean>>;
+  readonly closeEditor: () => void;
+}
+
 export function useRemindersTabState(
   policies: readonly AdminReminderPolicyView[],
   defaultTimezone: string,
-) {
+): RemindersTabState {
   const editorState = useReminderEditor(policies, defaultTimezone);
   const listState = useRemindersListState(policies);
   const { editorSaveMut, toggleMut, removeMut } = useReminderPolicyMutations((policyId) =>

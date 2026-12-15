@@ -1,6 +1,7 @@
 "use client";
 
 import { STAGE_NAMES } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { AdminProductView, AdminUserView } from "../model/admin-types/admin-types";
@@ -36,7 +37,7 @@ export function ActiveProductRow({
   onEdit,
   onArchive,
   isArchiving,
-}: ActiveProductRowProps) {
+}: ActiveProductRowProps): JSX.Element {
   const toggleId = `admin-product-${product.id}-stage-assignments-toggle`;
   const panelId = `admin-product-${product.id}-stage-assignments-panel`;
 

@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 const PRINT_STYLES = `
             @media print {
               html, body { margin: 0; padding: 0; background: #fff; }
@@ -19,6 +20,6 @@ const PRINT_STYLES = `
             }
           `;
 
-export function PrintReportStyles() {
+export function PrintReportStyles(): JSX.Element {
   return <style>{PRINT_STYLES}</style>;
 }

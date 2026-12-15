@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { callUnchecked } from "@weeklyreport/shared/test-utils";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { createPeriodManual } from "./admin-period-lifecycle";
@@ -45,13 +46,16 @@ describe("createPeriodManual lifecycle input", () => {
     },
   );
 
-  it.each(["published", "archived", "widened-state"])(
+  it.each(["published", "archived", "widened-state"] as const)(
     "rejects %s before calling Prisma",
     async (periodState) => {
       const { create, prisma } = fakePrisma();
       const widenedInput = { ...INPUT, periodState };
+      expectTypeOf(widenedInput).not.toExtend<Parameters<typeof createPeriodManual>[1]>();
 
-      await expect(createPeriodManual(prisma, widenedInput as never)).rejects.toMatchObject({
+      await expect(
+        callUnchecked(createPeriodManual, undefined, [prisma, widenedInput]),
+      ).rejects.toMatchObject({
         name: "ZodError",
       });
       expect(create).not.toHaveBeenCalled();

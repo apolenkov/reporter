@@ -205,3 +205,19 @@ test("the GitHub export check runs on a shard of the browser matrix", () => {
     "the PDF export shard must exist in the browser matrix",
   );
 });
+
+test("the browser e2e shard runs node through pnpm so npm_execpath reaches reset-hard", () => {
+  const workflow = parse(read(".github/workflows/ci.yml")) as {
+    readonly jobs: {
+      readonly "browser-e2e": {
+        readonly steps: readonly { readonly name?: string; readonly run?: string }[];
+      };
+    };
+  };
+  const e2eSteps = workflow.jobs["browser-e2e"].steps.filter((step) =>
+    step.run?.includes("e2e/lead-form/**/*.test.ts"),
+  );
+  assert.equal(e2eSteps.length, 1, "exactly one browser e2e shard step");
+  const [step] = e2eSteps;
+  assert.match(step?.run ?? "", /^pnpm exec node --import tsx --test\b/u);
+});

@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import type { JSX } from "react";
 
 const MARKER_STRIDE = 2;
 const ODD_MARKER_POSITION = 1;
@@ -101,43 +102,34 @@ const lineContent = (line: string): MarkdownLine => {
   return { kind: "paragraph", text: trimmed };
 };
 
-const parseBlocks = (markdown: string): MarkdownBlock[] => {
-  const lines = markdown.split("\n");
-  const parseFrom = (position: number, blocks: readonly MarkdownBlock[]): MarkdownBlock[] => {
-    const line = lines[position];
-    if (line === undefined) return [...blocks];
+interface OpenListState {
+  current: {
+    readonly position: number;
+    readonly items: { readonly key: string; readonly text: string }[];
+  } | null;
+}
+
+function closeOpenList(blocks: MarkdownBlock[], state: OpenListState): void {
+  if (!state.current) return;
+  blocks.push({ key: `list-${state.current.position}`, kind: "list", items: state.current.items });
+  state.current = null;
+}
+
+export const parseBlocks = (markdown: string): MarkdownBlock[] => {
+  const blocks: MarkdownBlock[] = [];
+  const openList: OpenListState = { current: null };
+  for (const [position, line] of markdown.split("\n").entries()) {
     const content = lineContent(line);
-    if (content.kind !== "list") {
-      return parseFrom(position + 1, [...blocks, { ...content, key: `line-${position}` }]);
+    if (content.kind === "list") {
+      const current = (openList.current ??= { position, items: [] });
+      current.items.push({ key: `line-${position}`, text: content.text });
+    } else {
+      closeOpenList(blocks, openList);
+      blocks.push({ ...content, key: `line-${position}` });
     }
-
-    const collectList = (
-      nextPosition: number,
-      items: readonly { readonly key: string; readonly text: string }[],
-    ): {
-      readonly position: number;
-      readonly items: readonly {
-        readonly key: string;
-        readonly text: string;
-      }[];
-    } => {
-      const nextLine = lines[nextPosition];
-      if (nextLine === undefined) return { position: nextPosition, items };
-      const next = lineContent(nextLine);
-      if (next.kind !== "list") return { position: nextPosition, items };
-      return collectList(nextPosition + 1, [
-        ...items,
-        { key: `line-${nextPosition}`, text: next.text },
-      ]);
-    };
-    const list = collectList(position + 1, [{ key: `line-${position}`, text: content.text }]);
-    return parseFrom(list.position, [
-      ...blocks,
-      { key: `list-${position}`, kind: "list", items: list.items },
-    ]);
-  };
-
-  return parseFrom(0, []);
+  }
+  closeOpenList(blocks, openList);
+  return blocks;
 };
 
 const renderHeading = (content: Extract<MarkdownBlock, { kind: "heading" }>): ReactElement => {
@@ -195,7 +187,11 @@ const renderBlock = (content: MarkdownBlock): ReactElement => {
   );
 };
 
-export function LeadReportAssistantMarkdown({ markdown }: { readonly markdown: string }) {
+export function LeadReportAssistantMarkdown({
+  markdown,
+}: {
+  readonly markdown: string;
+}): JSX.Element {
   return (
     <div className="space-y-1 text-sm text-[var(--color-foreground)]">
       {parseBlocks(markdown).map(renderBlock)}

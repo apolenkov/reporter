@@ -25,14 +25,17 @@ export function carryableRisks<
     impact: string | null;
     mitigation: string | null;
   },
->(rows: readonly T[], targetActivityIds: ReadonlySet<string>) {
+>(
+  rows: readonly T[],
+  targetActivityIds: ReadonlySet<string>,
+): (T & { readonly impact: string; readonly mitigation: string })[] {
   return rows.filter(isCompleteRisk).filter((row) => isCarryable(row, targetActivityIds));
 }
 
 export function carryableDecisions<T extends { activityId: string | null; impact: string | null }>(
   rows: readonly T[],
   targetActivityIds: ReadonlySet<string>,
-) {
+): (T & { readonly impact: string })[] {
   return rows.filter(isCompleteDecision).filter((row) => isCarryable(row, targetActivityIds));
 }
 
@@ -46,10 +49,23 @@ interface SourceItem<WF extends string> {
   readonly stageNames: string[];
 }
 
+interface FilledItemRow<WF extends string> {
+  reportSectionId: string;
+  projectId: string | null;
+  activityId: string | null;
+  type: "current";
+  text: string;
+  tag: string;
+  workflowStatus: "in_progress" | WF;
+  pausedReason: string | null;
+  carriedOver: boolean;
+  stageNames: string[];
+}
+
 export function toFilledItemRows<WF extends string>(
   sourceRows: readonly SourceItem<WF>[],
   targetSectionId: string,
-) {
+): FilledItemRow<WF>[] {
   return sourceRows.map((i) => ({
     reportSectionId: targetSectionId,
     projectId: i.projectId,
@@ -74,7 +90,21 @@ interface SourceRisk {
   readonly stageNames: string[];
 }
 
-export function toFilledRiskRows(sourceRows: readonly SourceRisk[], targetSectionId: string) {
+interface FilledRiskRow {
+  reportSectionId: string;
+  projectId: string | null;
+  activityId: string | null;
+  risk: string;
+  impact: string;
+  mitigation: string;
+  severity: string;
+  stageNames: string[];
+}
+
+export function toFilledRiskRows(
+  sourceRows: readonly SourceRisk[],
+  targetSectionId: string,
+): FilledRiskRow[] {
   return sourceRows.map((r) => ({
     reportSectionId: targetSectionId,
     projectId: r.projectId,
@@ -98,10 +128,22 @@ interface SourceDecision {
   readonly activityId: string | null;
 }
 
+interface FilledDecisionRow {
+  reportSectionId: string;
+  text: string;
+  owner: string;
+  deadline: Date | null;
+  impact: string;
+  resolvedAt: Date | null;
+  stageNames: string[];
+  productId: string | null;
+  activityId: string | null;
+}
+
 export function toFilledDecisionRows(
   sourceRows: readonly SourceDecision[],
   targetSectionId: string,
-) {
+): FilledDecisionRow[] {
   return sourceRows.map((d) => ({
     reportSectionId: targetSectionId,
     text: d.text,

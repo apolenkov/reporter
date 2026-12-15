@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type { SlideDensity } from "../../model/section-slide-model/slide-density-pagination";
 
 const DENSITIES: readonly {
@@ -14,7 +16,7 @@ export function SlideDensityControl({
 }: {
   readonly value: SlideDensity;
   readonly onChange: (density: SlideDensity) => void;
-}) {
+}): JSX.Element {
   return (
     <div className="inline-flex items-center gap-1.5">
       {/* Muted caption nests this second segmented group in the toolbar —

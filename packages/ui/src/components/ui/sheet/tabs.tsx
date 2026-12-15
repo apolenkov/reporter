@@ -10,7 +10,7 @@ function Tabs({
   className,
   orientation = "horizontal",
   ...props
-}: Readonly<React.ComponentProps<typeof TabsPrimitive.Root>>) {
+}: Readonly<React.ComponentProps<typeof TabsPrimitive.Root>>): React.JSX.Element {
   return (
     <TabsPrimitive.Root
       data-slot="tabs"
@@ -47,7 +47,7 @@ function TabsList({
   ...props
 }: Readonly<
   React.ComponentProps<typeof TabsPrimitive.List> & VariantProps<typeof tabsListVariants>
->) {
+>): React.JSX.Element {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
@@ -64,7 +64,7 @@ function TabsList({
 function TabsTrigger({
   className,
   ...props
-}: Readonly<React.ComponentProps<typeof TabsPrimitive.Trigger>>) {
+}: Readonly<React.ComponentProps<typeof TabsPrimitive.Trigger>>): React.JSX.Element {
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
@@ -86,7 +86,7 @@ function TabsTrigger({
 function TabsContent({
   className,
   ...props
-}: Readonly<React.ComponentProps<typeof TabsPrimitive.Content>>) {
+}: Readonly<React.ComponentProps<typeof TabsPrimitive.Content>>): React.JSX.Element {
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"

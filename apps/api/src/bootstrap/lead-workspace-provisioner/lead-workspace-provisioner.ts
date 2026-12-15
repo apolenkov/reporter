@@ -44,8 +44,7 @@ export function createProvisionLeadWorkspace(deps: {
       } catch (error) {
         // Publish/delete may win after ensureCurrentPeriod. Re-resolve once;
         // never return the stale section as a compatibility fallback.
-        if (attempt === 0 && isStaleProvisionTarget(error)) continue;
-        throw error;
+        if (attempt !== 0 || !isStaleProvisionTarget(error)) throw error;
       }
     }
     throw new Error("Lead workspace provisioning exhausted its retry.");

@@ -1,4 +1,5 @@
-export function JobsSkeleton() {
+import type { JSX } from "react";
+export function JobsSkeleton(): JSX.Element {
   return (
     <div
       className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]"

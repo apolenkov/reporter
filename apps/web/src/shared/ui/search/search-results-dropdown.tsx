@@ -1,5 +1,5 @@
 import type { RecordOmissionSummary, SearchHit } from "@weeklyreport/shared";
-import { type ReactNode, useEffect } from "react";
+import { type JSX, type ReactNode, useEffect } from "react";
 
 import { formatDateWithYear } from "../../lib/format/format-date";
 import { searchOmissionNote } from "../../lib/format/record-omission-text";
@@ -157,7 +157,7 @@ export function SearchResultsDropdown({
   onRetry,
   onHoverHit,
   onSelectHit,
-}: SearchResultsDropdownProps) {
+}: SearchResultsDropdownProps): JSX.Element {
   const showEmpty = !isError && !isFetching && hits.length === 0;
   // Said beside the results, zero hits included, once a search has answered.
   const omissionNote = omissions && !isError && !isFetching ? searchOmissionNote(omissions) : null;

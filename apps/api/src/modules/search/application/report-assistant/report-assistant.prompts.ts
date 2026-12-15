@@ -2,7 +2,7 @@ import { searchReportEntriesToolInputSchema } from "@weeklyreport/shared";
 import { z } from "zod";
 
 import type { AiComposedPromptSet } from "../../../ai-prompts/index.js";
-import { groundingPromptData } from "../../domain/context-builder.js";
+import { type GroundingPromptData, groundingPromptData } from "../../domain/context-builder.js";
 import { compactDefaultedSchema } from "../report-assistant-2/report-assistant.tool-schema.js";
 import type {
   CitationRepairInput,
@@ -107,15 +107,14 @@ const allowedIssueCodes = new Set([
   "unrecognized_keys",
 ]);
 
+const boundedIssueIndex = (index: number): number =>
+  Number.isSafeInteger(index) && index >= 0 ? index : 0;
+
 const safeIssuePath = (path: readonly (string | number)[]): readonly (string | number)[] =>
   path
     .slice(0, MAX_ISSUE_PATH_LENGTH)
     .map((part) =>
-      typeof part === "number"
-        ? Number.isSafeInteger(part) && part >= 0
-          ? part
-          : 0
-        : part.slice(0, MAX_ISSUE_KEY_LENGTH),
+      typeof part === "number" ? boundedIssueIndex(part) : part.slice(0, MAX_ISSUE_KEY_LENGTH),
     );
 
 const safeRepairIssues = (
@@ -185,7 +184,7 @@ const answerData = (
   input: GroundedAnswerInput,
 ): Readonly<{
   question: string;
-  grounding: ReturnType<typeof groundingPromptData>;
+  grounding: GroundingPromptData;
 }> => ({
   question: input.question,
   grounding: groundingPromptData(input.grounding),

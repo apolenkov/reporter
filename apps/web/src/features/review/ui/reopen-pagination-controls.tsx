@@ -1,11 +1,14 @@
-import { useCallback } from "react";
+import { type JSX, useCallback } from "react";
 
 interface LoadMoreRequestsButtonProps {
   readonly isLoading: boolean;
   readonly onLoadMore: () => void;
 }
 
-export function LoadMoreRequestsButton({ isLoading, onLoadMore }: LoadMoreRequestsButtonProps) {
+export function LoadMoreRequestsButton({
+  isLoading,
+  onLoadMore,
+}: LoadMoreRequestsButtonProps): JSX.Element {
   return (
     <div className="flex justify-center">
       <button
@@ -32,7 +35,7 @@ export function ReopenNextPageIssue({
   errorMessage,
   isRetrying,
   onRetry,
-}: ReopenNextPageIssueProps) {
+}: ReopenNextPageIssueProps): JSX.Element {
   const focusRetry = useCallback((element: HTMLButtonElement | null) => element?.focus(), []);
 
   return (

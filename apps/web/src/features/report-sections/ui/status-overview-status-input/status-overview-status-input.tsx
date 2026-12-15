@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { ReasonRow } from "../status-overview-outcome-audit/status-overview-reason-row";
@@ -70,7 +70,7 @@ export function StatusInput({
 }: {
   readonly item: StatusOverviewItem;
   readonly flow: StatusInputFlow;
-}) {
+}): JSX.Element | null {
   if (flow.asking === "paused")
     return (
       <ReasonRow

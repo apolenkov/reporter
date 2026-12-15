@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { MessageSquareWarning } from "lucide-react";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 import { toast } from "sonner";
 
 import { invalidateReview } from "../../../../shared/lib/query/cache-keys";
@@ -21,7 +21,7 @@ export function RequestChangesButton({
   version,
   leadName,
   onMutated,
-}: RequestChangesButtonProps) {
+}: RequestChangesButtonProps): JSX.Element {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);

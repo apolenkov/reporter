@@ -107,6 +107,16 @@ export async function archivePeriod(prisma: PrismaService, periodId: string): Pr
 // persisted period start at the operation's exact clock instant. The archived
 // marker replaces periodState, so a future draft must be scheduled again while
 // an elapsed (or boundary) draft becomes open.
+function nextUnarchivedPeriodState(
+  status: string,
+  periodStart: Date,
+  now: Date,
+): Extract<PeriodState, "open" | "published" | "scheduled"> {
+  if (status === "published") return "published";
+  if (periodStart.getTime() > now.getTime()) return "scheduled";
+  return "open";
+}
+
 export async function unarchivePeriod(
   prisma: PrismaService,
   periodId: string,
@@ -144,12 +154,11 @@ export async function unarchivePeriod(
         throw new AdminPeriodStaleStateError("The period is no longer archived. Reload and retry.");
       }
 
-      const nextPeriodState: Extract<PeriodState, "open" | "published" | "scheduled"> =
-        lifecycle.data.status === "published"
-          ? "published"
-          : row.periodStart.getTime() > now.getTime()
-            ? "scheduled"
-            : "open";
+      const nextPeriodState = nextUnarchivedPeriodState(
+        lifecycle.data.status,
+        row.periodStart,
+        now,
+      );
       const { count } = await tx.report.updateMany({
         where: {
           id: periodId,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import { createEditableListHandlers } from "../../../shared/hooks/dialogs/create-editable-list-handlers";
 import { useEditableListDialog } from "../../../shared/hooks/dialogs/use-editable-list-dialog";
@@ -89,7 +89,7 @@ function ScrollFadeOverlay() {
   );
 }
 
-export function CurrentWeekSection(props: CurrentWeekSectionProps) {
+export function CurrentWeekSection(props: CurrentWeekSectionProps): JSX.Element {
   const { items, products, activities } = props;
   const { readOnly = false, addSignal = 0 } = props;
 

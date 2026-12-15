@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
+import { rejectWith } from "@weeklyreport/shared/test-utils";
+
 interface Scenario {
   readonly name: string;
   readonly construct?: boolean;
@@ -34,7 +36,7 @@ class PrismaClient {
   report = {
     create: () => {
       events.push("write");
-      return scenario.primaryFailed ? Promise.reject(scenario.primary) : Promise.resolve();
+      return scenario.primaryFailed ? rejectWith(scenario.primary) : Promise.resolve();
     },
   };
   $disconnect() {

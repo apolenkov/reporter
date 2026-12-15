@@ -8,9 +8,21 @@ import {
   Trash2,
 } from "lucide-react";
 import type { RefObject } from "react";
+import type { JSX } from "react";
 import { toast } from "sonner";
 
 import type { PanelProps } from "../overview-record-context/overview-record-context";
+
+function moveUnavailableReason(
+  moveReason: string | undefined,
+  dirty: boolean,
+  canMove: boolean,
+): string | undefined {
+  if (moveReason !== undefined) return moveReason;
+  if (dirty) return "Save or cancel your changes first.";
+  if (!canMove) return "This entry cannot be moved.";
+  return undefined;
+}
 
 export function RecordAction({
   label,
@@ -22,7 +34,7 @@ export function RecordAction({
   readonly Icon: LucideIcon;
   readonly reason?: string | undefined;
   readonly act: (origin: HTMLButtonElement) => void;
-}) {
+}): JSX.Element {
   return (
     <Button
       type="button"
@@ -59,7 +71,7 @@ export function PanelActions({
   save: () => void;
   askDelete: () => void;
   details: (origin: HTMLButtonElement) => void;
-}) {
+}): JSX.Element {
   return (
     <div ref={actionRow} className="flex flex-wrap items-center gap-1">
       <RecordAction
@@ -70,14 +82,7 @@ export function PanelActions({
       <RecordAction
         label={item.source === "next" ? "Move to this week" : "Move to next week"}
         Icon={item.source === "next" ? ArrowLeft : ArrowRight}
-        reason={
-          moveReason ??
-          (dirty
-            ? "Save or cancel your changes first."
-            : editor.move
-              ? undefined
-              : "This entry cannot be moved.")
-        }
+        reason={moveUnavailableReason(moveReason, dirty, editor.move != null)}
         act={() => editor.move?.()}
       />
       <RecordAction label="More details" Icon={Maximize2} act={details} />

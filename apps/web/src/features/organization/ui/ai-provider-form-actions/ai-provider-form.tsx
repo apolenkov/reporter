@@ -7,7 +7,7 @@ import type {
   AiProviderProfileCapability,
 } from "@weeklyreport/shared";
 import { aiProviderGenerationDraftSchema } from "@weeklyreport/shared";
-import { useId, useRef, useState } from "react";
+import { type JSX, useId, useRef, useState } from "react";
 
 import {
   AiProviderConfigurationFields,
@@ -39,6 +39,26 @@ const INITIAL_AI_PROVIDER_FORM: AiProviderFormState = {
   },
 };
 
+function formEmbeddingsFor(active: RevisionRead | null): AiProviderFormState["embeddings"] {
+  if (!active) return INITIAL_AI_PROVIDER_FORM.embeddings;
+  if (active.embeddings.mode === "reuse_generation") {
+    return {
+      mode: "reuse_generation",
+      profile: active.generation.profile,
+      baseUrl: "",
+      model: active.embeddings.model,
+      credential: "",
+    };
+  }
+  return {
+    mode: "separate",
+    profile: active.embeddings.profile,
+    baseUrl: active.embeddings.baseUrl,
+    model: active.embeddings.model,
+    credential: "",
+  };
+}
+
 export const toAiProviderForm = (active: RevisionRead | null): AiProviderFormState => ({
   generation: active
     ? {
@@ -51,23 +71,7 @@ export const toAiProviderForm = (active: RevisionRead | null): AiProviderFormSta
         credential: "",
       }
     : INITIAL_AI_PROVIDER_FORM.generation,
-  embeddings: active
-    ? active.embeddings.mode === "reuse_generation"
-      ? {
-          mode: "reuse_generation",
-          profile: active.generation.profile,
-          baseUrl: "",
-          model: active.embeddings.model,
-          credential: "",
-        }
-      : {
-          mode: "separate",
-          profile: active.embeddings.profile,
-          baseUrl: active.embeddings.baseUrl,
-          model: active.embeddings.model,
-          credential: "",
-        }
-    : INITIAL_AI_PROVIDER_FORM.embeddings,
+  embeddings: formEmbeddingsFor(active),
 });
 
 const toGenerationDraft = (
@@ -164,7 +168,12 @@ type AiProviderFormProps = Readonly<{
   onCancelEdit: (() => void) | undefined;
 }>;
 
-export function AiProviderForm({ initial, onSave, onCancelEdit, ...props }: AiProviderFormProps) {
+export function AiProviderForm({
+  initial,
+  onSave,
+  onCancelEdit,
+  ...props
+}: AiProviderFormProps): JSX.Element {
   const [form, setForm] = useState<AiProviderFormState>(initial);
   const [reasoningError, setReasoningError] = useState<string | null>(null);
   const reasoningErrorId = useId();

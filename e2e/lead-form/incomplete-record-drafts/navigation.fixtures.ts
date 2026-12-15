@@ -52,7 +52,11 @@ export const EARLIER_OPEN_WORK_LINE = /^\d+ earlier open items?$/;
 export const OVERVIEW_WRITE_CONTROL =
   /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Choose outcome: |Edit text: |\+ Risk or decision|Move .* to (?:next|current) week$|Edit weekly fields for )/;
 
-export function namedRefs(data: Snapshot, role: string, matches: (name: string) => boolean) {
+export function namedRefs(
+  data: Snapshot,
+  role: string,
+  matches: (name: string) => boolean,
+): { ref: string; name: string }[] {
   return Object.entries(data.refs).flatMap(([id, ref]) =>
     ref.role === role && ref.name !== undefined && matches(ref.name)
       ? [{ ref: `@${id}`, name: ref.name }]
@@ -79,11 +83,13 @@ export async function assertAttribute(
   name: string,
   attribute: string,
   value: string | null,
-) {
+): Promise<void> {
   assert.equal(await getAttr(await roleRef(role, name), attribute), value);
 }
 
-export async function trackedRequests() {
+export async function trackedRequests(): Promise<
+  { url: string; method: string; status: unknown; postData: unknown }[]
+> {
   const data = await command(["network", "requests"]);
   assert.ok(Array.isArray(data.requests), "Missing tracked browser requests");
   return data.requests.map((entry: unknown) => {
@@ -217,7 +223,7 @@ export async function openPeriodPicker(): Promise<void> {
   await assertAttribute("combobox", SELECT_REPORTING_PERIOD, ARIA_EXPANDED, "true");
 }
 
-export async function swipeOpenPeriodListbox(direction: "left" | "right") {
+export async function swipeOpenPeriodListbox(direction: "left" | "right"): Promise<void> {
   await assertAttribute("combobox", SELECT_REPORTING_PERIOD, ARIA_EXPANDED, "true");
   const listbox = await roleRef("listbox", "Reporting period");
   const { x, y, width, height } = await command(["get", "box", listbox]);

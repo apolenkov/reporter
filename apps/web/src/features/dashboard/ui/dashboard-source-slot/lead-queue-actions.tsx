@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { LeadInfo } from "../../model/dashboard";
 import { primaryAction } from "../../model/dashboard-leads";
@@ -49,7 +51,11 @@ function QueueLink({
   );
 }
 
-export function LeadPrimaryAction({ lead, reportId, onMutated }: LeadQueueActionsProps) {
+export function LeadPrimaryAction({
+  lead,
+  reportId,
+  onMutated,
+}: LeadQueueActionsProps): JSX.Element {
   const action = primaryAction(lead);
   if (action === "review" || action === "open") {
     return (
@@ -144,7 +150,11 @@ function SecondaryActionSet({
   );
 }
 
-export function LeadSecondaryActions({ lead, reportId, onMutated }: LeadQueueActionsProps) {
+export function LeadSecondaryActions({
+  lead,
+  reportId,
+  onMutated,
+}: LeadQueueActionsProps): JSX.Element {
   const actions = secondaryActionState(lead);
 
   if (!hasSecondaryAction(actions)) {

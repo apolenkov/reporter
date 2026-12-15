@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
 } from "@weeklyreport/ui/components/ui/dropdown-menu";
 import { ArrowRight, Check, CircleHelp } from "lucide-react";
-import { useId, useRef } from "react";
+import { type JSX, useId, useRef } from "react";
 import { toast } from "sonner";
 
 import { statusInputKind } from "../../model/item-status/item-status";
@@ -221,7 +221,7 @@ export function StatusControl({
   /** While set, every choice is inactive and this is shown as the reason. */
   readonly moveReason?: string | undefined;
   readonly lockReason?: string | null;
-}) {
+}): JSX.Element {
   const inlineChoice = useRef(false);
   const { riskReasonId, lockReasonId, reasonIds } = useStatusReasons(item, lockReason);
   const label = statusLabelOf(item);

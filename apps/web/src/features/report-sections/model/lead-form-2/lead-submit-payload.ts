@@ -1,4 +1,11 @@
+import type { SubmitSectionPayload } from "@weeklyreport/shared";
+
 import { type DraftSaveContent, toActivityStatusPayload } from "./lead-section-draft-payload";
+
+export type LeadSubmitPayload = Omit<SubmitSectionPayload, "activityStatuses" | "stageStatuses"> & {
+  readonly activityStatuses: NonNullable<SubmitSectionPayload["activityStatuses"]>;
+  readonly stageStatuses: NonNullable<SubmitSectionPayload["stageStatuses"]>;
+};
 
 // A detail as the draft carries it: text once written, otherwise missing.
 const written = (detail: unknown): string | null => (typeof detail === "string" ? detail : null);
@@ -49,7 +56,10 @@ export function unfinishedDraftRecords(
  * callers refuse to submit while `unfinishedDraftRecords` is not empty, so
  * nothing the author saved is dropped by a submission.
  */
-export function buildLeadSubmitPayload(draftPayload: DraftSaveContent, version: number) {
+export function buildLeadSubmitPayload(
+  draftPayload: DraftSaveContent,
+  version: number,
+): LeadSubmitPayload {
   return {
     ...draftPayload,
     version,
@@ -64,15 +74,15 @@ export function buildLeadSubmitPayload(draftPayload: DraftSaveContent, version: 
     }),
     projectStatuses: draftPayload.projectStatuses.map((status) => ({
       projectId: status.projectId,
-      status: status.status ?? ("green" as const),
+      status: status.status ?? "green",
     })),
     activityStatuses: (draftPayload.activityStatuses ?? []).map((status) =>
       toActivityStatusPayload({ ...status, status: status.status ?? "green" }),
     ),
     stageStatuses: (draftPayload.stageStatuses ?? []).map((status) => ({
       ...status,
-      status: status.status ?? ("green" as const),
+      status: status.status ?? "green",
     })),
-    confirmed: true as const,
+    confirmed: true,
   };
 }

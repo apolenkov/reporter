@@ -1,5 +1,6 @@
 import type { RecordCommentView } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import type { AccordionReviewContext } from "../../../model/report-review-model";
 import type { RecordCommentAnchor } from "../record-comments";
@@ -20,7 +21,7 @@ export function ReviewedRow({
     readonly canReview?: boolean;
   };
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   // Mount comment controls only when comments exist or the record is reviewable.
   const hasReviewContent = (record.comments?.length ?? 0) > 0 || (record.canReview ?? false);
   return (

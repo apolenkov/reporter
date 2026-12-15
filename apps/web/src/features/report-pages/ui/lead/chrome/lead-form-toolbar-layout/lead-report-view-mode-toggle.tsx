@@ -2,6 +2,7 @@
 
 import { FileText, LayoutGrid } from "lucide-react";
 import Link from "next/link";
+import type { JSX } from "react";
 
 import {
   segmentClassName,
@@ -18,7 +19,7 @@ export function LeadReportViewModeToggle({
   readonly reportHref: string;
   readonly slidesHref: string;
   readonly desktopLabels: boolean;
-}) {
+}): JSX.Element {
   const labelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";
   return (
     <SegmentedToggle ariaLabel="View mode">

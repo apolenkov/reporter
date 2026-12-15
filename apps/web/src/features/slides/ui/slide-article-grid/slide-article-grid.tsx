@@ -1,5 +1,6 @@
 import { type TrafficLightStatus, trafficLightToCanonical } from "@weeklyreport/shared";
 import { AlertTriangle, ArrowRight, Box, CornerDownRight, FileText, Target } from "lucide-react";
+import type { JSX } from "react";
 
 import { statusDotClassName, statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { columnsRowCount } from "../../model/slide-grid-authors/slide-grid-cells";
@@ -43,7 +44,7 @@ const COLUMNS = [
   },
 ];
 
-export function SlideColumnHeaderRow() {
+export function SlideColumnHeaderRow(): JSX.Element {
   return (
     <div className={`hidden sm:grid ${SLIDE_GRID_CLASS}`} data-testid="slide-column-headers">
       {COLUMNS.map(({ key, label, icon: Icon, accent }) => (
@@ -177,7 +178,7 @@ export function SlideProductCard({
   readonly card: GridProductCard;
   readonly authorsById: ReadonlyMap<string, GridAuthor>;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
-}) {
+}): JSX.Element {
   if (card.noData) {
     return (
       <div

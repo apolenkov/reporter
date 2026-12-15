@@ -1,6 +1,6 @@
 "use client";
 
-import { type MouseEvent, type ReactNode, useRef, useState } from "react";
+import { type JSX, type MouseEvent, type ReactNode, useRef, useState } from "react";
 
 import type { FeedbackCardItem } from "./feedback-record-card";
 import {
@@ -31,7 +31,7 @@ export function FeedbackRecordWorkflows({
   onReply,
   onDismiss,
   onDelete,
-}: WorkflowProps) {
+}: WorkflowProps): JSX.Element {
   const [active, setActive] = useState<WorkflowKind | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const open = (kind: WorkflowKind, toggle: boolean, event: MouseEvent<HTMLButtonElement>) => {

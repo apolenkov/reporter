@@ -2,6 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 function TableSkeleton() {
   return (
@@ -66,7 +67,7 @@ function TrendsSectionContent({
   return <div className="contents">{children}</div>;
 }
 
-export function TrendsSection(props: TrendsSectionProps) {
+export function TrendsSection(props: TrendsSectionProps): JSX.Element {
   const { headingId, title } = props;
 
   return (

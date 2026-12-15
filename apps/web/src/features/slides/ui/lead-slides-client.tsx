@@ -1,6 +1,14 @@
 "use client";
 
-import { type ReactElement, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type JSX,
+  type ReactElement,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { useFullscreen } from "../../../shared/hooks/browser/use-fullscreen";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
@@ -70,6 +78,15 @@ function deckPlaceholder(state: {
     );
   }
   return null;
+}
+
+function deckSkeletonToolbar(
+  showDensityControl: boolean,
+  inReportMode: boolean,
+): Parameters<typeof SlideSkeleton>[0]["toolbar"] {
+  if (showDensityControl) return "density";
+  if (inReportMode) return "none";
+  return "fullscreen";
 }
 
 // Clamp both stale upper bounds and defensive negative selections at render.
@@ -150,7 +167,7 @@ function useLeadSlidesDeck({
       isLoading: leadSlides.isLoading,
       isError: leadSlides.isError,
       hasTargetReport: Boolean(leadSlides.targetReportId),
-      toolbar: showDensityControl ? "density" : leadSlides.inReportMode ? "none" : "fullscreen",
+      toolbar: deckSkeletonToolbar(showDensityControl, leadSlides.inReportMode),
     }),
   };
 }
@@ -167,7 +184,7 @@ export function LeadSlidesClient({
   density,
   onDensityChange,
   onEditorOpenChange,
-}: LeadSlidesClientProps) {
+}: LeadSlidesClientProps): JSX.Element {
   const [rawSelectedIndex, setSelectedIndex] = useState(0);
   const [internalDensity, setInternalDensity] = useState<SlideDensity>("document");
   const activeDensity = density ?? internalDensity;

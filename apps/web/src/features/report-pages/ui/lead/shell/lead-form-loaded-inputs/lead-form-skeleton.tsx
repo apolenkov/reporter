@@ -1,4 +1,5 @@
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
+import type { JSX } from "react";
 
 import {
   REPORT_TOOLBAR_FRAME_STICKY_CLASS,
@@ -127,7 +128,7 @@ export function LeadFormSkeleton({
   mode = "edit",
 }: {
   readonly mode?: "overview" | "edit" | "slides";
-}) {
+}): JSX.Element {
   const isSlidesMode = mode === "slides";
   if (mode === "overview") {
     return (

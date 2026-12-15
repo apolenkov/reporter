@@ -1,4 +1,5 @@
 "use client";
+import type { JSX } from "react";
 
 interface RecordDialogFooterProps {
   readonly saveLabel: string;
@@ -20,7 +21,7 @@ export function RecordDialogFooter({
   saveDisabled = false,
   savePending = false,
   sticky = false,
-}: RecordDialogFooterProps) {
+}: RecordDialogFooterProps): JSX.Element {
   // Sticky offsets measure from the padding edge, so -bottom-* cancels the
   // surface's p-4 / md:p-6 and the bar ends flush with the dialog bottom.
   return (

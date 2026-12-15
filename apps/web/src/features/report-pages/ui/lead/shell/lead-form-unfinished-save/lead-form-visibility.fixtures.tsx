@@ -1,5 +1,5 @@
 import { act, screen } from "@testing-library/react";
-import type { MyHistoryEntry } from "@weeklyreport/shared";
+import type { MyHistoryEntry, ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { makeLeadFormSectionFixture } from "../lead-form-loaded-inputs/lead-form-test-fixtures";
 
@@ -26,7 +26,7 @@ export function keyFor(userId: string, reportId: string): string {
   return `leadRecordVisibility:${userId}:${reportId}`;
 }
 
-export function makeSection() {
+export function makeSection(): ReportSectionReadModel {
   return makeLeadFormSectionFixture({
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,

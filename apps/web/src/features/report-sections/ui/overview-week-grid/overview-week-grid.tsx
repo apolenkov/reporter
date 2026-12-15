@@ -1,5 +1,5 @@
 import { Tabs, TabsList, TabsTrigger } from "@weeklyreport/ui/components/ui/sheet/tabs";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { revealAndFocus } from "../../../../shared/ui/feedback/reveal-and-focus";
 import type { StatusOverviewModel } from "../../model/status-overview-next-step/status-overview";
@@ -41,7 +41,7 @@ export function OverviewWeekGrid({
   readonly periods?: StatusOverviewModel["periods"];
   readonly showProgress: boolean;
   readonly firstPlanId: string | undefined;
-}) {
+}): JSX.Element {
   const { ref, narrow } = useNarrowWeekGrid();
   const [week, setWeek] = useState("current");
   const id = useId();

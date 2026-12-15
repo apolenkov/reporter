@@ -1,5 +1,4 @@
 "use client";
-
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import {
   type Dispatch,
@@ -14,6 +13,7 @@ import {
 import { toast } from "sonner";
 
 import { mutationErrorMessage } from "../../../../../shared/lib/errors/mutation-error-message";
+import type { DraftSaveContent } from "../../lead-form-2/lead-section-draft-payload";
 import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
 import {
   buildLeadSubmitPayload,
@@ -31,7 +31,12 @@ import {
 
 // Ref mirror of the optimistic-lock version so submit reads the current value
 // without re-creating itself on every autosave bump.
-export function useDraftVersion(sectionId: string | null) {
+export function useDraftVersion(sectionId: string | null): {
+  version: number;
+  versionRef: RefObject<number>;
+  setVersionSafe: (next: number) => void;
+  acceptVersion: (candidateSectionId: string, next: number) => boolean;
+} {
   const [version, setVersion] = useState(1);
   const versionRef = useRef(1);
   const acceptedRef = useRef<{ sectionId: string | null; version: number }>({
@@ -58,7 +63,9 @@ export function useDraftVersion(sectionId: string | null) {
 }
 
 // Capture the committed activation, so returning to the same section is distinct.
-export function useGenerationCapture(generation: LeadFormGeneration | null) {
+export function useGenerationCapture(
+  generation: LeadFormGeneration | null,
+): () => (() => boolean) | null {
   const scope = useMemo(() => ({ generation }), [generation]);
   const liveScope = useRef<{ generation: LeadFormGeneration | null } | null>(null);
   useEffect(() => {
@@ -76,7 +83,7 @@ export function useGenerationCapture(generation: LeadFormGeneration | null) {
 export function useConflictReload(
   refetchSection: () => Promise<unknown>,
   captureGeneration: ReturnType<typeof useGenerationCapture>,
-) {
+): () => void {
   return useCallback(() => {
     const isCurrent = captureGeneration();
     if (!isCurrent) return;
@@ -96,7 +103,9 @@ export function useConflictReload(
   }, [captureGeneration, refetchSection]);
 }
 
-export function useDraftPayload(draftSection: ReportSectionReadModel | null) {
+export function useDraftPayload(
+  draftSection: ReportSectionReadModel | null,
+): DraftSaveContent | null {
   const draftPayload = useMemo(
     () => (draftSection ? sectionToDraftPayload(draftSection) : null),
     [draftSection],
@@ -115,7 +124,7 @@ export function useGenerationBoundApply(
   generation: LeadFormGeneration | null,
   setDraftSection: Dispatch<SetStateAction<ReportSectionReadModel | null>>,
   isOutcomeLocked: () => boolean,
-) {
+): (patch: DraftPatch) => void {
   return useCallback(
     (patch: DraftPatch) => {
       if (isOutcomeLocked()) return;
@@ -155,7 +164,7 @@ export function useDraftSubmit({
   acceptVersion,
   handleConflict,
   setIsSubmitted,
-}: DraftSubmitArgs) {
+}: DraftSubmitArgs): () => Promise<SubmitOutcome> {
   return useCallback(async (): Promise<SubmitOutcome> => {
     if (isOutcomeLocked()) return "not-ready";
     if (!draftPayload) return "no-draft";
@@ -204,7 +213,9 @@ export function useDraftSubmit({
   ]);
 }
 
-export function useOutcomeActions(coordinator: ReturnType<typeof useLeadFormOutcomeCoordinator>) {
+export function useOutcomeActions(
+  coordinator: ReturnType<typeof useLeadFormOutcomeCoordinator>,
+): LeadFormOutcomeActions {
   return useMemo<LeadFormOutcomeActions>(
     () => ({
       pending: coordinator.pending,

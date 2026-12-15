@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import type { JSX } from "react";
 
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
@@ -19,7 +20,7 @@ interface ProductsTabProps {
   readonly productFilter?: string | null | undefined;
 }
 
-export function ProductsTab({ products, users, productFilter }: ProductsTabProps) {
+export function ProductsTab({ products, users, productFilter }: ProductsTabProps): JSX.Element {
   const state = useProductsTabState({ products, users, productFilter });
 
   return (

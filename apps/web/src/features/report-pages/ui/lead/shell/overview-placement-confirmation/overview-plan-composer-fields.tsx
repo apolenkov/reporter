@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type JSX, type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import {
   computeEffectiveStageNames,
@@ -92,6 +92,18 @@ function OutcomeDetails({ state, onChange }: Pick<ComposerProps, "state" | "onCh
   );
 }
 
+function outcomeField(outcome: PlanOutcome): "reason" | "planText" | "resultText" {
+  if (outcome === "wont_do") return "reason";
+  if (outcome === "plan_next") return "planText";
+  return "resultText";
+}
+
+function outcomeLabel(outcome: PlanOutcome): string {
+  if (outcome === "wont_do") return "Why won't this be done?";
+  if (outcome === "plan_next") return "Next-period commitment";
+  return "This period's update";
+}
+
 function OutcomeFields({ state, onChange }: Pick<ComposerProps, "state" | "onChange">) {
   const id = useId();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -100,18 +112,8 @@ function OutcomeFields({ state, onChange }: Pick<ComposerProps, "state" | "onCha
     input.current?.focus();
   }, [fields.outcome]);
   if (fields.outcome === null) return null;
-  const field =
-    fields.outcome === "wont_do"
-      ? "reason"
-      : fields.outcome === "plan_next"
-        ? "planText"
-        : "resultText";
-  const label =
-    fields.outcome === "wont_do"
-      ? "Why won't this be done?"
-      : fields.outcome === "plan_next"
-        ? "Next-period commitment"
-        : "This period's update";
+  const field = outcomeField(fields.outcome);
+  const label = outcomeLabel(fields.outcome);
   return (
     <div className="space-y-3">
       <div>
@@ -164,7 +166,7 @@ export function OutcomeChoices({
 }: Pick<ComposerProps, "state" | "onChoose" | "onChange"> & {
   readonly choices: readonly (typeof CHOICES)[number][];
   readonly firstChoice: RefObject<HTMLButtonElement | null>;
-}) {
+}): JSX.Element {
   return (
     <>
       <div role="group" aria-label="Plan outcome" className="flex flex-wrap gap-2">

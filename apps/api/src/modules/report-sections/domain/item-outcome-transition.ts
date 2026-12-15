@@ -54,6 +54,12 @@ function nextPlanState(source: Item, command: ResolvePlanInput): ItemOutcomeStat
   return { ...outcomeState(source), nextStepText: command.text ?? null };
 }
 
+function continueNextStepText(source: Item, command: ResolvePlanInput): string | null {
+  if (command.nextStepText !== undefined) return command.nextStepText;
+  if (command.source.kind === "current") return source.nextStepText ?? null;
+  return null;
+}
+
 function resolvedState(source: Item, command: ResolvePlanInput): ItemOutcomeState {
   switch (command.outcome) {
     case "done":
@@ -69,12 +75,7 @@ function resolvedState(source: Item, command: ResolvePlanInput): ItemOutcomeStat
         type: "current",
         workflowStatus: "in_progress",
         pausedReason: null,
-        nextStepText:
-          command.nextStepText !== undefined
-            ? command.nextStepText
-            : command.source.kind === "current"
-              ? (source.nextStepText ?? null)
-              : null,
+        nextStepText: continueNextStepText(source, command),
         text: source.text,
       };
     case "plan_next":
@@ -93,7 +94,28 @@ function resolvedState(source: Item, command: ResolvePlanInput): ItemOutcomeStat
 
 // The prior occurrence is evidence, never a mutation target. Current Plan next
 // keeps this week's result and stores a separate commitment on the same task.
-export function resolveItemTransition(original: Item, command: ResolvePlanInput) {
+type ItemTransitionWorkflowStatus = "paused" | "planned" | "in_progress" | "postponed" | "done";
+
+export function resolveItemTransition(
+  original: Item,
+  command: ResolvePlanInput,
+): {
+  beforeState: Readonly<{
+    type: "current" | "next";
+    workflowStatus: ItemTransitionWorkflowStatus;
+    pausedReason: string | null;
+    nextStepText: string | null;
+    text: string | null;
+  }>;
+  afterState: Readonly<{
+    type: "current" | "next";
+    workflowStatus: ItemTransitionWorkflowStatus;
+    pausedReason: string | null;
+    nextStepText: string | null;
+    text: string | null;
+  }>;
+  text: string;
+} {
   const source = commandSource(original, command);
   if (command.source.kind === "current" && source.resolution != null) {
     throw new LeadFormConstraintError("Restore this plan before changing it.");
@@ -116,7 +138,23 @@ export function resolveItemTransition(original: Item, command: ResolvePlanInput)
   };
 }
 
-export function restoreItemTransition(source: Item) {
+export function restoreItemTransition(source: Item): {
+  beforeState: Readonly<{
+    type: "current" | "next";
+    workflowStatus: ItemTransitionWorkflowStatus;
+    pausedReason: string | null;
+    nextStepText: string | null;
+    text: string | null;
+  }>;
+  afterState: Readonly<{
+    type: "current" | "next";
+    workflowStatus: ItemTransitionWorkflowStatus;
+    pausedReason: string | null;
+    nextStepText: string | null;
+    text: string | null;
+  }>;
+  reversesEventId: string;
+} {
   if (source.resolution == null) {
     throw new LeadFormConstraintError("This plan is not cancelled.");
   }
@@ -138,7 +176,22 @@ export function restoreItemTransition(source: Item) {
 export function promoteItemTransition(
   source: Item,
   target: PromotePlanInput["target"] = "current",
-) {
+): {
+  beforeState: Readonly<{
+    type: "current" | "next";
+    workflowStatus: ItemTransitionWorkflowStatus;
+    pausedReason: string | null;
+    nextStepText: string | null;
+    text: string | null;
+  }>;
+  afterState: Readonly<{
+    type: "current" | "next";
+    workflowStatus: ItemTransitionWorkflowStatus;
+    pausedReason: string | null;
+    nextStepText: string | null;
+    text: string | null;
+  }>;
+} {
   if (source.workflowStatus === "done") {
     throw new LeadFormConstraintError("Completed work cannot be promoted.");
   }

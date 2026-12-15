@@ -2,7 +2,7 @@
 
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { ChevronDown } from "lucide-react";
-import { type RefObject, useId, useRef } from "react";
+import { type JSX, type RefObject, useId, useRef } from "react";
 
 import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import type { ReportPeriod } from "../../../report-sections";
@@ -139,7 +139,7 @@ export function FillFromButton({
   disabled = false,
   lockedReason,
   archivedHidden = false,
-}: FillFromButtonProps) {
+}: FillFromButtonProps): JSX.Element {
   const dropdown = useFillFromDropdown();
   const dropdownId = useId();
   const fill = useFillFromConfirmation(onFillFrom);

@@ -1,13 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { getClientErrorDetails } from "../../../../../../shared/lib/errors/client-error-reporting";
+import type { TRPCProcedureOutput, TRPCProxy } from "../../../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
 import { withFormSection } from "../../../../../report-sections";
-import { buildLeadFormReportsView } from "../presentation/lead-form-report-view";
+import {
+  buildLeadFormReportsView,
+  type LeadFormReportsView,
+} from "../presentation/lead-form-report-view";
 import {
   deriveActiveIds,
   deriveTargetReportId,
@@ -48,7 +53,7 @@ export function useLeadFormLoadErrors({
   readonly pinnedReportId: string | undefined;
   readonly targetReportId: string | null;
   readonly sessionRole: SessionUser["role"] | null;
-}) {
+}): void {
   useQueryErrorHandler(activeQ, {
     event: "leadForm.activeReport.load_failed",
     component: "LeadForm",
@@ -152,11 +157,33 @@ function useLeadFormReportQueries({
   };
 }
 
+type LeadFormActiveData = TRPCProcedureOutput<TRPCProxy["reports"]["getActive"]> | undefined;
+type LeadFormByPeriodData = Omit<
+  TRPCProcedureOutput<TRPCProxy["leadForm"]["byPeriod"]>,
+  "section"
+> & { readonly section: ReportSectionReadModel };
+type LeadFormHistoryData =
+  TRPCProcedureOutput<TRPCProxy["reports"]["myHistory"]>["items"] | undefined;
+type LeadFormCrossAuthorsData =
+  TRPCProcedureOutput<TRPCProxy["leadForm"]["crossAuthors"]> | undefined;
+type LeadFormRefetchSection = () => Promise<undefined>;
+
+export interface LeadFormReportsResult {
+  readonly errorSources: LeadFormErrorSources;
+  readonly view: LeadFormReportsView<
+    LeadFormActiveData,
+    LeadFormByPeriodData | undefined,
+    LeadFormHistoryData,
+    LeadFormCrossAuthorsData,
+    LeadFormRefetchSection
+  >;
+}
+
 // Owns every report-scoped read and exposes only plain view/error slices.
 export function useLeadFormReports(input: {
   readonly pinnedReportId: string | undefined;
   readonly sectionFetchEnabled: boolean;
-}) {
+}): LeadFormReportsResult {
   const queries = useLeadFormReportQueries(input);
   const { activeQ, byPeriodQ, historyQ, viewSettingsQ, crossAuthorsQ } = queries;
   return {

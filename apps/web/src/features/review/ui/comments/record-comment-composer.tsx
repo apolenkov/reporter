@@ -1,7 +1,7 @@
 "use client";
 
 import { REVIEW_COMMENT_MAX_LENGTH } from "@weeklyreport/shared";
-import { useId } from "react";
+import { type JSX, useId } from "react";
 
 interface RecordCommentComposerProps {
   readonly draft: string;
@@ -30,7 +30,7 @@ export function RecordCommentComposer({
   label = "Add a review comment",
   submitLabel,
   validationError,
-}: RecordCommentComposerProps) {
+}: RecordCommentComposerProps): JSX.Element {
   const id = useId();
   const limitId = `${id}-review-comment-limit`;
   const validationErrorId = `${id}-review-comment-validation-error`;

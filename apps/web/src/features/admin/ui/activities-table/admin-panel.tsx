@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { JSX } from "react";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -13,7 +14,7 @@ interface AdminPanelProps {
   readonly productFilter?: string | null;
 }
 
-export function AdminPanel({ activeTab, productFilter }: AdminPanelProps) {
+export function AdminPanel({ activeTab, productFilter }: AdminPanelProps): JSX.Element {
   const trpc = useTRPC();
   const dependencies = ADMIN_TAB_QUERY_DEPENDENCIES[activeTab];
   const snapshotQuery = useQuery({

@@ -54,6 +54,12 @@ const runProviderTest = (
 
 type TestResultRecord = Parameters<AiProviderServiceDependencies["repository"]["setTestResult"]>[0];
 
+function capabilityOutcome(status: string): "passed" | "inconclusive" | "incompatible" {
+  if (status === "passed") return "passed";
+  if (status === "inconclusive") return "inconclusive";
+  return "incompatible";
+}
+
 const persistTestResult = (
   dependencies: AiProviderServiceDependencies,
   executionClaim: AiProviderExecutionClaim | undefined,
@@ -61,12 +67,7 @@ const persistTestResult = (
 ) => {
   if (!executionClaim) return dependencies.repository.setTestResult(record);
   const { status } = record;
-  const outcome =
-    status === "passed"
-      ? ("passed" as const)
-      : status === "inconclusive"
-        ? ("inconclusive" as const)
-        : ("incompatible" as const);
+  const outcome = capabilityOutcome(status);
   return dependencies.repository.setClaimedTestResult({
     ...record,
     executionId: executionClaim.id,
@@ -131,7 +132,9 @@ export const executeAiProviderTest = async (
   return safeRevision(tested, dependencies.codec);
 };
 
-export const providerChecksFor = (result: Record<string, unknown>) =>
+export const providerChecksFor = (
+  result: Record<string, unknown>,
+): { code: string; outcome: string; passedCount: number; failedCount: number }[] =>
   ["generation", "embeddings"].flatMap((lane) => {
     const value = result[lane];
     if (!value || typeof value !== "object" || Array.isArray(value)) return [];
@@ -151,11 +154,7 @@ export const providerChecksFor = (result: Record<string, unknown>) =>
           code: `${lane}.${item.capability}`,
           // A failed capability is an incompatible check in the persisted
           // contract; only passed/inconclusive map through unchanged.
-          outcome: passed
-            ? "passed"
-            : item.status === "inconclusive"
-              ? "inconclusive"
-              : "incompatible",
+          outcome: capabilityOutcome(item.status),
           passedCount: passed ? 1 : 0,
           failedCount: passed ? 0 : 1,
         },

@@ -73,16 +73,13 @@ export function preserveResolvedItemJson(
   const resolutions = new Map<string, Prisma.InputJsonValue>();
 
   for (const persisted of persistedItems) {
-    if (persisted.resolution == null) continue;
-
-    const incoming = incomingByStableId.get(persisted.stableId);
-    if (incoming === undefined || !matchesResolvedItem(persisted, incoming)) {
-      throw resolutionLockedError();
+    if (persisted.resolution != null) {
+      const incoming = incomingByStableId.get(persisted.stableId);
+      if (incoming === undefined || !matchesResolvedItem(persisted, incoming)) {
+        throw resolutionLockedError();
+      }
+      resolutions.set(persisted.stableId, persisted.resolution);
     }
-
-    // `resolution` came from Prisma JSON and is not supplied by the client.
-    // It is non-null above, which makes it valid createMany JSON input.
-    resolutions.set(persisted.stableId, persisted.resolution);
   }
 
   return resolutions;

@@ -36,7 +36,14 @@ export const overrideConfig: Linter.Config[] = [
       "@typescript-eslint/no-magic-numbers": "off",
       "sonarjs/no-duplicate-string": "off",
       // Config and manifest tools load their config only by default export.
-      "no-restricted-syntax": "off",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+          message:
+            "Do not use Reflect.apply; call the function directly or through a typed helper.",
+        },
+      ],
     },
   },
   {
@@ -53,58 +60,55 @@ export const overrideConfig: Linter.Config[] = [
           message:
             "Immutability regime: prefer const; restructure the binding instead of using let.",
         },
+        {
+          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+          message:
+            "Do not use Reflect.apply; call the function directly or through a typed helper.",
+        },
       ],
     },
   },
   {
     // k6 scenario entrypoints use a default export by the k6 execution contract.
     files: ["deploy/tester-kit/load/**/*.ts"],
-    rules: { "no-restricted-syntax": "off" },
-  },
-  {
-    // Dev-only DB reset invokes the workspace package manager pnpm via
-    // spawnSync with shell:false on purpose; resolving pnpm from PATH is the
-    // intended local-dev contract.
-    files: ["prisma/operations/reset-hard.ts"],
-    rules: { "sonarjs/no-os-command-from-path": "off" },
-  },
-  {
-    // Exception (explicit-module-boundary-types): the whole codebase relies on
-    // TypeScript return-type inference at module boundaries; adding ~930
-    // annotations is an unrelated large-scale refactor.
-    files: [
-      "apps/**/*.{ts,tsx}",
-      "e2e/**/*.ts",
-      "scripts/**/*.ts",
-      "prisma/**/*.ts",
-      "deploy/**/*.ts",
-      "packages/**/*.{ts,tsx}",
-    ],
-    rules: { "@typescript-eslint/explicit-module-boundary-types": "off" },
-  },
-  {
-    // Exception (no-invalid-void-type): these callback contracts intentionally
-    // use the idiomatic `void | Promise<...>` union so callers may await an
-    // optional async handler; TypeScript allows the union.
-    files: [
-      "apps/web/src/features/organization/ui/ai-provider-card.tsx",
-      "apps/web/src/features/report-pages/ui/lead/shell/lead-form-unfinished-save/lead-form-unfinished-save.test.tsx",
-      "apps/web/src/features/report-sections/ui/status-overview-inline-item-editor/status-overview-item-handlers.ts",
-    ],
-    rules: { "@typescript-eslint/no-invalid-void-type": "off" },
-  },
-  {
-    // Exception (no-nested-ternary, no-continue): JSX/data-mapping in this
-    // legacy codebase intentionally uses nested conditionals (sonarjs/no-
-    // nested-conditional is already off for the same reason) and bounded
-    // parser/scanner loops use early continue; rewriting them is a separate
-    // refactor from the tooling standard adoption.
-    files: ["**/*.{ts,tsx}"],
     rules: {
-      "no-nested-ternary": "off",
-      "no-continue": "off",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+          message:
+            "Do not use Reflect.apply; call the function directly or through a typed helper.",
+        },
+      ],
     },
   },
+  {
+    // Exception: this single shared test helper is the only place allowed to
+    // use `Reflect.apply` — `rejectWith` must preserve arbitrary non-Error
+    // rejection reasons instead of coercing them to Error, and `callUnchecked`
+    // must call runtime guards with intentionally statically-invalid arguments.
+    // Direct reject(reason) and inferred Reflect.apply return types fail the
+    // lint/type gates, so reflection stays scoped to these two helpers. Tests
+    // import them from `@weeklyreport/shared/test-utils` instead of keeping
+    // local copies. The remaining restrictions (the `let` ban and named-export
+    // rule) still apply here.
+    files: ["packages/shared/src/test-utils.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "VariableDeclaration[kind='let']",
+          message:
+            "Immutability regime: prefer const; restructure the binding instead of using let.",
+        },
+        {
+          selector: "ExportDefaultDeclaration",
+          message: "Use a named export.",
+        },
+      ],
+    },
+  },
+
   // Tests keep type-aware safety and correctness checks, but product-only
   // structure/style budgets must not steer test design or product delivery.
   {
@@ -147,14 +151,11 @@ export const overrideConfig: Linter.Config[] = [
       // test fixtures legitimately embed fake IPs and
       // fake secrets (10.0.0.x audit-log samples, dummy PDF-export passwords).
       // The rules stay `error` in src; tests are exempt by design.
-      "@typescript-eslint/prefer-promise-reject-errors": "off",
       "sonarjs/no-hardcoded-ip": "off",
       "sonarjs/hardcoded-secret-signatures": "off",
-      // firings inherent to test code (the rules stay `error`
-      // in src). http:// fixtures for local collectors/IP URLs; intentional
-      // undefined args for input-boundary checks; idiomatic duplicate render
-      // wrappers; bare .sort() in test assertions.
-      "sonarjs/no-clear-text-protocols": "off",
+      // Firings inherent to test code (the rules stay `error` in src):
+      // intentional undefined args for input-boundary checks; idiomatic
+      // duplicate render wrappers; bare .sort() in test assertions.
       "sonarjs/no-undefined-argument": "off",
       "sonarjs/no-identical-functions": "off",
       "sonarjs/no-alphabetical-sort": "off",
@@ -168,11 +169,6 @@ export const overrideConfig: Linter.Config[] = [
     files: [...TEST_SUPPORT_FILES],
     rules: {
       ...unrestrictedTestContourRules,
-      // The cluster-internal renderer URL is plaintext inside the test/unit
-      // environment by design (no test contacts it); the production rule stays on.
-      "sonarjs/no-clear-text-protocols": "off",
-      // Test-utils reject synthetic non-Error reasons for abort/error mapping.
-      "@typescript-eslint/prefer-promise-reject-errors": "off",
     },
   },
 ];

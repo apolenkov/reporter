@@ -2,7 +2,7 @@
 
 import type { TrafficLightStatus } from "@weeklyreport/shared";
 import { CANONICAL_STATUS_PRECEDENCE, trafficLightToCanonical } from "@weeklyreport/shared";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import type { LeadActivityCard } from "../../report-sections";
 
@@ -127,7 +127,10 @@ export function ActivityStatusPills({
   readOnly,
   onStatusChange,
   onRaiseRequiresRisk,
-}: Pick<ActivityPillsProps, "card" | "readOnly" | "onStatusChange" | "onRaiseRequiresRisk">) {
+}: Pick<
+  ActivityPillsProps,
+  "card" | "readOnly" | "onStatusChange" | "onRaiseRequiresRisk"
+>): JSX.Element {
   // The refusal notice explains the floor observed at pick time. Keeping the
   // observed floor beside it lets an observed floor change invalidate the
   // stored explanation — a stale "resolve the risk" hint must not outlive the
@@ -274,7 +277,7 @@ export function ActivityStatusSection({
   onRaiseRequiresRisk,
   onTitleChange,
   onDescriptionChange,
-}: ActivityStatusSectionProps) {
+}: ActivityStatusSectionProps): JSX.Element | null {
   if (activities.length === 0) return null;
 
   return (

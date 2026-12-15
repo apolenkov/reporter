@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
 
 // A row (or form) that held focus leaves the DOM and takes the focused button
@@ -5,7 +6,9 @@ import { useEffect, useRef } from "react";
 // gone too. Acts only when focus was inside the container before the removal
 // and is now lost, so a refetch that drops a foreign row never pulls focus to
 // the container for a user who is elsewhere on the page.
-export function useFocusAfterRowRemoved<T extends HTMLElement>(rowCount: number) {
+export function useFocusAfterRowRemoved<T extends HTMLElement>(
+  rowCount: number,
+): RefObject<T | null> {
   const containerRef = useRef<T>(null);
   const previousCount = useRef(rowCount);
   const focusWasInside = useRef(false);

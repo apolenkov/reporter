@@ -7,6 +7,7 @@ import {
   Settings,
   TrendingUp,
 } from "lucide-react";
+import type { JSX } from "react";
 
 import {
   ADMIN_ROUTE,
@@ -25,7 +26,7 @@ const NAV_ICON_COMMON = {
   "aria-hidden": true,
 } as const;
 
-export function NavIcon({ href }: { readonly href: string }) {
+export function NavIcon({ href }: { readonly href: string }): JSX.Element | null {
   switch (href) {
     // Lead report and viewer status both show the document-icon.
     case LEAD_REPORT_ROUTE:

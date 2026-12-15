@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { JSX } from "react";
 
 import {
   ADMIN_TAB_LABELS,
@@ -19,7 +20,7 @@ interface Props {
 }
 
 // Tab order lives with ADMIN_TABS (admin-tab-dependencies.ts).
-export default async function AdminPage({ searchParams }: Props) {
+export default async function AdminPage({ searchParams }: Props): Promise<JSX.Element> {
   const { tab, filter } = await searchParams;
   const activeTab = typeof tab === "string" && isAdminTab(tab) ? tab : "users";
   const productFilter = typeof filter === "string" ? filter : null;
@@ -50,13 +51,9 @@ export default async function AdminPage({ searchParams }: Props) {
                   style={{ minHeight: "var(--touch-target-min)" }}
                   aria-current={activeTab === t ? "page" : undefined}
                 >
-                  {t === "reopen" ? (
-                    <ReopenTabLabel />
-                  ) : t === "jobs" ? (
-                    <JobsTabLabel />
-                  ) : (
-                    ADMIN_TAB_LABELS[t]
-                  )}
+                  {t === "reopen" && <ReopenTabLabel />}
+                  {t === "jobs" && <JobsTabLabel />}
+                  {t !== "reopen" && t !== "jobs" && ADMIN_TAB_LABELS[t]}
                 </Link>
               ))}
             </div>

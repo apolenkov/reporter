@@ -2,6 +2,7 @@
 
 import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import type { ChipChoice } from "../../../../shared/ui/forms/choice-chip-row";
 import { ChoiceChipRow } from "../../../../shared/ui/forms/choice-chip-row";
@@ -65,7 +66,7 @@ export function StatusSlotView({
   readonly choices: readonly ChipChoice<ItemStatus>[];
   readonly status: ItemStatus;
   readonly onSelect: (value: ItemStatus) => void;
-}) {
+}): JSX.Element {
   if (slot === "locked") return <CoveredStatusLock />;
   return <ItemStatusChips choices={choices} status={status} onSelect={onSelect} />;
 }

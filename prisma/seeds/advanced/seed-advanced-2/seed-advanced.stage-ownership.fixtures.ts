@@ -6,7 +6,9 @@ export interface UpsertArgs<T> {
   readonly create: T;
 }
 
-export function captureUpserts<T>(rows: T[]) {
+export function captureUpserts<T>(rows: T[]): {
+  upsert({ create }: UpsertArgs<T>): Promise<Awaited<T>>;
+} {
   return {
     upsert({ create }: UpsertArgs<T>) {
       rows.push(create);
@@ -17,7 +19,13 @@ export function captureUpserts<T>(rows: T[]) {
 
 // The assignment writer reads the table back to learn the effective ownership,
 // so the fake exposes both reads: no pre-existing row, and the captured rows.
-export function captureAssignments(rows: Prisma.StageAssignmentCreateManyInput[]) {
+export function captureAssignments(rows: Prisma.StageAssignmentCreateManyInput[]): {
+  findUnique: () => Promise<null>;
+  findMany: () => Promise<Prisma.StageAssignmentCreateManyInput[]>;
+  upsert({
+    create,
+  }: UpsertArgs<Prisma.StageAssignmentCreateManyInput>): Promise<Prisma.StageAssignmentCreateManyInput>;
+} {
   return {
     ...captureUpserts(rows),
     findUnique: () => Promise.resolve(null),
@@ -25,7 +33,16 @@ export function captureAssignments(rows: Prisma.StageAssignmentCreateManyInput[]
   };
 }
 
-export function captureDemo() {
+export interface DemoCapture {
+  prisma: PrismaClient<Prisma.PrismaClientOptions, never>;
+  sections: Prisma.ReportSectionUncheckedCreateInput[];
+  assignments: Prisma.StageAssignmentCreateManyInput[];
+  items: Prisma.ItemUncheckedCreateInput[];
+  risks: Prisma.RiskUncheckedCreateInput[];
+  decisions: Prisma.DecisionUncheckedCreateInput[];
+}
+
+export function captureDemo(): DemoCapture {
   const sections: Prisma.ReportSectionUncheckedCreateInput[] = [];
   const assignments: Prisma.StageAssignmentCreateManyInput[] = [];
   const items: Prisma.ItemUncheckedCreateInput[] = [];
@@ -67,7 +84,15 @@ export function captureDemo() {
 export const stageNamesOf = (value: unknown): readonly string[] =>
   Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : [];
 
-export const ownedProjects = (demo: ReturnType<typeof captureDemo>, authorId: string) => {
+export const ownedProjects = (
+  demo: DemoCapture,
+  authorId: string,
+): {
+  projectId: string;
+  projectName: string;
+  trafficLight: null;
+  ownedStages: { stageId: string; stageName: string; sortOrder: number }[];
+}[] => {
   const assignments = demo.assignments.filter((row) => row.userId === authorId);
   return [...new Set(assignments.map((row) => row.projectId))].map((projectId) => ({
     projectId,
@@ -92,9 +117,25 @@ export type StoredRow = Record<string, unknown>;
 export const isRow = (value: unknown): value is StoredRow =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
+export interface ComposedTables {
+  reportSection: Map<string, StoredRow>;
+  stageAssignment: Map<string, StoredRow>;
+  projectStatus: Map<string, StoredRow>;
+  stageStatus: Map<string, StoredRow>;
+  item: Map<string, StoredRow>;
+  risk: Map<string, StoredRow>;
+  decision: Map<string, StoredRow>;
+}
+
+export interface ComposedStore {
+  tables: ComposedTables;
+  stageWrites: StoredRow[];
+  prisma: PrismaClient<Prisma.PrismaClientOptions, never>;
+}
+
 // Only ordinary delegates and the declared FK ON UPDATE CASCADE are modeled.
 // Ownership and cleanup predicates come exclusively from the real writers.
-export function composedStore() {
+export function composedStore(): ComposedStore {
   const tables = {
     reportSection: new Map<string, StoredRow>(),
     stageAssignment: new Map<string, StoredRow>(),
@@ -196,7 +237,7 @@ export function composedStore() {
   return { tables, stageWrites, prisma };
 }
 
-export const foreignStatuses = (store: ReturnType<typeof composedStore>) =>
+export const foreignStatuses = (store: ComposedStore): StoredRow[] =>
   [...store.tables.stageStatus.values()].filter((status) => {
     const section = store.tables.reportSection.get(String(status.reportSectionId));
     return ![...store.tables.stageAssignment.values()].some(

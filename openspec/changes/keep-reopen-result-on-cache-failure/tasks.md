@@ -1,0 +1,1 @@
+- [x] Check the response with a failed cache and failed logging.

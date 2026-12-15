@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense } from "react";
+import { type JSX, type ReactNode, Suspense } from "react";
 
 import { ProductFeedbackWidget } from "../../features/product-feedback";
 import { OverviewInputProvider } from "../../features/report-pages/ui/lead/shell/overview-input-provider/overview-input-provider";
@@ -11,7 +11,7 @@ type AppGroupLayoutProps = Readonly<{
   children: ReactNode;
 }>;
 
-export default function AppGroupLayout({ children }: AppGroupLayoutProps) {
+export default function AppGroupLayout({ children }: AppGroupLayoutProps): JSX.Element {
   return (
     <SessionProvider>
       <OverviewInputProvider>

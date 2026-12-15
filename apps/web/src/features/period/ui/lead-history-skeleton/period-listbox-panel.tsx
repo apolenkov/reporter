@@ -1,9 +1,10 @@
 "use client";
 
 import type { PeriodState } from "@weeklyreport/shared";
-import { type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
+import type { AnchoredPanelCoordinates } from "../../model/use-anchored-panel-position";
 import { periodLabel } from "../../model/use-lead-form-fill-from/use-period-navigator";
 
 // Portals to document.body so the toolbar's overflow clip cannot truncate it
@@ -26,13 +27,7 @@ interface PeriodListboxPanelProps {
   readonly options: readonly PeriodOption[];
   readonly selectedId: string | undefined;
   readonly activeIdx: number;
-  readonly pos: {
-    readonly top: number | undefined;
-    readonly bottom: number | undefined;
-    readonly maxHeight: number;
-    readonly left: number;
-    readonly width: number;
-  };
+  readonly pos: AnchoredPanelCoordinates;
   readonly panelRef: React.RefObject<HTMLDivElement | null>;
   // Per-instance scoped ids (useId) so two navigators on one page never
   // collide on the listbox / option DOM ids that aria-controls and
@@ -44,7 +39,7 @@ interface PeriodListboxPanelProps {
   readonly onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
 }
 
-export function ArchivedBadge() {
+export function ArchivedBadge(): JSX.Element {
   return (
     <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-1.5 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
       Archived
@@ -126,7 +121,7 @@ export function PeriodListboxPanel({
   onHover,
   onSelect,
   onKeyDown,
-}: PeriodListboxPanelProps) {
+}: PeriodListboxPanelProps): JSX.Element {
   return (
     <DocumentBodyPortal>
       <div

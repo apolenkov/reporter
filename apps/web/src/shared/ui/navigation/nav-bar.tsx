@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import type { JSX } from "react";
 
 import { useHydratedClient } from "../../hooks/browser/use-hydrated-client";
 import { useSession } from "../../lib/auth/session-provider";
@@ -11,7 +12,7 @@ import { buildNavBarModel } from "./nav-bar-model";
 import { NavBrand } from "./nav-brand";
 import { NavRightRail } from "./nav-links/nav-right-rail";
 
-export function NavBar() {
+export function NavBar(): JSX.Element {
   const pathname = usePathname();
   const { user, organization, isLoading: sessionLoading } = useSession();
   const hydrated = useHydratedClient();

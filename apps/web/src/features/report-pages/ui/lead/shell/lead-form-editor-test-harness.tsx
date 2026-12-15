@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReportSectionReadModel, UserSession } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { SessionContext, SessionProvider } from "../../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
@@ -13,7 +14,37 @@ export const AUTHOR_ID = "33333333-3333-4333-8333-333333333333";
 export const PROJECT_ID = "44444444-4444-4444-8444-444444444444";
 const STAGE_ID = "55555555-5555-4555-8555-555555555555";
 
-export function makeSection(version = 1, status: "draft" | "submitted" = "draft") {
+interface TestHarnessSection {
+  reportSectionId: string;
+  reportId: string;
+  authorId: string;
+  authorName: string;
+  authorRole: "lead";
+  version: number;
+  status: "draft" | "submitted";
+  submittedAt: Date | null;
+  late: boolean;
+  reviews: never[];
+  referencedProjects: never[];
+  projects: {
+    projectId: string;
+    projectName: string;
+    ownerGroupId: null;
+    trafficLight: "green";
+    ownedStages: { stageId: string; stageName: string; sortOrder: number }[];
+    stageSet: { stageId: string; stageName: string; sortOrder: number }[];
+  }[];
+  items: never[];
+  risks: never[];
+  decisions: never[];
+  priorities: never[];
+  activities: never[];
+}
+
+export function makeSection(
+  version = 1,
+  status: "draft" | "submitted" = "draft",
+): TestHarnessSection {
   return {
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
@@ -89,7 +120,7 @@ export function buildWrapper(
         mutations: { retry: false },
       },
     });
-  return function Wrapper({ children }: { readonly children: ReactNode }) {
+  return function Wrapper({ children }: { readonly children: ReactNode }): JSX.Element {
     return (
       <QueryClientProvider client={queryClient}>
         <TRPCProxyContext.Provider value={proxy}>

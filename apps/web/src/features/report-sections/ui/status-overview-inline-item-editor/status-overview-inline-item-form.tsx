@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import {
@@ -25,7 +25,7 @@ function statusLabel(
   return labels[status];
 }
 
-export function StatusOverviewInlineItemForm(props: ItemComposerProps) {
+export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Element {
   const { target, view, onSubmit, onCancel } = props;
   const id = useId();
   const [detailsOpen, setDetailsOpen] = useState(false);

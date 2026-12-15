@@ -2,13 +2,15 @@ import { safeText } from "@weeklyreport/shared";
 import { AlertDialog } from "@weeklyreport/ui/components/ui/alert-dialog";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
-import { type RefObject, useRef, useState, useSyncExternalStore } from "react";
+import { type JSX, type RefObject, useRef, useState, useSyncExternalStore } from "react";
 
 import { PanelActions } from "../item-inline-editor/overview-record-actions";
 import type { ActiveRecordEditor, PanelProps } from "./overview-record-context";
 import { OverviewRecordSurface } from "./overview-record-surface";
 import { StageToggles } from "./overview-stages";
 import { OverviewStepDetails } from "./overview-step-details";
+
+type PanelConfirmKind = "discard" | "delete" | null;
 
 export function OverviewRecordPanel({
   item,
@@ -20,7 +22,7 @@ export function OverviewRecordPanel({
   occupied,
   published,
   moveReason,
-}: PanelProps) {
+}: PanelProps): JSX.Element {
   const [stepDetails, setStepDetails] = useState(false);
   const stepDetailsOrigin = useRef<HTMLButtonElement>(null);
   const state = usePanelFields(item, editor, owned, published);
@@ -78,6 +80,26 @@ export function OverviewRecordPanel({
   );
 }
 
+function deletionReason(
+  published: boolean,
+  editorPublished: boolean | undefined,
+  step: boolean,
+  canRemove: boolean,
+): string | undefined {
+  if ((published || editorPublished) && !step)
+    return "Published in last week’s report. It can’t be deleted";
+  if (!canRemove) return "This entry cannot be deleted.";
+  return undefined;
+}
+
+function confirmTitle(confirm: PanelConfirmKind, step: boolean): string {
+  if (confirm === "delete") {
+    if (step) return "Delete this next step?";
+    return "Delete this entry?";
+  }
+  return "Discard changes?";
+}
+
 function usePanelFields(
   item: PanelProps["item"],
   editor: ActiveRecordEditor,
@@ -88,7 +110,7 @@ function usePanelFields(
   const value = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const dirty = store.isDirty(value);
   const step = item.editTarget?.focusNextStep === true;
-  const [confirm, setConfirm] = useState<"discard" | "delete" | null>(null);
+  const [confirm, setConfirm] = useState<PanelConfirmKind>(null);
   const [invalid, setInvalid] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
   const actionRow = useRef<HTMLDivElement>(null);
@@ -103,12 +125,7 @@ function usePanelFields(
     setInvalid(error);
     if (!error && !editor.pending) editor.save();
   };
-  const deletion =
-    (published || editor.published) && !step
-      ? "Published in last week’s report. It can’t be deleted"
-      : editor.remove
-        ? undefined
-        : "This entry cannot be deleted.";
+  const deletion = deletionReason(published, editor.published, step, editor.remove != null);
   const askDelete = () => {
     returnToDelete.current = true;
     setConfirm("delete");
@@ -169,7 +186,7 @@ function PanelConfirm({
   returnToDelete,
 }: Pick<PanelProps, "item" | "editor"> & {
   returnToDelete: RefObject<boolean>;
-  confirm: "discard" | "delete" | null;
+  confirm: PanelConfirmKind;
   setConfirm: (value: null) => void;
   step: boolean;
   field: RefObject<HTMLTextAreaElement | null>;
@@ -194,13 +211,7 @@ function PanelConfirm({
             )?.focus();
           }}
         >
-          <AlertDialog.Title>
-            {confirm === "delete"
-              ? step
-                ? "Delete this next step?"
-                : "Delete this entry?"
-              : "Discard changes?"}
-          </AlertDialog.Title>
+          <AlertDialog.Title>{confirmTitle(confirm, step)}</AlertDialog.Title>
           {confirm === "delete" && <AlertDialog.Description>{item.text}</AlertDialog.Description>}
           <AlertDialog.Cancel asChild>
             <Button variant="ghost" onClick={() => setConfirm(null)}>

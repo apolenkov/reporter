@@ -13,14 +13,14 @@ const DROPDOWN_SIDE_OFFSET_PX = 4;
 /** Owns open state for a dropdown trigger and content panel. */
 function DropdownMenu({
   ...props
-}: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Root>>) {
+}: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Root>>): React.JSX.Element {
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }
 
 /** Control that opens the dropdown menu. */
 function DropdownMenuTrigger({
   ...props
-}: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>>) {
+}: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>>): React.JSX.Element {
   return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 }
 
@@ -29,7 +29,7 @@ function DropdownMenuContent({
   className,
   sideOffset = DROPDOWN_SIDE_OFFSET_PX,
   ...props
-}: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Content>>) {
+}: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Content>>): React.JSX.Element {
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content

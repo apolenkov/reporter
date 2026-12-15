@@ -1,7 +1,7 @@
 "use client";
 
 import type { AppSettings } from "@weeklyreport/shared";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { useServerSeededDraft } from "../../../../../shared/hooks/drafts/use-server-seeded-draft";
 import { CheckIcon, useUpdateSettingsMut } from "../../../../../shared/ui/settings/settings-tab";
@@ -46,7 +46,11 @@ function DefaultTimezoneField({
   );
 }
 
-export function RemindersSubTab({ serverSettings }: { readonly serverSettings: AppSettings }) {
+export function RemindersSubTab({
+  serverSettings,
+}: {
+  readonly serverSettings: AppSettings;
+}): JSX.Element {
   const { draft, setDraft, markClean } = useServerSeededDraft<AppSettings>(serverSettings);
   const updateSettingsMut = useUpdateSettingsMut("Reminder defaults");
   const [showSaved, setShowSaved] = useState(false);

@@ -6,23 +6,44 @@ import {
   captureMutationAuditInputMiddleware,
   headProcedure,
   router,
+  type TrpcMutationProcedure,
+  type TrpcRouterOf,
 } from "../../trpc/trpc.middleware.js";
 
-export interface PeriodRouterDeps {
+interface PeriodRouterDeps {
   periodService: PeriodService;
 }
 
-export function createPeriodRouter(deps: PeriodRouterDeps) {
+const periodTargetInputSchema = z.object({ reportId: z.uuid() });
+
+interface PeriodRouterRecordFields {
+  publish: TrpcMutationProcedure<
+    z.input<typeof periodTargetInputSchema>,
+    Awaited<ReturnType<PeriodService["publishPeriod"]>>
+  >;
+  reopen: TrpcMutationProcedure<
+    z.input<typeof periodTargetInputSchema>,
+    Awaited<ReturnType<PeriodService["reopenPeriod"]>>
+  >;
+}
+
+export type PeriodRouterRecord = {
+  [TKey in keyof PeriodRouterRecordFields]: PeriodRouterRecordFields[TKey];
+};
+
+type PeriodRouter = TrpcRouterOf<PeriodRouterRecord>;
+
+export function createPeriodRouter(deps: PeriodRouterDeps): PeriodRouter {
   return router({
     publish: headProcedure
-      .input(z.object({ reportId: z.uuid() }))
+      .input(periodTargetInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input, ctx }) =>
         withDomainErrorMapping(() => deps.periodService.publishPeriod(input.reportId, ctx.session)),
       ),
 
     reopen: headProcedure
-      .input(z.object({ reportId: z.uuid() }))
+      .input(periodTargetInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input, ctx }) =>
         withDomainErrorMapping(() => deps.periodService.reopenPeriod(input.reportId, ctx.session)),

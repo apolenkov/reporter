@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { invalidateLeadForm } from "../../../../../shared/lib/query/cache-keys";
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
@@ -55,7 +56,12 @@ export function buildAutosaveHarness(
   opts: {
     mutationFn?: (vars: LeadFormDraftSaveInput) => Promise<ReportSectionReadModel>;
   } = {},
-) {
+): {
+  wrapper: ({ children }: { children: ReactNode }) => JSX.Element;
+  calls: LeadFormDraftSaveInput[];
+  queryClient: QueryClient;
+  writePort: InMemoryLeadFormWriteAdapter;
+} {
   const calls: LeadFormDraftSaveInput[] = [];
   const userMutationFn =
     opts.mutationFn ??

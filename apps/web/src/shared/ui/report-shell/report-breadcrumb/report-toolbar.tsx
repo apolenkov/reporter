@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type JSX, type ReactNode, useEffect, useRef } from "react";
 
 import {
   REPORT_TOOLBAR_FRAME_BASE_CLASS,
@@ -62,7 +62,11 @@ function useStickyScrollOffset(active: boolean) {
   return ref;
 }
 
-export function ReportToolbar({ contextControls, sticky = false, layoutKey }: ReportToolbarProps) {
+export function ReportToolbar({
+  contextControls,
+  sticky = false,
+  layoutKey,
+}: ReportToolbarProps): JSX.Element | null {
   const ref = useStickyScrollOffset(sticky && contextControls !== undefined);
   if (contextControls === undefined) return null;
   const frameClass = sticky ? REPORT_TOOLBAR_FRAME_STICKY_CLASS : REPORT_TOOLBAR_FRAME_CLASS;
@@ -83,7 +87,7 @@ export function ReportToolbar({ contextControls, sticky = false, layoutKey }: Re
 
 // Page-header document-action group (Save, Submit, …). Renders before the
 // context bar in the DOM so keyboard focus hits document actions first.
-export function DocumentActionGroup({ children }: { children: ReactNode }) {
+export function DocumentActionGroup({ children }: { children: ReactNode }): JSX.Element {
   return (
     <div
       role="group"
@@ -102,7 +106,10 @@ interface ReportToolbarCenterLabelProps {
 
 // Shared header label (department + page descriptor) for head review and
 // standalone weekly report — wording/styling live in one place.
-export function ReportToolbarCenterLabel({ label, detail }: ReportToolbarCenterLabelProps) {
+export function ReportToolbarCenterLabel({
+  label,
+  detail,
+}: ReportToolbarCenterLabelProps): JSX.Element {
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-y-0.5 md:flex-row md:items-baseline md:gap-x-2">
       <span className="min-w-0 text-sm text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">

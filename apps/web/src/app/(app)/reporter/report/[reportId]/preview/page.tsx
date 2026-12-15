@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { JSX } from "react";
 
 import { LeadSectionPreviewAuth } from "../../../../../../features/report-pages";
 import { LEAD_PREVIEW_ROUTE_ROLES } from "../../../../../../shared/model/route-role-policy";
@@ -10,7 +11,7 @@ interface Props {
 }
 
 // Lead-only: parent layout admits head/admin too; preview is own-authorId only.
-export default async function LeadReportPreviewPage({ params }: Props) {
+export default async function LeadReportPreviewPage({ params }: Props): Promise<JSX.Element> {
   const { reportId } = await params;
 
   return (

@@ -5,6 +5,7 @@ import type { ReportAssistantOutcome } from "@weeklyreport/shared";
 import {
   createContext,
   type Dispatch,
+  type JSX,
   type ReactNode,
   type SetStateAction,
   useContext,
@@ -40,7 +41,9 @@ const emptyExchange: AssistantExchange = {
 
 const LeadReportAssistantStoreContext = createContext<AssistantStore | null>(null);
 
-export function LeadReportAssistantStore({ children }: Readonly<{ children: ReactNode }>) {
+export function LeadReportAssistantStore({
+  children,
+}: Readonly<{ children: ReactNode }>): JSX.Element {
   const trpc = useTRPC();
   const [exchange, setExchange] = useState<AssistantExchange>(emptyExchange);
   const { user } = useSession();

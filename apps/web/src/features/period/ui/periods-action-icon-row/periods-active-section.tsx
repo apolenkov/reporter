@@ -1,6 +1,55 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { PeriodTable, type PeriodTableProps } from "./periods-tab-table";
+
+function PeriodsActiveContent({
+  isLoading,
+  isError,
+  rows,
+  rowActions,
+}: {
+  readonly isLoading: boolean;
+  readonly isError: boolean;
+  readonly rows: readonly PeriodListItem[];
+  readonly rowActions: Omit<PeriodTableProps, "rows" | "testIdPrefix">;
+}): JSX.Element {
+  if (isLoading) {
+    return (
+      <div
+        className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted-foreground)]"
+        role="status"
+        aria-busy="true"
+        aria-label="Loading active periods"
+        data-testid="periods-active-loading"
+      >
+        Loading…
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <div
+        className="rounded-[var(--radius)] border border-[var(--color-destructive)] p-6 text-center text-sm text-[var(--color-destructive)]"
+        role="alert"
+        data-testid="periods-active-error"
+      >
+        Active periods could not be loaded.
+      </div>
+    );
+  }
+  if (rows.length === 0) {
+    return (
+      <div
+        className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted-foreground)]"
+        data-testid="periods-active-empty"
+      >
+        No active periods.
+      </div>
+    );
+  }
+  return <PeriodTable testIdPrefix="active" rows={rows} {...rowActions} />;
+}
 
 // Always rendered (unlike the collapsed-by-default archive section).
 export function PeriodsActiveSection({
@@ -12,7 +61,7 @@ export function PeriodsActiveSection({
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly rows: readonly PeriodListItem[];
-} & Omit<PeriodTableProps, "rows" | "testIdPrefix">) {
+} & Omit<PeriodTableProps, "rows" | "testIdPrefix">): JSX.Element {
   return (
     <section aria-labelledby="periods-active-heading" className="space-y-3">
       <header className="flex items-baseline justify-between">
@@ -27,34 +76,12 @@ export function PeriodsActiveSection({
         </span>
       </header>
 
-      {isLoading ? (
-        <div
-          className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted-foreground)]"
-          role="status"
-          aria-busy="true"
-          aria-label="Loading active periods"
-          data-testid="periods-active-loading"
-        >
-          Loading…
-        </div>
-      ) : isError ? (
-        <div
-          className="rounded-[var(--radius)] border border-[var(--color-destructive)] p-6 text-center text-sm text-[var(--color-destructive)]"
-          role="alert"
-          data-testid="periods-active-error"
-        >
-          Active periods could not be loaded.
-        </div>
-      ) : rows.length === 0 ? (
-        <div
-          className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted-foreground)]"
-          data-testid="periods-active-empty"
-        >
-          No active periods.
-        </div>
-      ) : (
-        <PeriodTable testIdPrefix="active" rows={rows} {...rowActions} />
-      )}
+      <PeriodsActiveContent
+        isLoading={isLoading}
+        isError={isError}
+        rows={rows}
+        rowActions={rowActions}
+      />
     </section>
   );
 }

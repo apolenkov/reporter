@@ -97,8 +97,9 @@ describe("mountBullBoard", () => {
     });
 
     for (const name of QUEUE_NAMES) {
-      if (name === PDF_EXPORT_QUEUE_NAME) continue;
-      expect(byName.get(name)?.readOnlyMode).toBe(false);
+      if (name !== PDF_EXPORT_QUEUE_NAME) {
+        expect(byName.get(name)?.readOnlyMode).toBe(false);
+      }
     }
 
     // On a writable queue the same request clears the read-only gate and only

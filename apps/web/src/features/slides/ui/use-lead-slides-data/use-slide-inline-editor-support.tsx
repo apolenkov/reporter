@@ -8,9 +8,16 @@ import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-err
 import { invalidateLeadForm } from "../../../../shared/lib/query/cache-keys";
 import { isConflictError } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
-import { type MappedLeadForm, sectionToDraftPayload } from "../../../report-sections";
+import {
+  type MappedLeadForm,
+  type ParentActivityOption,
+  type Product,
+  type RiskEntry,
+  sectionToDraftPayload,
+} from "../../../report-sections";
 import { useStoredDraftLedger } from "../../../report-sections/client";
 import type { GridRowEditableRef } from "../../model/slide-grid-authors/slide-grid-rows";
+import type { SlideInlineEditRecord } from "../../model/slide-grid-authors/slide-inline-edit";
 import {
   ownedStagesForProduct,
   ownPeriodRanks,
@@ -19,11 +26,20 @@ import {
   toDialogProducts,
   toDialogRisks,
 } from "../../model/slide-grid-authors/slide-inline-edit";
-export type SaveOperation = "saved" | "deleted";
+type SaveOperation = "saved" | "deleted";
 
 // A raw transport or input-validation payload is not actionable copy; curated
 // domain messages are kept by the shared mutation error policy.
 const SLIDE_SAVE_FAILURE_MESSAGE = "Slide save failed. Try again.";
+
+interface SlideDraftSaveMutation {
+  readonly saveDraftSection: (
+    section: ReportSectionReadModel,
+    nextSection: ReportSectionReadModel,
+    operation: SaveOperation,
+  ) => void;
+  readonly isPending: boolean;
+}
 
 // Single write path for inline save/delete; conflict reloads rather than toast-retrying.
 export function useSlideDraftSaveMutation({
@@ -32,7 +48,7 @@ export function useSlideDraftSaveMutation({
 }: {
   readonly refetchSection: () => Promise<unknown>;
   readonly onSaved: (sectionId: string) => void;
-}) {
+}): SlideDraftSaveMutation {
   const trpc = useTRPC();
   const qc = useQueryClient();
   const ledger = useStoredDraftLedger();
@@ -108,6 +124,16 @@ function useSlideInlineRecord(
   );
 }
 
+interface InlineEditDialogData {
+  readonly dialogActivities: readonly ParentActivityOption[];
+  readonly inlineEditRecord: SlideInlineEditRecord | null;
+  readonly pendingDeleteRecord: SlideInlineEditRecord | null;
+  readonly stagesForProduct: (productId: string) => readonly string[];
+  readonly dialogProducts: Product[];
+  readonly dialogRanks: readonly number[];
+  readonly dialogRisks: RiskEntry[];
+}
+
 // Pure lookups for dialog options and the open/pending-delete records — no local state.
 export function useInlineEditDialogData({
   section,
@@ -119,7 +145,7 @@ export function useInlineEditDialogData({
   readonly formData: MappedLeadForm | null;
   readonly inlineEditRef: GridRowEditableRef | null;
   readonly pendingDeleteRef: GridRowEditableRef | null;
-}) {
+}): InlineEditDialogData {
   const fromFormData = useMemo(
     () => ({
       dialogProducts: formData ? toDialogProducts(formData) : [],

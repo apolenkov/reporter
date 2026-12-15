@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { countLabel } from "../../../../shared/lib/format/pluralize";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
@@ -14,7 +14,19 @@ function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : "Fill from failed. Try again.";
 }
 
-export function useFillFromConfirmation(onFillFrom: FillFromHandler | undefined) {
+interface FillFromConfirmationState {
+  period: ReportPeriod | null;
+  open: boolean;
+  pending: boolean;
+  error: string | null;
+  request: (next: ReportPeriod | undefined) => void;
+  confirm: () => void;
+  cancel: () => void;
+}
+
+export function useFillFromConfirmation(
+  onFillFrom: FillFromHandler | undefined,
+): FillFromConfirmationState {
   const [period, setPeriod] = useState<ReportPeriod | null>(null);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -95,7 +107,7 @@ export function FillFromConfirmDialog({
   readonly error: string | null;
   readonly onConfirm: () => void;
   readonly onClose: () => void;
-}) {
+}): JSX.Element | null {
   if (!period) return null;
   return (
     <ConfirmationDialog

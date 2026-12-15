@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
+import { createContext, type JSX, type ReactNode, useContext, useMemo, useState } from "react";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import {
@@ -38,7 +38,7 @@ export function ItemReplyProvider({
 }: {
   readonly value: ItemReplyPort | null;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   const [store] = useState(createItemDiscussionStore);
   const scope = useMemo(() => (value === null ? null : { port: value, store }), [value, store]);
   return <ItemReplyContext.Provider value={scope}>{children}</ItemReplyContext.Provider>;

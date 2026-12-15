@@ -20,18 +20,27 @@ export type VerdictHandler = (
   reason?: string,
 ) => Promise<string | null>;
 
-export type SetStatusHandler = (
-  item: StatusOverviewItem,
-  status: ItemWorkflowStatus,
-  focusKey?: string,
-  input?: ItemStatusInput,
-) => void | Promise<string | null>;
+export type SetStatusHandler =
+  | ((
+      item: StatusOverviewItem,
+      status: ItemWorkflowStatus,
+      focusKey?: string,
+      input?: ItemStatusInput,
+    ) => Promise<string | null>)
+  | ((
+      item: StatusOverviewItem,
+      status: ItemWorkflowStatus,
+      focusKey?: string,
+      input?: ItemStatusInput,
+    ) => void);
 
-export type SetStagesHandler = (
-  item: StatusOverviewItem,
-  stageNames: readonly string[],
-  focusKey?: string,
-) => void | Promise<string | null>;
+export type SetStagesHandler =
+  | ((
+      item: StatusOverviewItem,
+      stageNames: readonly string[],
+      focusKey?: string,
+    ) => Promise<string | null>)
+  | ((item: StatusOverviewItem, stageNames: readonly string[], focusKey?: string) => void);
 
 /** Overview row callbacks threaded from the shell into every timeline lane. */
 export interface ItemHandlers {

@@ -12,7 +12,7 @@ void test("accepts a stand origin", () => {
 });
 
 void test("rejects paths, other schemes and garbage", () => {
-  for (const bad of ["http://localhost:8080/app", "ftp://x", "nope"]) {
+  for (const bad of ["http://localhost:8080/app", "sftp://x", "nope"]) {
     assert.throws(() => parseE2eBaseUrl(bad), /E2E_BASE_URL/);
   }
 });

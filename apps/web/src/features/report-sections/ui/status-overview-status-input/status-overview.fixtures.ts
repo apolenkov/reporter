@@ -1,13 +1,16 @@
-import type { StatusOverviewModel } from "../../model/status-overview-next-step/status-overview";
+import type {
+  StatusOverviewItem,
+  StatusOverviewModel,
+} from "../../model/status-overview-next-step/status-overview";
 
-export function overviewItem(index: number) {
+export function overviewItem(index: number): StatusOverviewItem {
   return {
     key: `current:item-${String(index)}`,
     recordId: `item-${String(index)}`,
-    source: "current" as const,
+    source: "current",
     editTarget: {
       recordId: `item-${String(index)}`,
-      source: "current" as const,
+      source: "current",
     },
     stableId: `item-${String(index)}`,
     text: `Work item ${String(index)}`,
@@ -19,13 +22,15 @@ export function overviewItem(index: number) {
     comments: [],
     canResolve: true,
     canRestore: false,
-    workflowStatus: "in_progress" as const,
+    workflowStatus: "in_progress",
     needsConfirmation: false,
-    continuity: index === 1 ? ("unplanned" as const) : ("continued" as const),
+    continuity: index === 1 ? "unplanned" : "continued",
   };
 }
 
-export const addTo = (w: string) =>
+export const addTo = (
+  w: string,
+): "Add what happened — Incident duty, This week" | "Plan something — Incident duty, Next week" =>
   w === "Current"
     ? "Add what happened — Incident duty, This week"
     : "Plan something — Incident duty, Next week";

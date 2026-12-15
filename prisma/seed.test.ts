@@ -1,3 +1,4 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
 
 const operationError = new Error("Synthetic operation failure");
@@ -200,7 +201,7 @@ it.each(scenarios)("finalizes the actual canonical seed entrypoint: $name", asyn
     seedOrganizationBaseline: () => {
       events.push("write");
       return scenario.primaryFailed
-        ? Promise.reject(scenario.primary)
+        ? rejectWith(scenario.primary)
         : Promise.resolve({ groups: 0, users: 0, products: 0, stages: 0 });
     },
   }));

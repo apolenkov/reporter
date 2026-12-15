@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { AdminActionLogEvent } from "@weeklyreport/shared";
-import { useId, useMemo, useState } from "react";
+import { type JSX, useId, useMemo, useState } from "react";
 
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
@@ -153,7 +153,7 @@ export function ActionLogTab({
   users,
 }: {
   readonly users?: readonly Pick<AdminUserView, "id" | "name">[] | undefined;
-}) {
+}): JSX.Element {
   const [search, setSearch] = useState("");
   const userNames = useMemo(() => new Map(users?.map((user) => [user.id, user.name])), [users]);
   const pagination = useActionLogPagination();

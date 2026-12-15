@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Role, UserSession } from "@weeklyreport/shared";
 import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { createContext, type ReactNode, useContext, useEffect, useMemo } from "react";
+import { createContext, type JSX, type ReactNode, useContext, useEffect, useMemo } from "react";
 
 import { useQueryErrorHandler } from "../../hooks/query/use-query-error-handler";
 import { webEnv } from "../runtime/web-env";
@@ -20,7 +20,7 @@ import { usePrivateDraftCacheBoundary } from "./use-private-draft-cache-boundary
 export interface SessionUser {
   id: string;
   name: string;
-  // Structured ФИО from auth.me; optional for SAML stubs / PDF-export sessions.
+  // Structured full-name fields from auth.me; optional for SAML stubs / PDF-export sessions.
   lastName?: string | undefined;
   firstName?: string | undefined;
   middleName?: string | null | undefined;
@@ -113,7 +113,7 @@ function SessionLoadError({
   );
 }
 
-export function SessionProvider({ children }: { children: ReactNode }) {
+export function SessionProvider({ children }: { children: ReactNode }): JSX.Element {
   const trpc = useTRPC();
   const query = useQuery(trpc.auth.me.queryOptions());
   const { data } = query;

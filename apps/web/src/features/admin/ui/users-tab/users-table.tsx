@@ -3,6 +3,7 @@
 import type { DbRole } from "@weeklyreport/shared";
 import { ROLE_LABEL, shortName } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { UserRowActions } from "../use-products-tab-state/user-row-actions";
@@ -55,7 +56,7 @@ export function UsersTable({
   onDeactivate,
   onActivate,
   onDelete,
-}: UsersTableProps) {
+}: UsersTableProps): JSX.Element {
   return (
     <div className="relative overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]">
       <table

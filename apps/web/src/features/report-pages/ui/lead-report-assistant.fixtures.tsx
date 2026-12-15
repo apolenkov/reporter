@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { SessionContext } from "../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
+import type { CapturedMutation } from "../../../test-utils/mock-trpc";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
 import { LeadReportAssistant } from "./lead-report-assistant";
 import { LeadReportAssistantStore } from "./lead-report-assistant-store";
@@ -31,30 +32,42 @@ export const successOutcome = {
 // An empty answer always says what the readable corpus leaves out.
 const NOTHING_OMITTED = { risks: 0, decisions: 0, unknown: false };
 
-export const productState = (kind: string) =>
+export const productState = (
+  kind: string,
+):
+  | { kind: string; coverage: { risks: number; decisions: number; unknown: boolean } }
+  | { kind: string; coverage?: never } =>
   kind === "no_results" ? { kind, coverage: NOTHING_OMITTED } : { kind };
 
+type AssistantAvailability =
+  "available" | "not_configured" | "pending" | "error" | "error_then_available";
+
+function availabilityQuery(
+  availability: AssistantAvailability,
+  nextAttempt: () => number,
+): unknown {
+  if (availability === "error" || availability === "error_then_available") {
+    return () => {
+      if (availability === "error_then_available" && nextAttempt() > 0) {
+        return { availability: "available" };
+      }
+      throw new Error("availability failed");
+    };
+  }
+  if (availability === "pending") return "pending";
+  return { availability };
+}
+
 export function renderAssistant(
-  availability:
-    "available" | "not_configured" | "pending" | "error" | "error_then_available" = "available",
+  availability: AssistantAvailability = "available",
   navigable = false,
-) {
+): CapturedMutation {
   let availabilityAttempts = 0;
   const descriptors = [
     { path: ["leadForm", "assistant"], mutation: true },
     {
       path: ["ai", "availability"],
-      query:
-        availability === "error" || availability === "error_then_available"
-          ? () => {
-              if (availability === "error_then_available" && availabilityAttempts++ > 0) {
-                return { availability: "available" };
-              }
-              throw new Error("availability failed");
-            }
-          : availability === "pending"
-            ? "pending"
-            : { availability },
+      query: availabilityQuery(availability, () => availabilityAttempts++),
     },
   ];
   const { proxy, captured } = createMockTRPC(descriptors);
@@ -102,7 +115,7 @@ function NavigableAssistant() {
   );
 }
 
-export async function openAssistant() {
+export async function openAssistant(): Promise<HTMLElement> {
   const trigger = await screen.findByRole("button", {
     name: "Open report chat",
   });
@@ -110,7 +123,7 @@ export async function openAssistant() {
   return screen.getByRole("dialog", { name: "Report chat" });
 }
 
-export function submitQuestion(question = "What changed?") {
+export function submitQuestion(question = "What changed?"): void {
   fireEvent.change(screen.getByRole("textbox", { name: "Your question" }), {
     target: { value: question },
   });

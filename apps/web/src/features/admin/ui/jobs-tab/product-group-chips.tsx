@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type { OwningGroup } from "../products-tab/use-group-products";
 
 function ProductGroupChipsMessage({
@@ -33,7 +35,7 @@ export interface ProductGroupsView {
   readonly isError: boolean;
 }
 
-export function ProductGroupChips({ group, isLoading, isError }: ProductGroupsView) {
+export function ProductGroupChips({ group, isLoading, isError }: ProductGroupsView): JSX.Element {
   if (isLoading) {
     return <ProductGroupChipsMessage kind="loading">Loading groups…</ProductGroupChipsMessage>;
   }

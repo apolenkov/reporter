@@ -240,6 +240,13 @@ function mockQueries() {
   });
 }
 
+function roleSummary(role: Role): string {
+  if (role === "lead") return "Your submitted reports and drafts.";
+  if (role === "head") return "Compiled group report history.";
+  if (role === "viewer") return "Published report history.";
+  return "Compiled report history.";
+}
+
 describe("ReportsPage history archive toggle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -275,17 +282,7 @@ describe("ReportsPage history archive toggle", () => {
 
       setRole(role);
       rerender(<ReportsPage />);
-      expect(
-        screen.getByText(
-          role === "lead"
-            ? "Your submitted reports and drafts."
-            : role === "head"
-              ? "Compiled group report history."
-              : role === "viewer"
-                ? "Published report history."
-                : "Compiled report history.",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.getByText(roleSummary(role))).toBeInTheDocument();
 
       expect(screen.queryByRole("status", { name: "Loading history" })).not.toBeInTheDocument();
       expect(

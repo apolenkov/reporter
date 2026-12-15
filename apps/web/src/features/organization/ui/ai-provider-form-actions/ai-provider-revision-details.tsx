@@ -1,11 +1,12 @@
 import type { AiProviderControlRead } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { embeddingDimensionsLabel } from "../ai-provider-configuration-fields.types";
 import { profileLabel } from "./ai-provider-form";
 
 export function AiProviderRevisionDetails({
   revision,
-}: Readonly<{ revision: NonNullable<AiProviderControlRead["active"]> }>) {
+}: Readonly<{ revision: NonNullable<AiProviderControlRead["active"]> }>): JSX.Element {
   return (
     <dl className="grid gap-3 text-sm sm:grid-cols-3">
       <div>

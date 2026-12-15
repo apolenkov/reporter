@@ -11,12 +11,12 @@ export interface AdminUserView {
   id: string;
   // Stored display name, denormalized from the parts below.
   name: string;
-  // Structured ФИО parts (surname-first). last/first required, patronymic
+  // Structured full-name parts (surname-first). last/first required, patronymic
   // optional. The Users table renders the short form; the avatar uses initials.
   lastName: string;
   firstName: string;
   middleName: string | null;
-  // Admin-maintained HR job title (должность), independent of `role`.
+  // Admin-maintained HR job title, independent of `role`.
   position: string | null;
   email: string;
   role: DbRole;

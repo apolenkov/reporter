@@ -22,15 +22,18 @@ function job(input: {
   stateError?: Error;
 }): Job<unknown> {
   const generation = input.omitGeneration ? undefined : (input.generation ?? 1);
+  // `in` keeps an explicit `undefined` — an id-less delivery — distinct
+  // from an omitted option that defaults to the dispatch-correct id.
+  let id: string | undefined;
+  if ("queueId" in input) {
+    id = input.queueId;
+  } else if (generation === undefined) {
+    id = input.jobId;
+  } else {
+    id = `${input.jobId}-g${generation}`;
+  }
   return {
-    // `in` keeps an explicit `undefined` — an id-less delivery — distinct
-    // from an omitted option that defaults to the dispatch-correct id.
-    id:
-      "queueId" in input
-        ? input.queueId
-        : generation === undefined
-          ? input.jobId
-          : `${input.jobId}-g${generation}`,
+    id,
     data: {
       jobId: input.jobId,
       reportId: input.reportId ?? "report-1",

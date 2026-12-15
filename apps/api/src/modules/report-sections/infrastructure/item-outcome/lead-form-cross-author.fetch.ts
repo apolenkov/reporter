@@ -1,3 +1,4 @@
+import type { $Enums } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 
 type PrismaReader = Prisma.TransactionClient;
@@ -20,7 +21,15 @@ export function fetchForeignStatusAssignments(
   prisma: PrismaReader,
   myProjectIds: string[],
   userId: string,
-) {
+): Prisma.PrismaPromise<
+  {
+    user: { id: string; name: string };
+    project: { id: string; archived: boolean; name: string };
+    stage: { name: string };
+    stageId: string;
+    projectId: string;
+  }[]
+> {
   return prisma.stageAssignment.findMany({
     where: { projectId: { in: myProjectIds }, userId: { not: userId } },
     select: {
@@ -40,7 +49,17 @@ export function fetchForeignStatusSections(
   prisma: PrismaReader,
   reportId: string,
   otherUserIds: string[],
-) {
+): Prisma.PrismaPromise<
+  {
+    stageStatuses: {
+      status: $Enums.TrafficLightStatus | null;
+      stageId: string;
+      projectId: string;
+    }[];
+    risks: { projectId: string | null; stageNames: string[]; severity: string }[];
+    authorId: string;
+  }[]
+> {
   return prisma.reportSection.findMany({
     where: { reportId, authorId: { in: otherUserIds } },
     select: {
@@ -64,7 +83,14 @@ export function fetchForeignContentAssignments(
   prisma: PrismaReader,
   myProjectIds: string[],
   userId: string,
-) {
+): Prisma.PrismaPromise<
+  {
+    user: { id: string; name: string; role: $Enums.Role };
+    stage: { name: string };
+    stageId: string;
+    projectId: string;
+  }[]
+> {
   return prisma.stageAssignment.findMany({
     where: {
       projectId: { in: myProjectIds },
@@ -128,11 +154,56 @@ const foreignContentSectionSelect = {
   },
 } as const;
 
+interface ForeignContentItemRow {
+  type: $Enums.ItemType;
+  id: string;
+  tag: string;
+  projectId: string | null;
+  text: string;
+  workflowStatus: $Enums.ItemWorkflowStatus;
+  carriedOver: boolean;
+  priorityRank: number | null;
+  stageNames: string[];
+}
+
+interface ForeignContentRiskRow {
+  risk: string;
+  id: string;
+  projectId: string | null;
+  stageNames: string[];
+  impact: string | null;
+  mitigation: string | null;
+  severity: string;
+}
+
+interface ForeignContentDecisionRow {
+  id: string;
+  deadline: Date | null;
+  productId: string | null;
+  text: string;
+  stageNames: string[];
+  impact: string | null;
+  owner: string;
+  resolvedAt: Date | null;
+}
+
 export function fetchForeignContentSections(
   prisma: PrismaReader,
   reportId: string,
   otherUserIds: string[],
-) {
+): Prisma.PrismaPromise<
+  {
+    stageStatuses: {
+      status: $Enums.TrafficLightStatus | null;
+      stageId: string;
+      projectId: string;
+    }[];
+    items: ForeignContentItemRow[];
+    risks: ForeignContentRiskRow[];
+    decisions: ForeignContentDecisionRow[];
+    authorId: string;
+  }[]
+> {
   return prisma.reportSection.findMany({
     where: { reportId, authorId: { in: otherUserIds } },
     select: foreignContentSectionSelect,

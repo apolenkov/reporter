@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
 import type { StatusOverviewModel } from "../../model/status-overview-next-step/status-overview";
@@ -42,7 +42,7 @@ export function MobilePeriodsSummary({
   periods,
 }: {
   readonly periods: StatusOverviewModel["periods"];
-}) {
+}): JSX.Element {
   // R15: one shared periods header per product on mobile instead of a strip
   // repeated inside every row cell.
   return (
@@ -161,7 +161,7 @@ export function LineageRowList({
   readonly rows: readonly StatusOverviewLineageRow[];
   readonly editorSlot: ItemHandlers["editorSlot"];
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
-}) {
+}): JSX.Element {
   if (rows.length === 0) {
     return <p className="px-4 py-2 text-sm text-[var(--color-muted-foreground)]">No items yet</p>;
   }

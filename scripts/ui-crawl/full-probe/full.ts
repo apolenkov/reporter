@@ -16,6 +16,12 @@ const INTERNAL = /\/(api|auth|monitoring|print)\b|logout|sign-?out/i;
 
 type Visit = Readonly<{ record: PageRecord; links: readonly string[] }>;
 
+function completionStatus(failed: boolean, limited: boolean): "error" | "limited" | "complete" {
+  if (failed) return "error";
+  if (limited) return "limited";
+  return "complete";
+}
+
 function slug(key: string): string {
   return key.replaceAll(/[^a-z0-9]+/gi, "-").replaceAll(/^-|-$/g, "") || "root";
 }
@@ -134,7 +140,7 @@ function visitFullPage(ctx: Ctx, { url, index, seen }: Target, axeSource: string
     coverage: counts,
     states: session.states,
     pairwise: session.pairs,
-    completion: failed ? "error" : session.limited ? "limited" : "complete",
+    completion: completionStatus(failed, session.limited),
   };
   return { record, links: [...session.links] };
 }
@@ -180,36 +186,56 @@ function newLinks(ctx: Ctx, links: readonly string[], seenFamily: Set<string>): 
  * Walks the prepared entrypoints, then every page family they link to (record ids collapse into one
  * representative, query views such as admin tabs stay separate), recursing into each page's surfaces.
  */
+interface FullPageWalk {
+  readonly ctx: Ctx;
+  readonly axeSource: string;
+  readonly pages: PageRecord[];
+  readonly walked: Set<string>;
+  readonly queue: string[];
+  readonly seenFamily: Set<string>;
+}
+
+function visitPage(walk: FullPageWalk, url: string): boolean {
+  const { ctx, axeSource, pages, walked, queue, seenFamily } = walk;
+  const visit = visitWithRecovery(ctx, { url, index: pages.length, seen: walked }, axeSource);
+  if (!visit) return false;
+  const { record, links } = visit;
+  walked.add(record.key);
+  pages.push(record);
+  console.error(
+    `[${ctx.role.name}@${ctx.width}] ${record.key}: ${record.completion ?? "?"}, ${record.states?.length ?? 0} states, ${record.steps.length} controls`,
+  );
+  if (record.key === "/") return true;
+  queue.push(...newLinks(ctx, links, seenFamily));
+  return false;
+}
+
 export function crawlFullPages(
   ctx: Ctx,
   landing: string,
   axeSource: string,
 ): readonly PageRecord[] {
   const entries = ctx.config.entrypoints.map((path) => new URL(path, ctx.config.url).href);
-  const queue = entries.length > 0 ? [...entries] : [landing];
+  const walk: FullPageWalk = {
+    ctx,
+    axeSource,
+    pages: [],
+    walked: new Set<string>(),
+    queue: entries.length > 0 ? [...entries] : [landing],
+    seenFamily: new Set<string>(entries.map(fullFamilyKey)),
+  };
   const requested = new Set<string>();
-  const walked = new Set<string>();
-  const seenFamily = new Set<string>(entries.map(fullFamilyKey));
-  const pages: PageRecord[] = [];
   for (
-    let url = queue.shift();
-    url !== undefined && pages.length < ctx.config.maxPages;
-    url = queue.shift()
+    let url = walk.queue.shift();
+    url !== undefined && walk.pages.length < ctx.config.maxPages;
+    url = walk.queue.shift()
   ) {
     const exact = fullPageKey(url);
-    if (requested.has(exact)) continue;
-    requested.add(exact);
-    seenFamily.add(fullFamilyKey(url));
-    const visit = visitWithRecovery(ctx, { url, index: pages.length, seen: walked }, axeSource);
-    if (!visit) continue;
-    const { record, links } = visit;
-    walked.add(record.key);
-    pages.push(record);
-    console.error(
-      `[${ctx.role.name}@${ctx.width}] ${record.key}: ${record.completion ?? "?"}, ${record.states?.length ?? 0} states, ${record.steps.length} controls`,
-    );
-    if (record.key === "/") break;
-    queue.push(...newLinks(ctx, links, seenFamily));
+    if (!requested.has(exact)) {
+      requested.add(exact);
+      walk.seenFamily.add(fullFamilyKey(url));
+      if (visitPage(walk, url)) break;
+    }
   }
-  return pages;
+  return walk.pages;
 }

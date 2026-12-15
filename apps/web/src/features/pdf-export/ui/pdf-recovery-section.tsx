@@ -3,7 +3,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PdfRecoveryJob } from "@weeklyreport/shared";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
@@ -217,7 +217,31 @@ function LoadMoreButton({
   );
 }
 
-export function PdfRecoverySection() {
+function PdfRecoveryBody({
+  list,
+  jobs,
+  retry,
+}: {
+  readonly list: ReturnType<typeof usePdfRecoveryList>["query"];
+  readonly jobs: readonly PdfRecoveryJob[];
+  readonly retry: ReturnType<typeof useRetryPdfRecovery>;
+}): JSX.Element {
+  if (list.isLoading) return <PdfRecoveryLoadingState />;
+  if (list.isError && !list.data) {
+    return <PdfRecoveryErrorState message={list.error.message} />;
+  }
+  if (jobs.length === 0) return <PdfRecoveryEmptyState />;
+  return (
+    <PdfRecoveryTable
+      jobs={jobs}
+      retryingId={retry.retryingId}
+      retryPending={retry.isPending}
+      onRetry={retry.retry}
+    />
+  );
+}
+
+export function PdfRecoverySection(): JSX.Element {
   const { query: list, jobs } = usePdfRecoveryList();
   const retry = useRetryPdfRecovery();
   // No total until the last page: a partial count would understate the set.
@@ -234,20 +258,7 @@ export function PdfRecoverySection() {
         description="PDF exports that did not finish are listed here. Retry starts a fresh attempt."
         count={list.data ? count : undefined}
       />
-      {list.isLoading ? (
-        <PdfRecoveryLoadingState />
-      ) : list.isError && !list.data ? (
-        <PdfRecoveryErrorState message={list.error.message} />
-      ) : jobs.length === 0 ? (
-        <PdfRecoveryEmptyState />
-      ) : (
-        <PdfRecoveryTable
-          jobs={jobs}
-          retryingId={retry.retryingId}
-          retryPending={retry.isPending}
-          onRetry={retry.retry}
-        />
-      )}
+      <PdfRecoveryBody list={list} jobs={jobs} retry={retry} />
       {list.isError && list.data !== undefined && (
         <p role="alert" className="text-sm text-[var(--color-destructive)]">
           Failed to refresh or load more exports: {list.error.message}

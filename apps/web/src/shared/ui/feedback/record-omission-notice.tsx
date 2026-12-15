@@ -1,9 +1,14 @@
 import type { RecordOmissionSummary } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { recordOmissionNoticeText } from "../../lib/format/record-omission-text";
 
 /** The notice sits apart from the pending-section count and the status alarms. */
-export function RecordOmissionNotice({ summary }: { readonly summary: RecordOmissionSummary }) {
+export function RecordOmissionNotice({
+  summary,
+}: {
+  readonly summary: RecordOmissionSummary;
+}): JSX.Element | null {
   const text = recordOmissionNoticeText(summary);
   if (text === null) return null;
   return (

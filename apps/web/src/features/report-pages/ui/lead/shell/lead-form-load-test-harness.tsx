@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
-import { vi } from "vitest";
+import type { JSX } from "react";
+import { type Mock, vi } from "vitest";
 
 import { SessionContext } from "../../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
@@ -8,15 +10,26 @@ import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import { LeadReportAssistantStore } from "../../lead-report-assistant-store";
 
-export function buildLeadLoadHarness(
-  opts: {
-    byPeriodQueryFn?: (input: unknown) => unknown;
-    activeQueryFn?: () => unknown;
-    historyQueryFn?: () => unknown;
-    viewSettingsQueryFn?: () => unknown;
-    crossAuthorsQueryFn?: () => unknown;
-  } = {},
-) {
+interface LeadLoadHarnessOptions {
+  readonly byPeriodQueryFn?: (input: unknown) => unknown;
+  readonly activeQueryFn?: () => unknown;
+  readonly historyQueryFn?: () => unknown;
+  readonly viewSettingsQueryFn?: () => unknown;
+  readonly crossAuthorsQueryFn?: () => unknown;
+}
+
+interface LeadLoadHarnessResult {
+  readonly Wrapper: (props: { readonly children: ReactNode }) => JSX.Element;
+  readonly queryClient: QueryClient;
+  readonly section: ReportSectionReadModel;
+  readonly activeQuery: Mock<() => unknown>;
+  readonly historyQuery: Mock<() => unknown>;
+  readonly sectionQuery: Mock<(input: unknown) => unknown>;
+  readonly viewSettingsQuery: Mock<() => unknown>;
+  readonly crossAuthorsQuery: Mock<() => unknown>;
+}
+
+export function buildLeadLoadHarness(opts: LeadLoadHarnessOptions = {}): LeadLoadHarnessResult {
   const section = makeReportSectionFixture();
   const activeQuery = vi.fn(opts.activeQueryFn ?? (() => makeReportSectionFixture()));
   const historyQuery = vi.fn(opts.historyQueryFn ?? (() => ({ items: [], nextCursor: null })));

@@ -7,6 +7,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeWeeklyReportFixture } from "../../../test-utils/report-section-fixtures";
 
+function periodStateFor(
+  archived: boolean,
+  periodStatus: PeriodStatus,
+): "archived" | "published" | "open" {
+  if (archived) return "archived";
+  if (periodStatus === "published") return "published";
+  return "open";
+}
+
 const queryState = vi.hoisted<{
   periodStatus: PeriodStatus;
   archived: boolean;
@@ -26,11 +35,7 @@ vi.mock("@tanstack/react-query", () => ({
             reportId: "report-001",
             periodStart: new Date("2026-06-08T00:00:00.000Z"),
             periodEnd: new Date("2026-06-14T00:00:00.000Z"),
-            periodState: queryState.archived
-              ? "archived"
-              : queryState.periodStatus === "published"
-                ? "published"
-                : "open",
+            periodState: periodStateFor(queryState.archived, queryState.periodStatus),
             periodStatus: queryState.periodStatus,
             archived: queryState.archived,
             submissionCount: 6,

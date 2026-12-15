@@ -1,10 +1,19 @@
 import { encodeAutosaveComparisonKey } from "../autosave-stable-stringify";
 import type { DraftSaveContent } from "../autosave-types";
 
+function compareComparisonKeys(
+  left: { readonly key: string },
+  right: { readonly key: string },
+): number {
+  if (left.key < right.key) return -1;
+  if (left.key > right.key) return 1;
+  return 0;
+}
+
 function ordered<T>(rows: readonly T[]): T[] {
   return rows
     .map((row) => ({ row, key: encodeAutosaveComparisonKey(row) }))
-    .toSorted((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0))
+    .toSorted(compareComparisonKeys)
     .map(({ row }) => row);
 }
 

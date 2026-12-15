@@ -1,6 +1,31 @@
-import { publicProcedure, router } from "../trpc/trpc.middleware.js";
+import type { UserSession } from "@weeklyreport/shared";
 
-export function createAuthRouter() {
+import {
+  publicProcedure,
+  router,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
+} from "../trpc/trpc.middleware.js";
+
+interface AuthPrintGate {
+  session: UserSession | null;
+  isPdfExport: boolean;
+  pdfReportId: string | null;
+  pdfJobId: string | null;
+}
+
+interface AuthRouterRecordFields {
+  me: TrpcQueryProcedure<void, UserSession | null>;
+  printGate: TrpcQueryProcedure<void, AuthPrintGate>;
+}
+
+export type AuthRouterRecord = {
+  [TKey in keyof AuthRouterRecordFields]: AuthRouterRecordFields[TKey];
+};
+
+type AuthRouter = TrpcRouterOf<AuthRouterRecord>;
+
+export function createAuthRouter(): AuthRouter {
   return router({
     me: publicProcedure.query(({ ctx }) => {
       // Null (not throw) so "loaded, no session" ≠ "still loading" and the

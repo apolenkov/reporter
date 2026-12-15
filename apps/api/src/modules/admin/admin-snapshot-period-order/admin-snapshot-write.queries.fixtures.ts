@@ -1,4 +1,5 @@
-import { adminSnapshotReminderExecutionSchema } from "@weeklyreport/shared";
+import type { Prisma } from "@prisma/client";
+import { type AdminSnapshot, adminSnapshotReminderExecutionSchema } from "@weeklyreport/shared";
 
 export function sqlText(value: unknown): string {
   if (typeof value !== "object" || value === null || !("sql" in value)) {
@@ -56,7 +57,11 @@ export const recoveryExecution = adminSnapshotReminderExecutionSchema.parse({
   updatedAt: executionUpdatedAt,
 });
 
-export const liveExecution = (status: "pending" | "sending" | "sent" | "failed") => ({
+type LiveExecution = Prisma.ReminderExecutionGetPayload<Record<string, never>>;
+
+export const liveExecution = (
+  status: "pending" | "sending" | "sent" | "failed",
+): LiveExecution => ({
   id: recoveryExecution.id,
   ruleId: recoveryExecution.ruleId,
   recipientEmail: recoveryExecution.recipientEmail,
@@ -69,7 +74,7 @@ export const liveExecution = (status: "pending" | "sending" | "sent" | "failed")
   updatedAt: new Date("2026-04-10T10:00:00.000Z"),
 });
 
-export function requiredDateRecoverySnapshot() {
+export function requiredDateRecoverySnapshot(): AdminSnapshot {
   const deadline = recoveryExecution.scheduledFor;
   const policyId = "10000000-0000-4000-8000-000000000099";
   return {

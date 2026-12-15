@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 import {
@@ -70,7 +70,7 @@ export function PolicyForm({
   onOffsetValidityChange,
   onCancel,
   onSave,
-}: PolicyFormProps) {
+}: PolicyFormProps): JSX.Element {
   // Move focus into the editor when it opens inline so keyboard/screen-reader
   // users are taken to it instead of silently losing their place (the row's
   // Edit button unmounts). The labelled group announces what just appeared.

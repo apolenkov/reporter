@@ -25,7 +25,7 @@ export interface ItemEditDraftSeed {
   readonly stagesForProduct?: ((productId: string) => readonly string[]) | undefined;
 }
 
-interface ItemEditDraftFields {
+export interface ItemEditDraftFields {
   readonly text: string;
   readonly nextStepText: string;
   readonly status: ItemStatus;
@@ -33,6 +33,29 @@ interface ItemEditDraftFields {
   readonly parent: RecordParent;
   readonly priorityRank: number | null;
   readonly stageNames: string[];
+}
+
+export interface ItemEditDraftSetters {
+  readonly setText: (value: SetStateAction<string>) => void;
+  readonly setNextStepText: (value: SetStateAction<string>) => void;
+  readonly setStatus: (value: SetStateAction<ItemStatus>) => void;
+  readonly setStartingStatus: (value: ItemStatus) => void;
+  readonly setPausedReason: (value: SetStateAction<string>) => void;
+  readonly setParent: (value: SetStateAction<RecordParent>) => void;
+  readonly setPriorityRank: (value: SetStateAction<number | null>) => void;
+  readonly setStageNames: (value: SetStateAction<string[]>) => void;
+}
+
+export interface ItemEditDraftStore {
+  readonly initial: KanbanItem;
+  readonly baseline: ItemEditDraftFields;
+  readonly isCreate: boolean;
+  readonly isDirty: (snapshot?: ItemEditDraftFields, reference?: ItemEditDraftFields) => boolean;
+  readonly getSnapshot: () => ItemEditDraftFields;
+  readonly isStatusChosen: () => boolean;
+  readonly restoreSnapshot: (snapshot: ItemEditDraftFields, statusChosen: boolean) => void;
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly setters: ItemEditDraftSetters;
 }
 
 function explicitStageSeed(args: ItemEditDraftSeed, productId: string | undefined) {
@@ -89,7 +112,7 @@ function seedDraft(args: ItemEditDraftSeed) {
 
 // Owned by one open composer, never shared between users or report sessions.
 // Keeping it above a timeline row preserves input when save echoes re-key rows.
-export function createItemEditDraftStore(args: ItemEditDraftSeed) {
+export function createItemEditDraftStore(args: ItemEditDraftSeed): ItemEditDraftStore {
   const { isCreate, initial, snapshot } = seedDraft(args);
   // statusChosen is true once the lead picked a progress themselves: a later
   // week switch must not replace that choice with the week's starting progress.
@@ -146,5 +169,3 @@ export function createItemEditDraftStore(args: ItemEditDraftSeed) {
     },
   };
 }
-
-export type ItemEditDraftStore = ReturnType<typeof createItemEditDraftStore>;

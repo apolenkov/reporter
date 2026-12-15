@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { useFocusAfterRowRemoved } from "../../../shared/hooks/browser/use-focus-after-row-removed";
 import { formatClientErrorMessage } from "../../../shared/lib/errors/client-error-reporting";
 import type { ReopenDecision } from "../../../shared/ui/forms/reopen-respond-form";
@@ -136,30 +138,39 @@ function ReopenPagination({
   readonly listQuery: ReturnType<typeof useReopenTabState>["listQuery"];
   readonly hasRequests: boolean;
 }) {
-  return listQuery.isError && hasRequests ? (
-    <ReopenNextPageIssue
-      focusOnMount={listQuery.isFetchNextPageError}
-      errorMessage={formatClientErrorMessage("Some requests could not be loaded", listQuery.error)}
-      isRetrying={listQuery.isFetching}
-      onRetry={() => {
-        if (listQuery.isFetchNextPageError) {
+  if (listQuery.isError && hasRequests) {
+    return (
+      <ReopenNextPageIssue
+        focusOnMount={listQuery.isFetchNextPageError}
+        errorMessage={formatClientErrorMessage(
+          "Some requests could not be loaded",
+          listQuery.error,
+        )}
+        isRetrying={listQuery.isFetching}
+        onRetry={() => {
+          if (listQuery.isFetchNextPageError) {
+            void listQuery.fetchNextPage({ cancelRefetch: false });
+          } else {
+            void listQuery.refetch({ cancelRefetch: false });
+          }
+        }}
+      />
+    );
+  }
+  if (listQuery.hasNextPage) {
+    return (
+      <LoadMoreRequestsButton
+        isLoading={listQuery.isFetchingNextPage}
+        onLoadMore={() => {
           void listQuery.fetchNextPage({ cancelRefetch: false });
-        } else {
-          void listQuery.refetch({ cancelRefetch: false });
-        }
-      }}
-    />
-  ) : listQuery.hasNextPage ? (
-    <LoadMoreRequestsButton
-      isLoading={listQuery.isFetchingNextPage}
-      onLoadMore={() => {
-        void listQuery.fetchNextPage({ cancelRefetch: false });
-      }}
-    />
-  ) : null;
+        }}
+      />
+    );
+  }
+  return null;
 }
 
-export function ReopenTab() {
+export function ReopenTab(): JSX.Element {
   const {
     filter,
     setFilter,

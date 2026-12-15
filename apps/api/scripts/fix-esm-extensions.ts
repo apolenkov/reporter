@@ -149,10 +149,11 @@ function main(): void {
   for (const filePath of jsFiles) {
     const source = readFileSync(filePath, "utf8");
     const result = transformModuleSource(source, filePath, roots);
-    if (result.source === source) continue;
-    writeFileSync(filePath, result.source);
-    changedFiles += 1;
-    changedSpecifiers += result.changedSpecifiers;
+    if (result.source !== source) {
+      writeFileSync(filePath, result.source);
+      changedFiles += 1;
+      changedSpecifiers += result.changedSpecifiers;
+    }
   }
 
   if (changedFiles > 0) {

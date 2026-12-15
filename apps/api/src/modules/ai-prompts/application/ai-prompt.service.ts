@@ -1,10 +1,13 @@
 import { AiPromptBundleLifecycle } from "@prisma/client";
 import type {
+  AiPromptBundleRead,
   AiPromptCatalogRead,
+  AiPromptContents,
   AiPromptDraftInput,
   AiPromptFeatureRead,
   AiPromptOperationResult,
   AiPromptRestoreInput,
+  AiPromptSlot,
 } from "@weeklyreport/shared";
 import {
   aiPromptCatalogReadSchema,
@@ -48,8 +51,8 @@ import {
 // invariant error.
 const composeDraftPrompts = (
   entry: AiFeaturePromptCatalogEntry,
-  promptContents: Parameters<typeof composePromptSet>[1],
-  lockedCoreSnapshot: Parameters<typeof composePromptSet>[2],
+  promptContents: AiPromptContents,
+  lockedCoreSnapshot: Readonly<Record<AiPromptSlot, string>>,
 ): AiComposedPromptSet => {
   try {
     return composePromptSet(entry, promptContents, lockedCoreSnapshot);
@@ -99,7 +102,7 @@ export class AiPromptService {
     );
   }
 
-  async draft(input: AiPromptDraftInput, actorId: string) {
+  async draft(input: AiPromptDraftInput, actorId: string): Promise<AiPromptBundleRead> {
     const entry = featureFromCatalog(this.catalog, input.featureKey);
     const base = await this.requireRevision(input.featureKey, input.baseRevisionId);
     if (
@@ -156,7 +159,10 @@ export class AiPromptService {
     return this.lifecycle.restore(input, actorId);
   }
 
-  discard(input: Parameters<AiPromptLifecycleService["discard"]>[0], actorId: string) {
+  discard(
+    input: Parameters<AiPromptLifecycleService["discard"]>[0],
+    actorId: string,
+  ): Promise<{ featureKey: "lead-report-assistant"; revisionId: string; discarded: true }> {
     return this.lifecycle.discard(input, actorId);
   }
 

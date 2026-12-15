@@ -149,7 +149,16 @@ interface PageTarget {
   readonly webSocketDebuggerUrl: string;
 }
 
-async function connect(webSocketUrl: string, signal: AbortSignal) {
+interface CdpConnection {
+  readonly send: (method: string, params: object) => Promise<void>;
+  readonly close: () => void;
+}
+
+interface PageSocket extends CdpConnection {
+  readonly url: string;
+}
+
+async function connect(webSocketUrl: string, signal: AbortSignal): Promise<CdpConnection> {
   const socket = new WebSocket(webSocketUrl);
   await new Promise<void>((resolve, reject) => {
     socket.addEventListener("open", () => resolve(), { once: true });
@@ -187,9 +196,6 @@ async function connect(webSocketUrl: string, signal: AbortSignal) {
   return { send, close: () => socket.close() };
 }
 
-type PageSocket = Awaited<ReturnType<typeof connect>> & {
-  readonly url: string;
-};
 const pageSockets = new Map<string, PageSocket>();
 
 /**

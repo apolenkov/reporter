@@ -48,7 +48,13 @@ function useActivityLeadMutations() {
 // The server accepts an attachment only when the lead's reporting group is the
 // activity's group, so out-of-group leads are listed but locked — hiding them
 // would read as "the lead vanished" after a group move.
-export function useActivityLeads({ activity, users }: ActivityLeadsArgs) {
+export function useActivityLeads({ activity, users }: ActivityLeadsArgs): {
+  visibleLeads: AdminUserView[];
+  attachedIds: Set<string>;
+  isOutOfGroup: (lead: AdminUserView) => boolean;
+  mutating: boolean;
+  toggle: (leadId: string, nextChecked: boolean) => void;
+} {
   const attachedIds = useMemo(() => new Set(activity.leadIds), [activity.leadIds]);
 
   // An attached lead stays listed after deactivation so the edge can still be

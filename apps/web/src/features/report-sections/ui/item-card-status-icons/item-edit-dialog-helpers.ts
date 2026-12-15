@@ -19,6 +19,15 @@ import { IN_PROGRESS_STATUS } from "../item-inline-editor/item-status-choices";
 
 const itemDescriptionSchema = safeText();
 
+function descriptionError(trimmed: string): string | undefined {
+  if (trimmed.length === 0) return "Description is required";
+  const description = itemDescriptionSchema.safeParse(trimmed);
+  if (description.success) return undefined;
+  if (trimmed.length > SAFE_TEXT_MAX_LENGTH)
+    return `Description must be ${SAFE_TEXT_MAX_LENGTH} characters or fewer.`;
+  return description.error.issues[0]?.message;
+}
+
 // Stage is required only for product parents with owned stages.
 export function collectItemErrors(args: {
   readonly trimmed: string;
@@ -30,15 +39,7 @@ export function collectItemErrors(args: {
     !args.isActivityParent &&
     args.availableStages.length > 0 &&
     args.effectiveStageNames.length === 0;
-  const description = itemDescriptionSchema.safeParse(args.trimmed);
-  const textError =
-    args.trimmed.length === 0
-      ? "Description is required"
-      : description.success
-        ? undefined
-        : args.trimmed.length > SAFE_TEXT_MAX_LENGTH
-          ? `Description must be ${SAFE_TEXT_MAX_LENGTH} characters or fewer.`
-          : description.error.issues[0]?.message;
+  const textError = descriptionError(args.trimmed);
   return {
     ...(textError ? { text: textError } : {}),
     ...(stageRequired ? { stageNames: "Select at least one stage." } : {}),

@@ -1,4 +1,11 @@
-import { initTRPC, TRPCError } from "@trpc/server";
+import {
+  initTRPC,
+  type TRPCBuiltRouter,
+  TRPCError,
+  type TRPCMutationProcedure,
+  type TRPCQueryProcedure,
+  type TRPCRouterRecord,
+} from "@trpc/server";
 import { type Role, type UserSession } from "@weeklyreport/shared";
 import { assertRole } from "@weeklyreport/shared/trpc";
 import superjson from "superjson";
@@ -265,5 +272,31 @@ export const anyRoleProcedure = buildProtectedProcedure(anyRoleMiddleware);
 // (dashboards, weekly reports, review).
 export const adminProcedure = buildProtectedProcedure(adminRoleMiddleware);
 export const leadershipProcedure = buildProtectedProcedure(leadershipRoleMiddleware);
+
+type TrpcRootTypes = (typeof t)["_config"]["$types"];
+
+interface TrpcProcedureMetadata {
+  meta: TrpcRootTypes["meta"];
+  errorShape: TrpcRootTypes["errorShape"];
+}
+
+export type TrpcProcedureRecord<TFields> = {
+  [TKey in keyof TFields]: TFields[TKey];
+};
+
+export type TrpcQueryProcedure<TInput, TOutput> = TRPCQueryProcedure<
+  TrpcProcedureMetadata & { input: TInput; output: TOutput }
+>;
+
+export type TrpcMutationProcedure<TInput, TOutput> = TRPCMutationProcedure<
+  TrpcProcedureMetadata & { input: TInput; output: TOutput }
+>;
+
+export type TrpcRouterOf<TProcedures extends object> = TRPCBuiltRouter<
+  TrpcRootTypes,
+  { [TKey in keyof TProcedures]: TProcedures[TKey] } extends infer TRecord extends TRPCRouterRecord
+    ? TRecord
+    : never
+>;
 
 export const router = t.router;

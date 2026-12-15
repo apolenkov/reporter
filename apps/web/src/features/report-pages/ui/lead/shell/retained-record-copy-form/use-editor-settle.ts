@@ -1,5 +1,5 @@
 "use client";
-
+import type { RefObject } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
@@ -21,7 +21,14 @@ interface Waiter {
  * first committed editor that satisfies the predicate, or null on timeout or
  * unmount, so a caller can always report what did not happen.
  */
-export function useEditorSettle(editor: ReadyEditor | null) {
+export function useEditorSettle(editor: ReadyEditor | null): {
+  until: (
+    predicate: (ready: ReadyEditor) => boolean,
+    timeoutMs?: number,
+  ) => Promise<ReadyEditor | null>;
+  whenIdle: (action: (ready: ReadyEditor) => void) => void;
+  latest: RefObject<ReadyEditor | null>;
+} {
   const latest = useRef(editor);
   const waiters = useRef(new Set<Waiter>());
 

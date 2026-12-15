@@ -1,6 +1,13 @@
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import type { FeedbackAccess } from "../agentation/product-feedback.repository.js";
-import { mapAnnotation, mapEvent, mapSession } from "../agentation-mappers.js";
+import {
+  mapAnnotation,
+  mapEvent,
+  type MappedAgentationAnnotation,
+  type MappedAgentationEvent,
+  type MappedAgentationSession,
+  mapSession,
+} from "../agentation-mappers.js";
 import { THREAD_MESSAGES_INCLUDE } from "./agentation.repository.helpers.js";
 import { annotationScope, sessionScope } from "./agentation-scope.js";
 
@@ -15,7 +22,7 @@ export class AgentationReadRepository {
       readonly through: bigint;
       readonly limit: number;
     },
-  ): Promise<ReturnType<typeof mapEvent>[]> {
+  ): Promise<MappedAgentationEvent[]> {
     const { after, through, limit } = query;
     const rows = await this.prisma.agentationEvent.findMany({
       where: {
@@ -31,7 +38,7 @@ export class AgentationReadRepository {
     return rows.map(mapEvent);
   }
 
-  async listSessions(access: FeedbackAccess): Promise<ReturnType<typeof mapSession>[]> {
+  async listSessions(access: FeedbackAccess): Promise<MappedAgentationSession[]> {
     const rows = await this.prisma.agentationSession.findMany({
       where: sessionScope(access),
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -39,10 +46,7 @@ export class AgentationReadRepository {
     return rows.map(mapSession);
   }
 
-  async getSession(
-    access: FeedbackAccess,
-    id: string,
-  ): Promise<ReturnType<typeof mapSession> | null> {
+  async getSession(access: FeedbackAccess, id: string): Promise<MappedAgentationSession | null> {
     const row = await this.prisma.agentationSession.findFirst({
       where: { id, ...sessionScope(access) },
       include: {
@@ -59,7 +63,7 @@ export class AgentationReadRepository {
   async getAnnotation(
     access: FeedbackAccess,
     id: string,
-  ): Promise<ReturnType<typeof mapAnnotation> | null> {
+  ): Promise<MappedAgentationAnnotation | null> {
     const row = await this.prisma.agentationAnnotation.findFirst({
       where: { id, ...annotationScope(access) },
       include: THREAD_MESSAGES_INCLUDE,
@@ -67,10 +71,7 @@ export class AgentationReadRepository {
     return row ? mapAnnotation(row) : null;
   }
 
-  async pending(
-    access: FeedbackAccess,
-    sessionId?: string,
-  ): Promise<ReturnType<typeof mapAnnotation>[]> {
+  async pending(access: FeedbackAccess, sessionId?: string): Promise<MappedAgentationAnnotation[]> {
     const rows = await this.prisma.agentationAnnotation.findMany({
       where: {
         status: "pending",

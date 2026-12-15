@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import type { KanbanItem, Product, RiskEntry } from "../../model/status-overview-next-step/types";
@@ -46,7 +47,7 @@ export function ItemDialogStack({
   onConfirmDelete,
   onCancelDelete,
   pauseDialog,
-}: ItemDialogStackProps) {
+}: ItemDialogStackProps): JSX.Element {
   return (
     <>
       <ItemEditDialog

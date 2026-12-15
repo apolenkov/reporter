@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
+import { type JSX, type ReactNode, type RefObject, useId, useRef, useState } from "react";
 
 import { shortItemLabel } from "../../../../shared/lib/format/short-label";
 import type {
@@ -218,7 +218,7 @@ export function SlideCell({
   readonly showStages: boolean;
   readonly label: string;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
-}) {
+}): JSX.Element {
   if (rows.length === 0) {
     return (
       <span

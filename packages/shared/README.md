@@ -8,13 +8,13 @@ read models, and Prisma seed profiles.
 
 ## Schemas
 
-| Schema                         | File                                        | Description                                                        |
-| ------------------------------ | ------------------------------------------- | ------------------------------------------------------------------ |
-| `reportSectionReadModelSchema` | `schemas/report-sections/section.schema.ts` | Full report section with records, risks, decisions, and priorities |
-| `draftSaveSchema`              | `schemas/report-sections/section.schema.ts` | Draft-save input with canonical record validation                  |
-| `submitSectionSchema`          | `schemas/report-sections/section.schema.ts` | Submit input with confirmation and product statuses                |
-| `userSessionSchema`            | `schemas/auth/auth.ts`                      | Session identity, role, and active report context                  |
-| `roleSchema`                   | `schemas/auth/auth.ts`                      | Role enum: lead, head, admin, viewer                               |
+| Schema                         | File                                                                                       | Description                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `reportSectionReadModelSchema` | `packages/shared/src/schemas/report-sections/record-omission-disclosure/section.schema.ts` | Full report section with records, risks, decisions, and priorities |
+| `draftSaveSchema`              | `packages/shared/src/schemas/report-sections/record-omission-disclosure/section.schema.ts` | Draft-save input with canonical record validation                  |
+| `submitSectionSchema`          | `packages/shared/src/schemas/report-sections/record-omission-disclosure/section.schema.ts` | Submit input with confirmation and product statuses                |
+| `userSessionSchema`            | `packages/shared/src/schemas/auth/auth.ts`                                                 | Session identity, role, and active report context                  |
+| `roleSchema`                   | `packages/shared/src/schemas/auth/auth.ts`                                                 | Role enum: lead, head, admin, viewer                               |
 
 ## Key Utilities
 

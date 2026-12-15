@@ -1,5 +1,4 @@
 "use client";
-
 import type { LeadStatusOverviewOutput, ReportSectionReadModel } from "@weeklyreport/shared";
 import { useRef } from "react";
 
@@ -9,6 +8,7 @@ import {
   planVerdictWrite,
   type StatusOverviewItem,
 } from "../../../../../report-sections";
+import type { OccupiedWeek } from "../overview-placement-confirmation/overview-placement-confirmation";
 import { usePlacementConfirmation } from "../overview-placement-confirmation/overview-placement-confirmation";
 import { useEditorSettle } from "../retained-record-copy-form/use-editor-settle";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
@@ -144,7 +144,20 @@ export function useOverviewVerdictActions(
   output: LeadStatusOverviewOutput,
   guardedWrite?: (change: OverviewUndoWrite) => Promise<boolean>,
   announce?: (offer: UndoOffer) => void,
-) {
+): {
+  placement: {
+    ask: (week: OccupiedWeek) => Promise<boolean>;
+    week: OccupiedWeek | null;
+    choose: (accept: boolean) => void;
+  };
+  onVerdict: (
+    item: StatusOverviewItem,
+    verdict: PlanVerdict,
+    reason?: string,
+  ) => Promise<string | null>;
+  onConfirmAll: () => void;
+  pendingReviewCount: number;
+} {
   const placement = usePlacementConfirmation(editor?.draft.receiptScope ?? null);
   const { latest } = useEditorSettle(editor);
   const running = useRef(false);

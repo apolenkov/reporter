@@ -1,7 +1,7 @@
 "use client";
 
 import { type AppSettings, appSettingsUpdateSchema } from "@weeklyreport/shared";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { useServerSeededDraft } from "../../../../shared/hooks/drafts/use-server-seeded-draft";
 import { CheckIcon, useUpdateSettingsMut } from "../../../../shared/ui/settings/settings-tab";
@@ -84,7 +84,11 @@ function NotificationSaveRow({
   );
 }
 
-export function NotificationsSubTab({ serverSettings }: { readonly serverSettings: AppSettings }) {
+export function NotificationsSubTab({
+  serverSettings,
+}: {
+  readonly serverSettings: AppSettings;
+}): JSX.Element {
   const { draft, setDraft, markClean } = useServerSeededDraft<AppSettings>(serverSettings);
   const [showSaved, setShowSaved] = useState(false);
 

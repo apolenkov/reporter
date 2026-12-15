@@ -1,6 +1,7 @@
 "use client";
 
 import { shortNameFromName } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { statusDotClassName, statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { AccordionReviewContext } from "../../../review/index";
@@ -66,7 +67,7 @@ export function ActivityStatusStrip({
   readonly sections: readonly ActivitySectionSlice[];
   readonly review?: AccordionReviewContext | undefined;
   readonly Row?: ActivityReviewRow | undefined;
-}) {
+}): JSX.Element | null {
   const cards = buildHeadActivityRecords(sections);
   if (cards.length === 0) return null;
 

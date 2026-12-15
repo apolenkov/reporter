@@ -3,6 +3,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 
+function commandNodeEnv(command?: string): Partial<NodeJS.ProcessEnv> {
+  if (command === "build") return { NODE_ENV: "production" };
+  if (command === "dev") return { NODE_ENV: "development" };
+  return {};
+}
+
 export const mergeNextEnvironment = (
   environmentSource: string | undefined,
   inherited: NodeJS.ProcessEnv,
@@ -10,11 +16,7 @@ export const mergeNextEnvironment = (
 ): NodeJS.ProcessEnv => ({
   ...(environmentSource === undefined ? {} : parseEnv(environmentSource)),
   ...inherited,
-  ...(command === "build"
-    ? { NODE_ENV: "production" }
-    : command === "dev"
-      ? { NODE_ENV: "development" }
-      : {}),
+  ...commandNodeEnv(command),
 });
 
 const main = (): void => {

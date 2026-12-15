@@ -2,7 +2,7 @@
 
 import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
-import { type ReactNode, useCallback, useContext } from "react";
+import { type JSX, type ReactNode, useCallback, useContext } from "react";
 
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
@@ -68,6 +68,37 @@ function HeadContextTrailing({
   );
 }
 
+function HeadHistoryNavigation({
+  historyError,
+  historyLoading,
+  periods,
+  urlBuilder,
+}: {
+  readonly historyError: boolean;
+  readonly historyLoading: boolean;
+  readonly periods: readonly ReportPeriod[];
+  readonly urlBuilder: (periodId: string) => string;
+}): JSX.Element | null {
+  if (historyError) {
+    return (
+      <span
+        className="text-xs font-medium text-[var(--color-destructive)]"
+        role="alert"
+        data-testid="head-history-error"
+      >
+        Period history unavailable
+      </span>
+    );
+  }
+  if (historyLoading) {
+    return <PeriodNavigationSkeleton testId="head-period-navigation-skeleton" />;
+  }
+  if (periods.length > 0) {
+    return <PeriodNavigator periods={periods} urlBuilder={urlBuilder} />;
+  }
+  return null;
+}
+
 export function HeadContextControls({
   periods,
   reportId,
@@ -86,7 +117,7 @@ export function HeadContextControls({
   readonly historyLoading: boolean;
   readonly historyTruncated: boolean;
   readonly fullscreenControl?: ReactNode;
-}) {
+}): JSX.Element {
   const { buildQuery, includeArchive, setIncludeArchive } = urlState;
   const urlBuilder = useCallback(
     (periodId: string) =>
@@ -97,19 +128,12 @@ export function HeadContextControls({
   return (
     <>
       <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 max-md:contents">
-        {historyError ? (
-          <span
-            className="text-xs font-medium text-[var(--color-destructive)]"
-            role="alert"
-            data-testid="head-history-error"
-          >
-            Period history unavailable
-          </span>
-        ) : historyLoading ? (
-          <PeriodNavigationSkeleton testId="head-period-navigation-skeleton" />
-        ) : periods.length > 0 ? (
-          <PeriodNavigator periods={periods} urlBuilder={urlBuilder} />
-        ) : null}
+        <HeadHistoryNavigation
+          historyError={historyError}
+          historyLoading={historyLoading}
+          periods={periods}
+          urlBuilder={urlBuilder}
+        />
         {historyTruncated && (
           <span role="status" className="min-w-0 text-xs text-[var(--color-muted-foreground)]">
             Showing the latest {COMPILED_HISTORY_LIMIT} periods.
@@ -140,7 +164,7 @@ export function SlidesModeHeader({
   readonly headerContextLabel: React.ReactNode;
   readonly exportPdf: React.ReactNode;
   readonly isLoading: boolean;
-}) {
+}): JSX.Element {
   return (
     <header
       data-layout-key="weekly-report-header"

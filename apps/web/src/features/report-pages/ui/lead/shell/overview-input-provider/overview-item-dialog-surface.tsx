@@ -1,5 +1,5 @@
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 
 export function OverviewItemDialogSurface({
   title,
@@ -13,7 +13,7 @@ export function OverviewItemDialogSurface({
   readonly restoreFocus?: (() => void) | undefined;
   readonly requestCloseRef: RefObject<(() => void) | null>;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   const panel = useRef<HTMLDivElement>(null);
   const requestClose = () => {
     if (requestCloseRef.current) requestCloseRef.current();

@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import {
   draftSaveSchema,
   type ItemOutcomeResult,
+  type ItemOutcomeState,
   MAX_RECORDS_PER_SECTION_SAVE,
   type PromotePlanInput,
   type ReportSectionReadModel,
@@ -37,23 +38,50 @@ import {
 
 type Item = ReportSectionReadModel["items"][number];
 
+interface OutcomeTransition {
+  beforeState: Readonly<ItemOutcomeState>;
+  afterState: Readonly<ItemOutcomeState>;
+  text: string;
+}
+
+type OutcomeCandidate = Omit<
+  Item,
+  | "projectId"
+  | "activityId"
+  | "priorityRank"
+  | "pausedReason"
+  | "nextStepText"
+  | "resolution"
+  | "outcomeHistory"
+> & {
+  projectId: string | null;
+  activityId: string | null;
+  priorityRank: number | null;
+  pausedReason: string | null;
+  nextStepText: string | null;
+  resolution: null;
+  outcomeHistory: never[];
+};
+
+function parentProjectId(source: Item, command: ResolvePlanInput): string | null {
+  if (command.parent === undefined) return source.projectId ?? null;
+  if (command.parent.kind === "product") return command.parent.id;
+  return null;
+}
+
+function parentActivityId(source: Item, command: ResolvePlanInput): string | null {
+  if (command.parent === undefined) return source.activityId ?? null;
+  if (command.parent.kind === "activity") return command.parent.id;
+  return null;
+}
+
 export function outcomeCandidate(
   source: Item,
   command: ResolvePlanInput,
-  transition: ReturnType<typeof resolveItemTransition>,
-) {
-  const projectId =
-    command.parent === undefined
-      ? (source.projectId ?? null)
-      : command.parent.kind === "product"
-        ? command.parent.id
-        : null;
-  const activityId =
-    command.parent === undefined
-      ? (source.activityId ?? null)
-      : command.parent.kind === "activity"
-        ? command.parent.id
-        : null;
+  transition: OutcomeTransition,
+): OutcomeCandidate {
+  const projectId = parentProjectId(source, command);
+  const activityId = parentActivityId(source, command);
   return {
     ...source,
     ...transition.afterState,

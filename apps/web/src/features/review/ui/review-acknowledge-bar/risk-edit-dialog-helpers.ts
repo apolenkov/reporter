@@ -171,7 +171,21 @@ export function buildProductRiskEntry(args: {
 export function deriveRiskDialogSeedProps(
   dialogState: RiskDialogState,
   createPrefill: RiskDialogCreatePrefill | null,
-) {
+):
+  | {
+      risk: RiskSaveEntry;
+      defaultProductId: undefined;
+      defaultActivityId: undefined;
+      initialStageNames: undefined;
+      initialSeverity: undefined;
+    }
+  | {
+      risk: null;
+      defaultProductId: string | undefined;
+      defaultActivityId: string | undefined;
+      initialStageNames: readonly string[] | undefined;
+      initialSeverity: RiskSeverity | undefined;
+    } {
   if (!dialogState.open) {
     return {
       risk: null,

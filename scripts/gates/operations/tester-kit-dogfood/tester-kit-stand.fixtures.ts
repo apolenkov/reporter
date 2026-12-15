@@ -25,7 +25,31 @@ const RUN_TIMEOUT = 25_000;
 
 export type Call = readonly string[];
 
-export function createStand() {
+interface StandRunResult {
+  calls: Call[];
+  pid: number;
+  output: (string | null)[];
+  stdout: string;
+  stderr: string;
+  status: number | null;
+  signal: NodeJS.Signals | null;
+  error?: Error;
+}
+
+export interface Stand {
+  root: string;
+  bin: string;
+  state: string;
+  stub: (name: string, body: string) => void;
+  run: (
+    script: string,
+    args?: readonly string[],
+    environment?: Record<string, string>,
+  ) => StandRunResult;
+  remove: () => void;
+}
+
+export function createStand(): Stand {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "tester-kit-stand-")));
   const bin = join(root, "bin");
   const state = join(root, "state");
@@ -53,7 +77,7 @@ export function createStand() {
     script: string,
     args: readonly string[] = [],
     environment: Record<string, string> = {},
-  ) => {
+  ): StandRunResult => {
     writeFileSync(log, "");
     const result = spawnSync(process.execPath, [resolve("deploy/tester-kit", script), ...args], {
       cwd: root,
@@ -87,8 +111,6 @@ export function createStand() {
 
   return { root, bin, state, stub, run, remove };
 }
-
-export type Stand = ReturnType<typeof createStand>;
 
 export const named = (calls: readonly Call[], name: string): Call[] =>
   calls.filter(([command]) => command === name).map((call) => call.slice(1));

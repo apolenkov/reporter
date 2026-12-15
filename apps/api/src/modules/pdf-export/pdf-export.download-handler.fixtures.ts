@@ -110,7 +110,10 @@ export function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
   return stub as unknown as PrismaService;
 }
 
-export function completedJob(requestedBy = headSession.userId, generation = 1) {
+export function completedJob(
+  requestedBy = headSession.userId,
+  generation = 1,
+): { status: string; filePath: string; reportId: string; generation: number; requestedBy: string } {
   return {
     status: "completed",
     filePath: `/pdfs/${JOB_ID}.pdf`,

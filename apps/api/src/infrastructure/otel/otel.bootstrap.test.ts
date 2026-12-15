@@ -35,7 +35,7 @@ describe("OTel bootstrap decision", () => {
   it("returns disabled-flag when OTEL_SDK_DISABLED=true (overrides endpoint)", () => {
     const decision = decideOtelBootstrap({
       OTEL_SDK_DISABLED: "true",
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318",
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel.test:4318",
     });
     expect(decision.started).toBe(false);
     if (!decision.started) {
@@ -56,7 +56,7 @@ describe("OTel bootstrap decision", () => {
     },
   );
 
-  it.each(["not-a-url", "ftp://otel:4318", "http://", "://otel"])(
+  it.each(["not-a-url", "ftps://otel.test:4318", "http://", "://otel"])(
     "rejects a malformed nonblank OTEL_EXPORTER_OTLP_ENDPOINT %j before exporter creation",
     (OTEL_EXPORTER_OTLP_ENDPOINT) => {
       expect(() => decideOtelBootstrap({ OTEL_EXPORTER_OTLP_ENDPOINT })).toThrow(
@@ -67,28 +67,28 @@ describe("OTel bootstrap decision", () => {
 
   it("trims surrounding whitespace on a configured endpoint", () => {
     const decision = decideOtelBootstrap({
-      OTEL_EXPORTER_OTLP_ENDPOINT: "  http://otel:4318/collector  ",
+      OTEL_EXPORTER_OTLP_ENDPOINT: "  http://otel.test:4318/collector  ",
     });
     expect(decision.started).toBe(true);
     if (decision.started) {
-      expect(decision.endpoint).toBe("http://otel:4318/collector");
+      expect(decision.endpoint).toBe("http://otel.test:4318/collector");
     }
   });
 
   it("returns enabled with default sampling ratio 1.0 when only endpoint is set", () => {
     const decision = decideOtelBootstrap({
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318",
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel.test:4318",
     });
     expect(decision.started).toBe(true);
     if (decision.started) {
       expect(decision.samplingRatio).toBe(1.0);
-      expect(decision.endpoint).toBe("http://otel:4318");
+      expect(decision.endpoint).toBe("http://otel.test:4318");
     }
   });
 
   it("honours OTEL_TRACES_SAMPLER_ARG when set", () => {
     const decision = decideOtelBootstrap({
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318",
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel.test:4318",
       OTEL_TRACES_SAMPLER_ARG: "1.0",
     });
     expect(decision.started).toBe(true);
@@ -102,7 +102,7 @@ describe("OTel bootstrap decision", () => {
     (value) => {
       expect(() =>
         decideOtelBootstrap({
-          OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318",
+          OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel.test:4318",
           OTEL_TRACES_SAMPLER_ARG: value,
         }),
       ).toThrow(/OTEL_TRACES_SAMPLER_ARG must be a number between 0 and 1/u);
@@ -112,7 +112,7 @@ describe("OTel bootstrap decision", () => {
   it.each(["", " ".repeat(3)])("rejects blank OTEL_TRACES_SAMPLER_ARG=%j", (value) => {
     expect(() =>
       decideOtelBootstrap({
-        OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318",
+        OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel.test:4318",
         OTEL_TRACES_SAMPLER_ARG: value,
       }),
     ).toThrow(/OTEL_TRACES_SAMPLER_ARG must not be blank/u);
@@ -121,7 +121,7 @@ describe("OTel bootstrap decision", () => {
   it("case-insensitive matching on OTEL_SDK_DISABLED", () => {
     const decision = decideOtelBootstrap({
       OTEL_SDK_DISABLED: "TRUE",
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318",
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel.test:4318",
     });
     expect(decision.started).toBe(false);
   });
@@ -131,7 +131,7 @@ describe("startOtel SDK start outcome", () => {
   it("lets NodeSDK own the global logger provider and disables env metric readers", () => {
     const setGlobalLoggerProvider = vi.spyOn(logs, "setGlobalLoggerProvider");
 
-    expect(startOtel({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318" }).started).toBe(true);
+    expect(startOtel({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel.test:4318" }).started).toBe(true);
 
     const configuration = configurations.at(-1);
     if (!configuration) throw new Error("Expected a NodeSDK configuration");
@@ -151,7 +151,7 @@ describe("startOtel SDK start outcome", () => {
     const stderrSpy = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 
     const decision = startOtel({
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318",
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel.test:4318",
     });
 
     expect(decision.started).toBe(false);

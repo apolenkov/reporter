@@ -7,11 +7,86 @@ import { z } from "zod";
 
 import type { ProjectAdminService } from "../../../../modules/admin/index.js";
 import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
-import { adminProcedure, captureMutationAuditInputMiddleware } from "../../trpc/trpc.middleware.js";
+import {
+  adminProcedure,
+  captureMutationAuditInputMiddleware,
+  type TrpcMutationProcedure,
+  type TrpcProcedureRecord,
+  type TrpcQueryProcedure,
+} from "../../trpc/trpc.middleware.js";
 
 export interface AdminCatalogDeps {
   readonly projectAdminService: ProjectAdminService;
 }
+
+const groupIdInputSchema = z.object({ groupId: z.uuid() });
+const projectIdInputSchema = z.object({ projectId: z.uuid() });
+const productIdInputSchema = z.object({ productId: z.uuid() });
+const productIdsInputSchema = z.object({ productIds: z.array(z.uuid()) });
+const stageAssignmentIdInputSchema = z.object({ id: z.uuid() });
+const saveStageAssignmentInputSchema = z.object({
+  userId: z.uuid(),
+  stageId: z.uuid(),
+  projectId: z.uuid(),
+});
+
+interface AdminCatalogProceduresFields {
+  saveReportingGroup: TrpcMutationProcedure<
+    z.input<typeof reportingGroupSchema>,
+    Awaited<ReturnType<ProjectAdminService["upsertReportingGroup"]>>
+  >;
+  archiveReportingGroup: TrpcMutationProcedure<
+    z.input<typeof groupIdInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["archiveReportingGroup"]>>
+  >;
+  saveProject: TrpcMutationProcedure<
+    z.input<typeof adminProjectSchema>,
+    Awaited<ReturnType<ProjectAdminService["upsertProject"]>>
+  >;
+  deleteProject: TrpcMutationProcedure<
+    z.input<typeof projectIdInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["removeProject"]>>
+  >;
+  saveStageAssignment: TrpcMutationProcedure<
+    z.input<typeof saveStageAssignmentInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["saveStageAssignment"]>>
+  >;
+  deleteStageAssignment: TrpcMutationProcedure<
+    z.input<typeof stageAssignmentIdInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["deleteStageAssignment"]>>
+  >;
+  listStageAssignments: TrpcQueryProcedure<
+    z.input<typeof projectIdInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["listStageAssignments"]>>
+  >;
+  listStages: TrpcQueryProcedure<void, Awaited<ReturnType<ProjectAdminService["listStages"]>>>;
+  listStageAssignmentCounts: TrpcQueryProcedure<
+    void,
+    Awaited<ReturnType<ProjectAdminService["listStageAssignmentCounts"]>>
+  >;
+  attachProductToGroup: TrpcMutationProcedure<
+    z.input<typeof groupProductEdgeInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["attachProductToGroup"]>>
+  >;
+  detachProductFromGroup: TrpcMutationProcedure<
+    z.input<typeof groupProductEdgeInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["detachProductFromGroup"]>>
+  >;
+  listGroupProducts: TrpcQueryProcedure<
+    z.input<typeof groupIdInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["listGroupProducts"]>>
+  >;
+  listProductGroups: TrpcQueryProcedure<
+    z.input<typeof productIdInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["listProductGroups"]>>
+  >;
+  listProductGroupOwnership: TrpcQueryProcedure<
+    z.input<typeof productIdsInputSchema>,
+    Awaited<ReturnType<ProjectAdminService["listProductGroupOwnership"]>>
+  >;
+}
+
+export type AdminCatalogProcedures = TrpcProcedureRecord<AdminCatalogProceduresFields>;
 
 function reportingGroupProcedures(deps: AdminCatalogDeps) {
   return {
@@ -23,7 +98,7 @@ function reportingGroupProcedures(deps: AdminCatalogDeps) {
       ),
 
     archiveReportingGroup: adminProcedure
-      .input(z.object({ groupId: z.uuid() }))
+      .input(groupIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.projectAdminService.archiveReportingGroup(input.groupId)),
@@ -41,7 +116,7 @@ function projectProcedures(deps: AdminCatalogDeps) {
       ),
 
     deleteProject: adminProcedure
-      .input(z.object({ projectId: z.uuid() }))
+      .input(projectIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.projectAdminService.removeProject(input.projectId)),
@@ -52,27 +127,21 @@ function projectProcedures(deps: AdminCatalogDeps) {
 function stageAssignmentProcedures(deps: AdminCatalogDeps) {
   return {
     saveStageAssignment: adminProcedure
-      .input(
-        z.object({
-          userId: z.uuid(),
-          stageId: z.uuid(),
-          projectId: z.uuid(),
-        }),
-      )
+      .input(saveStageAssignmentInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.projectAdminService.saveStageAssignment(input)),
       ),
 
     deleteStageAssignment: adminProcedure
-      .input(z.object({ id: z.uuid() }))
+      .input(stageAssignmentIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
         withDomainErrorMapping(() => deps.projectAdminService.deleteStageAssignment(input.id)),
       ),
 
     listStageAssignments: adminProcedure
-      .input(z.object({ projectId: z.uuid() }))
+      .input(projectIdInputSchema)
       .query(({ input }) =>
         withDomainErrorMapping(() =>
           deps.projectAdminService.listStageAssignments(input.projectId),
@@ -114,13 +183,13 @@ function groupProductEdgeProcedures(deps: AdminCatalogDeps) {
       ),
 
     listGroupProducts: adminProcedure
-      .input(z.object({ groupId: z.uuid() }))
+      .input(groupIdInputSchema)
       .query(({ input }) =>
         withDomainErrorMapping(() => deps.projectAdminService.listGroupProducts(input.groupId)),
       ),
 
     listProductGroups: adminProcedure
-      .input(z.object({ productId: z.uuid() }))
+      .input(productIdInputSchema)
       .query(({ input }) =>
         withDomainErrorMapping(() => deps.projectAdminService.listProductGroups(input.productId)),
       ),
@@ -129,7 +198,7 @@ function groupProductEdgeProcedures(deps: AdminCatalogDeps) {
     // every requested product, so the "products attached" editor no longer
     // fans out one listProductGroups call per active product.
     listProductGroupOwnership: adminProcedure
-      .input(z.object({ productIds: z.array(z.uuid()) }))
+      .input(productIdsInputSchema)
       .query(({ input }) =>
         withDomainErrorMapping(() =>
           deps.projectAdminService.listProductGroupOwnership(input.productIds),
@@ -138,7 +207,7 @@ function groupProductEdgeProcedures(deps: AdminCatalogDeps) {
   };
 }
 
-export function createAdminCatalogProcedures(deps: AdminCatalogDeps) {
+export function createAdminCatalogProcedures(deps: AdminCatalogDeps): AdminCatalogProcedures {
   return {
     ...reportingGroupProcedures(deps),
     ...projectProcedures(deps),

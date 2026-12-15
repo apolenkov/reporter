@@ -15,7 +15,7 @@ export const EXPORT_ARTIFACT_URL = `/pdfs/${EXPORT_JOB_ID}.pdf`;
 
 // a broken stored invariant is an internal fault, never a
 // row-removed NOT_FOUND; the client gets the masked internal error.
-export async function expectMaskedInternal(run: () => Promise<unknown>) {
+export async function expectMaskedInternal(run: () => Promise<unknown>): Promise<void> {
   await expect(withDomainErrorMapping(run)).rejects.toMatchObject({
     code: "INTERNAL_SERVER_ERROR",
     message: "Unexpected error",

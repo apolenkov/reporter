@@ -10,7 +10,7 @@ describe("parseSentryDsn", () => {
   it.each([
     "https://abcdef1234567890abcdef1234567890@sentry.example.com/42",
     "https://key@o123.ingest.sentry.io/456",
-    "http://key@selfhosted.local:9000/7",
+    "http://key@selfhosted.test:9000/7",
     "https://key@sentry.example.com/sentry/9",
   ])("accepts the valid DSN %j", (dsn) => {
     expect(parseSentryDsn(dsn)).toBe(dsn);

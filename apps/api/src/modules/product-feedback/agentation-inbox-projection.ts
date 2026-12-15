@@ -26,13 +26,10 @@ export function annotationIdFromInboxId(id: string): string | null {
 }
 
 function status(value: string): FeedbackStatus {
-  return value === "acknowledged"
-    ? "in_progress"
-    : value === "resolved"
-      ? "resolved"
-      : value === "dismissed"
-        ? "wont_fix"
-        : "open";
+  if (value === "acknowledged") return "in_progress";
+  if (value === "resolved") return "resolved";
+  if (value === "dismissed") return "wont_fix";
+  return "open";
 }
 
 function type(row: AgentationInboxRow): FeedbackRecord["type"] {

@@ -1,6 +1,7 @@
 import {
   type ItemOutcomeEvent,
   itemOutcomeEventSchema,
+  type ItemResolution,
   itemResolutionSchema,
 } from "@weeklyreport/shared";
 
@@ -10,7 +11,25 @@ import type {
   SectionReviewRow,
 } from "../report-sections.include.js";
 
-const toCommentViews = (comments: readonly RecordCommentRow[]) =>
+interface CommentView {
+  id: string;
+  reviewerId: string;
+  reviewerName: string;
+  text: string;
+  createdAt: Date;
+}
+
+interface ReviewView {
+  isCurrent: boolean;
+  createdAt: Date;
+  comment?: string;
+  reviewerId: string;
+  reviewerName: string;
+  verdict: string;
+  judgedVersion: number;
+}
+
+const toCommentViews = (comments: readonly RecordCommentRow[]): CommentView[] =>
   comments.map((comment) => ({
     id: comment.id,
     reviewerId: comment.reviewerId,
@@ -19,7 +38,10 @@ const toCommentViews = (comments: readonly RecordCommentRow[]) =>
     createdAt: comment.createdAt,
   }));
 
-export const toReviewViews = (reviews: readonly SectionReviewRow[], version: number) =>
+export const toReviewViews = (
+  reviews: readonly SectionReviewRow[],
+  version: number,
+): ReviewView[] =>
   reviews.map((review) => ({
     reviewerId: review.reviewerId,
     reviewerName: review.reviewer.name,
@@ -30,10 +52,29 @@ export const toReviewViews = (reviews: readonly SectionReviewRow[], version: num
     createdAt: review.createdAt,
   }));
 
+interface ItemView {
+  id: string;
+  stableId: string;
+  projectId: string | null;
+  activityId: string | null;
+  type: SectionRow["items"][number]["type"];
+  text: string;
+  tag: string;
+  workflowStatus: SectionRow["items"][number]["workflowStatus"];
+  carriedOver: boolean;
+  priorityRank: number | null;
+  pausedReason: string | null;
+  nextStepText: string | null;
+  resolution: ItemResolution | null;
+  outcomeHistory: readonly ItemOutcomeEvent[];
+  stageNames: string[];
+  comments: CommentView[];
+}
+
 export const toItemViews = (
   items: SectionRow["items"],
   events: SectionRow["itemOutcomeEvents"],
-) => {
+): ItemView[] => {
   const history = new Map<string, ItemOutcomeEvent[]>();
   for (const event of events) {
     const entry = itemOutcomeEventSchema.parse({
@@ -72,7 +113,20 @@ export const toItemViews = (
   }));
 };
 
-export const toRiskViews = (risks: SectionRow["risks"]) =>
+interface RiskView {
+  id: string;
+  stableId: string;
+  projectId: string | null;
+  activityId: string | null;
+  risk: string;
+  impact: string | null;
+  mitigation: string | null;
+  severity: string;
+  stageNames: string[];
+  comments: CommentView[];
+}
+
+export const toRiskViews = (risks: SectionRow["risks"]): RiskView[] =>
   risks.map((risk) => ({
     id: risk.id,
     stableId: risk.stableId,
@@ -86,7 +140,21 @@ export const toRiskViews = (risks: SectionRow["risks"]) =>
     comments: toCommentViews(risk.recordComments),
   }));
 
-export const toDecisionViews = (decisions: SectionRow["decisions"]) =>
+interface DecisionView {
+  id: string;
+  stableId: string;
+  text: string;
+  owner: string;
+  deadline: Date | null;
+  impact: string | null;
+  resolvedAt: Date | null;
+  stageNames: string[];
+  productId: string | undefined;
+  activityId: string | undefined;
+  comments: CommentView[];
+}
+
+export const toDecisionViews = (decisions: SectionRow["decisions"]): DecisionView[] =>
   decisions.map((decision) => ({
     id: decision.id,
     stableId: decision.stableId,

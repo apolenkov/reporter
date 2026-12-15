@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 
 const OUTCOME_LABELS = {
@@ -24,7 +26,7 @@ function supersededText(event: {
   return before;
 }
 
-export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }) {
+export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }): JSX.Element | null {
   const resolution = item.resolution;
   const events = item.outcomeHistory;
   if (resolution === null && events.length === 0) return null;

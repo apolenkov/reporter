@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 // Chrome-only segmented track for report toolbar toggles. Soft slate active
 // fill (not brand green — reserved for forward actions). Consumers supply
@@ -27,15 +28,18 @@ interface SegmentOptions {
   readonly desktopLabels?: boolean;
 }
 
+function segmentShapeClass(iconOnly: boolean, desktopLabels: boolean): string {
+  if (desktopLabels)
+    return "w-[calc(var(--toolbar-control-h)-0.25rem)] lg:w-auto lg:min-w-[68px] lg:px-2.5";
+  if (iconOnly) return "w-[calc(var(--toolbar-control-h)-0.25rem)]";
+  return "min-w-[64px] px-3";
+}
+
 export function segmentClassName(
   active: boolean,
   { iconOnly = false, desktopLabels = false }: SegmentOptions = {},
 ): string {
-  const shape = desktopLabels
-    ? "w-[calc(var(--toolbar-control-h)-0.25rem)] lg:w-auto lg:min-w-[68px] lg:px-2.5"
-    : iconOnly
-      ? "w-[calc(var(--toolbar-control-h)-0.25rem)]"
-      : "min-w-[64px] px-3";
+  const shape = segmentShapeClass(iconOnly, desktopLabels);
   return `inline-flex h-full items-center justify-center gap-1 rounded-[var(--radius-pill)] text-xs font-semibold transition-colors ${MOBILE_TOUCH_TARGET_CLASS} ${
     iconOnly ? MOBILE_ICON_TOUCH_TARGET_CLASS : ""
   } ${shape} ${active ? ACTIVE_CLASS : INACTIVE_CLASS}`;
@@ -53,7 +57,7 @@ export function SegmentedToggle({
   ariaLabel,
   size = "sm",
   children,
-}: SegmentedToggleProps) {
+}: SegmentedToggleProps): JSX.Element {
   return (
     <div role={role} aria-label={ariaLabel} className={`${TRACK_BASE} ${TRACK_HEIGHT[size]}`}>
       {children}

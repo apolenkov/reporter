@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import type {
   StatusOverviewCreateTarget,
@@ -54,7 +55,10 @@ function planSlot(
   };
 }
 
-export function overviewPlanPresentation(plan: PlanActions, model: StatusOverviewModel) {
+export function overviewPlanPresentation(
+  plan: PlanActions,
+  model: StatusOverviewModel,
+): { slot: StatusOverviewEditorSlot | undefined; recovery: JSX.Element | null } {
   if (!plan.dialog) return { slot: undefined, recovery: null };
   const composer = (
     <OverviewPlanComposer
@@ -73,7 +77,29 @@ export function overviewPlanPresentation(plan: PlanActions, model: StatusOvervie
   return { slot, recovery: slot ? null : composer };
 }
 
-export function overviewItemActions(enabled: boolean, editor: ItemActions, plan: PlanActions) {
+interface OverviewItemActionHandlers {
+  readonly onEditItem: (target: StatusOverviewEditTarget) => void;
+  readonly onEditItemText: (item: StatusOverviewItem, text: string) => void;
+  readonly onAddItem: (target: StatusOverviewCreateTarget, text: string) => void;
+  readonly onPlanItem: (item: StatusOverviewItem) => void;
+  readonly onResolvePlan: (item: StatusOverviewItem, focusKey?: string) => void;
+  readonly onRestorePlan: (item: StatusOverviewItem, focusKey?: string) => void;
+}
+
+interface DisabledOverviewItemActionHandlers {
+  readonly onEditItem?: never;
+  readonly onEditItemText?: never;
+  readonly onAddItem?: never;
+  readonly onPlanItem?: never;
+  readonly onResolvePlan?: never;
+  readonly onRestorePlan?: never;
+}
+
+export function overviewItemActions(
+  enabled: boolean,
+  editor: ItemActions,
+  plan: PlanActions,
+): OverviewItemActionHandlers | DisabledOverviewItemActionHandlers {
   return enabled
     ? {
         onEditItem: editor.editRecord,

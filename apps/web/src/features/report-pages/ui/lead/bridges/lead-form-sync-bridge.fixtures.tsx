@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import type { Product, RiskEntry } from "../../../../report-sections";
 import { LeadFormSyncBridge, type RiskPrefillRequest } from "./lead-form-sync-bridge";
@@ -51,7 +51,7 @@ export function Harness({
   displayRisks,
   onProductsChangeSpy,
   onRisksChangeSpy,
-}: HarnessProps) {
+}: HarnessProps): JSX.Element {
   const [products, setProducts] = useState(initialProducts);
   const [risks, setRisks] = useState(initialRisks);
   const [risksAddSignal, setRisksAddSignal] = useState(0);

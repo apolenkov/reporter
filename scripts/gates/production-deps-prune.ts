@@ -74,21 +74,8 @@ const packageEntryForLink = async (link: string): Promise<string | undefined> =>
 const packageDirectories = new Map(entries.map((entry) => [entry, join(virtualStore, entry)]));
 const reachableEntries = new Set<string>();
 const queue: string[] = [];
-for (const link of await walkSymlinks(join(root, "node_modules"))) {
-  if (link.includes("/node_modules/.pnpm/")) continue;
-  const entry = await packageEntryForLink(link);
-  if (entry && packageDirectories.has(entry) && !explicitlyForbiddenEntries.has(entry)) {
-    queue.push(entry);
-  }
-}
-while (queue.length > 0) {
-  const entry = queue.pop();
-  if (!entry || explicitlyForbiddenEntries.has(entry) || reachableEntries.has(entry)) {
-    continue;
-  }
-  reachableEntries.add(entry);
-  const packageDirectory = packageDirectories.get(entry);
-  if (!packageDirectory) continue;
+
+async function enqueueDependencies(packageDirectory: string): Promise<void> {
   for (const link of await walkSymlinks(packageDirectory)) {
     const dependency = await packageEntryForLink(link);
     if (
@@ -98,6 +85,23 @@ while (queue.length > 0) {
     ) {
       queue.push(dependency);
     }
+  }
+}
+
+for (const link of await walkSymlinks(join(root, "node_modules"))) {
+  if (!link.includes("/node_modules/.pnpm/")) {
+    const entry = await packageEntryForLink(link);
+    if (entry && packageDirectories.has(entry) && !explicitlyForbiddenEntries.has(entry)) {
+      queue.push(entry);
+    }
+  }
+}
+while (queue.length > 0) {
+  const entry = queue.pop();
+  if (entry && !explicitlyForbiddenEntries.has(entry) && !reachableEntries.has(entry)) {
+    reachableEntries.add(entry);
+    const packageDirectory = packageDirectories.get(entry);
+    if (packageDirectory) await enqueueDependencies(packageDirectory);
   }
 }
 
@@ -133,12 +137,13 @@ if (remainingForbidden.length > 0) {
 
 const dangling: string[] = [];
 for (const link of await walkSymlinks(join(root, "node_modules"))) {
-  if (link.includes("/node_modules/.pnpm/")) continue;
-  try {
-    await lstat(link);
-    await realpath(link);
-  } catch {
-    dangling.push(link);
+  if (!link.includes("/node_modules/.pnpm/")) {
+    try {
+      await lstat(link);
+      await realpath(link);
+    } catch {
+      dangling.push(link);
+    }
   }
 }
 if (dangling.length > 0) {

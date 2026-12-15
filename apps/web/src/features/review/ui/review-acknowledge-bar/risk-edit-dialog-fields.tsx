@@ -1,7 +1,7 @@
 "use client";
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
-import { type RefObject, useId } from "react";
+import { type JSX, type RefObject, useId } from "react";
 
 import { ChoiceChipRow } from "../../../../shared/ui/forms/choice-chip-row";
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
@@ -200,7 +200,7 @@ function SeverityChoice({
   );
 }
 
-export function RiskEditDialogFields(props: RiskEditDialogFieldsProps) {
+export function RiskEditDialogFields(props: RiskEditDialogFieldsProps): JSX.Element {
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:items-stretch">
       <RiskProseColumn {...props} />

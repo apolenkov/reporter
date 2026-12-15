@@ -2,6 +2,7 @@
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import type { RefObject } from "react";
+import type { JSX } from "react";
 
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
 import type { ItemStatus } from "../../model/status-overview-next-step/types";
@@ -18,7 +19,13 @@ const PAUSED_NOTICE_ID = "item-next-step-paused-notice";
 
 // A next step is a separate carry-over commitment, never a rewrite of the
 // current-period result in Description.
-export function NextStepField({ value, error, status, onChange, textareaRef }: NextStepFieldProps) {
+export function NextStepField({
+  value,
+  error,
+  status,
+  onChange,
+  textareaRef,
+}: NextStepFieldProps): JSX.Element {
   const isPaused = status === "paused";
   return (
     <RecordTextareaField

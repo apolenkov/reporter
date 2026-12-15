@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { JSX } from "react";
 
 // In-app breadcrumb for a report surface. The current crumb carries the report's
 // identifying period metadata, mirroring `<title>` (report-routing spec).
@@ -10,7 +11,7 @@ export function ReportBreadcrumb({
 }: {
   readonly label: string;
   readonly reportsHref?: string;
-}) {
+}): JSX.Element {
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">

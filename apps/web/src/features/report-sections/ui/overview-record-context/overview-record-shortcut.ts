@@ -18,7 +18,7 @@ function isWeekShortcut(event: React.KeyboardEvent) {
 export function moveShortcut(
   props: ActionProps & { line: { moveReason: string | undefined } },
   event: React.KeyboardEvent,
-) {
+): void {
   const { item, line, onMoveItem } = props;
   if (!isWeekShortcut(event) || item.source === "previous" || !onMoveItem) return;
   const current = item.source === "current";

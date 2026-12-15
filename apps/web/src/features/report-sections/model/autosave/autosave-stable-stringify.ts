@@ -18,6 +18,12 @@ function encodePrimitive(value: unknown): string {
   throw new TypeError(`Unsupported autosave key value: ${typeof value}`);
 }
 
+function compareCodeUnits(left: string, right: string): number {
+  if (left < right) return -1;
+  if (left > right) return 1;
+  return 0;
+}
+
 export function encodeAutosaveComparisonKey(value: unknown): string {
   if (value === null || typeof value !== "object") {
     return encodePrimitive(value);
@@ -34,8 +40,7 @@ export function encodeAutosaveComparisonKey(value: unknown): string {
   const obj = value as Record<string, unknown>;
   // Distinct keys can collate equally; break ties without changing other ordering.
   const keys = Object.keys(obj).toSorted(
-    (left, right) =>
-      KEY_COLLATOR.compare(left, right) || (left < right ? -1 : left > right ? 1 : 0),
+    (left, right) => KEY_COLLATOR.compare(left, right) || compareCodeUnits(left, right),
   );
   return `{${keys
     .map((key) => `${JSON.stringify(key)}:${encodeAutosaveComparisonKey(obj[key])}`)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import { countLabel } from "../../../../shared/lib/format/pluralize";
@@ -16,7 +16,7 @@ export function UnfinishedDraftsRow({
 }: {
   readonly entry: HistoryEntry;
   readonly onView: (source: RetainedDraftsSource) => void;
-}) {
+}): JSX.Element | null {
   const periodLabel = joinPeriodLabel(entry.weekLabel, entry.dateRange);
   if (entry.retainedDrafts) {
     const kept = entry.retainedDrafts.risks + entry.retainedDrafts.decisions;
@@ -54,7 +54,7 @@ export function RetainedDraftsHost({
   children,
 }: {
   readonly children: (onView: (source: RetainedDraftsSource) => void) => React.ReactNode;
-}) {
+}): JSX.Element {
   const [source, setSource] = useState<RetainedDraftsSource | null>(null);
   return (
     <>

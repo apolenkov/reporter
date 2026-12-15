@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { type JSX, useCallback } from "react";
 
 interface ReopenRequestsListQuery {
   readonly error: unknown;
@@ -13,7 +13,7 @@ interface ReopenRequestsListQuery {
   readonly refetch: (options: { cancelRefetch: boolean }) => unknown;
 }
 
-export function ReopenRequestsLoading() {
+export function ReopenRequestsLoading(): JSX.Element {
   return (
     <section
       className="min-h-28 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4"
@@ -44,28 +44,34 @@ export function ReopenRequestsPaging({
   listQuery,
 }: {
   readonly listQuery: ReopenRequestsListQuery;
-}) {
-  return listQuery.isError ? (
-    <DashboardNextPageIssue
-      focusOnMount={listQuery.isFetchNextPageError}
-      error={listQuery.error}
-      isRetrying={listQuery.isFetching}
-      onRetry={() => {
-        if (listQuery.isFetchNextPageError) {
+}): JSX.Element | null {
+  if (listQuery.isError) {
+    return (
+      <DashboardNextPageIssue
+        focusOnMount={listQuery.isFetchNextPageError}
+        error={listQuery.error}
+        isRetrying={listQuery.isFetching}
+        onRetry={() => {
+          if (listQuery.isFetchNextPageError) {
+            void listQuery.fetchNextPage({ cancelRefetch: false });
+          } else {
+            void listQuery.refetch({ cancelRefetch: false });
+          }
+        }}
+      />
+    );
+  }
+  if (listQuery.hasNextPage) {
+    return (
+      <DashboardLoadMore
+        isLoading={listQuery.isFetchingNextPage}
+        onLoadMore={() => {
           void listQuery.fetchNextPage({ cancelRefetch: false });
-        } else {
-          void listQuery.refetch({ cancelRefetch: false });
-        }
-      }}
-    />
-  ) : listQuery.hasNextPage ? (
-    <DashboardLoadMore
-      isLoading={listQuery.isFetchingNextPage}
-      onLoadMore={() => {
-        void listQuery.fetchNextPage({ cancelRefetch: false });
-      }}
-    />
-  ) : null;
+        }}
+      />
+    );
+  }
+  return null;
 }
 
 function DashboardLoadMore({

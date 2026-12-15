@@ -1,7 +1,7 @@
 "use client";
 
 import { DEFAULT_ORGANIZATION_IDENTITY } from "@weeklyreport/shared";
-import { useContext } from "react";
+import { type JSX, useContext } from "react";
 
 import { SessionContext } from "../../../shared/lib/auth/session-provider";
 import { DashboardContent } from "./dashboard-content";
@@ -27,7 +27,7 @@ function DashboardNoPeriod() {
   );
 }
 
-export function DashboardPage() {
+export function DashboardPage(): JSX.Element {
   const session = useContext(SessionContext);
   const data = useDashboardData();
   if (data.weeklyQ.data?.status === "no-period") {

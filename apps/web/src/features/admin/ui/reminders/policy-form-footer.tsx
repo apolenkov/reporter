@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 
 interface PolicyFormFooterProps {
@@ -25,6 +27,12 @@ function ActiveToggle({ form, onChange }: Pick<PolicyFormFooterProps, "form" | "
       <span>Active</span>
     </label>
   );
+}
+
+function saveButtonLabel(isSaving: boolean, editing: boolean): string {
+  if (isSaving) return "Saving…";
+  if (editing) return "Save changes";
+  return "Create reminder";
 }
 
 function PolicyFormActions({
@@ -60,7 +68,7 @@ function PolicyFormActions({
         data-testid="policy-save-button"
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isSaving ? "Saving…" : editing ? "Save changes" : "Create reminder"}
+        {saveButtonLabel(isSaving, editing)}
       </button>
     </div>
   );
@@ -75,7 +83,7 @@ export function PolicyFormFooter({
   validityReason,
   onCancel,
   onSave,
-}: PolicyFormFooterProps) {
+}: PolicyFormFooterProps): JSX.Element {
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-[var(--color-border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
       <ActiveToggle form={form} onChange={onChange} />

@@ -1,10 +1,39 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { type PlanVerdict, planVerdictWrite } from "../../../../../report-sections";
+import type { LeadFormOutcomeActions } from "../../../../../report-sections/client";
+import type { LeadFormWriteActions } from "../../chrome/overview-completion-focus/use-lead-form-write-actions";
+import type { LeadFormLoadedProps } from "../lead-form-loaded-inputs/lead-form-loaded";
 import { workSignature } from "../overview-record-state/overview-undo";
 import { SETTLE_MS, useEditorSettle } from "../retained-record-copy-form/use-editor-settle";
+import type { LeadFormEditorDraftHandle } from "../use-lead-form-data/use-lead-form-editor";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import type { OverviewUndoWrite, UndoOffer } from "../use-overview-record-editor/use-overview-undo";
+
+interface UseVerdictWritesResult {
+  patchItem: (
+    itemId: string,
+    patch: Partial<SectionItem>,
+    failure: string,
+    adoptMs?: number,
+  ) => Promise<string | null>;
+  resolveVerdict: (
+    ready: ReadyEditor,
+    stableId: string,
+    write: ResolveWrite,
+    verdict: PlanVerdict,
+  ) => Promise<string | null>;
+  whenIdle: (
+    action: (ready: {
+      readonly status: "ready";
+      readonly generation: string | null;
+      readonly draft: LeadFormEditorDraftHandle;
+      readonly outcomes: LeadFormOutcomeActions;
+      readonly writes: LeadFormWriteActions;
+      readonly view: LeadFormLoadedProps;
+    }) => void,
+  ) => void;
+}
 type SectionItem = ReportSectionReadModel["items"][number];
 type ResolveWrite = Extract<ReturnType<typeof planVerdictWrite>, { kind: "resolve-plan" }>;
 export const verdictMessage: Record<PlanVerdict, string> = {
@@ -62,7 +91,7 @@ export function useVerdictWrites(
   editor: ReadyEditor | null,
   guardedWrite?: (change: OverviewUndoWrite) => Promise<boolean>,
   announce?: (offer: UndoOffer) => void,
-) {
+): UseVerdictWritesResult {
   const { until, whenIdle } = useEditorSettle(editor);
 
   // Applies a draft patch once no command is in flight and confirms the draft

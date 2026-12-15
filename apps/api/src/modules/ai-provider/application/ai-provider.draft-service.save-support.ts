@@ -51,12 +51,15 @@ const retainedOrNewCredential = (
     role: typeof GENERATION_ROLE | typeof EMBEDDINGS_ROLE;
     revisionId: string;
   }>,
-) =>
-  credential
-    ? dependencies.codec.encrypt(credential, { revisionId, role })
-    : active && profileMatches
-      ? retainCredential(dependencies.codec, active, role, revisionId)
-      : undefined;
+): ReturnType<AesGcmCredentialCodec["encrypt"]> | undefined => {
+  if (credential) {
+    return dependencies.codec.encrypt(credential, { revisionId, role });
+  }
+  if (active && profileMatches) {
+    return retainCredential(dependencies.codec, active, role, revisionId);
+  }
+  return undefined;
+};
 
 const requireCredential = <Credential>(
   credential: Credential | null | undefined,

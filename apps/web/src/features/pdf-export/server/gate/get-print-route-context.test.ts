@@ -145,7 +145,7 @@ describe("decodePrintGateResponse", () => {
 
 describe("getPrintRouteContext", () => {
   it("returns the decoded context for a valid gate payload", async () => {
-    vi.stubEnv("API_URL", "http://api:3002");
+    vi.stubEnv("API_URL", "http://api.test:3002");
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
     const body = [
       {
@@ -179,7 +179,7 @@ describe("getPrintRouteContext", () => {
   });
 
   it("fails closed to no-context when the shared deadline aborts a stalled API call", async () => {
-    vi.stubEnv("API_URL", "http://api:3002");
+    vi.stubEnv("API_URL", "http://api.test:3002");
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
     // AbortSignal.timeout is the platform seam; the test owns when it fires.
     const deadline = new AbortController();
@@ -190,7 +190,7 @@ describe("getPrintRouteContext", () => {
         (_url: unknown, init?: RequestInit) =>
           new Promise<Response>((_resolve, reject) => {
             const signal = init?.signal;
-            const abort = () => reject(signal?.reason ?? new Error("aborted"));
+            const abort = () => reject(new Error("aborted", { cause: signal?.reason }));
             if (signal?.aborted) {
               abort();
               return;

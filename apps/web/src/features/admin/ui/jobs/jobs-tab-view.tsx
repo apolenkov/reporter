@@ -6,6 +6,7 @@ import {
   type QueueName,
   SEMANTIC_INDEX_QUEUE_NAME,
 } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 import { JobsSkeleton } from "../admin-tabs-mobile-select/jobs-skeleton";
@@ -182,19 +183,22 @@ function loadedCount(jobs: readonly FailedJob[], hasNextPage: boolean): string {
   return `${jobs.length} loaded${hasNextPage ? "+" : ""}`;
 }
 
-export function JobsTabView(props: JobsTabViewProps) {
+function jobsCount(
+  props: Pick<JobsTabViewProps, "isLoading" | "search" | "filteredJobs" | "jobs" | "hasNextPage">,
+): string {
+  if (props.isLoading) return "Loading…";
+  const loaded = loadedCount(props.jobs, props.hasNextPage);
+  if (props.search.trim() !== "") return `${props.filteredJobs.length} matches · ${loaded}`;
+  return loaded;
+}
+
+export function JobsTabView(props: JobsTabViewProps): JSX.Element {
   return (
     <div className="space-y-4" data-testid="jobs-tab">
       <TabHeader
         title="Failed Jobs"
         description={QUEUE_COPY[props.queue].description}
-        count={
-          props.isLoading
-            ? "Loading…"
-            : props.search.trim() !== ""
-              ? `${props.filteredJobs.length} matches · ${loadedCount(props.jobs, props.hasNextPage)}`
-              : loadedCount(props.jobs, props.hasNextPage)
-        }
+        count={jobsCount(props)}
         search={
           <TabSearch
             value={props.search}

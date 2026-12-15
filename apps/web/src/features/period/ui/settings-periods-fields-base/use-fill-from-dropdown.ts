@@ -1,8 +1,9 @@
 "use client";
-
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useDismissOnOutsidePointer } from "../../../../shared/hooks/browser/use-dismiss-on-outside-pointer";
+import type { AnchoredPanelCoordinates } from "../../model/use-anchored-panel-position";
 import {
   rightAlignedClampedPosition,
   useAnchoredPanelPosition,
@@ -25,7 +26,19 @@ function useCloseOnEscape(open: boolean, close: () => void) {
   }, [open, close]);
 }
 
-export function useFillFromDropdown() {
+interface FillFromDropdownState {
+  readonly open: boolean;
+  readonly search: string;
+  readonly setSearch: Dispatch<SetStateAction<string>>;
+  readonly pos: AnchoredPanelCoordinates | null;
+  readonly wrapRef: RefObject<HTMLDivElement | null>;
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+  readonly panelRef: RefObject<HTMLDivElement | null>;
+  readonly close: () => void;
+  readonly toggle: () => void;
+}
+
+export function useFillFromDropdown(): FillFromDropdownState {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);

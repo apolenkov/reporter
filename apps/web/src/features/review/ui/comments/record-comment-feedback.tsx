@@ -1,6 +1,7 @@
 "use client";
 
 import type { RecordCommentView } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 
@@ -15,7 +16,7 @@ export function CommentFeedbackMessage({
 }: {
   readonly feedback: CommentFeedback | null;
   readonly id: string;
-}) {
+}): JSX.Element | null {
   if (!feedback) return null;
   const isError = feedback.tone === "error";
   return (
@@ -43,7 +44,7 @@ export function CommentDeleteDialog({
   readonly isPending: boolean;
   readonly onConfirm: (commentId: string) => void;
   readonly onCancel: () => void;
-}) {
+}): JSX.Element {
   return (
     <ConfirmDeleteDialog
       open={candidate !== null}

@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  type JSX,
   type ReactNode,
   useContext,
   useEffect,
@@ -70,7 +71,7 @@ function SessionInputMemory({ children }: { readonly children: ReactNode }) {
 // The layout survives route changes; its keyed child never survives a user
 // change. The session arriving after the first render is not a change: a new key
 // then would mount the whole page again under the user's hands.
-export function OverviewInputProvider({ children }: { readonly children: ReactNode }) {
+export function OverviewInputProvider({ children }: { readonly children: ReactNode }): JSX.Element {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const [owner, setOwner] = useState({ userId, generation: 0 });
@@ -89,16 +90,21 @@ function useOverviewMemory<Kind extends "item" | "plan" | "record">(kind: Kind) 
   return (shared ?? local)[kind];
 }
 
+type RetainedOverviewValue<Kind extends "item" | "plan" | "record"> = Kind extends "item"
+  ? OverviewItemDialogState
+  : Kind extends "plan"
+    ? OverviewPlanState
+    : OverviewRecordState;
+
 export function useRetainedOverviewState<Kind extends "item" | "plan" | "record">(
   kind: Kind,
   reportId: string,
-) {
+): readonly [
+  RetainedOverviewValue<Kind> | null,
+  (action: React.SetStateAction<RetainedOverviewValue<Kind> | null>) => void,
+] {
   const memory = useOverviewMemory(kind);
-  type Value = Kind extends "item"
-    ? OverviewItemDialogState
-    : Kind extends "plan"
-      ? OverviewPlanState
-      : OverviewRecordState;
+  type Value = RetainedOverviewValue<Kind>;
   const typed = memory as ReturnType<typeof createOverviewInputMemory<Value>>;
   const value = useSyncExternalStore(
     typed.subscribe,

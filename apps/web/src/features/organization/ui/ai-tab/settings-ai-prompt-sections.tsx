@@ -3,6 +3,7 @@ import type {
   AiPromptContents,
   AiPromptFeatureRead,
 } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 type PromptEditorProps = Readonly<{
   feature: AiPromptFeatureRead;
@@ -11,7 +12,12 @@ type PromptEditorProps = Readonly<{
   onChange: (slot: keyof AiPromptContents, value: string) => void;
 }>;
 
-export function PromptEditor({ feature, instructions, busy, onChange }: PromptEditorProps) {
+export function PromptEditor({
+  feature,
+  instructions,
+  busy,
+  onChange,
+}: PromptEditorProps): JSX.Element {
   return (
     <section className="space-y-3 rounded-[var(--radius)] border border-[var(--color-border)] p-4">
       <div>
@@ -51,7 +57,13 @@ const lifecycleLabel = (lifecycle: AiPromptBundleRead["lifecycle"]): string =>
   lifecycle.charAt(0).toUpperCase() + lifecycle.slice(1);
 const HASH_PREVIEW_LENGTH = 8;
 
-export function PromptHistory({ history, active, selected, dirty, onSelect }: PromptHistoryProps) {
+export function PromptHistory({
+  history,
+  active,
+  selected,
+  dirty,
+  onSelect,
+}: PromptHistoryProps): JSX.Element {
   return (
     <section className="space-y-3 rounded-[var(--radius)] border border-[var(--color-border)] p-4">
       <div>

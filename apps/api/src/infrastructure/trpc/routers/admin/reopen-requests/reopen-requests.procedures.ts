@@ -6,6 +6,9 @@ import { withDomainErrorMapping } from "../../../trpc/trpc.error-mapper.js";
 import {
   captureMutationAuditInputMiddleware,
   headProcedure,
+  type TrpcMutationProcedure,
+  type TrpcProcedureRecord,
+  type TrpcQueryProcedure,
 } from "../../../trpc/trpc.middleware.js";
 
 interface ReopenRequestsDeps {
@@ -18,9 +21,26 @@ const respondReopenRequestInput = z.object({
   note: z.string().max(MAX_REOPEN_NOTE_LENGTH).optional(),
 });
 
+interface ReopenRequestsProceduresFields {
+  listReopenRequests: TrpcQueryProcedure<
+    z.input<typeof reopenRequestListInputSchema>,
+    Awaited<ReturnType<ReopenRequestAdminService["listReopenRequests"]>>
+  >;
+  respondReopenRequest: TrpcMutationProcedure<
+    z.input<typeof respondReopenRequestInput>,
+    Awaited<ReturnType<ReopenRequestAdminService["respondReopenRequest"]>>
+  >;
+  pendingReopenCount: TrpcQueryProcedure<
+    void,
+    Awaited<ReturnType<ReopenRequestAdminService["pendingReopenCount"]>>
+  >;
+}
+
+export type ReopenRequestsProcedures = TrpcProcedureRecord<ReopenRequestsProceduresFields>;
+
 // headProcedure (not adminProcedure): head ≠ admin in real deploy; reopen
 // decision is a head capability.
-export function createReopenRequestsProcedures(deps: ReopenRequestsDeps) {
+export function createReopenRequestsProcedures(deps: ReopenRequestsDeps): ReopenRequestsProcedures {
   return {
     listReopenRequests: headProcedure.input(reopenRequestListInputSchema).query(({ input, ctx }) =>
       withDomainErrorMapping(() =>

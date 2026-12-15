@@ -28,6 +28,14 @@ import { parseSeedProfile } from "../seeds/profiles/seed-profile-contract.js";
 
 const REDIS_FLUSH_TIMEOUT_MS = 5000;
 
+function pnpmCli(): string {
+  const execPath = process.env.npm_execpath;
+  if (!execPath) {
+    throw new Error("reset-hard must run through pnpm (npm_execpath is not set).");
+  }
+  return execPath;
+}
+
 function writeRedisCommand(command: string, ...args: string[]): Buffer {
   const parts = [command, ...args];
   return Buffer.from(
@@ -208,7 +216,7 @@ export async function runResetHard(): Promise<void> {
     // Apply any pending migrations first so schema matches Prisma client.
     // This prevents "not-null constraint" errors from schema drift.
     console.log("[reset-hard] Applying pending migrations…");
-    const migrate = spawnSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
+    const migrate = spawnSync(pnpmCli(), ["exec", "prisma", "migrate", "deploy"], {
       stdio: "inherit",
       shell: false,
       cwd: REPO_ROOT,
@@ -227,7 +235,7 @@ export async function runResetHard(): Promise<void> {
 
     console.log(`[reset-hard] Re-seeding profile ${profile}…`);
     const seed = spawnSync(
-      "pnpm",
+      pnpmCli(),
       [
         "--filter",
         "@weeklyreport/api",

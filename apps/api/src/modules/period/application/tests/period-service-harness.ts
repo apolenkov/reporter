@@ -49,6 +49,15 @@ const PERIOD_END = new Date("2026-04-12T23:59:59.999Z");
 const REOPENED_AT = new Date("2026-04-14T09:00:00.000Z");
 const PUBLISHED_BY_ID = "00000000-0000-4000-8000-000000000001";
 
+function resolvePeriodState(
+  archived: boolean | undefined,
+  periodStatus: PeriodStatus,
+): "archived" | "published" | "open" {
+  if (archived) return "archived";
+  if (periodStatus === "published") return "published";
+  return "open";
+}
+
 /** Converts the compact spy fixture into the complete lifecycle read. */
 export function toPeriodLifecycleExpectation(report: SpyReport): PeriodLifecycleExpectation {
   const periodStatus = report.periodStatus;
@@ -56,7 +65,7 @@ export function toPeriodLifecycleExpectation(report: SpyReport): PeriodLifecycle
   return {
     periodStart: new Date(PERIOD_START),
     periodEnd: new Date(PERIOD_END),
-    periodState: report.archived ? "archived" : periodStatus === "published" ? "published" : "open",
+    periodState: resolvePeriodState(report.archived, periodStatus),
     status: isPublished ? "published" : "draft",
     periodStatus,
     archived: report.archived ?? false,

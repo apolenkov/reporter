@@ -4,7 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type JSX, useEffect, useState } from "react";
 
 import { useSession } from "../../../../shared/lib/auth/session-provider";
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
@@ -22,7 +22,7 @@ const Agentation = dynamic(
   { ssr: false },
 );
 
-export function ProductFeedbackWidget() {
+export function ProductFeedbackWidget(): JSX.Element | null {
   const { user } = useSession();
   const enabled = webEnv.productFeedback();
   const pathname = usePathname();

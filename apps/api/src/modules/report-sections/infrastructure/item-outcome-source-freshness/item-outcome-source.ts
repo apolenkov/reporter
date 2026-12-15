@@ -9,11 +9,13 @@ import {
 
 const PRIOR_UNAVAILABLE = "The prior plan is not available.";
 
+type OutcomeItem = ReportSectionReadModel["items"][number];
+
 export async function resolveOutcomeSource(
   tx: Prisma.TransactionClient,
   target: ReportSectionReadModel,
   command: ResolvePlanInput,
-) {
+): Promise<OutcomeItem> {
   if (command.source.kind === "current") {
     const item = target.items.find((candidate) => candidate.id === command.source.recordId);
     if (!item?.stableId)

@@ -14,6 +14,12 @@ export interface LeadSlidePeriodOption {
   readonly submitted: boolean;
 }
 
+function periodSuffix(current: boolean, archived: boolean): string {
+  if (current) return " (Current)";
+  if (archived) return " (Archived)";
+  return "";
+}
+
 export function buildLeadSlidePeriodOptions(
   history: readonly MyHistoryEntry[],
   activeReportId: string | null,
@@ -25,7 +31,7 @@ export function buildLeadSlidePeriodOptions(
       const dateRange = formatPeriodRangeWithYear(entry.periodStart, entry.periodEnd);
       const current = activeReportId !== null && entry.reportId === activeReportId;
       const archived = entry.archived ?? false;
-      const suffix = current ? " (Current)" : archived ? " (Archived)" : "";
+      const suffix = periodSuffix(current, archived);
 
       return {
         reportId: entry.reportId,

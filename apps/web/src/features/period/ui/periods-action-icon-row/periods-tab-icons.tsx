@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 export { DeleteIcon, EditIcon, PlusIcon } from "../../../../shared/ui/icons/action-icons";
 export { RotatingChevron as Chevron } from "../../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 
@@ -20,7 +21,7 @@ export function IconButton({
   readonly icon: React.ReactNode;
   readonly tone?: "danger";
   readonly disabled?: boolean;
-}) {
+}): JSX.Element {
   return (
     <button
       type="button"
@@ -59,7 +60,7 @@ function PeriodActionIcon({ children }: Readonly<{ children: React.ReactNode }>)
   );
 }
 
-export function PublishIcon() {
+export function PublishIcon(): JSX.Element {
   return (
     <PeriodActionIcon>
       <line x1="22" y1="2" x2="11" y2="13" />
@@ -68,7 +69,7 @@ export function PublishIcon() {
   );
 }
 
-export function ReopenIcon() {
+export function ReopenIcon(): JSX.Element {
   return (
     <PeriodActionIcon>
       <polyline points="1 4 1 10 7 10" />
@@ -77,7 +78,7 @@ export function ReopenIcon() {
   );
 }
 
-export function ArchiveIcon() {
+export function ArchiveIcon(): JSX.Element {
   return (
     <PeriodActionIcon>
       <polyline points="21 8 21 21 3 21 3 8" />
@@ -87,7 +88,7 @@ export function ArchiveIcon() {
   );
 }
 
-export function UnarchiveIcon() {
+export function UnarchiveIcon(): JSX.Element {
   return (
     <PeriodActionIcon>
       <polyline points="21 8 21 21 3 21 3 8" />

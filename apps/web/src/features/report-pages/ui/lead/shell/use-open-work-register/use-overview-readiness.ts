@@ -1,5 +1,6 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 
+import type { LeadSubmitReadiness } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewPendingRecords } from "../overview-input-provider/overview-pending-records";
 import { isRecordInputEdited } from "../overview-record-state/overview-record-state";
@@ -85,7 +86,12 @@ export function useOverviewReadiness(
   readyEditor: ReadyEditor | null,
   editing: EditingState,
   pendingActivityIds: ReadonlySet<string>,
-) {
+): {
+  readiness: LeadSubmitReadiness;
+  saveStatus: string | undefined;
+  onReasonDraft: (id: string, issue: ReasonIssue | null) => void;
+  hasReasonDraft: boolean;
+} {
   const { issues, onReasonDraft } = useReasonIssues();
   const store = editing.dialog.dialog?.draftStore;
   const itemDirty = useSyncExternalStore(
