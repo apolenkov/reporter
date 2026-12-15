@@ -36,7 +36,14 @@ export const overrideConfig: Linter.Config[] = [
       "@typescript-eslint/no-magic-numbers": "off",
       "sonarjs/no-duplicate-string": "off",
       // Config and manifest tools load their config only by default export.
-      "no-restricted-syntax": "off",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+          message:
+            "Do not use Reflect.apply; call the function directly or through a typed helper.",
+        },
+      ],
     },
   },
   {
@@ -53,13 +60,27 @@ export const overrideConfig: Linter.Config[] = [
           message:
             "Immutability regime: prefer const; restructure the binding instead of using let.",
         },
+        {
+          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+          message:
+            "Do not use Reflect.apply; call the function directly or through a typed helper.",
+        },
       ],
     },
   },
   {
     // k6 scenario entrypoints use a default export by the k6 execution contract.
     files: ["deploy/tester-kit/load/**/*.ts"],
-    rules: { "no-restricted-syntax": "off" },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+          message:
+            "Do not use Reflect.apply; call the function directly or through a typed helper.",
+        },
+      ],
+    },
   },
   {
     // Exception: this single shared test helper is the only place allowed to
