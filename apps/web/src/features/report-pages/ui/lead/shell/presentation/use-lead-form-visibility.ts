@@ -13,6 +13,15 @@ import type { RecordVisibility } from "../../../../../report-sections/client";
 import { useRecordVisibility } from "../../../../../report-sections/client";
 import { deriveDeckVisibility } from "../retained-record-copy-form/use-lead-form-data-helpers";
 
+export interface DeckVisibilityState {
+  readonly recordVisibility: RecordVisibility;
+  readonly visibilityHydrated: boolean;
+  readonly setRecordVisibility: (next: RecordVisibility) => void;
+  readonly isEveryone: boolean;
+  readonly isForeignSlidesDeck: boolean;
+  readonly toolbarVisibility: RecordVisibility;
+}
+
 export function useDeckVisibility({
   currentUserId,
   targetReportId,
@@ -23,14 +32,7 @@ export function useDeckVisibility({
   readonly targetReportId: string | null;
   readonly isSlidesMode: boolean;
   readonly slidesAuthorId: string | null;
-}): {
-  recordVisibility: RecordVisibility;
-  visibilityHydrated: boolean;
-  setRecordVisibility: (next: RecordVisibility) => void;
-  isEveryone: boolean;
-  isForeignSlidesDeck: boolean;
-  toolbarVisibility: RecordVisibility;
-} {
+}): DeckVisibilityState {
   const {
     visibility: recordVisibility,
     hydrated: visibilityHydrated,
@@ -52,7 +54,7 @@ export function useDeckVisibility({
 }
 
 // Full-content only after hydrated Everyone; foreign slides never fetch.
-function useCrossAuthorContentImpl({
+export function useCrossAuthorContent({
   currentUserId,
   sessionRole,
   targetReportId,
@@ -66,7 +68,7 @@ function useCrossAuthorContentImpl({
   readonly isForeignSlidesDeck: boolean;
   readonly currentUserId: string | null;
   readonly sessionRole: SessionUser["role"] | null;
-}) {
+}): CrossAuthorContentResult {
   const trpc = useTRPC();
   const enabled =
     currentUserId !== null &&
@@ -105,10 +107,4 @@ function useCrossAuthorContentImpl({
 export interface CrossAuthorContentResult {
   readonly data: readonly CrossAuthorContentRow[] | undefined;
   readonly isPending: boolean;
-}
-
-export function useCrossAuthorContent(
-  ...args: Parameters<typeof useCrossAuthorContentImpl>
-): CrossAuthorContentResult {
-  return useCrossAuthorContentImpl(...args);
 }

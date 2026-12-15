@@ -1,9 +1,11 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, UseMutationResult, UseQueryResult } from "@tanstack/react-query";
 import {
   createTRPCClient as createTRPCClientCore,
   httpBatchLink,
   splitLink,
+  type TRPCClient,
   TRPCClientError,
+  type TRPCClientErrorLike,
   type TRPCLink,
 } from "@trpc/client";
 import {
@@ -12,7 +14,7 @@ import {
   type Observer,
   type Unsubscribable,
 } from "@trpc/server/observable";
-import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
+import { createTRPCOptionsProxy, type TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
 import superjson from "superjson";
 
@@ -122,7 +124,7 @@ export function isConflictError(err: unknown): boolean {
   return data?.code === "CONFLICT" || data?.httpStatus === HTTP_CONFLICT;
 }
 
-function makeTRPCClientImpl() {
+export function makeTRPCClient(): TRPCClient<AppRouter> {
   const transportOptions = {
     transformer: superjson,
     url: "/trpc",
@@ -146,20 +148,43 @@ function makeTRPCClientImpl() {
     ],
   });
 }
-export function makeTRPCClient(): ReturnType<typeof makeTRPCClientImpl> {
-  return makeTRPCClientImpl();
-}
 
-function makeTRPCProxyImpl(queryClient: QueryClient) {
+export function makeTRPCProxy(queryClient: QueryClient): TRPCOptionsProxy<AppRouter> {
   return createTRPCOptionsProxy<AppRouter>({
     client: makeTRPCClient(),
     queryClient,
   });
 }
-export function makeTRPCProxy(
-  ...args: Parameters<typeof makeTRPCProxyImpl>
-): ReturnType<typeof makeTRPCProxyImpl> {
-  return makeTRPCProxyImpl(...args);
+
+export type TRPCProxy = TRPCOptionsProxy<AppRouter>;
+
+interface TRPCProcedureTypeHelper {
+  readonly "~types": {
+    readonly input: unknown;
+    readonly output: unknown;
+    readonly errorShape: unknown;
+  };
 }
 
-export type TRPCProxy = ReturnType<typeof makeTRPCProxy>;
+export type TRPCMutationResult<TProcedure extends TRPCProcedureTypeHelper> = UseMutationResult<
+  TProcedure["~types"]["output"],
+  TRPCClientErrorLike<{
+    transformer: true;
+    errorShape: TProcedure["~types"]["errorShape"];
+  }>,
+  TProcedure["~types"]["input"]
+>;
+
+export type TRPCProcedureOutput<
+  TProcedure extends {
+    readonly "~types": { readonly output: unknown };
+  },
+> = TProcedure["~types"]["output"];
+
+export type TRPCQueryResult<TProcedure extends TRPCProcedureTypeHelper> = UseQueryResult<
+  TProcedure["~types"]["output"],
+  TRPCClientErrorLike<{
+    transformer: true;
+    errorShape: TProcedure["~types"]["errorShape"];
+  }>
+>;

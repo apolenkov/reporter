@@ -1,6 +1,7 @@
-import type { UserSession } from "@weeklyreport/shared";
-import { vi } from "vitest";
+import type { ReportSectionReadModel, UserSession } from "@weeklyreport/shared";
+import { type Mock, vi } from "vitest";
 
+import type { TRPCProxy } from "../../../../../../shared/lib/trpc/trpc";
 import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
 import type { CrossAuthorContentRow } from "../../../../../report-sections";
 import { makeLeadFormSectionFixture } from "../lead-form-loaded-inputs/lead-form-test-fixtures";
@@ -11,18 +12,21 @@ export const USER_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 export const OTHER_USER_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 export const PINNED_REPORT_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
-function makeSectionImpl() {
+export function makeSection(): ReportSectionReadModel {
   return makeLeadFormSectionFixture({
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
     authorId: USER_ID,
   });
 }
-export function makeSection(): ReturnType<typeof makeSectionImpl> {
-  return makeSectionImpl();
+
+export interface BuildTRPCResult {
+  readonly proxy: TRPCProxy;
+  readonly byPeriodSpy: Mock;
+  readonly contentSpy: Mock;
 }
 
-function buildTRPCImpl(
+export function buildTRPC(
   active: unknown = {
     reportId: REPORT_ID,
     reportSectionId: SECTION_ID,
@@ -33,7 +37,7 @@ function buildTRPCImpl(
   authQueryFn?: () => UserSession | null,
   contentQueryFn?: () =>
     readonly CrossAuthorContentRow[] | Promise<readonly CrossAuthorContentRow[]>,
-) {
+): BuildTRPCResult {
   const byPeriodSpy = vi.fn();
   const contentSpy = vi.fn();
   const { proxy } = createMockTRPC([
@@ -78,9 +82,4 @@ function buildTRPCImpl(
     },
   ]);
   return { proxy, byPeriodSpy, contentSpy };
-}
-export function buildTRPC(
-  ...args: Parameters<typeof buildTRPCImpl>
-): ReturnType<typeof buildTRPCImpl> {
-  return buildTRPCImpl(...args);
 }

@@ -3,11 +3,17 @@ import { toast } from "sonner";
 
 import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
+import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
 // Save/archive mutations for the Products tab: each wires cache invalidation
 // and toast feedback so the tab only has to call `.mutate`.
-function useProductMutationsImpl(onSaved: () => void) {
+interface ProductMutations {
+  readonly saveProjectMut: TRPCMutationResult<TRPCProxy["admin"]["saveProject"]>;
+  readonly deleteProjectMut: TRPCMutationResult<TRPCProxy["admin"]["deleteProject"]>;
+}
+
+export function useProductMutations(onSaved: () => void): ProductMutations {
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -33,9 +39,4 @@ function useProductMutationsImpl(onSaved: () => void) {
   );
 
   return { saveProjectMut, deleteProjectMut };
-}
-export function useProductMutations(
-  ...args: Parameters<typeof useProductMutationsImpl>
-): ReturnType<typeof useProductMutationsImpl> {
-  return useProductMutationsImpl(...args);
 }

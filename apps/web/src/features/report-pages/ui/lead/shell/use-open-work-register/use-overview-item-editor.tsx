@@ -1,4 +1,4 @@
-import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
+import type { ItemWorkflowStatus, LeadStatusOverviewOutput } from "@weeklyreport/shared";
 import {
   type Dispatch,
   type JSX,
@@ -8,8 +8,14 @@ import {
   useState,
 } from "react";
 
-import { type HookResult } from "../../../../../../shared/lib/query/hook-result";
-import { type KanbanItem, type StatusOverviewModel } from "../../../../../report-sections";
+import {
+  type ItemStatusInput,
+  type KanbanItem,
+  type StatusOverviewCreateTarget,
+  type StatusOverviewEditTarget,
+  type StatusOverviewItem,
+  type StatusOverviewModel,
+} from "../../../../../report-sections";
 import {
   OverviewEditorDialog,
   type OverviewItemDialogState,
@@ -28,12 +34,50 @@ import { useOverviewMovedFocus } from "./use-overview-moved-focus";
 import { useOverviewCreateOpeners, useOverviewEditOpeners } from "./use-overview-openers";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
-function useOverviewItemEditorImpl(
+
+export interface OverviewItemEditorResult {
+  readonly dialog: OverviewItemDialogState | null;
+  readonly requestCloseRef: RefObject<(() => void) | null>;
+  readonly restoreDialog: (saved: OverviewItemDialogState) => void;
+  readonly showDetails: (origin: HTMLElement) => void;
+  readonly dismissDetails: () => void;
+  readonly restoreDetailsFocus: () => void;
+  readonly error: string | null;
+  readonly recoveryReason: string | null;
+  readonly editItem: (target: StatusOverviewEditTarget) => void;
+  readonly editRecord: (target: StatusOverviewEditTarget) => void;
+  readonly editItemText: (item: StatusOverviewItem, text: string) => void;
+  readonly moveItem: (
+    item: StatusOverviewItem,
+    target: "current" | "next",
+    focusKey?: string,
+  ) => void;
+  readonly confirmItem: (item: StatusOverviewItem) => void;
+  readonly setItemStatus: (
+    item: StatusOverviewItem,
+    status: ItemWorkflowStatus,
+    focusKey?: string,
+    input?: ItemStatusInput,
+  ) => Promise<string | null>;
+  readonly setItemStages: (
+    item: StatusOverviewItem,
+    stageNames: readonly string[],
+  ) => Promise<string | null>;
+  readonly addItem: (target: StatusOverviewCreateTarget, text: string) => void;
+  readonly planItem: (item: StatusOverviewItem) => void;
+  readonly changeWeek: (week: "current" | "next") => void;
+  readonly save: (updatedItem: KanbanItem) => void;
+  readonly saveAndAddAnother: ((updatedItem: KanbanItem) => void) | undefined;
+  readonly leave: () => void;
+  readonly close: () => void;
+}
+
+export function useOverviewItemEditor(
   editor: ReadyEditor | null,
   model: StatusOverviewModel,
   reportId: string,
   output?: LeadStatusOverviewOutput,
-) {
+): OverviewItemEditorResult {
   const isReadOnly = editor?.view.viewModel.isReadOnly ?? true;
   const [dialog, setDialog] = useRetainedOverviewState("item", reportId);
   const [error, setError] = useState<string | null>(null);
@@ -105,11 +149,6 @@ function useOverviewItemEditorImpl(
     },
     close,
   };
-}
-export function useOverviewItemEditor(
-  ...args: Parameters<typeof useOverviewItemEditorImpl>
-): HookResult<typeof useOverviewItemEditorImpl> {
-  return useOverviewItemEditorImpl(...args);
 }
 
 function useOverviewDetails(

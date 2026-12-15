@@ -1,11 +1,13 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, type RenderHookResult } from "@testing-library/react";
 import type { LeadStatusOverviewOutput, ReportSectionReadModel } from "@weeklyreport/shared";
-import { vi } from "vitest";
+import { type Mock, vi } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
-import type { StatusOverviewItem } from "../../../../../report-sections";
+import type { PlanVerdict, StatusOverviewItem } from "../../../../../report-sections";
 import type { LeadFormOutcomeResult } from "../../../../../report-sections/client";
+import type { OccupiedWeek } from "../overview-placement-confirmation/overview-placement-confirmation";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
+import type { OverviewUndoWrite, UndoOffer } from "../use-overview-record-editor/use-overview-undo";
 import { useOverviewVerdictActions } from "../use-overview-record-editor/use-overview-verdict-actions";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
@@ -76,9 +78,34 @@ interface EditorState {
   autosaveState: "idle" | "error";
 }
 
+interface OverviewVerdictActionsResult {
+  readonly placement: {
+    readonly ask: (week: OccupiedWeek) => Promise<boolean>;
+    readonly week: OccupiedWeek | null;
+    readonly choose: (accept: boolean) => void;
+  };
+  readonly onVerdict: (
+    item: StatusOverviewItem,
+    verdict: PlanVerdict,
+    reason?: string,
+  ) => Promise<string | null>;
+  readonly onConfirmAll: () => void;
+  readonly pendingReviewCount: number;
+}
+
+interface SetupResult {
+  readonly hook: RenderHookResult<OverviewVerdictActionsResult, { readonly editor: ReadyEditor }>;
+  readonly apply: Mock<ReadyEditor["draft"]["apply"]>;
+  readonly resolve: Mock<Resolve>;
+  readonly commit: (next: Partial<EditorState>) => void;
+  readonly state: EditorState;
+  readonly saveNow: Mock<() => Promise<void>>;
+  readonly getEditor: () => ReadyEditor;
+}
+
 interface SetupOptions {
-  readonly announce?: Parameters<typeof useOverviewVerdictActions>[3];
-  readonly guardedWrite?: Parameters<typeof useOverviewVerdictActions>[2];
+  readonly announce?: (offer: UndoOffer) => void;
+  readonly guardedWrite?: (change: OverviewUndoWrite) => Promise<boolean>;
   readonly linked?: Partial<SectionItem> | undefined;
   readonly nextTwin?: boolean;
   readonly resolve?: (
@@ -90,7 +117,7 @@ interface SetupOptions {
   readonly save?: (commit: (next: Partial<EditorState>) => void) => void;
 }
 
-function setupImpl({
+export function setup({
   linked,
   nextTwin = false,
   resolve,
@@ -99,7 +126,7 @@ function setupImpl({
   announce,
   initial = {},
   save,
-}: SetupOptions = {}) {
+}: SetupOptions = {}): SetupResult {
   const items = [
     ...(linked ? [record({ id: LINKED_ID, type: "current", ...linked })] : []),
     ...(nextTwin ? [record({ id: NEXT_TWIN_ID, type: "next" })] : []),
@@ -167,9 +194,6 @@ function setupImpl({
     saveNow,
     getEditor: build,
   };
-}
-export function setup(...args: Parameters<typeof setupImpl>): ReturnType<typeof setupImpl> {
-  return setupImpl(...args);
 }
 
 function makeReadyEditor(

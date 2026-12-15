@@ -7,11 +7,14 @@ import { isHeadLike } from "../../../../../../shared/lib/auth/role-predicates";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
 import { getScalarSearchParam } from "../../../../../../shared/lib/navigation/scalar-search-param";
-import type { HookResult } from "../../../../../../shared/lib/query/hook-result";
+import type {
+  CrossAuthorContentResult,
+  DeckVisibilityState,
+} from "../presentation/use-lead-form-visibility";
 import { useCrossAuthorContent, useDeckVisibility } from "../presentation/use-lead-form-visibility";
 import { deriveSessionActors } from "../retained-record-copy-form/use-lead-form-data-helpers";
 import { useLeadFormForeignContentPurge } from "./use-lead-form-foreign-content-purge";
-import type { LeadFormErrorSources } from "./use-lead-form-queries";
+import type { LeadFormErrorSources, LeadFormReportsResult } from "./use-lead-form-queries";
 import { useLeadFormLoadErrors, useLeadFormReports } from "./use-lead-form-queries";
 import { useLeadFormRedirects } from "./use-lead-form-redirects";
 
@@ -80,13 +83,31 @@ function useLeadFormEffects({
   });
 }
 
+export interface LeadFormDataResult extends DeckVisibilityState {
+  readonly activeData: LeadFormReportsResult["view"]["activeData"];
+  readonly activeReportId: string | null;
+  readonly targetReportId: string | null;
+  readonly sectionIdForActions: string | null;
+  readonly byPeriodData: LeadFormReportsResult["view"]["byPeriodData"];
+  readonly readState: LeadFormReportsResult["view"]["readState"];
+  readonly refetchSection: LeadFormReportsResult["view"]["refetchSection"];
+  readonly historyData: LeadFormReportsResult["view"]["historyData"];
+  readonly unifiedView: boolean;
+  readonly crossAuthors: LeadFormReportsResult["view"]["crossAuthors"];
+  readonly isLoading: boolean;
+  readonly foreignContent: CrossAuthorContentResult["data"];
+  readonly foreignContentPending: boolean;
+  readonly awaitingRoleRedirect: boolean;
+  readonly awaitingCanonicalRedirect: boolean;
+}
+
 // Feature-local orchestration for lead-form reads and record visibility.
-function useLeadFormDataImpl({
+export function useLeadFormData({
   reportId: pinnedReportId,
   redirectToCanonical,
   isSlidesMode,
   canonicalMode,
-}: UseLeadFormDataInput) {
+}: UseLeadFormDataInput): LeadFormDataResult {
   const route = {
     pinnedReportId,
     redirectToCanonical,
@@ -140,9 +161,4 @@ function useLeadFormDataImpl({
     awaitingCanonicalRedirect:
       !!redirectToCanonical && !pinnedReportId && view.activeReportId !== null,
   };
-}
-export function useLeadFormData(
-  ...args: Parameters<typeof useLeadFormDataImpl>
-): HookResult<typeof useLeadFormDataImpl> {
-  return useLeadFormDataImpl(...args);
 }

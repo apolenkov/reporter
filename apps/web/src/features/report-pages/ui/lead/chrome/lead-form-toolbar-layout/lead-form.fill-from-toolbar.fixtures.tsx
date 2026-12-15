@@ -16,7 +16,7 @@ const PROJECT_ID = "22222222-2222-4222-8222-222222222222";
 
 const AUTHOR_ID = "44444444-4444-4444-8444-444444444444";
 
-export function makeSection(overrides: { status?: "draft" | "submitted" } = {}): {
+interface FillFromToolbarSection {
   reportSectionId: string;
   reportId: string;
   authorId: string;
@@ -57,7 +57,11 @@ export function makeSection(overrides: { status?: "draft" | "submitted" } = {}):
   priorities: { id: string; rank: number; text: string }[];
   activities: never[];
   reviews: never[];
-} {
+}
+
+export function makeSection(
+  overrides: { status?: "draft" | "submitted" } = {},
+): FillFromToolbarSection {
   return {
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
@@ -127,7 +131,7 @@ export function makeSection(overrides: { status?: "draft" | "submitted" } = {}):
   };
 }
 
-export function submittedHistory(sourceSectionId: string): {
+interface SubmittedHistoryRow {
   sectionId: string;
   reportId: string;
   periodStart: Date;
@@ -136,7 +140,9 @@ export function submittedHistory(sourceSectionId: string): {
   sectionStatus: string;
   submittedAt: Date;
   publishedAt: Date;
-}[] {
+}
+
+export function submittedHistory(sourceSectionId: string): SubmittedHistoryRow[] {
   return [
     {
       sectionId: sourceSectionId,

@@ -14,7 +14,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : "Fill from failed. Try again.";
 }
 
-export function useFillFromConfirmation(onFillFrom: FillFromHandler | undefined): {
+interface FillFromConfirmationState {
   period: ReportPeriod | null;
   open: boolean;
   pending: boolean;
@@ -22,7 +22,11 @@ export function useFillFromConfirmation(onFillFrom: FillFromHandler | undefined)
   request: (next: ReportPeriod | undefined) => void;
   confirm: () => void;
   cancel: () => void;
-} {
+}
+
+export function useFillFromConfirmation(
+  onFillFrom: FillFromHandler | undefined,
+): FillFromConfirmationState {
   const [period, setPeriod] = useState<ReportPeriod | null>(null);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);

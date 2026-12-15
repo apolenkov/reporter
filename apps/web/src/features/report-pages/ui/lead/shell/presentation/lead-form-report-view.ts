@@ -24,6 +24,26 @@ interface LeadFormReportsViewInput<
   readonly crossAuthors: TCrossAuthors;
 }
 
+export interface LeadFormReportsView<
+  TActive,
+  TByPeriod extends ReportSectionCarrier | undefined,
+  THistory,
+  TCrossAuthors extends readonly unknown[] | undefined,
+  TRefetch,
+> {
+  readonly activeData: TActive;
+  readonly activeReportId: string | null;
+  readonly targetReportId: string | null;
+  readonly sectionIdForActions: string | null;
+  readonly byPeriodData: TByPeriod;
+  readonly readState: LeadFormRequiredReadState;
+  readonly refetchSection: TRefetch;
+  readonly historyData: THistory;
+  readonly unifiedView: boolean;
+  readonly crossAuthors: never[] | NonNullable<TCrossAuthors>;
+  readonly isLoading: boolean;
+}
+
 export function buildLeadFormReportsView<
   TActive,
   TByPeriod extends ReportSectionCarrier | undefined,
@@ -33,19 +53,7 @@ export function buildLeadFormReportsView<
   TRefetch,
 >(
   input: LeadFormReportsViewInput<TActive, TByPeriod, THistory, TSettings, TCrossAuthors, TRefetch>,
-): {
-  activeData: TActive;
-  activeReportId: string | null;
-  targetReportId: string | null;
-  sectionIdForActions: string | null;
-  byPeriodData: TByPeriod;
-  readState: LeadFormRequiredReadState;
-  refetchSection: TRefetch;
-  historyData: THistory;
-  unifiedView: boolean;
-  crossAuthors: never[] | NonNullable<TCrossAuthors>;
-  isLoading: boolean;
-} {
+): LeadFormReportsView<TActive, TByPeriod, THistory, TCrossAuthors, TRefetch> {
   return {
     activeData: input.activeData,
     activeReportId: input.activeReportId,

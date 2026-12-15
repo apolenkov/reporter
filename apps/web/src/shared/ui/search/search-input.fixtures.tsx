@@ -1,4 +1,5 @@
 import type { QueryObserverResult } from "@tanstack/react-query";
+import type { SearchHit } from "@weeklyreport/shared";
 
 import { makeQueryState, type QueryStateInput } from "../../../test-utils/query-state";
 
@@ -40,20 +41,7 @@ export const SECTION_ID = "33333333-3333-4333-8333-333333333333";
 
 export const PROJECT_ID = "44444444-4444-4444-8444-444444444444";
 
-export function itemHit(
-  id: string,
-  title: string,
-): {
-  type: "item";
-  id: string;
-  title: string;
-  snippet: string;
-  rank: number;
-  projectId: string;
-  reportId: string;
-  reportSectionId: string;
-  createdAt: string;
-} {
+export function itemHit(id: string, title: string): SearchHit {
   return {
     type: "item" as const,
     id,

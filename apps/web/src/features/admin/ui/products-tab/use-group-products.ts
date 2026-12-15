@@ -63,11 +63,13 @@ function useGroupProductMutations(groupId: string) {
 // Single batched ownership read for every active product, replacing the
 // per-product listProductGroups fan-out (shared by the Groups and Products tabs). Skipped when there are no active
 // products (the empty-list branch renders instead).
-export function useProductOwnership(activeProducts: readonly AdminProductView[]): {
-  owningGroupByProductId: Map<string, { id: string; name: string }>;
-  ownershipLoading: boolean;
-  ownershipError: boolean;
-} {
+interface ProductOwnership {
+  readonly owningGroupByProductId: Map<string, OwningGroup>;
+  readonly ownershipLoading: boolean;
+  readonly ownershipError: boolean;
+}
+
+export function useProductOwnership(activeProducts: readonly AdminProductView[]): ProductOwnership {
   const trpc = useTRPC();
 
   const productIds = useMemo(() => activeProducts.map((product) => product.id), [activeProducts]);
@@ -94,17 +96,19 @@ export function useProductOwnership(activeProducts: readonly AdminProductView[])
   };
 }
 
-export function useGroupProducts({ groupId, products }: GroupProductsArgs): {
-  attachedLoading: boolean;
-  attachedError: boolean;
-  visibleProducts: AdminProductView[];
-  attachedIds: Set<string>;
-  owningGroupByProductId: Map<string, { id: string; name: string }>;
-  ownershipLoading: boolean;
-  ownershipError: boolean;
-  mutating: boolean;
-  toggle: (productId: string, nextChecked: boolean) => void;
-} {
+interface GroupProductsState {
+  readonly attachedLoading: boolean;
+  readonly attachedError: boolean;
+  readonly visibleProducts: AdminProductView[];
+  readonly attachedIds: Set<string>;
+  readonly owningGroupByProductId: Map<string, OwningGroup>;
+  readonly ownershipLoading: boolean;
+  readonly ownershipError: boolean;
+  readonly mutating: boolean;
+  readonly toggle: (productId: string, nextChecked: boolean) => void;
+}
+
+export function useGroupProducts({ groupId, products }: GroupProductsArgs): GroupProductsState {
   const trpc = useTRPC();
 
   const attachedQuery = useQuery(trpc.admin.listGroupProducts.queryOptions({ groupId }));

@@ -11,6 +11,11 @@ import {
   invalidateLeadHistory,
   invalidateSubmissionDashboard,
 } from "../../../../shared/lib/query/cache-keys";
+import type {
+  TRPCMutationResult,
+  TRPCProxy,
+  TRPCQueryResult,
+} from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useDashboardQueryRecovery } from "./use-dashboard-query-recovery";
 
@@ -153,12 +158,25 @@ function useRevokeAllSubmitted() {
   );
 }
 
-function useDashboardDataImpl() {
+interface DashboardQueryRecoveryState {
+  readonly retry: () => void;
+  readonly stalled: boolean;
+}
+
+interface DashboardDataState {
+  readonly reviewQ: TRPCQueryResult<TRPCProxy["review"]["dashboard"]>;
+  readonly reviewRecovery: DashboardQueryRecoveryState;
+  readonly weeklyQ: TRPCQueryResult<TRPCProxy["weeklyReport"]["get"]>;
+  readonly weeklyRecovery: DashboardQueryRecoveryState;
+  readonly activityQ: TRPCQueryResult<TRPCProxy["activity"]["live"]>;
+  readonly activityRecovery: DashboardQueryRecoveryState;
+  readonly refreshDashboardData: () => Promise<void>;
+  readonly revokeAllMutation: TRPCMutationResult<TRPCProxy["leadForm"]["revokeAllSubmitted"]>;
+}
+
+export function useDashboardData(): DashboardDataState {
   return {
     ...useDashboardQueries(),
     revokeAllMutation: useRevokeAllSubmitted(),
   };
-}
-export function useDashboardData(): ReturnType<typeof useDashboardDataImpl> {
-  return useDashboardDataImpl();
 }

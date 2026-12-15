@@ -77,27 +77,29 @@ export function overviewPlanPresentation(
   return { slot, recovery: slot ? null : composer };
 }
 
+interface OverviewItemActionHandlers {
+  readonly onEditItem: (target: StatusOverviewEditTarget) => void;
+  readonly onEditItemText: (item: StatusOverviewItem, text: string) => void;
+  readonly onAddItem: (target: StatusOverviewCreateTarget, text: string) => void;
+  readonly onPlanItem: (item: StatusOverviewItem) => void;
+  readonly onResolvePlan: (item: StatusOverviewItem, focusKey?: string) => void;
+  readonly onRestorePlan: (item: StatusOverviewItem, focusKey?: string) => void;
+}
+
+interface DisabledOverviewItemActionHandlers {
+  readonly onEditItem?: never;
+  readonly onEditItemText?: never;
+  readonly onAddItem?: never;
+  readonly onPlanItem?: never;
+  readonly onResolvePlan?: never;
+  readonly onRestorePlan?: never;
+}
+
 export function overviewItemActions(
   enabled: boolean,
   editor: ItemActions,
   plan: PlanActions,
-):
-  | {
-      onEditItem: (target: StatusOverviewEditTarget) => void;
-      onEditItemText: (item: StatusOverviewItem, text: string) => void;
-      onAddItem: (target: StatusOverviewCreateTarget, text: string) => void;
-      onPlanItem: (item: StatusOverviewItem) => void;
-      onResolvePlan: (item: StatusOverviewItem, focusKey?: string) => void;
-      onRestorePlan: (item: StatusOverviewItem, focusKey?: string) => void;
-    }
-  | {
-      onEditItem?: never;
-      onEditItemText?: never;
-      onAddItem?: never;
-      onPlanItem?: never;
-      onResolvePlan?: never;
-      onRestorePlan?: never;
-    } {
+): OverviewItemActionHandlers | DisabledOverviewItemActionHandlers {
   return enabled
     ? {
         onEditItem: editor.editRecord,

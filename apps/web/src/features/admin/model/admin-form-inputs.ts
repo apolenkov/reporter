@@ -1,5 +1,13 @@
-import type { DbRole } from "@weeklyreport/shared";
-import { composeName, type ReminderAudience, type ReminderPolicyKind } from "@weeklyreport/shared";
+import type {
+  AdminProject,
+  AdminUser,
+  DbRole,
+  ReminderAudience,
+  ReminderPolicy,
+  ReminderPolicyKind,
+  ReportingGroup,
+} from "@weeklyreport/shared";
+import { composeName } from "@weeklyreport/shared";
 
 // crypto.randomUUID required; throw rather than invent a non-UUID the API rejects.
 function newId(): string {
@@ -10,7 +18,7 @@ function newId(): string {
 }
 
 export interface AdminUserFormInput {
-  // Structured ФИО parts. `middleName`/`position` hold "" when empty; the
+  // Structured full-name parts. `middleName`/`position` hold "" when empty; the
   // mapper trims them to `null`. `name` is recomputed from the parts, never
   // entered directly.
   readonly lastName: string;
@@ -31,23 +39,12 @@ export class MissingUserGroupError extends Error {
   }
 }
 
-// existingId omitted → client mints UUID; name recomputed from ФИО parts.
+// existingId omitted → client mints UUID; name recomputed from full-name parts.
 export function toAdminUserInput(
   form: AdminUserFormInput,
   existingId?: string,
   isActive = true,
-): {
-  id: string;
-  email: string;
-  name: string;
-  lastName: string;
-  firstName: string;
-  middleName: string | null;
-  position: string | null;
-  role: DbRole;
-  reportingGroupId: string | null;
-  isActive: boolean;
-} {
+): AdminUser {
   const lastName = form.lastName.trim();
   const firstName = form.firstName.trim();
   const middleName = form.middleName.trim() || null;
@@ -79,13 +76,7 @@ export interface ReportingGroupFormInput {
 export function toReportingGroupInput(
   form: ReportingGroupFormInput,
   existingId?: string,
-): {
-  id: string;
-  name: string;
-  description: string | null;
-  archived: boolean;
-  headUserId: string | null;
-} {
+): ReportingGroup {
   return {
     id: existingId ?? newId(),
     name: form.name.trim(),
@@ -114,13 +105,7 @@ export class UnresolvedProjectLeadError extends Error {
 export function toAdminProjectInput(
   form: AdminProjectFormInput,
   existingId?: string,
-): {
-  id: string;
-  name: string;
-  archived: boolean;
-  leadId: string;
-  leadName: string;
-} {
+): AdminProject {
   const leadName = form.leadName?.trim();
   if (!leadName) {
     throw new UnresolvedProjectLeadError(form.leadOwnerId);
@@ -150,16 +135,7 @@ export interface AdminReminderPolicyFormInput {
 export function toReminderPolicyInput(
   form: AdminReminderPolicyFormInput,
   existingId?: string,
-): {
-  id: string;
-  kind: ReminderPolicyKind;
-  offsetMinutes: number;
-  timezone: string;
-  audience: ReminderAudience;
-  active: boolean;
-  validFrom: Date;
-  validUntil: Date | null;
-} {
+): ReminderPolicy {
   return {
     id: existingId ?? newId(),
     kind: form.kind,

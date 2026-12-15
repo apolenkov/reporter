@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import { toast } from "sonner";
 
 import { invalidateAdmin } from "../../lib/query/cache-keys";
+import type { TRPCMutationResult, TRPCProxy } from "../../lib/trpc/trpc";
 import { useTRPC } from "../../lib/trpc/trpc-context";
 import { CheckIcon as SharedCheckIcon } from "../icons/action-icons";
 
@@ -24,7 +25,10 @@ export async function revalidateOrgLandingPage(): Promise<void> {
 }
 
 // Shared updateSettings wrapper so toast copy stays consistent; onSaved clears tab dirty state.
-function useUpdateSettingsMutImpl(label: string, onSaved?: () => void) {
+export function useUpdateSettingsMut(
+  label: string,
+  onSaved?: () => void,
+): TRPCMutationResult<TRPCProxy["admin"]["updateSettings"]> {
   const trpc = useTRPC();
   const qc = useQueryClient();
   return useMutation(
@@ -40,11 +44,6 @@ function useUpdateSettingsMutImpl(label: string, onSaved?: () => void) {
       },
     }),
   );
-}
-export function useUpdateSettingsMut(
-  ...args: Parameters<typeof useUpdateSettingsMutImpl>
-): ReturnType<typeof useUpdateSettingsMutImpl> {
-  return useUpdateSettingsMutImpl(...args);
 }
 
 export function CheckIcon(): JSX.Element {

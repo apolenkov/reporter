@@ -4,11 +4,18 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { toastMutationError } from "../../../shared/lib/errors/mutation-error-message";
+import type { TRPCMutationResult, TRPCProxy } from "../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 
 // Activities live outside admin.snapshot, so `invalidateAdmin` would refetch
 // six unrelated caches and still miss the list this tab reads.
-function useActivityMutationsImpl(onSaved: () => void) {
+interface ActivityMutations {
+  readonly createMut: TRPCMutationResult<TRPCProxy["projectActivity"]["create"]>;
+  readonly updateMut: TRPCMutationResult<TRPCProxy["projectActivity"]["update"]>;
+  readonly archiveMut: TRPCMutationResult<TRPCProxy["projectActivity"]["archive"]>;
+}
+
+export function useActivityMutations(onSaved: () => void): ActivityMutations {
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -47,9 +54,4 @@ function useActivityMutationsImpl(onSaved: () => void) {
   );
 
   return { createMut, updateMut, archiveMut };
-}
-export function useActivityMutations(
-  ...args: Parameters<typeof useActivityMutationsImpl>
-): ReturnType<typeof useActivityMutationsImpl> {
-  return useActivityMutationsImpl(...args);
 }

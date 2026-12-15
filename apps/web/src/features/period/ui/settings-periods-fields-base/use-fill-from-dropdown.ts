@@ -26,17 +26,19 @@ function useCloseOnEscape(open: boolean, close: () => void) {
   }, [open, close]);
 }
 
-export function useFillFromDropdown(): {
-  open: boolean;
-  search: string;
-  setSearch: Dispatch<SetStateAction<string>>;
-  pos: AnchoredPanelCoordinates | null;
-  wrapRef: RefObject<HTMLDivElement | null>;
-  triggerRef: RefObject<HTMLButtonElement | null>;
-  panelRef: RefObject<HTMLDivElement | null>;
-  close: () => void;
-  toggle: () => void;
-} {
+interface FillFromDropdownState {
+  readonly open: boolean;
+  readonly search: string;
+  readonly setSearch: Dispatch<SetStateAction<string>>;
+  readonly pos: AnchoredPanelCoordinates | null;
+  readonly wrapRef: RefObject<HTMLDivElement | null>;
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+  readonly panelRef: RefObject<HTMLDivElement | null>;
+  readonly close: () => void;
+  readonly toggle: () => void;
+}
+
+export function useFillFromDropdown(): FillFromDropdownState {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);

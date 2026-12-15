@@ -73,7 +73,7 @@ function canSaveIdentity(
   );
 }
 
-export function useOrgIdentityForm(): {
+interface OrgIdentityFormState {
   shortNameOver: boolean;
   fullNameOver: boolean;
   isSaving: boolean;
@@ -87,7 +87,9 @@ export function useOrgIdentityForm(): {
   save: () => void;
   shortName: string;
   fullName: string;
-} {
+}
+
+export function useOrgIdentityForm(): OrgIdentityFormState {
   const trpc = useTRPC();
   const orgQuery = useQuery(trpc.admin.getOrganization.queryOptions());
   const [draft, setDraft] = useState<IdentityDraft>();

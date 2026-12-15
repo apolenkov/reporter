@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type {
   AuthorReportSectionReadModel,
   LeadOpenWorkHistoryOccurrence,
@@ -9,7 +9,7 @@ import type {
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 import { toast } from "sonner";
-import { expect, vi } from "vitest";
+import { expect, type Mock, vi } from "vitest";
 
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
@@ -422,7 +422,11 @@ export async function openMoveMenu(
   });
 }
 
-function echoSaveDraftImpl() {
+type EchoSaveDraft = Mock<
+  (input: unknown, current: ReportSectionReadModel) => Promise<ReportSectionReadModel>
+>;
+
+export function echoSaveDraft(): EchoSaveDraft {
   return vi.fn((input: unknown, current: ReportSectionReadModel) => {
     const draft = input as {
       readonly version: number;
@@ -435,19 +439,21 @@ function echoSaveDraftImpl() {
     });
   });
 }
-export function echoSaveDraft(): ReturnType<typeof echoSaveDraftImpl> {
-  return echoSaveDraftImpl();
-}
 
 // A week move on an item without a saved plan applies at once in both
 // directions: no editor, one autosave. The 5 s debounce is advanced instead of
 // waited out; the confirmation toast carries the same Undo action as every
 // other direct move.
-async function chooseDirectMoveImpl(
+interface DirectMoveResult {
+  readonly focused: Element | null;
+  readonly saved: ReportSectionReadModel["items"];
+}
+
+export async function chooseDirectMove(
   text: string,
   destination: "this week" | "next week",
-  saveDraft: ReturnType<typeof echoSaveDraft>,
-) {
+  saveDraft: EchoSaveDraft,
+): Promise<DirectMoveResult> {
   const moveItem = await openMoveMenu(text, destination);
   await userEvent.click(moveItem);
   await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
@@ -461,18 +467,10 @@ async function chooseDirectMoveImpl(
     saved: (saveDraft.mock.calls[0]?.[0] as { items: ReportSectionReadModel["items"] }).items,
   };
 }
-export function chooseDirectMove(
-  ...args: Parameters<typeof chooseDirectMoveImpl>
-): ReturnType<typeof chooseDirectMoveImpl> {
-  return chooseDirectMoveImpl(...args);
-}
 
 // The item title opens the inline text editor; the canonical editor is
 // reached through the row's Edit details (pencil) button.
-export async function openItemEditor(
-  user: ReturnType<typeof userEvent.setup>,
-  text: string,
-): Promise<void> {
+export async function openItemEditor(user: UserEvent, text: string): Promise<void> {
   const preview = await itemPreview(text);
   await user.click(
     within(preview).getByRole("button", {
@@ -483,9 +481,6 @@ export async function openItemEditor(
   await user.click(within(record).getByRole("button", { name: "More details" }));
 }
 
-export async function chooseUpdateProgress(
-  user: ReturnType<typeof userEvent.setup>,
-  text: string,
-): Promise<void> {
+export async function chooseUpdateProgress(user: UserEvent, text: string): Promise<void> {
   await openItemEditor(user, text);
 }

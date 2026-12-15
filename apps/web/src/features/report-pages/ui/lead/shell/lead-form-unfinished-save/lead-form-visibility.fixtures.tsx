@@ -1,5 +1,5 @@
 import { act, screen } from "@testing-library/react";
-import type { MyHistoryEntry } from "@weeklyreport/shared";
+import type { MyHistoryEntry, ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { makeLeadFormSectionFixture } from "../lead-form-loaded-inputs/lead-form-test-fixtures";
 
@@ -26,7 +26,7 @@ export function keyFor(userId: string, reportId: string): string {
   return `leadRecordVisibility:${userId}:${reportId}`;
 }
 
-function makeSectionImpl() {
+export function makeSection(): ReportSectionReadModel {
   return makeLeadFormSectionFixture({
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
@@ -82,9 +82,6 @@ function makeSectionImpl() {
       },
     ],
   });
-}
-export function makeSection(): ReturnType<typeof makeSectionImpl> {
-  return makeSectionImpl();
 }
 
 // Status-only row: co-lead red "Testing" (unassigned for this lead). Health

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { ProjectActivity } from "@weeklyreport/shared";
-import { useMemo, useState } from "react";
+import { type Dispatch, type SetStateAction, useMemo, useState } from "react";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -79,7 +79,35 @@ function useActivityArchive(setArchived: (input: { id: string; archived: boolean
   };
 }
 
-function useActivitiesTabStateImpl() {
+interface ActivitiesTabState {
+  readonly showDialog: boolean;
+  readonly editingActivity: ProjectActivity | null;
+  readonly form: ActivityFormData;
+  readonly setForm: Dispatch<SetStateAction<ActivityFormData>>;
+  readonly closeDialog: () => void;
+  readonly openAdd: () => void;
+  readonly openEdit: (activity: ProjectActivity) => void;
+  readonly localSearch: string;
+  readonly isFiltering: boolean;
+  readonly setLocalSearch: Dispatch<SetStateAction<string>>;
+  readonly activeActivities: ProjectActivity[];
+  readonly archivedActivities: ProjectActivity[];
+  readonly expandedId: string | null;
+  readonly toggleExpand: (id: string) => void;
+  readonly pendingArchive: ProjectActivity | null;
+  readonly setPendingArchive: Dispatch<SetStateAction<ProjectActivity | null>>;
+  readonly confirmArchive: () => void;
+  readonly handleRestore: (activity: ProjectActivity) => void;
+  readonly handleSave: () => void;
+  readonly canSave: boolean;
+  readonly isLoading: boolean;
+  readonly isError: boolean;
+  readonly retry: () => void;
+  readonly isSaving: boolean;
+  readonly isArchiving: boolean;
+}
+
+export function useActivitiesTabState(): ActivitiesTabState {
   const trpc = useTRPC();
   const activitiesQuery = useQuery(trpc.projectActivity.list.queryOptions());
   // Log-only: the tab already surfaces the failure via AdminQueryIssue.
@@ -130,7 +158,4 @@ function useActivitiesTabStateImpl() {
     isSaving: createMut.isPending || updateMut.isPending,
     isArchiving: archiveMut.isPending,
   };
-}
-export function useActivitiesTabState(): ReturnType<typeof useActivitiesTabStateImpl> {
-  return useActivitiesTabStateImpl();
 }

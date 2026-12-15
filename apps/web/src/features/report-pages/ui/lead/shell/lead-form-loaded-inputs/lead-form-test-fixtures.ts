@@ -1,7 +1,11 @@
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
+
 import type { ReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
 import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
 
-function makeLeadFormSectionFixtureImpl(overrides: ReportSectionFixture = {}) {
+export function makeLeadFormSectionFixture(
+  overrides: ReportSectionFixture = {},
+): ReportSectionReadModel {
   return makeReportSectionFixture({
     authorName: "Test Lead",
     authorRole: "lead",
@@ -9,9 +13,4 @@ function makeLeadFormSectionFixtureImpl(overrides: ReportSectionFixture = {}) {
     submittedAt: null,
     ...overrides,
   });
-}
-export function makeLeadFormSectionFixture(
-  ...args: Parameters<typeof makeLeadFormSectionFixtureImpl>
-): ReturnType<typeof makeLeadFormSectionFixtureImpl> {
-  return makeLeadFormSectionFixtureImpl(...args);
 }

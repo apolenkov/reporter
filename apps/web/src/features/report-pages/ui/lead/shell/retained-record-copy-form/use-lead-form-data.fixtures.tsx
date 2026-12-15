@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
+import { renderHook, type RenderHookResult } from "@testing-library/react";
 import { type UserSession, userSessionSchema } from "@weeklyreport/shared";
 import { type ReactNode } from "react";
 
@@ -7,8 +7,10 @@ import type { SessionState } from "../../../../../../shared/lib/auth/session-pro
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
 import type { CrossAuthorContentRow } from "../../../../../report-sections";
+import type { LeadFormDataResult } from "../use-lead-form-data/use-lead-form-data";
 import { useLeadFormData } from "../use-lead-form-data/use-lead-form-data";
 import type { LeadFormRequiredReadState } from "../use-lead-form-data/use-lead-form-required-reads";
+import type { BuildTRPCResult } from "./use-lead-form-data.fixture";
 import {
   buildTRPC,
   OTHER_USER_ID,
@@ -54,7 +56,16 @@ interface HarnessOptions {
   byPeriodQueryFn?: (input: unknown) => unknown;
 }
 
-function renderDataImpl(options: HarnessOptions = {}) {
+interface SessionHolder {
+  current: SessionState;
+}
+
+interface RenderDataResult extends RenderHookResult<LeadFormDataResult, unknown>, BuildTRPCResult {
+  readonly qc: QueryClient;
+  readonly sessionHolder: SessionHolder;
+}
+
+export function renderData(options: HarnessOptions = {}): RenderDataResult {
   const trpc = buildTRPC(options.active, options.queryFailures, options.byPeriodQueryFn);
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -83,11 +94,6 @@ function renderDataImpl(options: HarnessOptions = {}) {
     { wrapper: Wrapper },
   );
   return { ...rendered, ...trpc, qc, sessionHolder };
-}
-export function renderData(
-  ...args: Parameters<typeof renderDataImpl>
-): ReturnType<typeof renderDataImpl> {
-  return renderDataImpl(...args);
 }
 
 export function trustedViewer(userId: string, role: "lead" | "head" = "lead"): UserSession {

@@ -1,5 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import type { AdminProject } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -142,7 +143,7 @@ function productSaveActions({
   readonly form: ProductFormData;
   readonly editingProduct: AdminProductView | null;
   readonly getUserById: (id: string) => AdminUserView | undefined;
-  readonly saveProject: (input: ReturnType<typeof toAdminProjectInput>) => void;
+  readonly saveProject: (input: AdminProject) => void;
 }) {
   // Only an unresolved lead is recoverable here — the draft may hold a stale
   // owner id after a users refresh. Anything else escapes to the caller.
@@ -193,7 +194,7 @@ function productSaveActions({
   };
 }
 
-export function useProductsTabState({ products, users, productFilter }: UseProductsTabStateArgs): {
+interface ProductsTabState {
   leads: AdminUserView[];
   getUserById: (id: string) => AdminUserView | undefined;
   stageCountByProject: ReadonlyMap<string, number>;
@@ -223,7 +224,13 @@ export function useProductsTabState({ products, users, productFilter }: UseProdu
   closeDialog: () => void;
   openAdd: () => void;
   openEdit: (product: AdminProductView) => void;
-} {
+}
+
+export function useProductsTabState({
+  products,
+  users,
+  productFilter,
+}: UseProductsTabStateArgs): ProductsTabState {
   const { leads, getUserById } = useProductLeads(users);
   const expansion = useProductExpansion(products, productFilter);
   const dialog = useProductEditDialog();

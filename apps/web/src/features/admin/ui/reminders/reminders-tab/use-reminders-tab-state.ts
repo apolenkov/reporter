@@ -134,32 +134,34 @@ function useRemindersListState(policies: readonly AdminReminderPolicyView[]) {
   };
 }
 
+interface RemindersTabState {
+  readonly isSaving: boolean;
+  readonly handleNewReminder: () => void;
+  readonly handleEditReminder: (policy: AdminReminderPolicyView) => void;
+  readonly handleSave: () => void;
+  readonly handleToggleActive: (policy: AdminReminderPolicyView) => void;
+  readonly handleConfirmRemove: () => void;
+  readonly search: string;
+  readonly setSearch: Dispatch<SetStateAction<string>>;
+  readonly pendingDelete: AdminReminderPolicyView | null;
+  readonly setPendingDelete: Dispatch<SetStateAction<AdminReminderPolicyView | null>>;
+  readonly busyIds: ReadonlySet<string>;
+  readonly setBusyIds: Dispatch<SetStateAction<ReadonlySet<string>>>;
+  readonly now: Date;
+  readonly filteredPolicies: readonly AdminReminderPolicyView[];
+  readonly editor: RemindersEditor;
+  readonly form: PolicyFormState;
+  readonly setForm: Dispatch<SetStateAction<PolicyFormState>>;
+  readonly validityValid: boolean;
+  readonly validityReason: string | null;
+  readonly setOffsetValid: Dispatch<SetStateAction<boolean>>;
+  readonly closeEditor: () => void;
+}
+
 export function useRemindersTabState(
   policies: readonly AdminReminderPolicyView[],
   defaultTimezone: string,
-): {
-  isSaving: boolean;
-  handleNewReminder: () => void;
-  handleEditReminder: (policy: AdminReminderPolicyView) => void;
-  handleSave: () => void;
-  handleToggleActive: (policy: AdminReminderPolicyView) => void;
-  handleConfirmRemove: () => void;
-  search: string;
-  setSearch: Dispatch<SetStateAction<string>>;
-  pendingDelete: AdminReminderPolicyView | null;
-  setPendingDelete: Dispatch<SetStateAction<AdminReminderPolicyView | null>>;
-  busyIds: ReadonlySet<string>;
-  setBusyIds: Dispatch<SetStateAction<ReadonlySet<string>>>;
-  now: Date;
-  filteredPolicies: readonly AdminReminderPolicyView[];
-  editor: RemindersEditor;
-  form: PolicyFormState;
-  setForm: Dispatch<SetStateAction<PolicyFormState>>;
-  validityValid: boolean;
-  validityReason: string | null;
-  setOffsetValid: Dispatch<SetStateAction<boolean>>;
-  closeEditor: () => void;
-} {
+): RemindersTabState {
   const editorState = useReminderEditor(policies, defaultTimezone);
   const listState = useRemindersListState(policies);
   const { editorSaveMut, toggleMut, removeMut } = useReminderPolicyMutations((policyId) =>

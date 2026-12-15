@@ -4,6 +4,7 @@ import type { PeriodState } from "@weeklyreport/shared";
 import { type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
+import type { AnchoredPanelCoordinates } from "../../model/use-anchored-panel-position";
 import { periodLabel } from "../../model/use-lead-form-fill-from/use-period-navigator";
 
 // Portals to document.body so the toolbar's overflow clip cannot truncate it
@@ -26,13 +27,7 @@ interface PeriodListboxPanelProps {
   readonly options: readonly PeriodOption[];
   readonly selectedId: string | undefined;
   readonly activeIdx: number;
-  readonly pos: {
-    readonly top: number | undefined;
-    readonly bottom: number | undefined;
-    readonly maxHeight: number;
-    readonly left: number;
-    readonly width: number;
-  };
+  readonly pos: AnchoredPanelCoordinates;
   readonly panelRef: React.RefObject<HTMLDivElement | null>;
   // Per-instance scoped ids (useId) so two navigators on one page never
   // collide on the listbox / option DOM ids that aria-controls and
