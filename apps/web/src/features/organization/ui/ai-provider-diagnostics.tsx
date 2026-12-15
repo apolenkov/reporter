@@ -4,11 +4,9 @@ import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weekly
 import { ChevronDown } from "lucide-react";
 import { type JSX, useId, useState } from "react";
 
-import type { useAiProviderMutations } from "./ai-provider-form-actions/ai-provider-mutations";
+import type { AiProviderMutations } from "./ai-provider-form-actions/ai-provider-mutations";
 import { AiProviderRetainedRevisions } from "./ai-provider-form-actions/ai-provider-retained-revisions";
 import { AiProviderRevisionDetails } from "./ai-provider-form-actions/ai-provider-revision-details";
-
-type AiProviderMutations = ReturnType<typeof useAiProviderMutations>;
 
 export function AiProviderDiagnostics({
   revision,

@@ -1,12 +1,4 @@
-import type {
-  AdminProject,
-  AdminUser,
-  DbRole,
-  ReminderAudience,
-  ReminderPolicy,
-  ReminderPolicyKind,
-  ReportingGroup,
-} from "@weeklyreport/shared";
+import type { DbRole, ReminderAudience, ReminderPolicyKind } from "@weeklyreport/shared";
 import { composeName } from "@weeklyreport/shared";
 
 // crypto.randomUUID required; throw rather than invent a non-UUID the API rejects.
@@ -39,12 +31,25 @@ export class MissingUserGroupError extends Error {
   }
 }
 
+export interface AdminUserWrite {
+  id: string;
+  email: string;
+  name: string;
+  lastName: string;
+  firstName: string;
+  middleName: string | null;
+  position: string | null;
+  role: DbRole;
+  reportingGroupId: string | null;
+  isActive: boolean;
+}
+
 // existingId omitted → client mints UUID; name recomputed from full-name parts.
 export function toAdminUserInput(
   form: AdminUserFormInput,
   existingId?: string,
   isActive = true,
-): AdminUser {
+): AdminUserWrite {
   const lastName = form.lastName.trim();
   const firstName = form.firstName.trim();
   const middleName = form.middleName.trim() || null;
@@ -73,10 +78,18 @@ export interface ReportingGroupFormInput {
   headUserId?: string | null;
 }
 
+export interface ReportingGroupWrite {
+  id: string;
+  name: string;
+  description: string | null;
+  archived: boolean;
+  headUserId: string | null;
+}
+
 export function toReportingGroupInput(
   form: ReportingGroupFormInput,
   existingId?: string,
-): ReportingGroup {
+): ReportingGroupWrite {
   return {
     id: existingId ?? newId(),
     name: form.name.trim(),
@@ -101,11 +114,19 @@ export class UnresolvedProjectLeadError extends Error {
   }
 }
 
+export interface AdminProjectWrite {
+  id: string;
+  name: string;
+  archived: boolean;
+  leadId: string;
+  leadName: string;
+}
+
 // leadName required by schema; callers resolve from users list when missing.
 export function toAdminProjectInput(
   form: AdminProjectFormInput,
   existingId?: string,
-): AdminProject {
+): AdminProjectWrite {
   const leadName = form.leadName?.trim();
   if (!leadName) {
     throw new UnresolvedProjectLeadError(form.leadOwnerId);
@@ -131,11 +152,22 @@ export interface AdminReminderPolicyFormInput {
   validUntilIso: string | null;
 }
 
+export interface ReminderPolicyWrite {
+  id: string;
+  kind: ReminderPolicyKind;
+  offsetMinutes: number;
+  timezone: string;
+  audience: ReminderAudience;
+  active: boolean;
+  validFrom: Date;
+  validUntil: Date | null;
+}
+
 // YYYY-MM-DD → Date at midnight UTC (matches Prisma DateTime); null = forever.
 export function toReminderPolicyInput(
   form: AdminReminderPolicyFormInput,
   existingId?: string,
-): ReminderPolicy {
+): ReminderPolicyWrite {
   return {
     id: existingId ?? newId(),
     kind: form.kind,

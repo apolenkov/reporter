@@ -1,10 +1,21 @@
 import { Popover, PopoverAnchor } from "@weeklyreport/ui/components/ui/popover";
 import { MessageSquare } from "lucide-react";
-import { type JSX, useContext, useId, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type Dispatch,
+  type JSX,
+  type RefObject,
+  type SetStateAction,
+  useContext,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
 import { overviewMoveReason } from "../../model/lead-submit-readiness/overview-move-reason";
 import {
+  type ActiveRecordEditor,
   OverviewRecordContext,
   OverviewUnitCollapsed,
   OverviewVisibleWeek,
@@ -26,7 +37,24 @@ import { EditItemDetailsAction, StatusOverviewItemTitle } from "./status-overvie
 
 const idleSubscribe = () => () => undefined;
 
-function useRecordLine(props: ActionProps) {
+interface RecordLineState {
+  readonly editor: ActiveRecordEditor | null;
+  readonly submitted: boolean;
+  readonly dirty: boolean;
+  readonly reading: boolean;
+  readonly setReading: Dispatch<SetStateAction<boolean>>;
+  readonly discussion: boolean;
+  readonly setDiscussion: Dispatch<SetStateAction<boolean>>;
+  readonly discussionOrigin: RefObject<HTMLElement | null>;
+  readonly trigger: RefObject<HTMLButtonElement | null>;
+  readonly commentsId: string;
+  readonly editable: boolean;
+  readonly openRecord: () => void;
+  readonly openDiscussion: () => void;
+  readonly moveReason: string | undefined;
+}
+
+function useRecordLine(props: ActionProps): RecordLineState {
   const { item, onEditItem, onEditItemText } = props;
   const { active, submitted } = useContext(OverviewRecordContext);
   const editor = active?.source === item.source && active.id === item.recordId ? active : null;
@@ -68,8 +96,7 @@ function useRecordLine(props: ActionProps) {
     moveReason: overviewMoveReason(item, props.occupied ?? false),
   };
 }
-type Line = ReturnType<typeof useRecordLine>;
-type LineProps = ActionProps & { line: Line };
+type LineProps = ActionProps & { line: RecordLineState };
 
 function RecordStatus(props: LineProps) {
   const { item, line, onSetStatus } = props;

@@ -15,6 +15,7 @@ import { AiProviderDiagnostics, AiProviderLoadError } from "./ai-provider-diagno
 import { AiProviderForm, toAiProviderForm } from "./ai-provider-form-actions/ai-provider-form";
 import {
   AI_PROVIDER_TEST_QUEUED_MESSAGE,
+  type AiProviderMutations,
   providerTestExecutionMessage,
   useAiProviderMutations,
 } from "./ai-provider-form-actions/ai-provider-mutations";
@@ -24,7 +25,6 @@ import {
 } from "./ai-provider-form-actions/ai-provider-revision-selection";
 import { AiProviderStateSummary } from "./ai-provider-form-actions/ai-provider-state-summary";
 
-type AiProviderMutations = ReturnType<typeof useAiProviderMutations>;
 type ActivationOperation = "activate" | "restore";
 
 const getAiProviderView = (revision: AiProviderConfigurationRead | null, editing: boolean) => ({
@@ -42,7 +42,14 @@ type AiProviderCardContentProps = Readonly<{
 }>;
 
 const mutationsAreBusy = (mutations: AiProviderMutations): boolean =>
-  Object.values(mutations).some((mutation) => mutation.isPending);
+  [
+    mutations.save,
+    mutations.test,
+    mutations.discard,
+    mutations.activate,
+    mutations.disable,
+    mutations.restore,
+  ].some((mutation) => mutation.isPending);
 
 const preparationIsPending = (revision: AiProviderConfigurationRead): boolean =>
   revision.lifecycle === "preparing" && revision.progress.finishedAt === null;

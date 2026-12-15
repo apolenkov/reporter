@@ -1,10 +1,6 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 
-import type {
-  LeadSubmitBlockingIssue,
-  LeadSubmitStatusIdentity,
-} from "../../../../../report-sections";
-import type { AutosaveState } from "../../../../../report-sections/client";
+import type { LeadSubmitReadiness } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewPendingRecords } from "../overview-input-provider/overview-pending-records";
 import { isRecordInputEdited } from "../overview-record-state/overview-record-state";
@@ -91,15 +87,7 @@ export function useOverviewReadiness(
   editing: EditingState,
   pendingActivityIds: ReadonlySet<string>,
 ): {
-  readiness: {
-    canOpenConfirmation: boolean;
-    blockingIssues: LeadSubmitBlockingIssue[];
-    unsetStatuses: readonly LeadSubmitStatusIdentity[];
-    willAutoPromote: readonly LeadSubmitStatusIdentity[];
-    pendingReviewCount: number;
-    autosaveState: AutosaveState;
-    submitPending: boolean;
-  };
+  readiness: LeadSubmitReadiness;
   saveStatus: string | undefined;
   onReasonDraft: (id: string, issue: ReasonIssue | null) => void;
   hasReasonDraft: boolean;

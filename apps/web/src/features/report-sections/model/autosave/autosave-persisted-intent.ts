@@ -15,6 +15,10 @@ import {
   reconcileSavedPayloadIdentities,
 } from "./conflict-retained-edits/lead-form-draft-reconcile";
 
+interface PersistedIntentRequest extends AutosaveRequest {
+  readonly persistedAttempt: PersistedSaveAttempt;
+}
+
 export interface PersistedIntentOwner {
   readonly queued: () => AutosaveRequest | null;
   readonly queuedFor: (generation: symbol) => AutosaveRequest | null;
@@ -37,7 +41,7 @@ export interface PersistedIntentOwner {
     request: AutosaveRequest,
     token: string,
   ) => {
-    readonly request: AutosaveRequest;
+    readonly request: PersistedIntentRequest;
     readonly promise: Promise<PersistedSaveResult>;
   };
   readonly accept: (request: AutosaveRequest, saved: ReportSectionReadModel) => boolean | null;

@@ -3,6 +3,7 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TRPCClientErrorLike } from "@trpc/client";
 import type { TRPC_ERROR_CODE_NUMBER } from "@trpc/server";
+import type { StageAssignment } from "@weeklyreport/shared";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
@@ -14,24 +15,10 @@ import type { AdminUserView } from "../admin-types/admin-types";
 // assignment list and the per-product coverage counts.
 export function useStageAssignmentMutations(): {
   saveMut: UseMutationResult<
-    Readonly<{
-      id: string;
-      userId: string;
-      stageId: string;
-      projectId: string;
-      stageName: string;
-      userName?: string | undefined;
-    }>,
+    StageAssignment,
     TRPCClientErrorLike<{
       input: { userId: string; stageId: string; projectId: string };
-      output: Readonly<{
-        id: string;
-        userId: string;
-        stageId: string;
-        projectId: string;
-        stageName: string;
-        userName?: string | undefined;
-      }>;
+      output: StageAssignment;
       transformer: true;
       errorShape: { data: { requestId: string }; message: string; code: TRPC_ERROR_CODE_NUMBER };
       featureFlags: { keyPrefix: false };
@@ -96,14 +83,7 @@ export function useStageAssignmentData(
   leads: readonly AdminUserView[],
 ): {
   stages: StageRow[];
-  assignments: Readonly<{
-    id: string;
-    userId: string;
-    stageId: string;
-    projectId: string;
-    stageName: string;
-    userName?: string | undefined;
-  }>[];
+  assignments: StageAssignment[];
   filteredLeads: AdminUserView[];
   isLoading: boolean;
   isError: boolean;

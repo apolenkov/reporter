@@ -8,11 +8,10 @@ import {
   collectRiskErrors,
   type RiskFieldErrors,
 } from "../review-acknowledge-bar/risk-edit-dialog-helpers";
-import type { useRiskEditFields } from "../section-verdict-control/use-risk-edit-fields";
-import type { useRiskEditParentStage } from "../section-verdict-control/use-risk-edit-parent-stage";
+import type { RiskEditFields } from "../section-verdict-control/use-risk-edit-fields";
+import type { RiskEditParentStage } from "../section-verdict-control/use-risk-edit-parent-stage";
 
-export type RiskEditFields = ReturnType<typeof useRiskEditFields>;
-export type RiskEditParentStage = ReturnType<typeof useRiskEditParentStage>;
+export type { RiskEditFields, RiskEditParentStage };
 
 export interface RiskSaveArgs {
   readonly fields: RiskEditFields;

@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { FeedbackCardItem } from "./feedback-record-card";
 import { ProductFeedbackPage } from "./product-feedback-page";
 
 const { useProductFeedbackInbox } = vi.hoisted(() => ({
@@ -18,7 +19,7 @@ vi.mock("../../../shared/lib/auth/session-provider", () => ({
   useSession: () => ({ user: { role: "admin" } }),
 }));
 
-function record(id: string, message: string) {
+function record(id: string, message: string): FeedbackCardItem {
   return {
     id,
     type: "bug",
@@ -44,16 +45,14 @@ function record(id: string, message: string) {
     },
     thread: [],
     agentationContext: null,
-  } as const;
+  };
 }
-
-type Record = ReturnType<typeof record>;
 
 // A stateful inbox: acknowledged writes change the rendered list like the
 // real hook does before its promise resolves.
-function installInbox(initial: readonly Record[]): void {
+function installInbox(initial: readonly FeedbackCardItem[]): void {
   useProductFeedbackInbox.mockImplementation(() => {
-    const [items, setItems] = useState<readonly Record[]>(initial);
+    const [items, setItems] = useState<readonly FeedbackCardItem[]>(initial);
     return {
       status: "all",
       setStatus: vi.fn(),
@@ -72,7 +71,7 @@ function installInbox(initial: readonly Record[]): void {
       reply: vi.fn(() => Promise.resolve()),
       dismiss: (id: string) => {
         setItems((current) =>
-          current.map((item) => (item.id === id ? { ...item, status: "wont_fix" as never } : item)),
+          current.map((item) => (item.id === id ? { ...item, status: "wont_fix" } : item)),
         );
         return Promise.resolve();
       },

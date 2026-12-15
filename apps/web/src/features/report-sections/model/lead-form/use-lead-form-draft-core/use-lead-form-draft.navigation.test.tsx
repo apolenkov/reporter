@@ -9,7 +9,7 @@ import { makeReportSectionFixture } from "../../../../../test-utils/report-secti
 import { leadFormGenerationOf } from "../lead-form-generation";
 import { LeadFormWriteError } from "../lead-form-write-port/lead-form-write-port";
 import { InMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
-import { useLeadFormDraftCore } from "./use-lead-form-draft-core";
+import { type LeadFormDraftCore, useLeadFormDraftCore } from "./use-lead-form-draft-core";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
@@ -51,7 +51,17 @@ function mountDraft() {
   return { ...hook, pending, queued, writePort, refetchSection };
 }
 
-type Harness = ReturnType<typeof mountDraft>;
+interface Harness {
+  readonly result: {
+    readonly current: LeadFormDraftCore;
+  };
+  readonly rerender: (section: ReportSectionReadModel) => void;
+  readonly unmount: () => void;
+  readonly pending: PromiseWithResolvers<ReportSectionReadModel>;
+  readonly queued: PromiseWithResolvers<ReportSectionReadModel>;
+  readonly writePort: InMemoryLeadFormWriteAdapter;
+  readonly refetchSection: ReturnType<typeof vi.fn>;
+}
 type Completion = "success" | "error" | "conflict";
 
 async function editAndSave(harness: Harness) {

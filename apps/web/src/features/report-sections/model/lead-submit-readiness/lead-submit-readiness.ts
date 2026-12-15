@@ -11,13 +11,13 @@ import { buildLeadSubmitPayload, unfinishedDraftRecords } from "../lead-form-2/l
 import type { Product, RiskEntry } from "../status-overview-next-step/types";
 import { computeCoupling, validateCoupling } from "../status-risk/coupling";
 
-export interface LeadSubmitStatusIdentity {
+interface LeadSubmitStatusIdentity {
   readonly id: string;
   readonly kind: "product" | "activity" | "stage";
   readonly label: string;
 }
 
-export interface LeadSubmitBlockingIssue {
+interface LeadSubmitBlockingIssue {
   readonly id: string;
   readonly label: string;
   readonly overviewFocus?: string | undefined;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type JSX, useMemo, useState } from "react";
+import { type Dispatch, type JSX, type SetStateAction, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
@@ -65,7 +65,18 @@ function useGroupFilters(groups: AdminGroupView[]) {
   };
 }
 
-function useGroupDialogState() {
+interface GroupDialogState {
+  readonly editingGroup: AdminGroupView | null;
+  readonly archiveTarget: AdminGroupView | null;
+  readonly setArchiveTarget: Dispatch<SetStateAction<AdminGroupView | null>>;
+  readonly showDialog: boolean;
+  readonly closeDialog: () => void;
+  readonly form: GroupFormData;
+  readonly setForm: Dispatch<SetStateAction<GroupFormData>>;
+  readonly openDialog: (group: AdminGroupView | null) => void;
+}
+
+function useGroupDialogState(): GroupDialogState {
   const [editingGroup, setEditingGroup] = useState<AdminGroupView | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<AdminGroupView | null>(null);
   const [showDialog, setShowDialog] = useState(false);
@@ -89,8 +100,6 @@ function useGroupDialogState() {
     openDialog,
   };
 }
-
-type GroupDialogState = ReturnType<typeof useGroupDialogState>;
 
 function useGroupCommands(dialog: GroupDialogState) {
   const trpc = useTRPC();

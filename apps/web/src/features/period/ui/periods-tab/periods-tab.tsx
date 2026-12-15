@@ -7,14 +7,15 @@ import { type JSX, useMemo, useState } from "react";
 import { formatPeriodLabel, formatPeriodRange } from "../../../../shared/lib/format/format-date";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
-import { usePeriodMutations } from "../../model/use-lead-form-fill-from/use-period-mutations";
+import {
+  type PeriodMutations,
+  usePeriodMutations,
+} from "../../model/use-lead-form-fill-from/use-period-mutations";
 import { type PeriodDialogState, usePeriodDialogState } from "../dialogs/use-period-dialog-state";
 import { PeriodsActiveSection } from "../periods-action-icon-row/periods-active-section";
 import { PeriodsArchiveSection } from "../periods-action-icon-row/periods-archive-section";
 import { PeriodsTabDialogs } from "../periods-action-icon-row/periods-tab-dialogs";
 import { PlusIcon } from "../periods-action-icon-row/periods-tab-icons";
-
-type PeriodMutations = ReturnType<typeof usePeriodMutations>;
 
 function filterPeriodRows(
   rows: readonly PeriodListItem[],

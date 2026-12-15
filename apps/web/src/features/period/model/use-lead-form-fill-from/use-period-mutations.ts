@@ -94,7 +94,7 @@ function usePeriodRecordMutations(
   };
 }
 
-interface PeriodMutations {
+export interface PeriodMutations {
   readonly publishMut: TRPCMutationResult<TRPCProxy["period"]["publish"]>;
   readonly reopenMut: TRPCMutationResult<TRPCProxy["period"]["reopen"]>;
   readonly archiveMut: TRPCMutationResult<TRPCProxy["admin"]["archivePeriod"]>;

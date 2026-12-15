@@ -29,7 +29,7 @@ import {
   useServerSectionReseed,
 } from "./use-server-section-reseed";
 
-interface UseDraftServerSyncResult {
+export interface UseDraftServerSyncResult {
   autosave: AutosaveController & {
     retrySameAttempt: (token: string) => boolean;
     isRecoveryBlocked: () => boolean;
