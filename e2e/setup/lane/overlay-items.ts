@@ -87,7 +87,12 @@ function requestHash(input: string): string {
   return createHash("sha256").update(input).digest("hex");
 }
 
-export function buildOpenWorkItemData(sectionId: string): Prisma.ItemCreateManyInput[] {
+type OpenWorkItemCreateManyInput = Prisma.ItemCreateManyInput & {
+  id: string;
+  stableId: string;
+};
+
+export function buildOpenWorkItemData(sectionId: string): OpenWorkItemCreateManyInput[] {
   return OPEN_WORK_ITEMS.map((item) => ({
     id: item.id,
     stableId: item.id,

@@ -2,19 +2,11 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 
-import { createBrowser, type Step } from "./crawl/driver.ts";
+import { type Browser, createBrowser } from "./crawl/driver.ts";
 
 /** A separate HTTP process can respond while the synchronous production CLI waits. */
 export async function browserFixture(html: string): Promise<{
-  browser: {
-    session: string;
-    batch: (commands: readonly (readonly string[])[]) => readonly Step[];
-    evaluate: (source: string) => unknown;
-    close: () => void;
-    profile: Map<string, { calls: number; ms: number }>;
-    stalls: { kind: string; ms: number; at: string }[];
-    restarts: { kind: string; flags: string; at: string }[];
-  };
+  browser: Browser;
   url: string;
   open: () => void;
   close: () => Promise<void>;

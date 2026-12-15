@@ -11,7 +11,25 @@ import type {
   SectionReviewRow,
 } from "../report-sections.include.js";
 
-const toCommentViews = (comments: readonly RecordCommentRow[]) =>
+interface CommentView {
+  id: string;
+  reviewerId: string;
+  reviewerName: string;
+  text: string;
+  createdAt: Date;
+}
+
+interface ReviewView {
+  isCurrent: boolean;
+  createdAt: Date;
+  comment?: string;
+  reviewerId: string;
+  reviewerName: string;
+  verdict: string;
+  judgedVersion: number;
+}
+
+const toCommentViews = (comments: readonly RecordCommentRow[]): CommentView[] =>
   comments.map((comment) => ({
     id: comment.id,
     reviewerId: comment.reviewerId,
@@ -23,15 +41,7 @@ const toCommentViews = (comments: readonly RecordCommentRow[]) =>
 export const toReviewViews = (
   reviews: readonly SectionReviewRow[],
   version: number,
-): {
-  isCurrent: boolean;
-  createdAt: Date;
-  comment?: string;
-  reviewerId: string;
-  reviewerName: string;
-  verdict: string;
-  judgedVersion: number;
-}[] =>
+): ReviewView[] =>
   reviews.map((review) => ({
     reviewerId: review.reviewerId,
     reviewerName: review.reviewer.name,
@@ -58,13 +68,7 @@ interface ItemView {
   resolution: ItemResolution | null;
   outcomeHistory: readonly ItemOutcomeEvent[];
   stageNames: string[];
-  comments: {
-    id: string;
-    reviewerId: string;
-    reviewerName: string;
-    text: string;
-    createdAt: Date;
-  }[];
+  comments: CommentView[];
 }
 
 export const toItemViews = (
@@ -109,9 +113,7 @@ export const toItemViews = (
   }));
 };
 
-export const toRiskViews = (
-  risks: SectionRow["risks"],
-): {
+interface RiskView {
   id: string;
   stableId: string;
   projectId: string | null;
@@ -121,14 +123,10 @@ export const toRiskViews = (
   mitigation: string | null;
   severity: string;
   stageNames: string[];
-  comments: {
-    id: string;
-    reviewerId: string;
-    reviewerName: string;
-    text: string;
-    createdAt: Date;
-  }[];
-}[] =>
+  comments: CommentView[];
+}
+
+export const toRiskViews = (risks: SectionRow["risks"]): RiskView[] =>
   risks.map((risk) => ({
     id: risk.id,
     stableId: risk.stableId,
@@ -142,9 +140,7 @@ export const toRiskViews = (
     comments: toCommentViews(risk.recordComments),
   }));
 
-export const toDecisionViews = (
-  decisions: SectionRow["decisions"],
-): {
+interface DecisionView {
   id: string;
   stableId: string;
   text: string;
@@ -155,14 +151,10 @@ export const toDecisionViews = (
   stageNames: string[];
   productId: string | undefined;
   activityId: string | undefined;
-  comments: {
-    id: string;
-    reviewerId: string;
-    reviewerName: string;
-    text: string;
-    createdAt: Date;
-  }[];
-}[] =>
+  comments: CommentView[];
+}
+
+export const toDecisionViews = (decisions: SectionRow["decisions"]): DecisionView[] =>
   decisions.map((decision) => ({
     id: decision.id,
     stableId: decision.stableId,
