@@ -25,7 +25,7 @@ const SYNTHETIC_GROUNDING: GroundingBundle = {
 };
 
 function failureCodeSource(error: unknown): string | null {
-  if (error instanceof ReportAssistantProviderError) return error.providerCode;
+  if (error instanceof ReportAssistantProviderError) return error.providerCode ?? null;
   if (error instanceof Error) return error.name;
   return null;
 }

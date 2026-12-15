@@ -23,7 +23,7 @@ vi.mock("node:child_process", () => ({
 
 vi.mock("dotenv", () => ({ config: vi.fn() }));
 const socketMock = vi.hoisted(() => ({
-  createConnection: vi.fn(() => {
+  createConnection: vi.fn((_options?: unknown, _callback?: () => void): unknown => {
     throw new Error("Unexpected socket access in an offline producer check");
   }),
 }));
