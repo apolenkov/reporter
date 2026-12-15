@@ -127,30 +127,8 @@ export class RemindersPrismaRepository implements RemindersRepository {
     return insertExecutionOnConflict(this.prisma, execution, payload, allowFailedRevival);
   };
 
-  readonly getExecutionQueuePayload = (
-    executionId: string,
-  ): Promise<
-    | {
-        kind: "deadline";
-        cycleDate: string;
-        leadName: string;
-        reportPeriod: string;
-        deadlineIso: string;
-        sectionUrl: string;
-        organization: Readonly<{ shortName: string; fullName: string }>;
-        contractVersion: 1;
-      }
-    | {
-        kind: "escalation";
-        cycleDate: string;
-        headName: string;
-        reportPeriod: string;
-        lateLeads: { leadName: string; sectionTitle: string; deadlineIso: string }[];
-        organization: Readonly<{ shortName: string; fullName: string }>;
-        contractVersion: 1;
-      }
-    | null
-  > => queryExecutionQueuePayload(this.prisma, executionId);
+  readonly getExecutionQueuePayload = (executionId: string): Promise<ReminderQueuePayload | null> =>
+    queryExecutionQueuePayload(this.prisma, executionId);
 
   readonly transitionExecutionToSending = (
     executionId: string,

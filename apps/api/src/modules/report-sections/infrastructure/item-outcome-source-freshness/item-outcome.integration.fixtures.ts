@@ -1,4 +1,3 @@
-import type { $Enums } from "@prisma/client";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { DefaultArgs } from "@prisma/client/runtime/client";
 import type {
@@ -8,7 +7,7 @@ import type {
 } from "@weeklyreport/shared";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
-import type { seedTestData } from "../../../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import type { SeedTestData } from "../../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { buildTransition } from "../../../period/index.js";
 import {
   buildAssembledReportFromPrismaRow,
@@ -16,7 +15,23 @@ import {
   toPublishedSnapshotJson,
 } from "../../index.js";
 
-type TestData = Awaited<ReturnType<typeof seedTestData>>;
+interface SeededPriorPlan {
+  report: Prisma.ReportGetPayload<object>;
+  section: Prisma.ReportSectionGetPayload<object>;
+  item: Prisma.ItemGetPayload<object>;
+  snapshot: Prisma.InputJsonValue;
+}
+
+interface PreparedOutcomeSource {
+  item: Prisma.ItemGetPayload<object>;
+  source: ResolvePlanInput["source"];
+  prior: SeededPriorPlan | null;
+}
+
+interface OutcomePeriodFixture {
+  report: Prisma.ReportGetPayload<object>;
+  section: Prisma.ReportSectionGetPayload<object>;
+}
 
 export const OUTCOME_STAGE = {
   id: "a1000000-0000-4000-a000-000000000001",
@@ -59,7 +74,10 @@ export const OUTCOME_CASES = (["current", "prior"] as const).flatMap((sourceKind
   ).map((expected) => ({ sourceKind, ...expected })),
 );
 
-export async function assignOutcomeStage(prisma: PrismaClient, testData: TestData): Promise<void> {
+export async function assignOutcomeStage(
+  prisma: PrismaClient,
+  testData: SeedTestData,
+): Promise<void> {
   await prisma.stage.create({
     data: { id: OUTCOME_STAGE.id, name: OUTCOME_STAGE.name, sortOrder: 3 },
   });
@@ -83,25 +101,7 @@ export function seedOutcomeItem(
     readonly text?: string;
   },
 ): Prisma.Prisma__ItemClient<
-  {
-    type: $Enums.ItemType;
-    id: string;
-    createdAt: Date;
-    updatedAt: Date;
-    tag: string;
-    projectId: string | null;
-    reportSectionId: string;
-    activityId: string | null;
-    stableId: string;
-    text: string;
-    workflowStatus: $Enums.ItemWorkflowStatus;
-    carriedOver: boolean;
-    priorityRank: number | null;
-    pausedReason: string | null;
-    nextStepText: string | null;
-    resolution: Prisma.JsonValue | null;
-    stageNames: string[];
-  },
+  Prisma.ItemGetPayload<object>,
   never,
   DefaultArgs,
   Prisma.PrismaClientOptions
@@ -168,7 +168,10 @@ export async function publishReportFixture(
   return snapshot;
 }
 
-async function seedPriorPlanImpl(prisma: PrismaClient, testData: TestData) {
+export async function seedPriorPlan(
+  prisma: PrismaClient,
+  testData: SeedTestData,
+): Promise<SeededPriorPlan> {
   const report = await prisma.report.create({
     data: {
       periodStart: new Date("2026-03-31T00:00:00.000Z"),
@@ -198,17 +201,12 @@ async function seedPriorPlanImpl(prisma: PrismaClient, testData: TestData) {
   });
   return { report, section, item, snapshot };
 }
-export function seedPriorPlan(
-  ...args: Parameters<typeof seedPriorPlanImpl>
-): ReturnType<typeof seedPriorPlanImpl> {
-  return seedPriorPlanImpl(...args);
-}
 
-async function prepareOutcomeSourceImpl(
+export async function prepareOutcomeSource(
   prisma: PrismaClient,
-  testData: TestData,
+  testData: SeedTestData,
   kind: "current" | "prior",
-) {
+): Promise<PreparedOutcomeSource> {
   if (kind === "current") {
     const item = await seedOutcomeItem(prisma, {
       sectionId: testData.section.id,
@@ -231,50 +229,12 @@ async function prepareOutcomeSourceImpl(
     prior,
   };
 }
-export function prepareOutcomeSource(
-  ...args: Parameters<typeof prepareOutcomeSourceImpl>
-): ReturnType<typeof prepareOutcomeSourceImpl> {
-  return prepareOutcomeSourceImpl(...args);
-}
 
 export async function createOutcomePeriod(
   prisma: PrismaClient,
-  testData: TestData,
+  testData: SeedTestData,
   weekOffset: number,
-): Promise<{
-  report: {
-    status: $Enums.ReportStatus;
-    id: string;
-    createdAt: Date;
-    updatedAt: Date;
-    deadline: Date | null;
-    periodStart: Date;
-    periodEnd: Date;
-    publishedAt: Date | null;
-    publishedById: string | null;
-    periodStatus: $Enums.PeriodStatus;
-    reopenedAt: Date | null;
-    weekLabel: string | null;
-    archived: boolean;
-    autoPublished: boolean;
-    autoArchived: boolean;
-    periodState: $Enums.PeriodState;
-    publishedSnapshot: Prisma.JsonValue | null;
-  };
-  section: {
-    reportId: string;
-    status: $Enums.ReportSectionStatus;
-    id: string;
-    createdAt: Date;
-    updatedAt: Date;
-    version: number;
-    authorId: string;
-    submittedAt: Date | null;
-    revokedAt: Date | null;
-    revokedBy: string | null;
-    late: boolean;
-  };
-}> {
+): Promise<OutcomePeriodFixture> {
   const periodStart = new Date(Date.UTC(2026, 3, 7 + weekOffset * 7, 0, 0, 0));
   const periodEnd = new Date(periodStart.getTime() + 6 * 86_400_000);
   const report = await prisma.report.create({

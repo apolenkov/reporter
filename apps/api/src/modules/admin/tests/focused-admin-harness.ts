@@ -5,7 +5,7 @@ import type {
   UserSession,
 } from "@weeklyreport/shared";
 
-import { createAppRouter } from "../../../infrastructure/trpc/trpc/trpc.router.js";
+import { type AppRouter, createAppRouter } from "../../../infrastructure/trpc/trpc/trpc.router.js";
 import { createNullLogger } from "../../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
 import { type AdminRepository } from "../admin-reopen-request-lifecycle/admin-shared.js";
@@ -21,8 +21,10 @@ export const adminSession: UserSession = {
   activeReportSectionId: null,
 };
 
+type AdminCaller = ReturnType<AppRouter["createCaller"]>;
+
 // Drive the live adminProcedure, not a router copy — heads get FORBIDDEN.
-function buildAdminCallerImpl(service: SnapshotAdminService, session: UserSession) {
+export function buildAdminCaller(service: SnapshotAdminService, session: UserSession): AdminCaller {
   const deps = { snapshotAdminService: service } as unknown as Parameters<
     typeof createAppRouter
   >[0];
@@ -35,11 +37,6 @@ function buildAdminCallerImpl(service: SnapshotAdminService, session: UserSessio
     isPdfExport: false,
     pdfReportId: null,
   });
-}
-export function buildAdminCaller(
-  ...args: Parameters<typeof buildAdminCallerImpl>
-): ReturnType<typeof buildAdminCallerImpl> {
-  return buildAdminCallerImpl(...args);
 }
 
 export const headSession: UserSession = {

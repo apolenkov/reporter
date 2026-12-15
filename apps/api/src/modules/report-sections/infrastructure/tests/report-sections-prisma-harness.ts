@@ -1,9 +1,10 @@
 // Row builders for the mapper and repository suites. Shared rather than copied
 // because a fabricated row must stay identical across both to be worth
 // asserting on.
+import type { Prisma } from "@prisma/client";
 import type { PrismaReportSectionWithRelations } from "@weeklyreport/report-persistence";
 import { mapPrismaToReportSection } from "@weeklyreport/report-persistence";
-import type { TrafficLightStatus } from "@weeklyreport/shared";
+import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
 
 export const SECTION_ID = "11111111-1111-4111-8111-111111111111";
 const REPORT_ID = "22222222-2222-4222-8222-222222222222";
@@ -13,6 +14,55 @@ export const UNOWNED_PROJECT = "55555555-5555-4555-8555-555555555555";
 export const STAGE_ID = "66666666-6666-4666-8666-666666666666";
 export const TESTING_STAGE_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 export const OWNER_GROUP_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+type FullCrossLeadAssignment = Prisma.StageAssignmentGetPayload<{
+  include: { stage: true };
+}>;
+
+type FullOwnedStageAssignment = Prisma.StageAssignmentGetPayload<{
+  include: {
+    stage: true;
+    project: {
+      include: {
+        stageAssignments: { include: { stage: true } };
+        groupProducts: { select: { groupId: true } };
+      };
+    };
+  };
+}>;
+
+type FullProjectStatus = Prisma.ProjectStatusGetPayload<{ include: { project: true } }>;
+
+type FullItemRecord = Prisma.ItemGetPayload<{
+  include: {
+    project: { select: { name: true } };
+    recordComments: { include: { reviewer: { select: { name: true } } } };
+  };
+}> & {
+  resolution: null;
+  recordComments: never[];
+};
+
+type FullRiskRecord = Prisma.RiskGetPayload<{
+  include: {
+    project: { select: { name: true } };
+    recordComments: { include: { reviewer: { select: { name: true } } } };
+  };
+}> & {
+  impact: string;
+  mitigation: string;
+  recordComments: never[];
+};
+
+type FullDecisionRecord = Prisma.DecisionGetPayload<{
+  include: {
+    project: { select: { name: true } };
+    recordComments: { include: { reviewer: { select: { name: true } } } };
+  };
+}> & {
+  impact: string;
+  recordComments: never[];
+};
 
 export type FabricatedRow = Pick<
   PrismaReportSectionWithRelations,
@@ -59,14 +109,7 @@ export function fullCrossLeadAssignment(
   id: string,
   name: string,
   sortOrder: number,
-): {
-  id: string;
-  userId: string;
-  stageId: string;
-  projectId: string;
-  createdAt: Date;
-  stage: { id: string; name: string; sortOrder: number; createdAt: Date };
-} {
+): FullCrossLeadAssignment {
   return {
     id: `${id}-assignment`,
     userId: AUTHOR_ID,
@@ -80,33 +123,9 @@ export function fullCrossLeadAssignment(
 export function fullOwnedStageAssignment(
   overrides: {
     project?: Partial<{ name: string; archived: boolean }>;
-    crossLeadAssignments?: ReturnType<typeof fullCrossLeadAssignment>[];
+    crossLeadAssignments?: FullCrossLeadAssignment[];
   } = {},
-): {
-  id: string;
-  userId: string;
-  stageId: string;
-  projectId: string;
-  createdAt: Date;
-  project: {
-    stageAssignments: {
-      id: string;
-      userId: string;
-      stageId: string;
-      projectId: string;
-      createdAt: Date;
-      stage: { id: string; name: string; sortOrder: number; createdAt: Date };
-    }[];
-    groupProducts: { groupId: string }[];
-    id: string;
-    name: string;
-    archived: boolean;
-    leadId: string;
-    createdAt: Date;
-    updatedAt: Date;
-  };
-  stage: { id: string; name: string; sortOrder: number; createdAt: Date };
-} {
+): FullOwnedStageAssignment {
   return {
     id: `${STAGE_ID}-owned-assignment`,
     userId: AUTHOR_ID,
@@ -150,33 +169,15 @@ export function baseRow(overrides: Partial<FabricatedRow> = {}): FabricatedRow {
   };
 }
 
-function mapRowImpl(row: FabricatedRow) {
+export function mapRow(row: FabricatedRow): ReportSectionReadModel {
   return mapPrismaToReportSection(row as unknown as PrismaReportSectionWithRelations);
-}
-export function mapRow(...args: Parameters<typeof mapRowImpl>): ReturnType<typeof mapRowImpl> {
-  return mapRowImpl(...args);
 }
 
 export function fullProjectStatus(overrides: {
   projectId: string;
   status: TrafficLightStatus | null;
   project?: Partial<{ id: string; name: string; archived: boolean }>;
-}): {
-  id: string;
-  reportSectionId: string;
-  createdAt: Date;
-  updatedAt: Date;
-  projectId: string;
-  status: "green" | "yellow" | "red" | null;
-  project: {
-    id: string;
-    name: string;
-    archived: boolean;
-    leadId: string;
-    createdAt: Date;
-    updatedAt: Date;
-  };
-} {
+}): FullProjectStatus {
   return {
     id: `${overrides.projectId}-status`,
     reportSectionId: SECTION_ID,
@@ -204,27 +205,7 @@ export function fullItem(
     stageNames: string[];
     project: { name: string } | null;
   }> = {},
-): {
-  id: string;
-  stableId: string;
-  reportSectionId: string;
-  projectId: string | null;
-  activityId: string | null;
-  type: "current" | "next";
-  text: string;
-  tag: string;
-  workflowStatus: "paused" | "planned" | "in_progress" | "postponed" | "done";
-  carriedOver: boolean;
-  priorityRank: number | null;
-  pausedReason: string | null;
-  nextStepText: string | null;
-  resolution: null;
-  createdAt: Date;
-  updatedAt: Date;
-  stageNames: string[];
-  project: { name: string } | null;
-  recordComments: never[];
-} {
+): FullItemRecord {
   return {
     id: overrides.id ?? "88888888-8888-4888-8888-888888888888",
     stableId: overrides.id ?? "88888888-8888-4888-8888-888888888888",
@@ -260,22 +241,7 @@ export function fullRisk(
     stageNames: string[];
     project: { name: string } | null;
   }> = {},
-): {
-  id: string;
-  stableId: string;
-  reportSectionId: string;
-  projectId: string | null;
-  activityId: string | null;
-  risk: string;
-  impact: string;
-  mitigation: string;
-  severity: string;
-  createdAt: Date;
-  updatedAt: Date;
-  stageNames: string[];
-  project: { name: string } | null;
-  recordComments: never[];
-} {
+): FullRiskRecord {
   return {
     id: overrides.id ?? "77777777-7777-4777-8777-777777777777",
     stableId: overrides.id ?? "77777777-7777-4777-8777-777777777777",
@@ -307,23 +273,7 @@ export function fullDecision(
     stageNames: string[];
     project: { name: string } | null;
   }> = {},
-): {
-  id: string;
-  stableId: string;
-  reportSectionId: string;
-  productId: string | null;
-  activityId: string | null;
-  text: string;
-  owner: string;
-  deadline: Date | null;
-  impact: string;
-  resolvedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-  stageNames: string[];
-  project: { name: string } | null;
-  recordComments: never[];
-} {
+): FullDecisionRecord {
   return {
     id: overrides.id ?? "99999999-9999-4999-8999-999999999999",
     stableId: overrides.id ?? "99999999-9999-4999-8999-999999999999",

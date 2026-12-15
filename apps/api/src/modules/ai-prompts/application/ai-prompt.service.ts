@@ -1,10 +1,13 @@
 import { AiPromptBundleLifecycle } from "@prisma/client";
 import type {
+  AiPromptBundleRead,
   AiPromptCatalogRead,
+  AiPromptContents,
   AiPromptDraftInput,
   AiPromptFeatureRead,
   AiPromptOperationResult,
   AiPromptRestoreInput,
+  AiPromptSlot,
 } from "@weeklyreport/shared";
 import {
   aiPromptCatalogReadSchema,
@@ -43,15 +46,13 @@ import {
   promptAvailability,
 } from "./ai-prompt.service-support.js";
 
-type PromptSlot = "planner" | "planner-repair" | "grounded-answer" | "citation-repair";
-
 // Only the aggregate-size overflow is a user-correctable draft problem; every
 // other composer failure (schema, tampered core snapshot) stays an internal
 // invariant error.
 const composeDraftPrompts = (
   entry: AiFeaturePromptCatalogEntry,
-  promptContents: Parameters<typeof composePromptSet>[1],
-  lockedCoreSnapshot: Parameters<typeof composePromptSet>[2],
+  promptContents: AiPromptContents,
+  lockedCoreSnapshot: Readonly<Record<AiPromptSlot, string>>,
 ): AiComposedPromptSet => {
   try {
     return composePromptSet(entry, promptContents, lockedCoreSnapshot);
@@ -101,33 +102,7 @@ export class AiPromptService {
     );
   }
 
-  async draft(
-    input: AiPromptDraftInput,
-    actorId: string,
-  ): Promise<{
-    id: string;
-    featureKey: "lead-report-assistant";
-    revision: number;
-    baseRevisionId: string | null;
-    coreContractVersion: string;
-    composerVersion: string;
-    servingContractVersion: string | null;
-    servingStatus: "incompatible" | "current";
-    lockedCoreSnapshot: Record<PromptSlot, string>;
-    promptContents: Record<PromptSlot, string>;
-    slots: {
-      slot: PromptSlot;
-      lockedCore: string;
-      promptContents: string;
-      effectivePrompt: string;
-    }[];
-    effectiveContentHash: string;
-    lifecycle: "active" | "draft" | "validated" | "failed" | "superseded";
-    createdAt: Date;
-    updatedAt: Date;
-    activatedAt: Date | null;
-    supersededAt: Date | null;
-  }> {
+  async draft(input: AiPromptDraftInput, actorId: string): Promise<AiPromptBundleRead> {
     const entry = featureFromCatalog(this.catalog, input.featureKey);
     const base = await this.requireRevision(input.featureKey, input.baseRevisionId);
     if (

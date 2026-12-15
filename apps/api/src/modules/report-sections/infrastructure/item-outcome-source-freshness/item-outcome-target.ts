@@ -7,6 +7,7 @@ import {
 import type {
   ItemOutcomeResult,
   PromotePlanInput,
+  ReportSectionReadModel,
   ResolvePlanInput,
   RestorePlanInput,
 } from "@weeklyreport/shared";
@@ -19,6 +20,15 @@ import { outcomeCommandHash, type OutcomeCommandOperation } from "../item-outcom
 import { privateDraftOwnerWhere } from "../lead-form/private-draft-entitlement.js";
 
 type Command = ResolvePlanInput | RestorePlanInput | PromotePlanInput;
+type OutcomeTargetActor = Prisma.UserGetPayload<{
+  select: { id: true; name: true; isActive: true };
+}>;
+interface LoadedOutcomeTarget {
+  section: ReportSectionReadModel;
+  actor: OutcomeTargetActor;
+  requestHash: string;
+  replay: ItemOutcomeResult | null;
+}
 const SECTION_UNAVAILABLE = "The report section is not available.";
 const VERSION_CONFLICT = "This section changed. Reload it before resolving the plan.";
 
@@ -45,12 +55,12 @@ function receiptMatches(
   );
 }
 
-async function loadOutcomeTargetImpl(
+export async function loadOutcomeTarget(
   tx: Prisma.TransactionClient,
   command: Command,
   userId: string,
   operation: OutcomeCommandOperation,
-) {
+): Promise<LoadedOutcomeTarget> {
   // Prisma's callback deadline cannot interrupt an in-flight pg lock wait.
   await tx.$executeRaw`SET LOCAL lock_timeout = '15s'`;
   await lockStatusGraph(tx);
@@ -105,11 +115,6 @@ async function loadOutcomeTargetImpl(
     throw new SectionVersionConflictError(VERSION_CONFLICT);
   }
   return { section, actor, requestHash, replay: null };
-}
-export function loadOutcomeTarget(
-  ...args: Parameters<typeof loadOutcomeTargetImpl>
-): ReturnType<typeof loadOutcomeTargetImpl> {
-  return loadOutcomeTargetImpl(...args);
 }
 
 export async function advanceOutcomeVersion(

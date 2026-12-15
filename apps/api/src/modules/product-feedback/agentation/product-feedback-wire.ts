@@ -1,6 +1,27 @@
-import type { FeedbackAccess, FeedbackRecord } from "./product-feedback.repository.js";
+import type {
+  FeedbackAccess,
+  FeedbackRecord,
+  FeedbackRecordAnnotation,
+} from "./product-feedback.repository.js";
 
-function serializeFeedbackImpl(feedback: FeedbackRecord, access?: FeedbackAccess) {
+export type SerializedFeedbackAnnotation = Omit<FeedbackRecordAnnotation, "createdAt"> & {
+  createdAt: string;
+};
+
+export type SerializedFeedback = Omit<
+  FeedbackRecord,
+  "createdAt" | "updatedAt" | "resolvedAt" | "annotations"
+> & {
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly resolvedAt: string | null;
+  readonly annotations: readonly SerializedFeedbackAnnotation[];
+};
+
+export function serializeFeedback(
+  feedback: FeedbackRecord,
+  access?: FeedbackAccess,
+): SerializedFeedback {
   const capabilities = access
     ? {
         editOriginal: access.userId === feedback.authorUserId,
@@ -22,9 +43,4 @@ function serializeFeedbackImpl(feedback: FeedbackRecord, access?: FeedbackAccess
     })),
     capabilities,
   };
-}
-export function serializeFeedback(
-  ...args: Parameters<typeof serializeFeedbackImpl>
-): ReturnType<typeof serializeFeedbackImpl> {
-  return serializeFeedbackImpl(...args);
 }

@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { computeReportProgress, type PeriodState, type ReportProgress } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
@@ -144,28 +145,25 @@ export async function findOverlappingPeriod(
   return row ?? null;
 }
 
+const READ_PERIOD_SELECT = {
+  id: true,
+  periodStart: true,
+  periodEnd: true,
+  deadline: true,
+  weekLabel: true,
+  periodState: true,
+} as const satisfies Prisma.ReportSelect;
+
+type PeriodAuditSnapshot = Prisma.ReportGetPayload<{ select: typeof READ_PERIOD_SELECT }>;
+
 // Selection is the audit envelope's `from`-snapshot shape, not the full row.
 export async function readPeriodById(
   prisma: PrismaService,
   periodId: string,
-): Promise<{
-  id: string;
-  periodStart: Date;
-  periodEnd: Date;
-  deadline: Date | null;
-  weekLabel: string | null;
-  periodState: PeriodState;
-} | null> {
+): Promise<PeriodAuditSnapshot | null> {
   return prisma.report.findUnique({
     where: { id: periodId },
-    select: {
-      id: true,
-      periodStart: true,
-      periodEnd: true,
-      deadline: true,
-      weekLabel: true,
-      periodState: true,
-    },
+    select: READ_PERIOD_SELECT,
   });
 }
 

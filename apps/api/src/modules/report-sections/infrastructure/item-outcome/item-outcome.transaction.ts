@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import {
   draftSaveSchema,
   type ItemOutcomeResult,
+  type ItemOutcomeState,
   MAX_RECORDS_PER_SECTION_SAVE,
   type PromotePlanInput,
   type ReportSectionReadModel,
@@ -37,6 +38,31 @@ import {
 
 type Item = ReportSectionReadModel["items"][number];
 
+interface OutcomeTransition {
+  beforeState: Readonly<ItemOutcomeState>;
+  afterState: Readonly<ItemOutcomeState>;
+  text: string;
+}
+
+type OutcomeCandidate = Omit<
+  Item,
+  | "projectId"
+  | "activityId"
+  | "priorityRank"
+  | "pausedReason"
+  | "nextStepText"
+  | "resolution"
+  | "outcomeHistory"
+> & {
+  projectId: string | null;
+  activityId: string | null;
+  priorityRank: number | null;
+  pausedReason: string | null;
+  nextStepText: string | null;
+  resolution: null;
+  outcomeHistory: never[];
+};
+
 function parentProjectId(source: Item, command: ResolvePlanInput): string | null {
   if (command.parent === undefined) return source.projectId ?? null;
   if (command.parent.kind === "product") return command.parent.id;
@@ -52,35 +78,8 @@ function parentActivityId(source: Item, command: ResolvePlanInput): string | nul
 export function outcomeCandidate(
   source: Item,
   command: ResolvePlanInput,
-  transition: ReturnType<typeof resolveItemTransition>,
-): {
-  text: string;
-  projectId: string | null;
-  activityId: string | null;
-  stageNames: readonly string[];
-  priorityRank: number | null;
-  carriedOver: boolean;
-  resolution: null;
-  outcomeHistory: never[];
-  type: "current" | "next";
-  workflowStatus: "paused" | "planned" | "in_progress" | "postponed" | "done";
-  pausedReason: string | null;
-  nextStepText: string | null;
-  tag: string;
-  id?: string | undefined;
-  stableId?: string | undefined;
-  comments?:
-    | readonly Readonly<
-        Readonly<{
-          id: string;
-          reviewerId: string;
-          text: string;
-          createdAt: Date;
-          reviewerName?: string | undefined;
-        }>
-      >[]
-    | undefined;
-} {
+  transition: OutcomeTransition,
+): OutcomeCandidate {
   const projectId = parentProjectId(source, command);
   const activityId = parentActivityId(source, command);
   return {

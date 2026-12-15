@@ -24,6 +24,10 @@ export const THREAD_MESSAGES_INCLUDE = {
   threadMessages: { orderBy: [{ timestamp: "asc" }, { id: "asc" }] },
 } satisfies PrismaTypes.AgentationAnnotationInclude;
 
+type AnnotationForSync = PrismaTypes.AgentationAnnotationGetPayload<{
+  include: typeof THREAD_MESSAGES_INCLUDE;
+}>;
+
 export async function findDeletionForSync(
   db: Db,
   access: FeedbackAccess,
@@ -47,12 +51,12 @@ export async function findDeletionForSync(
   });
 }
 
-async function findAnnotationForSyncImpl(
+export async function findAnnotationForSync(
   db: Db,
   access: FeedbackAccess,
   sessionId: string,
   id: string,
-) {
+): Promise<AnnotationForSync | null> {
   return db.agentationAnnotation.findFirst({
     where: {
       sessionId,
@@ -61,11 +65,6 @@ async function findAnnotationForSyncImpl(
     },
     include: THREAD_MESSAGES_INCLUDE,
   });
-}
-export function findAnnotationForSync(
-  ...args: Parameters<typeof findAnnotationForSyncImpl>
-): ReturnType<typeof findAnnotationForSyncImpl> {
-  return findAnnotationForSyncImpl(...args);
 }
 
 export async function lockAgentationSession(db: Db, sessionId: string): Promise<boolean> {
