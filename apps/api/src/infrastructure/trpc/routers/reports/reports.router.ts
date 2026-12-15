@@ -3,10 +3,12 @@ import {
   compiledHistoryInputSchema,
   incompleteDraftSaveSchema,
   paginationInputSchema,
+  type ReportSectionReadModel,
   submitSectionSchema,
   type UserSession,
 } from "@weeklyreport/shared";
 import { assertRole } from "@weeklyreport/shared/trpc";
+import type { z } from "zod";
 
 import type { ReportSectionsService } from "../../../../modules/report-sections/index.js";
 import type { WeeklyReportService } from "../../../../modules/weekly-report/index.js";
@@ -17,6 +19,9 @@ import {
   captureMutationAuditInputMiddleware,
   protectedProcedure,
   router,
+  type TrpcMutationProcedure,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
 } from "../../trpc/trpc.middleware.js";
 
 interface ReportsRouterDeps {
@@ -46,6 +51,36 @@ function assertContentWriter(
     throw error;
   }
 }
+
+interface ReportsRouterRecordFields {
+  compiledHistory: TrpcQueryProcedure<
+    z.input<typeof compiledHistoryInputSchema> | undefined,
+    Awaited<ReturnType<WeeklyReportService["compiledHistory"]>>
+  >;
+  getActive: TrpcQueryProcedure<void, ReportSectionReadModel | null>;
+  myHistory: TrpcQueryProcedure<
+    z.input<typeof paginationInputSchema>,
+    Awaited<ReturnType<ReportSectionsService["myHistory"]>>
+  >;
+  saveDraft: TrpcMutationProcedure<
+    z.input<typeof incompleteDraftSaveSchema>,
+    Awaited<ReturnType<ReportSectionsService["saveDraft"]>>
+  >;
+  submit: TrpcMutationProcedure<
+    z.input<typeof submitSectionSchema>,
+    Awaited<ReturnType<ReportSectionsService["submitSection"]>>
+  >;
+  latestForViewer: TrpcQueryProcedure<
+    void,
+    Awaited<ReturnType<WeeklyReportService["latestForViewer"]>>
+  >;
+}
+
+export type ReportsRouterRecord = {
+  [TKey in keyof ReportsRouterRecordFields]: ReportsRouterRecordFields[TKey];
+};
+
+type ReportsRouter = TrpcRouterOf<ReportsRouterRecord>;
 
 function createSectionProcedures(deps: ReportsRouterDeps) {
   return {
@@ -123,14 +158,9 @@ function createReportNavigationProcedures(deps: ReportsRouterDeps) {
   };
 }
 
-function createReportsRouterImpl(deps: ReportsRouterDeps) {
+export function createReportsRouter(deps: ReportsRouterDeps): ReportsRouter {
   return router({
     ...createSectionProcedures(deps),
     ...createReportNavigationProcedures(deps),
   });
-}
-export function createReportsRouter(
-  ...args: Parameters<typeof createReportsRouterImpl>
-): ReturnType<typeof createReportsRouterImpl> {
-  return createReportsRouterImpl(...args);
 }

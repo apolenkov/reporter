@@ -4,7 +4,7 @@ import path from "node:path";
 import url from "node:url";
 import { promisify } from "node:util";
 
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
 import { MS_PER_MINUTE, type ReseedVariant, reseedVariantSchema } from "@weeklyreport/shared";
 import { z } from "zod";
@@ -21,6 +21,9 @@ import {
   protectedProcedure,
   publicProcedure,
   router,
+  type TrpcMutationProcedure,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
 } from "../trpc/trpc.middleware.js";
 
 // wipeAndReseed: child-process timeout per seed profile — stress writes
@@ -80,6 +83,40 @@ const childFailureFields = (error: unknown) => ({
       : null,
 });
 
+const devUserSelect = {
+  id: true,
+  email: true,
+  name: true,
+  role: true,
+} as const satisfies Prisma.UserSelect;
+
+type DevUser = Prisma.UserGetPayload<{ select: typeof devUserSelect }>;
+
+interface DevRuntimeTarget {
+  database: string;
+  redisDb: EnvConfig["REDIS_DB"];
+}
+
+interface DevReseedResult {
+  ok: boolean;
+  variant: ReseedVariant;
+  output: string;
+}
+
+const wipeAndReseedInputSchema = z.object({ variant: reseedVariantSchema });
+
+interface DevRouterRecordFields {
+  listUsers: TrpcQueryProcedure<void, DevUser[]>;
+  runtimeTarget: TrpcQueryProcedure<void, DevRuntimeTarget>;
+  wipeAndReseed: TrpcMutationProcedure<z.input<typeof wipeAndReseedInputSchema>, DevReseedResult>;
+}
+
+export type DevRouterRecord = {
+  [TKey in keyof DevRouterRecordFields]: DevRouterRecordFields[TKey];
+};
+
+type DevRouter = TrpcRouterOf<DevRouterRecord>;
+
 async function runReseed(
   logger: AppLogger,
   variant: ReseedVariant,
@@ -131,7 +168,7 @@ const resolveRepoRoot = (envRoot: string | undefined): string => {
   return repoRoot;
 };
 
-function createDevRouterImpl(deps: DevRouterDeps) {
+export function createDevRouter(deps: DevRouterDeps): DevRouter {
   // ponytail: per-process flag; a multi-replica dev stack would need a DB lock.
   const reseed = { inFlight: false };
   return router({
@@ -141,7 +178,7 @@ function createDevRouterImpl(deps: DevRouterDeps) {
     listUsers: publicProcedure.query(async () => {
       assertDevMode(deps.env);
       const users = await deps.prisma.user.findMany({
-        select: { id: true, email: true, name: true, role: true },
+        select: devUserSelect,
         orderBy: [{ role: "asc" }, { name: "asc" }],
       });
       return users;
@@ -170,11 +207,7 @@ function createDevRouterImpl(deps: DevRouterDeps) {
     // is required because a wipe is too destructive to run on an implicit
     // default an operator did not choose.
     wipeAndReseed: protectedProcedure
-      .input(
-        z.object({
-          variant: reseedVariantSchema,
-        }),
-      )
+      .input(wipeAndReseedInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(async ({ input, ctx }) => {
         assertDevMode(deps.env);
@@ -208,9 +241,4 @@ function createDevRouterImpl(deps: DevRouterDeps) {
         }
       }),
   });
-}
-export function createDevRouter(
-  ...args: Parameters<typeof createDevRouterImpl>
-): ReturnType<typeof createDevRouterImpl> {
-  return createDevRouterImpl(...args);
 }

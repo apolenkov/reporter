@@ -19,6 +19,10 @@ import {
   captureMutationAuditInputMiddleware,
   headProcedure,
   router,
+  type TrpcMutationProcedure,
+  type TrpcProcedureRecord,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
 } from "../../trpc/trpc.middleware.js";
 
 const MAX_FAILED_JOBS_LIMIT = 200;
@@ -81,6 +85,56 @@ const retryFailedInputSchema = z.object({
 });
 const removeFailedInputSchema = retryFailedInputSchema;
 
+interface ActionLogRouterRecordFields {
+  list: TrpcQueryProcedure<
+    z.input<typeof paginationInputSchema> | undefined,
+    z.output<typeof adminActionLogPageSchema>
+  >;
+}
+
+export type ActionLogRouterRecord = {
+  [TKey in keyof ActionLogRouterRecordFields]: ActionLogRouterRecordFields[TKey];
+};
+
+type ActionLogRouter = TrpcRouterOf<ActionLogRouterRecord>;
+
+interface JobsRouterRecordFields {
+  listFailed: TrpcQueryProcedure<
+    z.input<typeof listFailedInputSchema>,
+    Awaited<ReturnType<JobsService["listFailed"]>>
+  >;
+  retryFailed: TrpcMutationProcedure<
+    z.input<typeof retryFailedInputSchema>,
+    Awaited<ReturnType<JobsService["retryFailed"]>>
+  >;
+  removeFailed: TrpcMutationProcedure<
+    z.input<typeof removeFailedInputSchema>,
+    Awaited<ReturnType<JobsService["removeFailed"]>>
+  >;
+  listPdfRecovery: TrpcQueryProcedure<
+    z.input<typeof listPdfRecoveryInputSchema>,
+    z.output<typeof pdfRecoveryJobListSchema>
+  >;
+  retryPdfRecovery: TrpcMutationProcedure<
+    z.input<typeof pdfRecoveryRetryInputSchema>,
+    z.output<typeof pdfRecoveryRetryResultSchema>
+  >;
+}
+
+export type JobsRouterRecord = {
+  [TKey in keyof JobsRouterRecordFields]: JobsRouterRecordFields[TKey];
+};
+
+type JobsRouter = TrpcRouterOf<JobsRouterRecord>;
+
+interface AdminOpsProceduresFields {
+  dlqCount: TrpcQueryProcedure<void, Awaited<ReturnType<JobsService["countFailed"]>>>;
+  actionLog: ActionLogRouter;
+  jobs: JobsRouter;
+}
+
+export type AdminOpsProcedures = TrpcProcedureRecord<AdminOpsProceduresFields>;
+
 // In-app DLQ triage so head need not leave the SPA for Bull Board.
 function createJobsRouter(deps: AdminOpsDeps) {
   return router({
@@ -126,7 +180,7 @@ function createJobsRouter(deps: AdminOpsDeps) {
   });
 }
 
-function createAdminOpsProceduresImpl(deps: AdminOpsDeps) {
+export function createAdminOpsProcedures(deps: AdminOpsDeps): AdminOpsProcedures {
   return {
     dlqCount: adminProcedure.query(() =>
       withDomainErrorMapping(() => requireJobsService(deps.jobsService).countFailed()),
@@ -134,9 +188,4 @@ function createAdminOpsProceduresImpl(deps: AdminOpsDeps) {
     actionLog: createActionLogRouter(deps),
     jobs: createJobsRouter(deps),
   };
-}
-export function createAdminOpsProcedures(
-  ...args: Parameters<typeof createAdminOpsProceduresImpl>
-): ReturnType<typeof createAdminOpsProceduresImpl> {
-  return createAdminOpsProceduresImpl(...args);
 }

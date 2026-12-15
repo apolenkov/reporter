@@ -4,6 +4,7 @@ import {
   projectActivityLeadEdgeSchema,
   projectActivityUpdateSchema,
 } from "@weeklyreport/shared";
+import type { z } from "zod";
 
 import type { ProjectActivityService } from "../../../../modules/project-activity/index.js";
 import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
@@ -11,6 +12,9 @@ import {
   adminProcedure,
   captureMutationAuditInputMiddleware,
   router,
+  type TrpcMutationProcedure,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
 } from "../../trpc/trpc.middleware.js";
 
 interface ProjectActivityRouterDeps {
@@ -21,7 +25,39 @@ interface ProjectActivityRouterDeps {
 // not under activity.* (that namespace is the live-status feed). Attachment
 // and reference validation live in ProjectActivityService.
 
-function createProjectActivityRouterImpl(deps: ProjectActivityRouterDeps) {
+interface ProjectActivityRouterRecordFields {
+  list: TrpcQueryProcedure<void, Awaited<ReturnType<ProjectActivityService["list"]>>>;
+  create: TrpcMutationProcedure<
+    z.input<typeof projectActivityCreateSchema>,
+    Awaited<ReturnType<ProjectActivityService["create"]>>
+  >;
+  update: TrpcMutationProcedure<
+    z.input<typeof projectActivityUpdateSchema>,
+    Awaited<ReturnType<ProjectActivityService["update"]>>
+  >;
+  archive: TrpcMutationProcedure<
+    z.input<typeof projectActivityArchiveSchema>,
+    Awaited<ReturnType<ProjectActivityService["archive"]>>
+  >;
+  attachLead: TrpcMutationProcedure<
+    z.input<typeof projectActivityLeadEdgeSchema>,
+    { success: true }
+  >;
+  detachLead: TrpcMutationProcedure<
+    z.input<typeof projectActivityLeadEdgeSchema>,
+    { success: true }
+  >;
+}
+
+export type ProjectActivityRouterRecord = {
+  [TKey in keyof ProjectActivityRouterRecordFields]: ProjectActivityRouterRecordFields[TKey];
+};
+
+type ProjectActivityRouter = TrpcRouterOf<ProjectActivityRouterRecord>;
+
+export function createProjectActivityRouter(
+  deps: ProjectActivityRouterDeps,
+): ProjectActivityRouter {
   return router({
     list: adminProcedure.query(() =>
       withDomainErrorMapping(() => deps.projectActivityService.list()),
@@ -68,9 +104,4 @@ function createProjectActivityRouterImpl(deps: ProjectActivityRouterDeps) {
         }),
       ),
   });
-}
-export function createProjectActivityRouter(
-  ...args: Parameters<typeof createProjectActivityRouterImpl>
-): ReturnType<typeof createProjectActivityRouterImpl> {
-  return createProjectActivityRouterImpl(...args);
 }

@@ -1,22 +1,44 @@
-import { router } from "../../trpc/trpc.middleware.js";
-import { type AdminAiPromptDeps, createAdminAiPromptProcedures } from "./ai-prompts.procedures.js";
+import { router, type TrpcRouterOf } from "../../trpc/trpc.middleware.js";
+import {
+  type AdminAiPromptDeps,
+  type AdminAiPromptProcedures,
+  createAdminAiPromptProcedures,
+} from "./ai-prompts.procedures.js";
 import {
   type AdminAiProviderDeps,
+  type AdminAiProviderProcedures,
   createAdminAiProviderProcedures,
 } from "./ai-provider.procedures.js";
-import { type AdminCatalogDeps, createAdminCatalogProcedures } from "./catalog.procedures.js";
-import { type AdminOpsDeps, createAdminOpsProcedures } from "./ops.procedures.js";
-import { type AdminPeriodsDeps, createAdminPeriodsProcedures } from "./periods.procedures.js";
+import {
+  type AdminCatalogDeps,
+  type AdminCatalogProcedures,
+  createAdminCatalogProcedures,
+} from "./catalog.procedures.js";
+import {
+  type ActionLogRouterRecord,
+  type AdminOpsDeps,
+  type AdminOpsProcedures,
+  createAdminOpsProcedures,
+  type JobsRouterRecord,
+} from "./ops.procedures.js";
+import {
+  type AdminPeriodsDeps,
+  type AdminPeriodsProcedures,
+  createAdminPeriodsProcedures,
+} from "./periods.procedures.js";
 import {
   type AdminReminderPoliciesDeps,
+  type AdminReminderPoliciesProcedures,
   createAdminReminderPoliciesProcedures,
 } from "./reminder-policies.procedures.js";
 import {
   type AdminSettingsDeps,
+  type AdminSettingsProcedures,
   createAdminSettingsProcedures,
 } from "./reopen-requests/settings.procedures.js";
 import {
   type AdminUsersDeps,
+  type AdminUsersProcedures,
   createAdminUsersProcedures,
 } from "./reopen-requests/users.procedures.js";
 
@@ -31,7 +53,21 @@ interface AdminRouterDeps
     AdminAiProviderDeps,
     AdminAiPromptDeps {}
 
-function createAdminRouterImpl(deps: AdminRouterDeps) {
+export type AdminRouterRecord = AdminSettingsProcedures &
+  AdminUsersProcedures &
+  AdminCatalogProcedures &
+  AdminPeriodsProcedures &
+  AdminReminderPoliciesProcedures & {
+    aiProvider: AdminAiProviderProcedures;
+    aiPrompts: AdminAiPromptProcedures;
+    dlqCount: AdminOpsProcedures["dlqCount"];
+    actionLog: ActionLogRouterRecord;
+    jobs: JobsRouterRecord;
+  };
+
+type AdminRouter = TrpcRouterOf<AdminRouterRecord>;
+
+export function createAdminRouter(deps: AdminRouterDeps): AdminRouter {
   return router({
     ...createAdminSettingsProcedures(deps),
     aiProvider: createAdminAiProviderProcedures(deps),
@@ -42,9 +78,4 @@ function createAdminRouterImpl(deps: AdminRouterDeps) {
     ...createAdminReminderPoliciesProcedures(deps),
     ...createAdminOpsProcedures(deps),
   });
-}
-export function createAdminRouter(
-  ...args: Parameters<typeof createAdminRouterImpl>
-): ReturnType<typeof createAdminRouterImpl> {
-  return createAdminRouterImpl(...args);
 }

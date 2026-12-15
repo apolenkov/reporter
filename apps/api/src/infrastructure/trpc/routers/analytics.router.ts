@@ -1,12 +1,21 @@
 import {
   leadVelocityInputSchema,
+  type LeadVelocityOutput,
   periodComparisonInputSchema,
+  type PeriodComparisonOutput,
   trafficLightHistoryInputSchema,
+  type TrafficLightHistoryOutput,
 } from "@weeklyreport/shared";
+import type { z } from "zod";
 
 import type { AnalyticsService } from "../../../modules/analytics/index.js";
 import { withDomainErrorMapping } from "../trpc/trpc.error-mapper.js";
-import { anyRoleProcedure, router } from "../trpc/trpc.middleware.js";
+import {
+  anyRoleProcedure,
+  router,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
+} from "../trpc/trpc.middleware.js";
 
 interface AnalyticsRouterDeps {
   readonly analyticsService: AnalyticsService;
@@ -15,7 +24,25 @@ interface AnalyticsRouterDeps {
 // anyRoleProcedure: all roles consume trends; repository published-only floor
 // keeps viewers on published-period rows.
 
-function createAnalyticsRouterImpl(deps: AnalyticsRouterDeps) {
+interface AnalyticsRouterRecordFields {
+  trafficLightHistory: TrpcQueryProcedure<
+    z.input<typeof trafficLightHistoryInputSchema>,
+    TrafficLightHistoryOutput
+  >;
+  leadVelocity: TrpcQueryProcedure<z.input<typeof leadVelocityInputSchema>, LeadVelocityOutput>;
+  periodComparison: TrpcQueryProcedure<
+    z.input<typeof periodComparisonInputSchema>,
+    PeriodComparisonOutput
+  >;
+}
+
+export type AnalyticsRouterRecord = {
+  [TKey in keyof AnalyticsRouterRecordFields]: AnalyticsRouterRecordFields[TKey];
+};
+
+type AnalyticsRouter = TrpcRouterOf<AnalyticsRouterRecord>;
+
+export function createAnalyticsRouter(deps: AnalyticsRouterDeps): AnalyticsRouter {
   return router({
     trafficLightHistory: anyRoleProcedure
       .input(trafficLightHistoryInputSchema)
@@ -33,9 +60,4 @@ function createAnalyticsRouterImpl(deps: AnalyticsRouterDeps) {
         withDomainErrorMapping(() => deps.analyticsService.periodComparison(input, ctx.session)),
       ),
   });
-}
-export function createAnalyticsRouter(
-  ...args: Parameters<typeof createAnalyticsRouterImpl>
-): ReturnType<typeof createAnalyticsRouterImpl> {
-  return createAnalyticsRouterImpl(...args);
 }

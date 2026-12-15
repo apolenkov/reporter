@@ -5,10 +5,16 @@ import type { AppLogger } from "../../../../lib/logger/logger.js";
 import {
   WeeklyReportDomainError,
   type WeeklyReportService,
+  type WeeklyReportServiceResult,
 } from "../../../../modules/weekly-report/index.js";
 import type { TrpcContext } from "../../trpc/trpc.context.js";
 import { mapDomainError } from "../../trpc/trpc.error-mapper.js";
-import { anyRoleProcedure, router } from "../../trpc/trpc.middleware.js";
+import {
+  anyRoleProcedure,
+  router,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
+} from "../../trpc/trpc.middleware.js";
 
 const WEEKLY_REPORT_LOAD_LOG_PHASE = "weekly-report.load";
 const WEEKLY_REPORT_GET_PROCEDURE = "weeklyReport.get";
@@ -100,47 +106,53 @@ function emitScopeAudit(
   });
 }
 
+const weeklyReportGetInputSchema = z.object({ reportId: z.uuid().optional() }).optional();
+
+type WeeklyReportGetOutput =
+  | Omit<Extract<WeeklyReportServiceResult, { status: "no-period" }>, "crossGroup">
+  | Omit<Extract<WeeklyReportServiceResult, { status: "active" }>, "crossGroup">;
+
+interface WeeklyReportRouterRecordFields {
+  get: TrpcQueryProcedure<z.input<typeof weeklyReportGetInputSchema>, WeeklyReportGetOutput>;
+}
+
+export type WeeklyReportRouterRecord = {
+  [TKey in keyof WeeklyReportRouterRecordFields]: WeeklyReportRouterRecordFields[TKey];
+};
+
+type WeeklyReportRouter = TrpcRouterOf<WeeklyReportRouterRecord>;
+
 // weeklyReport.get uses anyRoleProcedure because
 // viewers, leads, heads, and admins all consume this surface. The service and
 // repository apply the caller's scope to the resolved report.
 
-function createWeeklyReportRouterImpl(deps: WeeklyReportRouterDeps) {
+export function createWeeklyReportRouter(deps: WeeklyReportRouterDeps): WeeklyReportRouter {
   return router({
-    get: anyRoleProcedure
-      .input(z.object({ reportId: z.uuid().optional() }).optional())
-      .query(async ({ input, ctx }) => {
-        const scope: WeeklyReportLoadScope = {
-          userId: ctx.session.userId,
-          role: ctx.session.role,
-          requestedReportId: input?.reportId ?? null,
-        };
-        try {
-          const result = await deps.weeklyReportService.getWeeklyReport(
-            input?.reportId,
-            ctx.session,
-          );
-          // No-period is a normal 200 response, not an error path.
-          if (result.status === "no-period") {
-            ctx.logger.info("weekly report: no active period", loadLogFields(scope));
-            // crossGroup is an internal audit signal — strip before sending.
-            const { crossGroup: _crossGroup, ...publicResult } = result;
-            return publicResult;
-          }
-          const { crossGroup, ...publicResult } = result;
-          if (shouldEmitScopeAudit(crossGroup, ctx.session.role)) {
-            emitScopeAudit(ctx, ctx.session, crossGroup, result.reportId);
-          }
-          logWeeklyReportSuccess(ctx.logger, scope, result);
+    get: anyRoleProcedure.input(weeklyReportGetInputSchema).query(async ({ input, ctx }) => {
+      const scope: WeeklyReportLoadScope = {
+        userId: ctx.session.userId,
+        role: ctx.session.role,
+        requestedReportId: input?.reportId ?? null,
+      };
+      try {
+        const result = await deps.weeklyReportService.getWeeklyReport(input?.reportId, ctx.session);
+        // No-period is a normal 200 response, not an error path.
+        if (result.status === "no-period") {
+          ctx.logger.info("weekly report: no active period", loadLogFields(scope));
+          // crossGroup is an internal audit signal — strip before sending.
+          const { crossGroup: _crossGroup, ...publicResult } = result;
           return publicResult;
-        } catch (error) {
-          logWeeklyReportFailure(ctx.logger, scope, error);
-          throw mapDomainError(error);
         }
-      }),
+        const { crossGroup, ...publicResult } = result;
+        if (shouldEmitScopeAudit(crossGroup, ctx.session.role)) {
+          emitScopeAudit(ctx, ctx.session, crossGroup, result.reportId);
+        }
+        logWeeklyReportSuccess(ctx.logger, scope, result);
+        return publicResult;
+      } catch (error) {
+        logWeeklyReportFailure(ctx.logger, scope, error);
+        throw mapDomainError(error);
+      }
+    }),
   });
-}
-export function createWeeklyReportRouter(
-  ...args: Parameters<typeof createWeeklyReportRouterImpl>
-): ReturnType<typeof createWeeklyReportRouterImpl> {
-  return createWeeklyReportRouterImpl(...args);
 }

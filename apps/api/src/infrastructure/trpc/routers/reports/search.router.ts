@@ -1,9 +1,15 @@
 import { TRPCError } from "@trpc/server";
-import { searchQueryInputSchema } from "@weeklyreport/shared";
+import { searchQueryInputSchema, type SearchQueryOutput } from "@weeklyreport/shared";
+import type { z } from "zod";
 
 import { SearchAuthorizationError, type SearchService } from "../../../../modules/search/index.js";
 import { mapDomainError } from "../../trpc/trpc.error-mapper.js";
-import { protectedProcedure, router } from "../../trpc/trpc.middleware.js";
+import {
+  protectedProcedure,
+  router,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
+} from "../../trpc/trpc.middleware.js";
 
 interface SearchRouterDeps {
   searchService: SearchService;
@@ -12,7 +18,17 @@ interface SearchRouterDeps {
 // Service applies role/scope authorization via SearchAuthorizationError →
 // FORBIDDEN; protectedProcedure is enough because the service is the authz gate.
 
-function createSearchRouterImpl(deps: SearchRouterDeps) {
+interface SearchRouterRecordFields {
+  query: TrpcQueryProcedure<z.input<typeof searchQueryInputSchema>, SearchQueryOutput>;
+}
+
+export type SearchRouterRecord = {
+  [TKey in keyof SearchRouterRecordFields]: SearchRouterRecordFields[TKey];
+};
+
+type SearchRouter = TrpcRouterOf<SearchRouterRecord>;
+
+export function createSearchRouter(deps: SearchRouterDeps): SearchRouter {
   return router({
     query: protectedProcedure.input(searchQueryInputSchema).query(async ({ input, ctx }) => {
       try {
@@ -36,9 +52,4 @@ function createSearchRouterImpl(deps: SearchRouterDeps) {
       }
     }),
   });
-}
-export function createSearchRouter(
-  ...args: Parameters<typeof createSearchRouterImpl>
-): ReturnType<typeof createSearchRouterImpl> {
-  return createSearchRouterImpl(...args);
 }

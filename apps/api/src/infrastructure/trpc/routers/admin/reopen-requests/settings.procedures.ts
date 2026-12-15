@@ -1,8 +1,10 @@
 import {
   appSettingsUpdateSchema,
   omitUndefinedProperties,
+  type Organization,
   organizationUpdateSchema,
 } from "@weeklyreport/shared";
+import type { z } from "zod";
 
 import type { SnapshotAdminService } from "../../../../../modules/admin/index.js";
 import type { OrganizationService } from "../../../../../modules/organization/index.js";
@@ -11,6 +13,9 @@ import { mapDomainError, withDomainErrorMapping } from "../../../trpc/trpc.error
 import {
   adminProcedure,
   captureMutationAuditInputMiddleware,
+  type TrpcMutationProcedure,
+  type TrpcProcedureRecord,
+  type TrpcQueryProcedure,
 } from "../../../trpc/trpc.middleware.js";
 
 export interface AdminSettingsDeps {
@@ -18,7 +23,23 @@ export interface AdminSettingsDeps {
   readonly organizationService: OrganizationService;
 }
 
-function createSnapshotSettingsProcedures(deps: AdminSettingsDeps) {
+interface AdminSettingsProceduresFields {
+  snapshot: TrpcQueryProcedure<void, Awaited<ReturnType<SnapshotAdminService["getSnapshot"]>>>;
+  getSettings: TrpcQueryProcedure<void, Awaited<ReturnType<SnapshotAdminService["getSettings"]>>>;
+  updateSettings: TrpcMutationProcedure<
+    z.input<typeof appSettingsUpdateSchema>,
+    Awaited<ReturnType<SnapshotAdminService["updateSettings"]>>
+  >;
+  getOrganization: TrpcQueryProcedure<
+    void,
+    Awaited<ReturnType<OrganizationService["getOrganization"]>>
+  >;
+  updateOrganization: TrpcMutationProcedure<z.input<typeof organizationUpdateSchema>, Organization>;
+}
+
+export type AdminSettingsProcedures = TrpcProcedureRecord<AdminSettingsProceduresFields>;
+
+export function createAdminSettingsProcedures(deps: AdminSettingsDeps): AdminSettingsProcedures {
   return {
     snapshot: adminProcedure.query(() =>
       withDomainErrorMapping(() => deps.snapshotAdminService.getSnapshot()),
@@ -34,11 +55,6 @@ function createSnapshotSettingsProcedures(deps: AdminSettingsDeps) {
           deps.snapshotAdminService.updateSettings(omitUndefinedProperties(input)),
         ),
       ),
-  };
-}
-
-function createOrganizationProcedures(deps: AdminSettingsDeps) {
-  return {
     getOrganization: adminProcedure.query(() =>
       withDomainErrorMapping(() => deps.organizationService.getOrganization()),
     ),
@@ -65,16 +81,4 @@ function createOrganizationProcedures(deps: AdminSettingsDeps) {
         }
       }),
   };
-}
-
-function createAdminSettingsProceduresImpl(deps: AdminSettingsDeps) {
-  return {
-    ...createSnapshotSettingsProcedures(deps),
-    ...createOrganizationProcedures(deps),
-  };
-}
-export function createAdminSettingsProcedures(
-  ...args: Parameters<typeof createAdminSettingsProceduresImpl>
-): ReturnType<typeof createAdminSettingsProceduresImpl> {
-  return createAdminSettingsProceduresImpl(...args);
 }

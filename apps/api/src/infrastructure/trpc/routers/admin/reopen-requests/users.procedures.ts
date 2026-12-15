@@ -9,6 +9,8 @@ import { mapDomainError, withDomainErrorMapping } from "../../../trpc/trpc.error
 import {
   adminProcedure,
   captureMutationAuditInputMiddleware,
+  type TrpcMutationProcedure,
+  type TrpcProcedureRecord,
 } from "../../../trpc/trpc.middleware.js";
 
 export interface AdminUsersDeps {
@@ -18,7 +20,30 @@ export interface AdminUsersDeps {
   readonly sessionRevocationService: SessionRevocationService;
 }
 
-function createAdminUsersProceduresImpl(deps: AdminUsersDeps) {
+const userIdInputSchema = z.object({ userId: z.uuid() });
+
+interface AdminUsersProceduresFields {
+  saveUser: TrpcMutationProcedure<
+    z.input<typeof adminUserInputSchema>,
+    Awaited<ReturnType<SnapshotAdminService["upsertUser"]>>
+  >;
+  deleteUser: TrpcMutationProcedure<
+    z.input<typeof userIdInputSchema>,
+    Awaited<ReturnType<SnapshotAdminService["removeUser"]>>
+  >;
+  deactivateUser: TrpcMutationProcedure<
+    z.input<typeof userIdInputSchema>,
+    Awaited<ReturnType<SnapshotAdminService["deactivateUser"]>>
+  >;
+  activateUser: TrpcMutationProcedure<
+    z.input<typeof userIdInputSchema>,
+    Awaited<ReturnType<SnapshotAdminService["activateUser"]>>
+  >;
+}
+
+export type AdminUsersProcedures = TrpcProcedureRecord<AdminUsersProceduresFields>;
+
+export function createAdminUsersProcedures(deps: AdminUsersDeps): AdminUsersProcedures {
   return {
     saveUser: adminProcedure
       .input(adminUserInputSchema)
@@ -30,7 +55,7 @@ function createAdminUsersProceduresImpl(deps: AdminUsersDeps) {
       ),
 
     deleteUser: adminProcedure
-      .input(z.object({ userId: z.uuid() }))
+      .input(userIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input, ctx }) =>
         withDomainErrorMapping(() =>
@@ -40,7 +65,7 @@ function createAdminUsersProceduresImpl(deps: AdminUsersDeps) {
 
     // Redis revoke so in-flight JWTs fail immediately (not only JWT TTL).
     deactivateUser: adminProcedure
-      .input(z.object({ userId: z.uuid() }))
+      .input(userIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(async ({ input, ctx }) => {
         try {
@@ -58,7 +83,7 @@ function createAdminUsersProceduresImpl(deps: AdminUsersDeps) {
     // Clear Redis revoke so new logins are not blocked by a stale revoke set.
     // A failed removal converges via the service's hourly reconcile sweep.
     activateUser: adminProcedure
-      .input(z.object({ userId: z.uuid() }))
+      .input(userIdInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(async ({ input }) => {
         try {
@@ -70,9 +95,4 @@ function createAdminUsersProceduresImpl(deps: AdminUsersDeps) {
         }
       }),
   };
-}
-export function createAdminUsersProcedures(
-  ...args: Parameters<typeof createAdminUsersProceduresImpl>
-): ReturnType<typeof createAdminUsersProceduresImpl> {
-  return createAdminUsersProceduresImpl(...args);
 }

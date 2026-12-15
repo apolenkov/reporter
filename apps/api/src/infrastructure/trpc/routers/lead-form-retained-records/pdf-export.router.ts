@@ -6,19 +6,47 @@ import {
   captureMutationAuditInputMiddleware,
   leadershipProcedure,
   router,
+  type TrpcMutationProcedure,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
 } from "../../trpc/trpc.middleware.js";
 
 interface PdfExportRouterDeps {
   pdfExportService: PdfExportService;
 }
 
-function createPdfExportRouterImpl(deps: PdfExportRouterDeps) {
+const pdfExportRequestInputSchema = z.object({ reportId: z.uuid() });
+const pdfExportStatusInputSchema = z.object({ jobId: z.uuid() });
+const pdfExportRenderInputSchema = z.object({ jobId: z.uuid(), reportId: z.uuid() });
+
+interface PdfExportRouterRecordFields {
+  request: TrpcMutationProcedure<
+    z.input<typeof pdfExportRequestInputSchema>,
+    Awaited<ReturnType<PdfExportService["requestPdfExport"]>>
+  >;
+  status: TrpcQueryProcedure<
+    z.input<typeof pdfExportStatusInputSchema>,
+    Awaited<ReturnType<PdfExportService["getPdfExportStatus"]>>
+  >;
+  render: TrpcQueryProcedure<
+    z.input<typeof pdfExportRenderInputSchema>,
+    Awaited<ReturnType<PdfExportService["getPdfExportRender"]>>
+  >;
+}
+
+export type PdfExportRouterRecord = {
+  [TKey in keyof PdfExportRouterRecordFields]: PdfExportRouterRecordFields[TKey];
+};
+
+type PdfExportRouter = TrpcRouterOf<PdfExportRouterRecord>;
+
+export function createPdfExportRouter(deps: PdfExportRouterDeps): PdfExportRouter {
   return router({
     // Lead is the data subject, not an exporter — leadershipProcedure only.
     // PDF render is requester-scoped: worker token carries their userId so the
     // print page matches their in-app view (full vs group slice).
     request: leadershipProcedure
-      .input(z.object({ reportId: z.uuid() }))
+      .input(pdfExportRequestInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input, ctx }) =>
         withDomainErrorMapping(() =>
@@ -27,7 +55,7 @@ function createPdfExportRouterImpl(deps: PdfExportRouterDeps) {
       ),
 
     status: leadershipProcedure
-      .input(z.object({ jobId: z.uuid() }))
+      .input(pdfExportStatusInputSchema)
       .query(({ input, ctx }) =>
         withDomainErrorMapping(() =>
           deps.pdfExportService.getPdfExportStatus(input.jobId, ctx.session.userId),
@@ -35,16 +63,11 @@ function createPdfExportRouterImpl(deps: PdfExportRouterDeps) {
       ),
 
     render: leadershipProcedure
-      .input(z.object({ jobId: z.uuid(), reportId: z.uuid() }))
+      .input(pdfExportRenderInputSchema)
       .query(({ input, ctx }) =>
         withDomainErrorMapping(() =>
           deps.pdfExportService.getPdfExportRender(input.jobId, ctx.session.userId, input.reportId),
         ),
       ),
   });
-}
-export function createPdfExportRouter(
-  ...args: Parameters<typeof createPdfExportRouterImpl>
-): ReturnType<typeof createPdfExportRouterImpl> {
-  return createPdfExportRouterImpl(...args);
 }

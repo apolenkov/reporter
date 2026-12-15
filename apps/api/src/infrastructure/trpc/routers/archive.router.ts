@@ -1,4 +1,4 @@
-import { paginationInputSchema } from "@weeklyreport/shared";
+import { type ArchiveReportDetail, paginationInputSchema } from "@weeklyreport/shared";
 import { z } from "zod";
 
 import type { PeriodAdminService } from "../../../modules/admin/index.js";
@@ -9,6 +9,9 @@ import {
   captureMutationAuditInputMiddleware,
   headProcedure,
   router,
+  type TrpcMutationProcedure,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
 } from "../trpc/trpc.middleware.js";
 
 interface ArchiveRouterDeps {
@@ -20,6 +23,22 @@ const reportIdInput = z.object({ reportId: z.uuid() });
 
 // anyRoleProcedure: service-layer where (by role) is the real gate; viewers
 // only ever see published reports.
+
+interface ArchiveRouterRecordFields {
+  list: TrpcQueryProcedure<
+    z.input<typeof paginationInputSchema> | undefined,
+    Awaited<ReturnType<ArchiveService["listArchiveReports"]>>
+  >;
+  detail: TrpcQueryProcedure<z.input<typeof reportIdInput>, ArchiveReportDetail>;
+  archiveReport: TrpcMutationProcedure<z.input<typeof reportIdInput>, { success: true }>;
+  unarchiveReport: TrpcMutationProcedure<z.input<typeof reportIdInput>, { success: true }>;
+}
+
+export type ArchiveRouterRecord = {
+  [TKey in keyof ArchiveRouterRecordFields]: ArchiveRouterRecordFields[TKey];
+};
+
+type ArchiveRouter = TrpcRouterOf<ArchiveRouterRecord>;
 
 function buildListProcedure(deps: ArchiveRouterDeps) {
   return anyRoleProcedure
@@ -83,16 +102,11 @@ function buildUnarchiveReportProcedure(deps: ArchiveRouterDeps) {
     );
 }
 
-function createArchiveRouterImpl(deps: ArchiveRouterDeps) {
+export function createArchiveRouter(deps: ArchiveRouterDeps): ArchiveRouter {
   return router({
     list: buildListProcedure(deps),
     detail: buildDetailProcedure(deps),
     archiveReport: buildArchiveReportProcedure(deps),
     unarchiveReport: buildUnarchiveReportProcedure(deps),
   });
-}
-export function createArchiveRouter(
-  ...args: Parameters<typeof createArchiveRouterImpl>
-): ReturnType<typeof createArchiveRouterImpl> {
-  return createArchiveRouterImpl(...args);
 }

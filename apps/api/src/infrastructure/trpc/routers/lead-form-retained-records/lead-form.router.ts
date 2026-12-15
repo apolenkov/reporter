@@ -1,17 +1,17 @@
 import { TRPCError } from "@trpc/server";
 import {
-  fillFromInputSchema,
-  itemOutcomeResultSchema,
-  leadOpenWorkHistoryInputSchema,
-  leadOpenWorkHistoryOutputSchema,
-  leadStatusOverviewInputSchema,
-  leadStatusOverviewOutputSchema,
+  fillFromInputSchema as fillInput,
+  itemOutcomeResultSchema as outcomeSchema,
+  leadOpenWorkHistoryInputSchema as openWorkInput,
+  leadOpenWorkHistoryOutputSchema as openWorkOutput,
+  leadStatusOverviewInputSchema as statusInput,
+  leadStatusOverviewOutputSchema as statusOutput,
   MAX_REOPEN_REASON_LENGTH,
-  promotePlanInputSchema,
-  reportAssistantOutcomeSchema,
-  reportAssistantRequestSchema,
-  resolvePlanInputSchema,
-  restorePlanInputSchema,
+  promotePlanInputSchema as promoteInput,
+  reportAssistantOutcomeSchema as assistantOutcome,
+  reportAssistantRequestSchema as assistantRequest,
+  resolvePlanInputSchema as resolveInput,
+  restorePlanInputSchema as restoreInput,
   type Role,
 } from "@weeklyreport/shared";
 import { assertRole } from "@weeklyreport/shared/trpc";
@@ -32,8 +32,13 @@ import {
   leadProcedure,
   protectedProcedure,
   router,
+  type TrpcMutationProcedure,
+  type TrpcProcedureRecord,
+  type TrpcQueryProcedure,
+  type TrpcRouterOf,
 } from "../../trpc/trpc.middleware.js";
 import {
+  type RetainedIncompleteRecordsProcedure,
   retainedIncompleteRecordsProcedure,
   type RetainedRecordsRouterDeps,
 } from "../lead-form-retained-records.procedure.js";
@@ -45,6 +50,40 @@ interface LeadFormRouterDeps extends RetainedRecordsRouterDeps {
 }
 
 const reportIdInput = z.object({ reportId: z.uuid() });
+const byPeriodInput = z.object({ reportId: z.uuid(), authorId: z.uuid().optional() });
+const sectionIdInput = z.object({ reportSectionId: z.uuid() });
+const reopenInput = z.object({
+  reportSectionId: z.uuid(),
+  reason: z.string().max(MAX_REOPEN_REASON_LENGTH).optional(),
+});
+
+type Q<TInput, TOutput> = TrpcQueryProcedure<TInput, TOutput>;
+type M<TInput, TOutput> = TrpcMutationProcedure<TInput, TOutput>;
+type LeadFormResult<TKey extends keyof LeadFormService> = LeadFormService[TKey] extends (
+  ...args: never[]
+) => infer TResult
+  ? Awaited<TResult>
+  : never;
+
+export type LeadFormRouterRecord = TrpcProcedureRecord<{
+  assistant: M<z.input<typeof assistantRequest>, z.output<typeof assistantOutcome>>;
+  viewSettings: Q<void, { unifiedActivityView: boolean }>;
+  byPeriod: Q<z.input<typeof byPeriodInput>, LeadFormResult<"getByPeriod">>;
+  statusOverview: Q<z.input<typeof statusInput>, z.output<typeof statusOutput>>;
+  openWork: Q<z.input<typeof openWorkInput>, z.output<typeof openWorkOutput>>;
+  resolvePlan: M<z.input<typeof resolveInput>, z.output<typeof outcomeSchema>>;
+  restorePlan: M<z.input<typeof restoreInput>, z.output<typeof outcomeSchema>>;
+  promotePlan: M<z.input<typeof promoteInput>, z.output<typeof outcomeSchema>>;
+  fillFrom: M<z.input<typeof fillInput>, LeadFormResult<"fillFrom">>;
+  revoke: M<z.input<typeof sectionIdInput>, LeadFormResult<"revokeSubmission">>;
+  revokeAllSubmitted: M<z.input<typeof reportIdInput>, LeadFormResult<"revokeAllSubmitted">>;
+  requestReopen: M<z.input<typeof reopenInput>, LeadFormResult<"requestReopen">>;
+  crossAuthors: Q<z.input<typeof reportIdInput>, LeadFormResult<"getCrossAuthors">>;
+  crossAuthorContent: Q<z.input<typeof reportIdInput>, LeadFormResult<"getCrossAuthorContent">>;
+  retainedIncompleteRecords: RetainedIncompleteRecordsProcedure;
+}>;
+
+type LeadFormRouter = TrpcRouterOf<LeadFormRouterRecord>;
 
 // AppSettings slice for classic vs unified lead-form view (all auth roles).
 function viewSettingsProcedure(deps: LeadFormRouterDeps) {
@@ -63,59 +102,52 @@ function describeError(error: unknown): { name: string; message: string } {
 }
 
 function byPeriodProcedure(deps: LeadFormRouterDeps) {
-  return protectedProcedure
-    .input(
-      z.object({
-        reportId: z.uuid(),
-        authorId: z.uuid().optional(),
-      }),
-    )
-    .query(async ({ input, ctx }) => {
-      try {
-        const form = await deps.leadFormService.getByPeriod(
-          input.reportId,
-          ctx.session.userId,
-          ctx.session.role,
-          input.authorId,
-        );
-        ctx.logger.info("lead form load succeeded", {
-          phase: "lead-form.load",
-          procedure: "leadForm.byPeriod",
-          userId: ctx.session.userId,
-          role: ctx.session.role,
-          reportId: input.reportId,
-          requestedAuthorId: input.authorId ?? null,
-          resolvedAuthorId: form.section.authorId,
-          readOnly: form.readOnly,
-        });
-        return form;
-      } catch (error) {
-        // Expected refusals log at warn: a missing target (LeadFormDomainError,
-        // NOT_FOUND) and a foreign-author scope denial (LeadFormAccessError,
-        // FORBIDDEN). Anything else is an operational fault (error).
-        const isExpectedRefusal =
-          error instanceof LeadFormDomainError || error instanceof LeadFormAccessError;
-        const logFailure = isExpectedRefusal
-          ? ctx.logger.warn.bind(ctx.logger)
-          : ctx.logger.error.bind(ctx.logger);
-        logFailure("lead form load failed", {
-          phase: "lead-form.load",
-          procedure: "leadForm.byPeriod",
-          userId: ctx.session.userId,
-          role: ctx.session.role,
-          reportId: input.reportId,
-          requestedAuthorId: input.authorId ?? null,
-          error: describeError(error),
-        });
-        throw mapDomainError(error);
-      }
-    });
+  return protectedProcedure.input(byPeriodInput).query(async ({ input, ctx }) => {
+    try {
+      const form = await deps.leadFormService.getByPeriod(
+        input.reportId,
+        ctx.session.userId,
+        ctx.session.role,
+        input.authorId,
+      );
+      ctx.logger.info("lead form load succeeded", {
+        phase: "lead-form.load",
+        procedure: "leadForm.byPeriod",
+        userId: ctx.session.userId,
+        role: ctx.session.role,
+        reportId: input.reportId,
+        requestedAuthorId: input.authorId ?? null,
+        resolvedAuthorId: form.section.authorId,
+        readOnly: form.readOnly,
+      });
+      return form;
+    } catch (error) {
+      // Expected refusals log at warn: a missing target (LeadFormDomainError,
+      // NOT_FOUND) and a foreign-author scope denial (LeadFormAccessError,
+      // FORBIDDEN). Anything else is an operational fault (error).
+      const isExpectedRefusal =
+        error instanceof LeadFormDomainError || error instanceof LeadFormAccessError;
+      const logFailure = isExpectedRefusal
+        ? ctx.logger.warn.bind(ctx.logger)
+        : ctx.logger.error.bind(ctx.logger);
+      logFailure("lead form load failed", {
+        phase: "lead-form.load",
+        procedure: "leadForm.byPeriod",
+        userId: ctx.session.userId,
+        role: ctx.session.role,
+        reportId: input.reportId,
+        requestedAuthorId: input.authorId ?? null,
+        error: describeError(error),
+      });
+      throw mapDomainError(error);
+    }
+  });
 }
 
 function statusOverviewProcedure(deps: LeadFormRouterDeps) {
   return protectedProcedure
-    .input(leadStatusOverviewInputSchema)
-    .output(leadStatusOverviewOutputSchema)
+    .input(statusInput)
+    .output(statusOutput)
     .query(({ input, ctx }) =>
       withDomainErrorMapping(() =>
         deps.leadFormService.getStatusOverview(
@@ -130,8 +162,8 @@ function statusOverviewProcedure(deps: LeadFormRouterDeps) {
 
 function openWorkProcedure(deps: LeadFormRouterDeps) {
   return leadProcedure
-    .input(leadOpenWorkHistoryInputSchema)
-    .output(leadOpenWorkHistoryOutputSchema)
+    .input(openWorkInput)
+    .output(openWorkOutput)
     .query(({ input, ctx }) =>
       withDomainErrorMapping(() => deps.leadFormService.getOpenWork(input, ctx.session.userId)),
     );
@@ -139,8 +171,8 @@ function openWorkProcedure(deps: LeadFormRouterDeps) {
 
 function resolvePlanProcedure(deps: LeadFormRouterDeps) {
   return leadProcedure
-    .input(resolvePlanInputSchema)
-    .output(itemOutcomeResultSchema)
+    .input(resolveInput)
+    .output(outcomeSchema)
     .use(captureMutationAuditInputMiddleware)
     .mutation(({ input, ctx }) =>
       withDomainErrorMapping(() => deps.leadFormService.resolvePlan(input, ctx.session.userId)),
@@ -149,8 +181,8 @@ function resolvePlanProcedure(deps: LeadFormRouterDeps) {
 
 function restorePlanProcedure(deps: LeadFormRouterDeps) {
   return leadProcedure
-    .input(restorePlanInputSchema)
-    .output(itemOutcomeResultSchema)
+    .input(restoreInput)
+    .output(outcomeSchema)
     .use(captureMutationAuditInputMiddleware)
     .mutation(({ input, ctx }) =>
       withDomainErrorMapping(() => deps.leadFormService.restorePlan(input, ctx.session.userId)),
@@ -159,8 +191,8 @@ function restorePlanProcedure(deps: LeadFormRouterDeps) {
 
 function promotePlanProcedure(deps: LeadFormRouterDeps) {
   return leadProcedure
-    .input(promotePlanInputSchema)
-    .output(itemOutcomeResultSchema)
+    .input(promoteInput)
+    .output(outcomeSchema)
     .use(captureMutationAuditInputMiddleware)
     .mutation(({ input, ctx }) =>
       withDomainErrorMapping(() => deps.leadFormService.promotePlan(input, ctx.session.userId)),
@@ -169,7 +201,7 @@ function promotePlanProcedure(deps: LeadFormRouterDeps) {
 
 function fillFromProcedure(deps: LeadFormRouterDeps) {
   return protectedProcedure
-    .input(fillFromInputSchema)
+    .input(fillInput)
     .use(captureMutationAuditInputMiddleware)
     .mutation(({ input, ctx }) =>
       withDomainErrorMapping(() => {
@@ -204,7 +236,7 @@ function fillFromProcedure(deps: LeadFormRouterDeps) {
 // group (admin scope is {}). Mirrors the respondReopenRequest scoped re-load.
 function revokeProcedure(deps: LeadFormRouterDeps) {
   return headProcedure
-    .input(z.object({ reportSectionId: z.uuid() }))
+    .input(sectionIdInput)
     .use(captureMutationAuditInputMiddleware)
     .mutation(({ input, ctx }) =>
       withDomainErrorMapping(() =>
@@ -236,12 +268,7 @@ function revokeAllSubmittedProcedure(deps: LeadFormRouterDeps) {
 
 function requestReopenProcedure(deps: LeadFormRouterDeps) {
   return protectedProcedure
-    .input(
-      z.object({
-        reportSectionId: z.uuid(),
-        reason: z.string().max(MAX_REOPEN_REASON_LENGTH).optional(),
-      }),
-    )
+    .input(reopenInput)
     .use(captureMutationAuditInputMiddleware)
     .mutation(({ input, ctx }) =>
       withDomainErrorMapping(() =>
@@ -275,15 +302,15 @@ function crossAuthorContentProcedure(deps: LeadFormRouterDeps) {
 
 function assistantProcedure(deps: LeadFormRouterDeps) {
   return leadProcedure
-    .input(reportAssistantRequestSchema)
+    .input(assistantRequest)
     .use(captureMutationAuditInputMiddleware)
-    .output(reportAssistantOutcomeSchema)
+    .output(assistantOutcome)
     .mutation(({ input, ctx }) =>
       withDomainErrorMapping(() => deps.reportAssistantService.answer(input, ctx.session.userId)),
     );
 }
 
-function createLeadFormRouterImpl(deps: LeadFormRouterDeps) {
+export function createLeadFormRouter(deps: LeadFormRouterDeps): LeadFormRouter {
   return router({
     assistant: assistantProcedure(deps),
     viewSettings: viewSettingsProcedure(deps),
@@ -301,9 +328,4 @@ function createLeadFormRouterImpl(deps: LeadFormRouterDeps) {
     crossAuthorContent: crossAuthorContentProcedure(deps),
     retainedIncompleteRecords: retainedIncompleteRecordsProcedure(deps),
   });
-}
-export function createLeadFormRouter(
-  ...args: Parameters<typeof createLeadFormRouterImpl>
-): ReturnType<typeof createLeadFormRouterImpl> {
-  return createLeadFormRouterImpl(...args);
 }
