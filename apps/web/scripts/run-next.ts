@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 
-function commandNodeEnv(command?: string): NodeJS.ProcessEnv {
+function commandNodeEnv(command?: string): Partial<NodeJS.ProcessEnv> {
   if (command === "build") return { NODE_ENV: "production" };
   if (command === "dev") return { NODE_ENV: "development" };
   return {};

@@ -157,7 +157,7 @@ export function AiProviderCardContent({
 export function AiProviderCard({
   onRefreshDependents,
 }: Readonly<{
-  onRefreshDependents?: () => Promise<unknown> | undefined;
+  onRefreshDependents?: (() => Promise<unknown>) | (() => void);
 }> = {}): JSX.Element {
   const pollIntervalMs = 1500;
   const [activationPending, setActivationPending] = useState({
