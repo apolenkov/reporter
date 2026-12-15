@@ -34,6 +34,11 @@ export const immutabilityConfig: Linter.Config[] = [
           selector: "ExportDefaultDeclaration",
           message: "Use a named export.",
         },
+        {
+          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+          message:
+            "Do not use Reflect.apply; call the function directly or through a typed helper.",
+        },
       ],
     },
   },
@@ -60,6 +65,11 @@ export const immutabilityConfig: Linter.Config[] = [
         {
           selector: "ExportDefaultDeclaration",
           message: "Use a named export.",
+        },
+        {
+          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+          message:
+            "Do not use Reflect.apply; call the function directly or through a typed helper.",
         },
       ],
     },

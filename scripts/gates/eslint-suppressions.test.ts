@@ -302,3 +302,21 @@ class Fake { constructor(@Injectable() a,b,c,d,e) {} }`,
     }
   }
 });
+
+test("repo lint config rejects same-file ReturnType returns and Reflect.apply", async () => {
+  const repository = resolve(import.meta.dirname, "../..");
+  const eslint = new ESLint({ cwd: repository });
+  const probe = join(repository, "lint-guard-probe.ts");
+  await writeFile(
+    probe,
+    `export function localTarget(): number {\n  return 1;\n}\nexport function wrapper(): ReturnType<typeof localTarget> {\n  return localTarget();\n}\nexport const reflected: unknown = Reflect.apply(Math.max, undefined, [1, 2]);\n`,
+  );
+  try {
+    const [result] = await eslint.lintFiles([probe]);
+    const ruleIds = result?.messages.map((message) => message.ruleId) ?? [];
+    expect(ruleIds).toContain("weeklyreport/no-local-return-type");
+    expect(ruleIds).toContain("no-restricted-syntax");
+  } finally {
+    await rm(probe, { force: true });
+  }
+});
