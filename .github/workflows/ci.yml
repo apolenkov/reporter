@@ -247,7 +247,7 @@ jobs:
       - name: Install the pinned agent-browser and its browser
         run: |
           # Keep the version in step with e2e/setup/agent-browser-version.ts.
-          npm ci --prefix scripts/tools/browser --no-audit --no-fund
+          (cd scripts/tools/browser && npm ci --no-audit --no-fund)
           echo "$GITHUB_WORKSPACE/scripts/tools/browser/node_modules/.bin" >> "$GITHUB_PATH"
           scripts/tools/browser/node_modules/.bin/agent-browser install --with-deps
       - name: Start the API and web app

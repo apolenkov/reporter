@@ -9,12 +9,12 @@ const read = (file: string): string => readFileSync(file, "utf8");
 test.each(["Dockerfile.api", "Dockerfile.web"])("%s installs the locked build tools", (file) => {
   const source = read(file);
   expect(source).toContain("COPY scripts/tools/docker/ /opt/build-tools/");
-  expect(source).toContain("RUN npm ci --prefix /opt/build-tools");
+  expect(source).toContain("RUN cd /opt/build-tools && npm ci");
   expect(source).toContain("/opt/build-tools/node_modules/.bin:");
 });
 
 test("CI installs the locked browser release", () => {
-  expect(read(".github/workflows/ci.yml")).toContain("npm ci --prefix scripts/tools/browser");
+  expect(read(".github/workflows/ci.yml")).toContain("cd scripts/tools/browser && npm ci");
   const manifest = JSON.parse(read("scripts/tools/browser/package.json")) as {
     dependencies: Record<string, string>;
   };

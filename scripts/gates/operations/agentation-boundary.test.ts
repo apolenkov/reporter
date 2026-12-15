@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 import { test } from "vitest";
@@ -92,4 +93,13 @@ test("every deployment file keeps product feedback switched off", () => {
     assigned.filter(({ value }) => value !== "false"),
     [],
   );
+});
+
+test("Agentation loads the patched workspace Zod and initializes its tool schemas", () => {
+  const fromRoot = createRequire(resolve("package.json"));
+  const fromBridge = createRequire(fromRoot.resolve("agentation-mcp"));
+  const fromShared = createRequire(resolve("packages/shared/package.json"));
+  assert.equal(fromBridge.resolve("zod"), fromShared.resolve("zod"));
+  const bridge = fromRoot("agentation-mcp") as { startMcpServer: unknown };
+  assert.equal(typeof bridge.startMcpServer, "function");
 });
