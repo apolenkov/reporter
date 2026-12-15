@@ -1,7 +1,4 @@
-import type {
-  AnalyticsPeriod,
-  PeriodComparisonInput,
-} from "@weeklyreport/shared";
+import type { AnalyticsPeriod, PeriodComparisonInput } from "@weeklyreport/shared";
 
 // `analytics.trafficLightHistory` returns periods ascending by periodEnd
 // (repository `orderBy: { periodEnd: "asc" }`), so the last two are the latest

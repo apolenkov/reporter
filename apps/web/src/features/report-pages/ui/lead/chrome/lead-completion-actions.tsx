@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useRef } from "react";
 
-import { SaveNowButton } from "../../../../../shared/ui/report-shell/save-now-button";
+import { SaveNowButton } from "../../../../../shared/ui/report-shell/report-breadcrumb/save-now-button";
 import { pendingReviewLabel } from "../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../report-sections/client";
 

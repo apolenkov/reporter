@@ -60,9 +60,7 @@ describe("carryable risks and decisions", () => {
       { id: "no-mitigation", ...risk, mitigation: null },
       { id: "detached", ...risk, activityId: "other" },
     ];
-    expect(carryableRisks(rows, targetIds).map(({ id }) => id)).toEqual([
-      "complete",
-    ]);
+    expect(carryableRisks(rows, targetIds).map(({ id }) => id)).toEqual(["complete"]);
   });
 
   it("never copies an incomplete source decision, resolved or not", () => {
@@ -71,9 +69,7 @@ describe("carryable risks and decisions", () => {
       { id: "draft", activityId: null, impact: null },
       { id: "resolved-draft", activityId: null, impact: null, resolvedAt: 1 },
     ];
-    expect(carryableDecisions(rows, targetIds).map(({ id }) => id)).toEqual([
-      "complete",
-    ]);
+    expect(carryableDecisions(rows, targetIds).map(({ id }) => id)).toEqual(["complete"]);
   });
 });
 

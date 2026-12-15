@@ -14,11 +14,11 @@ import express from "express";
 
 import { PRODUCT_FEEDBACK_JSON_LIMIT } from "../infrastructure/http/ingress-limits";
 import type { PrismaService } from "../infrastructure/prisma/prisma.service";
-import { clearOrgCache } from "../infrastructure/trpc/trpc.session-hydration";
-import { createNullLogger } from "../lib/logger";
-import { createAuthenticatedFeedbackHandler } from "../modules/product-feedback/product-feedback.handler";
-import { createTestPrisma, disconnectTestPrisma } from "./prisma-test-helper";
-import { ProductFeedbackMemoryRepository } from "./product-feedback.memory-repository";
+import { clearOrgCache } from "../infrastructure/trpc/trpc-2/trpc.session-hydration";
+import { createNullLogger } from "../lib/logger/logger";
+import { createAuthenticatedFeedbackHandler } from "../modules/product-feedback/agentation/product-feedback.handler";
+import { createTestPrisma, disconnectTestPrisma } from "./prisma-test-helper/prisma-test-helper";
+import { ProductFeedbackMemoryRepository } from "./prisma-test-helper/product-feedback.memory-repository";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -112,10 +112,7 @@ export async function startAgentationContractServer() {
     version: "1.0.0",
   });
   const transport = new StdioClientTransport({
-    command: resolve(
-      import.meta.dirname,
-      "../../../../node_modules/.bin/agentation-mcp",
-    ),
+    command: resolve(import.meta.dirname, "../../../../node_modules/.bin/agentation-mcp"),
     args: ["server", "--mcp-only", "--http-url", `${baseUrl}/agentation`],
     cwd: resolve(import.meta.dirname, "../../../.."),
     env: { AGENTATION_API_KEY: key },
@@ -164,10 +161,7 @@ export async function startAgentationContractServer() {
     }
     if (failures.length === 1) throw failures[0];
     if (failures.length > 1) {
-      throw new AggregateError(
-        failures,
-        "Agentation contract fixture startup or cleanup failed",
-      );
+      throw new AggregateError(failures, "Agentation contract fixture startup or cleanup failed");
     }
   }
   try {

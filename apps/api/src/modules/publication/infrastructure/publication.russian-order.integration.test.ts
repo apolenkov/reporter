@@ -2,27 +2,21 @@ import type { UserSession } from "@weeklyreport/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper";
-import { WeeklyReportPrismaRepository } from "../../weekly-report/weekly-report.prisma-repository";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper";
+import { WeeklyReportPrismaRepository } from "../../weekly-report/weekly-report/weekly-report.prisma-repository";
 import { PublicationService } from "../application/publication.service.js";
 import { PublicationPrismaRepository } from "./publication.prisma-repository";
 
 // Russian (ICU "ru") order. "Ёлкин" starts with U+0401, which sorts before
 // "Антонов" (U+0410) by code point, so the three orders differ.
-const RUSSIAN_ORDER = [
-  "Антонов",
-  "Борисов",
-  "Егоров",
-  "Ёлкин",
-  "Жуков",
-] as const;
+const RUSSIAN_ORDER = ["Антонов", "Борисов", "Егоров", "Ёлкин", "Жуков"] as const;
 
 // Inserted out of order so neither insertion nor id order matches RUSSIAN_ORDER.
 const CYRILLIC_LEADS = [
@@ -64,9 +58,7 @@ describe("publication Russian author order (integration)", () => {
     await cleanDatabase();
     testData = await seedTestData(prisma);
     repo = new PublicationPrismaRepository(prisma as unknown as PrismaService);
-    service = new PublicationService(repo, createNullLogger(), () =>
-      Promise.resolve(),
-    );
+    service = new PublicationService(repo, createNullLogger(), () => Promise.resolve());
     headSession = {
       userId: testData.head.id,
       email: testData.head.email,
@@ -112,9 +104,9 @@ describe("publication Russian author order (integration)", () => {
 
   it("orders Cyrillic authors by Russian collation in the preview", async () => {
     const readPreviewNames = async () =>
-      (
-        await service.getAssembledPreview(testData.report.id, headSession)
-      ).sections.map((section) => section.authorName);
+      (await service.getAssembledPreview(testData.report.id, headSession)).sections.map(
+        (section) => section.authorName,
+      );
 
     const firstRead = await readPreviewNames();
     const secondRead = await readPreviewNames();
@@ -129,10 +121,7 @@ describe("publication Russian author order (integration)", () => {
   });
 
   it("freezes the Russian order into the published snapshot", async () => {
-    const preview = await service.getAssembledPreview(
-      testData.report.id,
-      headSession,
-    );
+    const preview = await service.getAssembledPreview(testData.report.id, headSession);
     const publishedAt = new Date("2026-04-12T10:00:00.000Z");
 
     const outcome = await repo.saveAutoPublishedReport({
@@ -144,9 +133,9 @@ describe("publication Russian author order (integration)", () => {
 
     expect(outcome.published).toBe(true);
     if (outcome.published) {
-      expect(
-        outcome.report.sections.map(({ authorName }) => authorName),
-      ).toEqual([...RUSSIAN_ORDER]);
+      expect(outcome.report.sections.map(({ authorName }) => authorName)).toEqual([
+        ...RUSSIAN_ORDER,
+      ]);
     }
     await expect(
       prisma.report.findUnique({
@@ -161,10 +150,7 @@ describe("publication Russian author order (integration)", () => {
   });
 
   it("keeps the frozen order after an author is renamed", async () => {
-    const preview = await service.getAssembledPreview(
-      testData.report.id,
-      headSession,
-    );
+    const preview = await service.getAssembledPreview(testData.report.id, headSession);
     const publishedAt = new Date("2026-04-12T10:00:00.000Z");
     const outcome = await repo.saveAutoPublishedReport({
       ...preview,
@@ -175,9 +161,7 @@ describe("publication Russian author order (integration)", () => {
     expect(outcome.published).toBe(true);
 
     // "Антонов" moves to the end of the live order; the snapshot must not move.
-    const antonov = expectDefined(
-      CYRILLIC_LEADS.find((lead) => lead.name === "Антонов"),
-    );
+    const antonov = expectDefined(CYRILLIC_LEADS.find((lead) => lead.name === "Антонов"));
     await prisma.user.update({
       where: { id: antonov.id },
       data: { name: "Яковлев" },
@@ -190,14 +174,12 @@ describe("publication Russian author order (integration)", () => {
     ).resolves.toEqual({ name: "Яковлев" });
 
     // The weekly-report read of a published period serves the frozen snapshot.
-    const weeklyRepo = new WeeklyReportPrismaRepository(
-      prisma as unknown as PrismaService,
-    );
+    const weeklyRepo = new WeeklyReportPrismaRepository(prisma as unknown as PrismaService);
     const frozen = expectDefined(
       await weeklyRepo.getWeeklyReport(testData.report.id, adminSession),
     );
-    expect(
-      frozen.readModel.leadSections.map(({ authorName }) => authorName),
-    ).toEqual([...RUSSIAN_ORDER]);
+    expect(frozen.readModel.leadSections.map(({ authorName }) => authorName)).toEqual([
+      ...RUSSIAN_ORDER,
+    ]);
   });
 });

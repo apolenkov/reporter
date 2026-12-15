@@ -4,7 +4,7 @@ import { MS_PER_HOUR } from "@weeklyreport/shared";
 
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { AUDIT_LOGGER, type AuditLogger } from "../../../lib/audit-logger.js";
-import { errorMessage } from "../../../lib/error-message.js";
+import { errorMessage } from "../../../lib/dev-auth-fence/error-message.js";
 import { SnapshotAdminService } from "../../admin/index.js";
 import { PublicationService } from "../../publication/index.js";
 
@@ -108,10 +108,7 @@ export class AutoPublisherScheduler {
         return outcome.reason === "failed"
           ? {
               ...tally,
-              failures: [
-                ...tally.failures,
-                { periodId: candidate.id, error: outcome.error },
-              ],
+              failures: [...tally.failures, { periodId: candidate.id, error: outcome.error }],
             }
           : tally;
       },
@@ -131,11 +128,7 @@ export class AutoPublisherScheduler {
       // Sole lifecycle writer here — a second report.update after publish
       // risks a torn autoPublished flag (see period-dual-state). The tick time
       // is the explicit publishAt the domain boundary supplies.
-      const outcome = await this.publicationService.publishAuto(
-        periodId,
-        now,
-        expectedDeadline,
-      );
+      const outcome = await this.publicationService.publishAuto(periodId, now, expectedDeadline);
 
       // Archived or already published between scan and CAS — expected no-op.
       if (!outcome.published) return { published: false, reason: "skipped" };
@@ -149,9 +142,7 @@ export class AutoPublisherScheduler {
         (section) => section.status === "draft",
       ).length;
 
-      this.logger.log(
-        `auto-publish period=${periodId} missing=${missingSectionsCount}`,
-      );
+      this.logger.log(`auto-publish period=${periodId} missing=${missingSectionsCount}`);
       this.auditLogger.periodAutoPublish({
         periodId,
         missingSectionsCount,

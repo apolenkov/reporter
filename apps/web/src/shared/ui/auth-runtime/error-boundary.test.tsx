@@ -52,9 +52,7 @@ describe("QueryErrorBoundary", () => {
       </QueryErrorBoundary>,
     );
 
-    expect(toastError).toHaveBeenCalledWith(
-      "The page hit an unexpected error.",
-    );
+    expect(toastError).toHaveBeenCalledWith("The page hit an unexpected error.");
     expect(toastError.mock.calls.join()).not.toContain("leaky-internal-detail");
   });
 

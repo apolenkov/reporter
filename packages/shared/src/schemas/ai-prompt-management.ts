@@ -18,13 +18,10 @@ export const AI_PROMPT_BUNDLE_EFFECTIVE_LIMIT = 48_000;
 /** Maximum locked-core characters retained for one prompt slot. */
 export const AI_PROMPT_CORE_LIMIT = 24_000;
 /** Separator joining the locked core and editable tail in a composed prompt. */
-export const AI_PROMPT_EDITABLE_TAIL_SEPARATOR =
-  "\n\nOperator guidance (editable tail):\n";
+export const AI_PROMPT_EDITABLE_TAIL_SEPARATOR = "\n\nOperator guidance (editable tail):\n";
 /** Maximum composed effective-prompt characters in one prompt slot. */
 export const AI_PROMPT_EFFECTIVE_PROMPT_LIMIT =
-  AI_PROMPT_CORE_LIMIT +
-  AI_PROMPT_EDITABLE_TAIL_SEPARATOR.length +
-  AI_PROMPT_SLOT_CONTENT_LIMIT;
+  AI_PROMPT_CORE_LIMIT + AI_PROMPT_EDITABLE_TAIL_SEPARATOR.length + AI_PROMPT_SLOT_CONTENT_LIMIT;
 /** Maximum length of a prompt contract or composer version. */
 export const AI_PROMPT_VERSION_LIMIT = 120;
 /** Maximum display-name length for prompt features and slots. */
@@ -34,8 +31,7 @@ export const AI_PROMPT_DESCRIPTION_LIMIT = 500;
 /** Maximum number of prompt revisions returned in feature history. */
 export const AI_PROMPT_HISTORY_LIMIT = 100;
 
-const CONTROL_CHARACTER_PATTERN =
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u;
+const CONTROL_CHARACTER_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u;
 const HASH_PATTERN = /^[a-f0-9]{64}$/u;
 
 const safePromptText = (max: number) =>
@@ -110,10 +106,7 @@ export const aiPromptBundleReadSchema = z
     composerVersion: versionSchema,
     servingContractVersion: versionSchema.nullable(),
     servingStatus: aiPromptServingStatusSchema,
-    lockedCoreSnapshot: z.record(
-      aiPromptSlotSchema,
-      safePromptText(AI_PROMPT_CORE_LIMIT),
-    ),
+    lockedCoreSnapshot: z.record(aiPromptSlotSchema, safePromptText(AI_PROMPT_CORE_LIMIT)),
     promptContents: aiPromptContentsSchema,
     slots: z.array(aiPromptSlotReadSchema).length(AI_PROMPT_SLOT_KEYS.length),
     effectiveContentHash: contentHashSchema,
@@ -153,9 +146,7 @@ export const aiPromptFeatureReadSchema = z
     featureKey: aiFeatureKeySchema,
     displayName: z.string().trim().min(1).max(AI_PROMPT_DISPLAY_NAME_LIMIT),
     description: z.string().trim().min(1).max(AI_PROMPT_DESCRIPTION_LIMIT),
-    slots: z
-      .array(aiPromptSlotDefinitionSchema)
-      .length(AI_PROMPT_SLOT_KEYS.length),
+    slots: z.array(aiPromptSlotDefinitionSchema).length(AI_PROMPT_SLOT_KEYS.length),
     control: aiPromptFeatureControlReadSchema,
   })
   .strict();
@@ -166,9 +157,7 @@ export const aiPromptCatalogReadSchema = z
   .strict();
 
 /** Selects one registered prompt-managed feature. */
-export const aiPromptFeatureInputSchema = z
-  .object({ featureKey: aiFeatureKeySchema })
-  .strict();
+export const aiPromptFeatureInputSchema = z.object({ featureKey: aiFeatureKeySchema }).strict();
 
 const revisionInputSchema = () =>
   z.object({ featureKey: aiFeatureKeySchema, revisionId: z.uuid() }).strict();

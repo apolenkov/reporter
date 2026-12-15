@@ -33,8 +33,7 @@ interface ScriptManifest {
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 
-const read = (file: string): string =>
-  fs.readFileSync(path.join(repoRoot, file), "utf8");
+const read = (file: string): string => fs.readFileSync(path.join(repoRoot, file), "utf8");
 
 const ROOT_MANIFEST = "package.json";
 // One declaration, because every manifest resolves `@types/node` through
@@ -52,11 +51,9 @@ const TYPESCRIPT_SCRIPT_MANIFESTS = [
   "packages/ui/package.json",
 ] as const;
 
-const readRootManifest = (): RootManifest =>
-  JSON.parse(read(ROOT_MANIFEST)) as RootManifest;
+const readRootManifest = (): RootManifest => JSON.parse(read(ROOT_MANIFEST)) as RootManifest;
 
-const majorOf = (version: string): string | undefined =>
-  /(\d+)/.exec(version)?.[1];
+const majorOf = (version: string): string | undefined => /(\d+)/.exec(version)?.[1];
 
 const imageNodeVersions = (): readonly Declaration[] =>
   DOCKERFILES.flatMap((file) => {
@@ -76,17 +73,13 @@ const imageNodeVersions = (): readonly Declaration[] =>
 
 const catalogTypesNodeMajor = (): Declaration => ({
   source: `${WORKSPACE_MANIFEST} catalog @types/node`,
-  value: majorOf(
-    /^ +"@types\/node": "([^"]+)"$/m.exec(read(WORKSPACE_MANIFEST))?.[1] ?? "",
-  ),
+  value: majorOf(/^ +"@types\/node": "([^"]+)"$/m.exec(read(WORKSPACE_MANIFEST))?.[1] ?? ""),
 });
 
 // Node runs in the Dockerfiles; CI itself only runs buildah and Helm.
 const trixieImageDigests = (): readonly Declaration[] => {
   const matches = [
-    ...read("Dockerfile.api").matchAll(
-      /^FROM node:\d+\.\d+\.\d+-trixie@sha256:([\da-f]{64})/gmu,
-    ),
+    ...read("Dockerfile.api").matchAll(/^FROM node:\d+\.\d+\.\d+-trixie@sha256:([\da-f]{64})/gmu),
   ];
   return matches.length === 0
     ? [{ source: "Dockerfile.api trixie base", value: undefined }]
@@ -112,10 +105,7 @@ const nodeMajorDeclarations = (): readonly Declaration[] => [
 
 const nodeEngineOk = (): boolean => {
   const engine = readRootManifest().engines.node;
-  const runtimeMajor = Number.parseInt(
-    majorOf(read(".nvmrc").trim()) ?? "",
-    10,
-  );
+  const runtimeMajor = Number.parseInt(majorOf(read(".nvmrc").trim()) ?? "", 10);
   const expectedEngine = Number.isNaN(runtimeMajor)
     ? undefined
     : `>=${runtimeMajor}.0.0 <${runtimeMajor + 1}.0.0`;
@@ -146,9 +136,7 @@ const pnpmPins = (): readonly Declaration[] => [
 const turboPins = (): readonly Declaration[] => [
   {
     source: "package.json devDependencies.turbo",
-    value: /^(\d+\.\d+\.\d+)$/u.exec(
-      readRootManifest().devDependencies.turbo,
-    )?.[1],
+    value: /^(\d+\.\d+\.\d+)$/u.exec(readRootManifest().devDependencies.turbo)?.[1],
   },
   ...DOCKERFILES.map((file) => ({
     source: `${file} npm install -g`,
@@ -159,13 +147,9 @@ const turboPins = (): readonly Declaration[] => [
 // Inspect literal executable positions without evaluating shell input.
 const usesAmbientTsc = (command: string): boolean =>
   command.split(/[;&|]/u).some((part) => {
-    const executable =
-      /^\s*(?:pnpm\s+(?:exec|dlx)\s+)?("[^"]+"|'[^']+'|[^\s]+)/u.exec(
-        part,
-      )?.[1];
+    const executable = /^\s*(?:pnpm\s+(?:exec|dlx)\s+)?("[^"]+"|'[^']+'|[^\s]+)/u.exec(part)?.[1];
     return (
-      executable !== undefined &&
-      /(?:^|\/)tsc$/u.test(executable.replaceAll(/^["']|["']$/gu, ""))
+      executable !== undefined && /(?:^|\/)tsc$/u.test(executable.replaceAll(/^["']|["']$/gu, ""))
     );
   });
 
@@ -190,8 +174,7 @@ const pinnedTypescriptCliOk = (): boolean => {
   return true;
 };
 
-const wasRead = (entry: Declaration): entry is ReadDeclaration =>
-  entry.value !== undefined;
+const wasRead = (entry: Declaration): entry is ReadDeclaration => entry.value !== undefined;
 
 const report = (label: string, entries: readonly Declaration[]): boolean => {
   const readable = entries.filter(wasRead);
@@ -221,10 +204,7 @@ const report = (label: string, entries: readonly Declaration[]): boolean => {
 };
 
 const nodeVersionOk = report("Node runtime version", runtimeVersions());
-const nodeImageDigestOk = report(
-  "Node trixie image digest",
-  trixieImageDigests(),
-);
+const nodeImageDigestOk = report("Node trixie image digest", trixieImageDigests());
 const nodeMajorOk = report("Node dependency major", nodeMajorDeclarations());
 const nodeEngineRangeOk = nodeEngineOk();
 const pnpmOk = report("pnpm version", pnpmPins());

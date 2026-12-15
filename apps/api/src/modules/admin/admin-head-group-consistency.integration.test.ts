@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 
-import { AdminUserActivityAssignmentConflictError } from "../../lib/user-activity-assignment.js";
+import { AdminUserActivityAssignmentConflictError } from "../../lib/saml-env-keys/user-activity-assignment.js";
 import { expectDefined } from "../../test-utils/expect-defined.js";
 import {
   cleanDatabase,
@@ -9,8 +9,8 @@ import {
   disconnectTestPrisma,
   seedTestData,
   TEST_IDS,
-} from "../../test-utils/prisma-test-helper";
-import { AdminPrismaRepository } from "./admin.prisma-repository";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
+import { AdminPrismaRepository } from "./admin/admin.prisma-repository";
 
 // Head/group pointer consistency at the repository boundary. The group's
 // headUserId may only point at a head or admin user, and a head user may only
@@ -44,15 +44,9 @@ describe("admin Head/group consistency (integration)", () => {
     });
     const snapshot = await repo.getSnapshot();
     return {
-      head: expectDefined(
-        snapshot.users.find(({ id }) => id === testData.head.id),
-      ),
-      ownGroup: expectDefined(
-        snapshot.groups.find(({ id }) => id === TEST_IDS.group),
-      ),
-      otherGroup: expectDefined(
-        snapshot.groups.find(({ id }) => id === otherGroupId),
-      ),
+      head: expectDefined(snapshot.users.find(({ id }) => id === testData.head.id)),
+      ownGroup: expectDefined(snapshot.groups.find(({ id }) => id === TEST_IDS.group)),
+      otherGroup: expectDefined(snapshot.groups.find(({ id }) => id === otherGroupId)),
     };
   }
 
@@ -106,12 +100,13 @@ describe("admin Head/group consistency (integration)", () => {
       prisma.reportingGroup.findUnique({ where: { id: newGroupId } }),
     ).resolves.toMatchObject({ headUserId: newHeadId });
     const restored = await repo.getSnapshot();
-    expect(
-      expectDefined(restored.users.find(({ id }) => id === newHeadId)),
-    ).toMatchObject({ role: "head", reportingGroupId: newGroupId });
-    expect(
-      expectDefined(restored.groups.find(({ id }) => id === newGroupId)),
-    ).toMatchObject({ headUserId: newHeadId });
+    expect(expectDefined(restored.users.find(({ id }) => id === newHeadId))).toMatchObject({
+      role: "head",
+      reportingGroupId: newGroupId,
+    });
+    expect(expectDefined(restored.groups.find(({ id }) => id === newGroupId))).toMatchObject({
+      headUserId: newHeadId,
+    });
   });
 
   it.each(["lead", "viewer"] as const)(
@@ -152,8 +147,7 @@ describe("admin Head/group consistency (integration)", () => {
       const { head, ownGroup, otherGroup } = await headFixture();
       const before = await repo.getSnapshot();
       const headId = caseName === "lead as head" ? testData.lead.id : head.id;
-      const targetGroupId =
-        caseName === "lead as head" ? ownGroup.id : otherGroup.id;
+      const targetGroupId = caseName === "lead as head" ? ownGroup.id : otherGroup.id;
       const groups = before.groups.map((group) =>
         group.id === targetGroupId ? { ...group, headUserId: headId } : group,
       );
@@ -178,22 +172,21 @@ describe("admin Head/group consistency (integration)", () => {
       // Hold the head's User row lock (the same FOR NO KEY UPDATE both
       // writers take) so both writers queue behind it and commit in a
       // deterministic order once it is released.
-      const locked = Promise.withResolvers<void>();
-      const release = Promise.withResolvers<void>();
+      const locked = Promise.withResolvers<undefined>();
+      const release = Promise.withResolvers<undefined>();
       const holder = prisma.$transaction(
         async (tx) => {
           await tx.$queryRaw`
             SELECT "id" FROM "User" WHERE "id" = ${head.id} FOR NO KEY UPDATE
           `;
-          locked.resolve();
+          locked.resolve(undefined);
           await release.promise;
         },
         { timeout: 15_000 },
       );
       await locked.promise;
 
-      const assign = () =>
-        repo.saveReportingGroup({ ...ownGroup, headUserId: head.id });
+      const assign = () => repo.saveReportingGroup({ ...ownGroup, headUserId: head.id });
       const demote = () => repo.upsertUser({ ...head, role: "lead" });
       const [firstOp, secondOp] =
         order === "assignment first" ? [assign, demote] : [demote, assign];
@@ -203,36 +196,31 @@ describe("admin Head/group consistency (integration)", () => {
         await waitForLockWaiters(1);
         const second = secondOp();
         await waitForLockWaiters(2);
-        release.resolve();
-        const [firstOutcome, secondOutcome] = await Promise.allSettled([
-          first,
-          second,
-        ]);
+        release.resolve(undefined);
+        const [firstOutcome, secondOutcome] = await Promise.allSettled([first, second]);
         expect(firstOutcome.status).toBe("fulfilled");
         expect(secondOutcome.status).toBe("rejected");
         if (secondOutcome.status === "rejected") {
-          expect(secondOutcome.reason).toBeInstanceOf(
-            AdminUserActivityAssignmentConflictError,
-          );
+          expect(secondOutcome.reason).toBeInstanceOf(AdminUserActivityAssignmentConflictError);
         }
       } finally {
-        release.resolve();
+        release.resolve(undefined);
         await Promise.allSettled([holder]);
       }
 
       // The pointer never lands on a non-head/admin user, whatever order the
       // writers took.
       if (order === "assignment first") {
-        await expect(
-          prisma.user.findUnique({ where: { id: head.id } }),
-        ).resolves.toMatchObject({ role: "head" });
+        await expect(prisma.user.findUnique({ where: { id: head.id } })).resolves.toMatchObject({
+          role: "head",
+        });
         await expect(
           prisma.reportingGroup.findUnique({ where: { id: TEST_IDS.group } }),
         ).resolves.toMatchObject({ headUserId: head.id });
       } else {
-        await expect(
-          prisma.user.findUnique({ where: { id: head.id } }),
-        ).resolves.toMatchObject({ role: "lead" });
+        await expect(prisma.user.findUnique({ where: { id: head.id } })).resolves.toMatchObject({
+          role: "lead",
+        });
         await expect(
           prisma.reportingGroup.findUnique({ where: { id: TEST_IDS.group } }),
         ).resolves.toMatchObject({ headUserId: null });

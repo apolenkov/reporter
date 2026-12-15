@@ -12,11 +12,7 @@ import { toast } from "sonner";
 
 import { useSession } from "../../../shared/lib/auth/session-provider";
 import { useProductFeedbackInbox } from "../model/use-product-feedback-inbox";
-import {
-  FeedbackRecordCard,
-  STATUS_LABELS,
-  TYPE_LABELS,
-} from "./feedback-record-card";
+import { FeedbackRecordCard, STATUS_LABELS, TYPE_LABELS } from "./feedback-record-card";
 import {
   adjacentRecordId,
   FEEDBACK_LIST_HEADING_ID,
@@ -41,10 +37,7 @@ type Inbox = ReturnType<typeof useProductFeedbackInbox>;
 
 function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
   return (
-    <section
-      aria-label="Feedback filters"
-      className="mb-5 grid gap-3 md:grid-cols-3"
-    >
+    <section aria-label="Feedback filters" className="mb-5 grid gap-3 md:grid-cols-3">
       <label className="grid gap-1 text-sm font-medium">
         Search
         <input
@@ -62,9 +55,7 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
         <select
           className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
           name="feedbackStatus"
-          onChange={(event) =>
-            inbox.setStatus(event.target.value as FeedbackStatus | "all")
-          }
+          onChange={(event) => inbox.setStatus(event.target.value as FeedbackStatus | "all")}
           value={inbox.status}
         >
           <option value="all">All statuses</option>
@@ -80,9 +71,7 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
         <select
           className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
           name="feedbackType"
-          onChange={(event) =>
-            inbox.setType(event.target.value as FeedbackType | "all")
-          }
+          onChange={(event) => inbox.setType(event.target.value as FeedbackType | "all")}
           value={inbox.type}
         >
           <option value="all">All types</option>
@@ -103,8 +92,8 @@ function FeedbackScopeNote({ inbox }: { readonly inbox: Inbox }) {
   }
   return (
     <p className="mb-3 text-xs text-[var(--color-muted-foreground)]">
-      Showing the newest {inbox.loadedCount} of {inbox.total} feedback items.
-      Search and filters apply to these loaded items.
+      Showing the newest {inbox.loadedCount} of {inbox.total} feedback items. Search and filters
+      apply to these loaded items.
     </p>
   );
 }
@@ -118,11 +107,7 @@ function recordWorkflowActions(inbox: Inbox) {
         "Feedback could not be updated.",
       ),
     onReply: (id: string, content: string) =>
-      runAction(
-        () => inbox.reply(id, content),
-        "Reply added.",
-        "Reply could not be added.",
-      ),
+      runAction(() => inbox.reply(id, content), "Reply added.", "Reply could not be added."),
     onDismiss: async (id: string, reason: string) => {
       const adjacent = adjacentRecordId(inbox.items, id);
       await runAction(
@@ -170,11 +155,7 @@ function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
           className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-800"
         >
           Feedback is unavailable. Please try again.
-          <button
-            className="ml-2 underline"
-            onClick={() => void inbox.refresh()}
-            type="button"
-          >
+          <button className="ml-2 underline" onClick={() => void inbox.refresh()} type="button">
             Retry
           </button>
         </div>
@@ -202,9 +183,7 @@ function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
 
 export function ProductFeedbackPage() {
   const { user } = useSession();
-  const inbox = useProductFeedbackInbox(() =>
-    toast.error("Feedback could not be loaded."),
-  );
+  const inbox = useProductFeedbackInbox(() => toast.error("Feedback could not be loaded."));
   const scopeLabel = useMemo(() => {
     if (user?.role === "admin") return "All Weekly Report feedback";
     if (user?.role === "head") return "Your reporting group and your feedback";
@@ -230,8 +209,8 @@ export function ProductFeedbackPage() {
             Feedback
           </h1>
           <p className="mt-1 max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">
-            {scopeLabel}. Use Agentation to mark elements, text, page areas, or
-            proposed layout changes and send structured context to an agent.
+            {scopeLabel}. Use Agentation to mark elements, text, page areas, or proposed layout
+            changes and send structured context to an agent.
           </p>
         </div>
       </div>

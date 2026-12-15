@@ -42,12 +42,8 @@ describe("assertRole authentication failures", () => {
   });
 
   it("thrown errors are TRPCError instances", () => {
-    expect(captureTrpcError(() => assertRole(null, "head"))).toBeInstanceOf(
-      TRPCError,
-    );
-    expect(
-      captureTrpcError(() => assertRole(leadSession, "head")),
-    ).toBeInstanceOf(TRPCError);
+    expect(captureTrpcError(() => assertRole(null, "head"))).toBeInstanceOf(TRPCError);
+    expect(captureTrpcError(() => assertRole(leadSession, "head"))).toBeInstanceOf(TRPCError);
   });
 });
 
@@ -86,9 +82,7 @@ describe("assertRole allowed roles", () => {
 
 describe("assertRole error contract", () => {
   it("FORBIDDEN message lists the required role(s)", () => {
-    const error = captureTrpcError(() =>
-      assertRole(leadSession, ["head", "admin"]),
-    );
+    const error = captureTrpcError(() => assertRole(leadSession, ["head", "admin"]));
     expect(error.message).toContain("head");
     expect(error.message).toContain("admin");
   });

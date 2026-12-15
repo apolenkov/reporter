@@ -5,10 +5,7 @@ import { MS_PER_WEEK } from "@weeklyreport/shared";
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { AUDIT_LOGGER, type AuditLogger } from "../../../lib/audit-logger.js";
 import { SnapshotAdminService } from "../../admin/index.js";
-import {
-  lockAllReminderPolicies,
-  pauseReminderRulesForReport,
-} from "../../reminders/index.js";
+import { lockAllReminderPolicies, pauseReminderRulesForReport } from "../../reminders/index.js";
 import { buildTransition } from "../domain/period-transition.js";
 
 // A per-candidate archive outcome: `skipped` is the benign lost-race no-op,
@@ -114,10 +111,7 @@ export class AutoArchiverScheduler {
         return outcome.reason === "failed"
           ? {
               ...tally,
-              failures: [
-                ...tally.failures,
-                { periodId: candidate.id, error: outcome.error },
-              ],
+              failures: [...tally.failures, { periodId: candidate.id, error: outcome.error }],
             }
           : tally;
       },
@@ -157,10 +151,7 @@ export class AutoArchiverScheduler {
   // matching publishedAt prevents this stale scan from archiving it. A write
   // error is returned as data, so the caller keeps a failed write distinct from
   // a committed archive.
-  private async writeArchive(
-    periodId: string,
-    expectedPublishedAt: Date,
-  ): Promise<ArchiveWrite> {
+  private async writeArchive(periodId: string, expectedPublishedAt: Date): Promise<ArchiveWrite> {
     try {
       const count = await this.prisma.$transaction(async (tx) => {
         await lockAllReminderPolicies(tx);

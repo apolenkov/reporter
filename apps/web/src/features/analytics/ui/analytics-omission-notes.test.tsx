@@ -24,8 +24,7 @@ const period = (
 
 const earlier = (omissions?: RecordOmissionSummary) =>
   period("2026-08-17", "2026-08-23", omissions);
-const later = (omissions?: RecordOmissionSummary) =>
-  period("2026-08-24", "2026-08-30", omissions);
+const later = (omissions?: RecordOmissionSummary) => period("2026-08-24", "2026-08-30", omissions);
 
 const historyRows = [
   {
@@ -46,17 +45,12 @@ const comparisonRows = [
   },
 ];
 
-const note = () =>
-  screen.getByRole("note", { name: "Records these figures leave out" });
+const note = () => screen.getByRole("note", { name: "Records these figures leave out" });
 
 describe("analytics omission notes", () => {
   it("stays silent when no period leaves anything out", () => {
     render(
-      <TrafficLightHistoryTable
-        headingId="h"
-        periods={[earlier(), later()]}
-        rows={historyRows}
-      />,
+      <TrafficLightHistoryTable headingId="h" periods={[earlier(), later()]} rows={historyRows} />,
     );
 
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
@@ -78,9 +72,7 @@ describe("analytics omission notes", () => {
       .getAllByRole("listitem")
       .map((item) => item.textContent);
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(
-      /30.*2026: 2 unfinished risks and 1 unfinished decision$/,
-    );
+    expect(lines[0]).toMatch(/30.*2026: 2 unfinished risks and 1 unfinished decision$/);
   });
 
   it("keeps the disclosure beside an empty history", () => {

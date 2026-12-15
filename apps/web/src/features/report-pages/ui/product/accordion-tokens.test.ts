@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  itemRailTone,
-  severityRailTone,
-  STATUS_BADGE,
-} from "./accordion-tokens";
+import { itemRailTone, severityRailTone, STATUS_BADGE } from "./accordion-tokens";
 
 describe("record status tokens", () => {
   it("shares neutral pause badge and rail foreground", () => {
@@ -16,9 +12,7 @@ describe("record status tokens", () => {
   it("preserves alarm and other progress tokens", () => {
     expect(STATUS_BADGE["at-risk"].fg).toBe("var(--color-status-at-risk-fg)");
     expect(STATUS_BADGE.blocked.fg).toBe("var(--color-destructive)");
-    expect(severityRailTone("at-risk")).toBe(
-      "var(--color-status-at-risk-border)",
-    );
+    expect(severityRailTone("at-risk")).toBe("var(--color-status-at-risk-border)");
     expect(itemRailTone("blocked")).toBe("var(--color-destructive)");
     expect(itemRailTone("planned")).toBe("var(--color-border)");
   });

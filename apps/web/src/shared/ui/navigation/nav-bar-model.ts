@@ -2,7 +2,7 @@ import { type Role, ROLE_LABEL } from "@weeklyreport/shared";
 
 import type { SessionState } from "../../lib/auth/session-provider";
 import { initialsFromParts } from "../../lib/format/user-initials";
-import { NAV_LINKS, type NavLink } from "./nav-links";
+import { NAV_LINKS, type NavLink } from "./nav-links/nav-links";
 
 interface NavBarModel {
   readonly role: Role | null;
@@ -36,10 +36,7 @@ function resolveVisibleSession(
   };
 }
 
-function linksForRole(
-  role: Role | null,
-  productFeedbackInboxEnabled: boolean,
-): readonly NavLink[] {
+function linksForRole(role: Role | null, productFeedbackInboxEnabled: boolean): readonly NavLink[] {
   return role === null
     ? []
     : NAV_LINKS.filter(
@@ -64,8 +61,7 @@ function buildIdentityMeta(
   role: Role | null,
   loading: boolean,
 ): string {
-  const organizationName =
-    !loading && organization !== null ? organization.shortName : null;
+  const organizationName = !loading && organization !== null ? organization.shortName : null;
   const roleLabel = role ? ROLE_LABEL[role] : null;
   return [organizationName, user?.reportingGroupName, roleLabel]
     .filter((part): part is string => Boolean(part))
@@ -85,12 +81,7 @@ export function buildNavBarModel({
   readonly hydrated: boolean;
   readonly productFeedbackInboxEnabled?: boolean;
 }): NavBarModel {
-  const visible = resolveVisibleSession(
-    user,
-    organization,
-    sessionLoading,
-    hydrated,
-  );
+  const visible = resolveVisibleSession(user, organization, sessionLoading, hydrated);
   const role: Role | null = visible.user?.role ?? null;
 
   return {
@@ -99,12 +90,7 @@ export function buildNavBarModel({
     initials: initialsForUser(visible.user),
     userName: visible.user?.name ?? null,
     homeLabel: visible.user ? `${visible.user.name} home` : "Profile loading",
-    identityMeta: buildIdentityMeta(
-      visible.organization,
-      visible.user,
-      role,
-      visible.loading,
-    ),
+    identityMeta: buildIdentityMeta(visible.organization, visible.user, role, visible.loading),
     sessionLoading: visible.loading,
   };
 }

@@ -3,11 +3,11 @@ import type {
   EmbeddingDocument,
   EmbeddingPort,
   EmbeddingVector,
-} from "../application/report-assistant.ports.js";
+} from "../application/report-assistant/report-assistant.ports.js";
 import {
   OpenAiCompatibleProtocolError,
   OpenAiCompatibleTransport,
-} from "./openai-compatible.transport.js";
+} from "./openai-compatible/openai-compatible.transport.js";
 
 const TEXT_TOKEN_DIVISOR = 4;
 
@@ -25,33 +25,21 @@ const documentBatches = (
   documents: readonly EmbeddingDocument[],
   config: OpenAiCompatibleEmbeddingConfig,
 ): readonly (readonly EmbeddingDocument[])[] => {
-  if (
-    documents.some(({ text }) => estimatedTokens(text) > config.tokenBudget)
-  ) {
+  if (documents.some(({ text }) => estimatedTokens(text) > config.tokenBudget)) {
     throw new Error("Embedding document exceeds the configured token budget");
   }
-  return documents.reduce<readonly (readonly EmbeddingDocument[])[]>(
-    (batches, document) => {
-      const last = batches.at(-1);
-      const lastTokens = last?.reduce(
-        (total, item) => total + estimatedTokens(item.text),
-        0,
-      );
-      const fits =
-        last !== undefined &&
-        last.length < config.batchSize &&
-        (lastTokens ?? 0) + estimatedTokens(document.text) <=
-          config.tokenBudget;
-      return fits
-        ? [...batches.slice(0, -1), [...last, document]]
-        : [...batches, [document]];
-    },
-    [],
-  );
+  return documents.reduce<readonly (readonly EmbeddingDocument[])[]>((batches, document) => {
+    const last = batches.at(-1);
+    const lastTokens = last?.reduce((total, item) => total + estimatedTokens(item.text), 0);
+    const fits =
+      last !== undefined &&
+      last.length < config.batchSize &&
+      (lastTokens ?? 0) + estimatedTokens(document.text) <= config.tokenBudget;
+    return fits ? [...batches.slice(0, -1), [...last, document]] : [...batches, [document]];
+  }, []);
 };
 
-const INVALID_EMBEDDING_VECTOR =
-  "Provider returned an invalid embedding vector";
+const INVALID_EMBEDDING_VECTOR = "Provider returned an invalid embedding vector";
 
 const finiteVector = (value: unknown, dimensions: number): EmbeddingVector => {
   if (!Array.isArray(value) || value.length !== dimensions) {
@@ -84,9 +72,7 @@ const embedBatch = async (
   );
   const rows = response.data ?? [];
   if (rows.length !== documents.length) {
-    throw new OpenAiCompatibleProtocolError(
-      "Provider returned an incomplete embedding batch",
-    );
+    throw new OpenAiCompatibleProtocolError("Provider returned an incomplete embedding batch");
   }
   const indexed = rows.map((row) => {
     if (
@@ -95,23 +81,16 @@ const embedBatch = async (
       row.index < 0 ||
       row.index >= documents.length
     ) {
-      throw new OpenAiCompatibleProtocolError(
-        "Provider returned invalid embedding indices",
-      );
+      throw new OpenAiCompatibleProtocolError("Provider returned invalid embedding indices");
     }
     return [row.index, finiteVector(row.embedding, config.dimensions)] as const;
   });
   if (new Set(indexed.map(([index]) => index)).size !== documents.length) {
-    throw new OpenAiCompatibleProtocolError(
-      "Provider returned duplicate embedding indices",
-    );
+    throw new OpenAiCompatibleProtocolError("Provider returned duplicate embedding indices");
   }
   return documents.map((_, index) => {
     const row = indexed.find(([rowIndex]) => rowIndex === index);
-    if (!row)
-      throw new OpenAiCompatibleProtocolError(
-        "Provider omitted an embedding vector",
-      );
+    if (!row) throw new OpenAiCompatibleProtocolError("Provider omitted an embedding vector");
     return row[1];
   });
 };
@@ -121,8 +100,7 @@ export class OpenAiCompatibleEmbeddingAdapter implements EmbeddingPort {
     private readonly transport: OpenAiCompatibleTransport,
     private readonly config: OpenAiCompatibleEmbeddingConfig,
   ) {
-    if (config.model.trim().length === 0)
-      throw new Error("Embedding model is required");
+    if (config.model.trim().length === 0) throw new Error("Embedding model is required");
     if (!Number.isInteger(config.dimensions) || config.dimensions < 1) {
       throw new Error("Embedding dimensions must be positive");
     }
@@ -134,19 +112,10 @@ export class OpenAiCompatibleEmbeddingAdapter implements EmbeddingPort {
     }
   }
 
-  async embedQuery(
-    text: string,
-    signal?: AbortSignal,
-  ): Promise<EmbeddingVector> {
-    const documents = await this.embedDocuments(
-      [{ contentHash: "query", text }],
-      signal,
-    );
+  async embedQuery(text: string, signal?: AbortSignal): Promise<EmbeddingVector> {
+    const documents = await this.embedDocuments([{ contentHash: "query", text }], signal);
     const vector = documents[0]?.vector;
-    if (!vector)
-      throw new OpenAiCompatibleProtocolError(
-        "Provider returned no query embedding",
-      );
+    if (!vector) throw new OpenAiCompatibleProtocolError("Provider returned no query embedding");
     return vector;
   }
 
@@ -158,23 +127,16 @@ export class OpenAiCompatibleEmbeddingAdapter implements EmbeddingPort {
     const batches = documentBatches(documents, this.config);
     const vectors = (
       await Promise.all(
-        batches.map((batch) =>
-          embedBatch(this.transport, batch, this.config, signal),
-        ),
+        batches.map((batch) => embedBatch(this.transport, batch, this.config, signal)),
       )
     ).flat();
     signal?.throwIfAborted();
     if (vectors.length !== documents.length) {
-      throw new OpenAiCompatibleProtocolError(
-        "Provider embedding batch count mismatch",
-      );
+      throw new OpenAiCompatibleProtocolError("Provider embedding batch count mismatch");
     }
     return documents.map(({ contentHash }, index) => {
       const vector = vectors[index];
-      if (!vector)
-        throw new OpenAiCompatibleProtocolError(
-          "Provider omitted an embedding vector",
-        );
+      if (!vector) throw new OpenAiCompatibleProtocolError("Provider omitted an embedding vector");
       return { contentHash, vector };
     });
   }

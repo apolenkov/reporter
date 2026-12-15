@@ -59,10 +59,7 @@ describe("IfRole — role-guard wrapper", () => {
     useQueryMock.mockReturnValue({ data: undefined, isPending: true });
 
     render(
-      <IfRole
-        forRole="admin"
-        loadingFallback={<span data-testid="placeholder">loading</span>}
-      >
+      <IfRole forRole="admin" loadingFallback={<span data-testid="placeholder">loading</span>}>
         <span data-testid="gated">visible</span>
       </IfRole>,
     );
@@ -75,10 +72,7 @@ describe("IfRole — role-guard wrapper", () => {
     mockMe("admin");
 
     render(
-      <IfRole
-        forRole="admin"
-        loadingFallback={<span data-testid="placeholder">loading</span>}
-      >
+      <IfRole forRole="admin" loadingFallback={<span data-testid="placeholder">loading</span>}>
         <span data-testid="gated">visible</span>
       </IfRole>,
     );
@@ -91,10 +85,7 @@ describe("IfRole — role-guard wrapper", () => {
     mockMe("head");
 
     render(
-      <IfRole
-        forRole="admin"
-        loadingFallback={<span data-testid="placeholder">loading</span>}
-      >
+      <IfRole forRole="admin" loadingFallback={<span data-testid="placeholder">loading</span>}>
         <span data-testid="gated">visible</span>
       </IfRole>,
     );
@@ -111,10 +102,7 @@ describe("IfRole — role-guard wrapper", () => {
     });
 
     render(
-      <IfRole
-        forRole="admin"
-        loadingFallback={<span data-testid="placeholder">loading</span>}
-      >
+      <IfRole forRole="admin" loadingFallback={<span data-testid="placeholder">loading</span>}>
         <span data-testid="gated">visible</span>
       </IfRole>,
     );

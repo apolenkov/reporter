@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
+import type { FeedbackAccess } from "./agentation/product-feedback.repository";
 import { AgentationInboxActions } from "./agentation-inbox-actions";
 import { makeAgentationInboxRow } from "./agentation-inbox-test-fixtures";
-import type { FeedbackAccess } from "./product-feedback.repository";
 
 const access: FeedbackAccess = {
   userId: "u-admin",
@@ -49,10 +49,7 @@ describe("AgentationInboxActions", () => {
       },
     };
 
-    await new AgentationInboxActions(prismaFor(tx)).delete(
-      access,
-      "agentation_a-1",
-    );
+    await new AgentationInboxActions(prismaFor(tx)).delete(access, "agentation_a-1");
 
     expect(tx.agentationEvent.deleteMany).toHaveBeenCalledWith({
       where: { annotationId: "a-1" },
@@ -79,9 +76,9 @@ describe("AgentationInboxActions", () => {
     expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       tx.agentationAnnotation.delete.mock.invocationCallOrder[0] ?? 0,
     );
-    expect(
-      tx.agentationEvent.deleteMany.mock.invocationCallOrder[0],
-    ).toBeLessThan(tx.agentationEvent.create.mock.invocationCallOrder[0] ?? 0);
+    expect(tx.agentationEvent.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.agentationEvent.create.mock.invocationCallOrder[0] ?? 0,
+    );
   });
 
   it("does not delete an annotation outside the actor scope", async () => {
@@ -91,10 +88,7 @@ describe("AgentationInboxActions", () => {
     };
 
     await expect(
-      new AgentationInboxActions(prismaFor(tx)).delete(
-        access,
-        "agentation_a-1",
-      ),
+      new AgentationInboxActions(prismaFor(tx)).delete(access, "agentation_a-1"),
     ).rejects.toMatchObject({ code: "STORE_NOT_FOUND" });
     expect(tx.agentationEvent.deleteMany).not.toHaveBeenCalled();
   });
@@ -110,10 +104,7 @@ describe("AgentationInboxActions", () => {
     };
 
     await expect(
-      new AgentationInboxActions(prismaFor(tx)).delete(
-        access,
-        "agentation_a-1",
-      ),
+      new AgentationInboxActions(prismaFor(tx)).delete(access, "agentation_a-1"),
     ).rejects.toMatchObject({ code: "STORE_NOT_FOUND" });
     expect(tx.agentationAnnotation.delete).not.toHaveBeenCalled();
     expect(tx.agentationEvent.deleteMany).not.toHaveBeenCalled();
@@ -137,11 +128,13 @@ describe("AgentationInboxActions", () => {
     );
 
     expect(result.message).toBe("Edited");
-    const editQuery = tx.agentationAnnotation.findFirst.mock
-      .calls[0]?.[0] as unknown as { where: { authorUserId: string } };
+    const editQuery = tx.agentationAnnotation.findFirst.mock.calls[0]?.[0] as unknown as {
+      where: { authorUserId: string };
+    };
     expect(editQuery.where.authorUserId).toBe(access.userId);
-    const editEvent = tx.agentationEvent.create.mock
-      .calls[0]?.[0] as unknown as { data: { type: string } };
+    const editEvent = tx.agentationEvent.create.mock.calls[0]?.[0] as unknown as {
+      data: { type: string };
+    };
     expect(editEvent.data.type).toBe("annotation.updated");
   });
 
@@ -151,9 +144,9 @@ describe("AgentationInboxActions", () => {
       $transaction: transaction,
     } as unknown as PrismaService);
 
-    await expect(
-      actions.updateStatus(access, "agentation_a-1", "wont_fix"),
-    ).rejects.toMatchObject({ code: "STORE_INVALID_STATUS" });
+    await expect(actions.updateStatus(access, "agentation_a-1", "wont_fix")).rejects.toMatchObject({
+      code: "STORE_INVALID_STATUS",
+    });
     expect(transaction).not.toHaveBeenCalled();
   });
 
@@ -162,15 +155,9 @@ describe("AgentationInboxActions", () => {
     const changed = { ...current, status: "dismissed" };
     const tx = {
       agentationAnnotation: {
-        findFirst: vi
-          .fn()
-          .mockResolvedValueOnce(current)
-          .mockResolvedValueOnce(changed),
+        findFirst: vi.fn().mockResolvedValueOnce(current).mockResolvedValueOnce(changed),
         update: vi.fn().mockResolvedValue(changed),
-        updateMany: vi
-          .fn()
-          .mockResolvedValueOnce({ count: 1 })
-          .mockResolvedValueOnce({ count: 0 }),
+        updateMany: vi.fn().mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 }),
         findUniqueOrThrow: vi.fn().mockResolvedValue(changed),
       },
       agentationThreadMessage: {
@@ -189,65 +176,61 @@ describe("AgentationInboxActions", () => {
 
     expect(tx.agentationThreadMessage.create).toHaveBeenCalledTimes(1);
     expect(tx.agentationEvent.create).toHaveBeenCalledTimes(2);
-    const claim = tx.agentationAnnotation.updateMany.mock
-      .calls[0]?.[0] as unknown as { where: { status: { not: string } } };
+    const claim = tx.agentationAnnotation.updateMany.mock.calls[0]?.[0] as unknown as {
+      where: { status: { not: string } };
+    };
     expect(claim.where.status.not).toBe("dismissed");
-    const dismissEvent = tx.agentationEvent.create.mock
-      .calls[0]?.[0] as unknown as { data: { type: string } };
+    const dismissEvent = tx.agentationEvent.create.mock.calls[0]?.[0] as unknown as {
+      data: { type: string };
+    };
     expect(dismissEvent.data.type).toBe("thread.message");
   });
 
   it.each([
     [49, true],
     [50, false],
-  ])(
-    "dismisses a thread holding %s messages: %s",
-    async (messageCount, accepted) => {
-      const current = row();
-      const changed = { ...current, status: "dismissed" };
-      const tx = {
-        agentationAnnotation: {
-          findFirst: vi.fn().mockResolvedValue(current),
-          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-          findUniqueOrThrow: vi.fn().mockResolvedValue(changed),
-        },
-        agentationThreadMessage: {
-          count: vi.fn().mockResolvedValue(messageCount),
-          create: vi.fn().mockResolvedValue({
-            id: "m-1",
-            content: "Dismissed: Not actionable",
-            timestamp: 10n,
-          }),
-        },
-        agentationEvent: { create: vi.fn().mockResolvedValue({}) },
-      };
-      const dismissal = new AgentationInboxActions(prismaFor(tx)).dismiss(
-        access,
-        "agentation_a-1",
-        "Not actionable",
-      );
+  ])("dismisses a thread holding %s messages: %s", async (messageCount, accepted) => {
+    const current = row();
+    const changed = { ...current, status: "dismissed" };
+    const tx = {
+      agentationAnnotation: {
+        findFirst: vi.fn().mockResolvedValue(current),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: vi.fn().mockResolvedValue(changed),
+      },
+      agentationThreadMessage: {
+        count: vi.fn().mockResolvedValue(messageCount),
+        create: vi.fn().mockResolvedValue({
+          id: "m-1",
+          content: "Dismissed: Not actionable",
+          timestamp: 10n,
+        }),
+      },
+      agentationEvent: { create: vi.fn().mockResolvedValue({}) },
+    };
+    const dismissal = new AgentationInboxActions(prismaFor(tx)).dismiss(
+      access,
+      "agentation_a-1",
+      "Not actionable",
+    );
 
-      if (accepted) {
-        await dismissal;
-        expect(tx.agentationThreadMessage.create).toHaveBeenCalledTimes(1);
-      } else {
-        // The throw rolls the claim back; nothing is written or emitted.
-        await expect(dismissal).rejects.toMatchObject({ code: "STORE_LIMIT" });
-        expect(tx.agentationThreadMessage.create).not.toHaveBeenCalled();
-        expect(tx.agentationEvent.create).not.toHaveBeenCalled();
-      }
-    },
-  );
+    if (accepted) {
+      await dismissal;
+      expect(tx.agentationThreadMessage.create).toHaveBeenCalledTimes(1);
+    } else {
+      // The throw rolls the claim back; nothing is written or emitted.
+      await expect(dismissal).rejects.toMatchObject({ code: "STORE_LIMIT" });
+      expect(tx.agentationThreadMessage.create).not.toHaveBeenCalled();
+      expect(tx.agentationEvent.create).not.toHaveBeenCalled();
+    }
+  });
 
   it("returns the winner's row when a concurrent dismiss already claimed it", async () => {
     const pending = row();
     const dismissed = { ...pending, status: "dismissed" };
     const tx = {
       agentationAnnotation: {
-        findFirst: vi
-          .fn()
-          .mockResolvedValueOnce(pending)
-          .mockResolvedValueOnce(dismissed),
+        findFirst: vi.fn().mockResolvedValueOnce(pending).mockResolvedValueOnce(dismissed),
         updateMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
       agentationThreadMessage: { create: vi.fn() },
@@ -297,8 +280,7 @@ describe("AgentationInboxActions", () => {
     );
 
     expect(result.thread[0]?.content).toBe(message.content);
-    const replyEvent = tx.agentationEvent.create.mock
-      .calls[0]?.[0] as unknown as {
+    const replyEvent = tx.agentationEvent.create.mock.calls[0]?.[0] as unknown as {
       data: { type: string; payload: { authorUserId: string } };
     };
     expect(replyEvent.data.type).toBe("thread.message");
@@ -320,11 +302,7 @@ describe("AgentationInboxActions", () => {
     };
 
     await expect(
-      new AgentationInboxActions(prismaFor(tx)).reply(
-        access,
-        "agentation_a-1",
-        "Too late",
-      ),
+      new AgentationInboxActions(prismaFor(tx)).reply(access, "agentation_a-1", "Too late"),
     ).rejects.toMatchObject({ code: "STORE_NOT_FOUND" });
     expect(tx.agentationThreadMessage.create).not.toHaveBeenCalled();
     expect(tx.agentationEvent.create).not.toHaveBeenCalled();

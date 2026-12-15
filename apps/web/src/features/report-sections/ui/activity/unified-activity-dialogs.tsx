@@ -3,8 +3,8 @@
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import type { UnifiedActivityEntry } from "../../model/activity/unified-activity-entry";
 import type { UnifiedActivityEditState } from "../../model/activity/use-unified-activity-editing";
-import type { KanbanItem, Product, RiskEntry } from "../../model/types";
-import { ItemEditDialog, type ItemEditDialogProps } from "../item-edit-dialog";
+import type { KanbanItem, Product, RiskEntry } from "../../model/status-overview-next-step/types";
+import { ItemEditDialog, type ItemEditDialogProps } from "../item-edit-dialog/item-edit-dialog";
 
 interface UnifiedActivityDialogsProps {
   readonly editState: UnifiedActivityEditState | null;
@@ -12,8 +12,7 @@ interface UnifiedActivityDialogsProps {
   readonly products: readonly Product[];
   readonly activities?: ItemEditDialogProps["activities"];
   readonly currentUserName?: string | undefined;
-  readonly stagesForProduct?:
-    ((productId: string) => readonly string[]) | undefined;
+  readonly stagesForProduct?: ((productId: string) => readonly string[]) | undefined;
   readonly ownPeriodRanks?: readonly number[] | undefined;
   readonly risks?: readonly RiskEntry[] | undefined;
   readonly onSave: (next: KanbanItem) => void;
@@ -59,9 +58,7 @@ export function UnifiedActivityDialogs({
         open={pendingDelete !== null}
         title="Delete item?"
         preview={pendingDelete?.item.text ?? ""}
-        subtitle={
-          pendingDelete ? `From ${pendingDelete.item.productName}` : undefined
-        }
+        subtitle={pendingDelete ? `From ${pendingDelete.item.productName}` : undefined}
         onConfirm={onConfirmDelete}
         onCancel={onCancelDelete}
       />

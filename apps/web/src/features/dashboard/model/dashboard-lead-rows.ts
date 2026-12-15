@@ -12,9 +12,7 @@ interface DashboardLeadRowsInput {
   readonly activity?: ActivityLiveResponse | undefined;
 }
 
-function sectionDashboardRow(
-  section: ReportSectionReadModel,
-): SubmissionDashboardRow {
+function sectionDashboardRow(section: ReportSectionReadModel): SubmissionDashboardRow {
   return {
     leadId: section.authorId,
     leadName: section.authorName,
@@ -52,18 +50,12 @@ export function buildDashboardLeadRows({
   activity,
 }: DashboardLeadRowsInput): readonly SubmissionDashboardRow[] {
   const sections = weeklyReport.leadSections;
-  const sectionByAuthor = new Map(
-    sections.map((section) => [section.authorId, section]),
-  );
+  const sectionByAuthor = new Map(sections.map((section) => [section.authorId, section]));
   const progressiveRows = [
     ...sections.map(sectionDashboardRow),
-    ...(activity?.rows.map((row) =>
-      activityDashboardRow(row, sectionByAuthor.get(row.leadId)),
-    ) ?? []),
+    ...(activity?.rows.map((row) => activityDashboardRow(row, sectionByAuthor.get(row.leadId))) ??
+      []),
     ...review,
   ];
-  return progressiveRows.reduce<readonly SubmissionDashboardRow[]>(
-    replaceDashboardRow,
-    [],
-  );
+  return progressiveRows.reduce<readonly SubmissionDashboardRow[]>(replaceDashboardRow, []);
 }

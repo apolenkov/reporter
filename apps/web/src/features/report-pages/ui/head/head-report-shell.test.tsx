@@ -1,7 +1,4 @@
-import {
-  mockReplace,
-  mockSearchParams,
-} from "./head-report-shell.test-support";
+import { mockReplace, mockSearchParams } from "./head-report-shell.test-support";
 vi.mock("../../../slides", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../slides")>();
   return {
@@ -13,12 +10,10 @@ vi.mock("../../../period", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../period")>();
   return {
     ...actual,
-    HeadPublishLockAction: () => (
-      <div data-testid="head-publish-lock-action-stub" />
-    ),
+    HeadPublishLockAction: () => <div data-testid="head-publish-lock-action-stub" />,
   };
 });
-vi.mock("../weekly/weekly-report-page", () => ({
+vi.mock("../weekly/weekly-report-page/weekly-report-page", () => ({
   // Synthesize header + Document/Context toolbar groups so routing is pinable.
   WeeklyReportPage: ({
     documentActionsLeading,
@@ -78,9 +73,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname(),
 }));
 vi.mock("@tanstack/react-query", async () => {
-  const actual = await vi.importActual<typeof import("@tanstack/react-query")>(
-    "@tanstack/react-query",
-  );
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
   return {
     ...actual,
     useQuery: vi.fn((opts: { queryKey?: unknown[] }) => {
@@ -120,15 +114,12 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
     },
   }),
 }));
-vi.mock(
-  "../../../../shared/lib/errors/client-error-reporting",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../../shared/lib/errors/client-error-reporting")
-    >()),
-    logClientError: vi.fn(),
-  }),
-);
+vi.mock("../../../../shared/lib/errors/client-error-reporting", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../../shared/lib/errors/client-error-reporting")
+  >()),
+  logClientError: vi.fn(),
+}));
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -145,29 +136,26 @@ describe("HeadReportShell layout — 1", () => {
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
     expect(screen.getByTestId("head-slides-client-stub")).toBeInTheDocument();
     expect(
-      screen
-        .getByTestId("head-slides-client-stub")
-        .closest("[data-layout-key]"),
+      screen.getByTestId("head-slides-client-stub").closest("[data-layout-key]"),
     ).toHaveAttribute("data-layout-key", "report-page");
     expect(
       screen.getByRole("heading", { name: "Status Report" }).closest("header"),
     ).toHaveAttribute("data-layout-key", "weekly-report-header");
-    expect(
-      screen.getByRole("group", { name: "Context controls" }),
-    ).toHaveAttribute("data-layout-key", "report-context-toolbar");
+    expect(screen.getByRole("group", { name: "Context controls" })).toHaveAttribute(
+      "data-layout-key",
+      "report-context-toolbar",
+    );
   });
 });
 describe("HeadReportShell layout — 2", () => {
   it("slides mode drops the Open focused report link and hosts Publish & lock", () => {
     // The deck owns navigation; the header hosts Publish & lock.
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
+    expect(screen.queryByRole("link", { name: /open focused report/i })).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /open focused report/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole("group", { name: "Document actions" }),
-      ).getByTestId("head-publish-lock-action-stub"),
+      within(screen.getByRole("group", { name: "Document actions" })).getByTestId(
+        "head-publish-lock-action-stub",
+      ),
     ).toBeInTheDocument();
   });
 });
@@ -184,9 +172,7 @@ describe("HeadReportShell layout — 3", () => {
       }),
     ).toBeInTheDocument();
     expect(within(contextControls).getByRole("radiogroup")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("group", { name: "Slide density" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Slide density" })).not.toBeInTheDocument();
   });
 });
 describe("HeadReportShell layout — 4", () => {
@@ -197,21 +183,18 @@ describe("HeadReportShell layout — 4", () => {
 
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
-    expect(
-      screen.getByRole("heading", { name: "Status Report" }).closest("header"),
-    ).toHaveClass("min-h-36", "sm:min-h-0");
+    expect(screen.getByRole("heading", { name: "Status Report" }).closest("header")).toHaveClass(
+      "min-h-36",
+      "sm:min-h-0",
+    );
 
-    expect(
-      screen.getByTestId("head-period-navigation-skeleton"),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("head-period-navigation-skeleton")).toBeInTheDocument();
     expect(
       screen
         .getByRole("group", { name: "Document actions" })
         .querySelectorAll('[data-slot="skeleton"]'),
     ).toHaveLength(2);
-    expect(
-      screen.queryByTestId("head-publish-lock-action-stub"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("head-publish-lock-action-stub")).not.toBeInTheDocument();
   });
 });
 describe("HeadReportShell — context control cluster — 5", () => {
@@ -242,8 +225,6 @@ describe("HeadReportShell — context control cluster — 5", () => {
     expect(screen.queryByTestId("report-actions-pill")).not.toBeInTheDocument();
     // Context row: scope toggle (radiogroup) + view-mode toggle (Edit/Slides).
     expect(within(contextControls).getByRole("radiogroup")).toBeInTheDocument();
-    expect(
-      within(contextControls).getByRole("link", { name: /slides/i }),
-    ).toBeInTheDocument();
+    expect(within(contextControls).getByRole("link", { name: /slides/i })).toBeInTheDocument();
   });
 });

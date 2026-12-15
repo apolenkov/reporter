@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvConfig } from "../infrastructure/config/env.schema";
 import type { PrismaService } from "../infrastructure/prisma/prisma.service";
-import type { AppRouter } from "../infrastructure/trpc/trpc.router";
-import type { AppLogger } from "../lib/logger";
+import type { AppRouter } from "../infrastructure/trpc/trpc/trpc.router";
+import type { AppLogger } from "../lib/logger/logger";
 
 vi.mock("node:fs", () => ({ mkdirSync: vi.fn() }));
 vi.mock("@trpc/server/adapters/express", () => ({
   createExpressMiddleware: vi.fn(() => vi.fn()),
 }));
-vi.mock("../infrastructure/trpc/trpc.context", () => ({
+vi.mock("../infrastructure/trpc/trpc/trpc.context", () => ({
   createContextFactory: vi.fn(() => vi.fn()),
 }));
 vi.mock("../modules/admin/index.js", () => ({

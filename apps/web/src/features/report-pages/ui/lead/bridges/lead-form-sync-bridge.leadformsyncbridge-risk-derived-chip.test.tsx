@@ -71,12 +71,8 @@ describe("LeadFormSyncBridge — risk-derived chip severity (no persisted write-
 
     // The Dev chip renders blocked via the render-time floor; Planning (locked)
     // and the uncovered Testing chip stay at their explicit on-track.
-    expect(
-      await screen.findByRole("button", { name: /^Dev: Blocked/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /^Testing: On track/ }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Dev: Blocked/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Testing: On track/ })).toBeInTheDocument();
 
     // No status was persisted onto the products — the chip severity is a pure
     // derivation of the covering risk, not a write-through.
@@ -232,9 +228,7 @@ describe("LeadFormSyncBridge — risk-derived chip severity (no persisted write-
 
     // 1 + 3. The Dev chip renders floored (blocked) AND announces "by risk", so
     // it is visibly distinct from the explicitly-set Testing chip ("status set").
-    expect(
-      screen.getByRole("button", { name: "Dev: Blocked by risk" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dev: Blocked by risk" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Testing: On track — status set" }),
     ).toBeInTheDocument();
@@ -270,10 +264,7 @@ describe("LeadFormSyncBridge — risk-derived chip severity (no persisted write-
       mitigation: "Escalate",
     };
     const { container } = render(
-      <Harness
-        initialProducts={[product]}
-        initialRisks={[unscopedProductRisk]}
-      />,
+      <Harness initialProducts={[product]} initialRisks={[unscopedProductRisk]} />,
     );
     const pill = container.querySelector<HTMLElement>("[data-complete]");
     expect(pill?.textContent).toContain("1/2 Your stages");
@@ -302,13 +293,9 @@ describe("LeadFormSyncBridge — severity floor and chip toggle", () => {
 
     render(<Harness initialProducts={[product]} initialRisks={[risk]} />);
 
-    expect(
-      screen.getByRole("button", { name: /^Dev: Blocked/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Dev: Blocked/ })).toBeInTheDocument();
     // Uncovered sibling stage stays at its explicit status.
-    expect(
-      screen.getByRole("button", { name: /^Testing: On track/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Testing: On track/ })).toBeInTheDocument();
   });
 
   it("an orphan explicit blocked stage with no covering risk renders on-track on the live form", () => {
@@ -328,12 +315,8 @@ describe("LeadFormSyncBridge — severity floor and chip toggle", () => {
 
     render(<Harness initialProducts={[product]} initialRisks={[]} />);
 
-    expect(
-      screen.getByRole("button", { name: /^Dev: On track/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^Dev: Blocked/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Dev: On track/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Dev: Blocked/ })).not.toBeInTheDocument();
   });
 
   it("clicking an uncovered empty chip toggles it to on-track", async () => {
@@ -361,13 +344,9 @@ describe("LeadFormSyncBridge — severity floor and chip toggle", () => {
     await user.click(screen.getByRole("button", { name: /^Dev: No status/ }));
 
     // The toggle applies straight through — no menu, no risk dialog.
-    expect(
-      screen.queryByRole("dialog", { name: /^Add risk/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /^Add risk/ })).not.toBeInTheDocument();
     expect(onProductsChangeSpy).toHaveBeenCalled();
-    expect(
-      await screen.findByRole("button", { name: /^Dev: On track/ }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Dev: On track/ })).toBeInTheDocument();
   });
 
   it("clicking a risk-floored chip changes nothing and points at the Risks section", async () => {
@@ -391,14 +370,10 @@ describe("LeadFormSyncBridge — severity floor and chip toggle", () => {
 
     await user.click(screen.getByRole("button", { name: /^Dev: Blocked/ }));
 
-    expect(toast.info).toHaveBeenCalledWith(
-      expect.stringMatching(/covering risk/i),
-    );
+    expect(toast.info).toHaveBeenCalledWith(expect.stringMatching(/covering risk/i));
     expect(onRisksChangeSpy).not.toHaveBeenCalled();
     expect(onProductsChangeSpy).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("button", { name: /^Dev: Blocked/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Dev: Blocked/ })).toBeInTheDocument();
   });
 
   it("a foreign risk floors the mine chip for display, hints, and does not block its toggle", async () => {
@@ -465,16 +440,10 @@ describe("LeadFormSyncBridge — severity floor and chip toggle", () => {
     });
 
     const { container } = render(
-      <Harness
-        initialProducts={[product]}
-        initialRisks={[]}
-        displayRisks={[foreignRisk]}
-      />,
+      <Harness initialProducts={[product]} initialRisks={[]} displayRisks={[foreignRisk]} />,
     );
 
-    expect(
-      screen.getByRole("button", { name: /^Dev: Blocked/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Dev: Blocked/ })).toBeInTheDocument();
     const pill = container.querySelector<HTMLElement>("[data-complete]");
     expect(pill?.textContent).toContain("1/2 Your stages");
     expect(pill?.dataset.complete).toBe("false");

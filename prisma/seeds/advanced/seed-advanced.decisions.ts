@@ -1,10 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 
-import {
-  LEAD_1_ID,
-  LEAD_DMITRY_ID,
-  LEAD_IGOR_ID,
-} from "../support/seed-constants.js";
+import { LEAD_1_ID, LEAD_DMITRY_ID, LEAD_IGOR_ID } from "../support/seed-constants.js";
 import {
   LEAD_SLOT_DMITRY,
   LEAD_SLOT_IGOR,
@@ -17,11 +13,11 @@ import {
   STAGE_NAME_SUPPORT,
 } from "./seed-advanced.anchors.js";
 import { ACTIVE_SUFFIX, decisionId, sectionId } from "./seed-advanced.ids.js";
-import { activeOffset } from "./seed-advanced.period.js";
+import { activeOffset } from "./seed-advanced/seed-advanced.period.js";
 import {
   ownedStageName,
   type StageOwnership,
-} from "./seed-advanced.stage-names.js";
+} from "./seed-advanced-2/seed-advanced.stage-names.js";
 
 // Days after the period's Monday: the decisions fall due early next week.
 const NEXT_TUESDAY = 8;
@@ -79,9 +75,7 @@ export async function seedDecisions(
   ownership?: StageOwnership,
 ): Promise<number> {
   for (const { id, authorId, stageName, ...fields } of DECISION_ROWS) {
-    const stageNames = [
-      ownedStageName(authorId, fields.productId, stageName, ownership),
-    ];
+    const stageNames = [ownedStageName(authorId, fields.productId, stageName, ownership)];
     await prisma.decision.upsert({
       where: { id },
       update: { ...fields, stageNames },

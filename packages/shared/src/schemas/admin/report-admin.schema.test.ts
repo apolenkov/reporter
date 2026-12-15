@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { publishedReportSnapshotSchema } from "../report/report.schema.js";
+import { publishedReportSnapshotSchema } from "../report/report/report.schema.js";
 import {
   adminSnapshotRestoreSchema,
   adminSnapshotSchema,
-} from "./report-admin.schema.js";
+} from "./report-admin/report-admin.schema.js";
 
 const USER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const GROUP_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -87,9 +87,7 @@ describe("adminSnapshotSchema — reporting group restore integrity", () => {
   it.each(["lead", "head", "admin"] as const)(
     "rejects a %s snapshot user without reportingGroupId",
     (role) => {
-      const result = adminSnapshotSchema.safeParse(
-        snapshotWithUser(user(role)),
-      );
+      const result = adminSnapshotSchema.safeParse(snapshotWithUser(user(role)));
 
       expect(result.success).toBe(false);
       if (!result.success) {
@@ -105,18 +103,15 @@ describe("adminSnapshotSchema — reporting group restore integrity", () => {
   );
 
   it("accepts a viewer without a reporting group", () => {
-    expect(
-      adminSnapshotSchema.safeParse(snapshotWithUser(user("viewer"))).success,
-    ).toBe(true);
+    expect(adminSnapshotSchema.safeParse(snapshotWithUser(user("viewer"))).success).toBe(true);
   });
 
   it("requires an explicit user lifecycle flag in a restore snapshot", () => {
     const { isActive: _omitted, ...withoutLifecycleFlag } = user("viewer");
 
-    expect(
-      adminSnapshotSchema.safeParse(snapshotWithUser(withoutLifecycleFlag))
-        .success,
-    ).toBe(false);
+    expect(adminSnapshotSchema.safeParse(snapshotWithUser(withoutLifecycleFlag)).success).toBe(
+      false,
+    );
   });
 
   it("accepts a non-viewer with an explicit reporting group", () => {
@@ -124,9 +119,7 @@ describe("adminSnapshotSchema — reporting group restore integrity", () => {
       ...user("lead"),
       reportingGroupId: GROUP_ID,
     });
-    expect(
-      adminSnapshotSchema.safeParse({ ...snapshot, groups: [group()] }).success,
-    ).toBe(true);
+    expect(adminSnapshotSchema.safeParse({ ...snapshot, groups: [group()] }).success).toBe(true);
   });
 });
 
@@ -167,9 +160,7 @@ describe("adminSnapshotSchema — Head membership", () => {
       expect(result.success).toBe(valid);
       if (!result.success) {
         expect(result.error.issues).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({ path: ["groups", 1, "headUserId"] }),
-          ]),
+          expect.arrayContaining([expect.objectContaining({ path: ["groups", 1, "headUserId"] })]),
         );
       }
     },
@@ -197,9 +188,7 @@ describe("adminSnapshotSchema — publisher recovery integrity", () => {
       periods: [period],
     };
     expect(adminSnapshotSchema.safeParse(snapshot).success).toBe(true);
-    expect(
-      adminSnapshotSchema.safeParse({ ...snapshot, users: [] }).success,
-    ).toBe(false);
+    expect(adminSnapshotSchema.safeParse({ ...snapshot, users: [] }).success).toBe(false);
   });
 
   describe("period order", () => {
@@ -399,13 +388,7 @@ function firstUser(snapshot: ReturnType<typeof completeSnapshot>) {
 }
 
 type SnapshotCollection =
-  | "groups"
-  | "periods"
-  | "policies"
-  | "projects"
-  | "reminderExecutions"
-  | "reminderRules"
-  | "users";
+  "groups" | "periods" | "policies" | "projects" | "reminderExecutions" | "reminderRules" | "users";
 
 function duplicateFirstRow(collection: SnapshotCollection) {
   const snapshot = completeSnapshot();
@@ -479,19 +462,16 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
         ],
       }),
     ],
-  ] as const)(
-    "rejects a duplicate %s business key",
-    (_label, collection, field, mutate) => {
-      const result = adminSnapshotSchema.safeParse(mutate(completeSnapshot()));
+  ] as const)("rejects a duplicate %s business key", (_label, collection, field, mutate) => {
+    const result = adminSnapshotSchema.safeParse(mutate(completeSnapshot()));
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues).toContainEqual(
-          expect.objectContaining({ path: [collection, 1, field] }),
-        );
-      }
-    },
-  );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({ path: [collection, 1, field] }),
+      );
+    }
+  });
 
   it("reports repeated business keys in row order against the first row", () => {
     const snapshot = completeSnapshot();
@@ -510,9 +490,7 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(
-        result.error.issues.filter((issue) => issue.path.at(-1) === "email"),
-      ).toEqual([
+      expect(result.error.issues.filter((issue) => issue.path.at(-1) === "email")).toEqual([
         expect.objectContaining({
           path: ["users", 1, "email"],
           message: "User email duplicates users[0].",
@@ -550,19 +528,14 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
         projects: [{ ...snapshot.projects[0], leadId: ALTERNATE_ID }],
       }),
     ],
-  ] as const)(
-    "rejects a cross-snapshot %s reference",
-    (_label, path, mutate) => {
-      const result = adminSnapshotSchema.safeParse(mutate(completeSnapshot()));
+  ] as const)("rejects a cross-snapshot %s reference", (_label, path, mutate) => {
+    const result = adminSnapshotSchema.safeParse(mutate(completeSnapshot()));
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues).toContainEqual(
-          expect.objectContaining({ path }),
-        );
-      }
-    },
-  );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(expect.objectContaining({ path }));
+    }
+  });
 
   it("requires a group head reference to resolve to a head or admin", () => {
     const snapshot = completeSnapshot();

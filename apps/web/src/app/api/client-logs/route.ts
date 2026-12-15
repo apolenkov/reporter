@@ -1,18 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { CLIENT_LOGS_MAX_BODY_BYTES } from "../../../features/telemetry/server";
-import {
-  requireApiUrl,
-  SERVER_FETCH_TIMEOUT_MS,
-} from "../../../shared/server/transport/api-url";
+import { requireApiUrl, SERVER_FETCH_TIMEOUT_MS } from "../../../shared/server/transport/api-url";
 
 function declaredBodyIsOversized(req: NextRequest): boolean {
   const contentLength = req.headers.get("content-length");
   if (contentLength === null) return false;
   const parsedLength = Number(contentLength);
-  return (
-    Number.isFinite(parsedLength) && parsedLength > CLIENT_LOGS_MAX_BODY_BYTES
-  );
+  return Number.isFinite(parsedLength) && parsedLength > CLIENT_LOGS_MAX_BODY_BYTES;
 }
 
 // Content-Length is only a hint, so the stream itself is read under the same

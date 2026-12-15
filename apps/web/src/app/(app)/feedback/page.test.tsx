@@ -46,9 +46,7 @@ describe("FeedbackPage — product-feedback flag gate", () => {
   it("calls notFound and renders nothing when the flag is off", () => {
     productFeedbackEnabled.mockReturnValue(false);
 
-    expect(() => render(<FeedbackPage />)).toThrow(
-      "NEXT_HTTP_ERROR_FALLBACK;404",
-    );
+    expect(() => render(<FeedbackPage />)).toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     expect(notFoundMock).toHaveBeenCalled();
     expect(productFeedbackPageMock).not.toHaveBeenCalled();
   });

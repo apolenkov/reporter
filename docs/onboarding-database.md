@@ -49,9 +49,9 @@ AI-провайдеров и промптов. Управляющая запис
 - Профили bootstrap: `minimal`, `demo` (текущий продуктовый набор), `full` и
   `stress` (проверка объёма данных).
   Внутренние seed-слои остаются деталями реализации.
-- Единая публичная точка входа — `prisma/seeds/profiles/seed-profile.ts`; внутренние writers
+- Единая публичная точка входа — `prisma/seeds/profiles/seed-profile-validate/seed-profile.ts`; внутренние writers
   остаются раздельными.
-- Защита операций с disposable-базой — `prisma/guards/_destructive-guard.ts`:
+- Защита операций с disposable-базой — `prisma/guards/destructive-guard.ts`:
   exact guard
   принимает только loopback и точные базы `weeklyreport_e2e` или
   `weeklyreport_e2e_lane_[a-o]_test`, без query/fragment, кодированных или

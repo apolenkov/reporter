@@ -2,8 +2,8 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { HealthIndicatorResult } from "@nestjs/terminus";
 import { HealthIndicatorService } from "@nestjs/terminus";
 
-import { requireEnv } from "../../lib/env.js";
-import { errorMessage } from "../../lib/error-message.js";
+import { requireEnv } from "../../lib/dev-auth-fence/env.js";
+import { errorMessage } from "../../lib/dev-auth-fence/error-message.js";
 import { ENV_CONFIG } from "../config/config.module";
 import type { EnvConfig } from "../config/env.schema";
 import { withReadinessTimeout } from "./readiness-timeout.js";
@@ -38,8 +38,7 @@ export class PdfRendererHealthIndicator {
             signal: abort.signal,
           });
           try {
-            if (!response.ok)
-              throw new Error(`renderer answered ${response.status}`);
+            if (!response.ok) throw new Error(`renderer answered ${response.status}`);
           } finally {
             await response.body?.cancel().catch(() => undefined);
           }

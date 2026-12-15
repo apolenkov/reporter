@@ -12,9 +12,7 @@ interface QueryLogEvent {
   readonly target?: string;
 }
 
-type PrismaLogListener = (
-  event: QueryLogEvent | { readonly message: string },
-) => void;
+type PrismaLogListener = (event: QueryLogEvent | { readonly message: string }) => void;
 
 // PrismaService creates a real (lazy, unconnected) pg.Pool in its constructor;
 // these tests never issue a query, so no live database is touched. The pool is
@@ -71,17 +69,12 @@ afterEach(async () => {
 describe("PrismaService pool error listener", () => {
   it("routes an idle pool error to logger.error as one embedded string, no crash", () => {
     const service = makeService();
-    const errorSpy = vi
-      .spyOn(loggerOf(service), "error")
-      .mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(loggerOf(service), "error").mockImplementation(() => undefined);
 
     // Emitting `error` on an EventEmitter with no listener throws; the fact
     // that this does NOT throw proves the crash-prevention listener is wired.
     expect(() =>
-      poolOf(service).emit(
-        "error",
-        new Error("connection terminated unexpectedly"),
-      ),
+      poolOf(service).emit("error", new Error("connection terminated unexpectedly")),
     ).not.toThrow();
 
     expect(errorSpy).toHaveBeenCalledTimes(1);
@@ -101,9 +94,7 @@ describe("PrismaService pool configuration", () => {
   it("applies the explicit pool policy at boot", async () => {
     const service = makeService();
     vi.spyOn(service, "$connect").mockResolvedValue(undefined);
-    const logSpy = vi
-      .spyOn(loggerOf(service), "log")
-      .mockImplementation(() => undefined);
+    const logSpy = vi.spyOn(loggerOf(service), "log").mockImplementation(() => undefined);
 
     await service.onModuleInit();
 
@@ -122,9 +113,7 @@ describe("PrismaService pool configuration", () => {
     const pool = poolOf(service);
     // Skip the real DB round-trip; onModuleInit's job under test is the log.
     vi.spyOn(service, "$connect").mockResolvedValue(undefined);
-    const logSpy = vi
-      .spyOn(loggerOf(service), "log")
-      .mockImplementation(() => undefined);
+    const logSpy = vi.spyOn(loggerOf(service), "log").mockImplementation(() => undefined);
 
     await service.onModuleInit();
 
@@ -143,12 +132,8 @@ describe("PrismaService pool configuration", () => {
 describe("PrismaService query logging", () => {
   it("warns for a query exactly at the slow-query threshold", async () => {
     const service = makeService({ LOG_LEVEL: "info" });
-    const warnSpy = vi
-      .spyOn(loggerOf(service), "warn")
-      .mockImplementation(() => undefined);
-    const debugSpy = vi
-      .spyOn(loggerOf(service), "debug")
-      .mockImplementation(() => undefined);
+    const warnSpy = vi.spyOn(loggerOf(service), "warn").mockImplementation(() => undefined);
+    const debugSpy = vi.spyOn(loggerOf(service), "debug").mockImplementation(() => undefined);
     const queryListener = await captureQueryListener(service);
 
     queryListener({
@@ -169,9 +154,7 @@ describe("PrismaService query logging", () => {
     const infoDebugSpy = vi
       .spyOn(loggerOf(infoService), "debug")
       .mockImplementation(() => undefined);
-    const debugSpy = vi
-      .spyOn(loggerOf(debugService), "debug")
-      .mockImplementation(() => undefined);
+    const debugSpy = vi.spyOn(loggerOf(debugService), "debug").mockImplementation(() => undefined);
     const infoQueryListener = await captureQueryListener(infoService);
     const debugQueryListener = await captureQueryListener(debugService);
     const fastQuery = {
@@ -191,17 +174,13 @@ describe("PrismaService query logging", () => {
 describe("PrismaService shutdown logging", () => {
   it("logs shutdown before closing the database connection", async () => {
     const service = makeService();
-    const disconnectGate = Promise.withResolvers<void>();
-    const poolEndGate = Promise.withResolvers<void>();
-    const disconnectSpy = vi
-      .spyOn(service, "$disconnect")
-      .mockReturnValue(disconnectGate.promise);
+    const disconnectGate = Promise.withResolvers<undefined>();
+    const poolEndGate = Promise.withResolvers<undefined>();
+    const disconnectSpy = vi.spyOn(service, "$disconnect").mockReturnValue(disconnectGate.promise);
     const poolEndSpy = vi
       .spyOn(poolOf(service), "end")
-      .mockReturnValue(poolEndGate.promise as unknown as void);
-    const logSpy = vi
-      .spyOn(loggerOf(service), "log")
-      .mockImplementation(() => undefined);
+      .mockReturnValue(poolEndGate.promise as unknown as never);
+    const logSpy = vi.spyOn(loggerOf(service), "log").mockImplementation(() => undefined);
 
     const shutdown = service.onModuleDestroy();
     await Promise.resolve();
@@ -211,7 +190,7 @@ describe("PrismaService shutdown logging", () => {
     expect(disconnectSpy).toHaveBeenCalledOnce();
     expect(poolEndSpy).not.toHaveBeenCalled();
 
-    disconnectGate.resolve();
+    disconnectGate.resolve(undefined);
     // A macrotask flushes every queued microtask in the disconnect→end chain.
     await new Promise((resolve) => {
       setImmediate(resolve);
@@ -219,7 +198,7 @@ describe("PrismaService shutdown logging", () => {
     expect(poolEndSpy).toHaveBeenCalledOnce();
     expect(logSpy).toHaveBeenCalledTimes(1);
 
-    poolEndGate.resolve();
+    poolEndGate.resolve(undefined);
     await shutdown;
 
     expect(disconnectSpy).toHaveBeenCalledOnce();
@@ -232,12 +211,8 @@ describe("PrismaService shutdown logging", () => {
     const service = makeService();
     const disconnectError = new Error("disconnect failed");
     vi.spyOn(service, "$disconnect").mockRejectedValue(disconnectError);
-    const poolEndSpy = vi
-      .spyOn(poolOf(service), "end")
-      .mockResolvedValue(undefined);
-    const logSpy = vi
-      .spyOn(loggerOf(service), "log")
-      .mockImplementation(() => undefined);
+    const poolEndSpy = vi.spyOn(poolOf(service), "end").mockResolvedValue(undefined);
+    const logSpy = vi.spyOn(loggerOf(service), "log").mockImplementation(() => undefined);
 
     await expect(service.onModuleDestroy()).rejects.toBe(disconnectError);
 
@@ -251,9 +226,7 @@ describe("PrismaService shutdown logging", () => {
     vi.spyOn(service, "$disconnect").mockResolvedValue(undefined);
     const endError = new Error("pool end failed");
     vi.spyOn(poolOf(service), "end").mockRejectedValue(endError);
-    const logSpy = vi
-      .spyOn(loggerOf(service), "log")
-      .mockImplementation(() => undefined);
+    const logSpy = vi.spyOn(loggerOf(service), "log").mockImplementation(() => undefined);
 
     await expect(service.onModuleDestroy()).rejects.toBe(endError);
 
@@ -265,9 +238,7 @@ describe("PrismaService shutdown logging", () => {
     const disconnectError = new Error("disconnect failed");
     const endError = new Error("pool end failed");
     vi.spyOn(service, "$disconnect").mockRejectedValue(disconnectError);
-    const poolEndSpy = vi
-      .spyOn(poolOf(service), "end")
-      .mockRejectedValue(endError);
+    const poolEndSpy = vi.spyOn(poolOf(service), "end").mockRejectedValue(endError);
 
     const failure = await service.onModuleDestroy().then(
       () => {
@@ -278,9 +249,6 @@ describe("PrismaService shutdown logging", () => {
 
     expect(poolEndSpy).toHaveBeenCalledOnce();
     expect(failure).toBeInstanceOf(AggregateError);
-    expect((failure as AggregateError).errors).toEqual([
-      disconnectError,
-      endError,
-    ]);
+    expect((failure as AggregateError).errors).toEqual([disconnectError, endError]);
   });
 });

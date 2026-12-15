@@ -1,10 +1,7 @@
 import { useState } from "react";
 
 import type { Product, RiskEntry } from "../../../../report-sections";
-import {
-  LeadFormSyncBridge,
-  type RiskPrefillRequest,
-} from "./lead-form-sync-bridge";
+import { LeadFormSyncBridge, type RiskPrefillRequest } from "./lead-form-sync-bridge";
 
 export const { toast } = await import("sonner");
 
@@ -61,17 +58,14 @@ export function Harness({
   // Mirror lead-form's quick-add "Blocker": a one-shot severity-blocked prefill
   // routed through the bridge's external channel. It lives in this PERSISTENT
   // parent while `bridgeKey` can remount the Provider (the slides<->edit toggle).
-  const [blockerPrefill, setBlockerPrefill] =
-    useState<RiskPrefillRequest | null>(null);
+  const [blockerPrefill, setBlockerPrefill] = useState<RiskPrefillRequest | null>(null);
   const [bridgeKey, setBridgeKey] = useState(0);
 
   // Mirror what lead-form.tsx does: derive owned stages per product so the
   // RiskEditDialog stage selector is populated in integration tests.
   function stagesForProduct(productId: string): readonly string[] {
     const product = products.find((p) => p.id === productId);
-    return (product?.stages ?? [])
-      .filter((s) => s.ownership === "mine")
-      .map((s) => s.stageName);
+    return (product?.stages ?? []).filter((s) => s.ownership === "mine").map((s) => s.stageName);
   }
 
   return (

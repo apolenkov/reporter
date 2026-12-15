@@ -30,10 +30,7 @@ export function AnalyticsOmissionNotes({
       aria-label="Records these figures leave out"
       className="mt-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-sm text-[var(--color-foreground)]"
     >
-      <p>
-        Statuses and risk counts leave out risks and decisions still being
-        written:
-      </p>
+      <p>Statuses and risk counts leave out risks and decisions still being written:</p>
       <ul className="mt-1 list-disc pl-5">
         {[...lines].map(([key, line]) => (
           <li key={key}>{line}</li>

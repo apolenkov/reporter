@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 import { formatDateTime } from "../../../../shared/lib/format/format-date";
-import type { AdminReminderExecutionView } from "../../model/admin-types";
+import type { AdminReminderExecutionView } from "../../model/admin-types/admin-types";
 
 interface ReminderExecutionListProps {
   readonly executions: readonly AdminReminderExecutionView[];
@@ -27,19 +27,12 @@ function statusClass(status: AdminReminderExecutionView["status"]): string {
   }
 }
 
-const HEAD_CELL_CLASS =
-  "px-3 py-3 font-semibold text-[var(--color-foreground)]";
+const HEAD_CELL_CLASS = "px-3 py-3 font-semibold text-[var(--color-foreground)]";
 
-function ExecutionRow({
-  execution,
-}: {
-  readonly execution: AdminReminderExecutionView;
-}) {
+function ExecutionRow({ execution }: { readonly execution: AdminReminderExecutionView }) {
   return (
     <tr data-testid={`reminder-execution-${execution.id}`}>
-      <td className="px-3 py-3 text-[var(--color-foreground)]">
-        {execution.recipientEmail}
-      </td>
+      <td className="px-3 py-3 text-[var(--color-foreground)]">{execution.recipientEmail}</td>
       <td className="whitespace-nowrap px-3 py-3 text-[var(--color-muted-foreground)]">
         {formatDateTime(execution.scheduledFor)}
       </td>
@@ -62,9 +55,7 @@ function ExecutionRow({
   );
 }
 
-export function ReminderExecutionList({
-  executions,
-}: ReminderExecutionListProps) {
+export function ReminderExecutionList({ executions }: ReminderExecutionListProps) {
   const scrollHintId = useId();
   return (
     <section
@@ -84,8 +75,7 @@ export function ReminderExecutionList({
           </p>
         </div>
         <span className="text-xs text-[var(--color-muted-foreground)]">
-          {executions.length}{" "}
-          {executions.length === 1 ? "execution" : "executions"}
+          {executions.length} {executions.length === 1 ? "execution" : "executions"}
         </span>
       </div>
 
@@ -99,8 +89,7 @@ export function ReminderExecutionList({
             id={scrollHintId}
             className="mb-2 text-xs text-[var(--color-muted-foreground)] lg:hidden"
           >
-            <span aria-hidden="true">↔</span> Scroll horizontally to see all
-            columns.
+            <span aria-hidden="true">↔</span> Scroll horizontally to see all columns.
           </p>
           <div
             role="region"

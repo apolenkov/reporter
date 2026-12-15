@@ -16,7 +16,7 @@ import type {
   SearchCandidate,
   SectionScope,
   StageStatusCandidate,
-} from "./report-retrieval.types.js";
+} from "./period-source-selection/report-retrieval.types.js";
 
 const projectItems = (
   occurrence: ReportOccurrence,
@@ -32,12 +32,7 @@ const projectItems = (
           recordId: item.id ?? item.stableId ?? `${item.type}:${item.text}`,
           lineageId: item.stableId,
         }),
-        context: candidateContext(
-          occurrence,
-          section,
-          subject,
-          item.stageNames,
-        ),
+        context: candidateContext(occurrence, section, subject, item.stageNames),
         text: item.text,
         itemType: item.type,
         workflowStatus: item.workflowStatus,
@@ -61,12 +56,7 @@ const projectRisks = (
           recordId: risk.id ?? risk.stableId ?? `${risk.severity}:${risk.risk}`,
           lineageId: risk.stableId,
         }),
-        context: candidateContext(
-          occurrence,
-          section,
-          subject,
-          risk.stageNames,
-        ),
+        context: candidateContext(occurrence, section, subject, risk.stageNames),
         risk: risk.risk,
         impact: risk.impact,
         mitigation: risk.mitigation,
@@ -89,12 +79,7 @@ const projectDecisions = (
           recordId: decision.id ?? decision.stableId ?? decision.text,
           lineageId: decision.stableId,
         }),
-        context: candidateContext(
-          occurrence,
-          section,
-          subject,
-          decision.stageNames,
-        ),
+        context: candidateContext(occurrence, section, subject, decision.stageNames),
         text: decision.text,
         impact: decision.impact,
         owner: decision.owner,

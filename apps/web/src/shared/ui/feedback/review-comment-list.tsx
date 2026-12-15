@@ -16,10 +16,7 @@ export function ReviewCommentList({
 }) {
   if (comments.length === 0) return null;
   return (
-    <ul
-      className={`flex flex-col gap-1.5 ${className ?? ""}`}
-      aria-label="Reviewer comments"
-    >
+    <ul className={`flex flex-col gap-1.5 ${className ?? ""}`} aria-label="Reviewer comments">
       {comments.map((comment) => (
         <li
           key={comment.id}

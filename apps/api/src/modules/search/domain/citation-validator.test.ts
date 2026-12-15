@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  validateCitationIds,
-  validateGroundedAnswerCitations,
-} from "./citation-validator.js";
+import { validateCitationIds, validateGroundedAnswerCitations } from "./citation-validator.js";
 import type { GroundingBundle } from "./context-builder.js";
 
 const bundle: GroundingBundle = {
@@ -74,10 +71,7 @@ const answer = (
 describe("grounded answer citation validation", () => {
   it("accepts only unique declared IDs matching inline first-use order", () => {
     expect(
-      validateGroundedAnswerCitations(
-        answer("Facts [S2][S1]", ["S2", "S1"]),
-        bundle,
-      ),
+      validateGroundedAnswerCitations(answer("Facts [S2][S1]", ["S2", "S1"]), bundle),
     ).toMatchObject({
       kind: "valid",
       citations: [{ sourceId: "S2" }, { sourceId: "S1" }],
@@ -85,35 +79,30 @@ describe("grounded answer citation validation", () => {
   });
 
   it("rejects unknown, duplicate, and mismatched citations for repair", () => {
-    expect(
-      validateGroundedAnswerCitations(answer("Facts [S9]", ["S9"]), bundle),
-    ).toEqual({ kind: "invalid", issues: ["unknown_source"] });
-    expect(
-      validateGroundedAnswerCitations(
-        answer("Facts [S1]", ["S1", "S1"]),
-        bundle,
-      ),
-    ).toEqual({ kind: "invalid", issues: ["citation_order_invalid"] });
-    expect(
-      validateGroundedAnswerCitations(answer("Facts [S1]", ["S2"]), bundle),
-    ).toEqual({ kind: "invalid", issues: ["citation_order_invalid"] });
+    expect(validateGroundedAnswerCitations(answer("Facts [S9]", ["S9"]), bundle)).toEqual({
+      kind: "invalid",
+      issues: ["unknown_source"],
+    });
+    expect(validateGroundedAnswerCitations(answer("Facts [S1]", ["S1", "S1"]), bundle)).toEqual({
+      kind: "invalid",
+      issues: ["citation_order_invalid"],
+    });
+    expect(validateGroundedAnswerCitations(answer("Facts [S1]", ["S2"]), bundle)).toEqual({
+      kind: "invalid",
+      issues: ["citation_order_invalid"],
+    });
   });
 
   it("rejects a confident answer without citations", () => {
-    expect(
-      validateGroundedAnswerCitations(
-        answer("Unsupported confidence", []),
-        bundle,
-      ),
-    ).toEqual({ kind: "invalid", issues: ["missing_citation"] });
+    expect(validateGroundedAnswerCitations(answer("Unsupported confidence", []), bundle)).toEqual({
+      kind: "invalid",
+      issues: ["missing_citation"],
+    });
   });
 
   it("allows an insufficient-evidence answer without citations", () => {
     expect(
-      validateGroundedAnswerCitations(
-        answer("Insufficient evidence", [], true),
-        bundle,
-      ),
+      validateGroundedAnswerCitations(answer("Insufficient evidence", [], true), bundle),
     ).toEqual({ kind: "valid", citations: [] });
   });
 

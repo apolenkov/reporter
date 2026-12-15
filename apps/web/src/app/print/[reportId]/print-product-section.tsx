@@ -15,7 +15,7 @@ import {
   ON_BRAND_TEXT,
   printStatusColor,
   TEXT_SECONDARY,
-} from "./print-report-theme";
+} from "./print-report-sections/print-report-theme";
 
 interface PrintProductSectionProps {
   readonly report: WeeklyProductReport;

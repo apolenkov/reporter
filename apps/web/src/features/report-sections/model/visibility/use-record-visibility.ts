@@ -8,10 +8,7 @@ export type RecordVisibility = "mine" | "everyone";
 const STORAGE_PREFIX = "leadRecordVisibility";
 
 // Keyed by user AND reportId so "everyone" never bleeds across identities or reports.
-function storageKey(
-  userId: string | null,
-  reportId: string | null,
-): string | null {
+function storageKey(userId: string | null, reportId: string | null): string | null {
   if (!userId || !reportId) return null;
   return `${STORAGE_PREFIX}:${userId}:${reportId}`;
 }

@@ -23,9 +23,7 @@ interface Fixture {
   users?: Record<string, { role: DbRole; reportingGroupId: string | null }>;
 }
 
-function makeActivity(
-  overrides: Partial<ProjectActivity> = {},
-): ProjectActivity {
+function makeActivity(overrides: Partial<ProjectActivity> = {}): ProjectActivity {
   return {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     name: "Jira triage duty",
@@ -70,9 +68,7 @@ function createRepository(fixture: Fixture = {}) {
     update({ linkedProductIds, ...rest }) {
       const existing = activities.get(rest.id);
       if (!existing) {
-        return Promise.reject(
-          new ProjectActivityNotFoundError("Activity not found."),
-        );
+        return Promise.reject(new ProjectActivityNotFoundError("Activity not found."));
       }
       if (existing.groupId !== rest.groupId && existing.leadIds.length > 0) {
         return Promise.reject(
@@ -109,9 +105,7 @@ function createRepository(fixture: Fixture = {}) {
         return Promise.reject(new ProjectActivityDomainError("Not allowed."));
       }
       if (lead.reportingGroupId !== activity.groupId) {
-        return Promise.reject(
-          new ProjectActivityDomainError("Groups do not match."),
-        );
+        return Promise.reject(new ProjectActivityDomainError("Groups do not match."));
       }
       attached.push(edge);
       return Promise.resolve();
@@ -121,15 +115,11 @@ function createRepository(fixture: Fixture = {}) {
       return Promise.resolve();
     },
     groupExists(groupId) {
-      return Promise.resolve(
-        (fixture.groups ?? [GROUP_A, GROUP_B]).includes(groupId),
-      );
+      return Promise.resolve((fixture.groups ?? [GROUP_A, GROUP_B]).includes(groupId));
     },
     findExistingProductIds(productIds) {
       return Promise.resolve(
-        productIds.filter((productId) =>
-          (fixture.products ?? [PRODUCT_ID]).includes(productId),
-        ),
+        productIds.filter((productId) => (fixture.products ?? [PRODUCT_ID]).includes(productId)),
       );
     },
   };
@@ -150,9 +140,7 @@ describe("ProjectActivityService — create/update/archive", () => {
     });
 
     expect(created.groupId).toBe(GROUP_A);
-    expect(created.linkedProducts.map((link) => link.productId)).toEqual([
-      PRODUCT_ID,
-    ]);
+    expect(created.linkedProducts.map((link) => link.productId)).toEqual([PRODUCT_ID]);
     expect(created.jiraAccounts).toEqual(["OPS"]);
   });
 
@@ -172,10 +160,7 @@ describe("ProjectActivityService — create/update/archive", () => {
 
   it("rejects a create referencing a missing product", async () => {
     const { repository } = createRepository({ products: [PRODUCT_ID] });
-    const findExistingProductIds = vi.spyOn(
-      repository,
-      "findExistingProductIds",
-    );
+    const findExistingProductIds = vi.spyOn(repository, "findExistingProductIds");
     const service = new ProjectActivityService(repository);
 
     const creation = service.create({
@@ -191,10 +176,7 @@ describe("ProjectActivityService — create/update/archive", () => {
     });
     await expect(creation).rejects.toBeInstanceOf(ProjectActivityNotFoundError);
     expect(findExistingProductIds).toHaveBeenCalledOnce();
-    expect(findExistingProductIds).toHaveBeenCalledWith([
-      PRODUCT_ID,
-      MISSING_PRODUCT_ID,
-    ]);
+    expect(findExistingProductIds).toHaveBeenCalledWith([PRODUCT_ID, MISSING_PRODUCT_ID]);
   });
 
   it("rejects an update of a missing activity", async () => {

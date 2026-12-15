@@ -5,16 +5,15 @@ import {
   type DestructiveTargetEnv,
   E2E_DATABASE_NAME,
   parseE2eRuntimeDatabaseTarget,
-} from "../guards/_destructive-guard.js";
-import { isEntrypoint } from "../guards/_entrypoint.js";
-import { requireEnv } from "../guards/_require-env.js";
+} from "../guards/destructive-guard.js";
+import { isEntrypoint } from "../guards/entrypoint.js";
+import { requireEnv } from "../guards/require-env.js";
 
 interface E2eDatabaseEnvironment extends DestructiveTargetEnv {
   readonly E2E_DATABASE_URL?: string;
 }
 
-const quoteIdentifier = (identifier: string): string =>
-  `"${identifier.replaceAll('"', '""')}"`;
+const quoteIdentifier = (identifier: string): string => `"${identifier.replaceAll('"', '""')}"`;
 
 const maintenanceUrlFor = (targetUrl: string): string => {
   const url = new URL(targetUrl);
@@ -30,24 +29,13 @@ export async function createE2eDatabase(
 ): Promise<void> {
   const targetUrl = environment.E2E_DATABASE_URL;
   if (!targetUrl) {
-    throw new Error(
-      "[create-e2e-database] E2E_DATABASE_URL must be set before CREATE DATABASE.",
-    );
+    throw new Error("[create-e2e-database] E2E_DATABASE_URL must be set before CREATE DATABASE.");
   }
 
-  assertE2eRuntimeDestructiveTarget(
-    "create-e2e-database",
-    targetUrl,
-    environment,
-  );
-  const identity = parseE2eRuntimeDatabaseTarget(
-    "create-e2e-database",
-    targetUrl,
-  );
+  assertE2eRuntimeDestructiveTarget("create-e2e-database", targetUrl, environment);
+  const identity = parseE2eRuntimeDatabaseTarget("create-e2e-database", targetUrl);
   if (identity.database !== E2E_DATABASE_NAME) {
-    throw new Error(
-      `[create-e2e-database] CREATE DATABASE is reserved for ${E2E_DATABASE_NAME}.`,
-    );
+    throw new Error(`[create-e2e-database] CREATE DATABASE is reserved for ${E2E_DATABASE_NAME}.`);
   }
 
   const client = new pg.Client({
@@ -64,9 +52,7 @@ export async function createE2eDatabase(
       [E2E_DATABASE_NAME],
     );
     if (existing.rows[0] === undefined) {
-      await client.query(
-        `CREATE DATABASE ${quoteIdentifier(E2E_DATABASE_NAME)}`,
-      );
+      await client.query(`CREATE DATABASE ${quoteIdentifier(E2E_DATABASE_NAME)}`);
     }
   } catch (error) {
     primary.present = true;
@@ -89,10 +75,7 @@ export async function createE2eDatabase(
     throw primary.value;
   }
   if (cleanupErrors.length > 0)
-    throw new AggregateError(
-      cleanupErrors,
-      "create-e2e-database cleanup failed",
-    );
+    throw new AggregateError(cleanupErrors, "create-e2e-database cleanup failed");
 }
 
 if (isEntrypoint(import.meta.url)) {

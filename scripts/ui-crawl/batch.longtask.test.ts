@@ -4,8 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import { type BatchOutcome, pressBatch } from "./batch.ts";
-import type { Browser } from "./driver.ts";
-import type { ProbedControl } from "./probe.ts";
+import type { Browser } from "./crawl/driver.ts";
+import type { ProbedControl } from "./pairwise/probe.ts";
 
 const control: ProbedControl = {
   selector: "#inspect",
@@ -69,8 +69,7 @@ async function pressWithObserver(
   document.body.append(iframe);
   const pageWindow = iframe.contentWindow;
   const pageDocument = iframe.contentDocument;
-  if (!pageWindow || !pageDocument)
-    throw new Error("Missing JSDOM iframe realm");
+  if (!pageWindow || !pageDocument) throw new Error("Missing JSDOM iframe realm");
   const button = pageDocument.createElement("button");
   button.id = "inspect";
   button.textContent = "Inspect health";
@@ -131,8 +130,7 @@ async function pressWithObserver(
 
 describe("longtask timing support", () => {
   it("reports blockedMs as null when the browser cannot observe longtask", async () => {
-    const { outcome, longSupported } =
-      await pressWithObserver(NoLongTaskObserver);
+    const { outcome, longSupported } = await pressWithObserver(NoLongTaskObserver);
 
     expect(longSupported).toBe(false);
     expect(outcome.results[0]?.status).toBe("ok");
@@ -140,8 +138,7 @@ describe("longtask timing support", () => {
   });
 
   it("keeps a numeric blockedMs when longtask is supported", async () => {
-    const { outcome, longSupported } =
-      await pressWithObserver(LongTaskObserver);
+    const { outcome, longSupported } = await pressWithObserver(LongTaskObserver);
 
     expect(longSupported).toBe(true);
     expect(outcome.results[0]?.status).toBe("ok");

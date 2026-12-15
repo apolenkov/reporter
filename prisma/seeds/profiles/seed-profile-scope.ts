@@ -25,10 +25,7 @@ import {
   SEED_PRODUCTS,
   VIEWER_USER_ID,
 } from "../support/seed-constants.js";
-import type {
-  SeedCountDimension,
-  SeedProfile,
-} from "./seed-profile-contract.js";
+import type { SeedCountDimension, SeedProfile } from "./seed-profile-contract.js";
 
 export interface SeedProfileScope {
   readonly userIds: readonly string[];
@@ -36,12 +33,7 @@ export interface SeedProfileScope {
   readonly reportIds: readonly string[];
 }
 
-const CORE_USER_IDS = [
-  HEAD_USER_ID,
-  VIEWER_USER_ID,
-  ADMIN_USER_ID,
-  LEAD_1_ID,
-] as const;
+const CORE_USER_IDS = [HEAD_USER_ID, VIEWER_USER_ID, ADMIN_USER_ID, LEAD_1_ID] as const;
 
 const MINIMAL_USER_IDS = [...CORE_USER_IDS, LEAD_MARIA_ID] as const;
 
@@ -72,9 +64,7 @@ const CANONICAL_DEMO_PRODUCT_IDS = [
 
 export function assertCanonicalProduct(id: string): string {
   if (!SEED_PRODUCTS.some((product) => product.id === id)) {
-    throw new Error(
-      `Seed profile scope: canonical product ${id} is missing from SEED_PRODUCTS`,
-    );
+    throw new Error(`Seed profile scope: canonical product ${id} is missing from SEED_PRODUCTS`);
   }
   return id;
 }
@@ -86,9 +76,7 @@ const DEMO_PROJECT_IDS = [
   PROD_CRM_360,
 ] as const;
 
-const FULL_PROJECT_IDS = [
-  ...new Set([...DEMO_PROJECT_IDS, ...SEED_PRODUCTS.map(({ id }) => id)]),
-];
+const FULL_PROJECT_IDS = [...new Set([...DEMO_PROJECT_IDS, ...SEED_PRODUCTS.map(({ id }) => id)])];
 
 const DEMO_REPORT_IDS = [
   ACTIVE_REPORT_ID,

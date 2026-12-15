@@ -1,7 +1,7 @@
 import type { UserSession } from "@weeklyreport/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import type { AdminTelemetry } from "../../modules/admin/index.js";
 import { AdminPrismaRepository } from "../../modules/admin/index.js";
 import { ReopenRequestAdminService } from "../../modules/admin/index.js";
@@ -12,7 +12,7 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../test-utils/prisma-test-helper";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
 
 // One-pending-per-section is a hand-written partial unique index (Prisma
 // cannot express the WHERE predicate); the app check is friendly, the index
@@ -133,8 +133,7 @@ describe("ReopenRequest one-pending partial index (integration)", () => {
     const createdAt = new Date("2026-09-01T12:00:00.000Z");
     const requestIds = Array.from(
       { length: 105 },
-      (_, index) =>
-        `c0000000-0000-4000-a000-${String(index).padStart(12, "0")}`,
+      (_, index) => `c0000000-0000-4000-a000-${String(index).padStart(12, "0")}`,
     );
     await prisma.reopenRequest.createMany({
       data: requestIds.map((id) => ({
@@ -167,9 +166,7 @@ describe("ReopenRequest one-pending partial index (integration)", () => {
     };
     const pages: Awaited<ReturnType<typeof service.listReopenRequests>>[] = [];
     const returnedIds: string[] = [];
-    let cursor:
-      | Awaited<ReturnType<typeof service.listReopenRequests>>["nextCursor"]
-      | undefined;
+    let cursor: Awaited<ReturnType<typeof service.listReopenRequests>>["nextCursor"] | undefined;
 
     do {
       const page = await service.listReopenRequests({

@@ -1,7 +1,7 @@
-import { ReportAssistantProviderError } from "../application/report-assistant.ports.js";
+import { ReportAssistantProviderError } from "../application/report-assistant/report-assistant.ports.js";
 import { safeFailureCode } from "./openai-compatible.answer-probe.js";
-import type { OpenAiCompatibleTransport } from "./openai-compatible.transport.js";
-import { OpenAiCompatibleProtocolError } from "./openai-compatible.transport.js";
+import type { OpenAiCompatibleTransport } from "./openai-compatible/openai-compatible.transport.js";
+import { OpenAiCompatibleProtocolError } from "./openai-compatible/openai-compatible.transport.js";
 
 export type Capability =
   | "authentication"
@@ -32,9 +32,7 @@ export type EmbeddingLaneResult = Readonly<{
   connectionFailed: boolean;
 }>;
 
-export const statusOf = (
-  results: readonly CapabilityProbeResult[],
-): CapabilityStatus =>
+export const statusOf = (results: readonly CapabilityProbeResult[]): CapabilityStatus =>
   results.some(({ status }) => status === "failed")
     ? "failed"
     : results.some(({ status }) => status === "inconclusive")
@@ -42,23 +40,16 @@ export const statusOf = (
       : "passed";
 
 export const failureStatus = (error: unknown): CapabilityStatus =>
-  error instanceof ReportAssistantProviderError && error.retryable
-    ? "inconclusive"
-    : "failed";
+  error instanceof ReportAssistantProviderError && error.retryable ? "inconclusive" : "failed";
 
-export const failureResult = (
-  capability: Capability,
-  error: unknown,
-): CapabilityProbeResult => {
+export const failureResult = (capability: Capability, error: unknown): CapabilityProbeResult => {
   const authenticationFailure =
     error instanceof ReportAssistantProviderError &&
     [HTTP_UNAUTHORIZED, HTTP_FORBIDDEN].includes(error.statusCode ?? 0);
   return {
     capability,
     status: failureStatus(error),
-    failureCode: authenticationFailure
-      ? "provider_authentication_failed"
-      : safeFailureCode(error),
+    failureCode: authenticationFailure ? "provider_authentication_failed" : safeFailureCode(error),
   };
 };
 
@@ -103,20 +94,14 @@ export const embeddingContract = async (
       (vector) =>
         !Array.isArray(vector) ||
         vector.length !== dimensions ||
-        vector.some(
-          (value) => typeof value !== "number" || !Number.isFinite(value),
-        ) ||
+        vector.some((value) => typeof value !== "number" || !Number.isFinite(value)) ||
         !vector.some((value) => value !== 0),
     )
   ) {
     throw new OpenAiCompatibleProtocolError("embedding_vector_invalid");
   }
   const totalTokens = response.usage?.total_tokens;
-  if (
-    typeof totalTokens !== "number" ||
-    !Number.isInteger(totalTokens) ||
-    totalTokens < 0
-  ) {
+  if (typeof totalTokens !== "number" || !Number.isInteger(totalTokens) || totalTokens < 0) {
     throw new OpenAiCompatibleProtocolError("embedding_usage_invalid", "usage");
   }
   return { dimensions };

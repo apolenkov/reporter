@@ -1,20 +1,13 @@
 import type { MyHistoryEntry } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import {
-  buildLeadSlidePeriodOptions,
-  resolveLeadSlideReportId,
-} from "./lead-slide-periods";
+import { buildLeadSlidePeriodOptions, resolveLeadSlideReportId } from "./lead-slide-periods";
 
 const CURRENT_REPORT_ID = "11111111-1111-4111-8111-111111111111";
 const PUBLISHED_REPORT_ID = "22222222-2222-4222-8222-222222222222";
 const ARCHIVED_REPORT_ID = "33333333-3333-4333-8333-333333333333";
 
-function historyEntry(
-  reportId: string,
-  periodStart: string,
-  archived = false,
-): MyHistoryEntry {
+function historyEntry(reportId: string, periodStart: string, archived = false): MyHistoryEntry {
   return {
     sectionId: reportId.replaceAll("1", "4").replaceAll("2", "5"),
     reportId,

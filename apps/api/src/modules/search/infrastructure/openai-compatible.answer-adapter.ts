@@ -5,12 +5,12 @@ import type {
   GroundedAnswerInput,
   ReportAssistantAnswerPort,
   ReportAssistantCitationRepairPort,
-} from "../application/report-assistant.ports.js";
+} from "../application/report-assistant/report-assistant.ports.js";
 import {
   buildCitationRepairPrompt,
   buildGroundedAnswerPrompt,
   groundedAnswerResponseSchema,
-} from "../application/report-assistant.prompts.js";
+} from "../application/report-assistant/report-assistant.prompts.js";
 import {
   type OpenAiCompatibleReasoningConfig,
   reasoningRequestOptions,
@@ -19,7 +19,7 @@ import {
   type OpenAiCompatibleChatResponse,
   OpenAiCompatibleProtocolError,
   OpenAiCompatibleTransport,
-} from "./openai-compatible.transport.js";
+} from "./openai-compatible/openai-compatible.transport.js";
 
 export type OpenAiCompatibleAnswerConfig = Readonly<{
   model: string;
@@ -28,13 +28,9 @@ export type OpenAiCompatibleAnswerConfig = Readonly<{
   prompts: AiComposedPromptSet;
 }>;
 
-const parseStructuredAnswer = (
-  response: OpenAiCompatibleChatResponse,
-): GroundedAnswer => {
+const parseStructuredAnswer = (response: OpenAiCompatibleChatResponse): GroundedAnswer => {
   if (response.choices?.length !== 1) {
-    throw new OpenAiCompatibleProtocolError(
-      "Answer must return exactly one structured choice",
-    );
+    throw new OpenAiCompatibleProtocolError("Answer must return exactly one structured choice");
   }
   const content = response.choices[0]?.message?.content;
   const parsedContent =
@@ -96,17 +92,13 @@ export class OpenAiCompatibleAnswerAdapter
     private readonly transport: OpenAiCompatibleTransport,
     private readonly config: OpenAiCompatibleAnswerConfig,
   ) {
-    if (config.model.trim().length === 0)
-      throw new Error("Answer model is required");
+    if (config.model.trim().length === 0) throw new Error("Answer model is required");
     if (!Number.isInteger(config.maxTokens) || config.maxTokens < 1) {
       throw new Error("Answer token limit must be positive");
     }
   }
 
-  answer(
-    input: GroundedAnswerInput,
-    signal?: AbortSignal,
-  ): Promise<GroundedAnswer> {
+  answer(input: GroundedAnswerInput, signal?: AbortSignal): Promise<GroundedAnswer> {
     return answerRequest(
       this.transport,
       buildGroundedAnswerPrompt(input, this.config.prompts),
@@ -115,10 +107,7 @@ export class OpenAiCompatibleAnswerAdapter
     );
   }
 
-  repairAnswer(
-    input: CitationRepairInput,
-    signal?: AbortSignal,
-  ): Promise<GroundedAnswer> {
+  repairAnswer(input: CitationRepairInput, signal?: AbortSignal): Promise<GroundedAnswer> {
     return answerRequest(
       this.transport,
       buildCitationRepairPrompt(input, this.config.prompts),

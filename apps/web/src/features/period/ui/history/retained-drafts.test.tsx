@@ -10,7 +10,7 @@ import type { RetainedIncompleteRecordsOutput } from "@weeklyreport/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HistoryEntry } from "../../../report-sections";
-import { LeadHistoryList } from "../lead-history-list";
+import { LeadHistoryList } from "../fill-from-button/lead-history-list";
 
 const REPORT_ID = "22222222-2222-4222-8222-222222222222";
 const SECTION_ID = "11111111-1111-4111-8111-111111111111";
@@ -117,26 +117,20 @@ describe("history: kept unfinished drafts", () => {
     // A missing detail is not invented, and nothing here edits or reopens.
     expect(dialog).not.toHaveTextContent("Impact:");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /reopen|save|edit/iu }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /reopen|save|edit/iu })).not.toBeInTheDocument();
   });
 
   it("copies only on an explicit action, without the source's identity", async () => {
     read.mockResolvedValue(AVAILABLE);
     const user = userEvent.setup();
-    const writeText = vi
-      .spyOn(navigator.clipboard, "writeText")
-      .mockResolvedValue(undefined);
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     renderList(RETAINED);
 
     await user.click(screen.getByRole("button", { name: /^View 1/u }));
     await screen.findByText("Vendor may slip");
     expect(writeText).not.toHaveBeenCalled();
 
-    await user.click(
-      screen.getByRole("button", { name: "Copy risk text: Vendor may slip" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Copy risk text: Vendor may slip" }));
 
     expect(writeText).toHaveBeenCalledWith(
       "Vendor may slip\nMitigation: Second vendor\nStages: Development",
@@ -170,9 +164,7 @@ describe("history: kept unfinished drafts", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /^View 1/u }));
 
-    expect(
-      await screen.findByText("These drafts are no longer available."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("These drafts are no longer available.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Copy/u })).toBeNull();
   });
 
@@ -182,9 +174,7 @@ describe("history: kept unfinished drafts", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /^View 1/u }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The drafts could not be loaded.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("The drafts could not be loaded.");
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 

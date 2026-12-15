@@ -5,7 +5,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from "@weeklyreport/ui/components/ui/sheet";
+} from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { describe, expect, it } from "vitest";
 
 import { MobileNav } from "../navigation/mobile-nav";
@@ -33,9 +33,7 @@ describe("SheetHeader close clearance (C5362)", () => {
     const user = userEvent.setup();
     render(<MobileNav links={[]} pathname="/" role="lead" />);
 
-    await user.click(
-      screen.getByRole("button", { name: "Open navigation menu" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
 
     const header = document.querySelector('[data-slot="sheet-header"]');
     expect(header).toBeInTheDocument();

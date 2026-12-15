@@ -13,18 +13,14 @@ import {
 } from "@prisma/client";
 import pg from "pg";
 
-import { assertE2eRuntimeDestructive } from "../../guards/_destructive-guard.js";
-import { isEntrypoint } from "../../guards/_entrypoint.js";
-import { requireEnv } from "../../guards/_require-env.js";
+import { assertE2eRuntimeDestructive } from "../../guards/destructive-guard.js";
+import { isEntrypoint } from "../../guards/entrypoint.js";
+import { requireEnv } from "../../guards/require-env.js";
 import { DEMO_LEADS, DEMO_PRODUCTS } from "../demo/seed-demo.demo-cast.js";
 import { seedScaffold } from "../demo/seed-demo.scaffold.js";
 import type { SeedDataset } from "../demo/seed-demo.types.js";
-import {
-  LEAD_MARIA_ID,
-  SEED_REPORTS,
-  SEED_STAGES,
-} from "../support/seed-constants.js";
-import { wipeSeedData } from "../support/wipe-seed-data.js";
+import { LEAD_MARIA_ID, SEED_REPORTS, SEED_STAGES } from "../support/seed-constants.js";
+import { wipeSeedData } from "../support/seed-periods/wipe-seed-data.js";
 
 const ID = {
   assignment: "f0000000-0000-4000-8000-000000000001",

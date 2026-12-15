@@ -31,10 +31,7 @@ export const parseAiProviderKeyMaterial = (material: string): Buffer => {
     throw new AiProviderKeyMaterialError();
   }
   const decoded = Buffer.from(value, "base64");
-  if (
-    decoded.length !== AES_KEY_BYTES ||
-    decoded.toString("base64") !== value
-  ) {
+  if (decoded.length !== AES_KEY_BYTES || decoded.toString("base64") !== value) {
     throw new AiProviderKeyMaterialError();
   }
   return decoded;

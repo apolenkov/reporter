@@ -124,7 +124,7 @@ RUN test ! -e /app/prisma && test ! -e /app/prisma.config.ts && \
     test ! -e /app/node_modules/@typescript/typescript6 && \
     test ! -e /app/node_modules/prisma && \
     ! find /app/node_modules/.pnpm -maxdepth 1 -type d \( -name 'prisma@*' -o -name '@weeklyreport+migrator-runtime@*' -o -name '@prisma+dev@*' -o -name '@prisma+studio*' -o -name '@typescript+typescript6@*' -o -name 'typescript@*' \) -print -quit | grep -q . && \
-    ! find /app/apps -type d \( -name test-utils -o -name __tests__ -o -name seeds -o -name guards -o -name operations \) -print | grep -q .
+    ! find /app/apps -type d \( -name test-utils -o -name tests -o -name seeds -o -name guards -o -name operations \) -print | grep -q .
 # Verify the two runtime dependency surfaces.
 RUN test ! -e /app/node_modules/.bin/pnpm && test ! -e /app/node_modules/.bin/turbo && \
     node -e "Promise.all([import('/app/apps/api/dist/packages/shared/src/index.js'), import('/app/apps/api/dist/packages/report-persistence/src/index.js'), import('@prisma/client'), import('@prisma/adapter-pg')]).then(([, , { PrismaClient }, { PrismaPg }]) => { new PrismaClient({ adapter: new PrismaPg({ connectionString: 'postgresql://ci-build-only@localhost:5432/weeklyreport' }) }); console.log('runtime imports passed') })"

@@ -12,9 +12,7 @@ describe("useScrollFade", () => {
       scrollHeight: { configurable: true, value: 200 },
       scrollTop: { configurable: true, value: 0, writable: true },
     });
-    const { result, unmount } = renderHook(() =>
-      useScrollFade({ current: container }),
-    );
+    const { result, unmount } = renderHook(() => useScrollFade({ current: container }));
 
     expect(result.current).toBe(true);
     unmount();
@@ -27,9 +25,7 @@ describe("useScrollFade", () => {
       scrollHeight: { configurable: true, value: 200 },
       scrollTop: { configurable: true, value: 0, writable: true },
     });
-    const { result, unmount } = renderHook(() =>
-      useScrollFade({ current: container }),
-    );
+    const { result, unmount } = renderHook(() => useScrollFade({ current: container }));
     expect(result.current).toBe(true);
 
     act(() => {

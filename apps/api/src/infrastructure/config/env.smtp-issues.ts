@@ -15,10 +15,7 @@ interface SmtpEnv {
 // an envelope. A whitespace-only value counts as absent.
 const SMTP_PRODUCTION_KEYS = ["SMTP_HOST", "SMTP_FROM"] as const;
 
-export const addMissingSmtpIssues = (
-  data: SmtpEnv,
-  ctx: z.RefinementCtx,
-): void => {
+export const addMissingSmtpIssues = (data: SmtpEnv, ctx: z.RefinementCtx): void => {
   SMTP_PRODUCTION_KEYS.filter((key) => !data[key]?.trim()).forEach((key) => {
     ctx.addIssue({
       code: "custom",
@@ -28,10 +25,7 @@ export const addMissingSmtpIssues = (
   });
 };
 
-export const addMissingSmtpPortIssue = (
-  data: SmtpEnv,
-  ctx: z.RefinementCtx,
-): void => {
+export const addMissingSmtpPortIssue = (data: SmtpEnv, ctx: z.RefinementCtx): void => {
   if (data.SMTP_PORT !== undefined) return;
   ctx.addIssue({
     code: "custom",
@@ -44,10 +38,7 @@ export const addMissingSmtpPortIssue = (
 // password surfaces only as a late send failure, and a password without a
 // user is silently ignored. Whitespace counts as absent; the secret bytes of
 // a configured password are never trimmed.
-export const addSmtpAuthPairIssue = (
-  data: SmtpEnv,
-  ctx: z.RefinementCtx,
-): void => {
+export const addSmtpAuthPairIssue = (data: SmtpEnv, ctx: z.RefinementCtx): void => {
   const userConfigured = Boolean(data.SMTP_USER?.trim());
   const passConfigured = Boolean(data.SMTP_PASS?.trim());
   if (userConfigured === passConfigured) return;

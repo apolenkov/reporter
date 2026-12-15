@@ -1,0 +1,447 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {
+  AI_PROVIDER_PROFILE_CAPABILITIES,
+  type AiPromptBundleRead,
+  type AiPromptContents,
+  type AiPromptFeatureRead,
+  type AiProviderConfigurationRead,
+  type AiProviderControlRead,
+} from "@weeklyreport/shared";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
+import { createMockTRPC } from "../../../../test-utils/mock-trpc";
+import { AiTab } from "./ai-tab";
+
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
+vi.mock("sonner", () => ({
+  toast: {
+    success: (...args: unknown[]) => toastSuccess(...args) as unknown,
+    error: (...args: unknown[]) => toastError(...args) as unknown,
+    info: vi.fn(),
+  },
+}));
+
+const navigation = vi.hoisted(() => ({
+  search: "tab=settings",
+  replace: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: navigation.replace }),
+  usePathname: () => "/admin",
+  useSearchParams: () => new URLSearchParams(navigation.search),
+}));
+
+const ACTIVE_ID = "11111111-1111-4111-8111-111111111111";
+const CANDIDATE_ID = "22222222-2222-4222-8222-222222222222";
+const PROVIDER_ID = "33333333-3333-4333-8333-333333333333";
+const HASH_A = "a".repeat(64);
+const HASH_B = "b".repeat(64);
+const SLOT_KEYS = ["planner", "planner-repair", "grounded-answer", "citation-repair"] as const;
+
+const makeBundle = (
+  input: Readonly<{
+    id: string;
+    revision: number;
+    lifecycle: AiPromptBundleRead["lifecycle"];
+    hash: string;
+    servingStatus?: AiPromptBundleRead["servingStatus"];
+    featureKey?: string;
+  }>,
+): AiPromptBundleRead => {
+  const instructions: AiPromptContents = {
+    planner: `Plan only supported retrieval work ${input.revision}`,
+    "planner-repair": `Repair the plan without broadening scope ${input.revision}`,
+    "grounded-answer": `Answer from the supplied evidence ${input.revision}`,
+    "citation-repair": `Repair citations from allowed sources ${input.revision}`,
+  };
+  const lockedCoreSnapshot = Object.fromEntries(
+    SLOT_KEYS.map((slot) => [slot, `Locked safety core for ${slot}`]),
+  ) as AiPromptBundleRead["lockedCoreSnapshot"];
+  return {
+    id: input.id,
+    featureKey: (input.featureKey ?? "lead-report-assistant") as AiPromptBundleRead["featureKey"],
+    revision: input.revision,
+    baseRevisionId: input.revision === 1 ? null : ACTIVE_ID,
+    coreContractVersion: "report-assistant/core/v1",
+    composerVersion: "report-assistant/composer/v1",
+    servingContractVersion: "report-assistant/editor-serving/v1",
+    servingStatus: input.servingStatus ?? "current",
+    lockedCoreSnapshot,
+    promptContents: instructions,
+    slots: SLOT_KEYS.map((slot) => ({
+      slot,
+      lockedCore: lockedCoreSnapshot[slot],
+      promptContents: instructions[slot],
+      effectivePrompt: `${lockedCoreSnapshot[slot]}\n---\n${instructions[slot]}`,
+    })),
+    effectiveContentHash: input.hash,
+    lifecycle: input.lifecycle,
+    createdAt: new Date("2026-08-10T00:00:00.000Z"),
+    updatedAt: new Date("2026-08-11T00:00:00.000Z"),
+    activatedAt: input.lifecycle === "active" ? new Date("2026-08-10T00:00:00.000Z") : null,
+    supersededAt: input.lifecycle === "superseded" ? new Date("2026-08-11T00:00:00.000Z") : null,
+  };
+};
+
+const provider: AiProviderConfigurationRead = {
+  id: PROVIDER_ID,
+  lifecycle: "active",
+  generation: {
+    profile: "mistral",
+    baseUrl: "https://api.mistral.ai/v1",
+    plannerModel: "planner",
+    answerModel: "answer",
+    reasoningMode: "provider_default",
+    reasoningCustomValue: null,
+    credentialConfigured: true,
+    credentialMaskedSuffix: "••••abcd",
+  },
+  embeddings: {
+    mode: "reuse_generation",
+    model: "embed",
+    dimensions: 1024,
+  },
+  generationCompatibilityIdentity: "generation-identity",
+  semanticInputVersion: "report-assistant/v1",
+  testResult: null,
+  progress: {
+    completed: 0,
+    total: 0,
+    failed: 0,
+    elapsedMs: 0,
+    finishedAt: null,
+  },
+  createdAt: new Date("2026-08-10T00:00:00.000Z"),
+  updatedAt: new Date("2026-08-10T00:00:00.000Z"),
+  activatedAt: new Date("2026-08-10T00:00:00.000Z"),
+};
+
+const providerControl: AiProviderControlRead = {
+  enabled: true,
+  availability: "available",
+  runtimeFailure: null,
+  activeRevisionId: provider.id,
+  profileCapabilities: AI_PROVIDER_PROFILE_CAPABILITIES.map(({ profile, roles }) => ({
+    profile,
+    roles: [...roles],
+  })),
+  active: provider,
+  revisions: [provider],
+};
+
+const makeFeature = (
+  candidate: AiPromptBundleRead,
+  featureKey = "lead-report-assistant",
+): AiPromptFeatureRead => {
+  const active = makeBundle({
+    id: ACTIVE_ID,
+    revision: 1,
+    lifecycle: "active",
+    hash: HASH_A,
+    featureKey,
+  });
+  return {
+    featureKey: featureKey as AiPromptFeatureRead["featureKey"],
+    displayName: featureKey === "lead-report-assistant" ? "Report Assistant" : "Summary Assistant",
+    description: "Answer lead questions from authorized weekly report evidence.",
+    slots: SLOT_KEYS.map((slot) => ({
+      slot,
+      displayName: slot,
+      required: true,
+    })),
+    control: {
+      featureKey: featureKey as AiPromptFeatureRead["featureKey"],
+      activeRevisionId: active.id,
+      activeBundle: active,
+      latestRevision: candidate,
+      history: [candidate, active],
+      availability: "available",
+    },
+  };
+};
+
+function renderWorkspace(
+  feature: AiPromptFeatureRead,
+  additionalFeatures: AiPromptFeatureRead[] = [],
+  catalogRead?: () => Readonly<{ features: AiPromptFeatureRead[] }>,
+  readOverrides?: Readonly<{
+    provider?: () => AiProviderControlRead;
+    feature?: (featureKey: string) => AiPromptFeatureRead;
+  }>,
+) {
+  const features = [feature, ...additionalFeatures];
+  const reads = { provider: 0, list: 0, feature: 0 };
+  const { proxy, captured } = createMockTRPC([
+    {
+      path: ["admin", "aiProvider", "get"],
+      query: () => {
+        reads.provider += 1;
+        return readOverrides?.provider?.() ?? providerControl;
+      },
+    },
+    { path: ["admin", "aiProvider", "save"], mutation: true },
+    { path: ["admin", "aiProvider", "test"], mutation: true },
+    { path: ["admin", "aiProvider", "activate"], mutation: true },
+    { path: ["admin", "aiProvider", "disable"], mutation: true },
+    { path: ["admin", "aiProvider", "restore"], mutation: true },
+    { path: ["admin", "aiProvider", "discard"], mutation: true },
+    {
+      path: ["admin", "aiPrompts", "list"],
+      query: () => {
+        reads.list += 1;
+        return catalogRead?.() ?? { features };
+      },
+    },
+    {
+      path: ["admin", "aiPrompts", "get"],
+      queryByInput: (input) => {
+        reads.feature += 1;
+        const featureKey = (input as { featureKey: string }).featureKey;
+        return (
+          readOverrides?.feature?.(featureKey) ??
+          features.find((candidate) => candidate.featureKey === featureKey) ??
+          feature
+        );
+      },
+    },
+    { path: ["admin", "aiPrompts", "draft"], mutation: true },
+    { path: ["admin", "aiPrompts", "activate"], mutation: true },
+    { path: ["admin", "aiPrompts", "restore"], mutation: true },
+    { path: ["admin", "aiPrompts", "discard"], mutation: true },
+  ]);
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  const Wrapper = ({ children }: { readonly children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
+    </QueryClientProvider>
+  );
+  const view = render(<AiTab />, { wrapper: Wrapper });
+  return {
+    captured,
+    reads,
+    rerender: () => view.rerender(<AiTab />),
+  };
+}
+
+describe("AiTab", () => {
+  beforeEach(() => {
+    toastSuccess.mockReset();
+    toastError.mockReset();
+    navigation.search = "tab=settings";
+    navigation.replace.mockReset();
+  });
+
+  it("ignores repeated AI selection and drops it on the next tab change", async () => {
+    navigation.search =
+      "tab=ai&aiTab=features&aiTab=provider&aiFeature=lead-report-assistant&aiFeature=lead-report-assistant&tag=a&tag=b";
+    renderWorkspace(
+      makeFeature(
+        makeBundle({
+          id: CANDIDATE_ID,
+          revision: 2,
+          lifecycle: "draft",
+          hash: HASH_B,
+        }),
+      ),
+    );
+    expect(screen.getByRole("tab", { name: "Provider" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Features" }));
+    expect(screen.getByRole("tab", { name: "Features" })).toHaveAttribute("aria-selected", "true");
+    expect(navigation.replace).toHaveBeenCalledWith("/admin?tab=ai&tag=a&tag=b&aiTab=features", {
+      scroll: false,
+    });
+  });
+
+  it("expires an optimistic tab after URL commit before same-tab re-entry", async () => {
+    navigation.search = "tab=ai";
+    const { rerender } = renderWorkspace(
+      makeFeature(
+        makeBundle({
+          id: CANDIDATE_ID,
+          revision: 2,
+          lifecycle: "draft",
+          hash: HASH_B,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("tab", { name: "Features" }));
+    expect(screen.getByRole("tab", { name: "Features" })).toHaveAttribute("aria-selected", "true");
+    expect(navigation.replace).toHaveBeenCalledWith("/admin?tab=ai&aiTab=features", {
+      scroll: false,
+    });
+
+    navigation.search = "tab=ai&aiTab=features";
+    rerender();
+    expect(screen.getByRole("tab", { name: "Features" })).toHaveAttribute("aria-selected", "true");
+
+    navigation.search = "tab=ai";
+    rerender();
+    expect(screen.getByRole("tab", { name: "Provider" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("shows provider and feature readiness outside the tab menu", async () => {
+    renderWorkspace(
+      makeFeature(
+        makeBundle({
+          id: CANDIDATE_ID,
+          revision: 2,
+          lifecycle: "draft",
+          hash: HASH_B,
+        }),
+      ),
+    );
+
+    const providerTab = await screen.findByRole("tab", { name: "Provider" });
+    const featuresTab = screen.getByRole("tab", { name: "Features" });
+    expect(screen.getByRole("tablist")).toHaveClass("grid", "grid-cols-2", "w-full");
+    // R58: readiness is a status strip, never part of a tab's name or text.
+    const readiness = screen.getByRole("status", { name: "AI readiness" });
+    await waitFor(() => expect(readiness).toHaveTextContent("Provider Ready"));
+    expect(readiness).toHaveTextContent("Features 1/1 ready");
+    expect(providerTab).toHaveTextContent(/^Provider$/);
+    expect(featuresTab).toHaveTextContent(/^Features$/);
+    expect(within(screen.getByRole("tablist")).queryByText("Ready")).toBeNull();
+    expect(screen.queryByText("Active and ready")).toBeNull();
+    expect(screen.queryByText(/••••abcd/)).toBeNull();
+  });
+
+  it("refreshes feature readiness and selected feature after disabling the provider", async () => {
+    const availableFeature = makeFeature(
+      makeBundle({
+        id: CANDIDATE_ID,
+        revision: 2,
+        lifecycle: "draft",
+        hash: HASH_B,
+      }),
+    );
+    const unavailableFeature: AiPromptFeatureRead = {
+      ...availableFeature,
+      control: {
+        ...availableFeature.control,
+        availability: "not_configured",
+      },
+    };
+    let providerAvailable = true;
+    const currentFeature = () => (providerAvailable ? availableFeature : unavailableFeature);
+    const { captured, reads } = renderWorkspace(
+      availableFeature,
+      [],
+      () => ({ features: [currentFeature()] }),
+      {
+        provider: () => ({
+          ...providerControl,
+          enabled: providerAvailable,
+          availability: providerAvailable ? "available" : "not_configured",
+        }),
+        feature: () => currentFeature(),
+      },
+    );
+    const disableMutation = captured["admin.aiProvider.disable"];
+    if (!disableMutation) throw new Error("Disable mutation was not captured");
+    disableMutation.mutationFn.mockImplementation(() => {
+      providerAvailable = false;
+      return Promise.resolve({ disabled: true });
+    });
+    const user = userEvent.setup();
+    await screen.findByRole("tab", { name: "Provider" });
+    const readiness = screen.getByRole("status", { name: "AI readiness" });
+    await waitFor(() => expect(readiness).toHaveTextContent("Provider Ready"));
+    expect(readiness).toHaveTextContent("1/1 ready");
+    const initialListReads = reads.list;
+    const initialFeatureReads = reads.feature;
+
+    await user.click(screen.getByRole("button", { name: "Disable" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Disable" }));
+
+    await waitFor(() => expect(readiness).toHaveTextContent("Setup required"));
+    await waitFor(() => expect(readiness).toHaveTextContent("0/1 ready"));
+    expect(reads.list).toBeGreaterThan(initialListReads);
+    expect(reads.feature).toBeGreaterThan(initialFeatureReads);
+  });
+
+  it("flags a provider whose report chat failed at request time", async () => {
+    renderWorkspace(
+      makeFeature(
+        makeBundle({
+          id: CANDIDATE_ID,
+          revision: 2,
+          lifecycle: "draft",
+          hash: HASH_B,
+        }),
+      ),
+      [],
+      undefined,
+      {
+        provider: () => ({
+          ...providerControl,
+          runtimeFailure: {
+            outcome: "provider_response_incomplete",
+            occurredAt: "2026-10-05T12:30:00.000Z",
+          },
+        }),
+      },
+    );
+    const readiness = screen.getByRole("status", { name: "AI readiness" });
+    await waitFor(() => expect(readiness).toHaveTextContent("Provider Failing"));
+    expect(await screen.findByTestId("ai-runtime-failure")).toHaveTextContent(
+      "cut report chat answers short",
+    );
+  });
+
+  it("recovers the feature catalog through the settings retry action", async () => {
+    const feature = makeFeature(
+      makeBundle({
+        id: CANDIDATE_ID,
+        revision: 2,
+        lifecycle: "draft",
+        hash: HASH_B,
+      }),
+    );
+    let catalogAvailable = false;
+    const { reads } = renderWorkspace(feature, [], () => {
+      if (!catalogAvailable) throw new Error("catalog unavailable");
+      return { features: [feature] };
+    });
+
+    const error = await screen.findByText("AI feature catalog could not be loaded.");
+    const alert = error.closest('[role="alert"]');
+    if (!(alert instanceof HTMLElement)) throw new TypeError("AI settings alert was not rendered");
+    const initialReads = reads.list;
+    catalogAvailable = true;
+    const user = userEvent.setup();
+    await user.click(within(alert).getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => expect(reads.list).toBeGreaterThan(initialReads));
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "AI readiness" })).toHaveTextContent("1/1 ready"),
+    );
+  });
+
+  it("supports keyboard navigation into the feature workspace", async () => {
+    renderWorkspace(
+      makeFeature(
+        makeBundle({
+          id: CANDIDATE_ID,
+          revision: 2,
+          lifecycle: "draft",
+          hash: HASH_B,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    const featuresTab = screen.getByRole("tab", { name: "Features" });
+    featuresTab.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("button", { name: "Report Assistant" })).toBeTruthy();
+  });
+});

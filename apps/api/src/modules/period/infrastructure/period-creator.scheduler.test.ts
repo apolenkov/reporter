@@ -39,15 +39,13 @@ function makePrismaStub(opts: {
       .mockImplementation((args?: { orderBy?: unknown }) =>
         args?.orderBy ? opts.mostRecent : (opts.existingInWindow ?? null),
       ),
-    create: vi
-      .fn()
-      .mockImplementation(({ data }: { data: ReportCreateData }) => ({
-        id: opts.createdId ?? "period-new",
-        periodStart: data.periodStart,
-        periodEnd: data.periodEnd,
-        deadline: data.deadline,
-        periodState: data.periodState,
-      })),
+    create: vi.fn().mockImplementation(({ data }: { data: ReportCreateData }) => ({
+      id: opts.createdId ?? "period-new",
+      periodStart: data.periodStart,
+      periodEnd: data.periodEnd,
+      deadline: data.deadline,
+      periodState: data.periodState,
+    })),
     findMany: vi.fn().mockResolvedValue([]),
     updateMany: vi.fn().mockResolvedValue({ count: 1 }),
   };
@@ -73,9 +71,8 @@ function makePrismaStub(opts: {
     },
   };
   return {
-    $transaction: vi.fn(
-      (callback: (client: typeof transactionClient) => Promise<unknown>) =>
-        callback(transactionClient),
+    $transaction: vi.fn((callback: (client: typeof transactionClient) => Promise<unknown>) =>
+      callback(transactionClient),
     ),
     report,
   };
@@ -104,9 +101,7 @@ describe("PeriodCreatorScheduler", () => {
   it("uses the canonical live lifecycle predicate for the future horizon", async () => {
     const findFirst = vi.fn().mockResolvedValue(null);
 
-    await expect(
-      readMostRecentLivePeriod(asStub({ findFirst })),
-    ).resolves.toBeNull();
+    await expect(readMostRecentLivePeriod(asStub({ findFirst }))).resolves.toBeNull();
 
     expect(findFirst).toHaveBeenCalledWith({
       where: {
@@ -123,9 +118,7 @@ describe("PeriodCreatorScheduler", () => {
   it("skip-when-disabled: autoCreatePeriods=false → no create, no audit", async () => {
     const prisma = makePrismaStub({ mostRecent: null });
     const admin = {
-      getSettings: vi
-        .fn()
-        .mockResolvedValue(makeSettings({ autoCreatePeriods: false })),
+      getSettings: vi.fn().mockResolvedValue(makeSettings({ autoCreatePeriods: false })),
     };
     const audit = createNullAuditLogger();
     const scheduler = createScheduler(prisma, admin, audit);
@@ -154,9 +147,7 @@ describe("PeriodCreatorScheduler", () => {
     };
     prisma.report.findMany.mockResolvedValue([due]);
     const admin = {
-      getSettings: vi
-        .fn()
-        .mockResolvedValue(makeSettings({ autoCreatePeriods: false })),
+      getSettings: vi.fn().mockResolvedValue(makeSettings({ autoCreatePeriods: false })),
     };
     const scheduler = createScheduler(prisma, admin, createNullAuditLogger());
 
@@ -201,14 +192,11 @@ describe("PeriodCreatorScheduler", () => {
     const prisma = makePrismaStub({ mostRecent: null });
     // The flip pass queries periodState:"scheduled" (no due rows); the
     // reconcile pass queries periodState:"open".
-    prisma.report.findMany.mockImplementation(
-      (args: { where?: { periodState?: unknown } }) =>
-        args.where?.periodState === "open" ? [{ id: "open-1" }] : [],
+    prisma.report.findMany.mockImplementation((args: { where?: { periodState?: unknown } }) =>
+      args.where?.periodState === "open" ? [{ id: "open-1" }] : [],
     );
     const admin = {
-      getSettings: vi
-        .fn()
-        .mockResolvedValue(makeSettings({ autoCreatePeriods: false })),
+      getSettings: vi.fn().mockResolvedValue(makeSettings({ autoCreatePeriods: false })),
     };
     const autoCarryOver = vi
       .fn<(targetReportId: string) => Promise<AutoCarryOverOutcome>>()
@@ -257,9 +245,7 @@ describe("PeriodCreatorScheduler", () => {
     expect(prisma.report.create).toHaveBeenCalledTimes(1);
     // The state column is written on create; here periodStart is "this
     // week's Monday" which is <= now, so the period lands as 'open'.
-    expect(prisma.report.create.mock.calls).toMatchObject([
-      [{ data: { periodState: "open" } }],
-    ]);
+    expect(prisma.report.create.mock.calls).toMatchObject([[{ data: { periodState: "open" } }]]);
     expect(audit.periodAutoCreate).toHaveBeenCalledTimes(1);
     expect(audit.periodAutoCreate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -325,11 +311,8 @@ describe("PeriodCreatorScheduler", () => {
     // flipDueScheduledToOpen queries periodState:"scheduled" (no due rows);
     // the reconcile pass queries periodState:"open" — TWO open periods, the
     // multi-flip case a latest-only implementation would miss.
-    prisma.report.findMany.mockImplementation(
-      (args: { where?: { periodState?: unknown } }) =>
-        args.where?.periodState === "open"
-          ? [{ id: "open-1" }, { id: "open-2" }]
-          : [],
+    prisma.report.findMany.mockImplementation((args: { where?: { periodState?: unknown } }) =>
+      args.where?.periodState === "open" ? [{ id: "open-1" }, { id: "open-2" }] : [],
     );
     const admin = { getSettings: vi.fn().mockResolvedValue(makeSettings()) };
     const autoCarryOver = vi
@@ -390,9 +373,7 @@ describe("PeriodCreatorScheduler", () => {
       autoCarryOver,
     );
 
-    const result = await scheduler.runOnce(
-      new Date("2026-05-17T23:59:59.999Z"),
-    );
+    const result = await scheduler.runOnce(new Date("2026-05-17T23:59:59.999Z"));
 
     expect(result).toMatchObject({
       created: true,
@@ -415,12 +396,7 @@ describe("PeriodCreatorScheduler", () => {
     const policyApplicator = {
       applyToPeriod: vi.fn().mockResolvedValue(undefined),
     };
-    const scheduler = createScheduler(
-      prisma,
-      admin,
-      createNullAuditLogger(),
-      policyApplicator,
-    );
+    const scheduler = createScheduler(prisma, admin, createNullAuditLogger(), policyApplicator);
 
     const result = await scheduler.runOnce(new Date("2026-05-12T00:05:00Z"));
 
@@ -428,10 +404,7 @@ describe("PeriodCreatorScheduler", () => {
     expect(policyApplicator.applyToPeriod).toHaveBeenCalledTimes(1);
     // The factory delegates with `now` so the applicator can drop elapsed
     // instants; the scheduler creates future periods, so nothing is dropped.
-    expect(policyApplicator.applyToPeriod).toHaveBeenCalledWith(
-      "period-td06",
-      expect.any(Date),
-    );
+    expect(policyApplicator.applyToPeriod).toHaveBeenCalledWith("period-td06", expect.any(Date));
   });
 
   it("idempotent: future period already exists → skip, no create, no audit", async () => {
@@ -492,9 +465,7 @@ describe("PeriodCreatorScheduler", () => {
       audit,
     );
 
-    await expect(
-      scheduler.runOnce(new Date("2026-05-12T00:05:00Z")),
-    ).resolves.toEqual({
+    await expect(scheduler.runOnce(new Date("2026-05-12T00:05:00Z"))).resolves.toEqual({
       created: false,
       reason: "future-period-exists",
     });

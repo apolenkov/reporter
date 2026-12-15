@@ -1,14 +1,8 @@
-import type {
-  CarryOverRecord,
-  ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import type { CarryOverRecord, ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../test-utils/expect-defined";
-import {
-  mergePlannedCarriedRows,
-  persistCarriedRowsForSection,
-} from "./carry-over-row-writes";
+import { mergePlannedCarriedRows, persistCarriedRowsForSection } from "./carry-over-row-writes";
 
 const SECTION_ID = "11111111-1111-4111-8111-111111111111";
 const REPORT_ID = "22222222-2222-4222-8222-222222222222";
@@ -21,9 +15,7 @@ const DETACHED_ACTIVITY_ID = "30303030-3030-4303-8303-303030303030";
 type Item = ReportSectionReadModel["items"][number];
 type Decision = ReportSectionReadModel["decisions"][number];
 
-function attachedProject(
-  projectId: string,
-): ReportSectionReadModel["projects"][number] {
+function attachedProject(projectId: string): ReportSectionReadModel["projects"][number] {
   return {
     projectId,
     projectName: "Product",
@@ -34,9 +26,7 @@ function attachedProject(
   };
 }
 
-function attachedActivity(
-  activityId: string,
-): ReportSectionReadModel["activities"][number] {
+function attachedActivity(activityId: string): ReportSectionReadModel["activities"][number] {
   return {
     activityId,
     activityName: "Activity",
@@ -55,8 +45,7 @@ function carriedItemClone({
 }: {
   readonly id: string;
   readonly stableId: string;
-  readonly parent:
-    { readonly projectId: string } | { readonly activityId: string };
+  readonly parent: { readonly projectId: string } | { readonly activityId: string };
 }): Item {
   return {
     id,
@@ -79,8 +68,7 @@ function carriedDecisionClone({
 }: {
   readonly id: string;
   readonly stableId: string;
-  readonly parent:
-    { readonly productId: string } | { readonly activityId: string };
+  readonly parent: { readonly productId: string } | { readonly activityId: string };
 }): Decision {
   return {
     id,
@@ -243,9 +231,7 @@ describe("persistCarriedRowsForSection", () => {
 
     await expect(
       persistCarriedRowsForSection(tx as never, sectionWithCarriedItem()),
-    ).rejects.toThrow(
-      "Cannot persist a carried item without its stable lineage id.",
-    );
+    ).rejects.toThrow("Cannot persist a carried item without its stable lineage id.");
     expect(createMany).not.toHaveBeenCalled();
   });
 
@@ -263,13 +249,8 @@ describe("persistCarriedRowsForSection", () => {
     };
 
     await expect(
-      persistCarriedRowsForSection(
-        tx as never,
-        sectionWithParentlessCarriedDecision(),
-      ),
-    ).rejects.toThrow(
-      "Cannot persist a carried decision without a product or activity parent.",
-    );
+      persistCarriedRowsForSection(tx as never, sectionWithParentlessCarriedDecision()),
+    ).rejects.toThrow("Cannot persist a carried decision without a product or activity parent.");
     expect(itemCreateMany).not.toHaveBeenCalled();
     expect(decisionCreateMany).not.toHaveBeenCalled();
   });
@@ -281,10 +262,7 @@ describe("persistCarriedRowsForSection", () => {
       decision: { findMany: vi.fn().mockResolvedValue([]) },
     };
 
-    const result = await persistCarriedRowsForSection(
-      tx as never,
-      sectionWithCleanedCarriedItem(),
-    );
+    const result = await persistCarriedRowsForSection(tx as never, sectionWithCleanedCarriedItem());
 
     expect(result).toEqual({ insertedItems: 1, insertedDecisions: 0 });
     expect(itemCreateMany).toHaveBeenCalledWith({
@@ -341,27 +319,22 @@ describe("persistCarriedRowsForSection", () => {
       itemCount: 0,
       decisionCount: 0,
     },
-  ])(
-    "returns exact inserted counts for $name",
-    async ({ section, itemCount, decisionCount }) => {
-      const tx = {
-        item: {
-          createMany: vi.fn().mockResolvedValue({ count: itemCount }),
-        },
-        decision: {
-          findMany: vi.fn().mockResolvedValue([]),
-          createMany: vi.fn().mockResolvedValue({ count: decisionCount }),
-        },
-      };
+  ])("returns exact inserted counts for $name", async ({ section, itemCount, decisionCount }) => {
+    const tx = {
+      item: {
+        createMany: vi.fn().mockResolvedValue({ count: itemCount }),
+      },
+      decision: {
+        findMany: vi.fn().mockResolvedValue([]),
+        createMany: vi.fn().mockResolvedValue({ count: decisionCount }),
+      },
+    };
 
-      await expect(
-        persistCarriedRowsForSection(tx as never, section),
-      ).resolves.toEqual({
-        insertedItems: itemCount,
-        insertedDecisions: decisionCount,
-      });
-    },
-  );
+    await expect(persistCarriedRowsForSection(tx as never, section)).resolves.toEqual({
+      insertedItems: itemCount,
+      insertedDecisions: decisionCount,
+    });
+  });
 });
 
 describe("mergePlannedCarriedRows", () => {
@@ -419,24 +392,21 @@ describe("mergePlannedCarriedRows — locked parent membership", () => {
   it.each([
     { name: "product", parent: { projectId: DETACHED_PROJECT_ID } },
     { name: "activity", parent: { activityId: DETACHED_ACTIVITY_ID } },
-  ])(
-    "drops a planned carried item on a detached $name after the locked re-read",
-    ({ parent }) => {
-      const clone = carriedItemClone({
-        id: "c1000000-c100-4100-8100-c10000000001",
-        stableId: "c1000000-c100-4100-8100-c10000000002",
-        parent,
-      });
-      const merged = mergePlannedCarriedRows(
-        current,
-        { ...sectionWithCarriedItem(), items: [clone] },
-        [itemCarryRecord(clone, "c1000000-c100-4100-8100-c10000000003")],
-      );
+  ])("drops a planned carried item on a detached $name after the locked re-read", ({ parent }) => {
+    const clone = carriedItemClone({
+      id: "c1000000-c100-4100-8100-c10000000001",
+      stableId: "c1000000-c100-4100-8100-c10000000002",
+      parent,
+    });
+    const merged = mergePlannedCarriedRows(
+      current,
+      { ...sectionWithCarriedItem(), items: [clone] },
+      [itemCarryRecord(clone, "c1000000-c100-4100-8100-c10000000003")],
+    );
 
-      expect(merged.items).toEqual(current.items);
-      expect(merged.decisions).toEqual(current.decisions);
-    },
-  );
+    expect(merged.items).toEqual(current.items);
+    expect(merged.decisions).toEqual(current.decisions);
+  });
 
   it.each([
     { name: "product", parent: { productId: DETACHED_PROJECT_ID } },
@@ -496,14 +466,8 @@ describe("mergePlannedCarriedRows — locked parent membership", () => {
     const merged = mergePlannedCarriedRows(attachedCurrent, planned, [
       itemCarryRecord(attachedItem, "c5000000-c500-4500-8500-c50000000003"),
       itemCarryRecord(detachedItem, "c6000000-c600-4600-8600-c60000000003"),
-      decisionCarryRecord(
-        attachedDecision,
-        "c7000000-c700-4700-8700-c70000000003",
-      ),
-      decisionCarryRecord(
-        detachedDecision,
-        "c8000000-c800-4800-8800-c80000000003",
-      ),
+      decisionCarryRecord(attachedDecision, "c7000000-c700-4700-8700-c70000000003"),
+      decisionCarryRecord(detachedDecision, "c8000000-c800-4800-8800-c80000000003"),
     ]);
 
     expect(merged.items).toEqual([attachedItem]);

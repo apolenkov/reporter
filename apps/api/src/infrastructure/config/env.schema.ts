@@ -5,24 +5,12 @@ import {
   AiProviderKeyMaterialError,
   parseAiProviderKeyMaterial,
 } from "../../lib/ai-provider-key-material.js";
-import {
-  allowedOrigins,
-  ProviderUrlPolicyError,
-} from "../../lib/ai-provider-url-policy.js";
-import {
-  isStrongJwtSecret,
-  MIN_JWT_SECRET_LENGTH,
-} from "../../lib/jwt-secret.js";
-import { logLevelSchema } from "../../lib/logger.js";
-import {
-  isOtlpEndpoint,
-  OTLP_ENDPOINT_INVALID_MESSAGE,
-} from "../../lib/otlp-endpoint.js";
-import { SAML_ENV_KEYS } from "../../lib/saml-env-keys.js";
-import {
-  parseSentryDsn,
-  SENTRY_DSN_INVALID_MESSAGE,
-} from "../../lib/sentry-dsn.js";
+import { allowedOrigins, ProviderUrlPolicyError } from "../../lib/ai-provider-url-policy.js";
+import { isStrongJwtSecret, MIN_JWT_SECRET_LENGTH } from "../../lib/dev-auth-fence/jwt-secret.js";
+import { logLevelSchema } from "../../lib/logger/logger.js";
+import { isOtlpEndpoint, OTLP_ENDPOINT_INVALID_MESSAGE } from "../../lib/logger/otlp-endpoint.js";
+import { SAML_ENV_KEYS } from "../../lib/saml-env-keys/saml-env-keys.js";
+import { parseSentryDsn, SENTRY_DSN_INVALID_MESSAGE } from "../../lib/saml-env-keys/sentry-dsn.js";
 import {
   addMissingSmtpIssues,
   addMissingSmtpPortIssue,
@@ -67,8 +55,7 @@ const envObjectSchema = z.object({
   // Application URL for redirects; must still canonicalize to an HTTP(S)
   // origin because its origin doubles as a CORS allowlist entry.
   FRONTEND_URL: z.url().refine((value) => canonicalHttpOrigin(value) !== null, {
-    message:
-      "FRONTEND_URL must be an HTTP(S) application URL without credentials",
+    message: "FRONTEND_URL must be an HTTP(S) application URL without credentials",
   }),
   // Base URL the reminder scheduler embeds in notification email links
   // (`reminders.scheduler.ts`). Required so prod emails never link to
@@ -79,9 +66,7 @@ const envObjectSchema = z.object({
   // HTTP(S) origin; wildcards and malformed entries are rejected in
   // superRefine in every environment.
   FRONTEND_URLS: z.string().optional(),
-  AUTH_DEV_MODE: z
-    .enum(["true", "false"])
-    .transform((value) => value === "true"),
+  AUTH_DEV_MODE: z.enum(["true", "false"]).transform((value) => value === "true"),
   // Non-prod test-context toggle, read raw beside NODE_ENV/AUTH_DEV_MODE in
   // the trpc.context dev-mode gate. Optional: only honoured when
   // NODE_ENV !== 'production'; absent → the test-context path stays off.
@@ -112,9 +97,7 @@ const envObjectSchema = z.object({
     message: "REDIS_HOST must not be blank",
   }),
   REDIS_PORT: tcpPortEnv,
-  REDIS_DB: explicitNumberEnv.pipe(
-    z.number().int().min(0).max(MAX_REDIS_LOGICAL_DATABASE),
-  ),
+  REDIS_DB: explicitNumberEnv.pipe(z.number().int().min(0).max(MAX_REDIS_LOGICAL_DATABASE)),
   // Redis memory cap in bytes. Required, no default: the DLQ monitor derives
   // its memory-usage alert threshold from it, so it MUST track the redis
   // container's `--maxmemory`, or usage creeps toward OOM-kill unnoticed.
@@ -182,14 +165,8 @@ const envObjectSchema = z.object({
   // unset, a nonblank value must be an HTTP(S) URL — both layers accept and
   // reject the same forms.
   OTEL_EXPORTER_OTLP_ENDPOINT: z.preprocess(
-    (value) =>
-      typeof value === "string" && value.trim().length === 0
-        ? undefined
-        : value,
-    z
-      .string()
-      .optional()
-      .refine(isOtlpEndpoint, { message: OTLP_ENDPOINT_INVALID_MESSAGE }),
+    (value) => (typeof value === "string" && value.trim().length === 0 ? undefined : value),
+    z.string().optional().refine(isOtlpEndpoint, { message: OTLP_ENDPOINT_INVALID_MESSAGE }),
   ),
   OTEL_SDK_DISABLED: z.enum(["true", "false"]),
   OTEL_TRACES_SAMPLER_ARG: z
@@ -246,11 +223,9 @@ const envObjectSchema = z.object({
   }),
   // Short-lived JWT sent as a cookie to the internal renderer so it can open
   // the /print route. Min 32 chars also enforced in the service.
-  PDF_EXPORT_JWT_SECRET: z
-    .string()
-    .refine((value) => isStrongJwtSecret(value), {
-      message: `must be at least ${MIN_JWT_SECRET_LENGTH} meaningful characters`,
-    }),
+  PDF_EXPORT_JWT_SECRET: z.string().refine((value) => isStrongJwtSecret(value), {
+    message: `must be at least ${MIN_JWT_SECRET_LENGTH} meaningful characters`,
+  }),
 
   // Heap threshold (bytes) for the /health/ready memory check. Required, no
   // default: readiness sheds traffic as the process nears the container memory
@@ -260,20 +235,13 @@ const envObjectSchema = z.object({
   // pg.Pool tunables are required so production capacity and timeout policy
   // cannot silently drift from the deployment contract.
   DB_POOL_MAX: z.coerce.number().int().positive(),
-  DB_POOL_IDLE_TIMEOUT_MS: explicitNumberEnv.pipe(
-    z.number().int().nonnegative(),
-  ),
-  DB_POOL_CONNECTION_TIMEOUT_MS: explicitNumberEnv.pipe(
-    z.number().int().nonnegative(),
-  ),
+  DB_POOL_IDLE_TIMEOUT_MS: explicitNumberEnv.pipe(z.number().int().nonnegative()),
+  DB_POOL_CONNECTION_TIMEOUT_MS: explicitNumberEnv.pipe(z.number().int().nonnegative()),
 });
 
 type ValidatedEnv = z.infer<typeof envObjectSchema>;
 
-const addForbiddenDevModeIssue = (
-  data: ValidatedEnv,
-  ctx: z.RefinementCtx,
-): void => {
+const addForbiddenDevModeIssue = (data: ValidatedEnv, ctx: z.RefinementCtx): void => {
   if (!data.AUTH_DEV_MODE) return;
   ctx.addIssue({
     code: "custom",
@@ -285,10 +253,7 @@ const addForbiddenDevModeIssue = (
 // .env.example ships public placeholder signing secrets; production must not
 // boot on them.
 const PLACEHOLDER_SECRET_PREFIX = /^(change-me|dev-only)/i;
-const addPlaceholderSecretIssues = (
-  data: ValidatedEnv,
-  ctx: z.RefinementCtx,
-): void => {
+const addPlaceholderSecretIssues = (data: ValidatedEnv, ctx: z.RefinementCtx): void => {
   for (const key of ["AUTH_JWT_SECRET", "PDF_EXPORT_JWT_SECRET"] as const) {
     // Padding cannot hide a public placeholder: judge the trimmed content.
     if (!PLACEHOLDER_SECRET_PREFIX.test(data[key].trim())) continue;
@@ -305,30 +270,21 @@ const addPlaceholderSecretIssues = (
 // URL, credential-bearing or non-HTTP(S) entry could never match a real
 // Origin and would silently narrow the allowlist — reject in every
 // environment, not just production.
-const addFrontendUrlsEntryIssues = (
-  data: ValidatedEnv,
-  ctx: z.RefinementCtx,
-): void => {
+const addFrontendUrlsEntryIssues = (data: ValidatedEnv, ctx: z.RefinementCtx): void => {
   const invalid = (data.FRONTEND_URLS ?? "")
     .split(",")
     .map((entry) => entry.trim())
     .filter(Boolean)
-    .some(
-      (entry) => entry.includes("*") || canonicalHttpOrigin(entry) === null,
-    );
+    .some((entry) => entry.includes("*") || canonicalHttpOrigin(entry) === null);
   if (!invalid) return;
   ctx.addIssue({
     code: "custom",
-    message:
-      "FRONTEND_URLS entries must be HTTP(S) URLs without wildcards or credentials",
+    message: "FRONTEND_URLS entries must be HTTP(S) URLs without wildcards or credentials",
     path: ["FRONTEND_URLS"],
   });
 };
 
-const addMissingReleaseVersionIssue = (
-  data: ValidatedEnv,
-  ctx: z.RefinementCtx,
-): void => {
+const addMissingReleaseVersionIssue = (data: ValidatedEnv, ctx: z.RefinementCtx): void => {
   if (data.OTEL_SERVICE_VERSION?.trim()) return;
   ctx.addIssue({
     code: "custom",
@@ -342,10 +298,7 @@ const addMissingReleaseVersionIssue = (
 // boot loud before saml.strategy.ts's requireEnv would fail late.
 const SAML_PRODUCTION_KEYS = SAML_ENV_KEYS;
 
-const addMissingSamlIssues = (
-  data: ValidatedEnv,
-  ctx: z.RefinementCtx,
-): void => {
+const addMissingSamlIssues = (data: ValidatedEnv, ctx: z.RefinementCtx): void => {
   if (data.AUTH_DEV_MODE) return;
   SAML_PRODUCTION_KEYS.filter((key) => !data[key]?.trim()).forEach((key) => {
     ctx.addIssue({
@@ -356,10 +309,7 @@ const addMissingSamlIssues = (
   });
 };
 
-const addProviderAllowedOriginsIssue = (
-  data: ValidatedEnv,
-  ctx: z.RefinementCtx,
-): void => {
+const addProviderAllowedOriginsIssue = (data: ValidatedEnv, ctx: z.RefinementCtx): void => {
   try {
     allowedOrigins(data[REPORT_ASSISTANT_ENV_KEYS.providerAllowedOrigins]);
   } catch (error) {

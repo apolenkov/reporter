@@ -16,13 +16,10 @@ import { TRPC_MAX_BODY_BYTES } from "../infrastructure/http/ingress-limits";
 import { CorrelationIdMiddleware } from "../infrastructure/middleware/correlation-id.middleware";
 import { PrismaService } from "../infrastructure/prisma/prisma.service";
 import { createAuthRouter } from "../infrastructure/trpc/routers/auth.router";
-import {
-  protectedProcedure,
-  router,
-} from "../infrastructure/trpc/trpc.middleware";
-import type { AppRouter } from "../infrastructure/trpc/trpc.router";
-import { clearOrgCache } from "../infrastructure/trpc/trpc.session-hydration";
-import type { AppLogger } from "../lib/logger";
+import { protectedProcedure, router } from "../infrastructure/trpc/trpc/trpc.middleware";
+import type { AppRouter } from "../infrastructure/trpc/trpc/trpc.router";
+import { clearOrgCache } from "../infrastructure/trpc/trpc-2/trpc.session-hydration";
+import type { AppLogger } from "../lib/logger/logger";
 import { SessionRevocationService } from "../modules/admin/index";
 import { createAuthController } from "../modules/auth/index";
 import { mountApiIngress } from "./api-ingress";
@@ -112,8 +109,7 @@ function makeFixture(devAuth = true) {
   const cookie = createAuthController(env)
     .issueSessionCookie(humanSession)
     .setCookieHeader.split(";", 1)[0];
-  if (!cookie)
-    throw new Error("Hydration fixture did not issue a session cookie");
+  if (!cookie) throw new Error("Hydration fixture did not issue a session cookie");
 
   return { app, logger, findOrganization, findUser, cookie };
 }
@@ -206,15 +202,8 @@ describe("mounted auth hydration diagnostics", () => {
         fixture.app,
         identity === "human" ? fixture.cookie : undefined,
       );
-      captureExchange(
-        `${identity}-failure`,
-        fixture,
-        response,
-        identity === "human",
-      );
-      expect(fixture.findUser).toHaveBeenCalledTimes(
-        identity === "human" ? 1 : 0,
-      );
+      captureExchange(`${identity}-failure`, fixture, response, identity === "human");
+      expect(fixture.findUser).toHaveBeenCalledTimes(identity === "human" ? 1 : 0);
       expect(fixture.findOrganization).toHaveBeenCalledOnce();
       expect(response.status).toBe(500);
       expect(response.headers["x-request-id"]).toBe(REQUEST_ID);
@@ -230,10 +219,7 @@ describe("mounted auth hydration diagnostics", () => {
         },
       });
       expect(response.body).not.toMatch(/"(?:stack|cause)"\s*:/);
-      expect(fixture.logger.info).not.toHaveBeenCalledWith(
-        "trpc request start",
-        expect.anything(),
-      );
+      expect(fixture.logger.info).not.toHaveBeenCalledWith("trpc request start", expect.anything());
       // This is the intended RED; all preceding assertions independently
       // establish the real fail-closed adapter response before checking logs.
       expect(fixture.logger.error).toHaveBeenCalledWith(
@@ -246,9 +232,7 @@ describe("mounted auth hydration diagnostics", () => {
         }),
       );
       expect(fixture.logger.error).toHaveBeenCalledTimes(1);
-      expect(
-        JSON.stringify(vi.mocked(fixture.logger.error).mock.calls),
-      ).not.toMatch(
+      expect(JSON.stringify(vi.mocked(fixture.logger.error).mock.calls)).not.toMatch(
         /Controlled organization read failure|hydration@example\.test|authorization|cookie|stack|cause/i,
       );
     },
@@ -287,9 +271,7 @@ describe("mounted auth hydration diagnostics", () => {
   });
   it("logs one failed context for a two-procedure HTTP batch", async () => {
     const fixture = makeFixture();
-    fixture.findOrganization.mockRejectedValueOnce(
-      new Error("Controlled batch failure"),
-    );
+    fixture.findOrganization.mockRejectedValueOnce(new Error("Controlled batch failure"));
     const response = await getSession(
       fixture.app,
       undefined,
@@ -309,15 +291,8 @@ describe("mounted auth hydration diagnostics", () => {
   it("logs the canonical replacement for an invalid inbound request ID", async () => {
     const fixture = makeFixture();
     const inbound = "private-header".repeat(20);
-    fixture.findOrganization.mockRejectedValueOnce(
-      new Error("Controlled header failure"),
-    );
-    const response = await getSession(
-      fixture.app,
-      undefined,
-      "/trpc/auth.me",
-      inbound,
-    );
+    fixture.findOrganization.mockRejectedValueOnce(new Error("Controlled header failure"));
+    const response = await getSession(fixture.app, undefined, "/trpc/auth.me", inbound);
     const normalizedId = response.headers["x-request-id"];
 
     expect(response.status).toBe(500);
@@ -327,18 +302,12 @@ describe("mounted auth hydration diagnostics", () => {
       "trpc context failed",
       expect.objectContaining({ correlationId: normalizedId, path: "auth.me" }),
     );
-    expect(
-      JSON.stringify(vi.mocked(fixture.logger).error.mock.calls),
-    ).not.toContain(inbound);
+    expect(JSON.stringify(vi.mocked(fixture.logger).error.mock.calls)).not.toContain(inbound);
   });
 
   it("keeps procedure failures with a completed context in the existing logger", async () => {
     const fixture = makeFixture(false);
-    const response = await getSession(
-      fixture.app,
-      undefined,
-      "/trpc/protected",
-    );
+    const response = await getSession(fixture.app, undefined, "/trpc/protected");
 
     expect(response.status).toBe(401);
     expect(fixture.logger.error).toHaveBeenCalledTimes(1);
@@ -353,65 +322,36 @@ describe("mounted auth hydration diagnostics", () => {
 
   it("does not copy an unknown request-controlled procedure path into diagnostics", async () => {
     const fixture = makeFixture();
-    fixture.findOrganization.mockRejectedValueOnce(
-      new Error("Controlled unknown-path failure"),
-    );
-    const response = await getSession(
-      fixture.app,
-      undefined,
-      "/trpc/private-query-name",
-    );
+    fixture.findOrganization.mockRejectedValueOnce(new Error("Controlled unknown-path failure"));
+    const response = await getSession(fixture.app, undefined, "/trpc/private-query-name");
 
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(fixture.logger.error).toHaveBeenCalledWith(
       "trpc context failed",
       expect.objectContaining({ path: "unknown", correlationId: REQUEST_ID }),
     );
-    expect(
-      JSON.stringify(vi.mocked(fixture.logger).error.mock.calls),
-    ).not.toContain("private-query-name");
+    expect(JSON.stringify(vi.mocked(fixture.logger).error.mock.calls)).not.toContain(
+      "private-query-name",
+    );
   });
 
   it("does not label a pre-context mixed-query/mutation batch as a hydration failure", async () => {
     const fixture = makeFixture();
-    const response = await getSession(
-      fixture.app,
-      undefined,
-      "/trpc/auth.me,write?batch=1",
-    );
+    const response = await getSession(fixture.app, undefined, "/trpc/auth.me,write?batch=1");
 
     expect(response.status).toBe(400);
     expect(fixture.findOrganization).not.toHaveBeenCalled();
-    expect(fixture.logger.error).not.toHaveBeenCalledWith(
-      "trpc context failed",
-      expect.anything(),
-    );
+    expect(fixture.logger.error).not.toHaveBeenCalledWith("trpc context failed", expect.anything());
   });
 
   it.each([
     ["malformed JSON", '{"json":', 400],
-    [
-      "oversized JSON",
-      JSON.stringify({ json: "x".repeat(TRPC_MAX_BODY_BYTES) }),
-      413,
-    ],
-  ] as const)(
-    "keeps %s in the transport error path",
-    async (_name, body, status) => {
-      const fixture = makeFixture();
-      const response = await getSession(
-        fixture.app,
-        undefined,
-        "/trpc/write",
-        REQUEST_ID,
-        body,
-      );
+    ["oversized JSON", JSON.stringify({ json: "x".repeat(TRPC_MAX_BODY_BYTES) }), 413],
+  ] as const)("keeps %s in the transport error path", async (_name, body, status) => {
+    const fixture = makeFixture();
+    const response = await getSession(fixture.app, undefined, "/trpc/write", REQUEST_ID, body);
 
-      expect(response.status).toBe(status);
-      expect(fixture.logger.error).not.toHaveBeenCalledWith(
-        "trpc context failed",
-        expect.anything(),
-      );
-    },
-  );
+    expect(response.status).toBe(status);
+    expect(fixture.logger.error).not.toHaveBeenCalledWith("trpc context failed", expect.anything());
+  });
 });

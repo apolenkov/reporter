@@ -26,32 +26,24 @@ function isCompletedWeek(entry: HistoryEntry): boolean {
 
 // Aggregates cover completed weeks only, so drafts and reopened weeks never
 // dilute averages.
-export function deriveHistoryStats(
-  entries: readonly HistoryEntry[],
-): HistoryStats {
+export function deriveHistoryStats(entries: readonly HistoryEntry[]): HistoryStats {
   const total = entries.length;
   const submittedEntries = entries.filter(isCompletedWeek);
   const submitted = submittedEntries.length;
   const sum = (pick: (entry: HistoryEntry) => number): number =>
     submittedEntries.reduce((acc, entry) => acc + pick(entry), 0);
-  const firstIncompleteIndex = entries.findIndex(
-    (entry) => !isCompletedWeek(entry),
-  );
+  const firstIncompleteIndex = entries.findIndex((entry) => !isCompletedWeek(entry));
 
   return {
     total,
     submitted,
-    completionRate:
-      total === 0 ? 0 : Math.round((submitted / total) * PERCENT_MAX),
+    completionRate: total === 0 ? 0 : Math.round((submitted / total) * PERCENT_MAX),
     excludedCount: total - submitted,
     totalGreen: sum((entry) => entry.trafficLights.green),
     totalYellow: sum((entry) => entry.trafficLights.yellow),
     totalRed: sum((entry) => entry.trafficLights.red),
     totalRisks: sum((entry) => entry.riskCount),
-    avgItems:
-      submitted === 0
-        ? 0
-        : Math.round(sum((entry) => entry.itemCount) / submitted),
+    avgItems: submitted === 0 ? 0 : Math.round(sum((entry) => entry.itemCount) / submitted),
     streak: firstIncompleteIndex === -1 ? total : firstIncompleteIndex,
   };
 }

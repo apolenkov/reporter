@@ -6,16 +6,13 @@ import {
 import type { IncompleteRecordDeletion } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
-import { isUniqueViolation } from "../../../lib/prisma-unique-violation.js";
-import { lockCurrentEditableReport } from "../../../lib/report-lifecycle.js";
+import { isUniqueViolation } from "../../../lib/logger/prisma-unique-violation.js";
+import { lockCurrentEditableReport } from "../../../lib/logger/report-lifecycle.js";
 import {
   ReportSectionDomainError,
   SectionVersionConflictError,
-} from "../application/report-sections.service";
-import {
-  LeadFormConstraintError,
-  LeadFormDomainError,
-} from "../domain/lead-form-shared";
+} from "../application/report-sections/report-sections.service";
+import { LeadFormConstraintError, LeadFormDomainError } from "../domain/lead-form-shared";
 import {
   carryableDecisions,
   carryableRisks,
@@ -25,7 +22,7 @@ import {
   toFilledRiskRows,
 } from "./fill-from.derive.js";
 import { assertIncompleteRecordsReleased } from "./incomplete-records.transaction.js";
-import { querySectionPublishedLineageTx } from "./published-lineage.transaction.js";
+import { querySectionPublishedLineageTx } from "./published-lineage-interleaving/published-lineage.transaction.js";
 
 const FILL_KEEPS_NO_RECORD = { risks: [], decisions: [] } as const;
 
@@ -94,17 +91,13 @@ async function assertTargetSectionEditable(
     // The lifecycle gate remains fail-closed; Fill From exposes its stable
     // caller contract for a period write rather than leaking infrastructure
     // integrity details through the repository boundary.
-    throw new LeadFormConstraintError(
-      "Cannot fill a section of a published report.",
-    );
+    throw new LeadFormConstraintError("Cannot fill a section of a published report.");
   }
   // The archive transition leaves periodStatus untouched, so the
   // in-tx gate must re-check `archived` too — same predicate as
   // isEditablePeriod on the authz path.
   if (gate.kind === "not-editable") {
-    throw new LeadFormConstraintError(
-      "Cannot fill a section of a published report.",
-    );
+    throw new LeadFormConstraintError("Cannot fill a section of a published report.");
   }
   return gate.reportId;
 }
@@ -118,10 +111,7 @@ async function assertTargetHasNoPublishedLineage(
     reportId,
     reportSectionId: targetSectionId,
   });
-  if (
-    published.itemStableIds.length > 0 ||
-    published.decisionStableIds.length > 0
-  ) {
+  if (published.itemStableIds.length > 0 || published.decisionStableIds.length > 0) {
     throw new ReportSectionDomainError(
       "PUBLISHED_RECORD_LOCKED",
       "Fill from previous cannot replace records that are part of the published report.",
@@ -206,20 +196,14 @@ export async function fillFromSectionTx(
   if (!source) {
     // TOCTOU: the service prechecks the source, but it can be deleted before
     // this copy re-read. Keep NOT_FOUND (not a false 500) on that race.
-    throw new LeadFormDomainError(
-      `Source section ${sourceSectionId} not found.`,
-    );
+    throw new LeadFormDomainError(`Source section ${sourceSectionId} not found.`);
   }
 
   try {
     return await prisma.$transaction(
       async (tx) => {
         const reportId = await assertTargetSectionEditable(tx, targetSectionId);
-        const carryable = await selectCarryableChildRows(
-          tx,
-          targetSectionId,
-          source,
-        );
+        const carryable = await selectCarryableChildRows(tx, targetSectionId, source);
         const copiedItems =
           carryable.itemsToCopy.length +
           carryable.risksToCopy.length +
@@ -229,12 +213,7 @@ export async function fillFromSectionTx(
         // Copies take fresh identities, so the fill keeps no stored record:
         // an unfinished target draft stops it unless the author named it for
         // deletion. Excluding incomplete source rows is not that consent.
-        await assertIncompleteRecordsReleased(
-          tx,
-          targetSectionId,
-          FILL_KEEPS_NO_RECORD,
-          deletions,
-        );
+        await assertIncompleteRecordsReleased(tx, targetSectionId, FILL_KEEPS_NO_RECORD, deletions);
         const cancelledItem = await tx.item.findFirst({
           where: {
             reportSectionId: targetSectionId,

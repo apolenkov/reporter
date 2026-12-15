@@ -6,14 +6,12 @@ import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../../test-utils/prisma-test-helper.js";
-import { AiProviderConfigurationRepository } from "./ai-provider.repository.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import { AiProviderConfigurationRepository } from "./ai-provider/ai-provider.repository.js";
 import { AI_PROVIDER_TEST_SUITE_VERSION } from "./ai-provider-test.queue.js";
 
 const prisma = createTestPrisma();
-const repository = new AiProviderConfigurationRepository(
-  prisma as unknown as PrismaService,
-);
+const repository = new AiProviderConfigurationRepository(prisma as unknown as PrismaService);
 
 const passingTestResult = {
   status: "passed",
@@ -81,10 +79,7 @@ const revision = (
     },
   });
 
-const createControl = (
-  activeConfigurationId: string | null,
-  enabled: boolean,
-) =>
+const createControl = (activeConfigurationId: string | null, enabled: boolean) =>
   prisma.aiProviderControl.create({
     data: { id: "singleton", activeConfigurationId, enabled },
   });
@@ -109,18 +104,11 @@ describe("AI provider control-plane database states", () => {
       const request = {
         testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION,
       };
-      const first = await repository.createOrReuseProviderExecution(
-        candidate.id,
-        request,
-      );
+      const first = await repository.createOrReuseProviderExecution(candidate.id, request);
       await repository.startExecution(first.id);
-      const checkOutcome =
-        terminalOutcome === "incompatible" ? "incompatible" : "inconclusive";
+      const checkOutcome = terminalOutcome === "incompatible" ? "incompatible" : "inconclusive";
       await repository.completeExecution(first.id, terminalOutcome, {
-        failureCode:
-          terminalOutcome === "inconclusive"
-            ? "provider_transient_failure"
-            : null,
+        failureCode: terminalOutcome === "inconclusive" ? "provider_transient_failure" : null,
         checks: [
           {
             code: "generation.authentication",
@@ -182,20 +170,14 @@ describe("AI provider control-plane database states", () => {
       AiProviderLifecycle.failed,
     );
     const request = { testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION };
-    const first = await repository.createOrReuseProviderExecution(
-      candidate.id,
-      request,
-    );
+    const first = await repository.createOrReuseProviderExecution(candidate.id, request);
     await repository.startExecution(first.id);
     await repository.completeExecution(first.id, "passed", {
       failureCode: null,
       checks: [],
     });
 
-    const retest = await repository.createOrReuseProviderExecution(
-      candidate.id,
-      request,
-    );
+    const retest = await repository.createOrReuseProviderExecution(candidate.id, request);
     expect(retest).toMatchObject({ created: true, state: "queued" });
     expect(retest.id).not.toBe(first.id);
     await expect(
@@ -212,10 +194,9 @@ describe("AI provider control-plane database states", () => {
       { completed: 120, total: 120 },
     );
     await createControl(null, false);
-    const oldExecution = await repository.createOrReuseProviderExecution(
-      candidate.id,
-      { testSuiteVersion: "provider-test-v1" },
-    );
+    const oldExecution = await repository.createOrReuseProviderExecution(candidate.id, {
+      testSuiteVersion: "provider-test-v1",
+    });
     await repository.startExecution(oldExecution.id);
     await repository.completeExecution(oldExecution.id, "passed", {
       failureCode: null,
@@ -223,15 +204,11 @@ describe("AI provider control-plane database states", () => {
     });
 
     await expect(
-      repository.activateRevision(
-        candidate.id,
-        new Date("2026-08-11T02:00:00.000Z"),
-        {
-          mode: "prepared",
-          sourceFingerprint: "prepared",
-          sourceGeneration: 0n,
-        },
-      ),
+      repository.activateRevision(candidate.id, new Date("2026-08-11T02:00:00.000Z"), {
+        mode: "prepared",
+        sourceFingerprint: "prepared",
+        sourceGeneration: 0n,
+      }),
     ).resolves.toBe(false);
     await expect(repository.getControl()).resolves.toMatchObject({
       activeConfigurationId: null,
@@ -253,23 +230,13 @@ describe("AI provider control-plane database states", () => {
       data: { compositeTestIdentity: previous.compositeTestIdentity },
     });
     const request = { testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION };
-    const previousExecution = await repository.createOrReuseProviderExecution(
-      previous.id,
-      request,
-    );
-    await repository.completeExecution(
-      previousExecution.id,
-      "configuration_error",
-      {
-        failureCode: "provider_authentication_failed",
-        checks: [],
-      },
-    );
+    const previousExecution = await repository.createOrReuseProviderExecution(previous.id, request);
+    await repository.completeExecution(previousExecution.id, "configuration_error", {
+      failureCode: "provider_authentication_failed",
+      checks: [],
+    });
 
-    const current = await repository.createOrReuseProviderExecution(
-      candidate.id,
-      request,
-    );
+    const current = await repository.createOrReuseProviderExecution(candidate.id, request);
 
     expect(current).toMatchObject({ created: true });
     expect(current.id).not.toBe(previousExecution.id);
@@ -292,10 +259,9 @@ describe("AI provider control-plane database states", () => {
       { completed: 120, total: 120 },
     );
     await createControl(null, false);
-    const execution = await repository.createOrReuseProviderExecution(
-      candidate.id,
-      { testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION },
-    );
+    const execution = await repository.createOrReuseProviderExecution(candidate.id, {
+      testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION,
+    });
     await repository.startExecution(execution.id);
     await repository.completeExecution(execution.id, "passed", {
       failureCode: null,
@@ -303,15 +269,11 @@ describe("AI provider control-plane database states", () => {
     });
 
     await expect(
-      repository.activateRevision(
-        candidate.id,
-        new Date("2026-08-11T02:00:00.000Z"),
-        {
-          mode: "prepared",
-          sourceFingerprint: "prepared",
-          sourceGeneration: 0n,
-        },
-      ),
+      repository.activateRevision(candidate.id, new Date("2026-08-11T02:00:00.000Z"), {
+        mode: "prepared",
+        sourceFingerprint: "prepared",
+        sourceGeneration: 0n,
+      }),
     ).resolves.toBe(true);
     await expect(repository.getControl()).resolves.toMatchObject({
       enabled: true,
@@ -354,10 +316,9 @@ describe("AI provider control-plane database states", () => {
         preparationFinishedAt: candidate.preparationFinishedAt,
       },
     });
-    const execution = await repository.createOrReuseProviderExecution(
-      candidate.id,
-      { testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION },
-    );
+    const execution = await repository.createOrReuseProviderExecution(candidate.id, {
+      testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION,
+    });
     await repository.startExecution(execution.id);
     await repository.completeExecution(execution.id, "passed", {
       failureCode: null,
@@ -374,15 +335,11 @@ describe("AI provider control-plane database states", () => {
     });
 
     await expect(
-      repository.activateRevision(
-        candidate.id,
-        new Date("2026-08-11T02:00:00.000Z"),
-        {
-          mode: "prepared",
-          sourceFingerprint: "prepared",
-          sourceGeneration: preparedGeneration,
-        },
-      ),
+      repository.activateRevision(candidate.id, new Date("2026-08-11T02:00:00.000Z"), {
+        mode: "prepared",
+        sourceFingerprint: "prepared",
+        sourceGeneration: preparedGeneration,
+      }),
     ).resolves.toBe(false);
     await expect(repository.getControl()).resolves.toMatchObject({
       activeConfigurationId: null,
@@ -414,10 +371,9 @@ describe("AI provider control-plane database states", () => {
       },
     });
     await createControl(active.id, true);
-    const execution = await repository.createOrReuseProviderExecution(
-      candidate.id,
-      { testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION },
-    );
+    const execution = await repository.createOrReuseProviderExecution(candidate.id, {
+      testSuiteVersion: AI_PROVIDER_TEST_SUITE_VERSION,
+    });
     await repository.startExecution(execution.id);
     await repository.completeExecution(execution.id, "passed", {
       failureCode: null,
@@ -431,18 +387,13 @@ describe("AI provider control-plane database states", () => {
     };
 
     await expect(
-      repository.activateRevision(
-        candidate.id,
-        new Date("2026-08-11T01:30:00.000Z"),
-        { ...readiness, activeRevisionId: candidate.id },
-      ),
+      repository.activateRevision(candidate.id, new Date("2026-08-11T01:30:00.000Z"), {
+        ...readiness,
+        activeRevisionId: candidate.id,
+      }),
     ).resolves.toBe(false);
     await expect(
-      repository.activateRevision(
-        candidate.id,
-        new Date("2026-08-11T01:31:00.000Z"),
-        readiness,
-      ),
+      repository.activateRevision(candidate.id, new Date("2026-08-11T01:31:00.000Z"), readiness),
     ).resolves.toBe(false);
 
     await prisma.aiProviderConfiguration.update({
@@ -454,11 +405,7 @@ describe("AI provider control-plane database states", () => {
       data: { preparationFinishedAt: null },
     });
     await expect(
-      repository.activateRevision(
-        candidate.id,
-        new Date("2026-08-11T01:32:00.000Z"),
-        readiness,
-      ),
+      repository.activateRevision(candidate.id, new Date("2026-08-11T01:32:00.000Z"), readiness),
     ).resolves.toBe(false);
     await prisma.aiProviderConfiguration.update({
       where: { id: active.id },
@@ -471,11 +418,7 @@ describe("AI provider control-plane database states", () => {
     });
 
     await expect(
-      repository.activateRevision(
-        candidate.id,
-        new Date("2026-08-11T02:00:00.000Z"),
-        readiness,
-      ),
+      repository.activateRevision(candidate.id, new Date("2026-08-11T02:00:00.000Z"), readiness),
     ).resolves.toBe(true);
 
     await expect(

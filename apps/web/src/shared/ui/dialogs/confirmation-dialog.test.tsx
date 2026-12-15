@@ -113,9 +113,10 @@ describe("ConfirmationDialog", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("button", { name: "Replace & fill" }),
-    ).toHaveAttribute("data-interaction-effect", "mutation-required");
+    expect(screen.getByRole("button", { name: "Replace & fill" })).toHaveAttribute(
+      "data-interaction-effect",
+      "mutation-required",
+    );
     expect(screen.getByRole("button", { name: "Cancel" })).not.toHaveAttribute(
       "data-interaction-effect",
     );
@@ -171,10 +172,7 @@ describe("ConfirmationDialog", () => {
     const description = screen.getByText("This will lock all edits.");
 
     expect(description).toHaveAttribute("id");
-    expect(dialog).toHaveAttribute(
-      "aria-describedby",
-      description.getAttribute("id"),
-    );
+    expect(dialog).toHaveAttribute("aria-describedby", description.getAttribute("id"));
   });
 
   it("ignores Escape after the dialog closes", () => {

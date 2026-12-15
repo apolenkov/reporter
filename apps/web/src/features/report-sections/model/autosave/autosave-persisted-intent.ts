@@ -1,18 +1,18 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
-import { sectionToDraftPayload } from "../lead-section-draft-payload";
+import { sectionToDraftPayload } from "../lead-form-2/lead-section-draft-payload";
 import type {
   AutosaveRequest,
   PersistedSaveAttempt,
   PersistedSaveResult,
   UseLeadFormAutosaveArgs,
 } from "./autosave-types";
-import { encodeDraftSaveComparisonKey } from "./draft-save-comparison-key";
+import { encodeDraftSaveComparisonKey } from "./conflict-retained-edits/draft-save-comparison-key";
 import {
   rebaseQueuedRequest,
   reconcileQueuedRequest,
   reconcileSavedPayloadIdentities,
-} from "./lead-form-draft-reconcile";
+} from "./conflict-retained-edits/lead-form-draft-reconcile";
 
 export function reconcileCurrentSave(
   owner: ReturnType<typeof createPersistedIntentOwner>,
@@ -21,15 +21,10 @@ export function reconcileCurrentSave(
   request: AutosaveRequest,
 ): string {
   const queued = owner.queuedFor(request.generation);
-  const reconciliation = onSaved?.(
-    saved,
-    request.payload,
-    queued?.payload ?? null,
-    {
-      token: request.persistedAttempt?.token,
-      expectedVersion: request.version,
-    },
-  );
+  const reconciliation = onSaved?.(saved, request.payload, queued?.payload ?? null, {
+    token: request.persistedAttempt?.token,
+    expectedVersion: request.version,
+  });
   if (reconciliation && queued)
     owner.rebaseQueued(queued, reconciliation.queuedPayload, saved.version);
   return reconciliation?.savedKey ?? request.key;
@@ -50,16 +45,11 @@ export function persistedResponseMatches(
   saved: ReportSectionReadModel,
 ): boolean | null {
   const savedPayload = sectionToDraftPayload(saved);
-  const expected = reconcileSavedPayloadIdentities(
-    request.payload,
-    savedPayload,
-    request.payload,
-  );
+  const expected = reconcileSavedPayloadIdentities(request.payload, savedPayload, request.payload);
   return (
     saved.reportSectionId === request.payload.reportSectionId &&
     saved.version > request.version &&
-    encodeDraftSaveComparisonKey(expected) ===
-      encodeDraftSaveComparisonKey(savedPayload)
+    encodeDraftSaveComparisonKey(expected) === encodeDraftSaveComparisonKey(savedPayload)
   );
 }
 
@@ -84,12 +74,8 @@ function settlePersistedSuccess(
   return accepted;
 }
 
-function settleAll(
-  active: Set<PersistedSaveAttempt>,
-  status: "obsolete" | "superseded",
-): void {
-  for (const attempt of active)
-    attempt.settle({ status, token: attempt.token });
+function settleAll(active: Set<PersistedSaveAttempt>, status: "obsolete" | "superseded"): void {
+  for (const attempt of active) attempt.settle({ status, token: attempt.token });
 }
 
 // Only this engine activation's explicit persisted attempts, never transport or
@@ -156,8 +142,7 @@ export function createPersistedIntentOwner() {
     accept: (request: AutosaveRequest, saved: ReportSectionReadModel) => {
       const accepted = settlePersistedSuccess(request, saved);
       const token = request.persistedAttempt?.token;
-      if (accepted && token && barrier.token?.localeCompare(token) === 0)
-        barrier.token = null;
+      if (accepted && token && barrier.token?.localeCompare(token) === 0) barrier.token = null;
       return accepted;
     },
     abandon: (token: string) => {

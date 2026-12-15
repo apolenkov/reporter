@@ -14,9 +14,7 @@ describe("DeckFullscreenOverlay", () => {
   });
 
   it("renders nothing when not fullscreen", () => {
-    const { container } = render(
-      <DeckFullscreenOverlay isFullscreen={false} onToggle={noop} />,
-    );
+    const { container } = render(<DeckFullscreenOverlay isFullscreen={false} onToggle={noop} />);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -24,12 +22,8 @@ describe("DeckFullscreenOverlay", () => {
     vi.useFakeTimers();
     render(<DeckFullscreenOverlay isFullscreen={true} onToggle={noop} />);
 
-    expect(
-      screen.getByRole("button", { name: "Exit fullscreen" }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("slide-esc-hint")).toHaveTextContent(
-      "Press Esc to exit fullscreen",
-    );
+    expect(screen.getByRole("button", { name: "Exit fullscreen" })).toBeInTheDocument();
+    expect(screen.getByTestId("slide-esc-hint")).toHaveTextContent("Press Esc to exit fullscreen");
 
     act(() => {
       vi.advanceTimersByTime(3100);
@@ -38,8 +32,6 @@ describe("DeckFullscreenOverlay", () => {
     // The hint TEXT auto-dismisses; the polite live region stays present but
     // empty (so screen readers reliably announce it), and the exit pill stays.
     expect(screen.getByTestId("slide-esc-hint")).toHaveTextContent("");
-    expect(
-      screen.getByRole("button", { name: "Exit fullscreen" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exit fullscreen" })).toBeInTheDocument();
   });
 });

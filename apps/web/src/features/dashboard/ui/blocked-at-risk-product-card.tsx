@@ -1,10 +1,7 @@
 import { initialsFromName } from "../../../shared/lib/format/user-initials";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import { Rail } from "../../../shared/ui/report-shell/rail";
-import type {
-  BlockedAtRiskItem,
-  ProductGroup,
-} from "../model/dashboard-escalations";
+import type { BlockedAtRiskItem, ProductGroup } from "../model/dashboard-escalations";
 import { keyIssues } from "../model/dashboard-escalations";
 
 type Severity = BlockedAtRiskItem["severity"];
@@ -41,15 +38,12 @@ const SEVERITY_BADGE = {
 // One column grid shared by every issue row so all stage labels share a left
 // edge and all descriptions share another, matching the report accordion.
 // Columns: status rail | gutter (stage + assignee) | description | badge.
-const ROW_GRID =
-  "grid grid-cols-[3px_minmax(0,116px)_minmax(0,1fr)_auto] items-start gap-x-3.5";
+const ROW_GRID = "grid grid-cols-[3px_minmax(0,116px)_minmax(0,1fr)_auto] items-start gap-x-3.5";
 
 // A product's worst severity drives its avatar + header dot: blocked if any of
 // its issues is blocked, otherwise at-risk.
 function groupSeverity(group: ProductGroup): Severity {
-  return group.items.some(
-    (item) => item.severity === "blocked" || item.productFlaggedRed,
-  )
+  return group.items.some((item) => item.severity === "blocked" || item.productFlaggedRed)
     ? "blocked"
     : "at-risk";
 }
@@ -58,9 +52,7 @@ function groupSeverity(group: ProductGroup): Severity {
 // naming that source keeps the header from contradicting its at-risk rows.
 function headerLabel(group: ProductGroup, severity: Severity): string {
   const hasBlockedRow = group.items.some((item) => item.severity === "blocked");
-  return severity === "blocked" && !hasBlockedRow
-    ? "Flagged red"
-    : statusLabel(severity, "screen");
+  return severity === "blocked" && !hasBlockedRow ? "Flagged red" : statusLabel(severity, "screen");
 }
 
 // Distinct assignees in first-appearance order for the header sub-line.

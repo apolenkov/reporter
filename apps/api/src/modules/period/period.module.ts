@@ -4,7 +4,7 @@ import { ConfigModule } from "../../infrastructure/config/config.module.js";
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import type { AuditLogger } from "../../lib/audit-logger.js";
 import { APP_LOGGER, AUDIT_LOGGER } from "../../lib/audit-logger.js";
-import type { AppLogger } from "../../lib/logger.js";
+import type { AppLogger } from "../../lib/logger/logger.js";
 import { AdminModule, SnapshotAdminService } from "../admin/index.js";
 import { AnalyticsCache, AnalyticsModule } from "../analytics/index.js";
 import {
@@ -27,7 +27,7 @@ import {
 import { PERIOD_TELEMETRY } from "./application/period-telemetry.port.js";
 import { AutoArchiverScheduler } from "./infrastructure/auto-archiver.scheduler.js";
 import { AutoPublisherScheduler } from "./infrastructure/auto-publisher.scheduler.js";
-import { PeriodPrismaRepository } from "./infrastructure/period.prisma-repository.js";
+import { PeriodPrismaRepository } from "./infrastructure/period/period.prisma-repository.js";
 import {
   PERIOD_AUTO_CARRY_OVER,
   PeriodCreatorScheduler,
@@ -71,15 +71,9 @@ import { PeriodPrometheusTelemetry } from "./infrastructure/period-prometheus-te
           carryOverService,
           logger: logger.child({ service: "AutoCarryOver" }),
         });
-        return (targetReportId) =>
-          carryOverIntoOpenedPeriod(autoCarryOverDeps, targetReportId);
+        return (targetReportId) => carryOverIntoOpenedPeriod(autoCarryOverDeps, targetReportId);
       },
-      inject: [
-        PrismaService,
-        CarryOverService,
-        CarryOverPrismaRepository,
-        APP_LOGGER,
-      ],
+      inject: [PrismaService, CarryOverService, CarryOverPrismaRepository, APP_LOGGER],
     },
     PeriodCreatorScheduler,
     {
@@ -90,20 +84,12 @@ import { PeriodPrometheusTelemetry } from "./infrastructure/period-prometheus-te
         publication: PublicationService,
         auditLogger: AuditLogger,
       ) => new AutoPublisherScheduler(prisma, admin, publication, auditLogger),
-      inject: [
-        PrismaService,
-        SnapshotAdminService,
-        PublicationService,
-        AUDIT_LOGGER,
-      ],
+      inject: [PrismaService, SnapshotAdminService, PublicationService, AUDIT_LOGGER],
     },
     {
       provide: AutoArchiverScheduler,
-      useFactory: (
-        prisma: PrismaService,
-        admin: SnapshotAdminService,
-        auditLogger: AuditLogger,
-      ) => new AutoArchiverScheduler(prisma, admin, auditLogger),
+      useFactory: (prisma: PrismaService, admin: SnapshotAdminService, auditLogger: AuditLogger) =>
+        new AutoArchiverScheduler(prisma, admin, auditLogger),
       inject: [PrismaService, SnapshotAdminService, AUDIT_LOGGER],
     },
   ],

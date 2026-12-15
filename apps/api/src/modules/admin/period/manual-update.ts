@@ -7,26 +7,19 @@ import {
 } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
-import { lockStatusGraph } from "../../../lib/status-graph-lock.js";
+import { lockStatusGraph } from "../../../lib/saml-env-keys/status-graph-lock.js";
 import { PeriodLifecycleIntegrityError } from "../../period/index.js";
-import {
-  lockAllReminderPolicies,
-  reconcileLockedPolicyForReport,
-} from "../../reminders/index.js";
-import type { AdminRepository } from "../admin-repository.port.js";
+import { lockAllReminderPolicies, reconcileLockedPolicyForReport } from "../../reminders/index.js";
+import type { AdminRepository } from "../admin-reopen-request-lifecycle/admin-repository.port.js";
 import {
   AdminAccessError,
   AdminPeriodNotFoundError,
   AdminPeriodStaleStateError,
-} from "../admin-shared.js";
-import {
-  computePeriodPatch,
-  type PeriodEnvelope,
-} from "../period-admin.envelope.js";
+} from "../admin-reopen-request-lifecycle/admin-shared.js";
+import { computePeriodPatch, type PeriodEnvelope } from "../jobs/period-admin.envelope.js";
 import { periodOverlapGuarded } from "./overlap.js";
 
-const STALE_PERIOD_MESSAGE =
-  "The period changed while it was being edited. Reload and try again.";
+const STALE_PERIOD_MESSAGE = "The period changed while it was being edited. Reload and try again.";
 
 interface ManualUpdateData {
   periodStart?: Date;
@@ -72,12 +65,10 @@ function assertExpectedEnvelope(
 ): void {
   const { data: concurrentChanges } = computePeriodPatch(expected, current);
   // A range precheck used both bounds, even when only one was requested.
-  const rangeEdit =
-    data.periodStart !== undefined || data.periodEnd !== undefined;
+  const rangeEdit = data.periodStart !== undefined || data.periodEnd !== undefined;
   if (
     (rangeEdit &&
-      (concurrentChanges.periodStart !== undefined ||
-        concurrentChanges.periodEnd !== undefined)) ||
+      (concurrentChanges.periodStart !== undefined || concurrentChanges.periodEnd !== undefined)) ||
     (data.deadline !== undefined && concurrentChanges.deadline !== undefined) ||
     (data.weekLabel !== undefined && concurrentChanges.weekLabel !== undefined)
   ) {
@@ -87,9 +78,7 @@ function assertExpectedEnvelope(
 
 function hasEnvelopeEdit(data: ManualUpdateData): boolean {
   return (
-    data.periodStart !== undefined ||
-    data.periodEnd !== undefined ||
-    data.deadline !== undefined
+    data.periodStart !== undefined || data.periodEnd !== undefined || data.deadline !== undefined
   );
 }
 
@@ -102,10 +91,7 @@ function assertUpdateAllowed(
   if (lifecycle.periodState !== expectedPeriodState) {
     throw new AdminPeriodStaleStateError(STALE_PERIOD_MESSAGE);
   }
-  if (
-    lifecycle.periodState === "published" ||
-    lifecycle.periodState === "archived"
-  ) {
+  if (lifecycle.periodState === "published" || lifecycle.periodState === "archived") {
     throw new AdminAccessError(
       "Cannot edit a published or archived period's dates. Reopen or unarchive it first if needed.",
     );
@@ -156,19 +142,11 @@ export async function updatePeriodManual(
       await lockStatusGraph(tx);
       // Deadline writers share the same policy-first order as policy saves and
       // the applicator. A week-label/envelope-only edit needs no policy lock.
-      const policies =
-        input.data.deadline === undefined
-          ? []
-          : await lockAllReminderPolicies(tx);
+      const policies = input.data.deadline === undefined ? [] : await lockAllReminderPolicies(tx);
       const { lifecycle, envelope } = await lockLifecycle(tx, input.reportId);
       assertUpdateAllowed(lifecycle, input.expectedPeriodState, input.data);
       assertExpectedEnvelope(envelope, input.expectedEnvelope, input.data);
-      const updated = await writeManualUpdate(
-        tx,
-        input.reportId,
-        lifecycle,
-        input.data,
-      );
+      const updated = await writeManualUpdate(tx, input.reportId, lifecycle, input.data);
       for (const policy of policies) {
         await reconcileLockedPolicyForReport(
           tx,

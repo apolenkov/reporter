@@ -113,36 +113,24 @@ beforeEach(() => {
 });
 
 describe("ProductFeedbackPage role controls", () => {
-  it.each(["lead", "viewer"] as const)(
-    "keeps status triage server-scoped for %s",
-    (role) => {
-      setRole(role);
-      render(<ProductFeedbackPage />);
-      expect(
-        screen.getByText("Your feedback", { exact: false }),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByLabelText(/Status for feedback/),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Delete" }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByRole("link")).toBeNull();
-      expect(screen.getByText("Legacy feedback")).toBeInTheDocument();
-      expect(screen.getByRole("searchbox", { name: "Search" })).toHaveAttribute(
-        "name",
-        "feedbackSearch",
-      );
-      expect(screen.getByRole("combobox", { name: "Status" })).toHaveAttribute(
-        "name",
-        "feedbackStatus",
-      );
-      expect(screen.getByRole("combobox", { name: "Type" })).toHaveAttribute(
-        "name",
-        "feedbackType",
-      );
-    },
-  );
+  it.each(["lead", "viewer"] as const)("keeps status triage server-scoped for %s", (role) => {
+    setRole(role);
+    render(<ProductFeedbackPage />);
+    expect(screen.getByText("Your feedback", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Status for feedback/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByText("Legacy feedback")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveAttribute(
+      "name",
+      "feedbackSearch",
+    );
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveAttribute(
+      "name",
+      "feedbackStatus",
+    );
+    expect(screen.getByRole("combobox", { name: "Type" })).toHaveAttribute("name", "feedbackType");
+  });
 
   it("lets head triage group feedback without delete", () => {
     setRole("head");
@@ -211,15 +199,10 @@ describe("ProductFeedbackPage role controls", () => {
       top: "20%",
       width: "30%",
     });
-    expect(
-      screen.getByRole("img", { name: "Annotated region" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Annotated region" })).toBeInTheDocument();
     expect(
       screen.getByText((_content, element) => {
-        return (
-          element?.tagName === "LI" &&
-          element.textContent.includes("Example console failure")
-        );
+        return element?.tagName === "LI" && element.textContent.includes("Example console failure");
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
@@ -281,9 +264,7 @@ describe("ProductFeedbackPage inbox states", () => {
 
     expect(screen.getByText(/Loading feedback/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(
-      screen.queryByText("No loaded feedback matches these filters."),
-    ).toBeNull();
+    expect(screen.queryByText("No loaded feedback matches these filters.")).toBeNull();
     expect(screen.queryByText("The row is difficult to read")).toBeNull();
   });
 
@@ -319,9 +300,7 @@ describe("ProductFeedbackPage inbox states", () => {
 
     render(<ProductFeedbackPage />);
 
-    expect(
-      screen.getByText("No loaded feedback matches these filters."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("No loaded feedback matches these filters.")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText("The row is difficult to read")).toBeNull();
   });
@@ -362,9 +341,7 @@ describe("ProductFeedbackPage inbox states", () => {
         "Showing the newest 100 of 150 feedback items. Search and filters apply to these loaded items.",
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("No loaded feedback matches these filters."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("No loaded feedback matches these filters.")).toBeInTheDocument();
   });
 });
 
@@ -376,8 +353,6 @@ describe("ProductFeedbackPage readability", () => {
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveClass(
       "placeholder:text-[var(--color-muted-foreground)]",
     );
-    expect(screen.getByText(/proposed layout changes/i)).toHaveClass(
-      "max-w-[65ch]",
-    );
+    expect(screen.getByText(/proposed layout changes/i)).toHaveClass("max-w-[65ch]");
   });
 });

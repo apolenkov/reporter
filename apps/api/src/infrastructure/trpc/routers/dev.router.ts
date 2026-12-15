@@ -6,14 +6,10 @@ import { promisify } from "node:util";
 
 import type { PrismaClient } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
-import {
-  MS_PER_MINUTE,
-  type ReseedVariant,
-  reseedVariantSchema,
-} from "@weeklyreport/shared";
+import { MS_PER_MINUTE, type ReseedVariant, reseedVariantSchema } from "@weeklyreport/shared";
 import { z } from "zod";
 
-import type { AppLogger } from "../../../lib/logger.js";
+import type { AppLogger } from "../../../lib/logger/logger.js";
 import type { EnvConfig } from "../../config/env.schema";
 import {
   assertE2eRuntimeDestructiveTarget,
@@ -25,15 +21,14 @@ import {
   protectedProcedure,
   publicProcedure,
   router,
-} from "../trpc.middleware.js";
+} from "../trpc/trpc.middleware.js";
 
 // wipeAndReseed: child-process timeout per seed profile — stress writes
 // more rows and need more wall-clock room.
 const STRESS_RESEED_TIMEOUT_MINUTES = 5;
 const DEFAULT_RESEED_TIMEOUT_MINUTES = 2;
 const STRESS_RESEED_TIMEOUT_MS = STRESS_RESEED_TIMEOUT_MINUTES * MS_PER_MINUTE;
-const DEFAULT_RESEED_TIMEOUT_MS =
-  DEFAULT_RESEED_TIMEOUT_MINUTES * MS_PER_MINUTE;
+const DEFAULT_RESEED_TIMEOUT_MS = DEFAULT_RESEED_TIMEOUT_MINUTES * MS_PER_MINUTE;
 // Async so a multi-minute reset never blocks the API event loop.
 const execFileAsync = promisify(execFile);
 
@@ -71,22 +66,16 @@ const resolveExecutable = (command: string): string => {
 };
 
 const reseedTimeoutMs = (variant: ReseedVariant): number => {
-  return variant === "stress"
-    ? STRESS_RESEED_TIMEOUT_MS
-    : DEFAULT_RESEED_TIMEOUT_MS;
+  return variant === "stress" ? STRESS_RESEED_TIMEOUT_MS : DEFAULT_RESEED_TIMEOUT_MS;
 };
 
 // Child stdout/stderr/message/cmd are free text that can carry credentials or paths; log exit metadata only.
 const childFailureFields = (error: unknown) => ({
   error: deriveCauseInfo(error) ?? { name: typeof error },
   exitCode:
-    error instanceof Error && "code" in error && typeof error.code === "number"
-      ? error.code
-      : null,
+    error instanceof Error && "code" in error && typeof error.code === "number" ? error.code : null,
   signal:
-    error instanceof Error &&
-    "signal" in error &&
-    typeof error.signal === "string"
+    error instanceof Error && "signal" in error && typeof error.signal === "string"
       ? error.signal
       : null,
 });
@@ -103,10 +92,7 @@ async function runReseed(
     env,
     timeout: reseedTimeoutMs(variant),
   } as const;
-  const runStep = async (
-    step: "reset" | "seed",
-    args: string[],
-  ): Promise<void> => {
+  const runStep = async (step: "reset" | "seed", args: string[]): Promise<void> => {
     try {
       await execFileAsync(resolveExecutable("pnpm"), args, options);
     } catch (error) {
@@ -202,11 +188,7 @@ export function createDevRouter(deps: DevRouterDeps) {
           ...process.env,
           PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: E2E_DESTRUCTIVE_CONSENT,
         };
-        assertE2eRuntimeDestructiveTarget(
-          "dev-reseed",
-          deps.env.DATABASE_URL,
-          childEnv,
-        );
+        assertE2eRuntimeDestructiveTarget("dev-reseed", deps.env.DATABASE_URL, childEnv);
         if (reseed.inFlight) {
           throw new TRPCError({
             code: "CONFLICT",

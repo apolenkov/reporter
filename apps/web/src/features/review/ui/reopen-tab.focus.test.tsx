@@ -59,9 +59,7 @@ async function renderTab(rows = ["Alice", "Bob"]) {
   });
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>
-      <TRPCProxyContext.Provider value={proxy}>
-        {children}
-      </TRPCProxyContext.Provider>
+      <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
     </QueryClientProvider>
   );
   render(<ReopenTab />, { wrapper });
@@ -77,17 +75,11 @@ describe("ReopenTab focus", () => {
   it("returns focus to the same Respond button after Cancel", async () => {
     const { alice } = await renderTab();
 
-    await userEvent.click(
-      within(alice).getByRole("button", { name: "Respond" }),
-    );
+    await userEvent.click(within(alice).getByRole("button", { name: "Respond" }));
     expect(within(alice).getByRole("textbox")).toHaveFocus();
-    await userEvent.click(
-      within(alice).getByRole("button", { name: "Cancel" }),
-    );
+    await userEvent.click(within(alice).getByRole("button", { name: "Cancel" }));
 
-    expect(
-      within(alice).getByRole("button", { name: "Respond" }),
-    ).toHaveFocus();
+    expect(within(alice).getByRole("button", { name: "Respond" })).toHaveFocus();
   });
 
   it.each([
@@ -99,15 +91,11 @@ describe("ReopenTab focus", () => {
       const { alice, decide } = await renderTab();
       decide.mockResolvedValue({ staleAutoClosed: false, decision });
 
-      await userEvent.click(
-        within(alice).getByRole("button", { name: "Respond" }),
-      );
+      await userEvent.click(within(alice).getByRole("button", { name: "Respond" }));
       await userEvent.click(within(alice).getByRole("button", { name: label }));
 
       await waitFor(() => {
-        expect(
-          screen.getByRole("region", { name: "Reopen requests" }),
-        ).toHaveFocus();
+        expect(screen.getByRole("region", { name: "Reopen requests" })).toHaveFocus();
       });
       expect(within(alice).queryByRole("textbox")).not.toBeInTheDocument();
     },
@@ -120,19 +108,13 @@ describe("ReopenTab focus", () => {
       return Promise.resolve({ staleAutoClosed: false, decision: "approved" });
     });
 
-    await userEvent.click(
-      within(alice).getByRole("button", { name: "Respond" }),
-    );
-    await userEvent.click(
-      within(alice).getByRole("button", { name: "Approve" }),
-    );
+    await userEvent.click(within(alice).getByRole("button", { name: "Respond" }));
+    await userEvent.click(within(alice).getByRole("button", { name: "Approve" }));
 
     const region = screen.getByRole("region", { name: "Reopen requests" });
     await waitFor(() => {
       expect(region).toHaveFocus();
     });
-    expect(
-      within(region).getByText("No pending reopen requests."),
-    ).toBeInTheDocument();
+    expect(within(region).getByText("No pending reopen requests.")).toBeInTheDocument();
   });
 });

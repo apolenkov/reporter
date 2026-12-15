@@ -7,7 +7,7 @@ import {
   crossAuthorContentToSlideForeign,
   mergeForeignSlideContent,
 } from "./section-slide-foreign";
-import { buildSectionSlideModel } from "./section-slide-model";
+import { buildSectionSlideModel } from "./section-slide-model/section-slide-model";
 
 // Each step returns new objects — the cached section is never mutated so
 // Everyone content stays view-only.
@@ -28,8 +28,5 @@ export function buildLeadDeckModel(
   if (foreignContentRows.length === 0) return base;
   // The aggregate string lists keep deck chrome (carousel counts and tone)
   // consistent with the product-level merged content.
-  return mergeForeignSlideContent(
-    base,
-    crossAuthorContentToSlideForeign(foreignContentRows),
-  );
+  return mergeForeignSlideContent(base, crossAuthorContentToSlideForeign(foreignContentRows));
 }

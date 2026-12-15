@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  type ReactElement,
-  type RefObject,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactElement, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 
 import { useFullscreen } from "../../../shared/hooks/browser/use-fullscreen";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
@@ -15,12 +8,12 @@ import type { CrossAuthorContentRow } from "../../report-sections";
 import {
   type SlideDensity,
   slidesForDensity,
-} from "../model/slide-density-pagination";
+} from "../model/section-slide-model/slide-density-pagination";
 import { LeadSlidesDeckView } from "./lead/lead-slides-deck-view";
-import { SlideEmptyState } from "./slide-empty-state";
-import { SlideSkeleton } from "./slide-skeleton";
-import { useLeadSlidesData } from "./use-lead-slides-data";
-import { useSlideInlineEditor } from "./use-slide-inline-editor";
+import { SlideEmptyState } from "./slide-article-grid/slide-empty-state";
+import { SlideSkeleton } from "./slide-layout/slide-skeleton";
+import { useLeadSlidesData } from "./use-lead-slides-data/use-lead-slides-data";
+import { useSlideInlineEditor } from "./use-lead-slides-data/use-slide-inline-editor";
 
 interface LeadSlidesClientBaseProps {
   readonly initialReportId?: string | null;
@@ -157,11 +150,7 @@ function useLeadSlidesDeck({
       isLoading: leadSlides.isLoading,
       isError: leadSlides.isError,
       hasTargetReport: Boolean(leadSlides.targetReportId),
-      toolbar: showDensityControl
-        ? "density"
-        : leadSlides.inReportMode
-          ? "none"
-          : "fullscreen",
+      toolbar: showDensityControl ? "density" : leadSlides.inReportMode ? "none" : "fullscreen",
     }),
   };
 }
@@ -180,8 +169,7 @@ export function LeadSlidesClient({
   onEditorOpenChange,
 }: LeadSlidesClientProps) {
   const [rawSelectedIndex, setSelectedIndex] = useState(0);
-  const [internalDensity, setInternalDensity] =
-    useState<SlideDensity>("document");
+  const [internalDensity, setInternalDensity] = useState<SlideDensity>("document");
   const activeDensity = density ?? internalDensity;
   const showDensityControl = density === undefined;
   const handleDensityChange = onDensityChange ?? setInternalDensity;

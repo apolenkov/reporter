@@ -1,17 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import type { DbRole } from "@weeklyreport/shared";
-import {
-  DEV_LOGIN_EMAIL_BY_ROLE,
-  ROLE_HOME_PATH,
-  roleSchema,
-} from "@weeklyreport/shared";
-import type {
-  Express,
-  NextFunction,
-  Request,
-  RequestHandler,
-  Response,
-} from "express";
+import { DEV_LOGIN_EMAIL_BY_ROLE, ROLE_HOME_PATH, roleSchema } from "@weeklyreport/shared";
+import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
 
 import { loginAttemptsTotal } from "../../infrastructure/metrics/metrics.registry.js";
 import type { createAuthController } from "./auth.controller.js";
@@ -19,7 +9,7 @@ import {
   buildUserSession,
   type ProvisionLeadWorkspace,
   type SamlProfile,
-} from "./user-session.js";
+} from "./saml/user-session.js";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
@@ -72,19 +62,12 @@ export function resolveDevLoginRedirectUrl(
 
 // Dev shortcut for GET /auth/saml/login (no real Keycloak locally): sign in as
 // admin via /auth/dev-login, preserving only a safe relative `next`.
-function handleDevSamlLoginRedirect(
-  req: Request,
-  res: Response,
-  frontendUrl: string,
-): void {
+function handleDevSamlLoginRedirect(req: Request, res: Response, frontendUrl: string): void {
   const params = new URLSearchParams({
     role: DEV_SAML_LOGIN_ROLE,
     email: DEV_LOGIN_EMAIL_BY_ROLE[DEV_SAML_LOGIN_ROLE],
   });
-  const safeNext = safeRedirectPath(
-    readQueryParam(req.query.next),
-    frontendUrl,
-  );
+  const safeNext = safeRedirectPath(readQueryParam(req.query.next), frontendUrl);
   if (safeNext !== null) {
     params.set("redirect", safeNext);
   }
@@ -113,8 +96,7 @@ export async function resolveDevLoginIdentity(
 function createDevLoginHandler(deps: DevLoginDeps): RequestHandler {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const requestedRole =
-        readQueryParam(req.query.role) ?? DEV_LOGIN_DEFAULT_ROLE;
+      const requestedRole = readQueryParam(req.query.role) ?? DEV_LOGIN_DEFAULT_ROLE;
       const parsedRole = roleSchema.safeParse(requestedRole);
       if (!parsedRole.success) {
         loginAttemptsTotal.inc({ method: "dev-login", outcome: "fail" });
@@ -125,11 +107,7 @@ function createDevLoginHandler(deps: DevLoginDeps): RequestHandler {
       }
       const validRole = parsedRole.data;
 
-      const identity = await resolveDevLoginIdentity(
-        deps.prisma,
-        validRole,
-        req.query,
-      );
+      const identity = await resolveDevLoginIdentity(deps.prisma, validRole, req.query);
       if (!identity) {
         loginAttemptsTotal.inc({ method: "dev-login", outcome: "fail" });
         res.status(HTTP_NOT_FOUND).json({
@@ -140,15 +118,11 @@ function createDevLoginHandler(deps: DevLoginDeps): RequestHandler {
 
       // resyncExisting: dev-login updates the live row on a ?role= switch,
       // unlike create-only SAML (auth-module-layering).
-      const session = await buildUserSession(
-        deps.prisma,
-        identity,
-        deps.provisionLeadWorkspace,
-        { resyncExisting: true },
-      );
+      const session = await buildUserSession(deps.prisma, identity, deps.provisionLeadWorkspace, {
+        resyncExisting: true,
+      });
 
-      const { setCookieHeader } =
-        deps.authController.issueSessionCookie(session);
+      const { setCookieHeader } = deps.authController.issueSessionCookie(session);
       res.setHeader("Set-Cookie", setCookieHeader);
       loginAttemptsTotal.inc({ method: "dev-login", outcome: "success" });
 
@@ -169,10 +143,7 @@ function createDevLoginHandler(deps: DevLoginDeps): RequestHandler {
 // The GET /auth/saml/login dev shortcut is registered here INSTEAD of the
 // production passport handler (Express first-match), so the two are mutually
 // exclusive by construction.
-export function mountDevLoginRoutes(
-  expressApp: Express,
-  deps: DevLoginDeps,
-): void {
+export function mountDevLoginRoutes(expressApp: Express, deps: DevLoginDeps): void {
   expressApp.get("/auth/saml/login", (req, res) => {
     handleDevSamlLoginRedirect(req, res, deps.frontendUrl);
   });

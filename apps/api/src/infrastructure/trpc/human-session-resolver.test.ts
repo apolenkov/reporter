@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthController } from "../../modules/auth/index.js";
 import { PrismaService } from "../prisma/prisma.service";
-import { clearOrgCache, resolveHumanSession } from "./trpc.context";
+import { clearOrgCache, resolveHumanSession } from "./trpc/trpc.context";
 
 // The /pdfs download handler authenticates through `resolveHumanSession`, which
 // must accept ONLY a real human session — never the PDF-worker token or the
@@ -44,9 +44,7 @@ function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
                 isActive: opts.isActive ?? true,
                 role: opts.liveRole ?? "viewer",
                 reportingGroupId: opts.liveGroupId ?? null,
-                reportingGroup: opts.liveGroupName
-                  ? { name: opts.liveGroupName }
-                  : null,
+                reportingGroup: opts.liveGroupName ? { name: opts.liveGroupName } : null,
                 viewerGroupAccess: (opts.viewerGroups ?? []).map((groupId) => ({
                   groupId,
                 })),
@@ -57,16 +55,11 @@ function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
       findFirst: () => Promise.resolve(null),
     },
     reportingGroup: {
-      findUnique: () =>
-        Promise.resolve(
-          opts.liveGroupName ? { name: opts.liveGroupName } : null,
-        ),
+      findUnique: () => Promise.resolve(opts.liveGroupName ? { name: opts.liveGroupName } : null),
     },
     organization: {
-      findUnique: () =>
-        Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
-      upsert: () =>
-        Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
+      findUnique: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
+      upsert: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
     },
   };
   return stub as unknown as PrismaService;
@@ -87,11 +80,9 @@ describe("resolveHumanSession", () => {
 
   it("rejects a PDF-export worker token (not a human session)", async () => {
     const authController = createAuthController(process.env);
-    const workerToken = jwt.sign(
-      { reportId: TEST_REPORT_ID, kind: "pdf-export" },
-      PDF_SECRET,
-      { expiresIn: "5m" },
-    );
+    const workerToken = jwt.sign({ reportId: TEST_REPORT_ID, kind: "pdf-export" }, PDF_SECRET, {
+      expiresIn: "5m",
+    });
 
     const result = await resolveHumanSession(workerToken, {
       verifySessionToken: (token) => authController.verifySessionToken(token),
@@ -235,9 +226,7 @@ describe("resolveHumanSession", () => {
 
       expect(result?.reportingGroupName).toBe("Group One");
       expect(result?.activeReportSectionId).toBe("s1");
-      expect(result?.viewerGroupAccess).toEqual(
-        role === "viewer" ? ["g1"] : undefined,
-      );
+      expect(result?.viewerGroupAccess).toEqual(role === "viewer" ? ["g1"] : undefined);
       expect(prisma.user.findUnique).toHaveBeenCalledOnce();
       expect(prisma.viewerGroupAccess.findMany).not.toHaveBeenCalled();
       expect(prisma.reportSection.findFirst).not.toHaveBeenCalled();

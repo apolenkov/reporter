@@ -36,19 +36,14 @@ export function findPublishedRecordViolation(
     readonly decisions: readonly IdentifiedDecision[];
   },
 ): DraftSaveValidationError | null {
-  if (
-    published.itemStableIds.length === 0 &&
-    published.decisionStableIds.length === 0
-  ) {
+  if (published.itemStableIds.length === 0 && published.decisionStableIds.length === 0) {
     return null;
   }
   const payloadItemLineage = new Set(
     input.items.flatMap((item) => (item.stableId ? [item.stableId] : [])),
   );
   const payloadDecisionLineage = new Set(
-    input.decisions.flatMap((decision) =>
-      decision.stableId ? [decision.stableId] : [],
-    ),
+    input.decisions.flatMap((decision) => (decision.stableId ? [decision.stableId] : [])),
   );
   const dropped =
     published.itemStableIds.some((id) => !payloadItemLineage.has(id)) ||

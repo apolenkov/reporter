@@ -9,7 +9,5 @@ import {
 export function aggregateTrafficLight(
   statuses: readonly (TrafficLightStatus | null | undefined)[],
 ): TrafficLightStatus | null {
-  return canonicalToTrafficLight(
-    worstCanonicalStatus(statuses.map(trafficLightToCanonical)),
-  );
+  return canonicalToTrafficLight(worstCanonicalStatus(statuses.map(trafficLightToCanonical)));
 }

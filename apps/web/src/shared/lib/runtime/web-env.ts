@@ -5,16 +5,12 @@
 import type { Role } from "@weeklyreport/shared";
 import { z } from "zod";
 
-const emptyToUndefined = (value: unknown): unknown =>
-  value === "" ? undefined : value;
+const emptyToUndefined = (value: unknown): unknown => (value === "" ? undefined : value);
 
 // Shared by product boolean toggles: only "true"/"false"/unset so a typo is
 // rejected at build rather than silently read as "off". Empty string coerces
 // to unset so both parse sites treat absence uniformly.
-const optionalToggle = z.preprocess(
-  emptyToUndefined,
-  z.enum(["true", "false"]).optional(),
-);
+const optionalToggle = z.preprocess(emptyToUndefined, z.enum(["true", "false"]).optional());
 
 // Keep this schema local: next.config.ts loads this module before workspace
 // aliases are available to Node's config transpiler.
@@ -38,10 +34,7 @@ const optionalRoleList = z.preprocess(
 
 export const webEnvSchema = z
   .object({
-    NEXT_PUBLIC_APP_VERSION: z.preprocess(
-      emptyToUndefined,
-      z.string().optional(),
-    ),
+    NEXT_PUBLIC_APP_VERSION: z.preprocess(emptyToUndefined, z.string().optional()),
     NEXT_PUBLIC_AUTH_STUB: optionalToggle,
     NEXT_PUBLIC_CLIENT_LOG_FORWARDING: optionalToggle,
     NEXT_PUBLIC_DEV_ROLE_SWITCHER: optionalToggle,
@@ -68,19 +61,15 @@ export const webEnvSchema = z
 const rawWebEnv = (): Record<string, string | undefined> => ({
   NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION,
   NEXT_PUBLIC_AUTH_STUB: process.env.NEXT_PUBLIC_AUTH_STUB,
-  NEXT_PUBLIC_CLIENT_LOG_FORWARDING:
-    process.env.NEXT_PUBLIC_CLIENT_LOG_FORWARDING,
+  NEXT_PUBLIC_CLIENT_LOG_FORWARDING: process.env.NEXT_PUBLIC_CLIENT_LOG_FORWARDING,
   NEXT_PUBLIC_DEV_ROLE_SWITCHER: process.env.NEXT_PUBLIC_DEV_ROLE_SWITCHER,
-  NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED:
-    process.env.NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED,
-  NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES:
-    process.env.NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES,
+  NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED: process.env.NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED,
+  NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES: process.env.NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES,
   NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
   NEXT_PUBLIC_WEB_VITALS: process.env.NEXT_PUBLIC_WEB_VITALS,
 });
 
-const readWebEnv = (): z.infer<typeof webEnvSchema> =>
-  webEnvSchema.parse(rawWebEnv());
+const readWebEnv = (): z.infer<typeof webEnvSchema> => webEnvSchema.parse(rawWebEnv());
 
 const isTrue = (value: string | undefined): boolean => value === "true";
 
@@ -90,16 +79,13 @@ const isProduction = (): boolean => process.env.NODE_ENV === "production";
 // toggles fold `NODE_ENV !== "production"` so a production build never renders
 // the auth stub or the dev role switcher even if the var is left "true".
 export const webEnv = {
-  authStub: (): boolean =>
-    isTrue(readWebEnv().NEXT_PUBLIC_AUTH_STUB) && !isProduction(),
+  authStub: (): boolean => isTrue(readWebEnv().NEXT_PUBLIC_AUTH_STUB) && !isProduction(),
   devRoleSwitcher: (): boolean =>
     isTrue(readWebEnv().NEXT_PUBLIC_DEV_ROLE_SWITCHER) && !isProduction(),
-  clientLogForwarding: (): boolean =>
-    isTrue(readWebEnv().NEXT_PUBLIC_CLIENT_LOG_FORWARDING),
+  clientLogForwarding: (): boolean => isTrue(readWebEnv().NEXT_PUBLIC_CLIENT_LOG_FORWARDING),
   webVitals: (): boolean => isTrue(readWebEnv().NEXT_PUBLIC_WEB_VITALS),
   productFeedback: (): boolean =>
-    isTrue(readWebEnv().NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED) &&
-    !isProduction(),
+    isTrue(readWebEnv().NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED) && !isProduction(),
   productFeedbackInboxRoles: (): readonly Role[] =>
     readWebEnv().NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES ?? [],
   appVersion: (): string | undefined => readWebEnv().NEXT_PUBLIC_APP_VERSION,
@@ -112,8 +98,6 @@ export const webEnv = {
 export function assertWebEnv(): void {
   const result = webEnvSchema.safeParse(rawWebEnv());
   if (!result.success) {
-    throw new Error(
-      `Invalid NEXT_PUBLIC_* client env:\n${z.prettifyError(result.error)}`,
-    );
+    throw new Error(`Invalid NEXT_PUBLIC_* client env:\n${z.prettifyError(result.error)}`);
   }
 }

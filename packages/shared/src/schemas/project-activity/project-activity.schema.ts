@@ -5,7 +5,7 @@ import { storedText } from "../primitives/stored-text.schema.js";
 import {
   linkedProductSchema,
   MAX_ACTIVITY_NAME_LENGTH,
-} from "../report-sections/section.schema.js";
+} from "../report-sections/record-omission-disclosure/section.schema.js";
 
 const MAX_JIRA_ACCOUNT_LENGTH = 100;
 const MAX_LINKED_PRODUCTS = 50;
@@ -43,16 +43,11 @@ const projectActivityCreateObjectSchema = z.object({
     })
     .readonly()
     .default([]),
-  jiraAccounts: z
-    .array(jiraAccountSchema)
-    .max(MAX_JIRA_ACCOUNTS)
-    .readonly()
-    .default([]),
+  jiraAccounts: z.array(jiraAccountSchema).max(MAX_JIRA_ACCOUNTS).readonly().default([]),
 });
 
 /** Accepts the editable fields used to create a reporting activity. */
-export const projectActivityCreateSchema =
-  projectActivityCreateObjectSchema.readonly();
+export const projectActivityCreateSchema = projectActivityCreateObjectSchema.readonly();
 
 /** Accepts a reporting-activity update identified by activity id. */
 export const projectActivityUpdateSchema = projectActivityCreateObjectSchema
@@ -78,18 +73,10 @@ export const projectActivityLeadEdgeSchema = z
 /** Stage-less reporting unit attached to leads and optionally labelled by products. */
 export type ProjectActivity = z.infer<typeof projectActivitySchema>;
 /** Create command with editable activity fields and readonly product/lead links. */
-export type ProjectActivityCreateInput = z.infer<
-  typeof projectActivityCreateSchema
->;
+export type ProjectActivityCreateInput = z.infer<typeof projectActivityCreateSchema>;
 /** Update command keyed by activity id; name and groupId are supplied, while omitted editable arrays default to empty. */
-export type ProjectActivityUpdateInput = z.infer<
-  typeof projectActivityUpdateSchema
->;
+export type ProjectActivityUpdateInput = z.infer<typeof projectActivityUpdateSchema>;
 /** Archive command pairing one activity id with its target archive state. */
-export type ProjectActivityArchiveInput = z.infer<
-  typeof projectActivityArchiveSchema
->;
+export type ProjectActivityArchiveInput = z.infer<typeof projectActivityArchiveSchema>;
 /** Immutable activity-to-lead attachment identity. */
-export type ProjectActivityLeadEdge = z.infer<
-  typeof projectActivityLeadEdgeSchema
->;
+export type ProjectActivityLeadEdge = z.infer<typeof projectActivityLeadEdgeSchema>;

@@ -5,8 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { runMigrateReset } from "./migrate-reset.js";
 
 const environment = {
-  DATABASE_URL:
-    "postgresql://weeklyreport:secret@127.0.0.1:5432/weeklyreport_e2e",
+  DATABASE_URL: "postgresql://weeklyreport:secret@127.0.0.1:5432/weeklyreport_e2e",
   NODE_ENV: "test",
   PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "e2e test database only",
 } as const;
@@ -17,19 +16,14 @@ describe("migrate reset boundary", () => {
     "postgresql://weeklyreport:secret@db.example.com:5432/weeklyreport_e2e",
   ])("rejects unsafe targets before spawning Prisma: %s", (databaseUrl) => {
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
-    expect(() =>
-      runMigrateReset({ ...environment, DATABASE_URL: databaseUrl }, spawn),
-    ).toThrow();
+    expect(() => runMigrateReset({ ...environment, DATABASE_URL: databaseUrl }, spawn)).toThrow();
     expect(spawn).not.toHaveBeenCalled();
   });
 
   it("rejects missing consent before spawning Prisma", () => {
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
     expect(() =>
-      runMigrateReset(
-        { ...environment, PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "" },
-        spawn,
-      ),
+      runMigrateReset({ ...environment, PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "" }, spawn),
     ).toThrow(/must equal/u);
     expect(spawn).not.toHaveBeenCalled();
   });
@@ -85,8 +79,7 @@ it("keeps context and cause when the spawn boundary itself throws", () => {
     failure = error;
   }
   expect(failure).toBeInstanceOf(Error);
-  if (!(failure instanceof Error))
-    throw new Error("Expected contextual producer failure");
+  if (!(failure instanceof Error)) throw new Error("Expected contextual producer failure");
   expect(failure.message).toContain("migrate reset");
   expect(failure.cause).toBe(primary);
 });

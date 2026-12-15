@@ -9,10 +9,7 @@ import { readPrismaSchema } from "./read-schema.js";
 
 const require = createRequire(import.meta.url);
 const migration = readFileSync(
-  new URL(
-    "./migrations/20260904100000_agentation_storage/migration.sql",
-    import.meta.url,
-  ),
+  new URL("./migrations/20260904100000_agentation_storage/migration.sql", import.meta.url),
   "utf8",
 );
 const schema = readPrismaSchema();
@@ -32,16 +29,14 @@ function packageRoot(packageName: string): string {
 }
 
 function packageManifest(packageName: string): Record<string, unknown> {
-  return JSON.parse(
-    readFileSync(join(packageRoot(packageName), "package.json"), "utf8"),
-  ) as Record<string, unknown>;
+  return JSON.parse(readFileSync(join(packageRoot(packageName), "package.json"), "utf8")) as Record<
+    string,
+    unknown
+  >;
 }
 
 function modelBlock(modelName: string): string {
-  const match = new RegExp(
-    String.raw`model ${modelName} \{([\s\S]*?)\n\}`,
-    "u",
-  ).exec(schema);
+  const match = new RegExp(String.raw`model ${modelName} \{([\s\S]*?)\n\}`, "u").exec(schema);
   if (!match) throw new Error(`Missing Prisma model ${modelName}`);
   const block = match[1];
   if (!block) throw new Error(`Empty Prisma model ${modelName}`);
@@ -49,14 +44,10 @@ function modelBlock(modelName: string): string {
 }
 
 function scalarFields(modelName: string): string[] {
-  const scalarTypes =
-    "String|Float|BigInt|Json|Boolean|Int|DateTime|Bytes|Decimal";
+  const scalarTypes = "String|Float|BigInt|Json|Boolean|Int|DateTime|Bytes|Decimal";
   return [
     ...modelBlock(modelName).matchAll(
-      new RegExp(
-        String.raw`^[ \t]+(\w+)[ \t]+(?:${scalarTypes})(?=[? \t]|$)`,
-        "gmu",
-      ),
+      new RegExp(String.raw`^[ \t]+(\w+)[ \t]+(?:${scalarTypes})(?=[? \t]|$)`, "gmu"),
     ),
   ].map(([, field]) => {
     if (!field) throw new Error(`Unnamed scalar field in ${modelName}`);
@@ -79,13 +70,8 @@ describe("Agentation dependency contract", () => {
   });
 
   it("keeps exact versions and integrity records in the lockfile", () => {
-    const lockfile = readFileSync(
-      new URL("../pnpm-lock.yaml", import.meta.url),
-      "utf8",
-    );
-    expect(lockfile).toContain(
-      "agentation-mcp:\n        specifier: 1.3.2\n        version: 1.3.2",
-    );
+    const lockfile = readFileSync(new URL("../pnpm-lock.yaml", import.meta.url), "utf8");
+    expect(lockfile).toContain("agentation-mcp:\n        specifier: 1.3.2\n        version: 1.3.2");
     expect(lockfile).toContain("agentation@3.1.2:");
     expect(lockfile).toContain("agentation-mcp@1.3.2:");
     expect(lockfile).toContain(
@@ -119,9 +105,7 @@ describe("Agentation storage migration contract", () => {
       /^(?:CREATE TABLE "Agentation(?:Session|Annotation|Event|ThreadMessage)"|CREATE SEQUENCE "AgentationEvent_sequence_seq"|CREATE (?:UNIQUE )?INDEX "Agentation|ALTER SEQUENCE "AgentationEvent_sequence_seq"|ALTER TABLE "Agentation(?:Session|Annotation|Event|ThreadMessage)" ADD CONSTRAINT "Agentation)/u;
 
     expect(
-      statements.some((statement) =>
-        /^(?:DROP|TRUNCATE|DELETE|UPDATE|INSERT)\b/iu.test(statement),
-      ),
+      statements.some((statement) => /^(?:DROP|TRUNCATE|DELETE|UPDATE|INSERT)\b/iu.test(statement)),
     ).toBe(false);
     expect(statements.every((statement) => allowed.test(statement))).toBe(true);
     expect(migration).not.toMatch(/(?:ALTER|CREATE) TABLE "(?!Agentation)/u);
@@ -130,20 +114,16 @@ describe("Agentation storage migration contract", () => {
 
   it("has unique columns and the exact schema fields for each new table", () => {
     const tableColumns = (tableName: string): string[] => {
-      const match = new RegExp(
-        String.raw`CREATE TABLE "${tableName}" \(([\s\S]*?)\n\);`,
-        "u",
-      ).exec(migration);
+      const match = new RegExp(String.raw`CREATE TABLE "${tableName}" \(([\s\S]*?)\n\);`, "u").exec(
+        migration,
+      );
       if (!match) throw new Error(`Missing migration table ${tableName}`);
       const body = match[1];
       if (!body) throw new Error(`Empty migration table ${tableName}`);
-      return [...body.matchAll(/^[ \t]+"([^"]+)"[ \t]+/gmu)].map(
-        ([, column]) => {
-          if (!column)
-            throw new Error(`Unnamed migration column in ${tableName}`);
-          return column;
-        },
-      );
+      return [...body.matchAll(/^[ \t]+"([^"]+)"[ \t]+/gmu)].map(([, column]) => {
+        if (!column) throw new Error(`Unnamed migration column in ${tableName}`);
+        return column;
+      });
     };
     const expected: Record<string, string[]> = {
       AgentationSession: [
@@ -228,22 +208,14 @@ describe("Agentation storage migration contract", () => {
       expect(new Set(scalarFields(tableName))).toEqual(new Set(columns));
     }
 
-    expect(modelBlock("AgentationSession")).toContain(
-      "authorReportingGroupId String?",
-    );
+    expect(modelBlock("AgentationSession")).toContain("authorReportingGroupId String?");
     expect(modelBlock("AgentationSession")).toContain(
       'projectId              String                 @default("weekly-report")',
     );
-    expect(modelBlock("AgentationSession")).toMatch(
-      /author(?:Role|Name|Email)\s+String/u,
-    );
+    expect(modelBlock("AgentationSession")).toMatch(/author(?:Role|Name|Email)\s+String/u);
     expect(modelBlock("AgentationAnnotation")).toMatch(/clientId\s+String\s/u);
-    expect(modelBlock("AgentationAnnotation")).toMatch(
-      /author(?:Role|Name|Email)\s+String/u,
-    );
-    expect(modelBlock("AgentationAnnotation")).not.toMatch(
-      /(?:thread|source|context)\s+Json/u,
-    );
+    expect(modelBlock("AgentationAnnotation")).toMatch(/author(?:Role|Name|Email)\s+String/u);
+    expect(modelBlock("AgentationAnnotation")).not.toMatch(/(?:thread|source|context)\s+Json/u);
     expect(modelBlock("AgentationEvent")).toContain("sequence     BigInt");
     expect(modelBlock("AgentationThreadMessage")).toContain(
       "content      String               @db.Text",
@@ -251,9 +223,7 @@ describe("Agentation storage migration contract", () => {
   });
 
   it("declares the required foreign keys, sequence, and indexes", () => {
-    expect(migration).toContain(
-      'CREATE SEQUENCE "AgentationEvent_sequence_seq"',
-    );
+    expect(migration).toContain('CREATE SEQUENCE "AgentationEvent_sequence_seq"');
     expect(migration).toContain(
       'ALTER SEQUENCE "AgentationEvent_sequence_seq" OWNED BY "AgentationEvent"."sequence"',
     );
@@ -266,18 +236,12 @@ describe("Agentation storage migration contract", () => {
     expect(migration).toContain(
       'CREATE UNIQUE INDEX "AgentationAnnotation_sessionId_authorUserId_clientId_key"',
     );
-    expect(migration).toContain(
-      "\"projectId\" TEXT NOT NULL DEFAULT 'weekly-report'",
-    );
+    expect(migration).toContain("\"projectId\" TEXT NOT NULL DEFAULT 'weekly-report'");
     expect(migration).toContain('"clientId" TEXT NOT NULL');
     for (const snapshotColumn of ["authorRole", "authorName", "authorEmail"]) {
-      expect(
-        migration.split(`"${snapshotColumn}" TEXT NOT NULL`).length - 1,
-      ).toBe(2);
+      expect(migration.split(`"${snapshotColumn}" TEXT NOT NULL`).length - 1).toBe(2);
     }
-    expect(migration).toContain(
-      'CREATE INDEX "AgentationEvent_sessionId_sequence_idx"',
-    );
+    expect(migration).toContain('CREATE INDEX "AgentationEvent_sessionId_sequence_idx"');
     expect(migration).toContain(
       'CREATE INDEX "AgentationThreadMessage_annotationId_timestamp_idx"',
     );

@@ -131,9 +131,7 @@ function liveSectionRow(
 function publishedSnapshot(reportId: string): unknown {
   const row = liveSectionRow(
     reportId,
-    reportId === PUBLISHED_REPORT_ID
-      ? PUBLISHED_SECTION_ID
-      : CURRENT_SECTION_ID,
+    reportId === PUBLISHED_REPORT_ID ? PUBLISHED_SECTION_ID : CURRENT_SECTION_ID,
   );
   const section = mapPrismaToReportSection(row as never);
   return JSON.parse(
@@ -161,14 +159,9 @@ function validStore(overrides: Partial<Store> = {}): Store {
   const rows = sourceRows();
   return {
     ...rows,
-    snapshots: new Map([
-      [PUBLISHED_REPORT_ID, publishedSnapshot(PUBLISHED_REPORT_ID)],
-    ]),
+    snapshots: new Map([[PUBLISHED_REPORT_ID, publishedSnapshot(PUBLISHED_REPORT_ID)]]),
     liveSections: new Map([
-      [
-        CURRENT_REPORT_ID,
-        [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID)],
-      ],
+      [CURRENT_REPORT_ID, [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID)]],
     ]),
     ownSectionReportIds: [CURRENT_REPORT_ID, PUBLISHED_REPORT_ID],
     sharedProductIdsByAuthor: new Map(),
@@ -178,18 +171,13 @@ function validStore(overrides: Partial<Store> = {}): Store {
 
 function queryId(args: unknown): string | undefined {
   if (!args || typeof args !== "object") return undefined;
-  const where = (
-    args as { where?: { id?: string | { in?: readonly string[] } } }
-  ).where;
+  const where = (args as { where?: { id?: string | { in?: readonly string[] } } }).where;
   return typeof where?.id === "string" ? where.id : where?.id?.in?.[0];
 }
 
 function selectsSnapshot(args: unknown): boolean {
   if (!args || typeof args !== "object") return false;
-  return Boolean(
-    (args as { select?: { publishedSnapshot?: boolean } }).select
-      ?.publishedSnapshot,
-  );
+  return Boolean((args as { select?: { publishedSnapshot?: boolean } }).select?.publishedSnapshot);
 }
 
 function fakePrisma(store: Store): unknown {
@@ -223,15 +211,12 @@ function fakePrisma(store: Store): unknown {
     Promise.resolve(
       callback({
         reportSection: {
-          findMany: vi.fn(() =>
-            store.ownSectionReportIds.map((reportId) => ({ reportId })),
-          ),
+          findMany: vi.fn(() => store.ownSectionReportIds.map((reportId) => ({ reportId }))),
         },
         stageAssignment: {
           findMany: vi.fn(() =>
-            [...store.sharedProductIdsByAuthor].flatMap(
-              ([userId, productIds]) =>
-                productIds.map((projectId) => ({ userId, projectId })),
+            [...store.sharedProductIdsByAuthor].flatMap(([userId, productIds]) =>
+              productIds.map((projectId) => ({ userId, projectId })),
             ),
           ),
         },
@@ -268,31 +253,22 @@ async function expectReadinessFailure(
 
 describe("assistant seed readiness", () => {
   it("passes the primary lead through live mapping, authorization and projection", async () => {
-    const digest = await assertAssistantReadiness(
-      fakePrisma(validStore()) as never,
-      options,
-    );
+    const digest = await assertAssistantReadiness(fakePrisma(validStore()) as never, options);
 
     expect(digest.length).toBeGreaterThan(0);
     expect(digest).toEqual(
       [...digest].sort(
-        (a, b) =>
-          a.occurrenceId.localeCompare(b.occurrenceId) ||
-          a.kind.localeCompare(b.kind),
+        (a, b) => a.occurrenceId.localeCompare(b.occurrenceId) || a.kind.localeCompare(b.kind),
       ),
     );
     expect(digest).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          occurrenceId: expect.stringContaining(
-            `${CURRENT_REPORT_ID}:`,
-          ) as unknown,
+          occurrenceId: expect.stringContaining(`${CURRENT_REPORT_ID}:`) as unknown,
           kind: "item",
         }),
         expect.objectContaining({
-          occurrenceId: expect.stringContaining(
-            `${PUBLISHED_REPORT_ID}:`,
-          ) as unknown,
+          occurrenceId: expect.stringContaining(`${PUBLISHED_REPORT_ID}:`) as unknown,
           kind: "item",
         }),
       ]),
@@ -305,13 +281,7 @@ describe("assistant seed readiness", () => {
         liveSections: new Map([
           [
             CURRENT_REPORT_ID,
-            [
-              liveSectionRow(
-                CURRENT_REPORT_ID,
-                CURRENT_SECTION_ID,
-                FOREIGN_AUTHOR_ID,
-              ),
-            ],
+            [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID, FOREIGN_AUTHOR_ID)],
           ],
         ]),
       }),
@@ -366,10 +336,7 @@ describe("assistant seed readiness", () => {
           },
         ],
         liveSections: new Map([
-          [
-            CURRENT_REPORT_ID,
-            [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID)],
-          ],
+          [CURRENT_REPORT_ID, [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID)]],
           [newerReportId, []],
         ]),
       }),
@@ -380,12 +347,10 @@ describe("assistant seed readiness", () => {
   });
 
   it("rejects a selected current source that differs from the seed contract", async () => {
-    await expectReadinessFailure(
-      validStore(),
-      "current_source",
-      WRONG_CURRENT_REPORT_ID,
-      { ...options, expectedCurrentReportId: WRONG_CURRENT_REPORT_ID },
-    );
+    await expectReadinessFailure(validStore(), "current_source", WRONG_CURRENT_REPORT_ID, {
+      ...options,
+      expectedCurrentReportId: WRONG_CURRENT_REPORT_ID,
+    });
   });
 
   it.each([
@@ -405,16 +370,13 @@ describe("assistant seed readiness", () => {
         reportId: CURRENT_REPORT_ID,
       },
     ],
-  ] as const)(
-    "rejects %s published snapshot before live fallback",
-    async (_name, snapshot) => {
-      await expectReadinessFailure(
-        validStore({ snapshots: new Map([[PUBLISHED_REPORT_ID, snapshot]]) }),
-        "published_snapshot",
-        PUBLISHED_REPORT_ID,
-      );
-    },
-  );
+  ] as const)("rejects %s published snapshot before live fallback", async (_name, snapshot) => {
+    await expectReadinessFailure(
+      validStore({ snapshots: new Map([[PUBLISHED_REPORT_ID, snapshot]]) }),
+      "published_snapshot",
+      PUBLISHED_REPORT_ID,
+    );
+  });
 
   it("fails when the published primary section is unauthorized", async () => {
     await expectReadinessFailure(
@@ -430,13 +392,7 @@ describe("assistant seed readiness", () => {
         liveSections: new Map([
           [
             CURRENT_REPORT_ID,
-            [
-              liveSectionRow(
-                CURRENT_REPORT_ID,
-                CURRENT_SECTION_ID,
-                FOREIGN_AUTHOR_ID,
-              ),
-            ],
+            [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID, FOREIGN_AUTHOR_ID)],
           ],
         ]),
         ownSectionReportIds: [PUBLISHED_REPORT_ID],
@@ -453,14 +409,7 @@ describe("assistant seed readiness", () => {
         liveSections: new Map([
           [
             CURRENT_REPORT_ID,
-            [
-              liveSectionRow(
-                CURRENT_REPORT_ID,
-                CURRENT_SECTION_ID,
-                ACTOR_ID,
-                true,
-              ),
-            ],
+            [liveSectionRow(CURRENT_REPORT_ID, CURRENT_SECTION_ID, ACTOR_ID, true)],
           ],
         ]),
       }),

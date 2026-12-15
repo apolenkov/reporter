@@ -12,27 +12,13 @@ const activities = [{ id: "activity-1", name: "Jira triage" }];
 describe("NextWeekSection — activity add signal", () => {
   it("opens activity-only create with the first activity as parent", () => {
     const { rerender } = render(
-      <NextWeekSection
-        items={[]}
-        products={[]}
-        activities={activities}
-        addSignal={0}
-      />,
+      <NextWeekSection items={[]} products={[]} activities={activities} addSignal={0} />,
     );
 
-    rerender(
-      <NextWeekSection
-        items={[]}
-        products={[]}
-        activities={activities}
-        addSignal={1}
-      />,
-    );
+    rerender(<NextWeekSection items={[]} products={[]} activities={activities} addSignal={1} />);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe(
-      "activity:activity-1",
-    );
+    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe("activity:activity-1");
   });
 
   it("keeps the product as the default parent when activities also exist", () => {
@@ -40,26 +26,14 @@ describe("NextWeekSection — activity add signal", () => {
     const product = products[0];
     if (!product) throw new Error("Expected a product fixture");
     const { rerender } = render(
-      <NextWeekSection
-        items={[]}
-        products={products}
-        activities={activities}
-        addSignal={0}
-      />,
+      <NextWeekSection items={[]} products={products} activities={activities} addSignal={0} />,
     );
 
     rerender(
-      <NextWeekSection
-        items={[]}
-        products={products}
-        activities={activities}
-        addSignal={1}
-      />,
+      <NextWeekSection items={[]} products={products} activities={activities} addSignal={1} />,
     );
 
-    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe(
-      `product:${product.id}`,
-    );
+    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe(`product:${product.id}`);
   });
 });
 

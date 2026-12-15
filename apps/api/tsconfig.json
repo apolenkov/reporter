@@ -6,7 +6,9 @@
     "outDir": "dist",
     "rootDir": "../..",
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+    // Exception: NestJS decorators and DI parameter properties emit runtime syntax.
+    "erasableSyntaxOnly": false
   },
   "include": ["scripts/**/*.ts", "src/**/*.ts"],
   "exclude": ["node_modules", "dist"]

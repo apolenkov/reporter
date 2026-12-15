@@ -4,9 +4,7 @@ import { aggregateTrafficLight } from "./traffic-light-aggregation.js";
 
 describe("aggregateTrafficLight", () => {
   it("returns the worst set status", () => {
-    expect(
-      aggregateTrafficLight([undefined, "green", "yellow", null, "red"]),
-    ).toBe("red");
+    expect(aggregateTrafficLight([undefined, "green", "yellow", null, "red"])).toBe("red");
   });
 
   it("ignores unset values", () => {

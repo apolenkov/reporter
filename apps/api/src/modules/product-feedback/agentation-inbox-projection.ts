@@ -1,15 +1,12 @@
 import type { Prisma } from "@prisma/client";
-import {
-  type FeedbackStatus,
-  normalizeFeedbackPath,
-} from "@weeklyreport/shared";
+import { type FeedbackStatus, normalizeFeedbackPath } from "@weeklyreport/shared";
 
-import type { AnnotationWithThread } from "./agentation-mappers.js";
 import {
   type FeedbackAccess,
   type FeedbackRecord,
   type FeedbackRecordAnnotation,
-} from "./product-feedback.repository.js";
+} from "./agentation/product-feedback.repository.js";
+import type { AnnotationWithThread } from "./agentation-mappers.js";
 
 const AGENTATION_INBOX_ID_PREFIX = "agentation_";
 const PERCENT_SCALE = 100;
@@ -40,12 +37,7 @@ function status(value: string): FeedbackStatus {
 
 function type(row: AgentationInboxRow): FeedbackRecord["type"] {
   if (row.intent === "question") return "question";
-  if (
-    row.intent === "fix" ||
-    row.intent === "change" ||
-    row.kind !== "feedback"
-  )
-    return "change";
+  if (row.intent === "fix" || row.intent === "change" || row.kind !== "feedback") return "change";
   return "other";
 }
 

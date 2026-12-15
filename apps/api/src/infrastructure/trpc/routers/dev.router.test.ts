@@ -13,9 +13,7 @@ type ExecFileCall = (
 ) => Promise<{ stdout: string; stderr: string }>;
 
 const { execFileMock } = vi.hoisted(() => ({
-  execFileMock: vi.fn<ExecFileCall>(() =>
-    Promise.resolve({ stdout: "ok", stderr: "" }),
-  ),
+  execFileMock: vi.fn<ExecFileCall>(() => Promise.resolve({ stdout: "ok", stderr: "" })),
 }));
 
 // promisify(execFile) resolves through the util.promisify.custom hook.
@@ -25,7 +23,7 @@ vi.mock("node:child_process", () => ({
   }),
 }));
 
-import { type AppLogger, createNullLogger } from "../../../lib/logger.js";
+import { type AppLogger, createNullLogger } from "../../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
 import type { EnvConfig } from "../../config/env.schema";
 import { createDevRouter } from "./dev.router.js";
@@ -39,10 +37,8 @@ const session = {
   activeReportSectionId: null,
 };
 
-const DISPOSABLE_URL =
-  "postgresql://weeklyreport:localdev@localhost:5432/weeklyreport_e2e";
-const NON_DISPOSABLE_URL =
-  "postgresql://weeklyreport:localdev@db.example.com:5432/weeklyreport";
+const DISPOSABLE_URL = "postgresql://weeklyreport:localdev@localhost:5432/weeklyreport_e2e";
+const NON_DISPOSABLE_URL = "postgresql://weeklyreport:localdev@db.example.com:5432/weeklyreport";
 
 interface BoundaryRuntime {
   prisma?: PrismaClient;
@@ -126,9 +122,9 @@ describe("dev.wipeAndReseed — destructive guard runs before the first spawn", 
     vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "");
     const caller = buildCaller(true, NON_DISPOSABLE_URL);
 
-    await expect(
-      caller.wipeAndReseed({ variant: "minimal" }),
-    ).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
+    await expect(caller.wipeAndReseed({ variant: "minimal" })).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
     expect(execFileMock).not.toHaveBeenCalled();
   });
 
@@ -136,9 +132,10 @@ describe("dev.wipeAndReseed — destructive guard runs before the first spawn", 
     vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "");
     const caller = buildCaller(true);
 
-    await expect(
-      caller.wipeAndReseed({ variant: "minimal" }),
-    ).resolves.toMatchObject({ ok: true, variant: "minimal" });
+    await expect(caller.wipeAndReseed({ variant: "minimal" })).resolves.toMatchObject({
+      ok: true,
+      variant: "minimal",
+    });
 
     expect(execFileMock).toHaveBeenCalledTimes(2);
     for (const [, , options] of execFileMock.mock.calls) {
@@ -153,9 +150,10 @@ describe("dev.wipeAndReseed — destructive guard runs before the first spawn", 
     vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "");
     const caller = buildCaller(true);
 
-    await expect(
-      caller.wipeAndReseed({ variant: "minimal" }),
-    ).resolves.toMatchObject({ ok: true, variant: "minimal" });
+    await expect(caller.wipeAndReseed({ variant: "minimal" })).resolves.toMatchObject({
+      ok: true,
+      variant: "minimal",
+    });
 
     expect(execFileMock).toHaveBeenCalledTimes(2);
     expect(execFileMock.mock.calls[0]?.[1]).toEqual([
@@ -187,9 +185,7 @@ describe("dev.wipeAndReseed — variant is required, never defaulted", () => {
   it("still gates on dev mode once variant IS supplied (FORBIDDEN, not BAD_REQUEST)", async () => {
     const caller = buildCaller(false);
 
-    await expect(
-      caller.wipeAndReseed({ variant: "minimal" }),
-    ).rejects.toMatchObject({
+    await expect(caller.wipeAndReseed({ variant: "minimal" })).rejects.toMatchObject({
       code: "FORBIDDEN",
       message: "Dev mode is not enabled",
     });
@@ -198,10 +194,7 @@ describe("dev.wipeAndReseed — variant is required, never defaulted", () => {
 
 describe("dev.wipeAndReseed — one reseed at a time", () => {
   it("rejects a concurrent call and accepts a new one after completion", async () => {
-    vi.stubEnv(
-      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-      "e2e test database only",
-    );
+    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");
     const caller = buildCaller(true);
     let release: () => void = () => undefined;
     execFileMock.mockImplementationOnce(
@@ -212,30 +205,23 @@ describe("dev.wipeAndReseed — one reseed at a time", () => {
     );
 
     const first = caller.wipeAndReseed({ variant: "minimal" });
-    await expect(
-      caller.wipeAndReseed({ variant: "minimal" }),
-    ).rejects.toMatchObject({ code: "CONFLICT" });
+    await expect(caller.wipeAndReseed({ variant: "minimal" })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
     release();
     await expect(first).resolves.toMatchObject({ ok: true });
-    await expect(
-      caller.wipeAndReseed({ variant: "minimal" }),
-    ).resolves.toMatchObject({ ok: true });
+    await expect(caller.wipeAndReseed({ variant: "minimal" })).resolves.toMatchObject({ ok: true });
   });
 
   it("releases the flag when the reset fails", async () => {
-    vi.stubEnv(
-      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-      "e2e test database only",
-    );
+    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");
     const caller = buildCaller(true);
     execFileMock.mockRejectedValueOnce(new Error("boom"));
 
-    await expect(
-      caller.wipeAndReseed({ variant: "minimal" }),
-    ).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
-    await expect(
-      caller.wipeAndReseed({ variant: "minimal" }),
-    ).resolves.toMatchObject({ ok: true });
+    await expect(caller.wipeAndReseed({ variant: "minimal" })).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
+    await expect(caller.wipeAndReseed({ variant: "minimal" })).resolves.toMatchObject({ ok: true });
   });
 });
 
@@ -280,9 +266,7 @@ describe("dev.runtimeTarget — observable database and Redis DB", () => {
 describe("dev reseed diagnostic transport boundary", () => {
   it("keeps actual guard-refusal child paths out of the API error", async () => {
     const { spawnSync } =
-      await vi.importActual<typeof import("node:child_process")>(
-        "node:child_process",
-      );
+      await vi.importActual<typeof import("node:child_process")>("node:child_process");
     const root = fileURLToPath(new URL("../../../../../../", import.meta.url));
     const failed = spawnSync(
       process.execPath,
@@ -291,7 +275,7 @@ describe("dev reseed diagnostic transport boundary", () => {
         "tsx",
         fileURLToPath(
           new URL(
-            "../../../../../../prisma/seeds/profiles/seed-profile.ts",
+            "../../../../../../prisma/seeds/profiles/seed-profile-validate/seed-profile.ts",
             import.meta.url,
           ),
         ),
@@ -310,9 +294,7 @@ describe("dev reseed diagnostic transport boundary", () => {
       },
     );
     expect(failed.status).toBe(1);
-    expect(failed.stderr).toContain(
-      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION must equal",
-    );
+    expect(failed.stderr).toContain("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION must equal");
     expect(failed.stderr).toContain(root);
     const error = Object.assign(new Error("Seed command failed"), {
       stderr: failed.stderr,
@@ -320,10 +302,7 @@ describe("dev reseed diagnostic transport boundary", () => {
     execFileMock
       .mockResolvedValueOnce({ stdout: "reset complete", stderr: "" })
       .mockRejectedValueOnce(error);
-    vi.stubEnv(
-      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-      "e2e test database only",
-    );
+    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");
     const response = await reseedResponse();
     expect(response.status).toBe(500);
     const body: unknown = await response.json();
@@ -350,10 +329,7 @@ describe("dev reseed diagnostic transport boundary", () => {
     execFileMock
       .mockResolvedValueOnce({ stdout: "internal-reset-marker", stderr: "" })
       .mockResolvedValueOnce({ stdout: "internal-seed-marker", stderr: "" });
-    vi.stubEnv(
-      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-      "e2e test database only",
-    );
+    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");
     const response = await reseedResponse();
     expect(response.status).toBe(200);
     const body: unknown = await response.json();
@@ -374,22 +350,17 @@ describe("dev.wipeAndReseed failure logging", () => {
     errorCalls.filter(([message]) => message === "dev reseed step failed");
 
   it("logs a failed seed step once with exit metadata and no child text", async () => {
-    vi.stubEnv(
-      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-      "e2e test database only",
-    );
+    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");
     const { logger, errorCalls, allCalls } = spyLogger();
-    execFileMock
-      .mockResolvedValueOnce({ stdout: "ok", stderr: "" })
-      .mockRejectedValueOnce(
-        Object.assign(new Error("seed failed at /abs/secret-marker-path"), {
-          code: 1,
-          signal: null,
-          cmd: "pnpm db:seed:profile minimal",
-          stdout: "stdout-marker",
-          stderr: `${DISPOSABLE_URL} stderr-marker`,
-        }),
-      );
+    execFileMock.mockResolvedValueOnce({ stdout: "ok", stderr: "" }).mockRejectedValueOnce(
+      Object.assign(new Error("seed failed at /abs/secret-marker-path"), {
+        code: 1,
+        signal: null,
+        cmd: "pnpm db:seed:profile minimal",
+        stdout: "stdout-marker",
+        stderr: `${DISPOSABLE_URL} stderr-marker`,
+      }),
+    );
 
     await expect(
       buildCaller(true, DISPOSABLE_URL, { logger }).wipeAndReseed({
@@ -421,10 +392,7 @@ describe("dev.wipeAndReseed failure logging", () => {
   });
 
   it("logs a timed-out reset once as step reset and never spawns seed", async () => {
-    vi.stubEnv(
-      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-      "e2e test database only",
-    );
+    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");
     const { logger, errorCalls } = spyLogger();
     execFileMock.mockRejectedValueOnce(
       Object.assign(new Error("timeout"), {

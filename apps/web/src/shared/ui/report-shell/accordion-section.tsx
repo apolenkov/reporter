@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { RotatingChevron } from "./rotating-chevron";
+import { RotatingChevron } from "./report-breadcrumb/rotating-chevron";
 
 /** Identifies an event that should reveal a collapsed accordion section. */
 export type AccordionOpenSignal = number | string | undefined;
@@ -146,9 +146,7 @@ function AccordionHeader({
     <div
       className={`flex w-full items-center justify-between gap-3 p-5 transition-colors hover:bg-[var(--color-surface-hover)] ${hasActions ? "max-sm:flex-wrap" : ""}`}
     >
-      <div
-        className={`min-w-0 flex-1 ${hasActions ? "max-sm:basis-full" : ""}`}
-      >
+      <div className={`min-w-0 flex-1 ${hasActions ? "max-sm:basis-full" : ""}`}>
         <h2>
           <button
             type="button"
@@ -163,18 +161,13 @@ function AccordionHeader({
           </button>
         </h2>
         {heading.subtitle && (
-          <p
-            id={subtitleId}
-            className="mt-1 text-xs text-[var(--color-muted-foreground)]"
-          >
+          <p id={subtitleId} className="mt-1 text-xs text-[var(--color-muted-foreground)]">
             {heading.subtitle}
           </p>
         )}
       </div>
       {actions ? (
-        <div className="flex shrink-0 items-center gap-2 max-sm:ml-auto">
-          {actions}
-        </div>
+        <div className="flex shrink-0 items-center gap-2 max-sm:ml-auto">{actions}</div>
       ) : null}
       {actions ? (
         <AccordionActionsToggle
@@ -210,16 +203,11 @@ function useAccordionExpansion(
       override: signalChanged ? true : null,
     });
   }
-  const currentOverride = signalChanged
-    ? true
-    : groupChanged
-      ? null
-      : expansion.override;
+  const currentOverride = signalChanged ? true : groupChanged ? null : expansion.override;
   const expanded = currentOverride ?? groupExpanded ?? defaultOpen;
   return {
     expanded,
-    toggleExpanded: () =>
-      setExpansion({ groupExpanded, openSignal, override: !expanded }),
+    toggleExpanded: () => setExpansion({ groupExpanded, openSignal, override: !expanded }),
   };
 }
 
@@ -262,11 +250,7 @@ export function AccordionSection({
         actions={actions}
         onToggle={toggleExpanded}
       />
-      <AccordionPanel
-        panelId={panelId}
-        headingId={headingId}
-        expanded={expanded}
-      >
+      <AccordionPanel panelId={panelId} headingId={headingId} expanded={expanded}>
         {children}
       </AccordionPanel>
     </div>

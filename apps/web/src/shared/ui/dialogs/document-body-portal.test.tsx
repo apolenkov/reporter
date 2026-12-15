@@ -25,9 +25,7 @@ describe("DocumentBodyPortal", () => {
       </DocumentBodyPortal>,
     );
 
-    expect(screen.getByText("Portal content").parentElement).toBe(
-      document.body,
-    );
+    expect(screen.getByText("Portal content").parentElement).toBe(document.body);
     unmount();
     expect(screen.queryByText("Portal content")).not.toBeInTheDocument();
   });
@@ -80,9 +78,7 @@ describe("DocumentBodyPortal", () => {
     const container = document.createElement("div");
     container.innerHTML = serverMarkup;
     document.body.append(container);
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const root = hydrateRoot(
       container,
@@ -92,9 +88,7 @@ describe("DocumentBodyPortal", () => {
     );
     await act(() => Promise.resolve());
 
-    expect(screen.getByText("Hydrated portal").parentElement).toBe(
-      document.body,
-    );
+    expect(screen.getByText("Hydrated portal").parentElement).toBe(document.body);
     expect(consoleError).not.toHaveBeenCalled();
 
     act(() => {

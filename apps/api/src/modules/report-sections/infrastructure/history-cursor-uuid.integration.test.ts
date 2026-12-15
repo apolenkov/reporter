@@ -1,7 +1,4 @@
-import type {
-  LeadOpenWorkHistoryOutput,
-  MyHistoryResult,
-} from "@weeklyreport/shared";
+import type { LeadOpenWorkHistoryOutput, MyHistoryResult } from "@weeklyreport/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
@@ -11,15 +8,15 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper";
-import { ReportSectionDomainError } from "../application/report-sections.contract.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper";
+import { ReportSectionDomainError } from "../application/lead-form/report-sections.contract.js";
 import { LeadFormConstraintError } from "../domain/lead-form-shared.js";
 import {
   publishReportFixture,
   seedOutcomeItem,
-} from "./item-outcome.integration.fixtures.js";
-import { LeadFormPrismaRepository } from "./lead-form.prisma-repository";
-import { ReportSectionsPrismaRepository } from "./report-sections.prisma-repository";
+} from "./item-outcome-source-freshness/item-outcome.integration.fixtures.js";
+import { LeadFormPrismaRepository } from "./lead-form/lead-form.prisma-repository";
+import { ReportSectionsPrismaRepository } from "./report-sections/report-sections.prisma-repository";
 
 // Mondays, one week apart. None overlaps the seeded live period 2026-04-07..04-13.
 const PERIOD_STARTS = ["2026-04-20", "2026-04-27", "2026-05-04", "2026-05-11"];
@@ -41,12 +38,8 @@ function periodIds(version: number, index: number) {
 
 describe("history cursors with UUID v6/v7/v8 identities (real database)", () => {
   const prisma = createTestPrisma();
-  const repo = new ReportSectionsPrismaRepository(
-    prisma as unknown as PrismaService,
-  );
-  const leadFormRepo = new LeadFormPrismaRepository(
-    prisma as unknown as PrismaService,
-  );
+  const repo = new ReportSectionsPrismaRepository(prisma as unknown as PrismaService);
+  const leadFormRepo = new LeadFormPrismaRepository(prisma as unknown as PrismaService);
   let testData: Awaited<ReturnType<typeof seedTestData>>;
 
   beforeEach(async () => {
@@ -117,12 +110,10 @@ describe("history cursors with UUID v6/v7/v8 identities (real database)", () => 
 
       const pages = await collectPages(testData.lead.id);
 
-      expect(pages.map((page) => page.items.length)).toEqual(
-        expectedSectionIds.map(() => 1),
+      expect(pages.map((page) => page.items.length)).toEqual(expectedSectionIds.map(() => 1));
+      expect(pages.flatMap((page) => page.items.map((item) => item.sectionId))).toEqual(
+        expectedSectionIds,
       );
-      expect(
-        pages.flatMap((page) => page.items.map((item) => item.sectionId)),
-      ).toEqual(expectedSectionIds);
       expect(pages.at(-1)?.nextCursor).toBeNull();
     },
   );
@@ -212,9 +203,7 @@ describe("history cursors with UUID v6/v7/v8 identities (real database)", () => 
           cursor === undefined ? { limit: 1 } : { limit: 1, cursor },
         );
         if (result === null) {
-          throw new Error(
-            "open-work page was null for the seeded target report",
-          );
+          throw new Error("open-work page was null for the seeded target report");
         }
         pages.push(result);
         if (result.nextCursor === null) break;
@@ -225,24 +214,16 @@ describe("history cursors with UUID v6/v7/v8 identities (real database)", () => 
       const expected = [...periods].reverse();
       expect(pages.map((page) => page.occurrences.length)).toEqual([1, 1, 1]);
       expect(
-        pages.flatMap((page) =>
-          page.occurrences.map((occurrence) => occurrence.reportSectionId),
-        ),
+        pages.flatMap((page) => page.occurrences.map((occurrence) => occurrence.reportSectionId)),
       ).toEqual(expected.map((period) => period.sectionId));
       expect(
-        pages.flatMap((page) =>
-          page.occurrences.map((occurrence) => occurrence.reportId),
-        ),
+        pages.flatMap((page) => page.occurrences.map((occurrence) => occurrence.reportId)),
       ).toEqual(expected.map((period) => period.reportId));
       expect(
-        pages.flatMap((page) =>
-          page.occurrences.map((occurrence) => occurrence.source),
-        ),
+        pages.flatMap((page) => page.occurrences.map((occurrence) => occurrence.source)),
       ).toEqual(["published", "published", "published"]);
       expect(
-        pages.flatMap((page) =>
-          page.occurrences.map((occurrence) => occurrence.parent),
-        ),
+        pages.flatMap((page) => page.occurrences.map((occurrence) => occurrence.parent)),
       ).toEqual(
         expected.map(() => ({
           kind: "product",
@@ -251,12 +232,8 @@ describe("history cursors with UUID v6/v7/v8 identities (real database)", () => 
         })),
       );
       expect(
-        pages.flatMap((page) =>
-          page.occurrences.map((occurrence) => occurrence.item.text),
-        ),
-      ).toEqual(
-        expected.map((period) => `Open work item from ${period.start}`),
-      );
+        pages.flatMap((page) => page.occurrences.map((occurrence) => occurrence.item.text)),
+      ).toEqual(expected.map((period) => `Open work item from ${period.start}`));
       expect(pages.at(-1)?.nextCursor).toBeNull();
     },
   );
@@ -272,11 +249,10 @@ describe("history cursors with UUID v6/v7/v8 identities (real database)", () => 
       "utf8",
     ).toString("base64url");
 
-    const rejection = leadFormRepo.getOpenWorkHistoryPage(
-      testData.report.id,
-      testData.lead.id,
-      { limit: 1, cursor },
-    );
+    const rejection = leadFormRepo.getOpenWorkHistoryPage(testData.report.id, testData.lead.id, {
+      limit: 1,
+      cursor,
+    });
 
     await expect(rejection).rejects.toBeInstanceOf(LeadFormConstraintError);
   });

@@ -25,8 +25,7 @@ export function resolveExpanded(
   if (toggle !== null && toggle.navigationEpoch === navigationEpoch) {
     return toggle.value;
   }
-  const explicitlyNavigated =
-    navigationEpoch !== undefined && navigationEpoch > 0;
+  const explicitlyNavigated = navigationEpoch !== undefined && navigationEpoch > 0;
   return ((highlighted || explicitlyNavigated) && hasContent) || defaultOpen;
 }
 

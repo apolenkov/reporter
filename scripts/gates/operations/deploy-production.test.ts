@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -195,36 +188,30 @@ function runDeploy(
   }
   const values = join(directory, "values.yaml");
   writeFileSync(values, `adminPassword: ${VALUES_SECRET}\n`);
-  const result = spawnSync(
-    "/bin/sh",
-    ["-e", "-c", deployJob.script.join("\n")],
-    {
-      cwd: directory,
-      env: {
-        PATH: `${bin}:${process.env.PATH ?? ""}`,
-        STUB_CALLS: calls,
-        STUB_CURL_CALLS: curlCalls,
-        HELM_VALUES_FILE: values,
-        HELM_NAMESPACE: NAMESPACE,
-        HELM_KUBE_CONTEXT: CONTEXT,
-        CI_COMMIT_SHA: SHA,
-        CI_REGISTRY_USER: "registry-user-fixture",
-        CI_JOB_TOKEN: "job-token-fixture",
-        CI_SERVER_URL: "https://gitlab.example.test",
-        ...env,
-      },
-      encoding: "utf8",
+  const result = spawnSync("/bin/sh", ["-e", "-c", deployJob.script.join("\n")], {
+    cwd: directory,
+    env: {
+      PATH: `${bin}:${process.env.PATH ?? ""}`,
+      STUB_CALLS: calls,
+      STUB_CURL_CALLS: curlCalls,
+      HELM_VALUES_FILE: values,
+      HELM_NAMESPACE: NAMESPACE,
+      HELM_KUBE_CONTEXT: CONTEXT,
+      CI_COMMIT_SHA: SHA,
+      CI_REGISTRY_USER: "registry-user-fixture",
+      CI_JOB_TOKEN: "job-token-fixture",
+      CI_SERVER_URL: "https://gitlab.example.test",
+      ...env,
     },
-  );
+    encoding: "utf8",
+  });
   const recorded = readFileSync(calls, "utf8").split("\n").filter(Boolean);
   const requested = readFileSync(curlCalls, "utf8").split("\n").filter(Boolean);
   return {
     result,
     curlCalls: requested,
     calls: recorded,
-    mutations: recorded.filter(
-      (call) => !call.startsWith("list ") && !call.startsWith("history "),
-    ),
+    mutations: recorded.filter((call) => !call.startsWith("list ") && !call.startsWith("history ")),
     values,
   };
 }
@@ -256,9 +243,7 @@ test("a deployed release is upgraded, never installed, and keeps waiting", () =>
     STUB_DEPLOYED: "weeklyreport",
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(mutations, [
-    `upgrade weeklyreport ${CHART_ARGS.replace("VALUES", values)}`,
-  ]);
+  assert.deepEqual(mutations, [`upgrade weeklyreport ${CHART_ARGS.replace("VALUES", values)}`]);
   assert.ok(!(mutations[0] ?? "").includes("--install"));
 });
 
@@ -347,11 +332,7 @@ test("a failed upgrade is not rolled back automatically", () => {
 });
 
 test("a missing target or values variable stops before any Helm call", () => {
-  for (const name of [
-    "HELM_KUBE_CONTEXT",
-    "HELM_NAMESPACE",
-    "HELM_VALUES_FILE",
-  ]) {
+  for (const name of ["HELM_KUBE_CONTEXT", "HELM_NAMESPACE", "HELM_VALUES_FILE"]) {
     for (const value of [undefined, ""]) {
       const { result, calls } = runDeploy({ [name]: value });
       assert.notEqual(result.status, 0, `${name}=${String(value)}`);
@@ -388,10 +369,7 @@ test("the deploy stays serialized, pinned and has no build-images dependency", (
   assert.equal(deployJob.needs, undefined);
   assert.equal(deployJob.resource_group, "weeklyreport-production-deploy");
   assert.equal(deployJob.environment.name, "production");
-  assert.match(
-    deployJob.image.name,
-    /^alpine\/helm:4\.3\.0@sha256:[0-9a-f]{64}$/,
-  );
+  assert.match(deployJob.image.name, /^alpine\/helm:4\.3\.0@sha256:[0-9a-f]{64}$/);
 });
 
 test("a missing release file stops before any registry request or Helm call", () => {
@@ -414,10 +392,7 @@ test("an empty registry in the release file stops before any call", () => {
 });
 
 test("missing registry credentials stop before any registry request or Helm call", () => {
-  for (const env of [
-    { CI_REGISTRY_USER: undefined },
-    { CI_JOB_TOKEN: undefined },
-  ]) {
+  for (const env of [{ CI_REGISTRY_USER: undefined }, { CI_JOB_TOKEN: undefined }]) {
     const { result, calls, curlCalls } = runDeploy(env);
     assert.notEqual(result.status, 0, JSON.stringify(env));
     assert.deepEqual(calls, [], JSON.stringify(env));
@@ -433,16 +408,12 @@ test("the registry checked and the registry Helm installs are the committed one,
   assert.equal(result.status, 0, result.stderr);
   const [registryHost = "", ...pathParts] = REGISTRY.split("/");
   const repoPath = pathParts.join("/");
-  const manifestCalls = curlCalls.filter((call) =>
-    call.includes("/manifests/"),
-  );
+  const manifestCalls = curlCalls.filter((call) => call.includes("/manifests/"));
   assert.equal(manifestCalls.length, 4);
   for (const img of ["api", "migrate", "web", "backup"]) {
     assert.ok(
       manifestCalls.some((call) =>
-        call.includes(
-          `https://${registryHost}/v2/${repoPath}/${img}/manifests/${SHA}`,
-        ),
+        call.includes(`https://${registryHost}/v2/${repoPath}/${img}/manifests/${SHA}`),
       ),
       img,
     );
@@ -462,10 +433,7 @@ test("registry token requests use quoted basic auth without a shell-split argume
   const tokenCalls = curlCalls.filter((call) => call.includes("/jwt/auth"));
   assert.equal(tokenCalls.length, 4);
   for (const call of tokenCalls) {
-    assert.ok(
-      call.includes("-u registry-user-fixture:job-token-fixture"),
-      call,
-    );
+    assert.ok(call.includes("-u registry-user-fixture:job-token-fixture"), call);
   }
   const script = deployJob.script.join("\n");
   assert.match(script, /curl -fsSL -u "\$REGISTRY_USER:\$REGISTRY_PASSWORD"/u);

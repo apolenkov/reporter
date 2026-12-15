@@ -1,13 +1,10 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { HealthIndicatorResult } from "@nestjs/terminus";
 import { HealthIndicatorService } from "@nestjs/terminus";
-import {
-  EMAIL_REMINDER_QUEUE_NAME,
-  PDF_EXPORT_QUEUE_NAME,
-} from "@weeklyreport/shared";
+import { EMAIL_REMINDER_QUEUE_NAME, PDF_EXPORT_QUEUE_NAME } from "@weeklyreport/shared";
 
-import { QUEUE_NAMES, QueueRegistry } from "../bullmq/queue-registry.js";
-import { WorkerLivenessRegistry } from "../bullmq/worker-liveness.registry.js";
+import { QUEUE_NAMES, QueueRegistry } from "../bullmq/pdf-export/queue-registry.js";
+import { WorkerLivenessRegistry } from "../bullmq/terminal-job-removal/worker-liveness.registry.js";
 import { withReadinessTimeout } from "./readiness-timeout.js";
 
 @Injectable()
@@ -34,8 +31,7 @@ export class BullMQHealthIndicator {
         "BullMQ job-count",
         Promise.all(
           QUEUE_NAMES.map(
-            async (name) =>
-              [name, await this.queues.get(name).getJobCounts()] as const,
+            async (name) => [name, await this.queues.get(name).getJobCounts()] as const,
           ),
         ),
       );

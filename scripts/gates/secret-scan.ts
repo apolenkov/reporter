@@ -6,13 +6,7 @@
  * history.
  */
 import { spawnSync } from "node:child_process";
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -53,23 +47,13 @@ function capture(command: string, args: readonly string[]) {
 function git(repo: string, ...args: string[]): string {
   const result = capture(GIT, ["-C", repo, ...args]);
   if (result.status !== 0) {
-    throw new ScanFailure(
-      result.status ?? 1,
-      `secret-scan: git ${args[0] ?? ""} failed`,
-    );
+    throw new ScanFailure(result.status ?? 1, `secret-scan: git ${args[0] ?? ""} failed`);
   }
   return result.stdout.trim();
 }
 
 // Shared by both scans; the value of --config follows.
-const SCAN_FLAGS = [
-  "--no-banner",
-  "-v",
-  "--redact",
-  "--exit-code",
-  "1",
-  "--config",
-];
+const SCAN_FLAGS = ["--no-banner", "-v", "--redact", "--exit-code", "1", "--config"];
 
 // Relative target: allowlist paths are repository-relative, absolute ones never match.
 const treeArgs = ["dir", ...SCAN_FLAGS, CONFIG_NAME, "."];
@@ -83,11 +67,7 @@ const historyArgs = (repo: string, revision: string) => [
   repo,
 ];
 
-function assertControl(
-  want: "pass" | "fail",
-  label: string,
-  passed: boolean,
-): void {
+function assertControl(want: "pass" | "fail", label: string, passed: boolean): void {
   const got = passed ? "pass" : "fail";
   if (got !== want) {
     throw new ScanFailure(
@@ -99,10 +79,7 @@ function assertControl(
 
 // Synthetic GitHub-token shape assembled at run time, never stored in Git.
 function writeControlSecret(control: string): void {
-  writeFileSync(
-    join(control, "leak.txt"),
-    `token=${CONTROL_PREFIX}${CONTROL_SUFFIX}\n`,
-  );
+  writeFileSync(join(control, "leak.txt"), `token=${CONTROL_PREFIX}${CONTROL_SUFFIX}\n`);
 }
 
 function proveScannerFails(control: string, config: string): void {
@@ -166,10 +143,7 @@ function scan(control: string): void {
     throw new ScanFailure(1, "secret-scan: cannot extract the published tree");
   }
   if (run(BIN, treeArgs, tree) !== 0) {
-    throw new ScanFailure(
-      1,
-      "secret-scan: secrets found in the published tree",
-    );
+    throw new ScanFailure(1, "secret-scan: secrets found in the published tree");
   }
   if (run(BIN, historyArgs(root, revision)) !== 0) {
     throw new ScanFailure(1, "secret-scan: secrets found in Git history");

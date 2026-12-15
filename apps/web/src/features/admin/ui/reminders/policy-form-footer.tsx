@@ -1,4 +1,4 @@
-import type { PolicyFormState } from "../../model/reminders-form-state";
+import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 
 interface PolicyFormFooterProps {
   readonly form: PolicyFormState;
@@ -7,17 +7,12 @@ interface PolicyFormFooterProps {
   readonly validityValid: boolean;
   // Why Save is blocked; shown verbatim as the inline hint when invalid.
   readonly validityReason?: string | null | undefined;
-  readonly onChange: (
-    next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState),
-  ) => void;
+  readonly onChange: (next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState)) => void;
   readonly onCancel: () => void;
   readonly onSave: () => void;
 }
 
-function ActiveToggle({
-  form,
-  onChange,
-}: Pick<PolicyFormFooterProps, "form" | "onChange">) {
+function ActiveToggle({ form, onChange }: Pick<PolicyFormFooterProps, "form" | "onChange">) {
   return (
     <label className="inline-flex items-center gap-2 text-sm">
       <input
@@ -25,9 +20,7 @@ function ActiveToggle({
         name="reminder-active"
         autoComplete="off"
         checked={form.active}
-        onChange={(e) =>
-          onChange((prev) => ({ ...prev, active: e.target.checked }))
-        }
+        onChange={(e) => onChange((prev) => ({ ...prev, active: e.target.checked }))}
       />
       <span>Active</span>
     </label>

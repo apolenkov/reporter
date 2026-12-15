@@ -45,9 +45,7 @@ function makePrismaStub(policyCount: number) {
   };
   const tx = { $queryRaw, reminderRule };
   return {
-    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    ),
+    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
     $queryRaw,
     reminderRule: {
       ...reminderRule,
@@ -57,17 +55,11 @@ function makePrismaStub(policyCount: number) {
 
 async function exerciseExcludedPolicies(policyCount: number) {
   const prisma = makePrismaStub(policyCount);
-  const service = new PolicyApplicatorService(
-    prisma as unknown as PrismaService,
-  );
+  const service = new PolicyApplicatorService(prisma as unknown as PrismaService);
   const excludedPolicyIds = new Set(
     Array.from({ length: policyCount }, (_, index) => makePolicy(index).id),
   );
-  const result = await service.applyToPeriod(
-    PERIOD.id,
-    undefined,
-    excludedPolicyIds,
-  );
+  const result = await service.applyToPeriod(PERIOD.id, undefined, excludedPolicyIds);
   return { prisma, result };
 }
 

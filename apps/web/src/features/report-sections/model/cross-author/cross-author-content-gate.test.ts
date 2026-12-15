@@ -16,15 +16,11 @@ describe("crossAuthorContentFetchEnabled", () => {
 
   it("is disabled on a foreign deck even when Everyone is selected", () => {
     // Foreign-deck content is outside this query's display scope.
-    expect(
-      crossAuthorContentFetchEnabled({ ...ALL_TRUE, isOwnDeck: false }),
-    ).toBe(false);
+    expect(crossAuthorContentFetchEnabled({ ...ALL_TRUE, isOwnDeck: false })).toBe(false);
   });
 
   it("is disabled in Mine", () => {
-    expect(
-      crossAuthorContentFetchEnabled({ ...ALL_TRUE, isEveryone: false }),
-    ).toBe(false);
+    expect(crossAuthorContentFetchEnabled({ ...ALL_TRUE, isEveryone: false })).toBe(false);
   });
 
   it("is disabled before the persisted visibility hydrates", () => {
@@ -37,8 +33,6 @@ describe("crossAuthorContentFetchEnabled", () => {
   });
 
   it("is disabled with no target report", () => {
-    expect(
-      crossAuthorContentFetchEnabled({ ...ALL_TRUE, hasReport: false }),
-    ).toBe(false);
+    expect(crossAuthorContentFetchEnabled({ ...ALL_TRUE, hasReport: false })).toBe(false);
   });
 });

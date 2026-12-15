@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LeadSectionPreviewAuth } from "../../../../../../features/report-pages";
 import { LEAD_PREVIEW_ROUTE_ROLES } from "../../../../../../shared/model/route-role-policy";
 import { RoleGate } from "../../../../../../shared/ui/auth-runtime/role-gate";
-import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links";
+import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
 
 interface Props {
   params: Promise<{ reportId: string }>;
@@ -15,11 +15,7 @@ export default async function LeadReportPreviewPage({ params }: Props) {
 
   return (
     <RoleGate allowedRoles={LEAD_PREVIEW_ROUTE_ROLES}>
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="min-h-screen bg-[var(--color-background)]"
-      >
+      <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--color-background)]">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <header className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -29,8 +25,7 @@ export default async function LeadReportPreviewPage({ params }: Props) {
                 Section preview
               </p>
               <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                Your section as it appears in the head&apos;s consolidated
-                report.
+                Your section as it appears in the head&apos;s consolidated report.
               </p>
             </div>
             <div className="flex items-center gap-3">

@@ -4,17 +4,15 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { AdminProductView, AdminUserView } from "../model/admin-types";
+import type { AdminProductView, AdminUserView } from "../model/admin-types/admin-types";
 import { ActiveProductRow } from "./active-product-row";
 
-vi.mock("./product-group-chips", () => ({
+vi.mock("./jobs-tab/product-group-chips", () => ({
   ProductGroupChips: () => <div data-testid="product-group-chips-stub" />,
 }));
 
 vi.mock("./stage-assignments/stage-assignment-editor", () => ({
-  StageAssignmentEditor: () => (
-    <div data-testid="stage-assignment-editor-stub" />
-  ),
+  StageAssignmentEditor: () => <div data-testid="stage-assignment-editor-stub" />,
 }));
 
 const PRODUCT_ID = "product-1";
@@ -157,9 +155,7 @@ describe("ActiveProductRow controls", () => {
     expect(collapse).toHaveAttribute("aria-expanded", "true");
     expect(collapse).toHaveAttribute("aria-controls", panelId);
     expect(panel).toHaveAttribute("aria-hidden", "false");
-    expect(
-      screen.getByRole("button", { name: `Edit ${product.name}` }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: `Edit ${product.name}` })).toBeEnabled();
   });
 
   it("keeps edit and archive handlers wired and blocks archive while saving", () => {
@@ -167,12 +163,8 @@ describe("ActiveProductRow controls", () => {
     const onArchive = vi.fn<(value: AdminProductView) => void>();
     renderRow({ onEdit, onArchive });
 
-    fireEvent.click(
-      screen.getByRole("button", { name: `Edit ${product.name}` }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: `Archive ${product.name}` }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: `Edit ${product.name}` }));
+    fireEvent.click(screen.getByRole("button", { name: `Archive ${product.name}` }));
 
     expect(onEdit).toHaveBeenCalledWith(product);
     expect(onArchive).toHaveBeenCalledWith(product);

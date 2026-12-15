@@ -34,16 +34,12 @@ class PrismaClient {
   report = {
     create: () => {
       events.push("write");
-      return scenario.primaryFailed
-        ? Promise.reject(scenario.primary)
-        : Promise.resolve();
+      return scenario.primaryFailed ? Promise.reject(scenario.primary) : Promise.resolve();
     },
   };
   $disconnect() {
     events.push("disconnect");
-    return scenario.disconnect
-      ? Promise.reject(disconnectError)
-      : Promise.resolve();
+    return scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
   }
 }
 
@@ -58,26 +54,22 @@ mock.module("@prisma/adapter-pg", {
 mock.module("@prisma/client", {
   exports: { ...(await import("@prisma/client")), PrismaClient },
 });
-mock.module(new URL("./runtime-target.ts", import.meta.url).href, {
+mock.module(new URL("./running-app-target/runtime-target.ts", import.meta.url).href, {
   exports: {
     validateE2eRuntimeTarget: () => ({
       e2eDatabaseUrl: "postgresql://fixture.invalid/unused",
     }),
   },
 });
-mock.module(
-  new URL("../../prisma/seeds/support/published-snapshot.ts", import.meta.url)
-    .href,
-  {
-    exports: {
-      provisionalPublishedSnapshot: () => ({}),
-      finalizePublishedSnapshots: () => {
-        events.push("finalize");
-        return Promise.resolve();
-      },
+mock.module(new URL("../../prisma/seeds/support/published-snapshot.ts", import.meta.url).href, {
+  exports: {
+    provisionalPublishedSnapshot: () => ({}),
+    finalizePublishedSnapshots: () => {
+      events.push("finalize");
+      return Promise.resolve();
     },
   },
-);
+});
 const { applyArchivedFillFixture } = await import("./archived-fill.js");
 
 const scenarios: readonly Scenario[] = [
@@ -128,8 +120,7 @@ for (const current of scenarios) {
       events.filter((event) => event === "disconnect").length,
       current.construct ? 0 : 1,
     );
-    const hasPrimary =
-      current.construct === true || current.primaryFailed === true;
+    const hasPrimary = current.construct === true || current.primaryFailed === true;
     const primary = current.construct ? constructorError : current.primary;
     const cleanup = [
       current.disconnect ? disconnectError : null,
@@ -138,10 +129,7 @@ for (const current of scenarios) {
     assert.equal(failed, hasPrimary || cleanup.length > 0);
     if (cleanup.length > 0) {
       assert(reported instanceof AggregateError);
-      assert.deepEqual(
-        reported.errors,
-        hasPrimary ? [primary, ...cleanup] : cleanup,
-      );
+      assert.deepEqual(reported.errors, hasPrimary ? [primary, ...cleanup] : cleanup);
       assert.equal(reported.cause, hasPrimary ? primary : undefined);
     } else assert.equal(reported, primary);
     assert.equal(events.includes("write"), !current.construct);

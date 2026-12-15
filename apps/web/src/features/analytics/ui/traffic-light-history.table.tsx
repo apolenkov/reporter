@@ -29,15 +29,11 @@ function StatusChange({
   readonly previous: CanonicalStatus;
   readonly current: CanonicalStatus;
 }) {
-  if (previous === "empty" || current === "empty" || previous === current)
-    return null;
-  const recovered =
-    CANONICAL_STATUS_PRECEDENCE[current] <
-    CANONICAL_STATUS_PRECEDENCE[previous];
+  if (previous === "empty" || current === "empty" || previous === current) return null;
+  const recovered = CANONICAL_STATUS_PRECEDENCE[current] < CANONICAL_STATUS_PRECEDENCE[previous];
   return (
     <span className="ml-2 text-xs text-muted-foreground">
-      <span aria-hidden="true">{recovered ? "↑" : "↓"}</span>{" "}
-      {recovered ? "Recovered" : "Slipped"}
+      <span aria-hidden="true">{recovered ? "↑" : "↓"}</span> {recovered ? "Recovered" : "Slipped"}
     </span>
   );
 }
@@ -54,9 +50,7 @@ function LatestPeriodSummary({
   const counts = canonicalStatusSchema.options
     .map((status) => ({
       status,
-      count: rows.filter(
-        (row) => trafficLightToCanonical(row.statuses[index]) === status,
-      ).length,
+      count: rows.filter((row) => trafficLightToCanonical(row.statuses[index]) === status).length,
     }))
     .filter(({ count }) => count > 0);
   return (
@@ -82,9 +76,7 @@ function HistoryCell({
   readonly latest: boolean;
 }) {
   return (
-    <DataCell
-      className={`whitespace-nowrap ${latest ? "bg-[var(--color-surface-muted)]" : ""}`}
-    >
+    <DataCell className={`whitespace-nowrap ${latest ? "bg-[var(--color-surface-muted)]" : ""}`}>
       <SlideStatusBadge
         status={trafficLightToCanonical(statuses[index] ?? null)}
         labelVariant="screen"
@@ -108,9 +100,7 @@ export function TrafficLightHistoryTable({
   if (latestPeriod === undefined || rows.length === 0) {
     return (
       <>
-        <p className="text-sm text-muted-foreground">
-          No published periods in range.
-        </p>
+        <p className="text-sm text-muted-foreground">No published periods in range.</p>
         <AnalyticsOmissionNotes periods={periods} />
       </>
     );
@@ -125,17 +115,11 @@ export function TrafficLightHistoryTable({
       name: row.projectName,
     }))
     .toSorted(compareBySeverityThenName);
-  const displayPeriods = periods
-    .map((period, index) => ({ period, index }))
-    .toReversed();
+  const displayPeriods = periods.map((period, index) => ({ period, index })).toReversed();
 
   return (
     <>
-      <LatestPeriodSummary
-        period={latestPeriod}
-        rows={rows}
-        index={latestIndex}
-      />
+      <LatestPeriodSummary period={latestPeriod} rows={rows} index={latestIndex} />
       <AnalyticsTable
         headingId={headingId}
         caption="Traffic-light history data"
@@ -148,14 +132,9 @@ export function TrafficLightHistoryTable({
             {displayPeriods.map(({ period, index }) => (
               <ColumnHeader
                 key={period.periodEnd}
-                className={
-                  index === latestIndex ? "bg-[var(--color-surface-muted)]" : ""
-                }
+                className={index === latestIndex ? "bg-[var(--color-surface-muted)]" : ""}
               >
-                {formatPeriodRangeWithYear(
-                  period.periodStart,
-                  period.periodEnd,
-                )}
+                {formatPeriodRangeWithYear(period.periodStart, period.periodEnd)}
               </ColumnHeader>
             ))}
           </tr>

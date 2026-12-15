@@ -86,9 +86,9 @@ describe("organization cache revalidation route", () => {
   it("fails closed when the configured public origin is invalid", async () => {
     vi.stubEnv("FRONTEND_URL", "not a URL");
 
-    await expect(
-      POST(makeRequest("http://lane-d.localhost:3201")),
-    ).rejects.toThrow(/FRONTEND_URL/u);
+    await expect(POST(makeRequest("http://lane-d.localhost:3201"))).rejects.toThrow(
+      /FRONTEND_URL/u,
+    );
     expect(mockedRevalidatePath).not.toHaveBeenCalled();
   });
 });

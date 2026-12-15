@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import type { SearchHit } from "@weeklyreport/shared";
 
-import type { SearchRepository } from "./application/search.service.js";
+import type { SearchRepository } from "./application/report-assistant-2/search.service.js";
 
 interface RawPublishedHit {
   readonly type: "item" | "risk" | "decision";
@@ -25,9 +25,7 @@ function buildPublishedSearchQuery(
   params: SearchParams,
   includedTypes: readonly PublishedRecordType[],
 ): Prisma.Sql {
-  const typeValues = includedTypes.map(
-    (type) => Prisma.sql`${type}::"PublishedSearchRecordType"`,
-  );
+  const typeValues = includedTypes.map((type) => Prisma.sql`${type}::"PublishedSearchRecordType"`);
   const groupFilter =
     params.groupIds === null
       ? Prisma.empty

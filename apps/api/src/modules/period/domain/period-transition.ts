@@ -124,8 +124,7 @@ function reopenWrite(now: Date): LifecycleWrite {
 const transitionBuilders: {
   [K in TransitionKind]: (ctx: TransitionCtx[K]) => LifecycleWrite;
 } = {
-  create: ({ periodStart, now }) =>
-    draftLifecycleWrite(initialPeriodState(periodStart, now)),
+  create: ({ periodStart, now }) => draftLifecycleWrite(initialPeriodState(periodStart, now)),
   schedule: () => draftLifecycleWrite("scheduled"),
   open: () => draftLifecycleWrite("open"),
   publish: ({ now, userId }) => publishWrite(now, userId),

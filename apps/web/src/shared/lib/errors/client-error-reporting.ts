@@ -31,19 +31,13 @@ function computeIsDeterministicClientError(
     httpStatus !== null &&
     httpStatus >= CLIENT_ERROR_STATUS_MIN &&
     httpStatus < SERVER_ERROR_STATUS_MIN;
-  const isClientCode =
-    trpcCode !== null && INVALID_LINK_TRPC_CODES.has(trpcCode);
+  const isClientCode = trpcCode !== null && INVALID_LINK_TRPC_CODES.has(trpcCode);
   return is4xxStatus || isClientCode;
 }
 
-function computeIsInvalidLink(
-  httpStatus: number | null,
-  trpcCode: string | null,
-): boolean {
-  const isInvalidStatus =
-    httpStatus !== null && INVALID_LINK_HTTP_STATUSES.has(httpStatus);
-  const isInvalidCode =
-    trpcCode !== null && INVALID_LINK_TRPC_CODES.has(trpcCode);
+function computeIsInvalidLink(httpStatus: number | null, trpcCode: string | null): boolean {
+  const isInvalidStatus = httpStatus !== null && INVALID_LINK_HTTP_STATUSES.has(httpStatus);
+  const isInvalidCode = trpcCode !== null && INVALID_LINK_TRPC_CODES.has(trpcCode);
   return isInvalidStatus || isInvalidCode;
 }
 
@@ -67,31 +61,21 @@ function readResponseHeader(response: unknown, name: string): string | null {
 function readErrorData(error: unknown): Record<string, unknown> | null {
   if (!(error instanceof TRPCClientError)) return null;
   const data: unknown = error.data;
-  return data && typeof data === "object"
-    ? (data as Record<string, unknown>)
-    : null;
+  return data && typeof data === "object" ? (data as Record<string, unknown>) : null;
 }
 
 function readErrorMeta(error: unknown): Record<string, unknown> | null {
   if (!(error instanceof TRPCClientError)) return null;
   const meta: unknown = error.meta;
-  return meta && typeof meta === "object"
-    ? (meta as Record<string, unknown>)
-    : null;
+  return meta && typeof meta === "object" ? (meta as Record<string, unknown>) : null;
 }
 
-function readStringProperty(
-  value: Record<string, unknown> | null,
-  key: string,
-): string | null {
+function readStringProperty(value: Record<string, unknown> | null, key: string): string | null {
   const property = value?.[key];
   return typeof property === "string" ? property : null;
 }
 
-function readNumberProperty(
-  value: Record<string, unknown> | null,
-  key: string,
-): number | null {
+function readNumberProperty(value: Record<string, unknown> | null, key: string): number | null {
   const property = value?.[key];
   return typeof property === "number" ? property : null;
 }
@@ -112,8 +96,7 @@ export function getClientErrorDetails(error: unknown): ClientErrorDetails {
   const data = readErrorData(error);
   const meta = readErrorMeta(error);
   const requestId =
-    readStringProperty(data, "requestId") ??
-    readResponseHeader(meta?.response, "x-request-id");
+    readStringProperty(data, "requestId") ?? readResponseHeader(meta?.response, "x-request-id");
   const httpStatus = readNumberProperty(data, "httpStatus");
   const trpcCode = readStringProperty(data, "code");
   const message = error instanceof Error ? error.message : "";
@@ -121,8 +104,7 @@ export function getClientErrorDetails(error: unknown): ClientErrorDetails {
 
   const isDeterministicClientError =
     !isInternal && computeIsDeterministicClientError(httpStatus, trpcCode);
-  const isInvalidLink =
-    !isInternal && computeIsInvalidLink(httpStatus, trpcCode);
+  const isInvalidLink = !isInternal && computeIsInvalidLink(httpStatus, trpcCode);
 
   return {
     requestId,
@@ -134,17 +116,13 @@ export function getClientErrorDetails(error: unknown): ClientErrorDetails {
   };
 }
 
-const INVALID_LINK_MESSAGE =
-  "This link is invalid or the report no longer exists.";
+const INVALID_LINK_MESSAGE = "This link is invalid or the report no longer exists.";
 
 function sentence(text: string): string {
   return /[.!?]$/u.test(text) ? text : `${text}.`;
 }
 
-export function formatClientErrorMessage(
-  prefix: string,
-  error: unknown,
-): string {
+export function formatClientErrorMessage(prefix: string, error: unknown): string {
   const details = getClientErrorDetails(error);
   const ref = details.requestId ? ` Reference: ${details.requestId}.` : "";
 

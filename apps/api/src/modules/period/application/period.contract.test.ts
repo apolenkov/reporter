@@ -1,11 +1,7 @@
-import type {
-  PeriodStatus,
-  ReportStatus,
-  UserSession,
-} from "@weeklyreport/shared";
+import type { PeriodStatus, ReportStatus, UserSession } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import type { PeriodLifecycleExpectation } from "../domain/period-lifecycle-expectation.js";
 import {
@@ -54,9 +50,7 @@ const PERIOD_START = new Date("2026-04-06T00:00:00.000Z");
 const PERIOD_END = new Date("2026-04-12T23:59:59.999Z");
 const REOPENED_AT = new Date("2026-04-14T09:00:00.000Z");
 
-function toPeriodLifecycleExpectation(
-  report: MockReport,
-): PeriodLifecycleExpectation {
+function toPeriodLifecycleExpectation(report: MockReport): PeriodLifecycleExpectation {
   const isPublished = report.periodStatus !== "open";
   return {
     periodStart: new Date(PERIOD_START),
@@ -71,12 +65,9 @@ function toPeriodLifecycleExpectation(
     archived: report.archived ?? false,
     autoPublished: false,
     autoArchived: false,
-    publishedAt: isPublished
-      ? new Date(report.publishedAt ?? "2026-04-13T09:00:00.000Z")
-      : null,
+    publishedAt: isPublished ? new Date(report.publishedAt ?? "2026-04-13T09:00:00.000Z") : null,
     publishedById: isPublished ? report.publishedById : null,
-    reopenedAt:
-      report.periodStatus === "reopened" ? new Date(REOPENED_AT) : null,
+    reopenedAt: report.periodStatus === "reopened" ? new Date(REOPENED_AT) : null,
   };
 }
 
@@ -118,36 +109,20 @@ function createRepository(report: MockReport | null): PeriodRepository & {
 
     getCurrentEditableId: () =>
       Promise.resolve(
-        matchId(
-          (r) =>
-            (r.periodStatus === "open" || r.periodStatus === "reopened") &&
-            !r.archived,
-        ),
+        matchId((r) => (r.periodStatus === "open" || r.periodStatus === "reopened") && !r.archived),
       ),
 
     getLatestPublishedNonArchivedId: () =>
-      Promise.resolve(
-        matchId((r) => r.periodStatus === "published" && !r.archived),
-      ),
+      Promise.resolve(matchId((r) => r.periodStatus === "published" && !r.archived)),
 
     getReopenedNonArchivedId: () =>
-      Promise.resolve(
-        matchId((r) => r.periodStatus === "reopened" && !r.archived),
-      ),
+      Promise.resolve(matchId((r) => r.periodStatus === "reopened" && !r.archived)),
 
-    publishPeriod(
-      id: string,
-      userId: string,
-      _expected: PeriodLifecycleExpectation,
-    ) {
+    publishPeriod(id: string, userId: string, _expected: PeriodLifecycleExpectation) {
       // Mirror the guarded compare-and-set: only a not-yet-published,
       // non-archived row transitions. A zero-row match splits into "raced" (now
       // published) vs "archived" (archived inside the window).
-      if (
-        id === current?.id &&
-        current.periodStatus !== "published" &&
-        !current.archived
-      ) {
+      if (id === current?.id && current.periodStatus !== "published" && !current.archived) {
         current = {
           ...current,
           status: "published",
@@ -227,9 +202,10 @@ describe("PeriodService — contract tests", () => {
         createNullLogger(),
       );
 
-      await expect(
-        service.publishPeriod(reportId, headSession),
-      ).resolves.toEqual({ success: true, reportId });
+      await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+        success: true,
+        reportId,
+      });
     });
 
     it("throws when report not found", async () => {
@@ -242,10 +218,7 @@ describe("PeriodService — contract tests", () => {
       );
 
       await expect(
-        service.publishPeriod(
-          "99999999-9999-4999-8999-999999999999",
-          headSession,
-        ),
+        service.publishPeriod("99999999-9999-4999-8999-999999999999", headSession),
       ).rejects.toThrow("not found");
     });
 
@@ -304,9 +277,9 @@ describe("PeriodService — contract tests", () => {
         createNullLogger(),
       );
 
-      await expect(
-        service.reopenPeriod(reportId, headSession),
-      ).rejects.toBeInstanceOf(PeriodAccessError);
+      await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+        PeriodAccessError,
+      );
 
       await expect(service.reopenPeriod(reportId, headSession)).rejects.toThrow(
         "Only published periods can be reopened.",
@@ -323,9 +296,9 @@ describe("PeriodService — contract tests", () => {
         createNullLogger(),
       );
 
-      await expect(
-        service.reopenPeriod(reportId, headSession),
-      ).rejects.toBeInstanceOf(PeriodAccessError);
+      await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+        PeriodAccessError,
+      );
 
       await expect(service.reopenPeriod(reportId, headSession)).rejects.toThrow(
         "Only published periods can be reopened.",
@@ -342,10 +315,7 @@ describe("PeriodService — contract tests", () => {
       );
 
       await expect(
-        service.reopenPeriod(
-          "99999999-9999-4999-8999-999999999999",
-          headSession,
-        ),
+        service.reopenPeriod("99999999-9999-4999-8999-999999999999", headSession),
       ).rejects.toThrow("not found");
     });
 

@@ -1,17 +1,11 @@
 import { Module } from "@nestjs/common";
 
-import {
-  ConfigModule,
-  ENV_CONFIG,
-} from "../../infrastructure/config/config.module.js";
+import { ConfigModule, ENV_CONFIG } from "../../infrastructure/config/config.module.js";
 import type { EnvConfig } from "../../infrastructure/config/env.schema";
 import { TelemetryCache } from "./telemetry.cache.js";
-import {
-  TelemetryGauges,
-  TelemetryGaugesPrismaRepository,
-} from "./telemetry.gauges.js";
+import { TelemetryGauges, TelemetryGaugesPrismaRepository } from "./telemetry.gauges.js";
 import { TelemetryPrismaRepository } from "./telemetry.prisma-repository.js";
-import { TelemetryService } from "./telemetry.service.js";
+import { TelemetryService } from "./telemetry/telemetry.service.js";
 
 @Module({
   imports: [ConfigModule],
@@ -19,8 +13,7 @@ import { TelemetryService } from "./telemetry.service.js";
     TelemetryGaugesPrismaRepository,
     {
       provide: TelemetryGauges,
-      useFactory: (repo: TelemetryGaugesPrismaRepository) =>
-        new TelemetryGauges(repo),
+      useFactory: (repo: TelemetryGaugesPrismaRepository) => new TelemetryGauges(repo),
       inject: [TelemetryGaugesPrismaRepository],
     },
     TelemetryPrismaRepository,

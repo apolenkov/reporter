@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { Toaster } from "@weeklyreport/ui/components/ui/sonner";
+import { Toaster } from "@weeklyreport/ui/components/ui/sheet/sonner";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -37,8 +37,7 @@ describe("Toaster", () => {
         zIndex: "var(--layer-toast)",
       }),
     );
-    const loadingIcon = (props.icons as { readonly loading?: ReactNode })
-      .loading;
+    const loadingIcon = (props.icons as { readonly loading?: ReactNode }).loading;
     const { container } = render(loadingIcon);
     expect(container.querySelector("svg")).toHaveClass(
       "animate-spin",

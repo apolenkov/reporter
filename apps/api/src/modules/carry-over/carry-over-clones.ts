@@ -26,19 +26,14 @@ export function cloneCarriedItem(
       type: "current",
       // Legacy next-period plans keep their text. A current-period result
       // consumes its explicit next-period commitment as the new text.
-      text:
-        item.type === "current" && item.nextStepText?.trim()
-          ? item.nextStepText
-          : item.text,
+      text: item.type === "current" && item.nextStepText?.trim() ? item.nextStepText : item.text,
       tag: item.tag,
       // An explicit commitment restarts as planned — entering a new period
       // must not claim that work has already started. A bare Current
       // in-progress continues in progress; the carriedOver marker, not a
       // status rewrite, records that the occurrence is unconfirmed.
       workflowStatus:
-        item.type === "current" && !item.nextStepText?.trim()
-          ? "in_progress"
-          : "planned",
+        item.type === "current" && !item.nextStepText?.trim() ? "in_progress" : "planned",
       carriedOver: true,
       // Keep priorityRank; resetting would force re-prioritize every boundary.
       priorityRank: item.priorityRank,

@@ -88,11 +88,7 @@ vi.mock("ioredis", () => {
       return Promise.resolve(next);
     }
     // Mirrors WRITE_IF_GENERATION_MATCHES: compare the epoch, then SET with EX.
-    eval(
-      _script: string,
-      numKeys: number,
-      ...args: string[]
-    ): Promise<unknown> {
+    eval(_script: string, numKeys: number, ...args: string[]): Promise<unknown> {
       const keys = args.slice(0, numKeys);
       const argv = args.slice(numKeys);
       if (argv.length === 0) {
@@ -171,9 +167,7 @@ describe("createRedisReadThroughCache", () => {
     });
     redisOf().injectMalformedEvalResult = true;
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve("fresh")),
-    ).resolves.toBe("fresh");
+    await expect(cache.getOrCompute("k", () => Promise.resolve("fresh"))).resolves.toBe("fresh");
     expect(storeOf().has("p:k")).toBe(false);
   });
 
@@ -184,13 +178,9 @@ describe("createRedisReadThroughCache", () => {
       ttlSeconds: 60,
       keyPrefix: "p:",
     });
-    vi.spyOn(redisOf(), "eval").mockRejectedValueOnce(
-      new Error("Redis unavailable"),
-    );
+    vi.spyOn(redisOf(), "eval").mockRejectedValueOnce(new Error("Redis unavailable"));
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve(42)),
-    ).resolves.toBe(42);
+    await expect(cache.getOrCompute("k", () => Promise.resolve(42))).resolves.toBe(42);
     expect(storeOf().has("p:k")).toBe(false);
   });
 
@@ -201,12 +191,8 @@ describe("createRedisReadThroughCache", () => {
       ttlSeconds: 3600,
       keyPrefix: "",
     });
-    await cache.getOrCompute("weeklyreport:analytics:a", () =>
-      Promise.resolve(1),
-    );
-    await cache.getOrCompute("weeklyreport:analytics:b", () =>
-      Promise.resolve(2),
-    );
+    await cache.getOrCompute("weeklyreport:analytics:a", () => Promise.resolve(1));
+    await cache.getOrCompute("weeklyreport:analytics:b", () => Promise.resolve(2));
     await cache.getOrCompute("other:keep", () => Promise.resolve(3));
 
     await cache.invalidateByPrefix("weeklyreport:analytics:");
@@ -242,9 +228,7 @@ describe("createRedisReadThroughCache", () => {
         ttlSeconds: 60,
         keyPrefix: "p:",
       });
-      await cache.getOrCompute("__invalidation:data", () =>
-        Promise.resolve("old"),
-      );
+      await cache.getOrCompute("__invalidation:data", () => Promise.resolve("old"));
       await cache.invalidateByPrefix(prefix);
       expect(storeOf().has("p:__invalidation:data")).toBe(false);
       // Observe the command boundary: metadata is never a DEL target.
@@ -261,9 +245,7 @@ describe("createRedisReadThroughCache", () => {
     });
     const { getOrCompute, invalidateByPrefix, close } = cache;
 
-    await expect(getOrCompute("key", () => Promise.resolve(42))).resolves.toBe(
-      42,
-    );
+    await expect(getOrCompute("key", () => Promise.resolve(42))).resolves.toBe(42);
     await expect(invalidateByPrefix("")).resolves.toBeUndefined();
     await expect(close()).resolves.toBeUndefined();
   });
@@ -288,9 +270,7 @@ describe("createRedisReadThroughCache", () => {
   });
 
   it("recomputes and warns when a cached value fails validation", async () => {
-    const warnSpy = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => undefined);
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const incSpy = vi.spyOn(redisCacheErrorsTotal, "inc");
     const cache = createRedisReadThroughCache({
       connection: CONNECTION,
@@ -315,9 +295,7 @@ describe("createRedisReadThroughCache", () => {
   });
 
   it("recomputes and warns when a cached value is not valid JSON", async () => {
-    const warnSpy = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => undefined);
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const incSpy = vi.spyOn(redisCacheErrorsTotal, "inc");
     const cache = createRedisReadThroughCache({
       connection: CONNECTION,
@@ -339,9 +317,7 @@ describe("createRedisReadThroughCache", () => {
   });
 
   it("warns and counts a Redis read failure instead of swallowing it", async () => {
-    const warnSpy = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => undefined);
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const incSpy = vi.spyOn(redisCacheErrorsTotal, "inc");
     const cache = createRedisReadThroughCache({
       connection: CONNECTION,
@@ -349,13 +325,9 @@ describe("createRedisReadThroughCache", () => {
       ttlSeconds: 60,
       keyPrefix: "p:",
     });
-    vi.spyOn(redisOf(), "eval").mockRejectedValueOnce(
-      new Error("Redis unavailable"),
-    );
+    vi.spyOn(redisOf(), "eval").mockRejectedValueOnce(new Error("Redis unavailable"));
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve(1)),
-    ).resolves.toBe(1);
+    await expect(cache.getOrCompute("k", () => Promise.resolve(1))).resolves.toBe(1);
 
     expect(incSpy).toHaveBeenCalledWith({ operation: "read" });
     expect(warnSpy).toHaveBeenCalledWith(
@@ -365,9 +337,7 @@ describe("createRedisReadThroughCache", () => {
   });
 
   it("warns and counts a state-script failure instead of swallowing it", async () => {
-    const warnSpy = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => undefined);
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const incSpy = vi.spyOn(redisCacheErrorsTotal, "inc");
     const cache = createRedisReadThroughCache({
       connection: CONNECTION,
@@ -375,13 +345,9 @@ describe("createRedisReadThroughCache", () => {
       ttlSeconds: 60,
       keyPrefix: "p:",
     });
-    vi.spyOn(redisOf(), "eval").mockRejectedValueOnce(
-      new Error("generation unavailable"),
-    );
+    vi.spyOn(redisOf(), "eval").mockRejectedValueOnce(new Error("generation unavailable"));
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve("fresh")),
-    ).resolves.toBe("fresh");
+    await expect(cache.getOrCompute("k", () => Promise.resolve("fresh"))).resolves.toBe("fresh");
 
     expect(incSpy).toHaveBeenCalledWith({ operation: "read" });
     expect(warnSpy).toHaveBeenCalledWith(
@@ -394,9 +360,7 @@ describe("createRedisReadThroughCache", () => {
   });
 
   it("warns and counts a Redis write failure instead of swallowing it", async () => {
-    const warnSpy = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => undefined);
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const incSpy = vi.spyOn(redisCacheErrorsTotal, "inc");
     const cache = createRedisReadThroughCache({
       connection: CONNECTION,
@@ -408,9 +372,7 @@ describe("createRedisReadThroughCache", () => {
       .mockResolvedValueOnce([null, "0"])
       .mockRejectedValueOnce(new Error("write refused"));
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve(42)),
-    ).resolves.toBe(42);
+    await expect(cache.getOrCompute("k", () => Promise.resolve(42))).resolves.toBe(42);
 
     expect(incSpy).toHaveBeenCalledWith({ operation: "write" });
     expect(warnSpy).toHaveBeenCalledWith(
@@ -420,9 +382,7 @@ describe("createRedisReadThroughCache", () => {
   });
 
   it("warns (instead of silently swallowing) on a Redis connection-level error event", () => {
-    const warnSpy = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => undefined);
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     createRedisReadThroughCache({
       connection: CONNECTION,
       loggerName: "Test",

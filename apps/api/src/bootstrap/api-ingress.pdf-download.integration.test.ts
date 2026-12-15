@@ -13,8 +13,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvConfig } from "../infrastructure/config/env.schema";
 import type { PrismaService } from "../infrastructure/prisma/prisma.service";
-import type { AppRouter } from "../infrastructure/trpc/trpc.router";
-import { createNullLogger } from "../lib/logger";
+import type { AppRouter } from "../infrastructure/trpc/trpc/trpc.router";
+import { createNullLogger } from "../lib/logger/logger";
 import { createAuthController } from "../modules/auth/index";
 import { mountApiIngress } from "./api-ingress";
 
@@ -67,11 +67,7 @@ function close(server: Server): Promise<void> {
   });
 }
 
-function get(
-  port: number,
-  path: string,
-  cookie?: string,
-): Promise<HttpResponse> {
+function get(port: number, path: string, cookie?: string): Promise<HttpResponse> {
   return new Promise<HttpResponse>((resolve, reject) => {
     const clientReq = request(
       {
@@ -115,9 +111,7 @@ function makeFixture(job: PdfJob | null): Fixture {
       ),
     },
     organization: {
-      findUnique: vi.fn(() =>
-        Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
-      ),
+      findUnique: vi.fn(() => Promise.resolve({ shortName: "Demo", fullName: "Product Team" })),
     },
     pdfExportJob: { findUnique: findJob },
   } as unknown as PrismaService;
@@ -150,8 +144,7 @@ function makeFixture(job: PdfJob | null): Fixture {
   });
 
   const authController = createAuthController(env);
-  const cookieHeader =
-    authController.issueSessionCookie(session).setCookieHeader;
+  const cookieHeader = authController.issueSessionCookie(session).setCookieHeader;
 
   return {
     app,
@@ -234,10 +227,7 @@ describe("mounted PDF download ingress", () => {
     const job = completedJob();
     const fixture = ownFixture(job);
     const bytes = Buffer.from("%PDF-1.7\nmounted-route-bytes");
-    writeFileSync(
-      join(fixture.root, "pdfs", `${JOB_ID}-g${job.generation}.pdf`),
-      bytes,
-    );
+    writeFileSync(join(fixture.root, "pdfs", `${JOB_ID}-g${job.generation}.pdf`), bytes);
     const server = await listen(fixture.app);
     const { port } = server.address() as AddressInfo;
 

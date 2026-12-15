@@ -2,7 +2,7 @@ import type { UserSession } from "@weeklyreport/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import {
   cleanDatabase,
@@ -10,7 +10,7 @@ import {
   disconnectTestPrisma,
   seedTestData,
   TEST_IDS,
-} from "../../../test-utils/prisma-test-helper";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { PublicationService } from "../application/publication.service.js";
 import { PublicationPrismaRepository } from "./publication.prisma-repository";
 
@@ -22,9 +22,7 @@ describe("PublicationPrismaRepository (integration)", () => {
 
   beforeAll(() => {
     repo = new PublicationPrismaRepository(prisma as unknown as PrismaService);
-    service = new PublicationService(repo, createNullLogger(), () =>
-      Promise.resolve(),
-    );
+    service = new PublicationService(repo, createNullLogger(), () => Promise.resolve());
   });
 
   beforeEach(async () => {
@@ -110,13 +108,10 @@ describe("PublicationPrismaRepository (integration)", () => {
       reportingGroupId: expectDefined(testData.head.reportingGroupId),
     };
 
-    const preview = await service.getAssembledPreview(
-      testData.report.id,
-      headSession,
-    );
-    expect(
-      preview.sections.map(({ reportSectionId }) => reportSectionId),
-    ).toEqual([testData.section.id]);
+    const preview = await service.getAssembledPreview(testData.report.id, headSession);
+    expect(preview.sections.map(({ reportSectionId }) => reportSectionId)).toEqual([
+      testData.section.id,
+    ]);
     expect(preview.portfolioOverview).toEqual({
       status: "green",
       totals: { green: 1, yellow: 0, red: 0 },
@@ -133,9 +128,9 @@ describe("PublicationPrismaRepository (integration)", () => {
     });
 
     const full = await service.getAssembledReport(testData.report.id);
-    expect(
-      full.sections.map(({ reportSectionId }) => reportSectionId).sort(),
-    ).toEqual([testData.section.id, sectionB.id].sort());
+    expect(full.sections.map(({ reportSectionId }) => reportSectionId).sort()).toEqual(
+      [testData.section.id, sectionB.id].sort(),
+    );
     expect(full.portfolioOverview).toEqual({
       status: "red",
       totals: { green: 0, yellow: 1, red: 1 },
@@ -190,12 +185,8 @@ describe("PublicationPrismaRepository (integration)", () => {
     expect(expectDefined(result).reportId).toBe(testData.report.id);
     expect(expectDefined(result).status).toBe("draft");
     expect(expectDefined(result).sections).toHaveLength(1);
-    expect(expectDefined(expectDefined(result).sections[0]).authorName).toBe(
-      "Test Lead 1",
-    );
-    expect(
-      expectDefined(expectDefined(result).sections[0]).projects,
-    ).toHaveLength(1);
+    expect(expectDefined(expectDefined(result).sections[0]).authorName).toBe("Test Lead 1");
+    expect(expectDefined(expectDefined(result).sections[0]).projects).toHaveLength(1);
   });
 
   it("orders sections by author name and keeps the order stable across reads", async () => {
@@ -240,25 +231,12 @@ describe("PublicationPrismaRepository (integration)", () => {
       ),
     );
 
-    const firstRead = expectDefined(
-      await service.getAssembledReport(testData.report.id),
-    );
-    const secondRead = expectDefined(
-      await service.getAssembledReport(testData.report.id),
-    );
-    const firstAuthorNames = firstRead.sections.map(
-      (section) => section.authorName,
-    );
-    const secondAuthorNames = secondRead.sections.map(
-      (section) => section.authorName,
-    );
+    const firstRead = expectDefined(await service.getAssembledReport(testData.report.id));
+    const secondRead = expectDefined(await service.getAssembledReport(testData.report.id));
+    const firstAuthorNames = firstRead.sections.map((section) => section.authorName);
+    const secondAuthorNames = secondRead.sections.map((section) => section.authorName);
 
-    expect(firstAuthorNames).toEqual([
-      "Alpha Lead",
-      "Mike Lead",
-      "Test Lead 1",
-      "Zeta Lead",
-    ]);
+    expect(firstAuthorNames).toEqual(["Alpha Lead", "Mike Lead", "Test Lead 1", "Zeta Lead"]);
     expect(secondAuthorNames).toEqual(firstAuthorNames);
 
     const published = await repo.saveAutoPublishedReport({
@@ -270,9 +248,9 @@ describe("PublicationPrismaRepository (integration)", () => {
 
     expect(published.published).toBe(true);
     if (published.published) {
-      expect(
-        published.report.sections.map(({ authorName }) => authorName),
-      ).toEqual(firstAuthorNames);
+      expect(published.report.sections.map(({ authorName }) => authorName)).toEqual(
+        firstAuthorNames,
+      );
     }
     await expect(
       prisma.report.findUnique({
@@ -420,10 +398,7 @@ describe("PublicationPrismaRepository (integration)", () => {
         data: { deadline: currentDeadline },
       });
 
-      const result = await repo.saveAutoPublishedReport(
-        published,
-        expectDefined(selectedDeadline),
-      );
+      const result = await repo.saveAutoPublishedReport(published, expectDefined(selectedDeadline));
 
       expect(result).toEqual({ published: false });
       const reloaded = await prisma.report.findUnique({

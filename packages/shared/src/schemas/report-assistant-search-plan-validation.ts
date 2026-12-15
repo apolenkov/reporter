@@ -1,29 +1,15 @@
 import type { z } from "zod";
 
-import type { SearchPlanBase } from "./report-assistant-search-plan.js";
+import type { SearchPlanBase } from "./report-assistant-search-plan/report-assistant-search-plan.js";
 
-const semanticRecordKinds = new Set([
-  "item",
-  "risk",
-  "decision",
-  "activity_status",
-]);
-const statusRecordKinds = new Set([
-  "product_status",
-  "stage_status",
-  "activity_status",
-]);
+const semanticRecordKinds = new Set(["item", "risk", "decision", "activity_status"]);
+const statusRecordKinds = new Set(["product_status", "stage_status", "activity_status"]);
 const DASHES = /[‐‑‒–—―−]/gu;
 const WHITESPACE = /\s+/gu;
 
 /** Normalizes an assistant search reference for exact, locale-independent matching. */
 export const normalizeEntityReference = (value: string): string =>
-  value
-    .normalize("NFKC")
-    .replaceAll(DASHES, "-")
-    .replaceAll(WHITESPACE, " ")
-    .trim()
-    .toLowerCase();
+  value.normalize("NFKC").replaceAll(DASHES, "-").replaceAll(WHITESPACE, " ").trim().toLowerCase();
 
 const addIssue = (
   ctx: z.RefinementCtx,
@@ -36,10 +22,7 @@ const addIssue = (
 const hasUniqueValues = (values: readonly unknown[]): boolean =>
   new Set(values).size === values.length;
 
-const validatePublished = (
-  plan: SearchPlanBase,
-  ctx: z.RefinementCtx,
-): void => {
+const validatePublished = (plan: SearchPlanBase, ctx: z.RefinementCtx): void => {
   const { published } = plan.periods;
   if (!plan.periods.includeCurrent && published.mode === "none")
     addIssue(ctx, ["periods"], "Select at least one period source.");
@@ -52,56 +35,21 @@ const validatePublished = (
       ["periods", "published"],
       "This published mode cannot have a count or references.",
     );
-  if (
-    published.mode === "latest" &&
-    (published.count === null || published.references.length > 0)
-  )
-    addIssue(
-      ctx,
-      ["periods", "published"],
-      "Latest periods require a count and no references.",
-    );
-  if (
-    published.mode === "named" &&
-    (published.count !== null || published.references.length === 0)
-  )
-    addIssue(
-      ctx,
-      ["periods", "published"],
-      "Named periods require references and no count.",
-    );
+  if (published.mode === "latest" && (published.count === null || published.references.length > 0))
+    addIssue(ctx, ["periods", "published"], "Latest periods require a count and no references.");
+  if (published.mode === "named" && (published.count !== null || published.references.length === 0))
+    addIssue(ctx, ["periods", "published"], "Named periods require references and no count.");
 };
 
-const validateAuthorsAndSubjects = (
-  plan: SearchPlanBase,
-  ctx: z.RefinementCtx,
-): void => {
+const validateAuthorsAndSubjects = (plan: SearchPlanBase, ctx: z.RefinementCtx): void => {
   const { authors, subjects } = plan;
-  if (
-    authors.mode === "self" &&
-    (authors.references.length > 0 || !authors.includeSelf)
-  )
-    addIssue(
-      ctx,
-      ["authors"],
-      "Self mode requires no references and includeSelf.",
-    );
+  if (authors.mode === "self" && (authors.references.length > 0 || !authors.includeSelf))
+    addIssue(ctx, ["authors"], "Self mode requires no references and includeSelf.");
   if (authors.mode === "all_visible" && authors.references.length > 0)
-    addIssue(
-      ctx,
-      ["authors", "references"],
-      "All-visible mode cannot have references.",
-    );
+    addIssue(ctx, ["authors", "references"], "All-visible mode cannot have references.");
   if (authors.mode === "selected" && authors.references.length === 0)
-    addIssue(
-      ctx,
-      ["authors", "references"],
-      "Selected mode requires references.",
-    );
-  if (
-    subjects.linkedActivityMode !== "exclude" &&
-    subjects.productReferences.length === 0
-  )
+    addIssue(ctx, ["authors", "references"], "Selected mode requires references.");
+  if (subjects.linkedActivityMode !== "exclude" && subjects.productReferences.length === 0)
     addIssue(
       ctx,
       ["subjects", "productReferences"],
@@ -109,10 +57,7 @@ const validateAuthorsAndSubjects = (
     );
 };
 
-const validateUniqueArrays = (
-  plan: SearchPlanBase,
-  ctx: z.RefinementCtx,
-): void => {
+const validateUniqueArrays = (plan: SearchPlanBase, ctx: z.RefinementCtx): void => {
   const references = [
     [plan.periods.published.references, ["periods", "published", "references"]],
     [plan.authors.references, ["authors", "references"]],
@@ -158,33 +103,18 @@ const validateFilters = (plan: SearchPlanBase, ctx: z.RefinementCtx): void => {
     (filters.decisionStates.length > 0 || filters.decisionTiming.length > 0) &&
     !permitsKind(recordKinds, "decision")
   )
-    addIssue(
-      ctx,
-      ["recordKinds"],
-      "Decision filters require decision records.",
-    );
+    addIssue(ctx, ["recordKinds"], "Decision filters require decision records.");
   if (
     filters.canonicalHealth.length > 0 &&
     recordKinds.length > 0 &&
     !recordKinds.some((kind) => statusRecordKinds.has(kind))
   )
-    addIssue(
-      ctx,
-      ["recordKinds"],
-      "Canonical health requires a status record kind.",
-    );
+    addIssue(ctx, ["recordKinds"], "Canonical health requires a status record kind.");
   if (filters.priorityRanks.length > 0 && filters.hasPriority !== true)
-    addIssue(
-      ctx,
-      ["filters", "hasPriority"],
-      "Priority ranks require hasPriority true.",
-    );
+    addIssue(ctx, ["filters", "hasPriority"], "Priority ranks require hasPriority true.");
 };
 
-const validateRetrievalAndOutput = (
-  plan: SearchPlanBase,
-  ctx: z.RefinementCtx,
-): void => {
+const validateRetrievalAndOutput = (plan: SearchPlanBase, ctx: z.RefinementCtx): void => {
   const { retrieval, output } = plan;
   if (retrieval.mode === "structured" && retrieval.semanticQuery !== null)
     addIssue(
@@ -208,10 +138,7 @@ const validateRetrievalAndOutput = (
 };
 
 /** Applies cross-field validation rules to a parsed search plan. */
-export const validateSearchPlan = (
-  plan: SearchPlanBase,
-  ctx: z.RefinementCtx,
-): void => {
+export const validateSearchPlan = (plan: SearchPlanBase, ctx: z.RefinementCtx): void => {
   validatePublished(plan, ctx);
   validateAuthorsAndSubjects(plan, ctx);
   validateUniqueArrays(plan, ctx);

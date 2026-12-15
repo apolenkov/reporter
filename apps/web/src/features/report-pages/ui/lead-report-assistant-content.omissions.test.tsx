@@ -36,9 +36,7 @@ function renderOutcome(outcome: Outcome) {
 
 describe("LeadReportAssistantContent left-out records", () => {
   it("says beside an answer what the assistant does not read", () => {
-    expect(
-      renderOutcome(answer({ risks: 2, decisions: 1, unknown: false })),
-    ).toHaveTextContent(
+    expect(renderOutcome(answer({ risks: 2, decisions: 1, unknown: false }))).toHaveTextContent(
       "The assistant does not read 2 unfinished risks and 1 unfinished decision, still being written.",
     );
   });
@@ -49,20 +47,14 @@ describe("LeadReportAssistantContent left-out records", () => {
         kind: "no_results",
         coverage: { risks: 1, decisions: 0, unknown: false },
       }),
-    ).toHaveTextContent(
-      "The assistant does not read 1 unfinished risk, still being written.",
-    );
+    ).toHaveTextContent("The assistant does not read 1 unfinished risk, still being written.");
   });
 
   it("stays silent about reports published before counting", () => {
-    expect(
-      renderOutcome(answer({ risks: 0, decisions: 0, unknown: true })),
-    ).toBeNull();
+    expect(renderOutcome(answer({ risks: 0, decisions: 0, unknown: true }))).toBeNull();
   });
 
   it("stays silent when nothing is left out", () => {
-    expect(
-      renderOutcome(answer({ risks: 0, decisions: 0, unknown: false })),
-    ).toBeNull();
+    expect(renderOutcome(answer({ risks: 0, decisions: 0, unknown: false }))).toBeNull();
   });
 });

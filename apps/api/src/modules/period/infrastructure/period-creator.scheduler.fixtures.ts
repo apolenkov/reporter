@@ -1,8 +1,6 @@
 import type { AppSettings } from "@weeklyreport/shared";
 
-export function makeSettings(
-  overrides: Partial<AppSettings> = {},
-): AppSettings {
+export function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
   return {
     autoCreatePeriods: true,
     defaultDeadlineDays: 4,

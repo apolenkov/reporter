@@ -2,10 +2,7 @@
 
 import { createContext } from "react";
 
-import {
-  createDraftStageMemory,
-  type DraftStageMemory,
-} from "../draft-stage-memory";
+import { createDraftStageMemory, type DraftStageMemory } from "../draft-stage-memory";
 import type { LeadFormGeneration } from "./lead-form-generation";
 
 // One open lead report owns one memory per draft generation. The report level
@@ -30,5 +27,4 @@ export function createDraftStageMemoryScope(): DraftStageMemoryScope {
 }
 
 // Read by the draft hooks; the report-level provider owns the scope instance.
-export const DraftStageMemoryScopeContext =
-  createContext<DraftStageMemoryScope | null>(null);
+export const DraftStageMemoryScopeContext = createContext<DraftStageMemoryScope | null>(null);

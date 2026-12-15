@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ResolvedCompositeProviderProfile } from "../../ai-provider/index.js";
 import { OpenAiCompatibleCapabilityTester } from "./openai-compatible.capability-tester.js";
-import type { OpenAiCompatibleFetch } from "./openai-compatible.transport.js";
+import type { OpenAiCompatibleFetch } from "./openai-compatible/openai-compatible.transport.js";
 
 type CapabilityResult = Readonly<{
   status: string;
@@ -79,16 +79,9 @@ const passingResponses: readonly unknown[] = [
 ];
 
 const fetcherFor =
-  (
-    responses: readonly unknown[],
-    bodies: unknown[],
-    headers: Headers[],
-  ): OpenAiCompatibleFetch =>
+  (responses: readonly unknown[], bodies: unknown[], headers: Headers[]): OpenAiCompatibleFetch =>
   (_input, init) => {
-    const body =
-      typeof init?.body === "string"
-        ? init.body
-        : JSON.stringify(init?.body ?? null);
+    const body = typeof init?.body === "string" ? init.body : JSON.stringify(init?.body ?? null);
     bodies.push(JSON.parse(body) as unknown);
     headers.push(new Headers(init?.headers));
     const responseBody = responses[bodies.length - 1];
@@ -106,10 +99,7 @@ const responseFetcherFor =
     bodies: unknown[],
   ): OpenAiCompatibleFetch =>
   (_input, init) => {
-    const body =
-      typeof init?.body === "string"
-        ? init.body
-        : JSON.stringify(init?.body ?? null);
+    const body = typeof init?.body === "string" ? init.body : JSON.stringify(init?.body ?? null);
     bodies.push(JSON.parse(body) as unknown);
     const response = responses[bodies.length - 1];
     if (!response) throw new Error("missing synthetic response");
@@ -166,9 +156,7 @@ describe("OpenAiCompatibleCapabilityTester", () => {
     expect(JSON.stringify(bodies)).not.toContain("secret-provider-key");
     expect(JSON.stringify(bodies)).toContain("Synthetic");
     expect(
-      headers.every(
-        (value) => value.get("authorization") === "Bearer secret-provider-key",
-      ),
+      headers.every((value) => value.get("authorization") === "Bearer secret-provider-key"),
     ).toBe(true);
   });
 
@@ -598,9 +586,7 @@ describe("OpenAiCompatibleCapabilityTester", () => {
     );
     expect(bodies).toHaveLength(3);
     expect(bodies.slice(0, 2)).toSatisfy((requests: unknown[]) =>
-      requests.every(
-        (body) => !(body as Record<string, unknown>).response_format,
-      ),
+      requests.every((body) => !(body as Record<string, unknown>).response_format),
     );
   });
 });

@@ -18,12 +18,9 @@ import jwt from "jsonwebtoken";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PrismaService } from "../../infrastructure/prisma/prisma.service";
-import { createNullLogger } from "../../lib/logger";
+import { createNullLogger } from "../../lib/logger/logger";
 import { createAuthController } from "../auth/index.js";
-import {
-  handlePdfDownload,
-  type PdfDownloadDeps,
-} from "./pdf-export.download-handler";
+import { handlePdfDownload, type PdfDownloadDeps } from "./pdf-export.download-handler";
 import {
   artifactName,
   asResponse,
@@ -85,9 +82,7 @@ afterEach(async () => {
   await Promise.all(
     ownedStreams.splice(0).map(async (stream) => {
       if (stream.closed) return;
-      const closed = new Promise<void>((resolve) =>
-        stream.once("close", resolve),
-      );
+      const closed = new Promise<void>((resolve) => stream.once("close", resolve));
       stream.destroy();
       await closed;
     }),
@@ -120,8 +115,7 @@ describe("handlePdfDownload", () => {
       );
       const stream = ownedStreams[0];
       const options = vi.mocked(createReadStream).mock.calls[0]?.[1];
-      const fd =
-        options && typeof options === "object" ? options.fd : undefined;
+      const fd = options && typeof options === "object" ? options.fd : undefined;
       if (!stream || typeof fd !== "number") {
         throw new Error("Expected an owned file readable and descriptor");
       }
@@ -129,9 +123,7 @@ describe("handlePdfDownload", () => {
 
       expect(stream.destroyed).toBe(true);
       expect(stream.readableEnded).toBe(false);
-      expect(() => fstatSync(fd)).toThrow(
-        expect.objectContaining({ code: "EBADF" }),
-      );
+      expect(() => fstatSync(fd)).toThrow(expect.objectContaining({ code: "EBADF" }));
       expect(res.listenerCount("close")).toBe(0);
     },
   );
@@ -302,89 +294,68 @@ describe("handlePdfDownload", () => {
     expect(logError).not.toHaveBeenCalled();
   });
 
-  describe.each(["EACCES", "ENOTDIR"] as const)(
-    "native %s artifact open failure",
-    (code) => {
-      // Root can bypass chmod permission bits; ENOTDIR stays native coverage at any UID.
-      it.skipIf(
-        code === "EACCES" &&
-          (typeof process.getuid !== "function" || process.getuid() === 0),
-      )(
-        "returns 500 after a readable control (EACCES requires a non-root POSIX user)",
-        async () => {
-          writeArtifact(1, "PDF-BYTES");
-          const filePath = join(pdfDir, artifactName(1));
-          const owner = {
-            ...headSession,
-            userId: "a0000000-0000-4000-8000-000000000001",
-            reportingGroupId: "b0000000-0000-4000-8000-000000000001",
-          };
-          const authController = createAuthController(process.env);
-          const token = authController.issueSessionCookie(owner).token;
-          const prisma = {
-            ...makePrisma({ job: completedJob(owner.userId) }),
-            user: {
-              findUnique: () =>
-                Promise.resolve({
-                  isActive: true,
-                  role: "head",
-                  reportingGroupId: owner.reportingGroupId,
-                  reportingGroup: { name: "Group 1" },
-                  viewerGroupAccess: [],
-                }),
-            },
-          } as unknown as PrismaService;
-          const logError = vi.fn();
-          const deps = makeDeps({
-            prisma,
-            verifySessionToken: (value) =>
-              authController.verifySessionToken(value),
-            logger: { ...createNullLogger(), error: logError },
-          });
-          const readable = new MockResponse();
-          const finished = once(readable, "finish");
-          await handlePdfDownload(
-            makeReq({ cookie: token }),
-            asResponse(readable),
-            deps,
-          );
-          await finished;
-          expect(readable.statusCode).toBe(200);
-          expect(readable.body).toBe("PDF-BYTES");
-
-          const failingDirectory =
-            code === "EACCES" ? pdfDir : join(fixtureRoot, "not-a-directory");
-          if (code === "EACCES") chmodSync(filePath, 0o000);
-          else writeFileSync(failingDirectory, "regular file");
-          try {
-            expect(() =>
-              realFs.openSync(
-                join(failingDirectory, artifactName(1)),
-                realFs.constants.O_RDONLY,
-              ),
-            ).toThrow(expect.objectContaining({ code }));
-            const unreadable = new MockResponse();
-            await handlePdfDownload(
-              makeReq({ cookie: token }),
-              asResponse(unreadable),
-              { ...deps, pdfDir: failingDirectory },
-            );
-            expect(unreadable.body).toBe("");
-            expect(unreadable.statusCode).toBe(500);
-            expect(logError).toHaveBeenCalledExactlyOnceWith(
-              "pdf artifact open failed",
-              {
-                jobId: JOB_ID,
-                code,
-              },
-            );
-          } finally {
-            if (code === "EACCES") chmodSync(filePath, 0o600);
-          }
+  describe.each(["EACCES", "ENOTDIR"] as const)("native %s artifact open failure", (code) => {
+    // Root can bypass chmod permission bits; ENOTDIR stays native coverage at any UID.
+    it.skipIf(
+      code === "EACCES" && (typeof process.getuid !== "function" || process.getuid() === 0),
+    )("returns 500 after a readable control (EACCES requires a non-root POSIX user)", async () => {
+      writeArtifact(1, "PDF-BYTES");
+      const filePath = join(pdfDir, artifactName(1));
+      const owner = {
+        ...headSession,
+        userId: "a0000000-0000-4000-8000-000000000001",
+        reportingGroupId: "b0000000-0000-4000-8000-000000000001",
+      };
+      const authController = createAuthController(process.env);
+      const token = authController.issueSessionCookie(owner).token;
+      const prisma = Object.assign(makePrisma({ job: completedJob(owner.userId) }), {
+        user: {
+          findUnique: () =>
+            Promise.resolve({
+              isActive: true,
+              role: "head",
+              reportingGroupId: owner.reportingGroupId,
+              reportingGroup: { name: "Group 1" },
+              viewerGroupAccess: [],
+            }),
         },
-      );
-    },
-  );
+      }) as unknown as PrismaService;
+      const logError = vi.fn();
+      const deps = makeDeps({
+        prisma,
+        verifySessionToken: (value) => authController.verifySessionToken(value),
+        logger: { ...createNullLogger(), error: logError },
+      });
+      const readable = new MockResponse();
+      const finished = once(readable, "finish");
+      await handlePdfDownload(makeReq({ cookie: token }), asResponse(readable), deps);
+      await finished;
+      expect(readable.statusCode).toBe(200);
+      expect(readable.body).toBe("PDF-BYTES");
+
+      const failingDirectory = code === "EACCES" ? pdfDir : join(fixtureRoot, "not-a-directory");
+      if (code === "EACCES") chmodSync(filePath, 0o000);
+      else writeFileSync(failingDirectory, "regular file");
+      try {
+        expect(() =>
+          realFs.openSync(join(failingDirectory, artifactName(1)), realFs.constants.O_RDONLY),
+        ).toThrow(expect.objectContaining({ code }));
+        const unreadable = new MockResponse();
+        await handlePdfDownload(makeReq({ cookie: token }), asResponse(unreadable), {
+          ...deps,
+          pdfDir: failingDirectory,
+        });
+        expect(unreadable.body).toBe("");
+        expect(unreadable.statusCode).toBe(500);
+        expect(logError).toHaveBeenCalledExactlyOnceWith("pdf artifact open failed", {
+          jobId: JOB_ID,
+          code,
+        });
+      } finally {
+        if (code === "EACCES") chmodSync(filePath, 0o600);
+      }
+    });
+  });
 
   it("refuses to serve an artifact that is a symlink planted in the artifacts dir (404)", async () => {
     // A symlink at the generation-scoped artifact path must be rejected at
@@ -407,10 +378,10 @@ describe("handlePdfDownload", () => {
 
     expect(res.statusCode).toBe(404);
     expect(res.body).toBe("");
-    expect(logWarn).toHaveBeenCalledExactlyOnceWith(
-      "pdf artifact symlink refused",
-      { jobId: JOB_ID, code: "ELOOP" },
-    );
+    expect(logWarn).toHaveBeenCalledExactlyOnceWith("pdf artifact symlink refused", {
+      jobId: JOB_ID,
+      code: "ELOOP",
+    });
     expect(logError).not.toHaveBeenCalled();
     expect(JSON.stringify(logWarn.mock.calls)).not.toContain(fixtureRoot);
   });
@@ -539,11 +510,9 @@ describe("handlePdfDownload", () => {
 
   it("rejects a PDF-export worker token in the session cookie (401)", async () => {
     const authController = createAuthController(process.env);
-    const workerToken = jwt.sign(
-      { reportId: REPORT_ID, kind: "pdf-export" },
-      PDF_SECRET,
-      { expiresIn: "5m" },
-    );
+    const workerToken = jwt.sign({ reportId: REPORT_ID, kind: "pdf-export" }, PDF_SECRET, {
+      expiresIn: "5m",
+    });
     const res = new MockResponse();
 
     await handlePdfDownload(

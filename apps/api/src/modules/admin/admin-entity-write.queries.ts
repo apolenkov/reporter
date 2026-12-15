@@ -9,9 +9,9 @@ import {
 } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
-import { isUniqueViolation } from "../../lib/prisma-unique-violation";
-import { reconcileProjectAssignment } from "../../lib/project-assignment.js";
-import { lockUserAndAssertActivityAssignments } from "../../lib/user-activity-assignment.js";
+import { isUniqueViolation } from "../../lib/logger/prisma-unique-violation";
+import { reconcileProjectAssignment } from "../../lib/logger/project-assignment.js";
+import { lockUserAndAssertActivityAssignments } from "../../lib/saml-env-keys/user-activity-assignment.js";
 import { buildTransition } from "../period/index.js";
 import {
   AdminLastAdminError,
@@ -20,8 +20,8 @@ import {
   AdminUserNotFoundError,
   AdminUserPublishedHistoryError,
   AdminUserReportingGroupRequiredError,
-} from "./admin-shared.js";
-import { resolveLifecycle } from "./snapshot-lifecycle.js";
+} from "./admin-reopen-request-lifecycle/admin-shared.js";
+import { resolveLifecycle } from "./reminder-policy-audit/snapshot-lifecycle.js";
 
 // Locks every active administrator, so two concurrent demotions serialize, and
 // rejects the write when the target is the only one left.
@@ -55,10 +55,7 @@ function resolveReportingGroupId(user: AdminUser): string | null {
   return user.reportingGroupId;
 }
 
-export async function upsertUser(
-  prisma: PrismaService,
-  user: AdminUser,
-): Promise<void> {
+export async function upsertUser(prisma: PrismaService, user: AdminUser): Promise<void> {
   const reportingGroupId = resolveReportingGroupId(user);
   // The denormalized display name is recomputed from the structured parts
   // server-side so the `name === composeName(parts)` invariant holds for every
@@ -110,16 +107,11 @@ export async function upsertUser(
     });
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    throw new AdminUserConflictError(
-      "A user with this email or SAML identity already exists.",
-    );
+    throw new AdminUserConflictError("A user with this email or SAML identity already exists.");
   }
 }
 
-export async function removeUser(
-  prisma: PrismaService,
-  userId: string,
-): Promise<void> {
+export async function removeUser(prisma: PrismaService, userId: string): Promise<void> {
   const publishedReport = await prisma.report.findFirst({
     where: { publishedById: userId },
     select: { id: true },
@@ -172,10 +164,7 @@ export async function removeUser(
 }
 
 // Session revocation is the caller's job.
-export async function deactivateUser(
-  prisma: PrismaService,
-  userId: string,
-): Promise<void> {
+export async function deactivateUser(prisma: PrismaService, userId: string): Promise<void> {
   try {
     await prisma.$transaction(async (tx) => {
       await assertNotLastActiveAdmin(tx, userId);
@@ -196,10 +185,7 @@ export async function deactivateUser(
 }
 
 // Session restoration is the caller's job.
-export async function activateUser(
-  prisma: PrismaService,
-  userId: string,
-): Promise<void> {
+export async function activateUser(prisma: PrismaService, userId: string): Promise<void> {
   try {
     await prisma.user.update({
       where: { id: userId },
@@ -214,17 +200,11 @@ export async function activateUser(
   }
 }
 
-export async function upsertProject(
-  prisma: PrismaService,
-  project: AdminProject,
-): Promise<void> {
+export async function upsertProject(prisma: PrismaService, project: AdminProject): Promise<void> {
   await prisma.$transaction((tx) => reconcileProjectAssignment(tx, project));
 }
 
-export async function removeProject(
-  prisma: PrismaService,
-  projectId: string,
-): Promise<void> {
+export async function removeProject(prisma: PrismaService, projectId: string): Promise<void> {
   // Archive rather than delete: a project carries historical report content.
   // Only a missing row (P2025) becomes a typed NOT_FOUND; any other failure
   // propagates unchanged.
@@ -236,9 +216,7 @@ export async function removeProject(
   } catch (error: unknown) {
     const prismaError = error as { code?: string } | null;
     if (prismaError?.code === "P2025") {
-      throw new AdminProjectNotFoundError(
-        `Project ${projectId} was not found.`,
-      );
+      throw new AdminProjectNotFoundError(`Project ${projectId} was not found.`);
     }
     throw error;
   }
@@ -269,9 +247,7 @@ export async function writePeriodRow(
     publishedSnapshot:
       period.publishedSnapshot === null
         ? Prisma.DbNull
-        : (JSON.parse(
-            JSON.stringify(period.publishedSnapshot),
-          ) as Prisma.InputJsonValue),
+        : (JSON.parse(JSON.stringify(period.publishedSnapshot)) as Prisma.InputJsonValue),
     ...lifecycle,
   };
   if (existing) {

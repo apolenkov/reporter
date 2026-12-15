@@ -1,8 +1,4 @@
-import {
-  isCompleteDecision,
-  isCompleteRisk,
-  type RecordOmission,
-} from "@weeklyreport/shared";
+import { isCompleteDecision, isCompleteRisk, type RecordOmission } from "@weeklyreport/shared";
 
 import type { PrismaReportSectionWithRelations as SectionRow } from "../report-sections.include.js";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AesGcmCredentialCodec } from "../infrastructure/credential-codec.js";
+import { AesGcmCredentialCodec } from "../infrastructure/ai-provider/credential-codec.js";
 import {
   buildCompositeTestIdentity,
   buildEmbeddingScopeIdentity,

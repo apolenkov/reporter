@@ -81,9 +81,7 @@ const sectionLead1: ReportSectionReadModel = {
   reviews: [],
 };
 
-function makeSummary(
-  overrides: Partial<ArchiveReportSummary> = {},
-): ArchiveReportSummary {
+function makeSummary(overrides: Partial<ArchiveReportSummary> = {}): ArchiveReportSummary {
   return {
     reportId: "22222222-2222-4222-8222-222222222222",
     periodStart: new Date("2026-04-06T00:00:00.000Z"),
@@ -132,8 +130,7 @@ function createInMemoryRepository(
     // service treats the cursor as opaque, so this stub keys off reportId.
     listArchiveReports(pagination) {
       const sorted = [...summaries].sort(
-        (left, right) =>
-          right.publishedAt.getTime() - left.publishedAt.getTime(),
+        (left, right) => right.publishedAt.getTime() - left.publishedAt.getTime(),
       );
       if (!pagination) {
         return Promise.resolve({
@@ -146,9 +143,7 @@ function createInMemoryRepository(
         : 0;
       const page = sorted.slice(start, start + pagination.limit);
       const nextCursor =
-        start + pagination.limit < sorted.length
-          ? (page.at(-1)?.reportId ?? null)
-          : null;
+        start + pagination.limit < sorted.length ? (page.at(-1)?.reportId ?? null) : null;
       return Promise.resolve({ items: structuredClone(page), nextCursor });
     },
     getArchiveReport(reportId: string): Promise<{
@@ -191,9 +186,7 @@ describe("ArchiveService — contract tests", () => {
       const repo = createInMemoryRepository([malformed], new Map());
       const service = new ArchiveService(repo);
 
-      await expect(
-        service.listArchiveReports(undefined, adminSession),
-      ).rejects.toThrow(ZodError);
+      await expect(service.listArchiveReports(undefined, adminSession)).rejects.toThrow(ZodError);
     });
 
     it("handles single report", async () => {
@@ -216,16 +209,12 @@ describe("ArchiveService — contract tests", () => {
       const baseDate = new Date("2026-01-01T00:00:00.000Z");
 
       for (let i = 0; i < 7; i++) {
-        const publishedAt = new Date(
-          baseDate.getTime() + i * 7 * 24 * 60 * 60 * 1000,
-        );
+        const publishedAt = new Date(baseDate.getTime() + i * 7 * 24 * 60 * 60 * 1000);
         const reportUuidSuffix = (i + 1).toString().padStart(12, "0");
         summaries.push(
           makeSummary({
             reportId: `${reportUuidSuffix.slice(0, 8)}-0000-4000-8000-${reportUuidSuffix}`,
-            periodStart: new Date(
-              publishedAt.getTime() - 7 * 24 * 60 * 60 * 1000,
-            ),
+            periodStart: new Date(publishedAt.getTime() - 7 * 24 * 60 * 60 * 1000),
             periodEnd: publishedAt,
             publishedAt,
           }),
@@ -240,9 +229,7 @@ describe("ArchiveService — contract tests", () => {
 
       expect(reports).toHaveLength(7);
       for (let i = 0; i < reports.length - 1; i++) {
-        expect(
-          expectDefined(reports[i]).publishedAt.getTime(),
-        ).toBeGreaterThanOrEqual(
+        expect(expectDefined(reports[i]).publishedAt.getTime()).toBeGreaterThanOrEqual(
           expectDefined(reports[i + 1]).publishedAt.getTime(),
         );
       }
@@ -253,9 +240,7 @@ describe("ArchiveService — contract tests", () => {
     it("returns report detail when found", async () => {
       const reportId = "22222222-2222-4222-8222-222222222222";
       const detail = makeDetail();
-      const details = new Map<string, ArchiveReportDetail>([
-        [reportId, detail],
-      ]);
+      const details = new Map<string, ArchiveReportDetail>([[reportId, detail]]);
       const repo = createInMemoryRepository([], details);
       const service = new ArchiveService(repo);
 
@@ -273,12 +258,12 @@ describe("ArchiveService — contract tests", () => {
 
       const missingId = "99999999-9999-4999-8999-999999999999";
 
-      await expect(
-        service.getArchiveReport(missingId, adminSession),
-      ).rejects.toThrow(ArchiveDomainError);
-      await expect(
-        service.getArchiveReport(missingId, adminSession),
-      ).rejects.toThrow(`Archive report ${missingId} was not found.`);
+      await expect(service.getArchiveReport(missingId, adminSession)).rejects.toThrow(
+        ArchiveDomainError,
+      );
+      await expect(service.getArchiveReport(missingId, adminSession)).rejects.toThrow(
+        `Archive report ${missingId} was not found.`,
+      );
     });
 
     it("validates output through Zod schema (rejects malformed detail)", async () => {
@@ -302,15 +287,11 @@ describe("ArchiveService — contract tests", () => {
         },
       } as unknown as ArchiveReportDetail;
 
-      const details = new Map<string, ArchiveReportDetail>([
-        [reportId, malformedDetail],
-      ]);
+      const details = new Map<string, ArchiveReportDetail>([[reportId, malformedDetail]]);
       const repo = createInMemoryRepository([], details);
       const service = new ArchiveService(repo);
 
-      await expect(
-        service.getArchiveReport(reportId, adminSession),
-      ).rejects.toThrow(ZodError);
+      await expect(service.getArchiveReport(reportId, adminSession)).rejects.toThrow(ZodError);
     });
 
     it("returns report with sections sorted by authorName ascending", async () => {
@@ -335,9 +316,7 @@ describe("ArchiveService — contract tests", () => {
       };
       // Fed in non-alphabetical input order to verify the service sorts.
       const detail = makeDetail({ sections: [sectionZ, sectionLead1] });
-      const details = new Map<string, ArchiveReportDetail>([
-        [reportId, detail],
-      ]);
+      const details = new Map<string, ArchiveReportDetail>([[reportId, detail]]);
       const repo = createInMemoryRepository([], details);
       const service = new ArchiveService(repo);
 
@@ -350,9 +329,7 @@ describe("ArchiveService — contract tests", () => {
     it("includes full assembled report with sections", async () => {
       const reportId = "22222222-2222-4222-8222-222222222222";
       const detail = makeDetail({ sections: [sectionLead1] });
-      const details = new Map<string, ArchiveReportDetail>([
-        [reportId, detail],
-      ]);
+      const details = new Map<string, ArchiveReportDetail>([[reportId, detail]]);
       const repo = createInMemoryRepository([], details);
       const service = new ArchiveService(repo);
 
@@ -364,19 +341,13 @@ describe("ArchiveService — contract tests", () => {
       expect(section.authorName).toBe("Lead Alpha");
       expect(section.status).toBe("submitted");
       expect(section.projects).toHaveLength(1);
-      expect(expectDefined(section.projects[0]).projectName).toBe(
-        "Project Alpha",
-      );
+      expect(expectDefined(section.projects[0]).projectName).toBe("Project Alpha");
       expect(section.items).toHaveLength(1);
-      expect(expectDefined(section.items[0]).text).toBe(
-        "Implement API gateway",
-      );
+      expect(expectDefined(section.items[0]).text).toBe("Implement API gateway");
       expect(section.risks).toHaveLength(1);
       expect(expectDefined(section.risks[0]).risk).toBe("Vendor delay risk");
       expect(section.decisions).toHaveLength(1);
-      expect(expectDefined(section.decisions[0]).text).toBe(
-        "Upgrade to Node 22",
-      );
+      expect(expectDefined(section.decisions[0]).text).toBe("Upgrade to Node 22");
     });
   });
 });

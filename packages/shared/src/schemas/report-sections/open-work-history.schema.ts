@@ -50,14 +50,8 @@ export const leadOpenWorkHistoryOutputSchema = z
   .readonly();
 
 /** Raw cursor-page request accepted by `leadForm.openWork`. */
-export type LeadOpenWorkHistoryInput = z.input<
-  typeof leadOpenWorkHistoryInputSchema
->;
+export type LeadOpenWorkHistoryInput = z.input<typeof leadOpenWorkHistoryInputSchema>;
 /** One full item occurrence with immutable lineage and source provenance. */
-export type LeadOpenWorkHistoryOccurrence = z.infer<
-  typeof leadOpenWorkHistoryOccurrenceSchema
->;
+export type LeadOpenWorkHistoryOccurrence = z.infer<typeof leadOpenWorkHistoryOccurrenceSchema>;
 /** Bounded historical item occurrences plus an opaque continuation cursor. */
-export type LeadOpenWorkHistoryOutput = z.infer<
-  typeof leadOpenWorkHistoryOutputSchema
->;
+export type LeadOpenWorkHistoryOutput = z.infer<typeof leadOpenWorkHistoryOutputSchema>;

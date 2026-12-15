@@ -18,9 +18,7 @@ vi.mock("../../report-sections/index.js", () => ({
 }));
 // The freeze sequence is unit-tested in search; here it only returns the frozen graph.
 vi.mock("../../search/index.js", () => ({
-  freezePublishedSnapshot: vi
-    .fn()
-    .mockResolvedValue({ reportId: "rep-1", status: "published" }),
+  freezePublishedSnapshot: vi.fn().mockResolvedValue({ reportId: "rep-1", status: "published" }),
 }));
 
 const asAny = (value: unknown): never => value as never;
@@ -65,13 +63,11 @@ function makeRepo(
 describe("PublicationPrismaRepository.getAssembledPreview", () => {
   it("rejects a preview without a session before querying the report", async () => {
     const findUnique = vi.fn();
-    const repo = new PublicationPrismaRepository(
-      asAny({ report: { findUnique } }),
-    );
+    const repo = new PublicationPrismaRepository(asAny({ report: { findUnique } }));
 
-    await expect(
-      repo.getAssembledPreview("rep-1", asAny(undefined)),
-    ).rejects.toThrow("without a scope session");
+    await expect(repo.getAssembledPreview("rep-1", asAny(undefined))).rejects.toThrow(
+      "without a scope session",
+    );
     expect(findUnique).not.toHaveBeenCalled();
   });
 });
@@ -172,10 +168,7 @@ describe("PublicationPrismaRepository.saveAutoPublishedReport", () => {
     const findUniqueOrThrow = vi.fn().mockResolvedValue({ id: "rep-1" });
     const update = vi.fn().mockResolvedValue({ id: "rep-1" });
     const pauseRules = vi.fn().mockResolvedValue({ count: 1 });
-    const repo = makeRepo(
-      { updateMany, findUnique, findUniqueOrThrow, update },
-      pauseRules,
-    );
+    const repo = makeRepo({ updateMany, findUnique, findUniqueOrThrow, update }, pauseRules);
 
     const result = await repo.saveAutoPublishedReport(autoReport);
 

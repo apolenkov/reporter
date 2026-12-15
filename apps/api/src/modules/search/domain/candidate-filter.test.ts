@@ -1,18 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  filterCandidates,
-  limitCandidates,
-  sortCandidates,
-} from "./candidate-filter.js";
+import { filterCandidates, limitCandidates, sortCandidates } from "./candidate-filter.js";
 import type {
   ItemCandidate,
   ResolvedSearchPlan,
-} from "./report-retrieval.types.js";
+} from "./period-source-selection/report-retrieval.types.js";
 
-const plan = (
-  overrides: Partial<ResolvedSearchPlan["plan"]> = {},
-): ResolvedSearchPlan => ({
+const plan = (overrides: Partial<ResolvedSearchPlan["plan"]> = {}): ResolvedSearchPlan => ({
   plan: {
     periods: {
       includeCurrent: true,
@@ -127,11 +121,7 @@ describe("candidate filters and limits", () => {
       linkedActivityMode: "include",
     };
     expect(
-      filterCandidates(
-        [activity],
-        { ...plan({ subjects }), productIds: ["product-a"] },
-        clock,
-      ),
+      filterCandidates([activity], { ...plan({ subjects }), productIds: ["product-a"] }, clock),
     ).toEqual([activity]);
     expect(
       filterCandidates(
@@ -149,19 +139,11 @@ describe("candidate filters and limits", () => {
     const candidate = item();
 
     expect(
-      filterCandidates(
-        [candidate],
-        { ...plan(), periodIds: ["other-period"] },
-        clock,
-      ),
+      filterCandidates([candidate], { ...plan(), periodIds: ["other-period"] }, clock),
     ).toEqual([]);
-    expect(
-      filterCandidates(
-        [candidate],
-        { ...plan(), periodIds: ["period"] },
-        clock,
-      ),
-    ).toEqual([candidate]);
+    expect(filterCandidates([candidate], { ...plan(), periodIds: ["period"] }, clock)).toEqual([
+      candidate,
+    ]);
   });
 
   it("sorts structured results without mutating the input", () => {
@@ -176,10 +158,7 @@ describe("candidate filters and limits", () => {
       identity: { occurrenceId: "newer", recordId: "newer", lineageId: null },
     });
     const candidates = [older, newer];
-    expect(sortCandidates(candidates, "structured", new Map())).toEqual([
-      newer,
-      older,
-    ]);
+    expect(sortCandidates(candidates, "structured", new Map())).toEqual([newer, older]);
     expect(candidates).toEqual([older, newer]);
   });
 
@@ -191,14 +170,10 @@ describe("candidate filters and limits", () => {
       }),
     ];
     expect(
-      limitCandidates(
-        candidates,
-        plan({ output: { ...plan().plan.output, exhaustive: true } }),
-        {
-          candidateLimit: 1,
-          exhaustiveLimit: 1,
-        },
-      ),
+      limitCandidates(candidates, plan({ output: { ...plan().plan.output, exhaustive: true } }), {
+        candidateLimit: 1,
+        exhaustiveLimit: 1,
+      }),
     ).toEqual({ kind: "result_set_too_large", totalCount: 2 });
     expect(
       limitCandidates(candidates, plan(), {

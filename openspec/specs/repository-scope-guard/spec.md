@@ -7,7 +7,7 @@ reads from returning cross-group data. Repository consumers derive a target-
 specific Prisma `where` fragment from the current session and fail closed to an
 empty result when the caller has no allowed groups.
 
-Consumer surface: `apps/api/src/lib/group-scope.ts` — `groupScopeFilter` and
+Consumer surface: `apps/api/src/lib/dev-auth-fence/group-scope.ts` — `groupScopeFilter` and
 `guardGroupScope`; group-scoped repositories under `apps/api/src/modules/`.
 
 ## Requirements

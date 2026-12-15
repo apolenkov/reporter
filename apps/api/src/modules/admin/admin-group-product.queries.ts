@@ -10,12 +10,12 @@ import {
 } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
-import { isUniqueViolation } from "../../lib/prisma-unique-violation";
-import { lockAndValidateProjectOwnership } from "../../lib/user-activity-assignment.js";
+import { isUniqueViolation } from "../../lib/logger/prisma-unique-violation";
+import { lockAndValidateProjectOwnership } from "../../lib/saml-env-keys/user-activity-assignment.js";
 import {
   AdminGroupProductConflictError,
   type ProductGroupOwnership,
-} from "./admin-shared.js";
+} from "./admin-reopen-request-lifecycle/admin-shared.js";
 
 // Name the current owner so the admin can resolve the conflict explicitly.
 async function throwProductOwnershipConflict(
@@ -92,8 +92,7 @@ export async function attachProductToGroup(
       const winner = await tx.groupProduct.findUnique({
         where: { productId: input.productId },
       });
-      if (winner?.groupId === input.groupId)
-        return groupProductSchema.parse(winner);
+      if (winner?.groupId === input.groupId) return groupProductSchema.parse(winner);
       if (winner) return throwProductOwnershipConflict(tx, winner.groupId);
       throw new AdminGroupProductConflictError(
         "Product ownership changed concurrently. Refresh and try again.",
@@ -155,10 +154,7 @@ export async function listProductGroupOwnership(
     include: { group: { select: { id: true, name: true } } },
   });
   const ownerByProductId = new Map(
-    rows.map((row) => [
-      row.productId,
-      { id: row.group.id, name: row.group.name },
-    ]),
+    rows.map((row) => [row.productId, { id: row.group.id, name: row.group.name }]),
   );
   return productIds.map((productId) => ({
     productId,

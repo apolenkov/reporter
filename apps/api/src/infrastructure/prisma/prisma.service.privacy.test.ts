@@ -7,8 +7,8 @@ import { logs } from "@opentelemetry/api";
 import type { Prisma } from "@prisma/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createAppLogger } from "../../lib/logger.js";
-import { NestAppLoggerAdapter } from "../../lib/nest-app-logger.adapter.js";
+import { createAppLogger } from "../../lib/logger/logger.js";
+import { NestAppLoggerAdapter } from "../../lib/logger/nest-app-logger.adapter.js";
 import type { EnvConfig } from "../config/env.schema.js";
 import { PrismaService } from "./prisma.service.js";
 
@@ -34,8 +34,7 @@ describe("PrismaService event logging privacy", () => {
         enabled: () => true,
       });
       const service = new PrismaService({
-        DATABASE_URL:
-          "postgresql://synthetic:synthetic@127.0.0.1:1/no_database",
+        DATABASE_URL: "postgresql://synthetic:synthetic@127.0.0.1:1/no_database",
         DB_POOL_MAX: 1,
         DB_POOL_IDLE_TIMEOUT_MS: 1000,
         DB_POOL_CONNECTION_TIMEOUT_MS: 1,

@@ -1,13 +1,7 @@
-import type {
-  AiProviderConnectionRole,
-  AiProviderProfileCapability,
-} from "@weeklyreport/shared";
+import type { AiProviderConnectionRole, AiProviderProfileCapability } from "@weeklyreport/shared";
 import type { RefObject } from "react";
 
-import {
-  EmbeddingFields,
-  GenerationFields,
-} from "./ai-provider-configuration-fields.sections";
+import { EmbeddingFields, GenerationFields } from "./ai-provider-configuration-fields.sections";
 import { type AiProviderFormState } from "./ai-provider-configuration-fields.types";
 
 export type { AiProviderFormState } from "./ai-provider-configuration-fields.types";
@@ -27,10 +21,7 @@ type ConfigurationFieldsProps = Readonly<{
 const roleProfiles = (
   capabilities: readonly AiProviderProfileCapability[],
   role: AiProviderConnectionRole,
-) =>
-  capabilities
-    .filter(({ roles }) => roles.includes(role))
-    .map(({ profile }) => profile);
+) => capabilities.filter(({ roles }) => roles.includes(role)).map(({ profile }) => profile);
 
 export function AiProviderConfigurationFields({
   form,
@@ -46,9 +37,7 @@ export function AiProviderConfigurationFields({
 }: ConfigurationFieldsProps) {
   const generationProfiles = roleProfiles(profileCapabilities, "generation");
   const embeddingProfiles = roleProfiles(profileCapabilities, "embeddings");
-  const requiresSeparateEmbeddings = !embeddingProfiles.includes(
-    form.generation.profile,
-  );
+  const requiresSeparateEmbeddings = !embeddingProfiles.includes(form.generation.profile);
   return (
     <div
       className="grid gap-4 lg:grid-cols-2 lg:items-stretch"

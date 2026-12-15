@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  utimesSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, test } from "vitest";
@@ -61,11 +55,7 @@ test("unique published names remain subject to retention and health freshness", 
       encoding: "utf8",
       timeout: 10_000,
     });
-  assert.equal(
-    health().status,
-    0,
-    "health did not recognize a unique published dump",
-  );
+  assert.equal(health().status, 0, "health did not recognize a unique published dump");
   for (const file of readdirSync(backups).filter(
     (file) => file.startsWith("weeklyreport-") && file.endsWith(".dump"),
   )) {

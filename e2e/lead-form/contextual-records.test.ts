@@ -2,15 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { openLeadReport } from "./access.js";
-import {
-  command,
-  fill,
-  findRole,
-  getAttr,
-  reload,
-  snapshot,
-  waitText,
-} from "./browser.js";
+import { command, fill, findRole, getAttr, reload, snapshot, waitText } from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
 import { assertFocused } from "./focus.js";
 import {
@@ -68,16 +60,9 @@ for (const kind of ["risk", "decision"] as const) {
       await waitClosed(form);
       await waitText("Saved draft — needs details");
       await assertFocused(start);
-      assert.equal(
-        await getAttr("article:has(:focus)", "aria-label"),
-        unit.name,
-      );
+      assert.equal(await getAttr("article:has(:focus)", "aria-label"), unit.name);
       await reload();
-      const counts = await scopedRef(
-        unit,
-        "button",
-        /^\d+ risks? · \d+ decisions?$/u,
-      );
+      const counts = await scopedRef(unit, "button", /^\d+ risks? · \d+ decisions?$/u);
       await command(["click", counts]);
       await scopedRef(unit, "button", text);
       const page = await snapshot();
@@ -85,18 +70,11 @@ for (const kind of ["risk", "decision"] as const) {
       const matches = scopeSnapshots(article, "listitem").filter(
         (row) => scopeCount(row, "button", text) === 1,
       );
-      assert.equal(
-        matches.length,
-        1,
-        "Expected one persisted record in its unit",
-      );
+      assert.equal(matches.length, 1, "Expected one persisted record in its unit");
       const [record] = matches;
       assert.ok(record);
       assert.match(record.snapshot, /Incomplete/u);
-      await command([
-        "click",
-        oneRef(page, "button", /^Submit · \d+ to fix$/u),
-      ]);
+      await command(["click", oneRef(page, "button", /^Submit · \d+ to fix$/u)]);
       const blocker = oneRef(
         await snapshot(),
         "link",
@@ -109,11 +87,7 @@ for (const kind of ["risk", "decision"] as const) {
         "document.activeElement?.matches('[role=dialog] textarea[id$=impact]')",
       ]);
       await findRole("button", "Cancel", "click");
-      const submit = oneRef(
-        await snapshot(),
-        "button",
-        /^Submit · \d+ to fix$/u,
-      );
+      const submit = oneRef(await snapshot(), "button", /^Submit · \d+ to fix$/u);
       assert.equal(
         await getAttr(submit, "aria-disabled"),
         "true",

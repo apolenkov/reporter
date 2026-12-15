@@ -107,9 +107,7 @@ describe("SentryExceptionFilter", () => {
     const captureException = vi.mocked(Sentry.captureException);
     const host = makeHost();
 
-    expect(() =>
-      filter.catch({ statusCode: 404, message: "not found" }, host),
-    ).not.toThrow();
+    expect(() => filter.catch({ statusCode: 404, message: "not found" }, host)).not.toThrow();
 
     expect(captureException).toHaveBeenCalledOnce();
     expect(httpAdapter.reply).toHaveBeenCalledOnce();

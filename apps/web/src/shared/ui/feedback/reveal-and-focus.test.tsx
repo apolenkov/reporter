@@ -8,11 +8,7 @@ function Disclosure() {
   const [open, setOpen] = useState(false);
   return (
     <article>
-      <button
-        aria-expanded={open}
-        aria-controls="focus-panel"
-        onClick={() => setOpen(true)}
-      >
+      <button aria-expanded={open} aria-controls="focus-panel" onClick={() => setOpen(true)}>
         Reveal
       </button>
       <div id="focus-panel" hidden={!open} inert={!open}>
@@ -29,21 +25,14 @@ describe("revealAndFocus", () => {
     revealAndFocus(target, { scope: target.closest("article") });
     await waitFor(() => expect(target).toHaveFocus());
     expect(target.closest("[hidden], [inert]")).toBeNull();
-    expect(screen.getByRole("button", { name: "Reveal" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "Reveal" })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("simply focuses when there is no expander, without searching outside its scope", () => {
     const outside = vi.fn();
     render(
       <>
-        <button
-          aria-expanded="false"
-          aria-controls="orphan-panel"
-          onClick={outside}
-        >
+        <button aria-expanded="false" aria-controls="orphan-panel" onClick={outside}>
           Unrelated expander
         </button>
         <article id="orphan-panel">

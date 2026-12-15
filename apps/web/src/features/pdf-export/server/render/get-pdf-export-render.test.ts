@@ -4,9 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 // don't have a Next.js server context, so neutralise it.
 vi.mock("server-only", () => ({}));
 
-const cookieGetMock = vi.hoisted(() =>
-  vi.fn<(name: string) => { value: string } | undefined>(),
-);
+const cookieGetMock = vi.hoisted(() => vi.fn<(name: string) => { value: string } | undefined>());
 
 // `next/headers` is server-only; mock keeps the module surface available
 // without dragging the Next.js runtime.
@@ -60,10 +58,7 @@ describe("getPdfExportRender", () => {
 
     expect(data?.reportId).toBe(REPORT_ID);
     expect(fetchMock).toHaveBeenCalledOnce();
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("/trpc/pdfExport.render?batch=1&input=");
     expect(decodeURIComponent(url)).toContain(JOB_ID);
     expect(decodeURIComponent(url)).toContain(REPORT_ID);
@@ -163,9 +158,7 @@ describe("getPdfExportRender", () => {
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
     // AbortSignal.timeout is the platform seam; the test owns when it fires.
     const deadline = new AbortController();
-    const timeoutSpy = vi
-      .spyOn(AbortSignal, "timeout")
-      .mockReturnValue(deadline.signal);
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
     vi.stubGlobal(
       "fetch",
       vi.fn(

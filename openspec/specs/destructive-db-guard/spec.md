@@ -1,12 +1,12 @@
 ## Purpose
 
-`prisma/guards/_destructive-guard.ts` exports the exact disposable-target APIs
+`prisma/guards/destructive-guard.ts` exports the exact disposable-target APIs
 `assertE2eRuntimeDestructive` and `assertE2eRuntimeDestructiveTarget`, called
 immediately before destructive E2E/runtime database work. They validate the
 resolved URL, environment, and per-run consent before a destructive primitive
 can execute.
 
-Consumer surface: `prisma/guards/_destructive-guard.ts` —
+Consumer surface: `prisma/guards/destructive-guard.ts` —
 `assertE2eRuntimeDestructive` and `assertE2eRuntimeDestructiveTarget`.
 
 ## Requirements
@@ -15,7 +15,7 @@ Consumer surface: `prisma/guards/_destructive-guard.ts` —
 
 The guard MUST refuse when `NODE_ENV === "production"`, regardless of `DATABASE_URL`. No environment variable may bypass this refusal for disposable-database workflows. A guarded migration child MUST receive the same resolved environment snapshot used for this check; inherited production MUST NOT escape validation when the supplied input omits NODE_ENV. The migration wrapper MUST retain its existing explicit input requirements for DATABASE_URL and per-run consent.
 
-Consumer surface: `prisma/guards/_destructive-guard.ts` —
+Consumer surface: `prisma/guards/destructive-guard.ts` —
 `assertE2eRuntimeDestructiveTarget`.
 
 #### Scenario: Production environment variable is set
@@ -51,7 +51,7 @@ The guard MUST refuse when `DATABASE_URL` is not set, because a script without a
 
 Destructive development and integration workflows MUST accept only loopback PostgreSQL URLs whose raw database path is exactly `weeklyreport_e2e` or `weeklyreport_e2e_lane_[a-o]_test`, with no query, fragment, encoded alias, or credential disclosure. Each destructive invocation MUST also receive the exact per-run consent value required by repository policy.
 
-Consumer surface: `prisma/guards/_destructive-guard.ts` —
+Consumer surface: `prisma/guards/destructive-guard.ts` —
 `assertE2eRuntimeDestructive` and `assertE2eRuntimeDestructiveTarget`.
 
 #### Scenario: Exact lane target and consent are present
@@ -108,7 +108,7 @@ helper MUST follow the same check.
 Every dependency manifest and environment example used by a destructive disposable-database workflow MUST use the same accepted database name in both `POSTGRES_DB` and the raw final path segment of `DATABASE_URL`. The guard MUST validate the resolved URL itself; a safe-looking `POSTGRES_DB` value cannot override a different URL target.
 
 Consumer surface: destructive workflow dependency manifests (`deploy/local-dev/deps.yaml`) and environment examples,
-plus `prisma/guards/_destructive-guard.ts` —
+plus `prisma/guards/destructive-guard.ts` —
 `assertE2eRuntimeDestructiveTarget`.
 
 #### Scenario: Consistent naming

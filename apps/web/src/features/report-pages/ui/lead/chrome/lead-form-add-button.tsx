@@ -7,12 +7,7 @@ interface LeadFormAddButtonProps extends Pick<
   readonly children: ReactNode;
 }
 
-export function LeadFormAddButton({
-  children,
-  disabled,
-  onClick,
-  title,
-}: LeadFormAddButtonProps) {
+export function LeadFormAddButton({ children, disabled, onClick, title }: LeadFormAddButtonProps) {
   return (
     <button
       type="button"

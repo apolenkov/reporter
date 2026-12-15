@@ -58,11 +58,7 @@ describe("deriveActivityAlarmFloor", () => {
   ])("a blocked risk with %s floors nothing", (_label, details) => {
     const draft = { activityId: ACT, severity: "blocked" as const, text: "x" };
 
-    expect(
-      deriveActivityAlarmFloor(ACT, [{ ...draft, ...details }]),
-    ).toBeNull();
-    expect(deriveActivityAlarmFloor(ACT, [{ ...draft, ...DETAILS }])).toBe(
-      "red",
-    );
+    expect(deriveActivityAlarmFloor(ACT, [{ ...draft, ...details }])).toBeNull();
+    expect(deriveActivityAlarmFloor(ACT, [{ ...draft, ...DETAILS }])).toBe("red");
   });
 });

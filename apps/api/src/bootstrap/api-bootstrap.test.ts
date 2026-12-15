@@ -3,13 +3,13 @@ import type { Mock } from "vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvConfig } from "../infrastructure/config/env.schema.js";
-import type { AppLogger } from "../lib/logger.js";
+import type { AppLogger } from "../lib/logger/logger.js";
 
 const { exitSpy } = vi.hoisted(() => ({ exitSpy: vi.fn() }));
 
-vi.mock("./shutdown-coordinator.js", async (importOriginal) => {
+vi.mock("./lead-workspace-provisioner/shutdown-coordinator.js", async (importOriginal) => {
   const mod =
-    await importOriginal<typeof import("./shutdown-coordinator.js")>();
+    await importOriginal<typeof import("./lead-workspace-provisioner/shutdown-coordinator.js")>();
   return {
     ...mod,
     createShutdownCoordinator: (
@@ -57,20 +57,18 @@ interface CreatedApp {
   logger: AppLogger;
 }
 const createNestAppMock = vi.fn<() => Promise<CreatedApp>>();
-vi.mock("./nest-app.js", () => ({ createNestApp: createNestAppMock }));
+vi.mock("./lead-workspace-provisioner/nest-app.js", () => ({ createNestApp: createNestAppMock }));
 
 interface PipelineResult {
   shutdownRateLimitStore: () => Promise<void>;
   [key: string]: unknown;
 }
 const configureHttpPipelineMock = vi.fn<() => Promise<PipelineResult>>();
-vi.mock("./http-pipeline.js", () => ({
+vi.mock("./auto-carry-over/http-pipeline.js", () => ({
   configureHttpPipeline: configureHttpPipelineMock,
 }));
 
-const createAppServicesMock = vi
-  .fn<() => Record<string, unknown>>()
-  .mockReturnValue({});
+const createAppServicesMock = vi.fn<() => Record<string, unknown>>().mockReturnValue({});
 vi.mock("./app-services.js", () => ({
   createAppServices: createAppServicesMock,
 }));
@@ -85,43 +83,36 @@ interface RegisteredCoordinator {
 }
 const registerProcessErrorHandlersMock =
   vi.fn<(logger: AppLogger, coordinator: RegisteredCoordinator) => void>();
-vi.mock("./process-error-handlers.js", () => ({
+vi.mock("./lead-workspace-provisioner/process-error-handlers.js", () => ({
   registerProcessErrorHandlers: registerProcessErrorHandlersMock,
 }));
-const shutdownOtelMock = vi
-  .fn<() => Promise<void>>()
-  .mockResolvedValue(undefined);
+const shutdownOtelMock = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
 vi.mock("../infrastructure/otel/otel.bootstrap.js", () => ({
   shutdownOtel: shutdownOtelMock,
 }));
 const shutdownSentryMock = vi
   .fn<(timeoutMs: number) => Promise<void>>()
   .mockResolvedValue(undefined);
-vi.mock("./sentry-bootstrap.js", () => ({
+vi.mock("./lead-workspace-provisioner/sentry-bootstrap.js", () => ({
   shutdownSentry: shutdownSentryMock,
 }));
 
 const signalHandlers = new Map<string, () => void>();
 vi.spyOn(process, "on").mockImplementation(
   (event: string | symbol, handler: (...args: never[]) => void) => {
-    if (event === "SIGTERM" || event === "SIGINT")
-      signalHandlers.set(event, handler);
+    if (event === "SIGTERM" || event === "SIGINT") signalHandlers.set(event, handler);
     return process;
   },
 );
 
 const { bootstrapApi } = await import("./api-bootstrap.js");
 
-const pipelineResult = (
-  overrides: Partial<PipelineResult> = {},
-): PipelineResult => ({
+const pipelineResult = (overrides: Partial<PipelineResult> = {}): PipelineResult => ({
   authLimiter: {},
   trpcLimiter: {},
   vitalsLimiter: {},
   feedbackLimiter: {},
-  shutdownRateLimitStore: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
+  shutdownRateLimitStore: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
   ...overrides,
 });
 
@@ -148,18 +139,14 @@ describe("bootstrapApi startup drain", () => {
 
     expect(signalArmedBeforeListen).toBe(true);
     expect(exitSpy).not.toHaveBeenCalled();
-    expect(logger.info).toHaveBeenCalledWith(
-      expect.stringContaining("listening"),
-    );
+    expect(logger.info).toHaveBeenCalledWith(expect.stringContaining("listening"));
   });
 
   it("drains acquired resources once and exits 1 when the pipeline fails", async () => {
     const { app, closeMock } = appStub();
     const logger = loggerStub();
     createNestAppMock.mockResolvedValue({ app, logger });
-    configureHttpPipelineMock.mockRejectedValue(
-      new Error("rate-limit Redis connect failed"),
-    );
+    configureHttpPipelineMock.mockRejectedValue(new Error("rate-limit Redis connect failed"));
 
     await bootstrapApi(otelDecision);
     await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledWith(1));
@@ -167,9 +154,7 @@ describe("bootstrapApi startup drain", () => {
     expect(closeMock).toHaveBeenCalledTimes(1);
     expect(shutdownOtelMock).toHaveBeenCalledTimes(1);
     expect(shutdownSentryMock).toHaveBeenCalledTimes(1);
-    expect(logger.info).not.toHaveBeenCalledWith(
-      expect.stringContaining("listening"),
-    );
+    expect(logger.info).not.toHaveBeenCalledWith(expect.stringContaining("listening"));
     expect(registerProcessErrorHandlersMock).toHaveBeenCalledTimes(1);
     const [registeredLogger, registeredCoordinator] =
       registerProcessErrorHandlersMock.mock.calls[0] ?? [];
@@ -209,9 +194,7 @@ describe("bootstrapApi startup drain", () => {
     expect(exitSpy).toHaveBeenCalledTimes(1);
     expect(closeMock).toHaveBeenCalledTimes(1);
     expect(listenMock).not.toHaveBeenCalled();
-    expect(logger.info).not.toHaveBeenCalledWith(
-      expect.stringContaining("listening"),
-    );
+    expect(logger.info).not.toHaveBeenCalledWith(expect.stringContaining("listening"));
   });
 
   it("SIGTERM after createNestApp acquisition closes that app exactly once", async () => {

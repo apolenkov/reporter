@@ -111,9 +111,7 @@ describe("ai provider contracts", () => {
   });
 
   it("rejects role-incompatible provider pairs before provider work", () => {
-    expect(aiProviderDraftSchema.safeParse(validGroqWithJina).success).toBe(
-      true,
-    );
+    expect(aiProviderDraftSchema.safeParse(validGroqWithJina).success).toBe(true);
     const cases = [
       {
         input: {
@@ -151,20 +149,14 @@ describe("ai provider contracts", () => {
       const result = aiProviderDraftSchema.safeParse(input);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues).toContainEqual(
-          expect.objectContaining({ path }),
-        );
+        expect(result.error.issues).toContainEqual(expect.objectContaining({ path }));
       }
     });
   });
 
   it("accepts only the explicit discard result", () => {
-    expect(
-      aiProviderDiscardResultSchema.safeParse({ discarded: true }).success,
-    ).toBe(true);
-    expect(
-      aiProviderDiscardResultSchema.safeParse({ discarded: false }).success,
-    ).toBe(false);
+    expect(aiProviderDiscardResultSchema.safeParse({ discarded: true }).success).toBe(true);
+    expect(aiProviderDiscardResultSchema.safeParse({ discarded: false }).success).toBe(false);
   });
 
   it("accepts only bounded provider capability results", () => {
@@ -199,9 +191,7 @@ describe("ai provider contracts", () => {
         status: "inconclusive",
         generation: {
           status: "passed",
-          capabilities: [
-            { capability: "structured_planner", status: "passed" },
-          ],
+          capabilities: [{ capability: "structured_planner", status: "passed" }],
         },
         embeddings: { status: "passed", capabilities: [] },
         testedAt: null,
@@ -209,9 +199,7 @@ describe("ai provider contracts", () => {
     ).toBe(true);
   });
   it("rejects unknown draft fields and incomplete custom endpoints", () => {
-    expect(
-      aiProviderDraftSchema.safeParse({ ...draft, extra: true }).success,
-    ).toBe(false);
+    expect(aiProviderDraftSchema.safeParse({ ...draft, extra: true }).success).toBe(false);
     expect(
       aiProviderDraftSchema.safeParse({
         ...draft,
@@ -361,9 +349,7 @@ describe("ai provider contracts", () => {
   it("accepts the fixed short-secret mask and rejects unsafe mask metadata", () => {
     const activeRead = makeActiveRead();
 
-    expect(
-      aiProviderConfigurationReadSchema.safeParse(activeRead).success,
-    ).toBe(true);
+    expect(aiProviderConfigurationReadSchema.safeParse(activeRead).success).toBe(true);
     expect(
       aiProviderConfigurationReadSchema.safeParse({
         ...activeRead,
@@ -470,9 +456,7 @@ describe("ai provider contracts", () => {
     const result = aiProviderControlReadSchema.safeParse(withoutRevisions);
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues).toContainEqual(
-        expect.objectContaining({ path: ["revisions"] }),
-      );
+      expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ["revisions"] }));
     }
   });
 

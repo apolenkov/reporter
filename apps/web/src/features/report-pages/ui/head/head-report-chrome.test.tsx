@@ -7,24 +7,19 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../period", () => ({
   HeadPublishLockAction: () => null,
-  PeriodNavigationSkeleton: ({ testId }: { testId: string }) => (
-    <div data-testid={testId} />
-  ),
+  PeriodNavigationSkeleton: ({ testId }: { testId: string }) => <div data-testid={testId} />,
   PeriodNavigator: ({ urlBuilder }: { urlBuilder: (id: string) => string }) => (
     <a href={urlBuilder("next-period")}>Next period</a>
   ),
 }));
-vi.mock("../../../../shared/ui/report-shell/scope-toggle", () => ({
+vi.mock("../../../../shared/ui/report-shell/report-breadcrumb/scope-toggle", () => ({
   ScopeToggle: () => null,
 }));
-vi.mock("../../../../shared/ui/report-shell/view-mode-toggle", () => ({
+vi.mock("../../../../shared/ui/report-shell/segmented-toggle/view-mode-toggle", () => ({
   ViewModeToggle: () => null,
 }));
 
-import {
-  HEAD_DEPARTMENT_LABEL,
-  HeadContextControls,
-} from "./head-report-chrome";
+import { HEAD_DEPARTMENT_LABEL, HeadContextControls } from "./head-report-chrome";
 
 it("uses lifecycle-neutral portfolio context", () => {
   render(HEAD_DEPARTMENT_LABEL);
@@ -63,37 +58,30 @@ describe("HeadContextControls", () => {
       "/head/report/next-period?scope=lead&authorId=ada",
     );
   });
-  it.each([true, false])(
-    "discloses compiled history truncation=%s",
-    (truncated) => {
-      render(
-        <HeadContextControls
-          periods={[]}
-          reportId="r1"
-          mode="form"
-          urlState={
-            {
-              buildQuery: () => "",
-              includeArchive: false,
-              setIncludeArchive: () => undefined,
-            } as never
-          }
-          historyError={false}
-          historyLoading={false}
-          historyTruncated={truncated}
-        />,
-      );
-      if (truncated) {
-        expect(screen.getByRole("status")).toHaveTextContent(
-          "Showing the latest 100 periods.",
-        );
-      } else {
-        expect(
-          screen.queryByText("Showing the latest 100 periods."),
-        ).not.toBeInTheDocument();
-      }
-    },
-  );
+  it.each([true, false])("discloses compiled history truncation=%s", (truncated) => {
+    render(
+      <HeadContextControls
+        periods={[]}
+        reportId="r1"
+        mode="form"
+        urlState={
+          {
+            buildQuery: () => "",
+            includeArchive: false,
+            setIncludeArchive: () => undefined,
+          } as never
+        }
+        historyError={false}
+        historyLoading={false}
+        historyTruncated={truncated}
+      />,
+    );
+    if (truncated) {
+      expect(screen.getByRole("status")).toHaveTextContent("Showing the latest 100 periods.");
+    } else {
+      expect(screen.queryByText("Showing the latest 100 periods.")).not.toBeInTheDocument();
+    }
+  });
 
   it("lets the period row wrap so a 375 px viewport never scrolls sideways", () => {
     render(
@@ -114,9 +102,7 @@ describe("HeadContextControls", () => {
       />,
     );
 
-    const row = screen.getByTestId(
-      "head-period-navigation-skeleton",
-    ).parentElement;
+    const row = screen.getByTestId("head-period-navigation-skeleton").parentElement;
     expect(row).toHaveClass("flex-wrap", "min-w-0", "max-w-full");
     expect(row).not.toHaveClass("min-w-max");
   });

@@ -10,7 +10,7 @@ import {
   reportSectionStatusSchema,
   reportStatusSchema,
   trafficLightStatusSchema,
-} from "../report.js";
+} from "../report-assistant-search-plan/report.js";
 
 const validItem = () => ({
   projectId: randomUUID(),
@@ -29,10 +29,7 @@ describe("itemInputSchema priorityRank", () => {
     ["one", 1],
     ["without an upper bound", 99],
   ])("accepts %s", (_label, priorityRank) => {
-    const input =
-      priorityRank === undefined
-        ? validItem()
-        : { ...validItem(), priorityRank };
+    const input = priorityRank === undefined ? validItem() : { ...validItem(), priorityRank };
     expect(itemInputSchema.safeParse(input).success).toBe(true);
   });
 
@@ -40,9 +37,7 @@ describe("itemInputSchema priorityRank", () => {
     ["zero", 0],
     ["a non-integer", 1.5],
   ])("rejects %s", (_label, priorityRank) => {
-    expect(
-      itemInputSchema.safeParse({ ...validItem(), priorityRank }).success,
-    ).toBe(false);
+    expect(itemInputSchema.safeParse({ ...validItem(), priorityRank }).success).toBe(false);
   });
 });
 
@@ -71,19 +66,13 @@ describe("itemWriteSchema week and workflow status", () => {
 });
 
 describe("report enum schemas", () => {
-  it.each(["green", "yellow", "red"])(
-    "accepts traffic-light status %s",
-    (status) => {
-      expect(trafficLightStatusSchema.safeParse(status).success).toBe(true);
-    },
-  );
+  it.each(["green", "yellow", "red"])("accepts traffic-light status %s", (status) => {
+    expect(trafficLightStatusSchema.safeParse(status).success).toBe(true);
+  });
 
-  it.each(["blue", "", "amber"])(
-    "rejects traffic-light status %s",
-    (status) => {
-      expect(trafficLightStatusSchema.safeParse(status).success).toBe(false);
-    },
-  );
+  it.each(["blue", "", "amber"])("rejects traffic-light status %s", (status) => {
+    expect(trafficLightStatusSchema.safeParse(status).success).toBe(false);
+  });
 
   it.each(["current", "next"])("accepts item type %s", (type) => {
     expect(itemTypeSchema.safeParse(type).success).toBe(true);

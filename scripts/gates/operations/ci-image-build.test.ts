@@ -14,9 +14,7 @@ interface Rule {
 interface Job {
   readonly script: readonly string[];
   readonly rules: readonly Rule[];
-  readonly image?:
-    | string
-    | { readonly name?: string; readonly entrypoint?: readonly string[] };
+  readonly image?: string | { readonly name?: string; readonly entrypoint?: readonly string[] };
   readonly variables?: Readonly<Record<string, string>>;
   readonly needs?: readonly (string | { readonly job: string })[];
   readonly interruptible?: boolean;
@@ -95,11 +93,7 @@ test("only production deploy jobs are not interruptible", () => {
   for (const [name, job] of Object.entries(config)) {
     if (name.startsWith(".") || reserved.has(name)) continue;
     if (uninterruptible.has(name)) continue;
-    assert.equal(
-      job.interruptible ?? config.default.interruptible,
-      true,
-      `${name} interruptible`,
-    );
+    assert.equal(job.interruptible ?? config.default.interruptible, true, `${name} interruptible`);
   }
 });
 
@@ -119,10 +113,7 @@ test("deploy-production verifies all 4 images exist via JWT auth and complete Ac
   assert.match(script, /\/jwt\/auth\?service=container_registry/u);
   assert.match(script, /Authorization: Bearer \$token/u);
   assert.match(script, /application\/vnd\.oci\.image\.index\.v1\+json/u);
-  assert.match(
-    script,
-    /application\/vnd\.docker\.distribution\.manifest\.list\.v2\+json/u,
-  );
+  assert.match(script, /application\/vnd\.docker\.distribution\.manifest\.list\.v2\+json/u);
   assert.match(script, /manifests\/\$CI_COMMIT_SHA/u);
   assert.match(
     script,

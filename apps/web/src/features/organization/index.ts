@@ -1,3 +1,3 @@
-export { AiTab } from "./ui/ai-tab";
-export { IdentitySubTab } from "./ui/settings-identity-sub-tab";
-export { NotificationsSubTab } from "./ui/settings-notifications-sub-tab";
+export { AiTab } from "./ui/ai-tab/ai-tab";
+export { IdentitySubTab } from "./ui/ai-tab/settings-identity-sub-tab";
+export { NotificationsSubTab } from "./ui/ai-tab/settings-notifications-sub-tab";

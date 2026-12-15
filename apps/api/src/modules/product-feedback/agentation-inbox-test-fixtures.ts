@@ -1,9 +1,6 @@
 import type { AgentationInboxRow } from "./agentation-inbox-projection.js";
 
-type AgentationInboxRowFixture = Omit<
-  Partial<AgentationInboxRow>,
-  "session"
-> & {
+type AgentationInboxRowFixture = Omit<Partial<AgentationInboxRow>, "session"> & {
   readonly session?: Partial<AgentationInboxRow["session"]>;
 };
 

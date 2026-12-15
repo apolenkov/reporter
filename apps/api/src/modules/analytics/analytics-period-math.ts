@@ -1,8 +1,4 @@
-import {
-  aggregateTrafficLight,
-  MS_PER_DAY,
-  type TrafficLightCell,
-} from "@weeklyreport/shared";
+import { aggregateTrafficLight, MS_PER_DAY, type TrafficLightCell } from "@weeklyreport/shared";
 
 // ISO YYYY-MM-DD length after toISOString().slice(0, n).
 const ISO_DATE_LENGTH = 10;
@@ -43,10 +39,7 @@ export function reportInEffectForPeriod<T extends PeriodStamped>(
   reports: readonly T[],
 ): T | undefined {
   return reports.reduce<T | undefined>(
-    (best, report) =>
-      best === undefined || comparePublication(report, best) > 0
-        ? report
-        : best,
+    (best, report) => (best === undefined || comparePublication(report, best) > 0 ? report : best),
     undefined,
   );
 }
@@ -69,10 +62,7 @@ export type LabelReport = PeriodStamped & { sections: SectionStatusRow[] };
 
 // A product reported by several sections takes the worst non-null status, as
 // the published report does; null only when every occurrence is null.
-function findProjectStatus(
-  report: LabelReport,
-  projectId: string,
-): TrafficLightCell {
+function findProjectStatus(report: LabelReport, projectId: string): TrafficLightCell {
   return aggregateTrafficLight(
     report.sections
       .flatMap((section) => section.projectStatuses)
@@ -105,9 +95,7 @@ export function collectProjectNames(
   reports: NamedReport[],
   projectId?: string,
 ): Map<string, string> {
-  const statuses = reports
-    .flatMap((r) => r.sections)
-    .flatMap((s) => s.projectStatuses);
+  const statuses = reports.flatMap((r) => r.sections).flatMap((s) => s.projectStatuses);
   const names = new Map<string, string>();
   for (const ps of statuses) {
     if (projectId && ps.projectId !== projectId) continue;
@@ -168,9 +156,7 @@ function applyProjectStatuses(
 function riskCountsByProject(section: ComparisonSection): Map<string, number> {
   return section.risks.reduce(
     (counts, risk) =>
-      risk.projectId
-        ? counts.set(risk.projectId, (counts.get(risk.projectId) ?? 0) + 1)
-        : counts,
+      risk.projectId ? counts.set(risk.projectId, (counts.get(risk.projectId) ?? 0) + 1) : counts,
     new Map<string, number>(),
   );
 }
@@ -181,22 +167,16 @@ function accumulateRisks(
 ): Map<string, ComparisonCell> {
   return new Map<string, ComparisonCell>([
     ...cells,
-    ...[...riskCountsByProject(section)].map(
-      ([projectId, count]): [string, ComparisonCell] => {
-        const existing = cells.get(projectId) ?? UNKNOWN_CELL;
-        return [projectId, { ...existing, risks: existing.risks + count }];
-      },
-    ),
+    ...[...riskCountsByProject(section)].map(([projectId, count]): [string, ComparisonCell] => {
+      const existing = cells.get(projectId) ?? UNKNOWN_CELL;
+      return [projectId, { ...existing, risks: existing.risks + count }];
+    }),
   ]);
 }
 
 // Count risks once per period, using only its report in effect.
-export function collectComparisonCells(
-  reports: ComparisonReport[],
-): Map<string, ComparisonCell> {
-  const authoritativeReports = [
-    ...groupReportsByLabel(reports).values(),
-  ].flatMap((group) => {
+export function collectComparisonCells(reports: ComparisonReport[]): Map<string, ComparisonCell> {
+  const authoritativeReports = [...groupReportsByLabel(reports).values()].flatMap((group) => {
     const winner = reportInEffectForPeriod(group);
     return winner === undefined ? [] : [winner];
   });
@@ -205,10 +185,7 @@ export function collectComparisonCells(
     .sort((a, b) => a.periodEnd.getTime() - b.periodEnd.getTime())
     .reduce(
       (cells, report) =>
-        report.sections.reduce(
-          accumulateRisks,
-          applyProjectStatuses(cells, report),
-        ),
+        report.sections.reduce(accumulateRisks, applyProjectStatuses(cells, report)),
       new Map<string, ComparisonCell>(),
     );
 }

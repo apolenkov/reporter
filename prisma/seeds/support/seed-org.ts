@@ -135,9 +135,7 @@ export function reportingGroupForProduct(
 ): string {
   const groupId = groupByLeadId.get(leadId);
   if (groupId === undefined) {
-    throw new Error(
-      `Product seed: product lead ${leadId} is not a seeded user`,
-    );
+    throw new Error(`Product seed: product lead ${leadId} is not a seeded user`);
   }
   return groupId;
 }

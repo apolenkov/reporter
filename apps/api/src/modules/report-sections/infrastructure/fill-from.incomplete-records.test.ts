@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { SectionVersionConflictError } from "../application/report-sections.service.js";
-import { LeadFormPrismaRepository } from "./lead-form.prisma-repository.js";
+import { SectionVersionConflictError } from "../application/report-sections/report-sections.service.js";
+import { LeadFormPrismaRepository } from "./lead-form/lead-form.prisma-repository.js";
 
 const OPEN_REPORT = {
   id: "44444444-4444-4444-8444-444444444444",
@@ -70,9 +70,7 @@ function setup(stored: StoredRows) {
         ...(stored.source ?? { risks: [COMPLETE_SOURCE_RISK], decisions: [] }),
       }),
     },
-    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    ),
+    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
   };
   const repo = new LeadFormPrismaRepository(prisma as never);
   return { createMany, deleteMany, repo, riskFindMany, tx };
@@ -80,19 +78,16 @@ function setup(stored: StoredRows) {
 
 describe("fillFromSection — stored incomplete target records", () => {
   it.each([
-    [
-      "risk",
-      { risks: [{ stableId: "draft", impact: null, mitigation: "Escalate" }] },
-    ],
+    ["risk", { risks: [{ stableId: "draft", impact: null, mitigation: "Escalate" }] }],
     ["decision", { decisions: [{ stableId: "draft", impact: null }] }],
   ] as const)(
     "stops before clearing anything when the target holds an unfinished %s",
     async (_kind, stored) => {
       const { createMany, deleteMany, repo } = setup(stored);
 
-      await expect(
-        repo.fillFromSection("target", "source", 1),
-      ).rejects.toMatchObject({ code: "INCOMPLETE_RECORD_OMITTED" });
+      await expect(repo.fillFromSection("target", "source", 1)).rejects.toMatchObject({
+        code: "INCOMPLETE_RECORD_OMITTED",
+      });
 
       // No delete means the target's own rows, another author's rows and the
       // reviewer comments anchored to them are all still there.
@@ -107,9 +102,9 @@ describe("fillFromSection — stored incomplete target records", () => {
       updateCount: 0,
     });
 
-    await expect(
-      repo.fillFromSection("target", "source", 1),
-    ).rejects.toBeInstanceOf(SectionVersionConflictError);
+    await expect(repo.fillFromSection("target", "source", 1)).rejects.toBeInstanceOf(
+      SectionVersionConflictError,
+    );
 
     expect(riskFindMany).not.toHaveBeenCalled();
     expect(deleteMany).not.toHaveBeenCalled();
@@ -121,9 +116,7 @@ describe("fillFromSection — stored incomplete target records", () => {
     });
 
     await expect(
-      repo.fillFromSection("target", "source", 1, [
-        { kind: "risk", stableId: "draft" },
-      ]),
+      repo.fillFromSection("target", "source", 1, [{ kind: "risk", stableId: "draft" }]),
     ).resolves.toBe(1);
 
     expect(deleteMany).toHaveBeenCalledTimes(3);
@@ -142,10 +135,7 @@ describe("fillFromSection — stored incomplete target records", () => {
     });
 
     await expect(
-      repo.fillFromSection("target", "source", 1, [
-        { kind: "risk", stableId: "draft" },
-        intent,
-      ]),
+      repo.fillFromSection("target", "source", 1, [{ kind: "risk", stableId: "draft" }, intent]),
     ).rejects.toMatchObject({ code: "INCOMPLETE_RECORD_DELETION_INVALID" });
 
     expect(deleteMany).not.toHaveBeenCalled();

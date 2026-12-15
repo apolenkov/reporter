@@ -4,10 +4,7 @@ export type {
   ReminderPolicyKind,
 } from "./admin/reminder-policy.schema.js";
 export { reminderPolicySchema } from "./admin/reminder-policy.schema.js";
-export {
-  computeReminderFireAt,
-  reminderPolicyAppliesTo,
-} from "./admin/reminder-policy-time.js";
+export { computeReminderFireAt, reminderPolicyAppliesTo } from "./admin/reminder-policy-time.js";
 export * from "./auth/authoring-roles.js";
 export * from "./auth/cookie-name.js";
 export * from "./auth/index.js";
@@ -23,10 +20,7 @@ export { omitUndefinedProperties } from "./object/omit-undefined-properties.js";
 export * from "./organization/default-reporting-group.js";
 export * from "./period/reopen-window.js";
 export * from "./schemas/admin/action-log.schema.js";
-export {
-  adminUserInputSchema,
-  adminUserSchema,
-} from "./schemas/admin/admin-user.schema.js";
+export { adminUserInputSchema, adminUserSchema } from "./schemas/admin/admin-user.schema.js";
 export {
   type ReminderDispatchResult,
   reminderDispatchResultSchema,
@@ -66,6 +60,10 @@ export {
 } from "./schemas/observability/web-vitals.js";
 export * from "./schemas/organization/organization.js";
 export * from "./schemas/project-activity/project-activity.schema.js";
+export * from "./schemas/report/published-projections.js";
+export { buildEscalationsFromReadSections } from "./schemas/report/report-escalations.js";
+export { buildPortfolioProductsFromSnapshotSections } from "./schemas/report/report-portfolio-products.js";
+export { computeReportProgress, type ReportProgress } from "./schemas/report/report-progress.js";
 export type {
   ActivityLiveResponse,
   ActivityLiveRow,
@@ -152,7 +150,7 @@ export type {
   WeeklyReportGetResponse,
   WeeklyReportReadModel,
   WorkingDays,
-} from "./schemas/report.js";
+} from "./schemas/report-assistant-search-plan/report.js";
 export {
   activityLiveResponseSchema,
   adminCreatePeriodManualResultSchema,
@@ -252,45 +250,24 @@ export {
   validateSubmitInput,
   weeklyReportGetResponseSchema,
   weeklyReportReadModelSchema,
-} from "./schemas/report.js";
-export * from "./schemas/report/published-projections.js";
-export { buildEscalationsFromReadSections } from "./schemas/report/report-escalations.js";
-export { buildPortfolioProductsFromSnapshotSections } from "./schemas/report/report-portfolio-products.js";
-export {
-  computeReportProgress,
-  type ReportProgress,
-} from "./schemas/report/report-progress.js";
-export * from "./schemas/report-assistant.js";
-export * from "./schemas/report-assistant-search-plan.js";
+} from "./schemas/report-assistant-search-plan/report.js";
+export * from "./schemas/report-assistant-search-plan/report-assistant.js";
+export * from "./schemas/report-assistant-search-plan/report-assistant-search-plan.js";
 export * from "./schemas/report-sections/author-section.schema.js";
 export * from "./schemas/report-sections/incomplete-record.schema.js";
 export * from "./schemas/report-sections/incomplete-record-deletion.schema.js";
 export * from "./schemas/report-sections/open-work-history.schema.js";
-export * from "./schemas/report-sections/record-omission.schema.js";
-export * from "./schemas/report-sections/retained-incomplete-records.schema.js";
-export * from "./schemas/report-sections/status-overview.schema.js";
+export * from "./schemas/report-sections/record-omission-disclosure/record-omission.schema.js";
+export * from "./schemas/report-sections/record-omission-disclosure/retained-incomplete-records.schema.js";
+export * from "./schemas/report-sections/status-overview/status-overview.schema.js";
 export * from "./schemas/review/lead-item-discussion.schema.js";
-export type {
-  SearchHit,
-  SearchQueryInput,
-  SearchQueryOutput,
-} from "./schemas/search/search.js";
-export {
-  searchQueryInputSchema,
-  searchQueryOutputSchema,
-} from "./schemas/search/search.js";
+export type { SearchHit, SearchQueryInput, SearchQueryOutput } from "./schemas/search/search.js";
+export { searchQueryInputSchema, searchQueryOutputSchema } from "./schemas/search/search.js";
 export type { StageName } from "./schemas/stages/stage-names.js";
-export {
-  riskCoversStage,
-  STAGE,
-  STAGE_NAMES,
-} from "./schemas/stages/stage-names.js";
+export { riskCoversStage, STAGE, STAGE_NAMES } from "./schemas/stages/stage-names.js";
 export * from "./schemas/status/canonical-status.js";
 export * from "./schemas/telemetry/telemetry.js";
-export {
-  asTrafficLight,
-  deriveEffectiveProductStatus,
-} from "./status/effective-product-status.js";
+export { asTrafficLight, deriveEffectiveProductStatus } from "./status/effective-product-status.js";
 export * from "./status/traffic-light-aggregation.js";
 export { sanitizeClientLogUrl } from "./telemetry/sanitize-client-log-url.js";
 export { createSentryPrivacyOptions } from "./telemetry/sentry-policy.js";

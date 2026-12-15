@@ -24,16 +24,7 @@ import {
   withCleanup,
 } from "../shared/proc.ts";
 import { env } from "../shared/secrets.ts";
-import {
-  APP_PORT,
-  HERE,
-  KC_PORT,
-  MAIL_PORT,
-  NS,
-  pfStart,
-  REPO,
-  STATE_DIR,
-} from "./env.ts";
+import { APP_PORT, HERE, KC_PORT, MAIL_PORT, NS, pfStart, REPO, STATE_DIR } from "./env.ts";
 
 const USAGE_STATUS = 2;
 const HEALTH_ATTEMPTS = 60;
@@ -62,19 +53,13 @@ function parseArguments(args: readonly string[]): Images {
 }
 
 async function preflight(): Promise<string> {
-  for (const tool of "kubectl helm openssl envsubst curl lsof pnpm node".split(
-    " ",
-  )) {
+  for (const tool of "kubectl helm openssl envsubst curl lsof pnpm node".split(" ")) {
     if (!hasTool(tool)) fail(`Missing tool: ${tool} (see README.md)`);
   }
   const context = await output("kubectl", ["config", "current-context"]);
   if (context !== "orbstack" && context !== "docker-desktop") {
-    warn(
-      `Kubernetes context is '${context}', not a local one (orbstack, docker-desktop).`,
-    );
-    fail(
-      "Switch with: kubectl config use-context orbstack   (or docker-desktop)",
-    );
+    warn(`Kubernetes context is '${context}', not a local one (orbstack, docker-desktop).`);
+    fail("Switch with: kubectl config use-context orbstack   (or docker-desktop)");
   }
   if ((await run("kubectl", ["cluster-info"], QUIET)) !== 0) {
     fail(`Cluster '${context}' is not reachable. Start Kubernetes first.`);
@@ -86,12 +71,7 @@ async function newestTag(registry: string): Promise<string> {
   if (registry !== "wr") {
     return output("git", ["-C", REPO, "rev-parse", "HEAD"]);
   }
-  const list = await output("docker", [
-    "images",
-    "wr/api",
-    "--format",
-    "{{.Tag}}",
-  ]);
+  const list = await output("docker", ["images", "wr/api", "--format", "{{.Tag}}"]);
   return list.split("\n")[0] ?? "";
 }
 
@@ -99,9 +79,7 @@ async function resolveImages(images: Images): Promise<void> {
   images.tag ||= await newestTag(images.registry);
   const { registry, tag } = images;
   if (!tag) {
-    fail(
-      "No wr/* images on this machine: run deploy/tester-kit/build-images.ts first.",
-    );
+    fail("No wr/* images on this machine: run deploy/tester-kit/build-images.ts first.");
   }
   if (registry !== "wr") return;
   for (const image of ["api", "migrate", "web", "backup"]) {
@@ -115,11 +93,7 @@ async function resolveImages(images: Images): Promise<void> {
 
 // The same document `kubectl create secret docker-registry` would build.
 // JSON.stringify escapes every control character, so it stays valid JSON.
-function dockerConfig(
-  registry: string,
-  user: string,
-  password: string,
-): string {
+function dockerConfig(registry: string, user: string, password: string): string {
   const host = registry.split("/")[0] ?? "";
   const auth = Buffer.from(`${user}:${password}`).toString("base64");
   const auths = { [host]: { username: user, password, auth } };
@@ -133,10 +107,7 @@ async function applyPullSecret(file: string): Promise<void> {
     `--from-file=.dockerconfigjson=${file}`,
     ...["--dry-run=client", "-o", "yaml"],
   ];
-  const status = await pipeline(
-    ["kubectl", create],
-    ["kubectl", ["apply", "-f", "-"]],
-  );
+  const status = await pipeline(["kubectl", create], ["kubectl", ["apply", "-f", "-"]]);
   if (status !== 0) exit(status);
 }
 
@@ -146,8 +117,7 @@ async function pullArguments(registry: string): Promise<string[]> {
   const user = process.env.REGISTRY_USER;
   if (!user) return [];
   const password =
-    process.env.REGISTRY_PASSWORD ||
-    fail(`${process.argv[1] ?? ""}: set REGISTRY_PASSWORD`);
+    process.env.REGISTRY_PASSWORD || fail(`${process.argv[1] ?? ""}: set REGISTRY_PASSWORD`);
   const file = await output("mktemp", [`${STATE_DIR}/dockerconfigjson.XXXXXX`]);
   await withCleanup(
     async () => {
@@ -164,10 +134,7 @@ async function pullArguments(registry: string): Promise<string[]> {
 
 function idpCertificate(): string {
   try {
-    return readFileSync(`${STATE_DIR}/idp-cert.b64`, "utf8").replace(
-      /\n$/u,
-      "",
-    );
+    return readFileSync(`${STATE_DIR}/idp-cert.b64`, "utf8").replace(/\n$/u, "");
   } catch (error) {
     warn(error instanceof Error ? error.message : String(error));
     return "";
@@ -198,14 +165,7 @@ async function install(images: Images, pull: readonly string[]): Promise<void> {
 // loaded here. A failed count is not an empty table — refuse instead of
 // resetting a stand that is not proven empty.
 async function seedWhenEmpty(): Promise<void> {
-  const query = [
-    "psql",
-    "-U",
-    "weeklyreport",
-    "-d",
-    "weeklyreport_e2e",
-    "-Atc",
-  ];
+  const query = ["psql", "-U", "weeklyreport", "-d", "weeklyreport_e2e", "-Atc"];
   const count = await capture("kubectl", [
     ...["-n", NS, "exec", "statefulset/postgres", "--"],
     ...query,
@@ -214,8 +174,7 @@ async function seedWhenEmpty(): Promise<void> {
   if (count.status !== 0) {
     fail("Could not count users (psql error above); refusing to reset.");
   }
-  if (!/^\d+$/u.test(count.text))
-    fail("Invalid user count; refusing to reset.");
+  if (!/^\d+$/u.test(count.text)) fail("Invalid user count; refusing to reset.");
   if (count.text === "0") {
     await check("node", [`${HERE}/reset.ts`, "--yes"]);
   }
@@ -256,9 +215,7 @@ await main(async () => {
   const images = parseArguments(process.argv.slice(2));
   const context = await preflight();
   await resolveImages(images);
-  say(
-    `Context: ${context} | namespace: ${NS} | images: ${images.registry}/*:${images.tag}`,
-  );
+  say(`Context: ${context} | namespace: ${NS} | images: ${images.registry}/*:${images.tag}`);
   await check("node", [`${HERE}/setup.ts`]);
   await install(images, await pullArguments(images.registry));
   await pfStart("app", "edge", APP_PORT, "8080");

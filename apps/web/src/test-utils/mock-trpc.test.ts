@@ -21,11 +21,7 @@ function makeWrapper(proxy: unknown) {
     return createElement(
       QueryClientProvider,
       { client: qc },
-      createElement(
-        TRPCProxyContext.Provider,
-        { value: proxy as never },
-        children,
-      ),
+      createElement(TRPCProxyContext.Provider, { value: proxy as never }, children),
     );
   }
   return { qc, Wrapper };
@@ -33,22 +29,18 @@ function makeWrapper(proxy: unknown) {
 
 describe("createMockTRPC — pathFilter shape (contract pin)", () => {
   it("pathFilter() returns { queryKey: [[...splitPath]] } for a single-segment path", () => {
-    const { proxy } = createMockTRPC([
-      { path: ["admin", "getOrganization"], query: {} },
-    ]);
-    const pathFilter = leaf(proxy, "admin", "getOrganization")
-      .pathFilter as () => unknown;
+    const { proxy } = createMockTRPC([{ path: ["admin", "getOrganization"], query: {} }]);
+    const pathFilter = leaf(proxy, "admin", "getOrganization").pathFilter as () => unknown;
     const filter = pathFilter();
     expect(filter).toEqual({ queryKey: [["admin", "getOrganization"]] });
     expect(filter).not.toHaveProperty("tag");
   });
 
   it("pathFilter() queryKey equals [[...splitPath]] for a 3-segment path", () => {
-    const { proxy } = createMockTRPC([
-      { path: ["admin", "jobs", "listFailed"], query: [] },
-    ]);
-    const pathFilter = leaf(proxy, "admin", "jobs", "listFailed")
-      .pathFilter as () => { queryKey: unknown };
+    const { proxy } = createMockTRPC([{ path: ["admin", "jobs", "listFailed"], query: [] }]);
+    const pathFilter = leaf(proxy, "admin", "jobs", "listFailed").pathFilter as () => {
+      queryKey: unknown;
+    };
     const filter = pathFilter();
     expect(filter.queryKey).toEqual([["admin", "jobs", "listFailed"]]);
   });
@@ -56,9 +48,7 @@ describe("createMockTRPC — pathFilter shape (contract pin)", () => {
 
 describe("createMockTRPC — infinite query keys", () => {
   it("separates traversal state by input while preserving the path prefix", () => {
-    const { proxy } = createMockTRPC([
-      { path: ["admin", "listReopenRequests"], query: [] },
-    ]);
+    const { proxy } = createMockTRPC([{ path: ["admin", "listReopenRequests"], query: [] }]);
     const procedure = leaf(proxy, "admin", "listReopenRequests");
     const infiniteQueryOptions = procedure.infiniteQueryOptions as (
       input: Record<string, unknown>,
@@ -106,16 +96,11 @@ describe("createMockTRPC — infinite query keys", () => {
 
   it("passes the implicit forward direction and page cursor to the server stub", async () => {
     const query = vi.fn(() => Promise.resolve({ items: [], nextCursor: null }));
-    const { proxy } = createMockTRPC([
-      { path: ["admin", "listReopenRequests"], query },
-    ]);
+    const { proxy } = createMockTRPC([{ path: ["admin", "listReopenRequests"], query }]);
     const procedure = leaf(proxy, "admin", "listReopenRequests");
     const options = (
       procedure.infiniteQueryOptions as (input: Record<string, unknown>) => {
-        queryFn: (context: {
-          pageParam: unknown;
-          direction: "forward";
-        }) => Promise<unknown>;
+        queryFn: (context: { pageParam: unknown; direction: "forward" }) => Promise<unknown>;
       }
     )({ status: "pending" });
     const cursor = { id: "cursor-id", createdAt: "2026-04-06T12:00:00Z" };
@@ -142,8 +127,7 @@ describe("createMockTRPC — invalidation is non-vacuous", () => {
       queryKey: unknown[];
       queryFn: () => Promise<unknown>;
     }
-    const orgQueryOptions = leaf(proxy, "admin", "getOrganization")
-      .queryOptions as () => QueryOpts;
+    const orgQueryOptions = leaf(proxy, "admin", "getOrganization").queryOptions as () => QueryOpts;
     const orgOpts = orgQueryOptions();
     const settingsQueryOptions = leaf(proxy, "admin", "getSettings")
       .queryOptions as () => QueryOpts;
@@ -155,8 +139,9 @@ describe("createMockTRPC — invalidation is non-vacuous", () => {
     expect(qc.getQueryState(orgOpts.queryKey)?.isInvalidated).toBe(false);
     expect(qc.getQueryState(settingsOpts.queryKey)?.isInvalidated).toBe(false);
 
-    const pathFilter = leaf(proxy, "admin", "getOrganization")
-      .pathFilter as () => Parameters<typeof qc.invalidateQueries>[0];
+    const pathFilter = leaf(proxy, "admin", "getOrganization").pathFilter as () => Parameters<
+      typeof qc.invalidateQueries
+    >[0];
     await qc.invalidateQueries(pathFilter());
 
     expect(qc.getQueryState(orgOpts.queryKey)?.isInvalidated).toBe(true);
@@ -166,11 +151,10 @@ describe("createMockTRPC — invalidation is non-vacuous", () => {
 
 describe("createMockTRPC — pending descriptor", () => {
   it('a "pending" descriptor does not settle after the initial query tick', async () => {
-    const { proxy } = createMockTRPC([
-      { path: ["admin", "jobs", "listFailed"], query: "pending" },
-    ]);
-    const queryOptions = leaf(proxy, "admin", "jobs", "listFailed")
-      .queryOptions as () => { queryFn: () => Promise<unknown> };
+    const { proxy } = createMockTRPC([{ path: ["admin", "jobs", "listFailed"], query: "pending" }]);
+    const queryOptions = leaf(proxy, "admin", "jobs", "listFailed").queryOptions as () => {
+      queryFn: () => Promise<unknown>;
+    };
 
     const outcome = await Promise.race([
       queryOptions()
@@ -195,9 +179,7 @@ describe("createMockTRPC — descriptor validation", () => {
           queryByInput: () => ({}),
         },
       ]),
-    ).toThrow(
-      'Procedure "reports.get" cannot define both query and queryByInput.',
-    );
+    ).toThrow('Procedure "reports.get" cannot define both query and queryByInput.');
   });
 });
 
@@ -209,8 +191,9 @@ describe("createMockTRPC — mutation capture", () => {
 
     const onSuccess = vi.fn();
     const onError = vi.fn();
-    const mutationOptions = leaf(proxy, "admin", "updateOrganization")
-      .mutationOptions as (opts: Record<string, unknown>) => {
+    const mutationOptions = leaf(proxy, "admin", "updateOrganization").mutationOptions as (
+      opts: Record<string, unknown>,
+    ) => {
       mutationFn: (vars: unknown) => Promise<unknown>;
     };
     const opts = mutationOptions({ onSuccess, onError });
@@ -230,8 +213,9 @@ describe("createMockTRPC — mutation capture", () => {
 
     const onSuccess = vi.fn();
     const onError = vi.fn();
-    const mutationOptions = leaf(proxy, "reports", "saveDraft")
-      .mutationOptions as (opts: Record<string, unknown>) => unknown;
+    const mutationOptions = leaf(proxy, "reports", "saveDraft").mutationOptions as (
+      opts: Record<string, unknown>,
+    ) => unknown;
     mutationOptions({ onSuccess, onError });
 
     const entry = captured["reports.saveDraft"];

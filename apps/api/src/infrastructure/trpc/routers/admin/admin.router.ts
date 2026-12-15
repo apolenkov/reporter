@@ -1,24 +1,12 @@
-import { router } from "../../trpc.middleware.js";
-import {
-  type AdminAiPromptDeps,
-  createAdminAiPromptProcedures,
-} from "./ai-prompts.procedures.js";
+import { router } from "../../trpc/trpc.middleware.js";
+import { type AdminAiPromptDeps, createAdminAiPromptProcedures } from "./ai-prompts.procedures.js";
 import {
   type AdminAiProviderDeps,
   createAdminAiProviderProcedures,
 } from "./ai-provider.procedures.js";
-import {
-  type AdminCatalogDeps,
-  createAdminCatalogProcedures,
-} from "./catalog.procedures.js";
-import {
-  type AdminOpsDeps,
-  createAdminOpsProcedures,
-} from "./ops.procedures.js";
-import {
-  type AdminPeriodsDeps,
-  createAdminPeriodsProcedures,
-} from "./periods.procedures.js";
+import { type AdminCatalogDeps, createAdminCatalogProcedures } from "./catalog.procedures.js";
+import { type AdminOpsDeps, createAdminOpsProcedures } from "./ops.procedures.js";
+import { type AdminPeriodsDeps, createAdminPeriodsProcedures } from "./periods.procedures.js";
 import {
   type AdminReminderPoliciesDeps,
   createAdminReminderPoliciesProcedures,
@@ -26,11 +14,11 @@ import {
 import {
   type AdminSettingsDeps,
   createAdminSettingsProcedures,
-} from "./settings.procedures.js";
+} from "./reopen-requests/settings.procedures.js";
 import {
   type AdminUsersDeps,
   createAdminUsersProcedures,
-} from "./users.procedures.js";
+} from "./reopen-requests/users.procedures.js";
 
 export interface AdminRouterDeps
   extends

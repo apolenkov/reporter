@@ -8,10 +8,7 @@ import {
   worstCanonicalStatus,
 } from "@weeklyreport/shared";
 
-import {
-  hasCompleteRiskDetails,
-  type RiskDetailText,
-} from "./risk-completeness";
+import { hasCompleteRiskDetails, type RiskDetailText } from "./risk-completeness";
 
 export type ActivityAlarmFloor = "yellow" | "red" | null;
 
@@ -28,15 +25,11 @@ export function deriveActivityAlarmFloor(
 ): ActivityAlarmFloor {
   const covering = risks.filter(
     (risk) =>
-      risk.activityId === activityId &&
-      risk.text.trim().length > 0 &&
-      hasCompleteRiskDetails(risk),
+      risk.activityId === activityId && risk.text.trim().length > 0 && hasCompleteRiskDetails(risk),
   );
   if (covering.length === 0) return null;
   const floor = canonicalToTrafficLight(
-    worstCanonicalStatus(
-      covering.map((risk) => riskSeverityToCanonicalFloor(risk.severity)),
-    ),
+    worstCanonicalStatus(covering.map((risk) => riskSeverityToCanonicalFloor(risk.severity))),
   );
   return floor === "red" || floor === "yellow" ? floor : null;
 }

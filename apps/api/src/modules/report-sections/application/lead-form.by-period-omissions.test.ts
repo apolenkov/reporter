@@ -4,6 +4,8 @@
 import type { RecordOmission } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { LeadFormService } from "./lead-form/lead-form.service";
+import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./lead-form/report-sections-telemetry.port.js";
 import {
   AUTHOR_ID,
   createMockRepository,
@@ -13,9 +15,7 @@ import {
   OTHER_USER_ID,
   PROJECT_ID,
   REPORT_ID,
-} from "./__tests__/lead-form-contract-harness.js";
-import { LeadFormService } from "./lead-form.service";
-import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./report-sections-telemetry.port.js";
+} from "./tests/lead-form-contract-harness.js";
 
 const UNSHARED_PROJECT_ID = "44444444-4444-4444-8444-555555555555";
 const ACTIVITY_ID = "88888888-8888-4888-8888-888888888881";
@@ -109,12 +109,7 @@ describe("LeadFormService — getByPeriod omitted-record counts", () => {
   });
 
   it("answers unknown, never zero, for a section frozen before counts existed", async () => {
-    const result = await serviceFor().getByPeriod(
-      REPORT_ID,
-      AUTHOR_ID,
-      "head",
-      OTHER_USER_ID,
-    );
+    const result = await serviceFor().getByPeriod(REPORT_ID, AUTHOR_ID, "head", OTHER_USER_ID);
 
     expect(result.recordOmissions).toEqual({
       risks: 0,

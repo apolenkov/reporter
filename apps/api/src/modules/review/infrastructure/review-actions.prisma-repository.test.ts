@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PRISMA_FOREIGN_KEY_CONSTRAINT_ERROR_CODE } from "../../../lib/prisma-foreign-key-violation.js";
+import { PRISMA_FOREIGN_KEY_CONSTRAINT_ERROR_CODE } from "../../../lib/logger/prisma-foreign-key-violation.js";
 import { ReviewNotFoundError } from "../application/review.service.js";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository.js";
 
@@ -38,10 +38,7 @@ function buildRepository({
   currentRow = { id: CURRENT_ITEM_ID },
   createError,
 }: RepositorySetup = {}) {
-  const itemFindUnique = vi
-    .fn()
-    .mockResolvedValueOnce(rawRow)
-    .mockResolvedValueOnce(currentRow);
+  const itemFindUnique = vi.fn().mockResolvedValueOnce(rawRow).mockResolvedValueOnce(currentRow);
   const recordCommentCreate =
     createError === undefined
       ? vi.fn().mockResolvedValue(createdComment)
@@ -81,9 +78,7 @@ function buildRepository({
     recordComment: { create: recordCommentCreate },
   };
   const prisma = {
-    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    ),
+    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
   };
   return {
     repo: new ReviewActionsPrismaRepository(prisma as never),
@@ -149,9 +144,7 @@ function buildAcknowledgementRepository({
     reviewAcknowledgement: { upsert },
   };
   const prisma = {
-    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    ),
+    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
   };
   return {
     repo: new ReviewActionsPrismaRepository(prisma as never),
@@ -166,11 +159,7 @@ describe("ReviewActionsPrismaRepository.acknowledge", () => {
     const { repo, tx, upsert, seenAt } = buildAcknowledgementRepository();
 
     await expect(
-      repo.acknowledge(
-        { userId: REVIEWER_ID, role: "viewer" },
-        REPORT_ID,
-        GROUP_ID,
-      ),
+      repo.acknowledge({ userId: REVIEWER_ID, role: "viewer" }, REPORT_ID, GROUP_ID),
     ).resolves.toEqual({
       userId: REVIEWER_ID,
       reportId: REPORT_ID,
@@ -178,9 +167,7 @@ describe("ReviewActionsPrismaRepository.acknowledge", () => {
       seenAt,
     });
     // seenAt is the first view: a repeat keeps the stored receipt.
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ update: {} }),
-    );
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ update: {} }));
     expect(tx.user.findUnique).toHaveBeenCalledWith({
       where: { id: REVIEWER_ID },
       select: {
@@ -207,11 +194,7 @@ describe("ReviewActionsPrismaRepository.acknowledge", () => {
     });
 
     await expect(
-      repo.acknowledge(
-        { userId: REVIEWER_ID, role: "viewer" },
-        REPORT_ID,
-        GROUP_ID,
-      ),
+      repo.acknowledge({ userId: REVIEWER_ID, role: "viewer" }, REPORT_ID, GROUP_ID),
     ).rejects.toThrow("no longer have access");
     expect(upsert).not.toHaveBeenCalled();
   });
@@ -227,11 +210,7 @@ describe("ReviewActionsPrismaRepository.acknowledge", () => {
     });
 
     await expect(
-      repo.acknowledge(
-        { userId: REVIEWER_ID, role: "viewer" },
-        REPORT_ID,
-        GROUP_ID,
-      ),
+      repo.acknowledge({ userId: REVIEWER_ID, role: "viewer" }, REPORT_ID, GROUP_ID),
     ).rejects.toThrow("no longer have access");
     expect(upsert).not.toHaveBeenCalled();
   });
@@ -242,11 +221,7 @@ describe("ReviewActionsPrismaRepository.acknowledge", () => {
     });
 
     await expect(
-      repo.acknowledge(
-        { userId: REVIEWER_ID, role: "viewer" },
-        REPORT_ID,
-        GROUP_ID,
-      ),
+      repo.acknowledge({ userId: REVIEWER_ID, role: "viewer" }, REPORT_ID, GROUP_ID),
     ).rejects.toBeInstanceOf(ReviewNotFoundError);
     expect(upsert).not.toHaveBeenCalled();
   });
@@ -260,11 +235,7 @@ describe("ReviewActionsPrismaRepository.acknowledge", () => {
     });
 
     await expect(
-      repo.acknowledge(
-        { userId: REVIEWER_ID, role: "viewer" },
-        REPORT_ID,
-        GROUP_ID,
-      ),
+      repo.acknowledge({ userId: REVIEWER_ID, role: "viewer" }, REPORT_ID, GROUP_ID),
     ).rejects.toBeInstanceOf(ReviewNotFoundError);
     expect(upsert).not.toHaveBeenCalled();
   });
@@ -280,11 +251,7 @@ describe("ReviewActionsPrismaRepository.acknowledge", () => {
     });
 
     await expect(
-      repo.acknowledge(
-        { userId: REVIEWER_ID, role: "viewer" },
-        REPORT_ID,
-        GROUP_ID,
-      ),
+      repo.acknowledge({ userId: REVIEWER_ID, role: "viewer" }, REPORT_ID, GROUP_ID),
     ).rejects.toThrow("not editable");
     expect(upsert).not.toHaveBeenCalled();
   });
@@ -333,18 +300,12 @@ describe("ReviewActionsPrismaRepository.acknowledge", () => {
       reviewAcknowledgement: { upsert },
     };
     const prisma = {
-      $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-        callback(tx),
-      ),
+      $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
     };
     const repo = new ReviewActionsPrismaRepository(prisma as never);
 
     await expect(
-      repo.acknowledge(
-        { userId: REVIEWER_ID, role: "admin" },
-        REPORT_ID,
-        GROUP_ID,
-      ),
+      repo.acknowledge({ userId: REVIEWER_ID, role: "admin" }, REPORT_ID, GROUP_ID),
     ).resolves.toEqual({
       userId: REVIEWER_ID,
       reportId: REPORT_ID,

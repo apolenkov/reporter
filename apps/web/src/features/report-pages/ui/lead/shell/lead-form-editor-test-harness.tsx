@@ -2,10 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReportSectionReadModel, UserSession } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 
-import {
-  SessionContext,
-  SessionProvider,
-} from "../../../../../shared/lib/auth/session-provider";
+import { SessionContext, SessionProvider } from "../../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { LeadReportAssistantStore } from "../../lead-report-assistant-store";
@@ -16,10 +13,7 @@ export const AUTHOR_ID = "33333333-3333-4333-8333-333333333333";
 export const PROJECT_ID = "44444444-4444-4444-8444-444444444444";
 const STAGE_ID = "55555555-5555-4555-8555-555555555555";
 
-export function makeSection(
-  version = 1,
-  status: "draft" | "submitted" = "draft",
-) {
+export function makeSection(version = 1, status: "draft" | "submitted" = "draft") {
   return {
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
@@ -38,12 +32,8 @@ export function makeSection(
         projectName: "Test Product",
         ownerGroupId: null,
         trafficLight: "green" as const,
-        ownedStages: [
-          { stageId: STAGE_ID, stageName: "Development", sortOrder: 1 },
-        ],
-        stageSet: [
-          { stageId: STAGE_ID, stageName: "Development", sortOrder: 1 },
-        ],
+        ownedStages: [{ stageId: STAGE_ID, stageName: "Development", sortOrder: 1 }],
+        stageSet: [{ stageId: STAGE_ID, stageName: "Development", sortOrder: 1 }],
       },
     ],
     items: [],

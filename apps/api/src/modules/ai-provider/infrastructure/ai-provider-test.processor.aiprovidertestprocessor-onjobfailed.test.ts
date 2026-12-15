@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { type AppLogger, createNullLogger } from "../../../lib/logger.js";
-import { AiProviderConfigurationService } from "../application/ai-provider.service.js";
+import { type AppLogger, createNullLogger } from "../../../lib/logger/logger.js";
+import { AiProviderConfigurationService } from "../application/ai-provider/ai-provider.service.js";
 import {
   type Completion,
   createFailedJob,
@@ -17,9 +17,7 @@ import {
 import { AiProviderTestProcessor } from "./ai-provider-test.processor.js";
 import type { AiProviderTestJobData } from "./ai-provider-test.queue.js";
 
-const createExecutionHarness = (
-  initialState: "queued" | "completed" = "queued",
-) => {
+const createExecutionHarness = (initialState: "queued" | "completed" = "queued") => {
   let state: ExecutionState = initialState;
   const stateHistory: ExecutionState[] = [state];
   let executionAttempt: number | null = null;
@@ -33,10 +31,7 @@ const createExecutionHarness = (
       if (state === "running" && executionAttempt === attempt) {
         return Promise.resolve(false);
       }
-      if (
-        state === "running" &&
-        (executionAttempt === null || executionAttempt > attempt)
-      ) {
+      if (state === "running" && (executionAttempt === null || executionAttempt > attempt)) {
         return Promise.resolve(false);
       }
       state = "running";
@@ -131,11 +126,7 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
       failureCode: "ai_provider_test_job_failed",
       checks: [],
     });
-    expect(harness.stateHistory).toStrictEqual([
-      "queued",
-      "running",
-      "completed",
-    ]);
+    expect(harness.stateHistory).toStrictEqual(["queued", "running", "completed"]);
     expect(executeTest).not.toHaveBeenCalled();
   });
 
@@ -160,9 +151,7 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
         },
       ),
     );
-    expect(harness.completion()?.failureCode).toBe(
-      "ai_provider_test_job_failed",
-    );
+    expect(harness.completion()?.failureCode).toBe("ai_provider_test_job_failed");
   });
 
   it("leaves the claimed execution untouched while retry budget remains", async () => {
@@ -246,24 +235,21 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
       data: { ...jobData, executionId: "" },
       id: "",
     },
-  ])(
-    "ignores a failed event with a $label execution id",
-    async ({ data, id }) => {
-      const harness = createExecutionHarness();
-      await harness.repository.startExecution(jobData.executionId, 3);
-      const processor = createProcessor(harness.repository, vi.fn());
+  ])("ignores a failed event with a $label execution id", async ({ data, id }) => {
+    const harness = createExecutionHarness();
+    await harness.repository.startExecution(jobData.executionId, 3);
+    const processor = createProcessor(harness.repository, vi.fn());
 
-      await (processor as unknown as ProcessorTestSeam).onJobFailed(
-        createFailedJob({ data, id, attemptsStarted: 3, attemptsMade: 3 }),
-        new Error("provider timeout"),
-      );
-      await flushAsync();
+    await (processor as unknown as ProcessorTestSeam).onJobFailed(
+      createFailedJob({ data, id, attemptsStarted: 3, attemptsMade: 3 }),
+      new Error("provider timeout"),
+    );
+    await flushAsync();
 
-      expect(harness.repository.completeExecution).not.toHaveBeenCalled();
-      expect(harness.repository.startExecution).toHaveBeenCalledTimes(1);
-      expect(harness.stateHistory).toStrictEqual(["queued", "running"]);
-    },
-  );
+    expect(harness.repository.completeExecution).not.toHaveBeenCalled();
+    expect(harness.repository.startExecution).toHaveBeenCalledTimes(1);
+    expect(harness.stateHistory).toStrictEqual(["queued", "running"]);
+  });
 
   it("ignores a failed event whose queue job id differs from the payload execution id", async () => {
     const harness = createExecutionHarness();
@@ -302,10 +288,7 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
 
     await vi.waitFor(() =>
       expect(
-        entries.some(
-          (entry) =>
-            entry.level === "warn" && entry.message.includes("superseded"),
-        ),
+        entries.some((entry) => entry.level === "warn" && entry.message.includes("superseded")),
       ).toBe(true),
     );
     expect(harness.completion()).toBeNull();
@@ -337,16 +320,12 @@ describe("AiProviderTestProcessor.onJobFailed", () => {
       );
       await vi.waitFor(() =>
         expect(
-          entries.some(
-            (entry) =>
-              entry.level === "error" && entry.context?.executionAttempt === 3,
-          ),
+          entries.some((entry) => entry.level === "error" && entry.context?.executionAttempt === 3),
         ).toBe(true),
       );
       await flushAsync();
       const terminalLog = entries.find(
-        (entry) =>
-          entry.level === "error" && entry.context?.executionAttempt === 3,
+        (entry) => entry.level === "error" && entry.context?.executionAttempt === 3,
       );
       expect(terminalLog?.context).toStrictEqual({
         executionId: "execution-1",

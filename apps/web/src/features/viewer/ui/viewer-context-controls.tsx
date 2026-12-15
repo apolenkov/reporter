@@ -1,9 +1,9 @@
 import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
 
 import { ArchiveToggle } from "../../../shared/ui/report-shell/archive-toggle";
-import { ScopeToggle } from "../../../shared/ui/report-shell/scope-toggle";
-import type { ReportShellScopeValue } from "../../../shared/ui/report-shell/use-report-shell-url-state";
-import { ViewModeToggle } from "../../../shared/ui/report-shell/view-mode-toggle";
+import { ScopeToggle } from "../../../shared/ui/report-shell/report-breadcrumb/scope-toggle";
+import type { ReportShellScopeValue } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
+import { ViewModeToggle } from "../../../shared/ui/report-shell/segmented-toggle/view-mode-toggle";
 import { PeriodNavigationSkeleton, PeriodNavigator } from "../../period";
 import type { ReportPeriod } from "../../report-sections";
 
@@ -52,17 +52,10 @@ export function ViewerContextControls({
       ) : historyLoading ? (
         <PeriodNavigationSkeleton testId="viewer-period-navigation-skeleton" />
       ) : periods.length > 0 ? (
-        <PeriodNavigator
-          periods={periods}
-          currentPeriodId={reportId}
-          urlBuilder={urlBuilder}
-        />
+        <PeriodNavigator periods={periods} currentPeriodId={reportId} urlBuilder={urlBuilder} />
       ) : null}
       {historyTruncated && (
-        <span
-          role="status"
-          className="min-w-0 text-xs text-[var(--color-muted-foreground)]"
-        >
+        <span role="status" className="min-w-0 text-xs text-[var(--color-muted-foreground)]">
           Showing the latest {COMPILED_HISTORY_LIMIT} periods.
         </span>
       )}

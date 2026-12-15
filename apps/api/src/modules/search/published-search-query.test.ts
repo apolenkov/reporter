@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import type { SearchRepository } from "./application/search.service.js";
+import type { SearchRepository } from "./application/report-assistant-2/search.service.js";
 import { searchPublishedDocuments } from "./published-search-query.js";
 
 const GROUP_ID = "10000000-0000-4000-8000-000000000001";
@@ -27,37 +27,35 @@ function params(
 
 describe("searchPublishedDocuments", () => {
   it("runs one bounded GIN-compatible query over frozen rows", async () => {
-    const queryRaw = vi.fn(
-      (query: { strings: readonly string[]; values: readonly unknown[] }) => {
-        const sql = query.strings.join("?");
-        expect(sql).toContain('FROM "PublishedSearchDocument"');
-        expect(sql).toContain('document."searchTsv" @@ plainto_tsquery');
-        expect(sql).toContain('document."groupId" IN');
-        expect(sql).toContain("LIMIT ?");
-        expect(sql).toMatch(
-          /ORDER BY "rank" DESC, document\."createdAt" DESC,\s+document\."recordId" ASC, document\."reportId" ASC,\s+document\."recordType" ASC\s+LIMIT/,
-        );
-        expect(sql).not.toContain("publishedSnapshot");
-        expect(sql).not.toContain("jsonb_to_recordset");
-        expect(sql).not.toContain('JOIN "ReportSection"');
-        expect(sql).not.toContain('JOIN "User"');
-        expect(query.values).toContain(GROUP_ID);
-        expect(query.values).toContain(17);
-        return Promise.resolve([
-          {
-            type: "item",
-            id: RECORD_ID,
-            title: "Frozen release",
-            snippet: "Frozen <<release>>",
-            rank: 0.5,
-            projectId: PROJECT_ID,
-            reportId: REPORT_ID,
-            reportSectionId: SECTION_ID,
-            createdAt: CREATED_AT,
-          },
-        ]);
-      },
-    );
+    const queryRaw = vi.fn((query: { strings: readonly string[]; values: readonly unknown[] }) => {
+      const sql = query.strings.join("?");
+      expect(sql).toContain('FROM "PublishedSearchDocument"');
+      expect(sql).toContain('document."searchTsv" @@ plainto_tsquery');
+      expect(sql).toContain('document."groupId" IN');
+      expect(sql).toContain("LIMIT ?");
+      expect(sql).toMatch(
+        /ORDER BY "rank" DESC, document\."createdAt" DESC,\s+document\."recordId" ASC, document\."reportId" ASC,\s+document\."recordType" ASC\s+LIMIT/,
+      );
+      expect(sql).not.toContain("publishedSnapshot");
+      expect(sql).not.toContain("jsonb_to_recordset");
+      expect(sql).not.toContain('JOIN "ReportSection"');
+      expect(sql).not.toContain('JOIN "User"');
+      expect(query.values).toContain(GROUP_ID);
+      expect(query.values).toContain(17);
+      return Promise.resolve([
+        {
+          type: "item",
+          id: RECORD_ID,
+          title: "Frozen release",
+          snippet: "Frozen <<release>>",
+          rank: 0.5,
+          projectId: PROJECT_ID,
+          reportId: REPORT_ID,
+          reportSectionId: SECTION_ID,
+          createdAt: CREATED_AT,
+        },
+      ]);
+    });
     const prisma = { $queryRaw: queryRaw } as unknown as PrismaService;
 
     const hits = await searchPublishedDocuments(prisma, params());

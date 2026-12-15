@@ -1,18 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
-const { scripts } = JSON.parse(
-  readFileSync(resolve("package.json"), "utf8"),
-) as {
+const { scripts } = JSON.parse(readFileSync(resolve("package.json"), "utf8")) as {
   scripts: { prepare: string };
 };
 
@@ -29,9 +21,7 @@ void test("prepare preserves permanent-checkout hook ownership", async (t) => {
   for (const directory of [main, nongit, bin, template]) mkdirSync(directory);
   // Hooks can export GIT_DIR and friends; fixtures must never inherit that target.
   const env = {
-    ...Object.fromEntries(
-      Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
-    ),
+    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_"))),
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_TEMPLATE_DIR: template,
@@ -99,8 +89,7 @@ exit "$WR_TEST_PREPARE_STATUS"
       assert.equal(result.status, installerStatus, result.stderr);
       assert.equal(readFileSync(log, "utf8"), calls);
       if (calls) assert.match(result.stderr, /fixture installer output/u);
-      if (cwd === linked)
-        assert.match(result.stdout, /skip.*linked worktree/iu);
+      if (cwd === linked) assert.match(result.stdout, /skip.*linked worktree/iu);
     });
   }
 });

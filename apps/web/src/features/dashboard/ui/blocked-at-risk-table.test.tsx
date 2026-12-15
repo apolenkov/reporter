@@ -9,10 +9,7 @@ import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { makeReportSectionFixture } from "../../../test-utils/report-section-fixtures";
-import {
-  escalationToBlockedItem,
-  groupByProduct,
-} from "../model/dashboard-escalations";
+import { escalationToBlockedItem, groupByProduct } from "../model/dashboard-escalations";
 import { ProductCard } from "./blocked-at-risk-product-card";
 import { BlockedAtRiskTable } from "./blocked-at-risk-table";
 
@@ -88,8 +85,7 @@ describe("BlockedAtRiskTable — grouping by product", () => {
     expect(headings).toHaveLength(1);
     expect(screen.getAllByText("Marketing Portal")).toHaveLength(1);
     const card = headings[0]?.closest("div.overflow-hidden");
-    if (!(card instanceof HTMLElement))
-      throw new TypeError("expected product card");
+    if (!(card instanceof HTMLElement)) throw new TypeError("expected product card");
     expect(within(card).getByText("MP")).toBeVisible();
     expect(within(card).getByText("Anna · Boris")).toBeVisible();
     expect(within(card).getAllByText("Blocked")).toHaveLength(2);
@@ -97,10 +93,7 @@ describe("BlockedAtRiskTable — grouping by product", () => {
 
     const blockedRow = card.querySelector('[data-blocked-row="blocked"]');
     const atRiskRow = card.querySelector('[data-blocked-row="at-risk"]');
-    if (
-      !(blockedRow instanceof HTMLElement) ||
-      !(atRiskRow instanceof HTMLElement)
-    ) {
+    if (!(blockedRow instanceof HTMLElement) || !(atRiskRow instanceof HTMLElement)) {
       throw new TypeError("expected issue rows");
     }
     expect(blockedRow).toHaveTextContent("DevAnnaVendor patch pendingBlocked");
@@ -128,10 +121,7 @@ describe("BlockedAtRiskTable — grouping by product", () => {
     fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
 
     const headings = screen.getAllByRole("heading", { level: 3 });
-    expect(headings.map((h) => h.textContent)).toEqual([
-      "Marketing Portal",
-      "Billing",
-    ]);
+    expect(headings.map((h) => h.textContent)).toEqual(["Marketing Portal", "Billing"]);
     const billingHeader = screen.getByRole("heading", {
       name: "Billing",
     }).parentElement;
@@ -167,9 +157,7 @@ describe("BlockedAtRiskTable — grouping by product", () => {
     fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
 
     expect(screen.getByText("At risk")).toBeVisible();
-    expect(screen.getByTestId("product-header-status")).toHaveTextContent(
-      "Flagged red",
-    );
+    expect(screen.getByTestId("product-header-status")).toHaveTextContent("Flagged red");
     expect(screen.queryByText("Blocked")).toBeNull();
   });
 
@@ -178,9 +166,7 @@ describe("BlockedAtRiskTable — grouping by product", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
 
-    expect(screen.getByTestId("product-header-status")).toHaveTextContent(
-      "Blocked",
-    );
+    expect(screen.getByTestId("product-header-status")).toHaveTextContent("Blocked");
   });
 
   it("renders separate cards for distinct products with the same display name", () => {
@@ -203,9 +189,7 @@ describe("BlockedAtRiskTable — grouping by product", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
 
-    expect(
-      screen.getAllByRole("heading", { name: "Marketing Portal" }),
-    ).toHaveLength(2);
+    expect(screen.getAllByRole("heading", { name: "Marketing Portal" })).toHaveLength(2);
     expect(screen.getByText("Vendor patch pending")).toBeVisible();
     expect(screen.getByText("Other same-name product")).toBeVisible();
   });
@@ -229,9 +213,7 @@ describe("BlockedAtRiskTable", () => {
       "text-[var(--color-muted-foreground)]",
     );
     expect(screen.getByText("0 issues")).toBeVisible();
-    expect(screen.getByText("0 issues")).toHaveClass(
-      "text-[var(--color-muted-foreground)]",
-    );
+    expect(screen.getByText("0 issues")).toHaveClass("text-[var(--color-muted-foreground)]");
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -313,9 +295,7 @@ describe("ProductCard — admitted repeated risks and canonical avatars", () => 
     ];
     const section = reportSectionReadModelSchema.parse(
       makeReportSectionFixture({
-        projects: [
-          { projectId, projectName: "Billing", trafficLight: "green" },
-        ],
+        projects: [{ projectId, projectName: "Billing", trafficLight: "green" }],
         risks,
       }),
     );
@@ -330,31 +310,21 @@ describe("ProductCard — admitted repeated risks and canonical avatars", () => 
   it.each([true, false])(
     "retains all admitted risks without duplicate keys, duplicate=%s",
     (duplicate) => {
-      const errors = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => undefined);
+      const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
       try {
         const group = admittedGroup(duplicate);
         const rendered = render(<ProductCard group={group} />);
-        expect(
-          rendered.container.querySelectorAll("[data-blocked-row]"),
-        ).toHaveLength(2);
+        expect(rendered.container.querySelectorAll("[data-blocked-row]")).toHaveLength(2);
         const keyWarnings = errors.mock.calls.filter((args) =>
-          args.some(
-            (arg) => typeof arg === "string" && arg.includes("same key"),
-          ),
+          args.some((arg) => typeof arg === "string" && arg.includes("same key")),
         );
 
         const first = group.items[0];
         if (!first) throw new Error("Expected admitted risk");
         rendered.rerender(<ProductCard group={{ ...group, items: [first] }} />);
-        expect(
-          rendered.container.querySelectorAll("[data-blocked-row]"),
-        ).toHaveLength(1);
+        expect(rendered.container.querySelectorAll("[data-blocked-row]")).toHaveLength(1);
         rendered.rerender(<ProductCard group={group} />);
-        expect(
-          rendered.container.querySelectorAll("[data-blocked-row]"),
-        ).toHaveLength(2);
+        expect(rendered.container.querySelectorAll("[data-blocked-row]")).toHaveLength(2);
         expect(keyWarnings).toEqual([]);
       } finally {
         errors.mockRestore();

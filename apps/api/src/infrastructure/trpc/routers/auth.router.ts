@@ -1,4 +1,4 @@
-import { publicProcedure, router } from "../trpc.middleware.js";
+import { publicProcedure, router } from "../trpc/trpc.middleware.js";
 
 export function createAuthRouter() {
   return router({

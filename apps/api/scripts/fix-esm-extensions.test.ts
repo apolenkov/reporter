@@ -9,10 +9,7 @@ import { transformModuleSource } from "./fix-esm-extensions.js";
 const fixtureRoot = mkdtempSync(join(tmpdir(), "fix-esm-extensions-"));
 const apiDistSrc = join(fixtureRoot, "api/apps/api/src");
 const apiSharedDistRoot = join(fixtureRoot, "api/packages/shared/src");
-const apiPersistenceDistRoot = join(
-  fixtureRoot,
-  "api/packages/report-persistence/src",
-);
+const apiPersistenceDistRoot = join(fixtureRoot, "api/packages/report-persistence/src");
 const roots = { apiDistSrc, apiSharedDistRoot, apiPersistenceDistRoot };
 
 beforeAll(() => {
@@ -21,10 +18,7 @@ beforeAll(() => {
   mkdirSync(apiPersistenceDistRoot, { recursive: true });
   writeFileSync(join(apiDistSrc, "dep.js"), "export const dep = 1;\n");
   writeFileSync(join(apiSharedDistRoot, "index.js"), "export const x = 1;\n");
-  writeFileSync(
-    join(apiPersistenceDistRoot, "index.js"),
-    "export const mapper = 1;\n",
-  );
+  writeFileSync(join(apiPersistenceDistRoot, "index.js"), "export const mapper = 1;\n");
 });
 
 afterAll(() => {
@@ -86,9 +80,7 @@ describe("fix-esm-extensions transformModuleSource", () => {
       file("shared-import.js"),
       roots,
     ).source;
-    expect(apiOut).toBe(
-      'import { x } from "../../../packages/shared/src/index.js";',
-    );
+    expect(apiOut).toBe('import { x } from "../../../packages/shared/src/index.js";');
 
     const nonApiOut = transformModuleSource(
       'import { x } from "@weeklyreport/shared";',
@@ -113,9 +105,7 @@ describe("fix-esm-extensions transformModuleSource", () => {
       join(apiPersistenceDistRoot, "peer.js"),
       roots,
     );
-    expect(persistenceOut.source).toBe(
-      'import { x } from "../../shared/src/index.js";',
-    );
+    expect(persistenceOut.source).toBe('import { x } from "../../shared/src/index.js";');
   });
 
   it("keeps already explicit specifiers unchanged", () => {

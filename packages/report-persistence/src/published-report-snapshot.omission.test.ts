@@ -9,8 +9,7 @@ import {
 
 type Row = Parameters<typeof buildAssembledReportFromPrismaRow>[0];
 
-const id = (suffix: number) =>
-  `10000000-0000-4000-8000-${suffix.toString().padStart(12, "0")}`;
+const id = (suffix: number) => `10000000-0000-4000-8000-${suffix.toString().padStart(12, "0")}`;
 
 const REPORT = id(1);
 const GROUP = id(2);
@@ -105,17 +104,10 @@ const MIXED = section(20, "draft", {
 
 const freeze = (row: Row) =>
   publishedReportSnapshotSchema.parse(
-    toPublishedSnapshotJson(
-      buildAssembledReportFromPrismaRow(row),
-      toSectionRecordOmissions(row),
-    ),
+    toPublishedSnapshotJson(buildAssembledReportFromPrismaRow(row), toSectionRecordOmissions(row)),
   );
 
-const product = (
-  stageNames: string[],
-  kind: "risk" | "decision",
-  count = 1,
-) => ({
+const product = (stageNames: string[], kind: "risk" | "decision", count = 1) => ({
   kind,
   parentKind: "product",
   parentId: PRODUCT,
@@ -155,9 +147,7 @@ describe("frozen omission buckets", () => {
       ]),
     );
 
-    expect(
-      sections.map((entry) => entry.recordOmission?.buckets.length),
-    ).toEqual([4, 0, 0]);
+    expect(sections.map((entry) => entry.recordOmission?.buckets.length)).toEqual([4, 0, 0]);
   });
 
   it("stores no null detail, private text or identity of an omitted record", () => {
@@ -196,9 +186,7 @@ describe("frozen omission buckets", () => {
 
   it("freezes without counts as unknown, never as nothing omitted", () => {
     const legacy = publishedReportSnapshotSchema.parse(
-      toPublishedSnapshotJson(
-        buildAssembledReportFromPrismaRow(report([MIXED])),
-      ),
+      toPublishedSnapshotJson(buildAssembledReportFromPrismaRow(report([MIXED]))),
     );
 
     expect(legacy.sections[0]?.recordOmission).toBeUndefined();
@@ -207,9 +195,7 @@ describe("frozen omission buckets", () => {
   it("refuses a freeze whose counts miss a section", () => {
     const assembled = buildAssembledReportFromPrismaRow(report([MIXED]));
 
-    expect(() => toPublishedSnapshotJson(assembled, new Map())).toThrow(
-      /no omission count/,
-    );
+    expect(() => toPublishedSnapshotJson(assembled, new Map())).toThrow(/no omission count/);
   });
 
   it("rejects a frozen record with a null detail", () => {
@@ -222,8 +208,6 @@ describe("frozen omission buckets", () => {
       })),
     };
 
-    expect(publishedReportSnapshotSchema.safeParse(withNull).success).toBe(
-      false,
-    );
+    expect(publishedReportSnapshotSchema.safeParse(withNull).success).toBe(false);
   });
 });

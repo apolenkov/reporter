@@ -11,9 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryState } from "../../../test-utils/query-state";
 
 const { mockCurrentRole, mockSessionLoading } = vi.hoisted(() => ({
-  mockCurrentRole: vi.fn<() => "admin" | "head" | "lead" | "viewer" | null>(
-    () => "viewer",
-  ),
+  mockCurrentRole: vi.fn<() => "admin" | "head" | "lead" | "viewer" | null>(() => "viewer"),
   mockSessionLoading: vi.fn<() => boolean>(() => false),
 }));
 
@@ -29,10 +27,7 @@ vi.mock("../../../shared/lib/auth/session-provider", () => ({
 
 vi.mock("../../slides", () => ({
   HeadSlidesClient: (props: { enableActivity?: boolean }) => (
-    <div
-      data-testid="slides-client-stub"
-      data-enable-activity={String(props.enableActivity)}
-    />
+    <div data-testid="slides-client-stub" data-enable-activity={String(props.enableActivity)} />
   ),
 }));
 
@@ -88,9 +83,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@tanstack/react-query", async () => {
-  const actual = await vi.importActual<typeof import("@tanstack/react-query")>(
-    "@tanstack/react-query",
-  );
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
   return {
     ...actual,
     useQuery: vi.fn((opts: { queryKey?: unknown[] }) => {
@@ -120,9 +114,7 @@ vi.mock("@tanstack/react-query", async () => {
 // invalid-link NOT_FOUND without constructing a real TRPCClientError.
 vi.mock("../../../shared/lib/errors/client-error-reporting", () => ({
   getClientErrorDetails: (error: unknown) => ({
-    isInvalidLink:
-      (error as { data?: { code?: string } } | null)?.data?.code ===
-      "NOT_FOUND",
+    isInvalidLink: (error as { data?: { code?: string } } | null)?.data?.code === "NOT_FOUND",
   }),
   logClientError: () => undefined,
 }));
@@ -165,37 +157,27 @@ afterEach(() => {
 });
 
 describe("ViewerReportShell — read-only toolbar parity", () => {
-  it.each([true, false])(
-    "discloses the server history window when truncated=%s",
-    (truncated) => {
-      const original = vi.mocked(useQuery).getMockImplementation();
-      if (!original) throw new Error("Query mock implementation is missing");
-      vi.mocked(useQuery).mockImplementation((options) =>
-        options.queryKey[0] === "reports.compiledHistory"
-          ? makeQueryState({
-              data: { entries: [], archiveCount: 101, truncated },
-            })
-          : original(options),
-      );
-      render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-      if (truncated) {
-        expect(screen.getByRole("status")).toHaveTextContent(
-          "Showing the latest 100 periods.",
-        );
-      } else {
-        expect(
-          screen.queryByText("Showing the latest 100 periods."),
-        ).not.toBeInTheDocument();
-      }
-    },
-  );
+  it.each([true, false])("discloses the server history window when truncated=%s", (truncated) => {
+    const original = vi.mocked(useQuery).getMockImplementation();
+    if (!original) throw new Error("Query mock implementation is missing");
+    vi.mocked(useQuery).mockImplementation((options) =>
+      options.queryKey[0] === "reports.compiledHistory"
+        ? makeQueryState({
+            data: { entries: [], archiveCount: 101, truncated },
+          })
+        : original(options),
+    );
+    render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
+    if (truncated) {
+      expect(screen.getByRole("status")).toHaveTextContent("Showing the latest 100 periods.");
+    } else {
+      expect(screen.queryByText("Showing the latest 100 periods.")).not.toBeInTheDocument();
+    }
+  });
 
   it("surfaces a history-query failure instead of silently truncating period navigation", () => {
     const resultsByQuery = new Map<unknown, ReturnType<typeof useQuery>>([
-      [
-        "reports.compiledHistory",
-        makeQueryState({ data: undefined, error: new Error("boom") }),
-      ],
+      ["reports.compiledHistory", makeQueryState({ data: undefined, error: new Error("boom") })],
       ["weeklyReport.get", makeQueryState({ data: undefined })],
       ["pdfExport.status", makeQueryState({ data: undefined })],
     ]);
@@ -220,9 +202,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
       name: "Context controls",
     });
     expect(within(contextControls).getByRole("radiogroup")).toBeInTheDocument();
-    expect(
-      within(contextControls).getByRole("link", { name: /slides/i }),
-    ).toBeInTheDocument();
+    expect(within(contextControls).getByRole("link", { name: /slides/i })).toBeInTheDocument();
     // The viewer navigates periods in place and must not expose an archive exit.
     expect(
       within(contextControls).queryByRole("link", { name: /back to archive/i }),
@@ -241,23 +221,16 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
       const documentActions = screen.getByRole("group", {
         name: "Document actions",
       });
-      expect(
-        within(documentActions).getByRole("button", { name: /export pdf/i }),
-      ).toBeEnabled();
+      expect(within(documentActions).getByRole("button", { name: /export pdf/i })).toBeEnabled();
     },
   );
 
-  it.each(["lead", null] as const)(
-    "hides Export PDF when the caller role is %s",
-    (role) => {
-      mockCurrentRole.mockReturnValue(role);
-      render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
+  it.each(["lead", null] as const)("hides Export PDF when the caller role is %s", (role) => {
+    mockCurrentRole.mockReturnValue(role);
+    render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
 
-      expect(
-        screen.queryByRole("button", { name: /export pdf/i }),
-      ).not.toBeInTheDocument();
-    },
-  );
+    expect(screen.queryByRole("button", { name: /export pdf/i })).not.toBeInTheDocument();
+  });
 
   it.each(["head", "admin", "viewer"] as const)(
     "keeps the non-published export explanation for the %s role",
@@ -280,9 +253,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
       render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
 
-      expect(
-        screen.getByRole("button", { name: /export pdf/i }),
-      ).toBeDisabled();
+      expect(screen.getByRole("button", { name: /export pdf/i })).toBeDisabled();
       expect(
         screen.getByText("Publish or re-publish the report to export PDF."),
       ).toBeInTheDocument();
@@ -291,42 +262,30 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
   it("renders NO mutation affordance (no Publish / Lock / Reopen)", () => {
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-    expect(
-      screen.queryByRole("button", { name: /publish|lock|reopen/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("head-publish-lock-action-stub"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /publish|lock|reopen/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("head-publish-lock-action-stub")).not.toBeInTheDocument();
   });
 
   // A read-only surface must not label its non-slides view as an edit action.
   it("labels the non-slides view-mode segment 'Report', not 'Edit'", () => {
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
     expect(screen.getByRole("link", { name: "Report" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: /edit/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /edit/i })).not.toBeInTheDocument();
   });
 
   // Same control, same presentation: the published surface must not degrade the
   // view-mode toggle to icon-only where the live report shows labels (≥lg).
   it("keeps desktop labels on the view-mode toggle like the live report", () => {
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-    const reportLabel = within(
-      screen.getByRole("link", { name: "Report" }),
-    ).getByText("Report");
+    const reportLabel = within(screen.getByRole("link", { name: "Report" })).getByText("Report");
     expect(reportLabel).toHaveClass("lg:not-sr-only");
-    const slidesLabel = within(
-      screen.getByRole("link", { name: "Slides" }),
-    ).getByText("Slides");
+    const slidesLabel = within(screen.getByRole("link", { name: "Slides" })).getByText("Slides");
     expect(slidesLabel).toHaveClass("lg:not-sr-only");
   });
 
   it("view-mode toggle links target /reports/, never /head/report", () => {
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-    const slidesHref = screen
-      .getByRole("link", { name: /slides/i })
-      .getAttribute("href");
+    const slidesHref = screen.getByRole("link", { name: /slides/i }).getAttribute("href");
     expect(slidesHref).toContain(`/reports/${REPORT_ID}`);
     expect(slidesHref).toContain("mode=slides");
     expect(slidesHref).not.toContain("/head/report");
@@ -335,22 +294,16 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
   it("threads the URL scope into the toggle links", () => {
     mockSearchParams.mockReturnValue(new URLSearchParams("scope=lead"));
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-    const slidesHref = screen
-      .getByRole("link", { name: /slides/i })
-      .getAttribute("href");
+    const slidesHref = screen.getByRole("link", { name: /slides/i }).getAttribute("href");
     expect(slidesHref).toContain("scope=lead");
   });
 
   // One-shot recovery markers must not leak into in-shell navigation links,
   // or a later History selection would be misread as a Status navigation.
   it("strips the source/recovery markers from navigation links", () => {
-    mockSearchParams.mockReturnValue(
-      new URLSearchParams("source=status&recovery=0&scope=lead"),
-    );
+    mockSearchParams.mockReturnValue(new URLSearchParams("source=status&recovery=0&scope=lead"));
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-    const slidesHref = screen
-      .getByRole("link", { name: /slides/i })
-      .getAttribute("href");
+    const slidesHref = screen.getByRole("link", { name: /slides/i }).getAttribute("href");
     expect(slidesHref).not.toContain("source=");
     expect(slidesHref).not.toContain("recovery=");
     // a legitimate param is still threaded through
@@ -417,20 +370,16 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     const deck = screen.getByTestId("slides-client-stub");
     expect(deck).toBeInTheDocument();
     expect(deck).toHaveAttribute("data-enable-activity", "false");
-    expect(deck.closest("[data-layout-key]")).toHaveAttribute(
-      "data-layout-key",
-      "report-page",
-    );
+    expect(deck.closest("[data-layout-key]")).toHaveAttribute("data-layout-key", "report-page");
     expect(
       screen.getByRole("heading", { name: "Status Report" }).closest("header"),
     ).toHaveAttribute("data-layout-key", "weekly-report-header");
-    expect(
-      screen.getByRole("group", { name: "Context controls" }),
-    ).toHaveAttribute("data-layout-key", "report-context-toolbar");
+    expect(screen.getByRole("group", { name: "Context controls" })).toHaveAttribute(
+      "data-layout-key",
+      "report-context-toolbar",
+    );
     // Still no mutation affordance on the slides surface.
-    expect(
-      screen.queryByRole("button", { name: /publish|lock|reopen/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /publish|lock|reopen/i })).not.toBeInTheDocument();
   });
 
   it("reserves the loaded compact chrome while slides data is pending", () => {
@@ -440,16 +389,13 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
-    expect(
-      screen.getByRole("heading", { name: "Status Report" }).closest("header"),
-    ).toHaveClass("min-h-32", "sm:min-h-0");
+    expect(screen.getByRole("heading", { name: "Status Report" }).closest("header")).toHaveClass(
+      "min-h-32",
+      "sm:min-h-0",
+    );
     expect(screen.getByTestId("viewer-authority-skeleton")).toBeInTheDocument();
-    expect(
-      screen.getByTestId("viewer-document-action-skeleton"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByTestId("viewer-period-navigation-skeleton"),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("viewer-document-action-skeleton")).toBeInTheDocument();
+    expect(screen.getByTestId("viewer-period-navigation-skeleton")).toBeInTheDocument();
   });
 
   // The export control is gated by the session role, so the action slot is
@@ -462,34 +408,22 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     // Authority is derived from the report and must render without the session.
     expect(screen.getByText("Published")).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("viewer-authority-skeleton"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByTestId("viewer-document-action-skeleton"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Export PDF" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("viewer-authority-skeleton")).not.toBeInTheDocument();
+    expect(screen.getByTestId("viewer-document-action-skeleton")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Export PDF" })).not.toBeInTheDocument();
   });
 
   it("swaps the session-pending document action for the resolved export control", () => {
     mockCurrentRole.mockReturnValue(null);
     mockSessionLoading.mockReturnValue(true);
-    const { rerender } = render(
-      <ViewerReportShell reportId={REPORT_ID} mode="slides" />,
-    );
-    expect(
-      screen.getByTestId("viewer-document-action-skeleton"),
-    ).toBeInTheDocument();
+    const { rerender } = render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
+    expect(screen.getByTestId("viewer-document-action-skeleton")).toBeInTheDocument();
 
     mockCurrentRole.mockReturnValue("viewer");
     mockSessionLoading.mockReturnValue(false);
     rerender(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
     expect(screen.getByRole("button", { name: "Export PDF" })).toBeEnabled();
-    expect(
-      screen.queryByTestId("viewer-document-action-skeleton"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("viewer-document-action-skeleton")).not.toBeInTheDocument();
   });
 });

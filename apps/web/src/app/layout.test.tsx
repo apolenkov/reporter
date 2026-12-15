@@ -17,15 +17,13 @@ vi.mock("next/font/google", () => ({
 // Stub client-only components that would fail in a jsdom render of the
 // full RSC tree (they are not under test here).
 vi.mock("../shared/ui/auth-runtime/error-boundary", () => ({
-  QueryErrorBoundary: ({ children }: { readonly children: React.ReactNode }) =>
-    children,
+  QueryErrorBoundary: ({ children }: { readonly children: React.ReactNode }) => children,
 }));
 vi.mock("../features/telemetry/ui/web-vitals-reporter", () => ({
   WebVitalsReporter: () => null,
 }));
 vi.mock("../shared/lib/trpc/trpc-provider", () => ({
-  TRPCProvider: ({ children }: { readonly children: React.ReactNode }) =>
-    children,
+  TRPCProvider: ({ children }: { readonly children: React.ReactNode }) => children,
 }));
 // Next.js CSS import — vitest cannot process it, stub it out.
 vi.mock("../styles/app.css", () => ({}));
@@ -73,10 +71,7 @@ describe("RootLayout metadata, fonts, and inline-script safety", () => {
 
   it("applies self-hosted font variables without Google stylesheet links", () => {
     const doc = renderLayout();
-    expect(doc.documentElement.className.split(" ")).toEqual([
-      "font-fraunces",
-      "font-onest",
-    ]);
+    expect(doc.documentElement.className.split(" ")).toEqual(["font-fraunces", "font-onest"]);
     expect(doc.querySelector('link[href*="fonts.googleapis.com"]')).toBeNull();
     expect(doc.querySelector('link[href*="fonts.gstatic.com"]')).toBeNull();
   });

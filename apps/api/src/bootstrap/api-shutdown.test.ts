@@ -4,14 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@sentry/nestjs", () => ({ captureException: vi.fn() }));
 
-import type { AppLogger } from "../lib/logger.js";
-import {
-  type ApiShutdownDependencies,
-  registerApiShutdown,
-  shutdownApi,
-} from "./api-shutdown.js";
-import { registerProcessErrorHandlers } from "./process-error-handlers.js";
-import { createShutdownCoordinator } from "./shutdown-coordinator.js";
+import type { AppLogger } from "../lib/logger/logger.js";
+import { type ApiShutdownDependencies, registerApiShutdown, shutdownApi } from "./api-shutdown.js";
+import { registerProcessErrorHandlers } from "./lead-workspace-provisioner/process-error-handlers.js";
+import { createShutdownCoordinator } from "./lead-workspace-provisioner/shutdown-coordinator.js";
 
 const dependenciesFor = (
   order: string[],
@@ -60,10 +56,7 @@ describe("API shutdown", () => {
 
   it("closes the application once when termination signals race", async () => {
     const order: string[] = [];
-    const signalHandlers = new Map<
-      NodeJS.Signals,
-      (signal: NodeJS.Signals) => void
-    >();
+    const signalHandlers = new Map<NodeJS.Signals, (signal: NodeJS.Signals) => void>();
     vi.spyOn(process, "on").mockImplementation((event, listener) => {
       if (event === "SIGTERM" || event === "SIGINT") {
         signalHandlers.set(event, listener as (signal: NodeJS.Signals) => void);
@@ -87,7 +80,7 @@ describe("API shutdown", () => {
 
   it("keeps a same-signal handler active while the shared drain is pending", async () => {
     const order: string[] = [];
-    const close = Promise.withResolvers<void>();
+    const close = Promise.withResolvers<undefined>();
     const signalEvents = new EventEmitter();
     vi.spyOn(process, "on").mockImplementation((event, listener) => {
       signalEvents.on(event, listener);
@@ -122,7 +115,7 @@ describe("API shutdown", () => {
     expect(signalEvents.emit("SIGTERM", "SIGTERM")).toBe(true);
     expect(order.filter((step) => step === "app-close")).toHaveLength(1);
 
-    close.resolve();
+    close.resolve(undefined);
     await vi.waitFor(() => expect(exit).toHaveBeenCalledOnce());
 
     expect(exit).toHaveBeenCalledWith(0);
@@ -132,7 +125,7 @@ describe("API shutdown", () => {
     "drains once and exits with failure when signal and fatal handlers race (%s)",
     async (orderOfRequests) => {
       const order: string[] = [];
-      const close = Promise.withResolvers<void>();
+      const close = Promise.withResolvers<undefined>();
       const handlers = new Map<string | symbol, (value?: unknown) => void>();
       vi.spyOn(process, "once").mockImplementation((event, listener) => {
         handlers.set(event, listener as (value?: unknown) => void);
@@ -151,10 +144,7 @@ describe("API shutdown", () => {
         },
       });
       const exit = vi.fn<(code: number) => void>();
-      const coordinator = createShutdownCoordinator(
-        () => shutdownApi(dependencies),
-        { exit },
-      );
+      const coordinator = createShutdownCoordinator(() => shutdownApi(dependencies), { exit });
       registerApiShutdown(coordinator);
       registerProcessErrorHandlers(dependencies.logger, coordinator);
       const signal = handlers.get("SIGTERM");
@@ -170,7 +160,7 @@ describe("API shutdown", () => {
         await vi.waitFor(() => expect(order).toEqual(["app-close"]));
         signal();
       }
-      close.resolve();
+      close.resolve(undefined);
       await vi.waitFor(() => expect(exit).toHaveBeenCalledOnce());
 
       expect(exit).toHaveBeenCalledWith(1);
@@ -211,9 +201,7 @@ describe("API shutdown", () => {
       },
     });
 
-    await expect(shutdownApi(dependencies)).rejects.toThrow(
-      "API shutdown telemetry drain failed",
-    );
+    await expect(shutdownApi(dependencies)).rejects.toThrow("API shutdown telemetry drain failed");
     expect(order).toContain("file-flush");
     expect(order).toContain("rate-limit-redis-shutdown");
     expect(order).toContain("otel-shutdown");
@@ -233,9 +221,7 @@ describe("API shutdown", () => {
     });
 
     const shutdown = shutdownApi(dependencies);
-    const rejection = expect(shutdown).rejects.toThrow(
-      "API shutdown telemetry drain failed",
-    );
+    const rejection = expect(shutdown).rejects.toThrow("API shutdown telemetry drain failed");
     await vi.advanceTimersByTimeAsync(3000);
     await rejection;
 
@@ -254,9 +240,7 @@ describe("API shutdown", () => {
       },
     });
 
-    await expect(shutdownApi(dependencies)).rejects.toThrow(
-      "API shutdown telemetry drain failed",
-    );
+    await expect(shutdownApi(dependencies)).rejects.toThrow("API shutdown telemetry drain failed");
 
     expect(order).toContain("file-flush");
     expect(order).toContain("otel-shutdown");
@@ -275,9 +259,7 @@ describe("API shutdown", () => {
       },
     });
 
-    await expect(shutdownApi(dependencies)).rejects.toThrow(
-      "API shutdown telemetry drain failed",
-    );
+    await expect(shutdownApi(dependencies)).rejects.toThrow("API shutdown telemetry drain failed");
 
     expect(order).toContain("file-flush");
     expect(order).toContain("otel-shutdown");

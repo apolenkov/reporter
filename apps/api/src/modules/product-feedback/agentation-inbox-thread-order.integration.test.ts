@@ -1,22 +1,14 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../test-utils/prisma-test-helper";
-import { AgentationPrismaRepository } from "./agentation.repository";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
+import { AgentationPrismaRepository } from "./agentation/agentation.repository";
+import type { FeedbackAccess } from "./agentation/product-feedback.repository";
 import { AgentationInboxRepository } from "./agentation-inbox.repository";
-import type { FeedbackAccess } from "./product-feedback.repository";
 
 describe("Agentation inbox thread order", () => {
   const prisma = createTestPrisma();
@@ -128,20 +120,14 @@ describe("Agentation inbox thread order", () => {
       ["Earlier", Date.UTC(2026, 9, 15, 12, 0, 1)],
     ] as const) {
       now.mockReturnValue(at);
-      const row = await repository.addThreadMessageForInbox(
-        author,
-        fixture.annotationId,
-        content,
-      );
+      const row = await repository.addThreadMessageForInbox(author, fixture.annotationId, content);
       if (!row) throw new Error("Fixture reply was not created");
     }
     now.mockRestore();
 
     const page = await inbox.list(author, { search: fixture.marker });
     expect(
-      page.feedbacks.flatMap((record) =>
-        record.thread.map((message) => message.content),
-      ),
+      page.feedbacks.flatMap((record) => record.thread.map((message) => message.content)),
     ).toEqual(["Earlier", "Later"]);
   });
 });

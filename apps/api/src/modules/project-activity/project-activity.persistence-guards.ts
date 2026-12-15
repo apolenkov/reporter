@@ -16,9 +16,7 @@ export async function assertGroupMoveAllowed(
     select: { groupId: true },
   });
   if (!activity) {
-    throw new ProjectActivityNotFoundError(
-      `Project activity ${activityId} was not found.`,
-    );
+    throw new ProjectActivityNotFoundError(`Project activity ${activityId} was not found.`);
   }
   if (activity.groupId === nextGroupId) return;
   const attachedLeadCount = await tx.projectActivityLead.count({
@@ -67,23 +65,17 @@ export async function assertLeadAttachable(
     select: { groupId: true, archived: true },
   });
   if (!activity) {
-    throw new ProjectActivityNotFoundError(
-      `Project activity ${edge.activityId} was not found.`,
-    );
+    throw new ProjectActivityNotFoundError(`Project activity ${edge.activityId} was not found.`);
   }
   const lead = await tx.user.findUnique({
     where: { id: edge.leadId },
     select: { role: true, reportingGroupId: true },
   });
   if (!lead) {
-    throw new ProjectActivityNotFoundError(
-      `Lead ${edge.leadId} was not found.`,
-    );
+    throw new ProjectActivityNotFoundError(`Lead ${edge.leadId} was not found.`);
   }
   if (activity.archived) {
-    throw new ProjectActivityDomainError(
-      "Cannot attach a lead to an archived activity.",
-    );
+    throw new ProjectActivityDomainError("Cannot attach a lead to an archived activity.");
   }
   if (lead.role !== "lead") {
     throw new ProjectActivityDomainError(

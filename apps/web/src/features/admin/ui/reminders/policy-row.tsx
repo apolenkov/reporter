@@ -3,12 +3,12 @@
 import type {
   AdminReminderPolicyView,
   AdminReminderView,
-} from "../../model/admin-types";
+} from "../../model/admin-types/admin-types";
 import {
   describeRecipient,
   formatPolicyTiming,
   nextSendDate,
-} from "../../model/reminders-tab-format";
+} from "../../model/admin-types/reminders-tab-format";
 
 interface PolicyRowProps {
   readonly policy: AdminReminderPolicyView;
@@ -53,9 +53,7 @@ function PolicyToggle({
       onClick={onToggleActive}
       className="btn-press mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
       style={{
-        backgroundColor: policy.active
-          ? "var(--color-success)"
-          : "var(--color-muted)",
+        backgroundColor: policy.active ? "var(--color-success)" : "var(--color-muted)",
       }}
     >
       <span
@@ -91,9 +89,7 @@ function PolicySummary({
       <p className="text-sm text-[var(--color-muted-foreground)]">
         {describeRecipient(policy.audience)}
       </p>
-      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-        {nextSendLine}
-      </p>
+      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">{nextSendLine}</p>
     </div>
   );
 }
@@ -148,9 +144,7 @@ export function PolicyRow({
 }: PolicyRowProps) {
   const timing = formatPolicyTiming(policy);
   const next = policy.active ? nextSendDate(derivedRules, now) : null;
-  const nextSendLine = next
-    ? `Next send: ${next}, then every period`
-    : "No upcoming sends";
+  const nextSendLine = next ? `Next send: ${next}, then every period` : "No upcoming sends";
 
   return (
     <div

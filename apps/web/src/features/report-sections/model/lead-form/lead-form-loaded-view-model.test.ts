@@ -1,8 +1,8 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import type { CrossAuthorRow } from "../lead-cross-author";
-import type { CrossAuthorContentRow } from "../lead-cross-author-content";
+import type { CrossAuthorRow } from "../item-status/lead-cross-author";
+import type { CrossAuthorContentRow } from "../item-status/lead-cross-author-content";
 import {
   ACTIVITY_ID,
   CURRENT_ITEM_ID,
@@ -26,38 +26,23 @@ describe("cross-author loaded display gating", () => {
   it("merges foreign read-only rows when Everyone is hydrated on an own deck", () => {
     const vm = buildLeadFormLoadedViewModel(makeEveryoneInput());
 
-    expect(foreignRowIds(vm.currentWeekItems)).toEqual([
-      `foreign:${FOREIGN_AUTHOR_ID}:fi-current`,
-    ]);
-    expect(foreignRowIds(vm.nextWeekItems)).toEqual([
-      `foreign:${FOREIGN_AUTHOR_ID}:fi-next`,
-    ]);
-    expect(foreignRowIds(vm.risks)).toEqual([
-      `foreign:${FOREIGN_AUTHOR_ID}:fr-1`,
-    ]);
-    expect(foreignRowIds(vm.decisions)).toEqual([
-      `foreign:${FOREIGN_AUTHOR_ID}:fd-1`,
-    ]);
+    expect(foreignRowIds(vm.currentWeekItems)).toEqual([`foreign:${FOREIGN_AUTHOR_ID}:fi-current`]);
+    expect(foreignRowIds(vm.nextWeekItems)).toEqual([`foreign:${FOREIGN_AUTHOR_ID}:fi-next`]);
+    expect(foreignRowIds(vm.risks)).toEqual([`foreign:${FOREIGN_AUTHOR_ID}:fr-1`]);
+    expect(foreignRowIds(vm.decisions)).toEqual([`foreign:${FOREIGN_AUTHOR_ID}:fd-1`]);
     // Own rows lead; the merged foreign rows are flagged read-only. The
     // `foreign` flag is load-bearing: the draft-merge handlers strip flagged
     // rows, so losing it would fold co-author records into the saved draft.
     expect(vm.currentWeekItems[0]?.id).toBe(CURRENT_ITEM_ID);
+    expect(vm.currentWeekItems.filter((item) => item.foreign === true)).toHaveLength(1);
     expect(
-      vm.currentWeekItems.filter((item) => item.foreign === true),
-    ).toHaveLength(1);
-    expect(
-      vm.nextWeekItems.find(
-        (item) => item.id === `foreign:${FOREIGN_AUTHOR_ID}:fi-next`,
-      )?.foreign,
+      vm.nextWeekItems.find((item) => item.id === `foreign:${FOREIGN_AUTHOR_ID}:fi-next`)?.foreign,
     ).toBe(true);
+    expect(vm.risks.find((risk) => risk.id === `foreign:${FOREIGN_AUTHOR_ID}:fr-1`)?.foreign).toBe(
+      true,
+    );
     expect(
-      vm.risks.find((risk) => risk.id === `foreign:${FOREIGN_AUTHOR_ID}:fr-1`)
-        ?.foreign,
-    ).toBe(true);
-    expect(
-      vm.decisions.find(
-        (decision) => decision.id === `foreign:${FOREIGN_AUTHOR_ID}:fd-1`,
-      )?.foreign,
+      vm.decisions.find((decision) => decision.id === `foreign:${FOREIGN_AUTHOR_ID}:fd-1`)?.foreign,
     ).toBe(true);
   });
 
@@ -203,16 +188,11 @@ describe("published lineage and period affordances", () => {
       makeHistoryEntry("report-old", "2026-06-01", { archived: true }),
     ];
     const build = (selectedPeriodId: string, showArchivePeriods: boolean) =>
-      buildLeadFormLoadedViewModel(
-        makeInput({ history, selectedPeriodId, showArchivePeriods }),
-      );
+      buildLeadFormLoadedViewModel(makeInput({ history, selectedPeriodId, showArchivePeriods }));
 
     const hidden = build("report-new", false);
     expect(hidden.hasArchivedPeriods).toBe(true);
-    expect(hidden.visiblePeriods.map((period) => period.id)).toEqual([
-      "report-new",
-      "report-mid",
-    ]);
+    expect(hidden.visiblePeriods.map((period) => period.id)).toEqual(["report-new", "report-mid"]);
 
     const selectedArchived = build("report-old", false);
     expect(selectedArchived.visiblePeriods.map((period) => period.id)).toEqual([
@@ -254,9 +234,7 @@ describe("published lineage and period affordances", () => {
       makeHistoryEntry("report-old", "2026-06-01", { archived: true }),
     ];
     const build = (selectedPeriodId: string, showArchivePeriods: boolean) =>
-      buildLeadFormLoadedViewModel(
-        makeInput({ history, selectedPeriodId, showArchivePeriods }),
-      );
+      buildLeadFormLoadedViewModel(makeInput({ history, selectedPeriodId, showArchivePeriods }));
 
     // Filtering drops the unselected archived row.
     expect(build("report-new", false).archivedHidden).toBe(true);
@@ -276,10 +254,7 @@ describe("published lineage and period affordances", () => {
       makeInput({ history, selectedPeriodId: "report-old-2" }),
     );
 
-    expect(vm.visiblePeriods.map((period) => period.id)).toEqual([
-      "report-new",
-      "report-old-2",
-    ]);
+    expect(vm.visiblePeriods.map((period) => period.id)).toEqual(["report-new", "report-old-2"]);
     expect(vm.archivedHidden).toBe(true);
   });
 
@@ -308,9 +283,7 @@ describe("published lineage and period affordances", () => {
     ["server read-only", { serverReadOnly: true }],
     ["client submitted state", { isSubmitted: true }],
   ])("derives read-only from %s", (_label, overrides) => {
-    expect(buildLeadFormLoadedViewModel(makeInput(overrides)).isReadOnly).toBe(
-      true,
-    );
+    expect(buildLeadFormLoadedViewModel(makeInput(overrides)).isReadOnly).toBe(true);
   });
 
   it("derives read-only from a submitted draft section", () => {
@@ -318,9 +291,7 @@ describe("published lineage and period affordances", () => {
       ...makeSection(),
       status: "submitted",
     };
-    const vm = buildLeadFormLoadedViewModel(
-      makeInput({ draftSection: submitted }),
-    );
+    const vm = buildLeadFormLoadedViewModel(makeInput({ draftSection: submitted }));
 
     expect(vm.isReadOnly).toBe(true);
   });
@@ -344,60 +315,47 @@ describe("unified activity and activity alarm derivations", () => {
       makeInput({ active: withTitle, draftSection: withTitle }),
     );
 
-    expect(vm.activityOptions).toEqual([
-      { id: ACTIVITY_ID, name: "Weekly triage" },
-    ]);
+    expect(vm.activityOptions).toEqual([{ id: ACTIVITY_ID, name: "Weekly triage" }]);
   });
 
   it.each([
     ["blocked", "red"],
     ["at-risk", "yellow"],
-  ] as const)(
-    "floors the activity card from a live own %s risk",
-    (severity, floor) => {
-      const section = makeSection();
-      const withActivityRisk: ReportSectionReadModel = {
-        ...section,
-        risks: [
-          ...section.risks,
-          {
-            id: "56565656-5656-4565-8565-565656565656",
-            stableId: "78787878-7878-4787-8787-787878787878",
-            projectId: null,
-            activityId: ACTIVITY_ID,
-            risk: "Activity risk",
-            impact: "Impact",
-            mitigation: "Mitigation",
-            severity,
-            stageNames: [],
-          },
-        ],
-      };
-      const vm = buildLeadFormLoadedViewModel(
-        makeInput({ draftSection: withActivityRisk }),
-      );
+  ] as const)("floors the activity card from a live own %s risk", (severity, floor) => {
+    const section = makeSection();
+    const withActivityRisk: ReportSectionReadModel = {
+      ...section,
+      risks: [
+        ...section.risks,
+        {
+          id: "56565656-5656-4565-8565-565656565656",
+          stableId: "78787878-7878-4787-8787-787878787878",
+          projectId: null,
+          activityId: ACTIVITY_ID,
+          risk: "Activity risk",
+          impact: "Impact",
+          mitigation: "Mitigation",
+          severity,
+          stageNames: [],
+        },
+      ],
+    };
+    const vm = buildLeadFormLoadedViewModel(makeInput({ draftSection: withActivityRisk }));
 
-      expect(
-        vm.activityCards.find((card) => card.activityId === ACTIVITY_ID)
-          ?.alarmFloor,
-      ).toBe(floor);
-    },
-  );
+    expect(vm.activityCards.find((card) => card.activityId === ACTIVITY_ID)?.alarmFloor).toBe(
+      floor,
+    );
+  });
 
   it("keeps the alarm floor empty without a covering own risk", () => {
     const vm = buildLeadFormLoadedViewModel(makeInput());
 
-    expect(
-      vm.activityCards.find((card) => card.activityId === ACTIVITY_ID)
-        ?.alarmFloor,
-    ).toBeNull();
+    expect(vm.activityCards.find((card) => card.activityId === ACTIVITY_ID)?.alarmFloor).toBeNull();
   });
 
   it("derives own entry buckets from raw workflow fields", () => {
     const vm = buildLeadFormLoadedViewModel(makeInput());
-    const bucketById = new Map(
-      vm.unifiedEntries.map((entry) => [entry.item.id, entry]),
-    );
+    const bucketById = new Map(vm.unifiedEntries.map((entry) => [entry.item.id, entry]));
 
     expect(bucketById.get(CURRENT_ITEM_ID)?.bucket).toBe("paused");
     expect(bucketById.get(NEXT_ITEM_ID)?.bucket).toBe("deferred");
@@ -406,16 +364,10 @@ describe("unified activity and activity alarm derivations", () => {
 
   it("derives foreign entry buckets from presentation status", () => {
     const vm = buildLeadFormLoadedViewModel(makeEveryoneInput());
-    const bucketById = new Map(
-      vm.unifiedEntries.map((entry) => [entry.item.id, entry]),
-    );
+    const bucketById = new Map(vm.unifiedEntries.map((entry) => [entry.item.id, entry]));
 
-    expect(
-      bucketById.get(`foreign:${FOREIGN_AUTHOR_ID}:fi-current`)?.bucket,
-    ).toBe("paused");
-    expect(bucketById.get(`foreign:${FOREIGN_AUTHOR_ID}:fi-next`)?.bucket).toBe(
-      "planned-next",
-    );
+    expect(bucketById.get(`foreign:${FOREIGN_AUTHOR_ID}:fi-current`)?.bucket).toBe("paused");
+    expect(bucketById.get(`foreign:${FOREIGN_AUTHOR_ID}:fi-next`)?.bucket).toBe("planned-next");
   });
 
   it("buckets a blocked foreign item as explicit in-progress, not a silent fallback", () => {
@@ -450,9 +402,7 @@ describe("unified activity and activity alarm derivations", () => {
         decisions: [],
       },
     ];
-    const vm = buildLeadFormLoadedViewModel(
-      makeEveryoneInput({ foreignContent }),
-    );
+    const vm = buildLeadFormLoadedViewModel(makeEveryoneInput({ foreignContent }));
     const blocked = vm.unifiedEntries.find(
       (entry) => entry.item.id === `foreign:${FOREIGN_AUTHOR_ID}:fi-blocked`,
     );
@@ -489,9 +439,7 @@ describe("unified activity and activity alarm derivations", () => {
         decisions: [],
       },
     ];
-    const vm = buildLeadFormLoadedViewModel(
-      makeEveryoneInput({ foreignContent }),
-    );
+    const vm = buildLeadFormLoadedViewModel(makeEveryoneInput({ foreignContent }));
     const atRisk = vm.unifiedEntries.find(
       (entry) => entry.item.id === `foreign:${FOREIGN_AUTHOR_ID}:fi-at-risk`,
     );

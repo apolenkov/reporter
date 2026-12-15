@@ -3,7 +3,7 @@ import type { AssembledReport } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { APP_LOGGER } from "../../lib/audit-logger.js";
-import { type AppLogger, createNullLogger } from "../../lib/logger.js";
+import { type AppLogger, createNullLogger } from "../../lib/logger/logger.js";
 import { AnalyticsCache } from "../analytics/index.js";
 import {
   PUBLICATION_REPOSITORY,
@@ -34,31 +34,19 @@ function isFactoryProvider(entry: unknown): entry is FactoryProvider {
   if (typeof entry !== "object" || entry === null) {
     return false;
   }
-  if (
-    !("provide" in entry) ||
-    !("useFactory" in entry) ||
-    !("inject" in entry)
-  ) {
+  if (!("provide" in entry) || !("useFactory" in entry) || !("inject" in entry)) {
     return false;
   }
-  return (
-    entry.provide === PublicationService &&
-    typeof entry.useFactory === "function"
-  );
+  return entry.provide === PublicationService && typeof entry.useFactory === "function";
 }
 
 // Read provider metadata directly so the test pins the exact factory and
 // injection order without booting unrelated PublicationModule dependencies.
 function resolvePublicationServiceFactory(): FactoryProvider {
-  const providers = Reflect.getMetadata(
-    MODULE_METADATA.PROVIDERS,
-    PublicationModule,
-  ) as unknown[];
+  const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, PublicationModule) as unknown[];
   const provider = providers.find(isFactoryProvider);
   if (!provider) {
-    throw new Error(
-      "PublicationModule is missing a useFactory provider for PublicationService",
-    );
+    throw new Error("PublicationModule is missing a useFactory provider for PublicationService");
   }
   return provider;
 }
@@ -93,9 +81,7 @@ describe("PublicationModule wiring", () => {
     const mockCache = { invalidateAll };
     const repository: PublicationRepository = {
       getAssembledPreview: () => {
-        throw new Error(
-          "Unexpected preview read in an internal publication test",
-        );
+        throw new Error("Unexpected preview read in an internal publication test");
       },
       getAssembledReport: () => Promise.resolve(structuredClone(draftReport)),
       saveAutoPublishedReport: (nextReport) =>

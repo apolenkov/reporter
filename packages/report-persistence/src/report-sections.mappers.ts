@@ -19,7 +19,7 @@ import {
   asTraffic,
   deriveActivityStatus,
   deriveEffectiveProductStatus,
-} from "./report-sections.status-derivation.js";
+} from "./report-sections/report-sections.status-derivation.js";
 
 type StageAssignmentRow = SectionRow["author"]["stageAssignments"][number];
 type SectionRisks = SectionRow["risks"];
@@ -50,9 +50,7 @@ function groupAuthorAssignmentsByProject(
         const [head] = assignments;
         // Map.groupBy never yields an empty group; the guard narrows the type
         // and the head's `project` relation is shared across the group.
-        return head
-          ? [[projectId, { project: head.project, assignments }] as const]
-          : [];
+        return head ? [[projectId, { project: head.project, assignments }] as const] : [];
       },
     ),
   );
@@ -86,8 +84,7 @@ function toOwnedStages(group: AuthorProjectGroup, ctx: ProjectViewContext) {
       stageId: sa.stageId,
       stageName: sa.stage.name,
       sortOrder: sa.stage.sortOrder,
-      status:
-        ctx.stageStatusByKey.get(`${group.project.id}::${sa.stageId}`) ?? null,
+      status: ctx.stageStatusByKey.get(`${group.project.id}::${sa.stageId}`) ?? null,
     }))
     .sort((a, b) => a.sortOrder - b.sortOrder);
 }
@@ -114,9 +111,7 @@ function toStageSet(project: StageAssignmentRow["project"]) {
 // admin state: the report still loads and the owner stays null, which the
 // cross-group signal treats as "no foreign owner". More than one edge is
 // impossible under GroupProduct_productId_key and stays a hard failure.
-function resolveOwnerGroupId(
-  project: StageAssignmentRow["project"],
-): string | null {
+function resolveOwnerGroupId(project: StageAssignmentRow["project"]): string | null {
   const ownerGroupIds = project.groupProducts.map((edge) => edge.groupId);
   if (ownerGroupIds.length > 1) {
     throw new Error(
@@ -130,9 +125,7 @@ function toProjectView(group: AuthorProjectGroup, ctx: ProjectViewContext) {
   const { project } = group;
   const ownedStages = toOwnedStages(group, ctx);
   const rawTrafficLight =
-    aggregateStageTraffic(ownedStages) ??
-    ctx.projectStatusByProjectId.get(project.id) ??
-    null;
+    aggregateStageTraffic(ownedStages) ?? ctx.projectStatusByProjectId.get(project.id) ?? null;
   return {
     projectId: project.id,
     projectName: project.name,
@@ -162,9 +155,7 @@ function toProjectView(group: AuthorProjectGroup, ctx: ProjectViewContext) {
 function toProjectViews(row: SectionRow, owned: OwnedProjects) {
   const ctx: ProjectViewContext = {
     stageStatusByKey: new Map(
-      row.stageStatuses.map(
-        (ss) => [`${ss.projectId}::${ss.stageId}`, ss.status] as const,
-      ),
+      row.stageStatuses.map((ss) => [`${ss.projectId}::${ss.stageId}`, ss.status] as const),
     ),
     projectStatusByProjectId: new Map(
       row.projectStatuses.map((ps) => [ps.projectId, ps.status] as const),
@@ -177,10 +168,7 @@ function toProjectViews(row: SectionRow, owned: OwnedProjects) {
 }
 
 // Keep mid-period archived activity rows listed (history); name-sorted.
-function toActivityViews(
-  rows: SectionRow["activityStatuses"],
-  sectionRisks: SectionRisks,
-) {
+function toActivityViews(rows: SectionRow["activityStatuses"], sectionRisks: SectionRisks) {
   return rows
     .map((status) => ({
       activityId: status.activityId,
@@ -253,9 +241,7 @@ function assertProductRelationsLoaded(row: SectionRow): void {
 // `derived` feeds everything computed across records — status floors and
 // referenced Products; `visible` is the record set this reader may see.
 function toSectionFields(derived: SectionRow, visible: SectionRow) {
-  const owned = groupAuthorAssignmentsByProject(
-    visible.author.stageAssignments,
-  );
+  const owned = groupAuthorAssignmentsByProject(visible.author.stageAssignments);
   return {
     reportSectionId: visible.id,
     reportId: visible.reportId,
@@ -280,14 +266,10 @@ function toSectionFields(derived: SectionRow, visible: SectionRow) {
  * Maps a section for every reader except its author: incomplete risks and
  * decisions are removed before floors, referenced Products and record views.
  */
-export function mapPrismaToReportSection(
-  row: SectionRow,
-): ReportSectionReadModel {
+export function mapPrismaToReportSection(row: SectionRow): ReportSectionReadModel {
   assertProductRelationsLoaded(row);
   const complete = toCompleteSectionRow(row);
-  return reportSectionReadModelSchema.parse(
-    toSectionFields(complete, complete),
-  );
+  return reportSectionReadModelSchema.parse(toSectionFields(complete, complete));
 }
 
 /**
@@ -295,11 +277,7 @@ export function mapPrismaToReportSection(
  * visible with null details and keep their Product named, but only complete
  * risks floor a Product or Activity status. The caller proves authorship.
  */
-export function mapPrismaToAuthorReportSection(
-  row: SectionRow,
-): AuthorReportSectionReadModel {
+export function mapPrismaToAuthorReportSection(row: SectionRow): AuthorReportSectionReadModel {
   assertProductRelationsLoaded(row);
-  return authorReportSectionReadModelSchema.parse(
-    toSectionFields(toCompleteSectionRow(row), row),
-  );
+  return authorReportSectionReadModelSchema.parse(toSectionFields(toCompleteSectionRow(row), row));
 }

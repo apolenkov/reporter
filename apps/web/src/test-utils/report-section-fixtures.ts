@@ -27,27 +27,16 @@ export type ReportSectionFixture = Omit<
 > & {
   activities?: readonly ActivityFixture[];
   projects?: readonly ProjectFixture[];
-  items?: readonly SectionRecordFixture<
-    ReportSectionReadModel["items"][number]
-  >[];
-  risks?: readonly SectionRecordFixture<
-    ReportSectionReadModel["risks"][number]
-  >[];
-  decisions?: readonly SectionRecordFixture<
-    ReportSectionReadModel["decisions"][number]
-  >[];
+  items?: readonly SectionRecordFixture<ReportSectionReadModel["items"][number]>[];
+  risks?: readonly SectionRecordFixture<ReportSectionReadModel["risks"][number]>[];
+  decisions?: readonly SectionRecordFixture<ReportSectionReadModel["decisions"][number]>[];
 };
 
-export type WeeklyReportFixture = Omit<
-  Partial<WeeklyReportReadModel>,
-  "leadSections"
-> & {
+export type WeeklyReportFixture = Omit<Partial<WeeklyReportReadModel>, "leadSections"> & {
   leadSections?: readonly ReportSectionFixture[];
 };
 
-export function makeProjectFixture(
-  overrides: Partial<ProjectReadModel> = {},
-): ProjectReadModel {
+export function makeProjectFixture(overrides: Partial<ProjectReadModel> = {}): ProjectReadModel {
   return {
     projectId: PROJECT_ID,
     projectName: "Test project",
@@ -59,9 +48,7 @@ export function makeProjectFixture(
   };
 }
 
-export function makeActivityFixture(
-  overrides: Partial<SectionActivity> = {},
-): SectionActivity {
+export function makeActivityFixture(overrides: Partial<SectionActivity> = {}): SectionActivity {
   return {
     activityId: ACTIVITY_ID,
     activityName: "Test activity",
@@ -99,19 +86,15 @@ export function makeReportSectionFixture(
     referencedProjects: [],
     items: items.map((item) => ({
       ...item,
-      stageNames:
-        item.stageNames ?? (item.activityId != null ? [] : ["Planning"]),
+      stageNames: item.stageNames ?? (item.activityId != null ? [] : ["Planning"]),
     })),
     risks: risks.map((risk) => ({
       ...risk,
-      stageNames:
-        risk.stageNames ?? (risk.activityId != null ? [] : ["Planning"]),
+      stageNames: risk.stageNames ?? (risk.activityId != null ? [] : ["Planning"]),
     })),
     decisions: decisions.map((decision) => ({
       ...decision,
-      stageNames:
-        decision.stageNames ??
-        (decision.activityId != null ? [] : ["Planning"]),
+      stageNames: decision.stageNames ?? (decision.activityId != null ? [] : ["Planning"]),
     })),
     activities: activities.map((activity) => makeActivityFixture(activity)),
     reviews: [],
@@ -136,9 +119,7 @@ export function makeWeeklyReportFixture(
     totalLeads: 0,
     activeDeadlineReminderRuleId: "a0000000-0000-4000-a000-000000000600",
     portfolioOverview: [],
-    leadSections: leadSections.map((section) =>
-      makeReportSectionFixture(section),
-    ),
+    leadSections: leadSections.map((section) => makeReportSectionFixture(section)),
     escalations: [],
     recordOmissions: { risks: 0, decisions: 0, unknown: false },
     ...reportOverrides,

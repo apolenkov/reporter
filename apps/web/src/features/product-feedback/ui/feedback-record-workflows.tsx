@@ -19,12 +19,9 @@ const DANGER_BUTTON = `${TRIGGER_BUTTON_BASE} border-red-200 text-red-700 focus-
 
 interface WorkflowProps {
   readonly item: FeedbackCardItem;
-  readonly onEdit?:
-    ((id: string, comment: string) => Promise<void>) | undefined;
-  readonly onReply?:
-    ((id: string, content: string) => Promise<void>) | undefined;
-  readonly onDismiss?:
-    ((id: string, reason: string) => Promise<void>) | undefined;
+  readonly onEdit?: ((id: string, comment: string) => Promise<void>) | undefined;
+  readonly onReply?: ((id: string, content: string) => Promise<void>) | undefined;
+  readonly onDismiss?: ((id: string, reason: string) => Promise<void>) | undefined;
   readonly onDelete?: ((id: string) => Promise<void>) | undefined;
 }
 
@@ -37,11 +34,7 @@ export function FeedbackRecordWorkflows({
 }: WorkflowProps) {
   const [active, setActive] = useState<WorkflowKind | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const open = (
-    kind: WorkflowKind,
-    toggle: boolean,
-    event: MouseEvent<HTMLButtonElement>,
-  ) => {
+  const open = (kind: WorkflowKind, toggle: boolean, event: MouseEvent<HTMLButtonElement>) => {
     triggerRef.current = event.currentTarget;
     setActive((current) => (toggle && current === kind ? null : kind));
   };
@@ -87,22 +80,13 @@ export function FeedbackRecordWorkflows({
         onCancel={close}
       />
       {active === "edit" && onEdit ? (
-        <FeedbackEditForm
-          key={item.id}
-          item={item}
-          onEdit={onEdit}
-          onCancel={close}
-        />
+        <FeedbackEditForm key={item.id} item={item} onEdit={onEdit} onCancel={close} />
       ) : null}
       {active === "reply" && onReply ? (
         <FeedbackReplyForm item={item} onReply={onReply} onCancel={close} />
       ) : null}
       {active === "dismiss" && onDismiss ? (
-        <FeedbackDismissForm
-          item={item}
-          onDismiss={onDismiss}
-          onCancel={close}
-        />
+        <FeedbackDismissForm item={item} onDismiss={onDismiss} onCancel={close} />
       ) : null}
     </>
   );
@@ -150,21 +134,10 @@ function DeleteWorkflow({
   if (!onDelete) return null;
   return (
     <>
-      <button
-        className={DANGER_BUTTON}
-        onClick={onOpen}
-        type="button"
-        aria-expanded={active}
-      >
+      <button className={DANGER_BUTTON} onClick={onOpen} type="button" aria-expanded={active}>
         Delete
       </button>
-      {active ? (
-        <FeedbackDeleteForm
-          item={item}
-          onDelete={onDelete}
-          onCancel={onCancel}
-        />
-      ) : null}
+      {active ? <FeedbackDeleteForm item={item} onDelete={onDelete} onCancel={onCancel} /> : null}
     </>
   );
 }

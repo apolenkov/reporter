@@ -74,9 +74,7 @@ interface LeadFormSyncBridgeProviderProps {
 function useExternalRiskPrefill(
   externalRiskPrefill: RiskPrefillRequest | null | undefined,
 ): RiskPrefillRequest | null {
-  const [riskPrefill, setRiskPrefill] = useState<RiskPrefillRequest | null>(
-    null,
-  );
+  const [riskPrefill, setRiskPrefill] = useState<RiskPrefillRequest | null>(null);
 
   // Open only on signal increase so slides↔edit remounts don't reopen stale prefills.
   const lastExternalSignal = useRef(externalRiskPrefill?.signal ?? 0);
@@ -90,21 +88,10 @@ function useExternalRiskPrefill(
   return riskPrefill;
 }
 
-type BridgeHandlers = Pick<
-  BridgeContextValue,
-  "handleStageStatusChange" | "handleRisksChange"
->;
+type BridgeHandlers = Pick<BridgeContextValue, "handleStageStatusChange" | "handleRisksChange">;
 
-function useBridgeHandlers(
-  props: LeadFormSyncBridgeProviderProps,
-): BridgeHandlers {
-  const {
-    risks,
-    displayRisks,
-    readOnly = false,
-    onProductsChange,
-    onRisksChange,
-  } = props;
+function useBridgeHandlers(props: LeadFormSyncBridgeProviderProps): BridgeHandlers {
+  const { risks, displayRisks, readOnly = false, onProductsChange, onRisksChange } = props;
 
   const sync = useStatusRiskSync({
     onProductsChange,
@@ -120,9 +107,7 @@ function useBridgeHandlers(
         return;
       }
       const foreignRisks = (displayRisks ?? []).filter((r) => r.foreign);
-      if (
-        coveringRisksForStage(foreignRisks, productId, stageName).length > 0
-      ) {
+      if (coveringRisksForStage(foreignRisks, productId, stageName).length > 0) {
         toast.info(FOREIGN_COVERED_STAGE_HINT_MESSAGE);
       }
       sync.handleStageStatusChange(productId, stageName, newStatus);
@@ -205,11 +190,7 @@ function Provider(props: LeadFormSyncBridgeProviderProps) {
   const handlers = useBridgeHandlers(props);
   const value = useBridgeContextValue(props, riskPrefill, handlers);
 
-  return (
-    <BridgeContext.Provider value={value}>
-      {props.children}
-    </BridgeContext.Provider>
-  );
+  return <BridgeContext.Provider value={value}>{props.children}</BridgeContext.Provider>;
 }
 
 function Pipeline() {
@@ -221,29 +202,20 @@ function Pipeline() {
   // collapses to on-track exactly as the read model does.
   // Display floor includes foreign risks shown in Everyone mode (color only);
   // coverage and the toggle guard stay on own risks.
-  const flooredProducts = applyRiskSeverityFloor(
-    rawWithCoverage,
-    ctx.displayRisks ?? ctx.risks,
-  );
+  const flooredProducts = applyRiskSeverityFloor(rawWithCoverage, ctx.displayRisks ?? ctx.risks);
   return (
     <SdlcPipeline
       products={flooredProducts}
       rawProducts={rawWithCoverage}
       readOnly={ctx.readOnly}
       onStatusChange={ctx.handleStageStatusChange}
-      {...(ctx.crossAuthors !== undefined
-        ? { crossAuthors: ctx.crossAuthors }
-        : {})}
-      {...(ctx.visibilityMode !== undefined
-        ? { visibilityMode: ctx.visibilityMode }
-        : {})}
+      {...(ctx.crossAuthors !== undefined ? { crossAuthors: ctx.crossAuthors } : {})}
+      {...(ctx.visibilityMode !== undefined ? { visibilityMode: ctx.visibilityMode } : {})}
     />
   );
 }
 
-function Risks({
-  summaryOnly,
-}: { readonly summaryOnly?: boolean | undefined } = {}) {
+function Risks({ summaryOnly }: { readonly summaryOnly?: boolean | undefined } = {}) {
   const ctx = useBridgeContext("LeadFormSyncBridge.Risks");
   // displayRisks (own + foreign merged) for visual render; sync hook still
   // uses ctx.risks (own-only) via handleRisksChange to avoid false mutations.
@@ -258,15 +230,9 @@ function Risks({
       {...(ctx.riskPrefill ? { addPrefill: ctx.riskPrefill } : {})}
       products={ctx.products}
       {...(ctx.activities ? { activities: ctx.activities } : {})}
-      {...(ctx.stagesForProduct
-        ? { stagesForProduct: ctx.stagesForProduct }
-        : {})}
-      {...(ctx.sectionAuthorName !== undefined
-        ? { sectionAuthorName: ctx.sectionAuthorName }
-        : {})}
-      {...(ctx.risksAddSignal !== undefined
-        ? { addSignal: ctx.risksAddSignal }
-        : {})}
+      {...(ctx.stagesForProduct ? { stagesForProduct: ctx.stagesForProduct } : {})}
+      {...(ctx.sectionAuthorName !== undefined ? { sectionAuthorName: ctx.sectionAuthorName } : {})}
+      {...(ctx.risksAddSignal !== undefined ? { addSignal: ctx.risksAddSignal } : {})}
     />
   );
 }

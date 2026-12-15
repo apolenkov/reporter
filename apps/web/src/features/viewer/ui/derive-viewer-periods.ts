@@ -1,7 +1,4 @@
-import type {
-  CompiledHistoryEntry,
-  WeeklyReportGetResponse,
-} from "@weeklyreport/shared";
+import type { CompiledHistoryEntry, WeeklyReportGetResponse } from "@weeklyreport/shared";
 
 import type { ReportPeriod } from "../../report-sections";
 import { toNavigationPeriod } from "../../report-sections";
@@ -39,9 +36,7 @@ export function deriveViewerPeriods(
       : undefined;
 
   const combined =
-    displayedPeriod === undefined
-      ? historyPeriods
-      : [displayedPeriod, ...historyPeriods];
+    displayedPeriod === undefined ? historyPeriods : [displayedPeriod, ...historyPeriods];
   return [...combined].sort(
     (left, right) => right.periodStart.getTime() - left.periodStart.getTime(),
   );

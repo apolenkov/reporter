@@ -9,7 +9,7 @@ import {
   publishedSnapshotFixture,
   seedTestData,
   TEST_IDS,
-} from "../../test-utils/prisma-test-helper.js";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import {
   queryDueDeadlineRules,
   queryDueEscalationRules,

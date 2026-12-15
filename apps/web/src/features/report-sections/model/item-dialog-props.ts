@@ -1,13 +1,12 @@
 import type { EditableListHandlers } from "../../../shared/hooks/dialogs/create-editable-list-handlers";
 import type { UseEditableListDialogResult } from "../../../shared/hooks/dialogs/editable-list-dialog.types";
-import type { KanbanItem, Product, RiskEntry } from "./types";
+import type { KanbanItem, Product, RiskEntry } from "./status-overview-next-step/types";
 
 export interface ItemDialogSectionData {
   readonly products?: readonly Product[] | undefined;
   readonly activities?: readonly { id: string; name: string }[] | undefined;
   readonly currentUserName?: string | undefined;
-  readonly stagesForProduct?:
-    ((productId: string) => readonly string[]) | undefined;
+  readonly stagesForProduct?: ((productId: string) => readonly string[]) | undefined;
   readonly ownPeriodRanks?: readonly number[] | undefined;
   readonly risks?: readonly RiskEntry[] | undefined;
 }

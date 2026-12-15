@@ -15,9 +15,7 @@ export function CorrelationCell({ value }: { readonly value: string }) {
   async function handleCopy() {
     const ok = await copyToClipboard(value);
     if (!ok) {
-      toast.error(
-        "Copy failed — your browser may have blocked clipboard access",
-      );
+      toast.error("Copy failed — your browser may have blocked clipboard access");
       return;
     }
     setCopied(true);
@@ -41,10 +39,7 @@ export function CorrelationCell({ value }: { readonly value: string }) {
   return (
     <>
       <div className="flex items-center gap-2">
-        <code
-          className="font-mono text-xs text-[var(--color-foreground)]"
-          title={value}
-        >
+        <code className="font-mono text-xs text-[var(--color-foreground)]" title={value}>
           {shortId(value)}
         </code>
         <button
@@ -54,10 +49,7 @@ export function CorrelationCell({ value }: { readonly value: string }) {
           aria-label={`Copy reference id ${value}`}
         >
           {copied ? (
-            <Check
-              aria-hidden="true"
-              className="size-3.5 text-[var(--color-primary)]"
-            />
+            <Check aria-hidden="true" className="size-3.5 text-[var(--color-primary)]" />
           ) : (
             <Copy aria-hidden="true" className="size-3.5" />
           )}
@@ -65,12 +57,7 @@ export function CorrelationCell({ value }: { readonly value: string }) {
         </button>
       </div>
       {copied ? (
-        <span
-          className="sr-only"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
+        <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           Copied
         </span>
       ) : null}

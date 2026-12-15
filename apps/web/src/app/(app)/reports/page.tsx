@@ -27,11 +27,7 @@ export default function ReportsPage() {
   } = useHistoryData(role);
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="min-h-screen bg-[var(--color-background)]"
-    >
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--color-background)]">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="space-y-6">
           <header>
@@ -56,9 +52,7 @@ export default function ReportsPage() {
             includeArchive={includeArchive}
             isLoading={isSessionLoading || isLoading}
             failure={failure}
-            summaryTitle={
-              isLead ? "My History Summary" : "Portfolio History Summary"
-            }
+            summaryTitle={isLead ? "My History Summary" : "Portfolio History Summary"}
             isLead={isLead}
           />
         </div>

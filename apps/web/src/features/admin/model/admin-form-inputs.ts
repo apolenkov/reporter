@@ -1,21 +1,12 @@
 import type { DbRole } from "@weeklyreport/shared";
-import {
-  composeName,
-  type ReminderAudience,
-  type ReminderPolicyKind,
-} from "@weeklyreport/shared";
+import { composeName, type ReminderAudience, type ReminderPolicyKind } from "@weeklyreport/shared";
 
 // crypto.randomUUID required; throw rather than invent a non-UUID the API rejects.
 function newId(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
-  throw new Error(
-    "crypto.randomUUID is required to generate ids for admin mutations",
-  );
+  throw new Error("crypto.randomUUID is required to generate ids for admin mutations");
 }
 
 export interface AdminUserFormInput {
@@ -178,8 +169,6 @@ export function toReminderPolicyInput(
     active: form.active,
     validFrom: new Date(`${form.validFromIso}T00:00:00.000Z`),
     validUntil:
-      form.validUntilIso === null
-        ? null
-        : new Date(`${form.validUntilIso}T00:00:00.000Z`),
+      form.validUntilIso === null ? null : new Date(`${form.validUntilIso}T00:00:00.000Z`),
   };
 }

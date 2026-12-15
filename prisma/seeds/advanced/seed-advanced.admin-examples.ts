@@ -1,11 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { ReopenRequestStatus, Role, UserActionStatus } from "@prisma/client";
 
-import {
-  HEAD_USER_ID,
-  LEAD_1_ID,
-  SEED_REPORTS,
-} from "../support/seed-constants.js";
+import { HEAD_USER_ID, LEAD_1_ID, SEED_REPORTS } from "../support/seed-constants.js";
 import { LEAD_SLOT_PRIMARY } from "./seed-advanced.anchors.js";
 import { ACTIVE_SUFFIX, sectionId } from "./seed-advanced.ids.js";
 
@@ -13,8 +9,7 @@ const REOPEN_REQUEST_ID = "a0000000-0000-4000-8000-000000000d01";
 const ACTION_LOG_ID = "a0000000-0000-4000-8000-000000000e01";
 const ACTION_LOG_DURATION_MS = 91;
 
-const REOPEN_REASON =
-  "Нужно уточнить перенос работ по авторизации после комментариев head review.";
+const REOPEN_REASON = "Нужно уточнить перенос работ по авторизации после комментариев head review.";
 
 // A pending reopen request keeps Admin -> Reopen from landing empty after a
 // reset; re-seeding restores it to pending, clearing any earlier review.

@@ -3,18 +3,11 @@ import "@testing-library/jest-dom/vitest";
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  REVIEW_COMMENT_MAX_LENGTH,
-  reviewCommentInputSchema,
-} from "@weeklyreport/shared";
+import { REVIEW_COMMENT_MAX_LENGTH, reviewCommentInputSchema } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RecordComments } from "./record-comments";
-import {
-  OWN_COMMENT,
-  renderWithClient,
-  REVIEWER_ID,
-} from "./record-comments.fixtures";
+import { OWN_COMMENT, renderWithClient, REVIEWER_ID } from "./record-comments.fixtures";
 
 const mutationCalls = {
   comment: [] as unknown[],
@@ -127,9 +120,7 @@ describe("RecordComments — mutation success", () => {
         name: /^Add a review comment on Vendor delay .+…$/u,
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("textbox", { name: "Add a review comment" }),
-    ).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Add a review comment" })).toBeNull();
     expect(
       screen.getByRole("button", {
         name: "Comment on Ship the billing export",
@@ -182,9 +173,7 @@ describe("RecordComments — mutation success", () => {
     expect(second).toHaveAccessibleDescription(
       "2001 / 2000 Comment must be 2000 characters or fewer.",
     );
-    for (const id of `${firstDescriptionIds} ${secondDescriptionIds}`.split(
-      " ",
-    )) {
+    for (const id of `${firstDescriptionIds} ${secondDescriptionIds}`.split(" ")) {
       expect(document.getElementById(id)).not.toBeNull();
     }
   });
@@ -195,11 +184,7 @@ describe("RecordComments — mutation success", () => {
     ["zero-width space", "\u200B", 1],
     ["zero-width non-joiner", "\u200C", 1],
     ["zero-width joiner", "\u200D", 1],
-    [
-      "unsupported draft within the code-point budget",
-      `${"😀".repeat(1000)}\u0000`,
-      1001,
-    ],
+    ["unsupported draft within the code-point budget", `${"😀".repeat(1000)}\u0000`, 1001],
   ] as const)(
     "retains and locally rejects an invalid draft: %s",
     (_label, draftValue, characterCount) => {
@@ -298,37 +283,32 @@ describe("RecordComments — mutation success", () => {
     fireEvent.change(draft, { target: { value: "  Looks fine  " } });
 
     expect(draft).toHaveValue("  Looks fine  ");
-    expect(draft).toHaveAccessibleDescription(
-      `10 / ${REVIEW_COMMENT_MAX_LENGTH}`,
-    );
+    expect(draft).toHaveAccessibleDescription(`10 / ${REVIEW_COMMENT_MAX_LENGTH}`);
   });
 
   it.each([
     ["non-BMP", "😀".repeat(2000)],
     ["combining sequences", "e\u0301".repeat(1000)],
-  ])(
-    "counts and submits a schema-valid 2,000-point %s comment",
-    async (_name, boundary) => {
-      const user = userEvent.setup();
-      const command = reviewCommentInputSchema.parse({
-        itemId: "11111111-1111-4111-8111-111111111111",
-        text: boundary,
-      });
-      renderComments();
-      const draft = screen.getByRole("textbox", {
-        name: "Add a review comment",
-      });
-      await user.click(draft);
-      await user.paste(boundary);
-      expect(draft).toHaveValue(boundary);
-      expect(draft).toHaveAccessibleDescription("2000 / 2000");
-      expect(draft).toHaveAttribute("aria-invalid", "false");
-      await user.click(screen.getByRole("button", { name: "Comment" }));
-      await waitFor(() => {
-        expect(mutationCalls.comment).toEqual([command]);
-      });
-    },
-  );
+  ])("counts and submits a schema-valid 2,000-point %s comment", async (_name, boundary) => {
+    const user = userEvent.setup();
+    const command = reviewCommentInputSchema.parse({
+      itemId: "11111111-1111-4111-8111-111111111111",
+      text: boundary,
+    });
+    renderComments();
+    const draft = screen.getByRole("textbox", {
+      name: "Add a review comment",
+    });
+    await user.click(draft);
+    await user.paste(boundary);
+    expect(draft).toHaveValue(boundary);
+    expect(draft).toHaveAccessibleDescription("2000 / 2000");
+    expect(draft).toHaveAttribute("aria-invalid", "false");
+    await user.click(screen.getByRole("button", { name: "Comment" }));
+    await waitFor(() => {
+      expect(mutationCalls.comment).toEqual([command]);
+    });
+  });
 
   it("retains a 2,001-point non-BMP draft and submits only after correction", async () => {
     const user = userEvent.setup();
@@ -397,9 +377,7 @@ describe("RecordComments — mutation success", () => {
   });
 
   it("does not render serialized validation details from the server", async () => {
-    mutationCalls.commentError = new Error(
-      '[{"code":"too_big","maximum":2000,"path":["text"]}]',
-    );
+    mutationCalls.commentError = new Error('[{"code":"too_big","maximum":2000,"path":["text"]}]');
     renderComments();
     const draft = screen.getByRole("textbox", {
       name: "Add a review comment",

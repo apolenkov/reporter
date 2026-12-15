@@ -7,8 +7,8 @@ import { SessionContext } from "../../../../../shared/lib/auth/session-provider"
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { LeadReportAssistantStore } from "../../lead-report-assistant-store";
-import { LeadForm } from "./lead-form";
-import { makeLeadFormSectionFixture } from "./lead-form-test-fixtures";
+import { makeLeadFormSectionFixture } from "./lead-form-loaded-inputs/lead-form-test-fixtures";
+import { LeadForm } from "./lead-form-unfinished-save/lead-form";
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -217,9 +217,7 @@ describe("LeadForm — addressable URLs", () => {
       </Wrapper>,
     );
     await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith(
-        `/reporter/report/${ACTIVE_REPORT_ID}?mode=edit`,
-      ),
+      expect(replace).toHaveBeenCalledWith(`/reporter/report/${ACTIVE_REPORT_ID}?mode=edit`),
     );
   });
 
@@ -305,9 +303,7 @@ describe("LeadForm — addressable URLs", () => {
       </Wrapper>,
     );
     // Wait for the head-session redirect to fire, then assert no lead query ran.
-    await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith(`/head/report/${PAST_REPORT_ID}`),
-    );
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(`/head/report/${PAST_REPORT_ID}`));
     expect(byPeriodQuery).not.toHaveBeenCalled();
   });
 

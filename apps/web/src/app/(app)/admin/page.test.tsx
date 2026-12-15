@@ -31,10 +31,7 @@ vi.mock("../../../features/review/ui/reopen-tab-label", () => ({
 
 import AdminPage from "./page";
 
-async function renderPage(searchParams: {
-  tab?: string | string[];
-  filter?: string | string[];
-}) {
+async function renderPage(searchParams: { tab?: string | string[]; filter?: string | string[] }) {
   render(await AdminPage({ searchParams: Promise.resolve(searchParams) }));
   return screen.getByTestId("admin-panel");
 }

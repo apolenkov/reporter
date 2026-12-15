@@ -42,11 +42,8 @@ const WEB_VITAL_NAVIGATION_OTHER = "other";
  * value passes through verbatim, everything else (including absent) becomes
  * {@link WEB_VITAL_NAVIGATION_OTHER}.
  */
-export function resolveNavigationType(
-  navigationType: string | undefined,
-): string {
-  return navigationType !== undefined &&
-    WEB_VITAL_NAVIGATION_TYPES.has(navigationType)
+export function resolveNavigationType(navigationType: string | undefined): string {
+  return navigationType !== undefined && WEB_VITAL_NAVIGATION_TYPES.has(navigationType)
     ? navigationType
     : WEB_VITAL_NAVIGATION_OTHER;
 }

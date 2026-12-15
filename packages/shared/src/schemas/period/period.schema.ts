@@ -7,7 +7,7 @@ import {
   periodStatusSchema,
   reportDate,
 } from "../primitives/report-primitives.schema.js";
-import { resolvableTimeZoneSchema } from "../time-zone.schema.js";
+import { resolvableTimeZoneSchema } from "../report-assistant-search-plan/time-zone.schema.js";
 import { currentPeriodLifecycleSchema } from "./period-lifecycle.schema.js";
 
 /** Max length of a reporting period's week label. */
@@ -84,9 +84,7 @@ export const adminCreatePeriodManualSchema = z
   .readonly();
 
 /** Dates omitted from manual creation are derived from active organization policy. */
-export type AdminCreatePeriodManualInput = z.infer<
-  typeof adminCreatePeriodManualSchema
->;
+export type AdminCreatePeriodManualInput = z.infer<typeof adminCreatePeriodManualSchema>;
 
 /**
  * Minimal identity and lifecycle projection returned after manual creation.
@@ -102,9 +100,7 @@ export const adminCreatePeriodManualResultSchema = z
   .readonly();
 
 /** New period identity plus the lifecycle state selected at creation. */
-export type AdminCreatePeriodManualResult = z.infer<
-  typeof adminCreatePeriodManualResultSchema
->;
+export type AdminCreatePeriodManualResult = z.infer<typeof adminCreatePeriodManualResultSchema>;
 
 /**
  * Partial manual period update; omitted fields stay unchanged and null clears nullable values.
@@ -121,9 +117,7 @@ export const adminUpdatePeriodManualSchema = z
   .readonly();
 
 /** PATCH-style period update: omission preserves a field and null clears nullable fields. */
-export type AdminUpdatePeriodManualInput = z.infer<
-  typeof adminUpdatePeriodManualSchema
->;
+export type AdminUpdatePeriodManualInput = z.infer<typeof adminUpdatePeriodManualSchema>;
 
 /**
  * Minimal identity and lifecycle projection returned after manual update.
@@ -140,9 +134,7 @@ export const adminUpdatePeriodManualResultSchema = z
   .readonly();
 
 /** Updated period identity, date envelope, lifecycle state, and nullable label/deadline. */
-export type AdminUpdatePeriodManualResult = z.infer<
-  typeof adminUpdatePeriodManualResultSchema
->;
+export type AdminUpdatePeriodManualResult = z.infer<typeof adminUpdatePeriodManualResultSchema>;
 
 /** Supported work-week policies used by deadline calculations. */
 const workingDaysSchema = z.enum(["mon-fri", "mon-sat", "mon-sun"]);
@@ -167,11 +159,7 @@ const appSettingsObjectSchema = z.object({
   gracePeriodHours: z.number().int().min(0).max(ONE_WEEK_HOURS),
   allowLateSubmissions: z.boolean(),
   autoPublishAfterDeadline: z.boolean(),
-  autoArchiveWeeksAfterPublish: z
-    .number()
-    .int()
-    .min(0)
-    .max(MAX_AUTO_ARCHIVE_WEEKS_AFTER_PUBLISH),
+  autoArchiveWeeksAfterPublish: z.number().int().min(0).max(MAX_AUTO_ARCHIVE_WEEKS_AFTER_PUBLISH),
   // ---- Reminders knobs ------------------------------------------------
   defaultTimezone: resolvableTimeZoneSchema,
   defaultReminderAudience: reminderAudienceSchema,
@@ -199,9 +187,7 @@ const appSettingsObjectSchema = z.object({
 export const appSettingsSchema = appSettingsObjectSchema.readonly();
 
 /** Validates a partial reporting-period policy update. */
-export const appSettingsUpdateSchema = appSettingsObjectSchema
-  .partial()
-  .readonly();
+export const appSettingsUpdateSchema = appSettingsObjectSchema.partial().readonly();
 
 /** Validated reporting period with complete lifecycle state. */
 export type ReportPeriod = z.infer<typeof reportPeriodSchema>;

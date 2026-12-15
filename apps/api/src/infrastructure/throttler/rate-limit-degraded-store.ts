@@ -9,10 +9,7 @@ type ReportStoreError = (error: unknown) => void;
 
 export const RATE_LIMIT_REDIS_COMMAND_TIMEOUT_MS = 12_000;
 
-async function withRateLimitTimeout<T>(
-  operation: string,
-  value: T | PromiseLike<T>,
-): Promise<T> {
+async function withRateLimitTimeout<T>(operation: string, value: T | PromiseLike<T>): Promise<T> {
   const timeout = Promise.withResolvers<never>();
   const timer = setTimeout(
     () =>
@@ -81,10 +78,7 @@ export class RateLimitDegradedStore implements Store {
   async increment(key: string): Promise<ClientRateLimitInfo> {
     const local = await this.fallback.increment(key);
     try {
-      const shared = await withRateLimitTimeout(
-        "increment",
-        this.primary.increment(key),
-      );
+      const shared = await withRateLimitTimeout("increment", this.primary.increment(key));
       return stricterResult(local, shared);
     } catch (error) {
       this.reportError(error);

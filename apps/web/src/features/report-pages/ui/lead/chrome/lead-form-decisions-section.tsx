@@ -2,14 +2,11 @@
 
 import { AccordionSection } from "../../../../../shared/ui/report-shell/accordion-section";
 import { DecisionsSection } from "../../../../period";
-import type {
-  DecisionEntry,
-  LeadFormLoadedViewModel,
-} from "../../../../report-sections";
+import type { DecisionEntry, LeadFormLoadedViewModel } from "../../../../report-sections";
 import type { StagesForProduct } from "../bridges/lead-form-sync-bridge";
 import { LeadFormAddButton } from "./lead-form-add-button";
-import { ChatIcon } from "./lead-form-icons";
-import type { DecisionSeed } from "./use-lead-form-add-signals";
+import { ChatIcon } from "./lead-form-dialogs/lead-form-icons";
+import type { DecisionSeed } from "./overview-completion-focus/use-lead-form-add-signals";
 
 export interface LeadFormDecisionsActions {
   readonly onDecisionsChange: (next: readonly DecisionEntry[]) => void;
@@ -59,9 +56,7 @@ export function LeadFormDecisionsSection({
       subtitle="Decisions that need leadership attention, with impact and affected stages."
       actions={
         !isReadOnly && !summaryOnly ? (
-          <LeadFormAddButton onClick={actions.addDecision}>
-            + Add decision
-          </LeadFormAddButton>
+          <LeadFormAddButton onClick={actions.addDecision}>+ Add decision</LeadFormAddButton>
         ) : null
       }
     >
@@ -74,11 +69,7 @@ export function LeadFormDecisionsSection({
         stagesForProduct={stagesForProduct}
         products={products}
         activities={activityOptions}
-        defaultProductId={
-          actions.decisionSeed
-            ? actions.decisionSeed.productId
-            : products[0]?.id
-        }
+        defaultProductId={actions.decisionSeed ? actions.decisionSeed.productId : products[0]?.id}
         defaultActivityId={actions.decisionSeed?.activityId}
         addSignal={actions.decisionsAddSignal}
         publishedLockedIds={publishedLockedDecisionIds}

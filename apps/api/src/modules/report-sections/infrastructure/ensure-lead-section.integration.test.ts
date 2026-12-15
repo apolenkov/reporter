@@ -1,27 +1,15 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import { requireEnv } from "../../../lib/env.js";
-import {
-  createPauseGate,
-  pauseBeforeTransaction,
-} from "../../../test-utils/paused-prisma.js";
+import { requireEnv } from "../../../lib/dev-auth-fence/env.js";
+import { createPauseGate, pauseBeforeTransaction } from "../../../test-utils/paused-prisma.js";
 import {
   cleanDatabase,
   publishedSnapshotFixture,
   TEST_IDS,
-} from "../../../test-utils/prisma-test-helper.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { ensureLeadSection } from "../application/ensure-lead-section.js";
-import { ReportSectionDomainError } from "../application/report-sections.service.js";
+import { ReportSectionDomainError } from "../application/report-sections/report-sections.service.js";
 
 const TEST_DATABASE_URL = requireEnv(process.env, "E2E_DATABASE_URL");
 
@@ -110,9 +98,9 @@ describe("ensureLeadSection transaction (integration)", () => {
         }),
     } as unknown as LeadSectionPrisma;
 
-    await expect(
-      ensureLeadSection(failingClient, TEST_IDS.report, TEST_IDS.lead),
-    ).rejects.toBe(seedError);
+    await expect(ensureLeadSection(failingClient, TEST_IDS.report, TEST_IDS.lead)).rejects.toBe(
+      seedError,
+    );
 
     await expect(
       prisma.reportSection.findUnique({
@@ -125,11 +113,7 @@ describe("ensureLeadSection transaction (integration)", () => {
       }),
     ).resolves.toBeNull();
 
-    const retry = await ensureLeadSection(
-      prisma,
-      TEST_IDS.report,
-      TEST_IDS.lead,
-    );
+    const retry = await ensureLeadSection(prisma, TEST_IDS.report, TEST_IDS.lead);
 
     expect(retry.sectionId).toEqual(expect.any(String));
     await expect(
@@ -142,11 +126,7 @@ describe("ensureLeadSection transaction (integration)", () => {
   it("creates no section when publish wins before the provisioning lock", async () => {
     const gate = createPauseGate();
     const pausedPrisma = pauseBeforeTransaction(prisma, gate.pause);
-    const provisioning = ensureLeadSection(
-      pausedPrisma,
-      TEST_IDS.report,
-      TEST_IDS.lead,
-    );
+    const provisioning = ensureLeadSection(pausedPrisma, TEST_IDS.report, TEST_IDS.lead);
     await gate.paused;
     const publishedAt = new Date("2026-07-17T12:00:00.000Z");
     await prisma.report.update({

@@ -1,15 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  createPauseGate,
-  pauseBeforeTransaction,
-} from "../../test-utils/paused-prisma.js";
+import { createPauseGate, pauseBeforeTransaction } from "../../test-utils/paused-prisma.js";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../test-utils/prisma-test-helper";
-import { AdminPrismaRepository } from "../admin/admin.prisma-repository.js";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
+import { AdminPrismaRepository } from "../admin/admin/admin.prisma-repository.js";
 import { ensureLeadSection } from "../report-sections/index.js";
 import {
   ProjectActivityConflictError,
@@ -114,8 +111,7 @@ describe("ProjectActivity concurrent group ownership", () => {
     expect(
       edges.every(
         ({ activity, lead }) =>
-          lead.reportingGroupId !== null &&
-          lead.reportingGroupId === activity.groupId,
+          lead.reportingGroupId !== null && lead.reportingGroupId === activity.groupId,
       ),
     ).toBe(true);
   }
@@ -123,9 +119,7 @@ describe("ProjectActivity concurrent group ownership", () => {
   it("rejects a move when attachment commits before move validation", async () => {
     await repository.attachLead({ activityId: ACTIVITY, leadId: LEAD_A });
 
-    await expect(moveToGroupB()).rejects.toBeInstanceOf(
-      ProjectActivityDomainError,
-    );
+    await expect(moveToGroupB()).rejects.toBeInstanceOf(ProjectActivityDomainError);
     await assertNoCrossGroupEdge();
   });
 
@@ -141,19 +135,12 @@ describe("ProjectActivity concurrent group ownership", () => {
   it.each(["attach-first", "move-first"] as const)(
     "preserves the invariant when concurrent writes start %s",
     async (order) => {
-      const attach = () =>
-        repository.attachLead({ activityId: ACTIVITY, leadId: LEAD_A });
-      const operations =
-        order === "attach-first"
-          ? [attach, moveToGroupB]
-          : [moveToGroupB, attach];
+      const attach = () => repository.attachLead({ activityId: ACTIVITY, leadId: LEAD_A });
+      const operations = order === "attach-first" ? [attach, moveToGroupB] : [moveToGroupB, attach];
 
-      const outcomes = await Promise.allSettled(
-        operations.map((operation) => operation()),
-      );
+      const outcomes = await Promise.allSettled(operations.map((operation) => operation()));
       const failures = outcomes.filter(
-        (outcome): outcome is PromiseRejectedResult =>
-          outcome.status === "rejected",
+        (outcome): outcome is PromiseRejectedResult => outcome.status === "rejected",
       );
 
       expect(failures).toHaveLength(1);
@@ -171,9 +158,7 @@ describe("ProjectActivity concurrent group ownership", () => {
     async (order) => {
       const gate = createPauseGate();
       const pausedPrisma = pauseBeforeTransaction(prisma, gate.pause);
-      const pausedRepository = new ProjectActivityPrismaRepository(
-        pausedPrisma as never,
-      );
+      const pausedRepository = new ProjectActivityPrismaRepository(pausedPrisma as never);
 
       const attachment =
         order === "attach-first"
@@ -213,15 +198,9 @@ describe("ProjectActivity concurrent group ownership", () => {
     async (order) => {
       const gate = createPauseGate();
       const pausedPrisma = pauseBeforeTransaction(prisma, gate.pause);
-      const pausedActivityRepository = new ProjectActivityPrismaRepository(
-        pausedPrisma as never,
-      );
-      const pausedAdminRepository = new AdminPrismaRepository(
-        pausedPrisma as never,
-      );
-      const normalActivityRepository = new ProjectActivityPrismaRepository(
-        prisma as never,
-      );
+      const pausedActivityRepository = new ProjectActivityPrismaRepository(pausedPrisma as never);
+      const pausedAdminRepository = new AdminPrismaRepository(pausedPrisma as never);
+      const normalActivityRepository = new ProjectActivityPrismaRepository(prisma as never);
       const normalAdminRepository = new AdminPrismaRepository(prisma as never);
       const userUpdate = () =>
         pausedAdminRepository.upsertUser({
@@ -271,8 +250,7 @@ describe("ProjectActivity concurrent group ownership", () => {
       const outcomes = await Promise.allSettled([firstPromise, secondPromise]);
       expect(
         outcomes.filter(
-          (outcome): outcome is PromiseRejectedResult =>
-            outcome.status === "rejected",
+          (outcome): outcome is PromiseRejectedResult => outcome.status === "rejected",
         ),
       ).toHaveLength(1);
 
@@ -287,13 +265,9 @@ describe("ProjectActivity concurrent group ownership", () => {
         where: { id: LEAD_B },
         select: { role: true, reportingGroupId: true },
       });
+      expect(edge === null || edge.lead.reportingGroupId === edge.activity.groupId).toBe(true);
       expect(
-        edge === null || edge.lead.reportingGroupId === edge.activity.groupId,
-      ).toBe(true);
-      expect(
-        edge === null
-          ? user.reportingGroupId === GROUP_B
-          : user.reportingGroupId === GROUP_A,
+        edge === null ? user.reportingGroupId === GROUP_B : user.reportingGroupId === GROUP_A,
       ).toBe(true);
     },
   );

@@ -14,10 +14,7 @@ const safeJson = (value: unknown): string => {
 const escapeRegex = (identifier: string): string =>
   identifier.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
-const containsIdentityToken = (
-  identity: string,
-  identifier: string,
-): boolean => {
+const containsIdentityToken = (identity: string, identifier: string): boolean => {
   const escapedIdentifier = escapeRegex(identifier);
   const pattern = `(?:^|[^A-Za-z0-9_])${escapedIdentifier}(?![A-Za-z0-9_])`;
   return new RegExp(pattern).test(identity);
@@ -30,12 +27,8 @@ const errorIdentity = (error: object): string => {
   }`;
 };
 
-const matchesScope = (
-  identity: string,
-  scope: ConstraintViolationScope,
-): boolean => {
-  const indexMatch =
-    scope.index !== undefined && containsIdentityToken(identity, scope.index);
+const matchesScope = (identity: string, scope: ConstraintViolationScope): boolean => {
+  const indexMatch = scope.index !== undefined && containsIdentityToken(identity, scope.index);
   const columnsMatch =
     scope.columns !== undefined &&
     scope.columns.length > 0 &&

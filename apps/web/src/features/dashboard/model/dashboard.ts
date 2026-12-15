@@ -7,10 +7,7 @@ import type {
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
 
-import {
-  type BlockedAtRiskItem,
-  escalationToBlockedItem,
-} from "./dashboard-escalations";
+import { type BlockedAtRiskItem, escalationToBlockedItem } from "./dashboard-escalations";
 import { buildKpiData, type KpiData } from "./dashboard-kpi";
 import type { LeadInfo } from "./dashboard-lead-presentation";
 import { buildLeadInfos } from "./dashboard-leads";
@@ -43,23 +40,13 @@ interface MappedDashboard {
   readonly pendingLeads: readonly string[];
 }
 
-export type MappedWeeklyDashboard = Pick<
-  MappedDashboard,
-  "kpi" | "blockedAtRisk"
->;
+export type MappedWeeklyDashboard = Pick<MappedDashboard, "kpi" | "blockedAtRisk">;
 
-export type MappedReviewDashboard = Pick<
-  MappedDashboard,
-  "leads" | "pendingLeads"
->;
+export type MappedReviewDashboard = Pick<MappedDashboard, "leads" | "pendingLeads">;
 
-function mapBlockedAtRisk(
-  weeklyReport: WeeklyReportReadModel,
-): readonly BlockedAtRiskItem[] {
+function mapBlockedAtRisk(weeklyReport: WeeklyReportReadModel): readonly BlockedAtRiskItem[] {
   const flaggedRedProducts = new Set(
-    weeklyReport.escalations
-      .filter((e) => e.type === "at_risk")
-      .map((e) => e.productId),
+    weeklyReport.escalations.filter((e) => e.type === "at_risk").map((e) => e.productId),
   );
   const stageKeyedProducts = new Set(
     weeklyReport.escalations
@@ -70,9 +57,7 @@ function mapBlockedAtRisk(
     .filter((e) => e.type !== "at_risk" || !stageKeyedProducts.has(e.productId))
     .map((e) => ({
       ...escalationToBlockedItem(e),
-      ...(flaggedRedProducts.has(e.productId)
-        ? { productFlaggedRed: true }
-        : {}),
+      ...(flaggedRedProducts.has(e.productId) ? { productFlaggedRed: true } : {}),
     }));
 }
 
@@ -103,8 +88,6 @@ export function mapReviewDashboardData({
   });
   return {
     leads,
-    pendingLeads: leads
-      .filter((lead) => lead.status === "pending")
-      .map((lead) => lead.name),
+    pendingLeads: leads.filter((lead) => lead.status === "pending").map((lead) => lead.name),
   };
 }

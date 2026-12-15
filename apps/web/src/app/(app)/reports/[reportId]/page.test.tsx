@@ -53,10 +53,7 @@ describe("PublishedReportPage — mode mapping", () => {
 
   it("defaults to form mode and passes an absent authorId as undefined", async () => {
     await renderPage({});
-    expect(screen.getByTestId("viewer-report-shell")).toHaveAttribute(
-      "data-mode",
-      "form",
-    );
+    expect(screen.getByTestId("viewer-report-shell")).toHaveAttribute("data-mode", "form");
     expect(viewerReportShellMock.mock.lastCall?.[0]).toMatchObject({
       authorId: undefined,
     });

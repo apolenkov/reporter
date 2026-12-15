@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { assertRedisDbMatchesDatabase } from "./e2e-redis-target";
 
-const urlFor = (database: string): string =>
-  `postgresql://user:pw@127.0.0.1:5432/${database}`;
+const urlFor = (database: string): string => `postgresql://user:pw@127.0.0.1:5432/${database}`;
 
 describe("assertRedisDbMatchesDatabase", () => {
   it.each([

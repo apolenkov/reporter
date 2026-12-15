@@ -4,12 +4,11 @@ import path from "node:path";
 import {
   assertE2eRuntimeDestructiveTarget,
   type DestructiveTargetEnv,
-} from "../guards/_destructive-guard.js";
-import { isEntrypoint } from "../guards/_entrypoint.js";
-import { requireEnv } from "../guards/_require-env.js";
+} from "../guards/destructive-guard.js";
+import { isEntrypoint } from "../guards/entrypoint.js";
+import { requireEnv } from "../guards/require-env.js";
 
-interface MigrateResetEnvironment
-  extends DestructiveTargetEnv, NodeJS.ProcessEnv {
+interface MigrateResetEnvironment extends DestructiveTargetEnv, NodeJS.ProcessEnv {
   readonly DATABASE_URL?: string;
 }
 
@@ -33,8 +32,7 @@ type Spawn = (
 /** Run Prisma migrate reset only after the exact disposable guard passes. */
 export function runMigrateReset(
   environment: MigrateResetEnvironment = process.env,
-  spawn: Spawn = (command, args, options) =>
-    spawnSync(command, [...args], options),
+  spawn: Spawn = (command, args, options) => spawnSync(command, [...args], options),
 ): void {
   const databaseUrl = requireEnv("DATABASE_URL", environment);
   assertE2eRuntimeDestructiveTarget("migrate-reset", databaseUrl, environment);

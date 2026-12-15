@@ -1,10 +1,6 @@
-import { Skeleton } from "@weeklyreport/ui/components/ui/skeleton";
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 
-export function PeriodNavigationSkeleton({
-  testId,
-}: {
-  readonly testId: string;
-}) {
+export function PeriodNavigationSkeleton({ testId }: { readonly testId: string }) {
   return (
     <div
       data-testid={testId}

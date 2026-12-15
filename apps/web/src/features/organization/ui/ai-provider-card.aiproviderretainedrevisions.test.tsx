@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AiProviderCardContent } from "./ai-provider-card";
 import { control, revision } from "./ai-provider-card.fixtures";
-import { AiProviderRetainedRevisions } from "./ai-provider-retained-revisions";
-import { AiProviderRevisionDetails } from "./ai-provider-revision-details";
+import { AiProviderRetainedRevisions } from "./ai-provider-form-actions/ai-provider-retained-revisions";
+import { AiProviderRevisionDetails } from "./ai-provider-form-actions/ai-provider-revision-details";
 
 const mutations = () => {
   const mutation = () => ({
@@ -83,9 +83,7 @@ describe("AiProviderRetainedRevisions", () => {
     const dialog = screen.getByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
     expect(onRestore).toHaveBeenCalledWith(superseded.id);
-    expect(
-      screen.queryByRole("button", { name: "Discard" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument();
   });
 
   it("limits pending feedback to the revision being changed", () => {
@@ -143,20 +141,14 @@ describe("provider persisted test and measurement state", () => {
         }),
       ).toBeDisabled();
       expect(
-        screen.getByText(
-          "Wait for the capability test to finish before activating.",
-        ),
+        screen.getByText("Wait for the capability test to finish before activating."),
       ).toBeVisible();
       const workflow = screen.getByRole("list", {
         name: "AI provider setup workflow",
       });
-      expect(
-        screen.getByText("Next: Wait for capability test completion."),
-      ).toBeVisible();
+      expect(screen.getByText("Next: Wait for capability test completion.")).toBeVisible();
       expect(within(workflow).queryByText("Available")).toBeNull();
-      expect(
-        within(workflow).getByText("Waiting for capability test"),
-      ).toBeVisible();
+      expect(within(workflow).getByText("Waiting for capability test")).toBeVisible();
     },
   );
 
@@ -185,12 +177,8 @@ describe("provider persisted test and measurement state", () => {
           />
         </>,
       );
-      expect(screen.getByTestId("integration-ai-rag")).toHaveTextContent(
-        "embed / not measured",
-      );
-      expect(
-        screen.getByText(/· (draft|failed) · embed \/ not measured/),
-      ).toBeVisible();
+      expect(screen.getByTestId("integration-ai-rag")).toHaveTextContent("embed / not measured");
+      expect(screen.getByText(/· (draft|failed) · embed \/ not measured/)).toBeVisible();
     },
   );
 });

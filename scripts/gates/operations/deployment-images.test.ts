@@ -29,9 +29,7 @@ function assertReviewedExternalImage(path: string, image: string): void {
   const tagPosition = image.lastIndexOf(":", digestPosition);
   const repositoryPosition = image.lastIndexOf("/", digestPosition);
   assert.ok(
-    digestPosition > 0 &&
-      tagPosition > repositoryPosition &&
-      /^[0-9a-f]{64}$/u.test(digest),
+    digestPosition > 0 && tagPosition > repositoryPosition && /^[0-9a-f]{64}$/u.test(digest),
     `${path}: external image must include a readable tag and digest`,
   );
   const tag = image.slice(tagPosition + 1, digestPosition);
@@ -81,14 +79,9 @@ function ciImages(): ImageReference[] {
     }
   >;
   return Object.entries(model).flatMap(([job, definition]) => {
-    const image =
-      typeof definition.image === "string"
-        ? definition.image
-        : definition.image?.name;
+    const image = typeof definition.image === "string" ? definition.image : definition.image?.name;
     return [
-      ...(image === undefined
-        ? []
-        : [{ path: `.gitlab-ci.yml:${job}`, image }]),
+      ...(image === undefined ? [] : [{ path: `.gitlab-ci.yml:${job}`, image }]),
       ...(definition.services ?? []).flatMap((service) =>
         service.name === undefined
           ? []
@@ -99,21 +92,13 @@ function ciImages(): ImageReference[] {
 }
 
 function chartImages(): ImageReference[] {
-  const { manifests } = renderExample([
-    "--set",
-    "images.registry=registry.example.com/reviewed",
-  ]);
+  const { manifests } = renderExample(["--set", "images.registry=registry.example.com/reviewed"]);
   return manifests
-    .filter((manifest) =>
-      ["Deployment", "StatefulSet", "CronJob"].includes(manifest.kind),
-    )
+    .filter((manifest) => ["Deployment", "StatefulSet", "CronJob"].includes(manifest.kind))
     .flatMap((manifest) => {
       const pod = podSpecOf(manifest);
       return [...(pod.initContainers ?? []), ...pod.containers]
-        .filter(
-          (container) =>
-            !container.image.startsWith("registry.example.com/reviewed/"),
-        )
+        .filter((container) => !container.image.startsWith("registry.example.com/reviewed/"))
         .map((container) => ({
           path: `${manifest.kind}/${manifest.metadata.name}/${container.name}`,
           image: container.image,
@@ -122,11 +107,7 @@ function chartImages(): ImageReference[] {
 }
 
 function dockerfileImages(): ImageReference[] {
-  return [
-    "Dockerfile.api",
-    "Dockerfile.web",
-    "deploy/postgres/Dockerfile.backup",
-  ].flatMap((path) =>
+  return ["Dockerfile.api", "Dockerfile.web", "deploy/postgres/Dockerfile.backup"].flatMap((path) =>
     [...read(path).matchAll(/^FROM (\S+)/gmu)]
       .map((match) => match[1] ?? "")
       .filter((image) => image.includes(":"))
@@ -142,12 +123,8 @@ test("chart, CI, build and local dependency external images use reviewed immutab
     ...dockerfileImages(),
   ];
   assert.ok(images.length > 0);
-  for (const { path, image } of images)
-    assertReviewedExternalImage(path, image);
-  assert.deepEqual(
-    new Set(images.map(({ image }) => image)),
-    REVIEWED_EXTERNAL_IMAGES,
-  );
+  for (const { path, image } of images) assertReviewedExternalImage(path, image);
+  assert.deepEqual(new Set(images.map(({ image }) => image)), REVIEWED_EXTERNAL_IMAGES);
 });
 
 test("external image policy rejects moving and mismatched references", () => {
@@ -169,31 +146,18 @@ test("GitLab CI does not build container images", () => {
     { readonly script?: readonly unknown[] } | undefined
   >;
   for (const name of Object.keys(jobs)) {
-    assert.doesNotMatch(
-      name,
-      /docker/iu,
-      `.gitlab-ci.yml:${name} must not be a Docker lane`,
-    );
+    assert.doesNotMatch(name, /docker/iu, `.gitlab-ci.yml:${name} must not be a Docker lane`);
     assert.notEqual(
       name,
       "build-images",
       `.gitlab-ci.yml must not contain build-images job (images built locally on Mac)`,
     );
-    const builds = JSON.stringify(jobs[name]?.script ?? []).includes(
-      "buildah bud",
-    );
-    assert.equal(
-      builds,
-      false,
-      `.gitlab-ci.yml:${name}: CI must not run buildah`,
-    );
+    const builds = JSON.stringify(jobs[name]?.script ?? []).includes("buildah bud");
+    assert.equal(builds, false, `.gitlab-ci.yml:${name}: CI must not run buildah`);
   }
   assert.doesNotMatch(read(".gitlab-ci.yml"), /docker build/u);
   assert.doesNotMatch(read(".gitlab-ci.yml"), /docker compose/u);
-  assert.doesNotMatch(
-    read(".gitlab-ci.yml"),
-    /docker-compose (up|run|exec|build)/u,
-  );
+  assert.doesNotMatch(read(".gitlab-ci.yml"), /docker-compose (up|run|exec|build)/u);
   assert.doesNotMatch(read(".gitlab-ci.yml"), /docker:dind|\bdind\b/iu);
   assert.doesNotMatch(read(".gitlab-ci.yml"), /docker\.sock/u);
   assert.doesNotMatch(read(".gitlab-ci.yml"), /buildkit|buildctl|rootless/iu);
@@ -231,18 +195,11 @@ test("the GitHub export check runs on a shard of the browser matrix", () => {
     };
   };
   const browser = workflow.jobs["browser-e2e"];
-  const pdfSteps = browser.steps.filter((step) =>
-    step.run?.includes("pnpm test:e2e-pdf"),
-  );
+  const pdfSteps = browser.steps.filter((step) => step.run?.includes("pnpm test:e2e-pdf"));
   assert.equal(pdfSteps.length, 1, "exactly one step exports the PDF");
   const [step] = pdfSteps;
-  const match = /^\$\{\{ !cancelled\(\) && matrix\.shard == (\d+) \}\}$/u.exec(
-    step?.if ?? "",
-  );
-  assert.ok(
-    match,
-    "the PDF export step must have the expected shard condition",
-  );
+  const match = /^\$\{\{ !cancelled\(\) && matrix\.shard == (\d+) \}\}$/u.exec(step?.if ?? "");
+  assert.ok(match, "the PDF export step must have the expected shard condition");
   assert.ok(
     browser.strategy.matrix.shard.includes(Number(match[1])),
     "the PDF export shard must exist in the browser matrix",

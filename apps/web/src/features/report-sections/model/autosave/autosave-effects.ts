@@ -7,7 +7,7 @@ import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-err
 import {
   isLeadFormWriteConflict,
   LeadFormWriteError,
-} from "../lead-form/lead-form-write-port";
+} from "../lead-form/lead-form-write-port/lead-form-write-port";
 import type { AutosaveState } from "./autosave-types";
 import type {
   AutosaveRequest,
@@ -15,12 +15,9 @@ import type {
   DraftSaveContent,
   UseLeadFormAutosaveArgs,
 } from "./autosave-types";
-import { encodeDraftSaveComparisonKey } from "./draft-save-comparison-key";
+import { encodeDraftSaveComparisonKey } from "./conflict-retained-edits/draft-save-comparison-key";
 
-export function settleFailedAttempt(
-  request: AutosaveRequest,
-  current: boolean,
-): void {
+export function settleFailedAttempt(request: AutosaveRequest, current: boolean): void {
   request.persistedAttempt?.settle({
     status: current ? "failed" : "obsolete",
     token: request.persistedAttempt.token,
@@ -60,9 +57,7 @@ export function reportSaveFailure(
     request: AutosaveRequest;
   },
 ): void {
-  options.sinks.setFailureKind?.(
-    options.uncertain ? "uncertain" : saveFailureKind(error),
-  );
+  options.sinks.setFailureKind?.(options.uncertain ? "uncertain" : saveFailureKind(error));
   options.sinks.setState("error");
   if (options.args.onConflict && isLeadFormWriteConflict(error)) {
     options.args.onConflict(options.contextual, options.request);
@@ -88,15 +83,11 @@ export function armSaveTimer(callback: () => void, delay: number) {
   return { timer, cancel: () => clearTimeout(timer) };
 }
 
-const AUTOSAVE_FAILURE_MESSAGE =
-  "Autosave failed. Check your connection and use Save to retry.";
+const AUTOSAVE_FAILURE_MESSAGE = "Autosave failed. Check your connection and use Save to retry.";
 
 // A bare browser transport message ("Failed to fetch") is not actionable.
 function autosaveFailureMessage(error: unknown): string {
-  return (
-    mutationErrorMessage(error, AUTOSAVE_FAILURE_MESSAGE) ||
-    AUTOSAVE_FAILURE_MESSAGE
-  );
+  return mutationErrorMessage(error, AUTOSAVE_FAILURE_MESSAGE) || AUTOSAVE_FAILURE_MESSAGE;
 }
 
 // A pending announcement whose edit is no longer dirty is stale (first render
@@ -126,13 +117,11 @@ export function autosaveDraftView(view: {
   readonly autosaveState: AutosaveState;
   readonly uncertain?: boolean;
 }) {
-  const payloadKey =
-    view.payload === null ? "" : encodeDraftSaveComparisonKey(view.payload);
+  const payloadKey = view.payload === null ? "" : encodeDraftSaveComparisonKey(view.payload);
   const hasPayload = payloadKey !== "";
   const currentPayloadMatchesSavedBaseline =
     hasPayload && !view.uncertain && payloadKey === view.lastSavedKey;
-  const dirty =
-    view.enabled && hasPayload && !currentPayloadMatchesSavedBaseline;
+  const dirty = view.enabled && hasPayload && !currentPayloadMatchesSavedBaseline;
   const held = dirty && payloadKey === view.heldKey;
   const armed =
     dirty &&

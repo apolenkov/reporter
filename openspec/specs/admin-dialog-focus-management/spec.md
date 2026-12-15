@@ -14,15 +14,15 @@ spec exclusively covers the admin surface.
 Each admin CRUD dialog MUST move keyboard focus to its first meaningful form
 control when it opens, rather than leaving `document.activeElement` on `<body>`.
 This governs the five hand-rolled admin overlays: the users dialog
-(`apps/web/src/features/admin/ui/users-tab.tsx`, first control
+(`apps/web/src/features/admin/ui/use-products-tab-state/users-tab.tsx`, first control
 `id="user-last-name"`),
-the products dialog (`apps/web/src/features/admin/ui/products-tab.tsx`, first
+the products dialog (`apps/web/src/features/admin/ui/products-tab/products-tab.tsx`, first
 control `id="product-name"`), the activities dialog
 (`apps/web/src/features/admin/ui/activities-tab.tsx`, first control
 `id="activity-name"`), the groups dialog
-(`apps/web/src/features/admin/ui/groups-tab.tsx`, first control
+(`apps/web/src/features/admin/ui/admin-tabs-mobile-select/groups-tab.tsx`, first control
 `id="group-name"`), and the periods create dialog
-(`apps/web/src/features/period/ui/periods-tab-dialog.tsx`, first control
+(`apps/web/src/features/period/ui/periods-action-icon-row/periods-tab-dialog.tsx`, first control
 `id="period-start"`). The behavior applies in both add and edit modes where a
 dialog serves both.
 
@@ -144,7 +144,7 @@ The period deletion confirmation MUST show the selected period label and date ra
 ### Requirement: The users delete confirmation MUST remain open while deletion is pending
 
 The users tab delete confirmation
-(`apps/web/src/features/admin/ui/users-tab.tsx`, shared `ConfirmDeleteDialog`)
+(`apps/web/src/features/admin/ui/use-products-tab-state/users-tab.tsx`, shared `ConfirmDeleteDialog`)
 MUST stay mounted while the `admin.deleteUser` mutation is pending. Confirm,
 Cancel, Escape, and overlay dismissal MUST be inert during the request and
 MUST NOT issue a second delete request. The confirmation MUST close after the

@@ -20,15 +20,11 @@ export interface ProductGroup {
   readonly items: readonly BlockedAtRiskItem[];
 }
 
-export function groupByProduct(
-  items: readonly BlockedAtRiskItem[],
-): readonly ProductGroup[] {
-  return [...Map.groupBy(items, (item) => item.productId)].flatMap(
-    ([productId, group]) => {
-      const first = group[0];
-      return first ? [{ productId, product: first.product, items: group }] : [];
-    },
-  );
+export function groupByProduct(items: readonly BlockedAtRiskItem[]): readonly ProductGroup[] {
+  return [...Map.groupBy(items, (item) => item.productId)].flatMap(([productId, group]) => {
+    const first = group[0];
+    return first ? [{ productId, product: first.product, items: group }] : [];
+  });
 }
 
 // A product-level "flagged red" roll-up has no stage by design, so it reads
@@ -36,9 +32,7 @@ export function groupByProduct(
 // roll-up whose absence of a concrete stage is intentional.
 const FLAGGED_STAGE_LABEL = "Flagged";
 
-export function escalationToBlockedItem(
-  escalation: Escalation,
-): BlockedAtRiskItem {
+export function escalationToBlockedItem(escalation: Escalation): BlockedAtRiskItem {
   if (escalation.type === "blocked") {
     return {
       productId: escalation.productId,

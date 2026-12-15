@@ -45,16 +45,10 @@ describe("LeadReportPage — URL mode", () => {
   });
 
   it("maps unknown modes to Overview", async () => {
-    expect(await renderPage("unknown")).toHaveAttribute(
-      "data-mode",
-      "overview",
-    );
+    expect(await renderPage("unknown")).toHaveAttribute("data-mode", "overview");
   });
 
   it("ignores repeated mode values", async () => {
-    expect(await renderPage(["slides", "overview"])).toHaveAttribute(
-      "data-mode",
-      "overview",
-    );
+    expect(await renderPage(["slides", "overview"])).toHaveAttribute("data-mode", "overview");
   });
 });

@@ -7,8 +7,7 @@ const queryOptionsMock = vi.fn((args: unknown) => ({
 const pushMock = vi.fn();
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: (opts: { queryKey?: readonly unknown[]; enabled?: boolean }) =>
-    useQueryMock(opts),
+  useQuery: (opts: { queryKey?: readonly unknown[]; enabled?: boolean }) => useQueryMock(opts),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -106,9 +105,7 @@ describe("SearchInput", () => {
     // The badge span has the `inline-flex` class; the snippet may also contain
     // the word "Task" inside a plain <span>, so we narrow by className.
     const allTaskSpans = screen.getAllByText("Task");
-    const badgeSpan = allTaskSpans.find((el) =>
-      el.className.includes("inline-flex"),
-    );
+    const badgeSpan = allTaskSpans.find((el) => el.className.includes("inline-flex"));
     if (!badgeSpan) throw new Error("badge span not found");
     // Snapshot the badge span in isolation — avoids the locale-dependent date sibling.
     expect(badgeSpan.outerHTML).toMatchInlineSnapshot(
@@ -154,11 +151,8 @@ describe("SearchInput", () => {
       });
 
       const allSpans = screen.getAllByText(expectedLabel);
-      const badgeSpan = allSpans.find((el) =>
-        el.className.includes("inline-flex"),
-      );
-      if (!badgeSpan)
-        throw new Error(`badge span not found for ${expectedLabel}`);
+      const badgeSpan = allSpans.find((el) => el.className.includes("inline-flex"));
+      if (!badgeSpan) throw new Error(`badge span not found for ${expectedLabel}`);
       expect(badgeSpan.tagName).toBe("SPAN");
       expect(badgeSpan.className).toContain("inline-flex");
       unmount();
@@ -195,9 +189,7 @@ describe("SearchInput", () => {
     });
 
     const allRiskSpans = screen.getAllByText("Risk");
-    const badgeSpan = allRiskSpans.find((el) =>
-      el.className.includes("inline-flex"),
-    );
+    const badgeSpan = allRiskSpans.find((el) => el.className.includes("inline-flex"));
     if (!badgeSpan) throw new Error("badge span not found");
     const flexContainer = badgeSpan.parentElement;
     expect(flexContainer?.firstElementChild).toBe(badgeSpan);

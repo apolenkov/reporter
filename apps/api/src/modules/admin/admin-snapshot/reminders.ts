@@ -108,8 +108,7 @@ function isLiveReminderReport(report: {
       report.periodStatus === "open") ||
       (report.periodState === "open" &&
         ((report.status === "draft" && report.periodStatus === "open") ||
-          (report.status === "published" &&
-            report.periodStatus === "reopened"))))
+          (report.status === "published" && report.periodStatus === "reopened"))))
   );
 }
 
@@ -154,10 +153,7 @@ function latestRuleIsCompatible(
   if (!policy || !isLiveReminderReport(report) || report.deadline === null) {
     return false;
   }
-  const expectedFireAt = computeReminderFireAt(
-    report.deadline,
-    policy.offsetMinutes,
-  );
+  const expectedFireAt = computeReminderFireAt(report.deadline, policy.offsetMinutes);
   return (
     rule.kind === policy.kind &&
     rule.timezone === policy.timezone &&
@@ -178,8 +174,7 @@ function pauseIdsForOwner(
     .filter((rule) => rule.status === "active")
     .map((rule) => rule.id);
   const pauseLatest =
-    latest.status === "active" &&
-    !latestRuleIsCompatible(latest, policyById.get(latest.policyId));
+    latest.status === "active" && !latestRuleIsCompatible(latest, policyById.get(latest.policyId));
   return pauseLatest ? [...historicalIds, latest.id] : historicalIds;
 }
 
@@ -192,41 +187,38 @@ export async function reconcileRestoredReminderRuleStatuses(
   const activePolicies = policies.filter((policy) => policy.active);
   if (activePolicies.length === 0 && reportIds.length === 0) return;
 
-  const rules: readonly RestoredRuleStatusRow[] =
-    await tx.reminderRule.findMany({
-      where: {
-        OR: [
-          ...(activePolicies.length > 0
-            ? [{ policyId: { in: activePolicies.map((policy) => policy.id) } }]
-            : []),
-          ...(reportIds.length > 0
-            ? [{ reportId: { in: [...reportIds] } }]
-            : []),
-        ],
-      },
-      orderBy: [{ policyId: "asc" }, { reportId: "asc" }, { version: "asc" }],
-      include: {
-        report: {
-          select: {
-            deadline: true,
-            status: true,
-            periodState: true,
-            periodStatus: true,
-            archived: true,
-          },
-        },
-        policy: {
-          select: {
-            kind: true,
-            offsetMinutes: true,
-            timezone: true,
-            active: true,
-            validFrom: true,
-            validUntil: true,
-          },
+  const rules: readonly RestoredRuleStatusRow[] = await tx.reminderRule.findMany({
+    where: {
+      OR: [
+        ...(activePolicies.length > 0
+          ? [{ policyId: { in: activePolicies.map((policy) => policy.id) } }]
+          : []),
+        ...(reportIds.length > 0 ? [{ reportId: { in: [...reportIds] } }] : []),
+      ],
+    },
+    orderBy: [{ policyId: "asc" }, { reportId: "asc" }, { version: "asc" }],
+    include: {
+      report: {
+        select: {
+          deadline: true,
+          status: true,
+          periodState: true,
+          periodStatus: true,
+          archived: true,
         },
       },
-    });
+      policy: {
+        select: {
+          kind: true,
+          offsetMinutes: true,
+          timezone: true,
+          active: true,
+          validFrom: true,
+          validUntil: true,
+        },
+      },
+    },
+  });
   const policyById = new Map<string, SchedulePolicy>(
     activePolicies.map((policy) => [policy.id, policy]),
   );
@@ -234,10 +226,7 @@ export async function reconcileRestoredReminderRuleStatuses(
     if (!policyById.has(rule.policyId))
       policyById.set(rule.policyId, rule.policy as SchedulePolicy);
   }
-  const rulesByOwner = Map.groupBy(
-    rules,
-    (rule) => `${rule.reportId}\u0000${rule.policyId}`,
-  );
+  const rulesByOwner = Map.groupBy(rules, (rule) => `${rule.reportId}\u0000${rule.policyId}`);
   const pauseIds = [...rulesByOwner.values()].flatMap((ownerRules) =>
     pauseIdsForOwner(ownerRules, policyById),
   );
@@ -254,12 +243,10 @@ const restoredPolicyIdsByReport = (
   reminderRules: AdminSnapshot["reminderRules"],
 ): ReadonlyMap<string, ReadonlySet<string>> =>
   new Map(
-    [...Map.groupBy(reminderRules, (rule) => rule.reportId)].map(
-      ([reportId, rules]) => [
-        reportId,
-        new Set(rules.map((rule) => rule.policyId)),
-      ],
-    ),
+    [...Map.groupBy(reminderRules, (rule) => rule.reportId)].map(([reportId, rules]) => [
+      reportId,
+      new Set(rules.map((rule) => rule.policyId)),
+    ]),
   );
 
 export interface PostCommitPolicyFailure {
@@ -282,11 +269,7 @@ export async function applyPoliciesToNewPeriods(
   const now = new Date();
   for (const period of periods) {
     try {
-      await policyApplicator.applyToPeriod(
-        period.id,
-        now,
-        policyIdsByReport.get(period.id),
-      );
+      await policyApplicator.applyToPeriod(period.id, now, policyIdsByReport.get(period.id));
     } catch (error: unknown) {
       failures.push({
         periodId: period.id,

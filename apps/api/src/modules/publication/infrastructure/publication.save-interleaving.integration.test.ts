@@ -6,16 +6,16 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper.js";
-import { ReportSectionsService } from "../../report-sections/application/report-sections.service.js";
-import { NOOP_REPORT_SECTIONS_TELEMETRY } from "../../report-sections/application/report-sections-telemetry.port.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import { NOOP_REPORT_SECTIONS_TELEMETRY } from "../../report-sections/application/lead-form/report-sections-telemetry.port.js";
+import { ReportSectionsService } from "../../report-sections/application/report-sections/report-sections.service.js";
 import { ReportSectionsPrismaRepository } from "../../report-sections/test-seams/index.js";
 import { PublicationPrismaRepository } from "./publication.prisma-repository.js";
 
@@ -24,13 +24,13 @@ const STAGE_ID = "a0000000-0000-4000-a000-000000000ac1";
 // No sleeps: the real publisher is paused right after its graph read or right
 // after its winning lifecycle CAS. Every other query is real.
 function barrier() {
-  const reached = Promise.withResolvers<void>();
-  const released = Promise.withResolvers<void>();
+  const reached = Promise.withResolvers<undefined>();
+  const released = Promise.withResolvers<undefined>();
   return {
     reached: reached.promise,
-    release: () => released.resolve(),
+    release: () => released.resolve(undefined),
     pause: async () => {
-      reached.resolve();
+      reached.resolve(undefined);
       await released.promise;
     },
   };
@@ -93,9 +93,7 @@ describe("automatic publication versus a section save (PostgreSQL)", () => {
     );
 
   async function candidate() {
-    const report = expectDefined(
-      await realRepo.getAssembledReport(fixture.report.id),
-    );
+    const report = expectDefined(await realRepo.getAssembledReport(fixture.report.id));
     return {
       ...report,
       status: "published" as const,
@@ -162,9 +160,9 @@ describe("automatic publication versus a section save (PostgreSQL)", () => {
     });
 
     // The scheduler's next tick: one state for content and totals alike.
-    await expect(
-      realRepo.saveAutoPublishedReport(input),
-    ).resolves.toMatchObject({ published: true });
+    await expect(realRepo.saveAutoPublishedReport(input)).resolves.toMatchObject({
+      published: true,
+    });
     const after = await frozen();
     expect(after.report).toMatchObject({
       status: "published",

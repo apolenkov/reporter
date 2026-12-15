@@ -31,25 +31,15 @@ const RECOVERY_ROW = {
 };
 
 function requestPath(input: RequestInfo | URL): string {
-  const url =
-    typeof input === "string"
-      ? input
-      : input instanceof URL
-        ? input.href
-        : input.url;
-  return decodeURIComponent(new URL(url, "http://localhost").pathname).replace(
-    "/trpc/",
-    "",
-  );
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return decodeURIComponent(new URL(url, "http://localhost").pathname).replace("/trpc/", "");
 }
 
 // httpBatchLink can join same-tick procedures into one comma-separated path;
 // answer each segment in order.
 function trpcBatchResponse(results: unknown[]): Response {
   return new Response(
-    JSON.stringify(
-      results.map((data) => ({ result: { data: { json: data } } })),
-    ),
+    JSON.stringify(results.map((data) => ({ result: { data: { json: data } } }))),
     {
       headers: { "content-type": "application/json" },
       status: 200,
@@ -109,9 +99,7 @@ describe("PdfRecoverySection — real transport retry", () => {
     function Wrapper({ children }: { readonly children: ReactNode }) {
       return (
         <QueryClientProvider client={queryClient}>
-          <TRPCProxyContext.Provider value={proxy}>
-            {children}
-          </TRPCProxyContext.Provider>
+          <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
         </QueryClientProvider>
       );
     }
@@ -121,9 +109,7 @@ describe("PdfRecoverySection — real transport retry", () => {
     expect(row).toBeInTheDocument();
 
     recoveryListed = false;
-    await userEvent.click(
-      screen.getByRole("button", { name: `Retry PDF export ${JOB_ID}` }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: `Retry PDF export ${JOB_ID}` }));
 
     await waitFor(() => {
       expect(mutationBodies).toContainEqual({
@@ -132,13 +118,9 @@ describe("PdfRecoverySection — real transport retry", () => {
       });
     });
     await waitFor(() => {
-      expect(
-        requestPaths.filter((path) => path === "admin.jobs.listPdfRecovery"),
-      ).toHaveLength(2);
+      expect(requestPaths.filter((path) => path === "admin.jobs.listPdfRecovery")).toHaveLength(2);
     });
-    await waitFor(() =>
-      expect(screen.queryByTestId(`pdf-recovery-row-${JOB_ID}`)).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByTestId(`pdf-recovery-row-${JOB_ID}`)).toBeNull());
     expect(invalidateSpy).toHaveBeenCalled();
   });
 });

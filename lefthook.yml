@@ -12,7 +12,7 @@ pre-commit:
     - name: eslint
       glob: "*.{ts,tsx,js,mjs,cjs}"
       env:
-        NODE_OPTIONS: --max-old-space-size=6144
+        NODE_OPTIONS: --max-old-space-size=12288
       run: pnpm exec eslint --max-warnings 0 --no-warn-ignored {staged_files}
     - name: stylelint
       glob: "*.css"

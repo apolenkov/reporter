@@ -4,17 +4,13 @@ import type {
   ReportAssistantOutcome,
   SourceCitation,
 } from "@weeklyreport/shared";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@weeklyreport/ui/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { AlertCircle, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { assistantOmissionNote } from "../../../shared/lib/format/record-omission-text";
-import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links";
+import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import { LeadReportAssistantMarkdown } from "./lead-report-assistant-markdown";
 
 type AssistantOutcome = Exclude<ReportAssistantOutcome, { kind: "ok" }>;
@@ -24,18 +20,12 @@ type OutcomeAction = Readonly<{
   label: string;
 }>;
 
-const outcomeAction = (
-  kind: AssistantOutcome["kind"],
-): OutcomeAction | null => {
+const outcomeAction = (kind: AssistantOutcome["kind"]): OutcomeAction | null => {
   if (kind === "invalid_plan") return { kind: "edit", label: "Edit question" };
-  if (kind === "no_results")
-    return { kind: "edit", label: "Ask another question" };
-  if (kind === "result_set_too_large")
-    return { kind: "edit", label: "Narrow question" };
-  if (kind === "ai_not_configured")
-    return { kind: "edit", label: "Edit question" };
-  if (kind === "semantic_index_pending")
-    return { kind: "retry", label: "Check again" };
+  if (kind === "no_results") return { kind: "edit", label: "Ask another question" };
+  if (kind === "result_set_too_large") return { kind: "edit", label: "Narrow question" };
+  if (kind === "ai_not_configured") return { kind: "edit", label: "Edit question" };
+  if (kind === "semantic_index_pending") return { kind: "retry", label: "Check again" };
   if (
     kind === "provider_unavailable" ||
     kind === "provider_response_incomplete" ||
@@ -96,11 +86,7 @@ const outcomeMessage = (outcome: AssistantOutcome): string => {
 
 // Said with an answer and with none, so an empty answer never reads as proof
 // that nothing exists (openspec: search-contract-precision).
-function AssistantOmissionNote({
-  coverage,
-}: {
-  readonly coverage: RecordOmissionSummary;
-}) {
+function AssistantOmissionNote({ coverage }: { readonly coverage: RecordOmissionSummary }) {
   const note = assistantOmissionNote(coverage);
   return note === null ? null : (
     <p
@@ -113,18 +99,12 @@ function AssistantOmissionNote({
   );
 }
 
-function AssistantOutcomeMessage({
-  outcome,
-}: {
-  readonly outcome: AssistantOutcome;
-}) {
+function AssistantOutcomeMessage({ outcome }: { readonly outcome: AssistantOutcome }) {
   if (outcome.kind === "clarification_required") return null;
   return (
     <Alert className="border-[var(--color-border)] bg-[var(--color-surface-hover)]">
       <AlertCircle className="text-[var(--color-primary)]" aria-hidden="true" />
-      <AlertTitle className="line-clamp-none">
-        {outcomeMessage(outcome)}
-      </AlertTitle>
+      <AlertTitle className="line-clamp-none">{outcomeMessage(outcome)}</AlertTitle>
       <AlertDescription>
         <span className="text-[var(--color-muted-foreground)]">
           {outcomeGuidance(outcome.kind)}
@@ -166,19 +146,14 @@ function ClarificationOptions({
       </div>
       {truncated && (
         <p className="text-sm text-[var(--color-muted-foreground)]">
-          Showing {options.length} of {total} matches. Refine your question to
-          narrow them down.
+          Showing {options.length} of {total} matches. Refine your question to narrow them down.
         </p>
       )}
     </div>
   );
 }
 
-function AssistantSources({
-  citations,
-}: {
-  readonly citations: readonly SourceCitation[];
-}) {
+function AssistantSources({ citations }: { readonly citations: readonly SourceCitation[] }) {
   if (citations.length === 0) return null;
   return (
     <section aria-labelledby="report-assistant-sources" className="space-y-2">
@@ -195,9 +170,7 @@ function AssistantSources({
             href={citationHref(citation)}
             className="rounded-[var(--radius)] border border-[var(--color-border)] px-3 py-2 text-sm transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
-            <span className="font-semibold text-[var(--color-primary)]">
-              {citation.sourceId}
-            </span>
+            <span className="font-semibold text-[var(--color-primary)]">{citation.sourceId}</span>
             <span className="ml-2 text-[var(--color-foreground)]">
               {citation.periodLabel} · {citation.subjectName}
             </span>
@@ -216,13 +189,9 @@ function AssistantAnswer({
   return (
     <div className="space-y-5">
       <LeadReportAssistantMarkdown markdown={outcome.answerMarkdown} />
-      {(outcome.metadata.truncated ||
-        outcome.metadata.insufficientEvidence) && (
+      {(outcome.metadata.truncated || outcome.metadata.insufficientEvidence) && (
         <Alert className="border-[var(--color-border)] bg-[var(--color-surface-hover)]">
-          <AlertCircle
-            className="text-[var(--color-primary)]"
-            aria-hidden="true"
-          />
+          <AlertCircle className="text-[var(--color-primary)]" aria-hidden="true" />
           <AlertTitle>
             {outcome.metadata.insufficientEvidence
               ? "Some evidence is insufficient"
@@ -268,9 +237,7 @@ export function LeadReportAssistantContent({
   return (
     <div className="space-y-3">
       <AssistantOutcomeMessage outcome={outcome} />
-      {outcome.kind === "no_results" && (
-        <AssistantOmissionNote coverage={outcome.coverage} />
-      )}
+      {outcome.kind === "no_results" && <AssistantOmissionNote coverage={outcome.coverage} />}
       {action && (
         <Button
           type="button"

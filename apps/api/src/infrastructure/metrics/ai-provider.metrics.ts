@@ -62,10 +62,7 @@ const weeklyreportAiProviderActivationsTotal = new Counter({
 export class AiProviderPrometheusMetrics implements AiProviderMetricsSink {
   recordState(input: AiProviderStateMetrics): void {
     weeklyreportAiProviderState.reset();
-    weeklyreportAiProviderState.set(
-      { profile: input.profile, state: input.state },
-      1,
-    );
+    weeklyreportAiProviderState.set({ profile: input.profile, state: input.state }, 1);
   }
 
   recordCapabilityTest(input: AiProviderCapabilityTestMetrics): void {
@@ -76,18 +73,9 @@ export class AiProviderPrometheusMetrics implements AiProviderMetricsSink {
   }
 
   recordPreparation(input: AiProviderPreparationMetrics): void {
-    weeklyreportAiProviderPreparationCompleted.set(
-      { profile: input.profile },
-      input.completed,
-    );
-    weeklyreportAiProviderPreparationTotal.set(
-      { profile: input.profile },
-      input.total,
-    );
-    weeklyreportAiProviderPreparationFailed.set(
-      { profile: input.profile },
-      input.failed,
-    );
+    weeklyreportAiProviderPreparationCompleted.set({ profile: input.profile }, input.completed);
+    weeklyreportAiProviderPreparationTotal.set({ profile: input.profile }, input.total);
+    weeklyreportAiProviderPreparationFailed.set({ profile: input.profile }, input.failed);
     weeklyreportAiProviderPreparationElapsedSeconds.set(
       { profile: input.profile },
       input.elapsedMs / MILLISECONDS_PER_SECOND,

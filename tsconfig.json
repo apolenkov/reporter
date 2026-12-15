@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true,
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  // Repository-level config/tooling files; each workspace is typechecked by
+  // its own tsconfig through `pnpm typecheck`.
+  "include": [
+    "*.ts",
+    ".dependency-cruiser.ts",
+    "eslint-config/**/*.ts",
+    "project-structure.config.ts"
+  ]
+}

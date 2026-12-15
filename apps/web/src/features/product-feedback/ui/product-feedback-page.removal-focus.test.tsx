@@ -72,9 +72,7 @@ function installInbox(initial: readonly Record[]): void {
       reply: vi.fn(() => Promise.resolve()),
       dismiss: (id: string) => {
         setItems((current) =>
-          current.map((item) =>
-            item.id === id ? { ...item, status: "wont_fix" as never } : item,
-          ),
+          current.map((item) => (item.id === id ? { ...item, status: "wont_fix" as never } : item)),
         );
         return Promise.resolve();
       },
@@ -124,11 +122,7 @@ describe("ProductFeedbackPage focus after a record is dismissed or deleted", () 
   });
 
   it("moves focus to the next record after a delete", async () => {
-    installInbox([
-      record("a", "First"),
-      record("b", "Second"),
-      record("c", "Third"),
-    ]);
+    installInbox([record("a", "First"), record("b", "Second"), record("c", "Third")]);
     render(<ProductFeedbackPage />);
     deleteRecord("Second");
 
@@ -149,9 +143,7 @@ describe("ProductFeedbackPage focus after a record is dismissed or deleted", () 
     deleteRecord("Only");
 
     await waitFor(() =>
-      expect(
-        screen.getByRole("heading", { level: 1, name: "Feedback" }),
-      ).toHaveFocus(),
+      expect(screen.getByRole("heading", { level: 1, name: "Feedback" })).toHaveFocus(),
     );
   });
 });

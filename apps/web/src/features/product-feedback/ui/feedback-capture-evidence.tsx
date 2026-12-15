@@ -53,12 +53,7 @@ function captureDimensions(viewport: string): {
   // Fall back only for unparseable or zero-area dimensions (a 0-width or
   // 0-height screenshot renders nothing in the card); every valid finite
   // positive size, including 5K and larger captures, is preserved as stored.
-  if (
-    !Number.isSafeInteger(width) ||
-    !Number.isSafeInteger(height) ||
-    width < 1 ||
-    height < 1
-  ) {
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
     return fallback;
   }
   return { width, height };
@@ -99,10 +94,7 @@ function CaptureScreenshot({ item }: { readonly item: FeedbackCaptureItem }) {
 // concatenation) keeps identical duplicates distinct without colliding with
 // a message that literally ends in a suffix like "#1", and without
 // array-index keys.
-function diagnosticKey(
-  seen: Map<string, number>,
-  parts: readonly (string | number)[],
-): string {
+function diagnosticKey(seen: Map<string, number>, parts: readonly (string | number)[]): string {
   const base = JSON.stringify(parts);
   const occurrence = seen.get(base) ?? 0;
   seen.set(base, occurrence + 1);
@@ -122,10 +114,7 @@ function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
           ["Console", consoleEntries.length],
           ["Network", networkEntries.length],
         ].map(([label, value]) => (
-          <span
-            className="rounded-lg border border-[var(--color-border)] px-2 py-2"
-            key={label}
-          >
+          <span className="rounded-lg border border-[var(--color-border)] px-2 py-2" key={label}>
             {label}
             <br />
             <strong className="text-[var(--color-foreground)]">{value}</strong>
@@ -141,11 +130,7 @@ function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
             {consoleEntries.map((entry) => (
               <li
                 className="break-words font-mono"
-                key={diagnosticKey(consoleSeen, [
-                  entry.timestamp,
-                  entry.level,
-                  entry.message,
-                ])}
+                key={diagnosticKey(consoleSeen, [entry.timestamp, entry.level, entry.message])}
               >
                 [{entry.level}] {entry.message}
               </li>
@@ -179,11 +164,7 @@ function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
   );
 }
 
-export function FeedbackCaptureEvidence({
-  item,
-}: {
-  readonly item: FeedbackCaptureItem;
-}) {
+export function FeedbackCaptureEvidence({ item }: { readonly item: FeedbackCaptureItem }) {
   return (
     <section
       aria-label="Captured annotation evidence"

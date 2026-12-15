@@ -14,7 +14,7 @@ stale lane databases behind, while no production data exists yet.
 Local development, tests, and E2E runs share the loopback `customreport_e2e`
 database. `customreport_e2e_lane_a_test` and `customreport_e2e_lane_b_test` are
 the only authorized isolated lanes. Every destructive operation passes
-`prisma/guards/_destructive-guard.ts` and carries the per-command consent token.
+`prisma/guards/destructive-guard.ts` and carries the per-command consent token.
 
 ## Alternatives
 

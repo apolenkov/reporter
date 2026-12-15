@@ -1,7 +1,4 @@
-import {
-  defaultShouldDehydrateQuery,
-  QueryClient,
-} from "@tanstack/react-query";
+import { defaultShouldDehydrateQuery, QueryClient } from "@tanstack/react-query";
 import { MS_PER_SECOND } from "@weeklyreport/shared";
 import superjson from "superjson";
 
@@ -16,10 +13,7 @@ const STALE_TIME_MS = STALE_TIME_SECONDS * MS_PER_SECOND;
 const DEFAULT_QUERY_RETRY_COUNT = 3;
 
 // Deterministic client errors (4xx / BAD_REQUEST / NOT_FOUND) cannot succeed on retry.
-export function shouldRetryQuery(
-  failureCount: number,
-  error: unknown,
-): boolean {
+export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (getClientErrorDetails(error).isDeterministicClientError) {
     return false;
   }
@@ -37,8 +31,7 @@ export function makeQueryClient(): QueryClient {
       dehydrate: {
         serializeData: superjson.serialize,
         shouldDehydrateQuery: (query) =>
-          defaultShouldDehydrateQuery(query) ||
-          query.state.status === "pending",
+          defaultShouldDehydrateQuery(query) || query.state.status === "pending",
       },
       hydrate: {
         deserializeData: superjson.deserialize,

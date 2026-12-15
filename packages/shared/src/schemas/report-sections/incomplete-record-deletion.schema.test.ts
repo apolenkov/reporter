@@ -5,8 +5,11 @@ import { deletedIncompleteRecordsOf } from "./incomplete-record-deletion.schema.
 import {
   retainedIncompleteRecordsInputSchema,
   retainedIncompleteRecordsOutputSchema,
-} from "./retained-incomplete-records.schema.js";
-import { draftSaveSchema, submitSectionSchema } from "./section.schema.js";
+} from "./record-omission-disclosure/retained-incomplete-records.schema.js";
+import {
+  draftSaveSchema,
+  submitSectionSchema,
+} from "./record-omission-disclosure/section.schema.js";
 
 const SECTION_ID = "10000000-0000-4000-8000-000000000005";
 const REPORT_ID = "10000000-0000-4000-8000-000000000006";
@@ -69,9 +72,7 @@ describe.each(saveSchemas)("deletion intents on %s", (_name, schema, base) => {
       { kind: "decision", stableId: OTHER_ID },
     ];
 
-    expect(
-      schema.parse(deleting(base, intents)).deletedIncompleteRecords,
-    ).toEqual(intents);
+    expect(schema.parse(deleting(base, intents)).deletedIncompleteRecords).toEqual(intents);
   });
 
   it("rejects a repeated intent", () => {
@@ -79,20 +80,14 @@ describe.each(saveSchemas)("deletion intents on %s", (_name, schema, base) => {
     const result = schema.safeParse(deleting(base, [intent, intent]));
 
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toEqual([
-      "deletedIncompleteRecords",
-      1,
-      "stableId",
-    ]);
+    expect(result.error?.issues[0]?.path).toEqual(["deletedIncompleteRecords", 1, "stableId"]);
   });
 
   it.each([
     ["risk", RISK_ID],
     ["decision", DECISION_ID],
   ])("rejects deleting a %s the save also includes", (kind, stableId) => {
-    expect(schema.safeParse(deleting(base, [{ kind, stableId }])).success).toBe(
-      false,
-    );
+    expect(schema.safeParse(deleting(base, [{ kind, stableId }])).success).toBe(false);
   });
 
   it("matches the included identity by kind", () => {
@@ -115,10 +110,9 @@ describe.each(saveSchemas)("deletion intents on %s", (_name, schema, base) => {
 
 describe("strict submit with deletion intents", () => {
   it("still rejects incomplete content when another record is deleted", () => {
-    const payload = deleting(
-      { ...submitted, risks: [{ ...risk, mitigation: null }] },
-      [{ kind: "risk", stableId: OTHER_ID }],
-    );
+    const payload = deleting({ ...submitted, risks: [{ ...risk, mitigation: null }] }, [
+      { kind: "risk", stableId: OTHER_ID },
+    ]);
 
     expect(submitSectionSchema.safeParse(payload).success).toBe(false);
     expect(draftSaveSchema.safeParse(payload).success).toBe(false);
@@ -160,12 +154,9 @@ describe("retained incomplete records read", () => {
     expect(accepts({ status: "unavailable", ...input })).toBe(false);
   });
 
-  it.each(["canEdit", "canReopen", "canRestore", "version"])(
-    "has no %s field",
-    (field) => {
-      expect(accepts({ ...available, [field]: true })).toBe(false);
-    },
-  );
+  it.each(["canEdit", "canReopen", "canRestore", "version"])("has no %s field", (field) => {
+    expect(accepts({ ...available, [field]: true })).toBe(false);
+  });
 
   it("returns incomplete records only, without comments", () => {
     expect(accepts({ ...available, risks: [risk] })).toBe(false);

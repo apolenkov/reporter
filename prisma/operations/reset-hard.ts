@@ -21,9 +21,9 @@ import pg from "pg";
 import {
   assertE2eRuntimeDestructive,
   parseE2eRuntimeRedisTarget,
-} from "../guards/_destructive-guard.js";
-import { isEntrypoint } from "../guards/_entrypoint.js";
-import { requireEnv } from "../guards/_require-env.js";
+} from "../guards/destructive-guard.js";
+import { isEntrypoint } from "../guards/entrypoint.js";
+import { requireEnv } from "../guards/require-env.js";
 import { parseSeedProfile } from "../seeds/profiles/seed-profile-contract.js";
 
 const REDIS_FLUSH_TIMEOUT_MS = 5000;
@@ -74,8 +74,7 @@ function parseRespFrame(buffer: string): RespFrame | undefined {
       rest: buffer.slice(lineEnd + 2),
     };
   }
-  if (type === "$" || type === "*")
-    return parseRespAggregateFrame(buffer, lineEnd, type, line);
+  if (type === "$" || type === "*") return parseRespAggregateFrame(buffer, lineEnd, type, line);
   throw new Error(`Redis returned unsupported RESP frame type: ${type}`);
 }
 
@@ -91,11 +90,7 @@ function parseRespArray(buffer: string, count: number): RespFrame | undefined {
   return { value: values, rest };
 }
 
-function getRedisReplyError(
-  value: unknown,
-  replyCount: number,
-  db: string,
-): Error | undefined {
+function getRedisReplyError(value: unknown, replyCount: number, db: string): Error | undefined {
   if (value === "+OK") return undefined;
   const command = replyCount === 0 ? `SELECT ${db}` : "FLUSHDB";
   const detail =
@@ -107,12 +102,8 @@ function getRedisReplyError(
 
 export async function flushRedis(): Promise<void> {
   assertE2eRuntimeDestructive("reset-hard-flush-redis");
-  const { host, port, db } = parseE2eRuntimeRedisTarget(
-    "reset-hard-flush-redis",
-  );
-  console.log(
-    `[reset-hard] Redis target: ${host}:${port} (REDIS_HOST/REDIS_PORT)`,
-  );
+  const { host, port, db } = parseE2eRuntimeRedisTarget("reset-hard-flush-redis");
+  console.log(`[reset-hard] Redis target: ${host}:${port} (REDIS_HOST/REDIS_PORT)`);
 
   await new Promise<void>((resolve, reject) => {
     const sock = net.createConnection({ host, port }, () => {
@@ -122,9 +113,7 @@ export async function flushRedis(): Promise<void> {
     });
     const timer = setTimeout(() => {
       sock.destroy();
-      reject(
-        new Error(`Redis SELECT ${db} + FLUSHDB timed out at ${host}:${port}`),
-      );
+      reject(new Error(`Redis SELECT ${db} + FLUSHDB timed out at ${host}:${port}`));
     }, REDIS_FLUSH_TIMEOUT_MS);
     let buffered = "";
     let replies = 0;
@@ -154,7 +143,9 @@ export async function flushRedis(): Promise<void> {
       } catch (error: unknown) {
         clearTimeout(timer);
         sock.destroy();
-        reject(error);
+        reject(
+          error instanceof Error ? error : new Error("Redis FLUSHDB failed", { cause: error }),
+        );
       }
     });
     sock.on("error", (error) => {
@@ -196,13 +187,9 @@ async function truncateAll(prisma: PrismaClient): Promise<void> {
     return;
   }
   const quoted = rows
-    .map(
-      (r) => `${quotePgIdentifier("public")}.${quotePgIdentifier(r.tablename)}`,
-    )
+    .map((r) => `${quotePgIdentifier("public")}.${quotePgIdentifier(r.tablename)}`)
     .join(", ");
-  await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE;`,
-  );
+  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE;`);
   console.log(
     `[reset-hard] TRUNCATE ${rows.length} tables: OK (${rows.map((r) => r.tablename).join(", ")})`,
   );
@@ -221,16 +208,13 @@ export async function runResetHard(): Promise<void> {
     // Apply any pending migrations first so schema matches Prisma client.
     // This prevents "not-null constraint" errors from schema drift.
     console.log("[reset-hard] Applying pending migrations…");
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- pnpm (workspace package manager) invoked intentionally in dev-only DB reset; shell:false set
     const migrate = spawnSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
       stdio: "inherit",
       shell: false,
       cwd: REPO_ROOT,
       env: { ...process.env },
     });
-    const migrateDetail = migrate.error
-      ? ` error=${migrate.error.message}`
-      : "";
+    const migrateDetail = migrate.error ? ` error=${migrate.error.message}` : "";
     if (migrate.error || migrate.status !== 0) {
       throw new Error(
         `prisma migrate deploy failed with exit code ${migrate.status ?? "unknown"} signal=${String(migrate.signal)}${migrateDetail}`,
@@ -243,14 +227,13 @@ export async function runResetHard(): Promise<void> {
 
     console.log(`[reset-hard] Re-seeding profile ${profile}…`);
     const seed = spawnSync(
-      // eslint-disable-next-line sonarjs/no-os-command-from-path -- pnpm (workspace package manager) invoked intentionally in dev-only seeding; shell:false set
       "pnpm",
       [
         "--filter",
         "@weeklyreport/api",
         "exec",
         "tsx",
-        "../../prisma/seeds/profiles/seed-profile.ts",
+        "../seeds/profiles/seed-profile-validate/seed-profile.ts",
         profile,
       ],
       {
@@ -268,9 +251,7 @@ export async function runResetHard(): Promise<void> {
       );
     }
 
-    console.log(
-      "[reset-hard] Done. Database + Redis are at the post-seed baseline.",
-    );
+    console.log("[reset-hard] Done. Database + Redis are at the post-seed baseline.");
   } finally {
     await prisma.$disconnect();
     await pool.end();

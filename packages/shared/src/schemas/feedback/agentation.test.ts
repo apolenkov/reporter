@@ -53,12 +53,8 @@ describe("Agentation bounded wire contract", () => {
   });
 
   it("requires the browser annotation id and bounds numeric limits", () => {
-    expect(() =>
-      agentationAnnotationCreateSchema.parse({ ...valid, id: undefined }),
-    ).toThrow();
-    expect(() =>
-      agentationAnnotationCreateSchema.parse({ ...valid, x: 100.001 }),
-    ).toThrow();
+    expect(() => agentationAnnotationCreateSchema.parse({ ...valid, id: undefined })).toThrow();
+    expect(() => agentationAnnotationCreateSchema.parse({ ...valid, x: 100.001 })).toThrow();
     expect(() =>
       agentationAnnotationCreateSchema.parse({
         ...valid,
@@ -124,12 +120,8 @@ describe("Agentation bounded wire contract", () => {
         metadata: {},
       }),
     ).toEqual({ url: "https://weeklyreport.test/lead?a=1" });
-    expect(
-      normalizeAgentationPath("https://weeklyreport.test/lead?a=1#x"),
-    ).toBe("/lead");
-    expect(normalizeAgentationPath("/head/report?token=secret#item")).toBe(
-      "/head/report",
-    );
+    expect(normalizeAgentationPath("https://weeklyreport.test/lead?a=1#x")).toBe("/lead");
+    expect(normalizeAgentationPath("/head/report?token=secret#item")).toBe("/head/report");
   });
 
   it("bounds patch, thread, and action payloads", () => {
@@ -140,9 +132,9 @@ describe("Agentation bounded wire contract", () => {
         resolvedBy: "agent",
       }),
     ).toEqual({ status: "resolved" });
-    expect(
-      agentationThreadSchema.parse({ content: "Done", role: "agent" }),
-    ).toEqual({ content: "Done" });
+    expect(agentationThreadSchema.parse({ content: "Done", role: "agent" })).toEqual({
+      content: "Done",
+    });
     expect(
       agentationActionSchema.parse({
         output: "x".repeat(AGENTATION_MAX_ACTION_OUTPUT_LENGTH),
@@ -166,9 +158,7 @@ describe("Agentation bounded wire contract", () => {
       updatedAt: "2026-09-04T10:00:00.000Z",
       authorId: "user-1",
     };
-    expect(agentationAnnotationResponseSchema.parse(annotation)).toMatchObject(
-      annotation,
-    );
+    expect(agentationAnnotationResponseSchema.parse(annotation)).toMatchObject(annotation);
     for (const resolvedBy of ["human", "agent"])
       expect(
         agentationAnnotationResponseSchema.parse({ ...annotation, resolvedBy }),
@@ -188,9 +178,7 @@ describe("Agentation bounded wire contract", () => {
       updatedAt: annotation.updatedAt,
       annotations: [annotation],
     };
-    expect(agentationSessionResponseSchema.parse(session)).toMatchObject(
-      session,
-    );
+    expect(agentationSessionResponseSchema.parse(session)).toMatchObject(session);
     expect(
       agentationPendingResponseSchema.parse({
         count: 1,
@@ -198,14 +186,11 @@ describe("Agentation bounded wire contract", () => {
       }),
     ).toMatchObject({ count: 1 });
     // The pending response is the full list, not a page: more than one page still parses.
-    const pending = Array.from(
-      { length: AGENTATION_MAX_ARRAY_LENGTH + 1 },
-      (_, index) => ({
-        ...annotation,
-        id: `annotation-${index}`,
-        clientId: `annotation-${index}`,
-      }),
-    );
+    const pending = Array.from({ length: AGENTATION_MAX_ARRAY_LENGTH + 1 }, (_, index) => ({
+      ...annotation,
+      id: `annotation-${index}`,
+      clientId: `annotation-${index}`,
+    }));
     expect(
       agentationPendingResponseSchema.parse({
         count: pending.length,

@@ -12,10 +12,7 @@ const jobOptions = {
   backoff: { type: "exponential", delay: 1000 },
 };
 
-const storedJob = (
-  state: string,
-  remove = vi.fn().mockResolvedValue(undefined),
-) => ({
+const storedJob = (state: string, remove = vi.fn().mockResolvedValue(undefined)) => ({
   getState: vi.fn().mockResolvedValue(state),
   remove,
 });
@@ -69,10 +66,7 @@ describe("AiProviderTestBullmqEnqueuer", () => {
 
   it("keeps a replacement that a worker already locked when removal collides", async () => {
     const add = vi.fn().mockResolvedValue(undefined);
-    const getState = vi
-      .fn()
-      .mockResolvedValueOnce("failed")
-      .mockResolvedValueOnce("active");
+    const getState = vi.fn().mockResolvedValueOnce("failed").mockResolvedValueOnce("active");
     const remove = vi.fn().mockRejectedValue(new Error("job is locked"));
     const enqueuer = new AiProviderTestBullmqEnqueuer({
       add,
@@ -91,11 +85,7 @@ describe("AiProviderTestBullmqEnqueuer", () => {
     const add = vi.fn().mockResolvedValue(undefined);
     const enqueuer = new AiProviderTestBullmqEnqueuer({
       add,
-      getJob: vi
-        .fn()
-        .mockResolvedValue(
-          storedJob("failed", vi.fn().mockRejectedValue(failure)),
-        ),
+      getJob: vi.fn().mockResolvedValue(storedJob("failed", vi.fn().mockRejectedValue(failure))),
     });
 
     await expect(enqueuer.enqueue(job)).rejects.toBe(failure);

@@ -1,9 +1,5 @@
-import type {
-  AutosaveRequest,
-  DraftSaveContent,
-  UseLeadFormAutosaveArgs,
-} from "./autosave-types";
-import { encodeDraftSaveComparisonKey } from "./draft-save-comparison-key";
+import type { AutosaveRequest, DraftSaveContent, UseLeadFormAutosaveArgs } from "./autosave-types";
+import { encodeDraftSaveComparisonKey } from "./conflict-retained-edits/draft-save-comparison-key";
 
 export function currentSaveRequest(
   args: UseLeadFormAutosaveArgs,
@@ -14,11 +10,7 @@ export function currentSaveRequest(
 ): AutosaveRequest | null {
   if (!args.enabled || args.payload === null) return null;
   if (args.payload.reportSectionId !== args.reportSectionId) return null;
-  return draftSaveRequest(
-    activation,
-    encodeDraftSaveComparisonKey(args.payload),
-    args.payload,
-  );
+  return draftSaveRequest(activation, encodeDraftSaveComparisonKey(args.payload), args.payload);
 }
 
 export function draftSaveRequest(

@@ -5,21 +5,14 @@ import { CROSS_PRODUCT_ID, nonEmpty } from "./section-slide-model-helpers";
 
 type ProductPredicate = (productId: string | null | undefined) => boolean;
 
-export function itemDisplayText(
-  item: ReportSectionReadModel["items"][number],
-): string {
+export function itemDisplayText(item: ReportSectionReadModel["items"][number]): string {
   const text = item.text.trim();
-  if (item.resolution != null)
-    return `${text} — Won't do: ${item.resolution.reason}`;
-  if (item.nextStepText?.trim())
-    return `${text} — Next: ${item.nextStepText.trim()}`;
+  if (item.resolution != null) return `${text} — Won't do: ${item.resolution.reason}`;
+  if (item.nextStepText?.trim()) return `${text} — Next: ${item.nextStepText.trim()}`;
   return text;
 }
 
-function crossProductSlices(
-  section: ReportSectionReadModel,
-  isCrossProduct: ProductPredicate,
-) {
+function crossProductSlices(section: ReportSectionReadModel, isCrossProduct: ProductPredicate) {
   const itemTexts = (type: "current" | "next") =>
     section.items
       .filter(
@@ -42,10 +35,7 @@ function crossProductSlices(
     nextItems: itemTexts("next"),
     risks: section.risks
       .filter(
-        (risk) =>
-          risk.activityId == null &&
-          isCrossProduct(risk.projectId) &&
-          nonEmpty(risk.risk),
+        (risk) => risk.activityId == null && isCrossProduct(risk.projectId) && nonEmpty(risk.risk),
       )
       .map((risk) => risk.risk.trim()),
     decisions: section.decisions
@@ -59,9 +49,7 @@ function crossProductSlices(
     priorities: rankedItems.map(itemDisplayText),
     itemRanks: Object.fromEntries(
       rankedItems.flatMap<readonly [string, number]>((item) =>
-        item.priorityRank == null
-          ? []
-          : [[itemDisplayText(item), item.priorityRank]],
+        item.priorityRank == null ? [] : [[itemDisplayText(item), item.priorityRank]],
       ),
     ),
   };

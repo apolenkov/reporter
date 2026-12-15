@@ -1,9 +1,4 @@
-import type {
-  KanbanItem,
-  ParentActivityOption,
-  Product,
-  RiskEntry,
-} from "../../report-sections";
+import type { KanbanItem, ParentActivityOption, Product, RiskEntry } from "../../report-sections";
 
 export interface CurrentWeekSectionProps {
   readonly items: readonly KanbanItem[];
@@ -21,8 +16,7 @@ export interface CurrentWeekSectionProps {
   // Supplies the author's activities to ItemEditDialog's parent picker.
   readonly activities?: readonly ParentActivityOption[] | undefined;
   // Scopes the stage dropdown to stages owned on the selected product.
-  readonly stagesForProduct?:
-    ((productId: string) => readonly string[]) | undefined;
+  readonly stagesForProduct?: ((productId: string) => readonly string[]) | undefined;
   // Disables duplicate ranks across current + next periods after excluding the
   // edited item's own rank.
   readonly ownPeriodRanks?: readonly number[] | undefined;

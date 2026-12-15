@@ -14,7 +14,7 @@ import {
   printStatusColor,
   TEXT_PRIMARY,
   TEXT_SECONDARY,
-} from "./print-report-theme";
+} from "./print-report-sections/print-report-theme";
 
 const HEADER_STYLE: CSSProperties = {
   display: "flex",
@@ -26,9 +26,7 @@ const HEADER_STYLE: CSSProperties = {
 };
 
 function ActivityHeader({ report }: { readonly report: PrintActivityReport }) {
-  const contributorNames = report.contributors
-    .map((contributor) => contributor.name)
-    .join(" · ");
+  const contributorNames = report.contributors.map((contributor) => contributor.name).join(" · ");
   return (
     <div className="print-entity-header" style={HEADER_STYLE}>
       <h3
@@ -54,9 +52,7 @@ function ActivityHeader({ report }: { readonly report: PrintActivityReport }) {
           whiteSpace: "nowrap",
           color: ON_BRAND_TEXT,
           backgroundColor:
-            report.status === "empty"
-              ? BRAND_DARK_SURFACE
-              : printStatusColor(report.status),
+            report.status === "empty" ? BRAND_DARK_SURFACE : printStatusColor(report.status),
         }}
       >
         {statusLabel(report.status, "print")}
@@ -77,11 +73,7 @@ function ActivityHeader({ report }: { readonly report: PrintActivityReport }) {
   );
 }
 
-export function PrintActivitySection({
-  report,
-}: {
-  readonly report: PrintActivityReport;
-}) {
+export function PrintActivitySection({ report }: { readonly report: PrintActivityReport }) {
   return (
     <section style={{ marginBottom: "16px" }}>
       <ActivityHeader report={report} />

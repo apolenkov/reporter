@@ -14,9 +14,7 @@ export function idTailToFactoryIndex(id: string): number {
 
 function makeIdFactory(block: number): (index: number) => string {
   return (index: number): string => {
-    const tail = (block + index)
-      .toString(ID_TAIL_RADIX)
-      .padStart(ID_TAIL_LENGTH, "0");
+    const tail = (block + index).toString(ID_TAIL_RADIX).padStart(ID_TAIL_LENGTH, "0");
     return `d0000000-0000-4000-8000-${tail}`;
   };
 }

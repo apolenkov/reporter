@@ -4,8 +4,8 @@ import {
   type TrafficLightStatus,
 } from "@weeklyreport/shared";
 
-import { groupScopeFilter } from "../../lib/group-scope.js";
-import type { WeeklyReportScopeSession } from "./weekly-report.service.js";
+import { groupScopeFilter } from "../../lib/dev-auth-fence/group-scope.js";
+import type { WeeklyReportScopeSession } from "./weekly-report/weekly-report.service.js";
 
 // Raw statuses at this boundary are untrusted; only the three domain values
 // are admitted into the worst-of fold — anything else is missing data, treated
@@ -56,9 +56,7 @@ export function buildPortfolioOverview(
     );
     const statuses = matchingByProject.map((match) => match.trafficLight);
     const leadIdSet = new Set(matchingByProject.map((match) => match.authorId));
-    const leadNameSet = new Set(
-      matchingByProject.map((match) => match.authorName),
-    );
+    const leadNameSet = new Set(matchingByProject.map((match) => match.authorName));
 
     const worstStatus = aggregateTrafficLight(statuses);
 
@@ -84,9 +82,7 @@ export function scopeWhere(
 }
 
 // Lead: own authorId only. Other roles: group-scope (unlike scopeWhere).
-export function historySectionScope(
-  session: WeeklyReportScopeSession,
-): Record<string, unknown> {
+export function historySectionScope(session: WeeklyReportScopeSession): Record<string, unknown> {
   return session.role === "lead"
     ? { authorId: session.userId }
     : groupScopeFilter(session, "reportSection");

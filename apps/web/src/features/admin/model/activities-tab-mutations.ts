@@ -12,8 +12,7 @@ export function useActivityMutations(onSaved: () => void) {
   const trpc = useTRPC();
   const qc = useQueryClient();
 
-  const invalidateList = () =>
-    qc.invalidateQueries(trpc.projectActivity.list.pathFilter());
+  const invalidateList = () => qc.invalidateQueries(trpc.projectActivity.list.pathFilter());
 
   const createMut = useMutation(
     trpc.projectActivity.create.mutationOptions({
@@ -41,9 +40,7 @@ export function useActivityMutations(onSaved: () => void) {
     trpc.projectActivity.archive.mutationOptions({
       onSuccess: async (_data, variables) => {
         await invalidateList();
-        toast.success(
-          variables.archived ? "Activity archived" : "Activity restored",
-        );
+        toast.success(variables.archived ? "Activity archived" : "Activity restored");
       },
       onError: toastMutationError("Failed to update activity"),
     }),

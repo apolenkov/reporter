@@ -46,9 +46,7 @@ async function renderLayout(Layout: LayoutComponent) {
     typeof node.type === "function" &&
     node.type.constructor.name === "AsyncFunction"
   ) {
-    node = await (node.type as (props: unknown) => Promise<ReactNode>)(
-      node.props,
-    );
+    node = await (node.type as (props: unknown) => Promise<ReactNode>)(node.props);
   }
   return render(node as ReactElement);
 }
@@ -58,15 +56,12 @@ describe("pdf-exports route role gate", () => {
     mockedGetServerSession.mockReset();
   });
 
-  it.each(["head", "admin"] as const)(
-    "allows the %s role to render the page",
-    async (role) => {
-      mockedGetServerSession.mockResolvedValue(sessionWithRole(role));
-      await renderLayout(PdfExportsLayout);
-      expect(screen.getByTestId("gated-child")).toBeInTheDocument();
-      expect(screen.queryByText(/page unavailable/i)).not.toBeInTheDocument();
-    },
-  );
+  it.each(["head", "admin"] as const)("allows the %s role to render the page", async (role) => {
+    mockedGetServerSession.mockResolvedValue(sessionWithRole(role));
+    await renderLayout(PdfExportsLayout);
+    expect(screen.getByTestId("gated-child")).toBeInTheDocument();
+    expect(screen.queryByText(/page unavailable/i)).not.toBeInTheDocument();
+  });
 
   it.each(["lead", "viewer"] as const)(
     "denies the %s role with the forbidden wall",
@@ -75,9 +70,10 @@ describe("pdf-exports route role gate", () => {
       await renderLayout(PdfExportsLayout);
       expect(screen.getByText(/page unavailable/i)).toBeInTheDocument();
       expect(screen.queryByTestId("gated-child")).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("link", { name: /go to my home page/i }),
-      ).toHaveAttribute("href", ROLE_HOME_PATH[role]);
+      expect(screen.getByRole("link", { name: /go to my home page/i })).toHaveAttribute(
+        "href",
+        ROLE_HOME_PATH[role],
+      );
     },
   );
 
@@ -86,8 +82,9 @@ describe("pdf-exports route role gate", () => {
     await renderLayout(AdminLayout);
     expect(screen.getByText(/page unavailable/i)).toBeInTheDocument();
     expect(screen.queryByTestId("gated-child")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /go to my home page/i }),
-    ).toHaveAttribute("href", ROLE_HOME_PATH.head);
+    expect(screen.getByRole("link", { name: /go to my home page/i })).toHaveAttribute(
+      "href",
+      ROLE_HOME_PATH.head,
+    );
   });
 });

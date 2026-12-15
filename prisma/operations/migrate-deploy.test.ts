@@ -5,8 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { runMigrateDeploy } from "./migrate-deploy.js";
 
 const environment = {
-  DATABASE_URL:
-    "postgresql://weeklyreport:secret@127.0.0.1:5432/weeklyreport_e2e_lane_a_test",
+  DATABASE_URL: "postgresql://weeklyreport:secret@127.0.0.1:5432/weeklyreport_e2e_lane_a_test",
   NODE_ENV: "test",
   PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "e2e test database only",
 } as const;
@@ -21,27 +20,19 @@ describe("migrate deploy boundary", () => {
     "postgresql://weeklyreport:secret@db.example.com:5432/weeklyreport_e2e_lane_a_test",
   ])("rejects unsafe targets before spawning Prisma: %s", (databaseUrl) => {
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
-    expect(() =>
-      runMigrateDeploy({ ...environment, DATABASE_URL: databaseUrl }, spawn),
-    ).toThrow();
+    expect(() => runMigrateDeploy({ ...environment, DATABASE_URL: databaseUrl }, spawn)).toThrow();
     expect(spawn).not.toHaveBeenCalled();
   });
 
   it("rejects missing consent before spawning Prisma", () => {
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
     expect(() =>
-      runMigrateDeploy(
-        { ...environment, PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "" },
-        spawn,
-      ),
+      runMigrateDeploy({ ...environment, PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "" }, spawn),
     ).toThrow(/must equal/u);
     expect(spawn).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "DATABASE_URL",
-    "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-  ] as const)(
+  it.each(["DATABASE_URL", "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION"] as const)(
     "requires explicit input %s even when the ambient environment supplies it",
     (key) => {
       vi.stubEnv("DATABASE_URL", environment.DATABASE_URL);
@@ -62,18 +53,13 @@ describe("migrate deploy boundary", () => {
     const { NODE_ENV: _omitted, ...input } = environment;
     const spawn = vi.fn(() => ({ status: 0, signal: null }));
 
-    expect(() => runMigrateDeploy(input, spawn)).toThrow(
-      /NODE_ENV=production/u,
-    );
+    expect(() => runMigrateDeploy(input, spawn)).toThrow(/NODE_ENV=production/u);
     expect(spawn).not.toHaveBeenCalled();
   });
 
   it("passes the explicit non-production override to the child", () => {
     vi.stubEnv("NODE_ENV", "production");
-    const childEnvironments: Pick<
-      NodeJS.ProcessEnv,
-      "NODE_ENV" | "DATABASE_URL"
-    >[] = [];
+    const childEnvironments: Pick<NodeJS.ProcessEnv, "NODE_ENV" | "DATABASE_URL">[] = [];
     runMigrateDeploy(environment, (_command, _args, options) => {
       childEnvironments.push({
         NODE_ENV: options.env.NODE_ENV,
@@ -128,11 +114,11 @@ it("reports a genuine OS spawn failure and stops before another action", () => {
 });
 
 it("preserves the actual signal from a bounded self-terminated Node child", () => {
-  const result = spawnSync(
-    process.execPath,
-    ["-e", "process.kill(process.pid, 'SIGTERM')"],
-    { shell: false, timeout: 5000, stdio: "pipe" },
-  );
+  const result = spawnSync(process.execPath, ["-e", "process.kill(process.pid, 'SIGTERM')"], {
+    shell: false,
+    timeout: 5000,
+    stdio: "pipe",
+  });
   expect(result.error).toBeUndefined();
   expect(result.status).toBeNull();
   expect(result.signal).toBe("SIGTERM");
@@ -155,8 +141,7 @@ it("keeps context and cause when the spawn boundary itself throws", () => {
     failure = error;
   }
   expect(failure).toBeInstanceOf(Error);
-  if (!(failure instanceof Error))
-    throw new Error("Expected contextual producer failure");
+  if (!(failure instanceof Error)) throw new Error("Expected contextual producer failure");
   expect(failure.message).toContain("migrate deploy");
   expect(failure.cause).toBe(primary);
 });

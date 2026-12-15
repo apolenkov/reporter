@@ -1,7 +1,4 @@
-import type {
-  ReportSectionReadModel,
-  ResolvePlanInput,
-} from "@weeklyreport/shared";
+import type { ReportSectionReadModel, ResolvePlanInput } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -64,10 +61,7 @@ describe("atomic item outcome transitions", () => {
     },
   );
   it("preserves the current result when planning a separate next step", () => {
-    const result = resolveItemTransition(
-      item,
-      command("plan_next", { text: "Ship the UI" }),
-    );
+    const result = resolveItemTransition(item, command("plan_next", { text: "Ship the UI" }));
     expect(result.text).toBe("Delivered the API");
     expect(result.afterState).toEqual({
       type: "current",
@@ -80,10 +74,7 @@ describe("atomic item outcome transitions", () => {
   });
 
   it("archives the replaced result text on a transition that rewrites it", () => {
-    const result = resolveItemTransition(
-      item,
-      command("continue", { text: "Promoted next step" }),
-    );
+    const result = resolveItemTransition(item, command("continue", { text: "Promoted next step" }));
 
     expect(result.beforeState.text).toBe("Delivered the API");
     expect(result.afterState.text).toBe("Promoted next step");
@@ -103,15 +94,9 @@ describe("atomic item outcome transitions", () => {
           source: { kind: "prior", reportId: id, recordId: id },
         }),
       );
-      expect(result.afterState.type).toBe(
-        outcome === "plan_next" ? "next" : "current",
-      );
+      expect(result.afterState.type).toBe(outcome === "plan_next" ? "next" : "current");
       expect(result.afterState.workflowStatus).toBe(
-        outcome === "done"
-          ? "done"
-          : outcome === "continue"
-            ? "in_progress"
-            : "planned",
+        outcome === "done" ? "done" : outcome === "continue" ? "in_progress" : "planned",
       );
       expect(result.afterState.nextStepText).toBeNull();
     },
@@ -138,22 +123,14 @@ describe("atomic item outcome transitions", () => {
       pausedReason: "Approval",
     };
     expect(
-      resolveItemTransition(
-        paused,
-        command("plan_next", { text: "After approval" }),
-      ).afterState.workflowStatus,
+      resolveItemTransition(paused, command("plan_next", { text: "After approval" })).afterState
+        .workflowStatus,
     ).toBe("paused");
-    expect(
-      resolveItemTransition(paused, command("continue")).afterState
-        .pausedReason,
-    ).toBeNull();
+    expect(resolveItemTransition(paused, command("continue")).afterState.pausedReason).toBeNull();
   });
 
   it("keeps the cancellation tuple and restores it with an audit reference", () => {
-    const result = resolveItemTransition(
-      item,
-      command("wont_do", { reason: "No longer needed" }),
-    );
+    const result = resolveItemTransition(item, command("wont_do", { reason: "No longer needed" }));
     expect(result.afterState).toEqual(result.beforeState);
     const cancelled = {
       ...item,
@@ -172,9 +149,7 @@ describe("atomic item outcome transitions", () => {
       afterState: result.beforeState,
       reversesEventId: id,
     });
-    expect(() => resolveItemTransition(cancelled, command("continue"))).toThrow(
-      "Restore",
-    );
+    expect(() => resolveItemTransition(cancelled, command("continue"))).toThrow("Restore");
   });
 
   it("rejects restore without cancellation and a commitment on finished work", () => {
@@ -188,10 +163,7 @@ describe("atomic item outcome transitions", () => {
   });
   it("never invents a next commitment from the reported result", () => {
     expect(() =>
-      resolveItemTransition(
-        { ...item, nextStepText: null },
-        command("plan_next"),
-      ),
+      resolveItemTransition({ ...item, nextStepText: null }, command("plan_next")),
     ).toThrow("explicitly");
   });
 
@@ -277,15 +249,13 @@ describe("atomic item outcome transitions", () => {
       },
     };
 
-    expect(() =>
-      promoteItemTransition({ ...item, workflowStatus: "done" }),
-    ).toThrow(LeadFormConstraintError);
-    expect(() =>
-      promoteItemTransition({ ...item, nextStepText: " ".repeat(3) }),
-    ).toThrow(LeadFormConstraintError);
-    expect(() => promoteItemTransition(cancelled)).toThrow(
+    expect(() => promoteItemTransition({ ...item, workflowStatus: "done" })).toThrow(
       LeadFormConstraintError,
     );
+    expect(() => promoteItemTransition({ ...item, nextStepText: " ".repeat(3) })).toThrow(
+      LeadFormConstraintError,
+    );
+    expect(() => promoteItemTransition(cancelled)).toThrow(LeadFormConstraintError);
     expect(promoted).not.toThrow();
   });
 });

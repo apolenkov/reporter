@@ -1,9 +1,6 @@
 import type { MyHistoryEntry } from "@weeklyreport/shared";
 
-import {
-  formatPeriodRangeWithYear,
-  isoWeekNumber,
-} from "../../../shared/lib/format/format-date";
+import { formatPeriodRangeWithYear, isoWeekNumber } from "../../../shared/lib/format/format-date";
 
 export interface LeadSlidePeriodOption {
   readonly reportId: string;
@@ -25,12 +22,8 @@ export function buildLeadSlidePeriodOptions(
     .sort((a, b) => b.periodStart.getTime() - a.periodStart.getTime())
     .map((entry) => {
       const periodLabel = `Period ${isoWeekNumber(entry.periodStart)}`;
-      const dateRange = formatPeriodRangeWithYear(
-        entry.periodStart,
-        entry.periodEnd,
-      );
-      const current =
-        activeReportId !== null && entry.reportId === activeReportId;
+      const dateRange = formatPeriodRangeWithYear(entry.periodStart, entry.periodEnd);
+      const current = activeReportId !== null && entry.reportId === activeReportId;
       const archived = entry.archived ?? false;
       const suffix = current ? " (Current)" : archived ? " (Archived)" : "";
 
@@ -71,9 +64,7 @@ export function resolveLeadSlideReportId({
   // the fallback below already prefers non-archived options.
   if (
     activeReportId &&
-    options.some(
-      (option) => option.reportId === activeReportId && !option.archived,
-    )
+    options.some((option) => option.reportId === activeReportId && !option.archived)
   ) {
     return activeReportId;
   }

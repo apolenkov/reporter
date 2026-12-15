@@ -4,10 +4,7 @@ import test from "node:test";
 import { shortNameFromName } from "@weeklyreport/shared";
 
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
-import {
-  HEAD_CLARITY,
-  prepareHeadClarity,
-} from "../setup/head-form-clarity.js";
+import { HEAD_CLARITY, prepareHeadClarity } from "../setup/head-form-clarity.js";
 import { loginAsHead } from "./access.js";
 import {
   command,
@@ -23,10 +20,7 @@ import {
 } from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
 import { centerControl } from "./focus.js";
-import {
-  assertMutation,
-  assertPersistedVerdict,
-} from "./head-form-clarity-support.js";
+import { assertMutation, assertPersistedVerdict } from "./head-form-clarity-support.js";
 import {
   oneRef,
   scopedRef,
@@ -51,11 +45,7 @@ void test("Head queue Review preserves Activity anchors and one section verdict"
   const href = `/head/report/${fixture.reportId}?authorId=${fixture.authorId}&scope=lead&review=1`;
   const queue = await waitSnapshot(
     async (data) => {
-      for (const ref of refsByRole(
-        data,
-        "link",
-        /^Review .* report section$/,
-      )) {
+      for (const ref of refsByRole(data, "link", /^Review .* report section$/)) {
         if ((await getAttr(ref, "href", session)) === href) return true;
       }
       return false;
@@ -77,11 +67,7 @@ void test("Head queue Review preserves Activity anchors and one section verdict"
   await waitButton(`Approve ${fixture.authorName}`, { session });
   const regionId = `report-lead-${fixture.authorId}`;
   await command(
-    [
-      "wait",
-      "--fn",
-      `document.activeElement?.id === ${JSON.stringify(regionId)}`,
-    ],
+    ["wait", "--fn", `document.activeElement?.id === ${JSON.stringify(regionId)}`],
     session,
   );
   const region = scopeSnapshot(
@@ -89,14 +75,8 @@ void test("Head queue Review preserves Activity anchors and one section verdict"
     "region",
     shortNameFromName(fixture.authorName),
   );
-  assert.equal(
-    refsByRole(region, "button", `Approve ${fixture.authorName}`).length,
-    1,
-  );
-  assert.equal(
-    (await snapshot(session)).snapshot.includes(HEAD_CLARITY.draftRisk),
-    false,
-  );
+  assert.equal(refsByRole(region, "button", `Approve ${fixture.authorName}`).length, 1);
+  assert.equal((await snapshot(session)).snapshot.includes(HEAD_CLARITY.draftRisk), false);
   const disclosure = `${HEAD_CLARITY.activityName} details for ${fixture.authorName}`;
   const control = oneRef(await snapshot(session), "button", disclosure);
   assert.equal(await getAttr(control, "aria-expanded", session), "false");
@@ -111,11 +91,7 @@ void test("Head queue Review preserves Activity anchors and one section verdict"
     { session },
   );
   await waitText(HEAD_CLARITY.detachedRisk, session);
-  const box = oneRef(
-    await snapshot(session),
-    "textbox",
-    new RegExp(HEAD_CLARITY.risk),
-  );
+  const box = oneRef(await snapshot(session), "textbox", new RegExp(HEAD_CLARITY.risk));
   await command(["fill", box, HEAD_CLARITY.comment], session);
   await command(
     [
@@ -170,25 +146,16 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   const fixture = await prepareHeadClarity();
   const session = headSession();
   await loginAsHead(session);
-  await open(
-    `/head/report/${fixture.reportId}?authorId=${fixture.authorId}&scope=lead`,
-    session,
-  );
+  await open(`/head/report/${fixture.reportId}?authorId=${fixture.authorId}&scope=lead`, session);
   await waitButton("Review", { session });
   await findRole("button", "Review", "click", { session });
   await waitButton(`Approve ${fixture.authorName}`, { session });
   await waitSnapshot(
-    async () =>
-      new URL(await getUrl(session)).searchParams.get("review") === "1",
+    async () => new URL(await getUrl(session)).searchParams.get("review") === "1",
     "Review adds a history entry before returning to Read",
     session,
   );
-  const read = await scopedRef(
-    { role: "group", name: "Report mode" },
-    "button",
-    "Read",
-    session,
-  );
+  const read = await scopedRef({ role: "group", name: "Report mode" }, "button", "Read", session);
   await centerControl(read, session);
   await command(["click", read], session);
   await waitSnapshot(
@@ -211,20 +178,11 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   await command(["back"], session);
   await waitButton(`Approve ${fixture.authorName}`, { session });
   await command(
-    [
-      "click",
-      await scopedRef(
-        { role: "group", name: "View mode" },
-        "link",
-        "Slides",
-        session,
-      ),
-    ],
+    ["click", await scopedRef({ role: "group", name: "View mode" }, "link", "Slides", session)],
     session,
   );
   await waitSnapshot(
-    async () =>
-      new URL(await getUrl(session)).searchParams.get("mode") === "slides",
+    async () => new URL(await getUrl(session)).searchParams.get("mode") === "slides",
     "Slides navigation",
     session,
   );
@@ -232,24 +190,12 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   assert.equal(new URL(await getUrl(session)).searchParams.get("review"), "1");
   await assertReadOnly();
   await command(
-    [
-      "click",
-      await scopedRef(
-        { role: "group", name: "View mode" },
-        "link",
-        "Report",
-        session,
-      ),
-    ],
+    ["click", await scopedRef({ role: "group", name: "View mode" }, "link", "Report", session)],
     session,
   );
   await waitButton(`Approve ${fixture.authorName}`, { session });
   const optIn = { role: "button", name: "Show all sections including drafts" };
-  const showAll = oneRef(
-    await waitScope(optIn, session),
-    optIn.role,
-    optIn.name,
-  );
+  const showAll = oneRef(await waitScope(optIn, session), optIn.role, optIn.name);
   await centerControl(showAll, session);
   await command(["click", showAll], session);
 
@@ -271,16 +217,11 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   assert.ok(draftAuthor.snapshot.includes(HEAD_CLARITY.draftRisk));
   await findRole("button", "Previous period", "click", { session });
   await waitSnapshot(
-    async () =>
-      new URL(await getUrl(session)).pathname !==
-      `/head/report/${fixture.reportId}`,
+    async () => new URL(await getUrl(session)).pathname !== `/head/report/${fixture.reportId}`,
     "Period changed",
     session,
   );
-  assert.equal(
-    new URL(await getUrl(session)).searchParams.has("review"),
-    false,
-  );
+  assert.equal(new URL(await getUrl(session)).searchParams.has("review"), false);
   await assertReadOnly();
 });
 

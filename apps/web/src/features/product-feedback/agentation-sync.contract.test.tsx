@@ -1,21 +1,8 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import {
-  Agentation,
-  type Annotation,
-  loadAnnotations,
-  saveAnnotations,
-} from "agentation";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Agentation, type Annotation, loadAnnotations, saveAnnotations } from "agentation";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
-import { useAgentationDeliveryStatus } from "./ui/use-agentation-delivery-status";
+import { useAgentationDeliveryStatus } from "./ui/product-feedback-widget/use-agentation-delivery-status";
 
 const ENDPOINT = "/api/v1/agentation";
 const SESSION_ID = "upstream-contract-session";
@@ -62,22 +49,15 @@ function respond(
   let sessionReadCount = 0;
   let annotationWriteCount = 0;
   const fetcher = vi.fn((url: string, options?: RequestInit) => {
-    if (url === `${ENDPOINT}/health`)
-      return Promise.resolve(Response.json({ status: "ok" }));
+    if (url === `${ENDPOINT}/health`) return Promise.resolve(Response.json({ status: "ok" }));
     if (url === `${ENDPOINT}/sessions/${SESSION_ID}`) {
       sessionReadCount += 1;
       if (failReadbackAfterInitialSync && sessionReadCount > 1)
         return Promise.resolve(Response.json({}, { status: 503 }));
-      return Promise.resolve(
-        Response.json({ id: SESSION_ID, annotations: sessionAnnotations }),
-      );
+      return Promise.resolve(Response.json({ id: SESSION_ID, annotations: sessionAnnotations }));
     }
-    if (
-      url === `${ENDPOINT}/sessions/${SESSION_ID}/annotations` &&
-      options?.method === "POST"
-    ) {
-      if (typeof options.body !== "string")
-        throw new TypeError("Expected a JSON request body");
+    if (url === `${ENDPOINT}/sessions/${SESSION_ID}/annotations` && options?.method === "POST") {
+      if (typeof options.body !== "string") throw new TypeError("Expected a JSON request body");
       const input = JSON.parse(options.body) as Annotation;
       annotationWriteCount += 1;
       if (holdAnnotationSync)
@@ -94,10 +74,7 @@ function respond(
         }),
       );
     }
-    if (
-      url.startsWith(`${ENDPOINT}/annotations/`) &&
-      options?.method === "DELETE"
-    )
+    if (url.startsWith(`${ENDPOINT}/annotations/`) && options?.method === "DELETE")
       return Promise.resolve(new Response(null, { status: 204 }));
     throw new Error(`Unexpected public Agentation request: ${url}`);
   });
@@ -122,9 +99,7 @@ describe("pinned Agentation browser sync", () => {
     saveAnnotations(location.pathname, [annotation("client-id")]);
     render(<Agentation endpoint={ENDPOINT} sessionId={SESSION_ID} />);
     await waitFor(() =>
-      expect(loadAnnotations(location.pathname).map((item) => item.id)).toEqual(
-        ["server-id-1"],
-      ),
+      expect(loadAnnotations(location.pathname).map((item) => item.id)).toEqual(["server-id-1"]),
     );
     expect(fetcher).toHaveBeenCalledWith(
       `${ENDPOINT}/sessions/${SESSION_ID}/annotations`,
@@ -140,11 +115,7 @@ describe("pinned Agentation browser sync", () => {
         <button data-testid="feedback-target" type="button">
           Feedback target
         </button>
-        <Agentation
-          endpoint={ENDPOINT}
-          onAnnotationAdd={onAnnotationAdd}
-          sessionId={SESSION_ID}
-        />
+        <Agentation endpoint={ENDPOINT} onAnnotationAdd={onAnnotationAdd} sessionId={SESSION_ID} />
       </>,
     );
     const target = screen.getByTestId("feedback-target");
@@ -152,33 +123,20 @@ describe("pinned Agentation browser sync", () => {
       configurable: true,
       value: vi.fn(() => target),
     });
-    await waitFor(() =>
-      expect(fetcher).toHaveBeenCalledWith(
-        `${ENDPOINT}/sessions/${SESSION_ID}`,
-      ),
-    );
+    await waitFor(() => expect(fetcher).toHaveBeenCalledWith(`${ENDPOINT}/sessions/${SESSION_ID}`));
 
-    fireEvent.click(
-      nativeUi().getByRole("button", { name: "Start feedback mode" }),
-    );
+    fireEvent.click(nativeUi().getByRole("button", { name: "Start feedback mode" }));
     fireEvent.click(target, { clientX: 10, clientY: 20 });
-    fireEvent.change(
-      await nativeUi().findByPlaceholderText("What should change?"),
-      {
-        target: { value: "Live contract annotation" },
-      },
-    );
+    fireEvent.change(await nativeUi().findByPlaceholderText("What should change?"), {
+      target: { value: "Live contract annotation" },
+    });
     fireEvent.click(nativeUi().getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(onAnnotationAdd).toHaveBeenCalledOnce());
     await waitFor(() =>
-      expect(loadAnnotations(location.pathname).map(({ id }) => id)).toEqual([
-        "server-id-1",
-      ]),
+      expect(loadAnnotations(location.pathname).map(({ id }) => id)).toEqual(["server-id-1"]),
     );
-    expect(loadAnnotations(location.pathname)[0]).not.toHaveProperty(
-      "clientId",
-    );
+    expect(loadAnnotations(location.pathname)[0]).not.toHaveProperty("clientId");
     expect(fetcher).toHaveBeenCalledWith(
       `${ENDPOINT}/sessions/${SESSION_ID}/annotations`,
       expect.objectContaining({ method: "POST" }),
@@ -230,44 +188,31 @@ describe("pinned Agentation browser sync", () => {
       configurable: true,
       value: vi.fn(() => target),
     });
-    await waitFor(() =>
-      expect(fetcher).toHaveBeenCalledWith(
-        `${ENDPOINT}/sessions/${SESSION_ID}`,
-      ),
-    );
+    await waitFor(() => expect(fetcher).toHaveBeenCalledWith(`${ENDPOINT}/sessions/${SESSION_ID}`));
 
-    fireEvent.click(
-      nativeUi().getByRole("button", { name: "Start feedback mode" }),
-    );
+    fireEvent.click(nativeUi().getByRole("button", { name: "Start feedback mode" }));
     fireEvent.click(target, { clientX: 10, clientY: 20 });
-    fireEvent.change(
-      await nativeUi().findByPlaceholderText("What should change?"),
-      {
-        target: { value: "Delete after failed readback" },
-      },
-    );
+    fireEvent.change(await nativeUi().findByPlaceholderText("What should change?"), {
+      target: { value: "Delete after failed readback" },
+    });
     fireEvent.click(nativeUi().getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(onAnnotationAdd).toHaveBeenCalledTimes(1));
-    const deleteClientId = (onAnnotationAdd.mock.calls[0]?.[0] as Annotation)
-      .id;
+    const deleteClientId = (onAnnotationAdd.mock.calls[0]?.[0] as Annotation).id;
     await waitFor(() =>
       expect(loadAnnotations(location.pathname)).toEqual([
         expect.objectContaining({ id: deleteClientId }),
       ]),
     );
     await waitFor(() =>
-      expect(screen.getByTestId("delivery-status")).toHaveTextContent(
-        "checking",
-      ),
+      expect(screen.getByTestId("delivery-status")).toHaveTextContent("checking"),
     );
     await waitFor(
       () =>
         expect(
           fetcher.mock.calls.filter(
             ([url, options]) =>
-              url === `${ENDPOINT}/sessions/${SESSION_ID}` &&
-              options?.cache === "no-store",
+              url === `${ENDPOINT}/sessions/${SESSION_ID}` && options?.cache === "no-store",
           ),
         ).toHaveLength(1),
       { timeout: 1500 },
@@ -276,9 +221,9 @@ describe("pinned Agentation browser sync", () => {
     const deleteMarker = nativeRoot().querySelector("[data-annotation-marker]");
     if (!deleteMarker) throw new Error("Expected the retained native marker");
     fireEvent.click(deleteMarker);
-    const editPopup = (
-      await nativeUi().findByPlaceholderText("Edit your feedback...")
-    ).closest("[data-annotation-popup]");
+    const editPopup = (await nativeUi().findByPlaceholderText("Edit your feedback...")).closest(
+      "[data-annotation-popup]",
+    );
     const deleteButton = editPopup?.querySelector<HTMLButtonElement>(
       'button[class*="deleteButton"]',
     );
@@ -292,12 +237,9 @@ describe("pinned Agentation browser sync", () => {
     await waitFor(() => expect(loadAnnotations(location.pathname)).toEqual([]));
 
     fireEvent.click(target, { clientX: 20, clientY: 30 });
-    fireEvent.change(
-      await nativeUi().findByPlaceholderText("What should change?"),
-      {
-        target: { value: "Clear while sync is pending" },
-      },
-    );
+    fireEvent.change(await nativeUi().findByPlaceholderText("What should change?"), {
+      target: { value: "Clear while sync is pending" },
+    });
     fireEvent.click(nativeUi().getByRole("button", { name: "Add" }));
     await waitFor(() => expect(onAnnotationAdd).toHaveBeenCalledTimes(2));
     const clearClientId = (onAnnotationAdd.mock.calls[1]?.[0] as Annotation).id;
@@ -311,8 +253,7 @@ describe("pinned Agentation browser sync", () => {
         expect(
           fetcher.mock.calls.filter(
             ([url, options]) =>
-              url === `${ENDPOINT}/sessions/${SESSION_ID}` &&
-              options?.cache === "no-store",
+              url === `${ENDPOINT}/sessions/${SESSION_ID}` && options?.cache === "no-store",
           ),
         ).toHaveLength(2),
       { timeout: 1500 },
@@ -338,23 +279,17 @@ describe("pinned Agentation browser sync", () => {
           expect.objectContaining({ method: "POST" }),
         ),
       );
-      await waitFor(() =>
-        expect(loadAnnotations(location.pathname)).toEqual([]),
-      );
+      await waitFor(() => expect(loadAnnotations(location.pathname)).toEqual([]));
     },
   );
 
   it("uses terminal annotation.updated to clear its native storage and closes the stream", async () => {
     respond([{ ...annotation("server-id"), status: "pending" }]);
-    const { unmount } = render(
-      <Agentation endpoint={ENDPOINT} sessionId={SESSION_ID} />,
-    );
+    const { unmount } = render(<Agentation endpoint={ENDPOINT} sessionId={SESSION_ID} />);
     await waitFor(() => expect(streams).toHaveLength(1));
     expect(streams[0]?.url).toBe(`${ENDPOINT}/sessions/${SESSION_ID}/events`);
     await waitFor(() =>
-      expect(loadAnnotations(location.pathname).map((item) => item.id)).toEqual(
-        ["server-id"],
-      ),
+      expect(loadAnnotations(location.pathname).map((item) => item.id)).toEqual(["server-id"]),
     );
     act(() => {
       streams[0]?.dispatchEvent(

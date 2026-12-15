@@ -1,11 +1,8 @@
-import type {
-  ItemWorkflowStatus,
-  ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import type { ItemWorkflowStatus, ReportSectionReadModel } from "@weeklyreport/shared";
 import { safeText } from "@weeklyreport/shared";
 
 import { coveringRisksForItem } from "../alarms/item-alarm";
-import { workflowToItemStatus } from "../item-status";
+import { workflowToItemStatus } from "../item-status/item-status";
 import type { DraftPatch } from "../lead-form/draft/lead-form-draft-patch";
 import { markCompletePatch } from "./lead-item-actions";
 
@@ -47,15 +44,10 @@ export function buildSetItemStatusPatch(
 ): DraftPatch | null {
   if (section.status !== "draft") return null;
   const item = section.items.find((candidate) => candidate.id === itemId);
-  if (!item || item.resolution != null || itemStatusRiskText(section, item))
-    return null;
+  if (!item || item.resolution != null || itemStatusRiskText(section, item)) return null;
   const reason = safeText().safeParse(input.pausedReason);
   if (status === "paused" && !reason.success) return null;
-  if (
-    status === "done" &&
-    Boolean(item.nextStepText?.trim()) &&
-    input.nextStepAction !== "clear"
-  )
+  if (status === "done" && Boolean(item.nextStepText?.trim()) && input.nextStepAction !== "clear")
     return null;
   return {
     kind: "item-patch",

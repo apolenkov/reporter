@@ -10,8 +10,6 @@ export function initialsFromName(name: string): string {
   return sharedInitialsFromName(name) || "??";
 }
 
-export function initialsFromParts(
-  input: Parameters<typeof sharedInitials>[0],
-): string {
+export function initialsFromParts(input: Parameters<typeof sharedInitials>[0]): string {
   return sharedInitials(input) || "??";
 }

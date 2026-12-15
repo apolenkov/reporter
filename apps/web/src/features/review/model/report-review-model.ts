@@ -1,14 +1,6 @@
-import type {
-  PeriodStatus,
-  Role,
-  WeeklyReportReadModel,
-} from "@weeklyreport/shared";
+import type { PeriodStatus, Role, WeeklyReportReadModel } from "@weeklyreport/shared";
 
-import {
-  isAdmin,
-  isHeadLike,
-  isLead,
-} from "../../../shared/lib/auth/role-predicates";
+import { isAdmin, isHeadLike, isLead } from "../../../shared/lib/auth/role-predicates";
 import type { SectionReviewRow } from "./section-review-rows";
 import { toSectionReviewRows } from "./section-review-rows";
 
@@ -37,10 +29,7 @@ const EMPTY_REVIEW_MODEL: ReviewModel = {
 };
 
 // Live-only reviewer surface, never for a lead or a published snapshot.
-export function isReviewEnabled(
-  role: CurrentRole,
-  periodStatus: PeriodStatus,
-): boolean {
+export function isReviewEnabled(role: CurrentRole, periodStatus: PeriodStatus): boolean {
   if (role === null || isLead(role)) return false;
   return periodStatus !== "published";
 }
@@ -73,10 +62,7 @@ export function buildReviewModel(
     readonly onMutated: () => void;
   },
 ): ReviewModel {
-  if (
-    !isReviewEnabled(params.currentRole, params.periodStatus) ||
-    !params.currentUserId
-  ) {
+  if (!isReviewEnabled(params.currentRole, params.periodStatus) || !params.currentUserId) {
     return EMPTY_REVIEW_MODEL;
   }
   const context: AccordionReviewContext = {

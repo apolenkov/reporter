@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PdfRecoveryJob } from "@weeklyreport/shared";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -48,13 +44,9 @@ function useRetryPdfRecovery() {
     trpc.admin.jobs.retryPdfRecovery.mutationOptions({
       onSuccess: (result) => {
         if (result.outcome === "retried") {
-          toast.success(
-            `Export ${result.jobId} advanced to a fresh generation.`,
-          );
+          toast.success(`Export ${result.jobId} advanced to a fresh generation.`);
         } else if (result.outcome === "already-advanced") {
-          toast.info(
-            `Export ${result.jobId} already advanced; list refreshed.`,
-          );
+          toast.info(`Export ${result.jobId} already advanced; list refreshed.`);
         } else {
           toast.info(`Export ${result.jobId} is not eligible for retry.`);
         }
@@ -128,8 +120,7 @@ function PdfRecoveryEmptyState() {
   );
 }
 
-const HEAD_CELL_CLASSNAME =
-  "px-4 py-3 font-semibold text-[var(--color-foreground)]";
+const HEAD_CELL_CLASSNAME = "px-4 py-3 font-semibold text-[var(--color-foreground)]";
 
 // Both durable terminal states are listed: failed (whose queue job may still
 // be retained or already pruned) and quarantined recovery_required rows.
@@ -151,10 +142,7 @@ function PdfRecoveryTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)] shadow-[var(--shadow-card-resting)]">
-      <table
-        className="w-full text-left text-sm"
-        data-testid="pdf-recovery-table"
-      >
+      <table className="w-full text-left text-sm" data-testid="pdf-recovery-table">
         <thead>
           <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
             <th className={HEAD_CELL_CLASSNAME}>Job</th>
@@ -182,9 +170,7 @@ function PdfRecoveryTable({
               <td className="px-4 py-3 text-[var(--color-muted-foreground)]">
                 {STATUS_LABELS[job.status]}
               </td>
-              <td className="px-4 py-3 text-[var(--color-muted-foreground)]">
-                {job.generation}
-              </td>
+              <td className="px-4 py-3 text-[var(--color-muted-foreground)]">{job.generation}</td>
               <td className="px-4 py-3 font-mono text-xs text-[var(--color-muted-foreground)]">
                 {job.requestedBy}
               </td>
@@ -199,9 +185,7 @@ function PdfRecoveryTable({
                   className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-transparent px-4 py-1.5 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
                   aria-label={`Retry PDF export ${job.jobId}`}
                 >
-                  {retryingId === job.jobId && retryPending
-                    ? "Retrying…"
-                    : "Retry"}
+                  {retryingId === job.jobId && retryPending ? "Retrying…" : "Retry"}
                 </button>
               </td>
             </tr>
@@ -237,9 +221,7 @@ export function PdfRecoverySection() {
   const { query: list, jobs } = usePdfRecoveryList();
   const retry = useRetryPdfRecovery();
   // No total until the last page: a partial count would understate the set.
-  const count = list.hasNextPage
-    ? `${jobs.length} loaded · more available`
-    : jobs.length;
+  const count = list.hasNextPage ? `${jobs.length} loaded · more available` : jobs.length;
 
   return (
     <section

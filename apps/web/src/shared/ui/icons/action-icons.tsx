@@ -45,11 +45,7 @@ export function CheckIcon({
   strokeWidth = ACTION_ICON_COMMON_PROPS.strokeWidth,
 }: ActionIconProps & { readonly strokeWidth?: number }) {
   return (
-    <svg
-      {...ACTION_ICON_COMMON_PROPS}
-      className={className}
-      strokeWidth={strokeWidth}
-    >
+    <svg {...ACTION_ICON_COMMON_PROPS} className={className} strokeWidth={strokeWidth}>
       <polyline points="20 6 9 17 4 12" />
     </svg>
   );

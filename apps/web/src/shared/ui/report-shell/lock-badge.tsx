@@ -32,10 +32,7 @@ export function LockBadge({ authorName, variant = "default" }: LockBadgeProps) {
     tooltip.hide();
   }
 
-  const sizing =
-    variant === "slim"
-      ? "min-h-6 min-w-6 p-1"
-      : "min-h-[34px] min-w-[34px] p-1.5";
+  const sizing = variant === "slim" ? "min-h-6 min-w-6 p-1" : "min-h-[34px] min-w-[34px] p-1.5";
   const iconSize = variant === "slim" ? "h-3 w-3" : "h-4 w-4";
 
   return (

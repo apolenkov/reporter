@@ -16,16 +16,14 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { ReportSectionsPrismaRepository } from "../../report-sections/test-seams/index.js";
 import { ReviewNotFoundError } from "../application/review.service.js";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository.js";
 
 describe("review comments on an unfinished risk (PostgreSQL integration)", () => {
   const prisma = createTestPrisma();
-  const repo = new ReviewActionsPrismaRepository(
-    prisma as unknown as PrismaService,
-  );
+  const repo = new ReviewActionsPrismaRepository(prisma as unknown as PrismaService);
   let data: Awaited<ReturnType<typeof seedTestData>>;
   let riskId = "";
 
@@ -70,9 +68,7 @@ describe("review comments on an unfinished risk (PostgreSQL integration)", () =>
     await setDetails("Date slips", "Second vendor");
 
     const created = await repo.insertComment(head(), { riskId }, "Noted");
-    expect(await comments()).toMatchObject([
-      { id: created.id, reviewerId: data.head.id, riskId },
-    ]);
+    expect(await comments()).toMatchObject([{ id: created.id, reviewerId: data.head.id, riskId }]);
   });
 
   it("keeps a reviewer's comment while the risk is unfinished again, unchanged", async () => {
@@ -90,9 +86,7 @@ describe("review comments on an unfinished risk (PostgreSQL integration)", () =>
 
     // Finished again: the same comment, and its writer may delete it.
     await setDetails("Date slips", "Second vendor");
-    await expect(
-      repo.deleteComment(created.id, head()),
-    ).resolves.toBeUndefined();
+    await expect(repo.deleteComment(created.id, head())).resolves.toBeUndefined();
     expect(await comments()).toEqual([]);
   });
 });
@@ -106,12 +100,8 @@ describe.each([
   { kind: "decision" as const, role: "admin" as const },
 ])("incomplete $kind versus $role comment interleavings", ({ kind, role }) => {
   const prisma = createTestPrisma();
-  const repo = new ReviewActionsPrismaRepository(
-    prisma as unknown as PrismaService,
-  );
-  const sections = new ReportSectionsPrismaRepository(
-    prisma as unknown as PrismaService,
-  );
+  const repo = new ReviewActionsPrismaRepository(prisma as unknown as PrismaService);
+  const sections = new ReportSectionsPrismaRepository(prisma as unknown as PrismaService);
   let data: Awaited<ReturnType<typeof seedTestData>>;
   let record: { id: string; stableId: string };
 
@@ -120,8 +110,7 @@ describe.each([
     role,
     reportingGroupId: data.head.reportingGroupId ?? undefined,
   });
-  const anchor = (id = record.id) =>
-    kind === "risk" ? { riskId: id } : { decisionId: id };
+  const anchor = (id = record.id) => (kind === "risk" ? { riskId: id } : { decisionId: id });
   const comments = () =>
     prisma.recordComment.findMany({
       orderBy: { id: "asc" },
@@ -155,9 +144,7 @@ describe.each([
         });
 
   async function unfinishedSection() {
-    const section = expectDefined(
-      await sections.getSectionById(data.section.id, "author"),
-    );
+    const section = expectDefined(await sections.getSectionById(data.section.id, "author"));
     return {
       ...section,
       risks: section.risks.map((risk) => ({ ...risk, impact: null })),
@@ -201,11 +188,7 @@ describe.each([
   it.each(["create", "delete"] as const)(
     "save-first: refuses %s on the now-private anchor",
     async (operation) => {
-      const existing = await repo.insertComment(
-        actor(),
-        anchor(),
-        "Keep exact context",
-      );
+      const existing = await repo.insertComment(actor(), anchor(), "Keep exact context");
       const before = await comments();
       const first = observeTransaction(prisma, true);
       const second = observeTransaction(prisma);
@@ -224,8 +207,7 @@ describe.each([
             : reviewing.deleteComment(existing.id, actor());
         const rejection = expect(writing).rejects.toMatchObject({
           constructor: ReviewNotFoundError,
-          message:
-            operation === "create" ? "Record not found." : "Comment not found.",
+          message: operation === "create" ? "Record not found." : "Comment not found.",
         });
         pending.push(rejection);
         await waitForTransactionBlock(prisma, first.backend, second.backend);
@@ -249,9 +231,7 @@ describe.each([
             where: { id: saved.id },
             data: { impact: "Restored" },
           });
-        await expect(
-          repo.deleteComment(existing.id, actor()),
-        ).resolves.toBeUndefined();
+        await expect(repo.deleteComment(existing.id, actor())).resolves.toBeUndefined();
         await repo.insertComment(actor(), anchor(saved.id), "Allowed again");
         expect(await comments()).toHaveLength(1);
       } finally {
@@ -264,16 +244,10 @@ describe.each([
   it.each(["create", "delete"] as const)(
     "comment-first: preserves committed %s through replacement",
     async (operation) => {
-      const existing = await repo.insertComment(
-        actor(),
-        anchor(),
-        "Existing context",
-      );
+      const existing = await repo.insertComment(actor(), anchor(), "Existing context");
       const first = observeTransaction(prisma, true);
       const second = observeTransaction(prisma);
-      const reviewing = new ReviewActionsPrismaRepository(
-        first.client as unknown as PrismaService,
-      );
+      const reviewing = new ReviewActionsPrismaRepository(first.client as unknown as PrismaService);
       const writing =
         operation === "create"
           ? reviewing.insertComment(actor(), anchor(), "Comment wins")
@@ -297,24 +271,20 @@ describe.each([
           expect(stored).toHaveLength(2);
           if (!written) throw new Error("Comment creation returned no comment");
           const created = written;
-          expect(
-            stored.find((comment) => comment.id === created.id),
-          ).toMatchObject({
+          expect(stored.find((comment) => comment.id === created.id)).toMatchObject({
             id: created.id,
             reviewerId: created.reviewerId,
             text: created.text,
             createdAt: created.createdAt,
             ...anchor(saved.id),
           });
-          await expect(
-            repo.deleteComment(created.id, actor()),
-          ).rejects.toMatchObject({ message: "Comment not found." });
+          await expect(repo.deleteComment(created.id, actor())).rejects.toMatchObject({
+            message: "Comment not found.",
+          });
         } else {
           expect(stored).toEqual([]);
         }
-        expect(
-          (await sections.getSectionById(data.section.id, "author"))?.version,
-        ).toBe(2);
+        expect((await sections.getSectionById(data.section.id, "author"))?.version).toBe(2);
       } finally {
         first.gate.release();
         await Promise.allSettled(pending);

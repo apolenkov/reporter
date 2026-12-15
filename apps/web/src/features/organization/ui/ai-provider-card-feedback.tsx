@@ -1,18 +1,9 @@
-import type {
-  AiProviderConfigurationRead,
-  AiProviderControlRead,
-} from "@weeklyreport/shared";
+import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
 
-import { AiProviderOperationError } from "./ai-provider-operation-error";
+import { AiProviderOperationError } from "./ai-provider-form-actions/ai-provider-operation-error";
 
-const capabilityStatusLabel = (
-  status: "passed" | "failed" | "inconclusive",
-): string =>
-  status === "passed"
-    ? "Passed"
-    : status === "failed"
-      ? "Failed"
-      : "Inconclusive";
+const capabilityStatusLabel = (status: "passed" | "failed" | "inconclusive"): string =>
+  status === "passed" ? "Passed" : status === "failed" ? "Failed" : "Inconclusive";
 
 export function AiProviderCardFeedback({
   revision,
@@ -54,9 +45,8 @@ export function AiProviderCardFeedback({
           className="mt-4 border-l-2 border-[var(--color-brand-accent)] pl-3 text-sm text-[var(--color-muted-foreground)]"
           data-testid="ai-preparation-progress"
         >
-          Preparation: {revision.progress.completed}/{revision.progress.total}{" "}
-          complete; {revision.progress.failed} failed; elapsed{" "}
-          {revision.progress.elapsedMs} ms.
+          Preparation: {revision.progress.completed}/{revision.progress.total} complete;{" "}
+          {revision.progress.failed} failed; elapsed {revision.progress.elapsedMs} ms.
         </p>
       )}
       {message && !operationFailed && (

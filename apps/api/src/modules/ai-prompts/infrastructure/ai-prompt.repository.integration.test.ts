@@ -6,8 +6,8 @@ import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../../test-utils/prisma-test-helper.js";
-import { AiProviderConfigurationRepository } from "../../ai-provider/infrastructure/ai-provider.repository.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import { AiProviderConfigurationRepository } from "../../ai-provider/infrastructure/ai-provider/ai-provider.repository.js";
 import {
   aiFeaturePromptCatalog,
   baselineReportAssistantPrompts,
@@ -36,8 +36,7 @@ const createActiveBaseline = async () => {
       composerVersion: baseline.composerVersion,
       servingContractVersion: baseline.servingContractVersion,
       lockedCoreSnapshot,
-      promptContents:
-        aiFeaturePromptCatalog.require(featureKey).defaultEditableInstructions,
+      promptContents: aiFeaturePromptCatalog.require(featureKey).defaultEditableInstructions,
       effectiveContentHash: baseline.contentHash,
       lifecycle: AiPromptBundleLifecycle.active,
       createdBy: "test",
@@ -97,9 +96,7 @@ const observePromptReads = <T extends Prisma.TransactionClient>(
         return new Proxy(target.aiFeaturePromptControl, {
           get(delegate, method) {
             if (method === "findUnique") {
-              return async (
-                ...args: Parameters<typeof delegate.findUnique>
-              ) => {
+              return async (...args: Parameters<typeof delegate.findUnique>) => {
                 const result = await delegate.findUnique(...args);
                 await afterControlRead();
                 return result;
@@ -124,16 +121,11 @@ const observePromptReads = <T extends Prisma.TransactionClient>(
         });
       }
       const value: unknown = Reflect.get(target, property, target);
-      return typeof value === "function"
-        ? (value.bind(target) as unknown)
-        : value;
+      return typeof value === "function" ? (value.bind(target) as unknown) : value;
     },
   });
 
-const promptReadClient = (
-  afterControlRead: () => Promise<void>,
-  afterHistoryRead: () => void,
-) => {
+const promptReadClient = (afterControlRead: () => Promise<void>, afterHistoryRead: () => void) => {
   const direct = observePromptReads(prisma, afterControlRead, afterHistoryRead);
   return new Proxy(direct, {
     get(target, property) {
@@ -144,13 +136,7 @@ const promptReadClient = (
         ) =>
           prisma.$transaction(
             (transaction) =>
-              callback(
-                observePromptReads(
-                  transaction,
-                  afterControlRead,
-                  afterHistoryRead,
-                ),
-              ),
+              callback(observePromptReads(transaction, afterControlRead, afterHistoryRead)),
             options,
           );
       }
@@ -213,13 +199,13 @@ describe("AI prompt control-plane database states", () => {
       }),
     ).resolves.toBe(true);
     const events: string[] = [];
-    const controlRead = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
+    const controlRead = Promise.withResolvers<undefined>();
+    const release = Promise.withResolvers<undefined>();
     const service = readService(
       promptReadClient(
         async () => {
           events.push("controlRead");
-          controlRead.resolve();
+          controlRead.resolve(undefined);
           await withinBarrierTimeout(release.promise);
         },
         () => events.push("historyRead"),
@@ -244,7 +230,7 @@ describe("AI prompt control-plane database states", () => {
         ),
       ).resolves.toBe(true);
       events.push("writerCommitted");
-      release.resolve();
+      release.resolve(undefined);
       const { control } = await withinBarrierTimeout(reading);
       expect(events).toEqual(["controlRead", "writerCommitted", "historyRead"]);
       expect(control.activeRevisionId).toBe(active.id);
@@ -270,7 +256,7 @@ describe("AI prompt control-plane database states", () => {
         prisma.aiPromptBundleRevision.findUnique({ where: { id: active.id } }),
       ).resolves.toMatchObject({ lifecycle: "superseded" });
     } finally {
-      release.resolve();
+      release.resolve(undefined);
       await settled;
     }
   });
@@ -321,9 +307,7 @@ describe("AI prompt control-plane database states", () => {
     ).resolves.toEqual({ lifecycle: AiPromptBundleLifecycle.superseded });
 
     const disposable = await createDraft(candidate.id, "discard-me");
-    await expect(
-      repository.discardDisposable(featureKey, disposable.id),
-    ).resolves.toBe(true);
+    await expect(repository.discardDisposable(featureKey, disposable.id)).resolves.toBe(true);
     await expect(
       prisma.aiPromptBundleRevision.findUnique({
         where: { id: disposable.id },

@@ -1,16 +1,12 @@
-import {
-  AiProviderLifecycle,
-  AiProviderProfile,
-  AiProviderReasoningMode,
-} from "@prisma/client";
+import { AiProviderLifecycle, AiProviderProfile, AiProviderReasoningMode } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 
 import type {
   StoredAiProviderControl,
   StoredAiProviderRevision,
-} from "../infrastructure/ai-provider.repository.js";
-import { AesGcmCredentialCodec } from "../infrastructure/credential-codec.js";
-import { AiProviderConfigurationService } from "./ai-provider.service.js";
+} from "../infrastructure/ai-provider/ai-provider.repository.js";
+import { AesGcmCredentialCodec } from "../infrastructure/ai-provider/credential-codec.js";
+import { AiProviderConfigurationService } from "./ai-provider/ai-provider.service.js";
 
 const codec = new AesGcmCredentialCodec("a".repeat(64), 1);
 const now = new Date("2026-08-10T00:00:00.000Z");
@@ -92,15 +88,11 @@ describe("AiProviderConfigurationService read boundary", () => {
     const repository = {
       getControl: () => Promise.resolve(control()),
     };
-    const service = new AiProviderConfigurationService(
-      repository as never,
-      codec,
-      {
-        AI_PROVIDER_ALLOWED_ORIGINS: "https://api.mistral.ai",
-        REPORT_ASSISTANT_OUTBOUND_DATA_APPROVED: true,
-        REPORT_ASSISTANT_INPUT_VERSION: "report-assistant/v1",
-      },
-    );
+    const service = new AiProviderConfigurationService(repository as never, codec, {
+      AI_PROVIDER_ALLOWED_ORIGINS: "https://api.mistral.ai",
+      REPORT_ASSISTANT_OUTBOUND_DATA_APPROVED: true,
+      REPORT_ASSISTANT_INPUT_VERSION: "report-assistant/v1",
+    });
 
     const result = await service.read();
     const serialized = JSON.stringify(result);
@@ -166,10 +158,7 @@ describe("AiProviderConfigurationService read boundary", () => {
     });
 
     it("hides a failure that predates the current activation", async () => {
-      const result = await readWith(
-        new Date("2026-08-10T02:00:00.000Z"),
-        failure,
-      );
+      const result = await readWith(new Date("2026-08-10T02:00:00.000Z"), failure);
       expect(result.runtimeFailure).toBeNull();
     });
 

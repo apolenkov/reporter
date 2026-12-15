@@ -81,10 +81,7 @@ export function analyticsSnapshot(args: {
       authorRole: "lead",
       version: 1,
       status: section.sectionStatus,
-      submittedAt:
-        section.sectionStatus === "submitted"
-          ? args.publishedAt.toISOString()
-          : null,
+      submittedAt: section.sectionStatus === "submitted" ? args.publishedAt.toISOString() : null,
       late: false,
       projects:
         section.projectId === undefined

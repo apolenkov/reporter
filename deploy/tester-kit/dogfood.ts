@@ -51,12 +51,7 @@ interface Role {
   readonly pages: readonly string[];
 }
 
-const role = (
-  name: string,
-  email: string,
-  passwordKey: string,
-  pages: string,
-): Role => ({
+const role = (name: string, email: string, passwordKey: string, pages: string): Role => ({
   role: name,
   email: `${email}@weeklyreport.local`,
   passwordKey,
@@ -66,12 +61,7 @@ const role = (
 const ROLES: readonly Role[] = [
   role("lead", "lead1", "PW_LEAD1", "HOME /reports /reports/trends"),
   role("head", "head", "PW_HEAD", "/head/dashboard /reports /reports/trends"),
-  role(
-    "viewer",
-    "viewer",
-    "PW_VIEWER",
-    "/reports/latest /reports /reports/trends",
-  ),
+  role("viewer", "viewer", "PW_VIEWER", "/reports/latest /reports /reports/trends"),
   role(
     "admin",
     "admin",
@@ -105,8 +95,7 @@ function parseArguments(args: readonly string[]): Options {
 
 type Step = readonly string[];
 
-const browser = (...args: string[]): Promise<number> =>
-  run(BROWSER, args, { stdout: "ignore" });
+const browser = (...args: string[]): Promise<number> => run(BROWSER, args, { stdout: "ignore" });
 
 const evaluate = async (expression: string): Promise<string> => {
   const text = await output(BROWSER, ["eval", expression]);
@@ -154,18 +143,12 @@ async function saveCookie(file: string): Promise<void> {
   const parsed = JSON.parse(json) as {
     data: { cookies: { name: string; value: string }[] };
   };
-  const session = parsed.data.cookies.find(
-    (cookie) => cookie.name === "weeklyreport_session",
-  );
+  const session = parsed.data.cookies.find((cookie) => cookie.name === "weeklyreport_session");
   if (!session) fail("No weeklyreport_session cookie");
   writeFileSync(file, session.value);
 }
 
-async function record(
-  file: string,
-  command: string,
-  withErrors = true,
-): Promise<number> {
+async function record(file: string, command: string, withErrors = true): Promise<number> {
   const descriptor = openSync(file, "w");
   const status = await run(BROWSER, command.split(" "), {
     stdout: descriptor,
@@ -192,9 +175,7 @@ async function judge({ page, directory, slug }: Visit): Promise<Verdict> {
   const base = `${directory}/${slug}`;
   const snapshot = readFileSync(`${base}.snapshot.txt`, "utf8");
   const lines = snapshot.split("\n").length - 1;
-  const errors = readFileSync(`${base}.errors.txt`, "utf8")
-    .split("\n")
-    .filter(Boolean).length;
+  const errors = readFileSync(`${base}.errors.txt`, "utf8").split("\n").filter(Boolean).length;
   let verdict = "PASS";
   let detail = `${lines} snapshot lines`;
   if (lines < MIN_SNAPSHOT_LINES) {
@@ -244,11 +225,7 @@ async function capturePage({ page, directory, slug }: Visit): Promise<void> {
   await record(`${base}.errors.txt`, "errors");
 }
 
-async function passRole(
-  options: Options,
-  entry: Role,
-  password: string,
-): Promise<void> {
+async function passRole(options: Options, entry: Role, password: string): Promise<void> {
   const directory = `${options.out}/${entry.role}`;
   mkdirSync(directory, { recursive: true });
   await signIn(entry.email, password);
@@ -292,14 +269,9 @@ await main(async () => {
   const secrets = await sourceEnv(`${STATE_DIR}/secrets.env`);
   mkdirSync(options.out, { recursive: true });
   await ensureSession();
-  writeFileSync(
-    `${options.out}/summary.tsv`,
-    "role\tpage\tverdict\tdetail\tjev\n",
-  );
+  writeFileSync(`${options.out}/summary.tsv`, "role\tpage\tverdict\tdetail\tjev\n");
   for (const entry of ROLES) {
-    const password =
-      secrets[entry.passwordKey] ??
-      fail(`${entry.passwordKey}: unbound variable`);
+    const password = secrets[entry.passwordKey] ?? fail(`${entry.passwordKey}: unbound variable`);
     await passRole(options, entry, password);
   }
   say(`Dogfood evidence: ${options.out} (summary.tsv)`);

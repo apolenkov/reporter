@@ -10,7 +10,7 @@ useDefault = true
 
 [[allowlists]]
 description = "Synthetic SAML test key fixture (not a deployed credential)"
-paths = ['''^apps/api/src/modules/auth/__fixtures__/saml/sp\-key\.pem$''']
+paths = ['''^apps/api/src/modules/auth/(__fixtures__|fixtures)/saml/sp\-key\.pem$''']
 
 [[allowlists]]
 description = "Placeholder or synthetic test value (REPLACE-style or fixed test string)"
@@ -20,7 +20,7 @@ regexes = ['''^phase\-01\-secret\-padded\-to\-min\-32\-chars$''']
 
 [[allowlists]]
 description = "Synthetic SAML test key fixture (not a deployed credential)"
-paths = ['''^apps/api/src/modules/auth/__fixtures__/saml/idp\-key\.pem$''']
+paths = ['''^apps/api/src/modules/auth/(__fixtures__|fixtures)/saml/idp\-key\.pem$''']
 
 [[allowlists]]
 description = "Placeholder or synthetic test value (REPLACE-style or fixed test string)"

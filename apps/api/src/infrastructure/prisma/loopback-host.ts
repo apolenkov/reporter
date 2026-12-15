@@ -21,26 +21,20 @@ const isLoopbackIpv4 = (host: string): boolean =>
 const ipv4MappedLoopbackTail = (mapped: string): boolean => {
   if (isLoopbackIpv4(mapped)) return true;
   const [highRaw, lowRaw, extra] = mapped.split(":");
-  if (extra !== undefined || highRaw === undefined || lowRaw === undefined)
-    return false;
+  if (extra !== undefined || highRaw === undefined || lowRaw === undefined) return false;
   if (!IPV6_WORD.test(highRaw) || !IPV6_WORD.test(lowRaw)) return false;
   const high = Number.parseInt(highRaw, 16);
   return high >= IPV4_MAPPED_HIGH_WORD_MIN && high <= IPV4_MAPPED_HIGH_WORD_MAX;
 };
 
-const loopbackHostCandidate = (
-  host: string,
-  bracketed: boolean,
-): string | null => {
+const loopbackHostCandidate = (host: string, bracketed: boolean): string | null => {
   const lower = host.toLowerCase();
   if (lower === "localhost") return bracketed ? null : "localhost";
   if (isLoopbackIpv4(host)) return host;
   if (isIP(host) !== IPV6_FAMILY) return null;
   if (lower === "::1") return lower;
   if (!lower.startsWith(IPV6_MAPPED_PREFIX)) return null;
-  return ipv4MappedLoopbackTail(lower.slice(IPV6_MAPPED_PREFIX.length))
-    ? host
-    : null;
+  return ipv4MappedLoopbackTail(lower.slice(IPV6_MAPPED_PREFIX.length)) ? host : null;
 };
 
 export const parseLoopbackHost = (hostname: string): string | null => {
@@ -51,5 +45,4 @@ export const parseLoopbackHost = (hostname: string): string | null => {
   return loopbackHostCandidate(host, hasOpen);
 };
 
-export const isLoopbackHost = (hostname: string): boolean =>
-  parseLoopbackHost(hostname) !== null;
+export const isLoopbackHost = (hostname: string): boolean => parseLoopbackHost(hostname) !== null;

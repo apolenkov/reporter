@@ -50,9 +50,7 @@ describe("seed assistant readiness command", () => {
   });
 
   it("refuses to pick a date of its own", async () => {
-    const error = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.stubEnv("SEED_REFERENCE_DATE", undefined);
 
     await runCheck();
@@ -60,9 +58,7 @@ describe("seed assistant readiness command", () => {
     await vi.waitFor(() => {
       expect(error).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: expect.stringContaining(
-            "SEED_REFERENCE_DATE is required",
-          ) as unknown,
+          message: expect.stringContaining("SEED_REFERENCE_DATE is required") as unknown,
         }),
       );
     });

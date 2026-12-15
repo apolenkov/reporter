@@ -5,10 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createDemoSection } from "../../../../test-utils/fixtures";
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
 import { buildHeadActivityRecords } from "../../model/head-activity-records";
-import {
-  ActivityRecordDetails,
-  type ActivityReviewRow,
-} from "./activity-record-details";
+import { ActivityRecordDetails, type ActivityReviewRow } from "./activity-record-details";
 
 const AnchorRow: ActivityReviewRow = ({ anchor, children }) => (
   <div>
@@ -71,13 +68,9 @@ describe("ActivityRecordDetails", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
     await user.keyboard("{Enter}");
     await user.tab();
-    expect(
-      screen.getByRole("button", { name: JSON.stringify({ itemId }) }),
-    ).toHaveFocus();
+    expect(screen.getByRole("button", { name: JSON.stringify({ itemId }) })).toHaveFocus();
     for (const anchor of [{ itemId }, { riskId }, { decisionId }])
-      expect(
-        screen.getByRole("button", { name: JSON.stringify(anchor) }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: JSON.stringify(anchor) })).toBeInTheDocument();
     for (const text of [
       "Priority 1",
       "Paused",

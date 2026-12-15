@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
-import type { DraftSaveContent } from "../lead-section-draft-payload";
-import type { Product } from "../types";
-import {
-  buildLeadSubmitReadiness,
-  buildSubmitStages,
-} from "./lead-form-submit-context";
+import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
+import type { Product } from "../status-overview-next-step/types";
+import { buildLeadSubmitReadiness, buildSubmitStages } from "./lead-form-submit-context";
 
 const SECTION_ID = "20000000-0000-4000-8000-000000000001";
 const PRODUCT_ID = "20000000-0000-4000-8000-000000000002";
@@ -105,9 +102,7 @@ describe("buildSubmitStages", () => {
   it("leaves the name null for an unknown product — never the raw stage id", () => {
     const unknownProductDraft: DraftSaveContent = {
       ...DRAFT,
-      stageStatuses: [
-        { projectId: "product-ghost", stageId: "stage-dead", status: "green" },
-      ],
+      stageStatuses: [{ projectId: "product-ghost", stageId: "stage-dead", status: "green" }],
     };
 
     expect(buildSubmitStages(unknownProductDraft, DRAFT_SECTION)).toEqual([

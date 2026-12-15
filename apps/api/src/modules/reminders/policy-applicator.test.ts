@@ -1,7 +1,4 @@
-import {
-  computeReminderFireAt,
-  reminderPolicyAppliesTo,
-} from "@weeklyreport/shared";
+import { computeReminderFireAt, reminderPolicyAppliesTo } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
@@ -21,10 +18,7 @@ describe("reminderPolicyAppliesTo", () => {
     "checks active=%s and the inclusive validity window",
     (active, from, until, deadline, expected) => {
       expect(
-        reminderPolicyAppliesTo(
-          { active, validFrom: from, validUntil: until },
-          deadline,
-        ),
+        reminderPolicyAppliesTo({ active, validFrom: from, validUntil: until }, deadline),
       ).toBe(expected);
     },
   );
@@ -122,9 +116,7 @@ function makePrisma(input?: {
   };
   const tx = { $queryRaw, reminderRule };
   const prisma = {
-    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    ),
+    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
   } as unknown as PrismaService;
   return { prisma, reminderRule, sql };
 }
@@ -139,8 +131,7 @@ describe("PolicyApplicatorService", () => {
 
     expect(stub.sql[0]).toContain('FROM "ReminderPolicy"');
     expect(stub.sql[1]).toContain('FROM "Report"');
-    const createArgs = stub.reminderRule.create.mock
-      .calls[0]?.[0] as unknown as {
+    const createArgs = stub.reminderRule.create.mock.calls[0]?.[0] as unknown as {
       data: Record<string, unknown>;
     };
     expect(createArgs.data).toMatchObject({
@@ -171,8 +162,7 @@ describe("PolicyApplicatorService", () => {
       new PolicyApplicatorService(stub.prisma).applyToPeriod("report-1"),
     ).resolves.toEqual({ created: 0, updated: 1, skipped: 0 });
 
-    const updateArgs = stub.reminderRule.update.mock
-      .calls[0]?.[0] as unknown as {
+    const updateArgs = stub.reminderRule.update.mock.calls[0]?.[0] as unknown as {
       data: Record<string, unknown>;
       where: Record<string, unknown>;
     };
@@ -207,8 +197,7 @@ describe("PolicyApplicatorService", () => {
       where: { id: "rule-v1" },
       data: { status: "paused" },
     });
-    const createArgs = stub.reminderRule.create.mock
-      .calls[0]?.[0] as unknown as {
+    const createArgs = stub.reminderRule.create.mock.calls[0]?.[0] as unknown as {
       data: Record<string, unknown>;
     };
     expect(createArgs.data).toMatchObject({
@@ -369,9 +358,7 @@ describe("missing reminder recovery", () => {
     { report: { ...REPORT, deadline: null } },
     { policies: [{ ...POLICY, active: false }] },
     {
-      policies: [
-        { ...POLICY, validUntil: new Date("2026-05-31T00:00:00.000Z") },
-      ],
+      policies: [{ ...POLICY, validUntil: new Date("2026-05-31T00:00:00.000Z") }],
     },
   ])("skips an inapplicable locked state: %j", async (input) => {
     const stub = makePrisma(input);
@@ -386,9 +373,7 @@ describe("missing reminder recovery", () => {
     async (elapsedMs) => {
       const stub = makePrisma();
       stub.reminderRule.findFirst.mockImplementation(() => {
-        vi.setSystemTime(
-          new Date(new Date("2026-05-31T18:00:00.000Z").getTime() + elapsedMs),
-        );
+        vi.setSystemTime(new Date(new Date("2026-05-31T18:00:00.000Z").getTime() + elapsedMs));
         return Promise.resolve(null);
       });
       await new PolicyApplicatorService(stub.prisma).repairToPeriod(REPORT.id);

@@ -4,11 +4,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import type {
-  DecisionEntry,
-  RiskEntry,
-  RiskPrefillRequest,
-} from "../../../../report-sections";
+import type { DecisionEntry, RiskEntry, RiskPrefillRequest } from "../../../../report-sections";
 import type { QuickAddItem } from "../../../../report-sections/client";
 
 interface MockItemDialogProps {
@@ -103,8 +99,7 @@ vi.mock("../../../../review", () => ({
 }));
 
 vi.mock("../../../../report-sections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../report-sections")>();
+  const actual = await importOriginal<typeof import("../../../../report-sections")>();
   return {
     ...actual,
     ItemEditDialog: ({ open, week, onCancel }: MockItemDialogProps) =>
@@ -123,7 +118,7 @@ vi.mock("../../../../../shared/ui/dialogs/confirm-delete-dialog", () => ({
 vi.mock("../../../../../shared/ui/dialogs/confirmation-dialog", () => ({
   ConfirmationDialog: () => null,
 }));
-vi.mock("./submit-confirm-dialog", () => ({
+vi.mock("./overview-completion-focus/submit-confirm-dialog", () => ({
   SubmitConfirmDialogHost: () => null,
 }));
 
@@ -133,7 +128,7 @@ import {
   LeadFormDialogs,
   type LeadFormDialogsQuickAdd,
   type LeadFormDialogsWriteActions,
-} from "./lead-form-dialogs";
+} from "./lead-form-dialogs/lead-form-dialogs";
 
 const writeActions: LeadFormDialogsWriteActions = {
   showSubmitConfirm: false,
@@ -188,9 +183,7 @@ function Harness({
   const [risksAddSignal, setRisksAddSignal] = useState(0);
   const [decisionsAddSignal, setDecisionsAddSignal] = useState(0);
   const [quickAddItem, setQuickAddItem] = useState<QuickAddItem | null>(null);
-  const [riskPrefill, setRiskPrefill] = useState<RiskPrefillRequest | null>(
-    null,
-  );
+  const [riskPrefill, setRiskPrefill] = useState<RiskPrefillRequest | null>(null);
   const [, setRenderCount] = useState(0);
 
   const quickAdd: LeadFormDialogsQuickAdd = {
@@ -213,28 +206,16 @@ function Harness({
       <button type="button" onClick={() => setIsSlidesMode(true)}>
         Slides
       </button>
-      <button
-        type="button"
-        onClick={() => setQuickAddItem({ week: "current", seq: 1 })}
-      >
+      <button type="button" onClick={() => setQuickAddItem({ week: "current", seq: 1 })}>
         Add current item
       </button>
-      <button
-        type="button"
-        onClick={() => setQuickAddItem({ week: "next", seq: 1 })}
-      >
+      <button type="button" onClick={() => setQuickAddItem({ week: "next", seq: 1 })}>
         Add next item
       </button>
-      <button
-        type="button"
-        onClick={() => setRisksAddSignal((signal) => signal + 1)}
-      >
+      <button type="button" onClick={() => setRisksAddSignal((signal) => signal + 1)}>
         Add risk signal
       </button>
-      <button
-        type="button"
-        onClick={() => setDecisionsAddSignal((signal) => signal + 1)}
-      >
+      <button type="button" onClick={() => setDecisionsAddSignal((signal) => signal + 1)}>
         Add decision signal
       </button>
       <button
@@ -250,10 +231,7 @@ function Harness({
       >
         Add blocker prefill
       </button>
-      <button
-        type="button"
-        onClick={() => setRenderCount((count) => count + 1)}
-      >
+      <button type="button" onClick={() => setRenderCount((count) => count + 1)}>
         Unrelated render
       </button>
 
@@ -273,62 +251,38 @@ describe("LeadFormDialogs Slides quick add", () => {
   it.each([
     ["Overview", false],
     ["Slides", true],
-  ])(
-    "routes Current and Next in %s through the shared Item host",
-    async (_, mode) => {
-      const user = userEvent.setup();
-      render(<Harness initialSlides={mode} />);
+  ])("routes Current and Next in %s through the shared Item host", async (_, mode) => {
+    const user = userEvent.setup();
+    render(<Harness initialSlides={mode} />);
 
-      await user.click(
-        screen.getByRole("button", { name: "Add current item" }),
-      );
-      expect(
-        screen.getAllByRole("dialog", { name: "current Item quick add" }),
-      ).toHaveLength(1);
-      await user.click(
-        screen.getByRole("button", { name: "Cancel mocked item" }),
-      );
+    await user.click(screen.getByRole("button", { name: "Add current item" }));
+    expect(screen.getAllByRole("dialog", { name: "current Item quick add" })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Cancel mocked item" }));
 
-      await user.click(screen.getByRole("button", { name: "Add next item" }));
-      expect(
-        screen.getAllByRole("dialog", { name: "next Item quick add" }),
-      ).toHaveLength(1);
-    },
-  );
+    await user.click(screen.getByRole("button", { name: "Add next item" }));
+    expect(screen.getAllByRole("dialog", { name: "next Item quick add" })).toHaveLength(1);
+  });
 
   it("routes Risk and Decision commands to one canonical editor", async () => {
     const user = userEvent.setup();
     render(<Harness />);
 
     await user.click(screen.getByRole("button", { name: "Add risk signal" }));
-    expect(
-      screen.getAllByRole("dialog", { name: "Risk quick add" }),
-    ).toHaveLength(1);
-    await user.click(
-      screen.getByRole("button", { name: "Cancel mocked risk" }),
-    );
+    expect(screen.getAllByRole("dialog", { name: "Risk quick add" })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Cancel mocked risk" }));
 
-    await user.click(
-      screen.getByRole("button", { name: "Add decision signal" }),
-    );
-    expect(
-      screen.getAllByRole("dialog", { name: "Decision quick add" }),
-    ).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Add decision signal" }));
+    expect(screen.getAllByRole("dialog", { name: "Decision quick add" })).toHaveLength(1);
   });
 
   it("routes Blocker to Risk with the supplied product and blocked severity", async () => {
     const user = userEvent.setup();
     render(<Harness />);
 
-    await user.click(
-      screen.getByRole("button", { name: "Add blocker prefill" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add blocker prefill" }));
 
     const dialog = screen.getByRole("dialog", { name: "Risk quick add" });
-    expect(dialog).toHaveAttribute(
-      "data-product-id",
-      expect.stringMatching(/.+/),
-    );
+    expect(dialog).toHaveAttribute("data-product-id", expect.stringMatching(/.+/));
     expect(dialog).toHaveAttribute("data-severity", "blocked");
   });
 
@@ -336,12 +290,7 @@ describe("LeadFormDialogs Slides quick add", () => {
     const user = userEvent.setup();
     const onRisksChange = vi.fn();
     const onDecisionsChange = vi.fn();
-    render(
-      <Harness
-        onRisksChange={onRisksChange}
-        onDecisionsChange={onDecisionsChange}
-      />,
-    );
+    render(<Harness onRisksChange={onRisksChange} onDecisionsChange={onDecisionsChange} />);
 
     await user.click(screen.getByRole("button", { name: "Add risk signal" }));
     await user.click(screen.getByRole("button", { name: "Save mocked risk" }));
@@ -350,12 +299,8 @@ describe("LeadFormDialogs Slides quick add", () => {
       expect.arrayContaining([expect.objectContaining({ id: "risk-new" })]),
     );
 
-    await user.click(
-      screen.getByRole("button", { name: "Add decision signal" }),
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Save mocked decision" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add decision signal" }));
+    await user.click(screen.getByRole("button", { name: "Save mocked decision" }));
     expect(onDecisionsChange).toHaveBeenCalledTimes(1);
     expect(onDecisionsChange.mock.calls[0]?.[0]).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "decision-new" })]),
@@ -377,17 +322,11 @@ describe("LeadFormDialogs Slides quick add", () => {
       expect(screen.queryByRole("dialog", { name: dialogName })).toBeNull();
 
       await user.click(screen.getByRole("button", { name: commandName }));
-      expect(
-        screen.getByRole("dialog", { name: dialogName }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: dialogName })).toBeInTheDocument();
       const cancelName =
-        dialogName === "Risk quick add"
-          ? "Cancel mocked risk"
-          : "Cancel mocked decision";
+        dialogName === "Risk quick add" ? "Cancel mocked risk" : "Cancel mocked decision";
       await user.click(screen.getByRole("button", { name: cancelName }));
-      await user.click(
-        screen.getByRole("button", { name: "Unrelated render" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Unrelated render" }));
       expect(screen.queryByRole("dialog", { name: dialogName })).toBeNull();
     },
   );

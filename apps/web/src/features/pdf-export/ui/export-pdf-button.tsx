@@ -6,7 +6,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@weeklyreport/ui/components/ui/tooltip";
+} from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { useState } from "react";
 
 import { usePdfExportJob } from "./use-pdf-export-job";
@@ -79,21 +79,12 @@ function ExportActionButton({
 
 // Disabled while editable (incl. reopen): backend exports only the
 // published read model.
-export function ExportPdfButton({
-  reportId,
-  periodStatus,
-}: ExportPdfButtonProps) {
+export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps) {
   // The open tooltip supplies its description; the closed trigger uses the
   // permanent reason so assistive tech receives the prerequisite once.
   const [tooltipOpen, setTooltipOpen] = useState(false);
-  const {
-    isExportable,
-    isGenerating,
-    disabled,
-    fallbackUrl,
-    recoveryRequired,
-    handleExport,
-  } = usePdfExportJob({ reportId, periodStatus });
+  const { isExportable, isGenerating, disabled, fallbackUrl, recoveryRequired, handleExport } =
+    usePdfExportJob({ reportId, periodStatus });
   const disabledReasonId = `${reportId}-export-pdf-disabled-reason`;
 
   const buttonClassName = exportButtonClassName(isGenerating);

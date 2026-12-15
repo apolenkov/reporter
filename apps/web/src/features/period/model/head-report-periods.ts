@@ -1,7 +1,4 @@
-import type {
-  CompiledHistoryEntry,
-  WeeklyReportGetResponse,
-} from "@weeklyreport/shared";
+import type { CompiledHistoryEntry, WeeklyReportGetResponse } from "@weeklyreport/shared";
 
 import type { ReportPeriod } from "../../report-sections";
 import { toNavigationPeriod } from "../../report-sections";
@@ -24,9 +21,7 @@ function historyEntryToPeriod(
   // may describe a different report (e.g. the active week resolved for a
   // superseded id) — never project that envelope onto this entry.
   const live =
-    lifecycleCandidate?.data.reportId === entry.reportId
-      ? lifecycleCandidate.data
-      : undefined;
+    lifecycleCandidate?.data.reportId === entry.reportId ? lifecycleCandidate.data : undefined;
   return toNavigationPeriod({
     id: entry.reportId,
     periodStart: live?.periodStart ?? entry.periodStart,
@@ -34,8 +29,7 @@ function historyEntryToPeriod(
     archived: live?.archived ?? entry.archived,
     isCurrent: entry.reportId === activeReportId,
     periodState:
-      live?.periodState ??
-      (entry.archived ? "archived" : entry.reopened ? "open" : "published"),
+      live?.periodState ?? (entry.archived ? "archived" : entry.reopened ? "open" : "published"),
   });
 }
 
@@ -62,17 +56,12 @@ export function deriveHeadPeriods(
   displayed: WeeklyReportGetResponse | undefined,
   reportId: string,
 ): readonly ReportPeriod[] {
-  const activeReportId =
-    active && active.status !== "no-period" ? active.reportId : null;
+  const activeReportId = active && active.status !== "no-period" ? active.reportId : null;
 
   const activeCandidate: PrependCandidate | null =
-    active && active.status !== "no-period"
-      ? { id: active.reportId, data: active }
-      : null;
+    active && active.status !== "no-period" ? { id: active.reportId, data: active } : null;
   const displayedCandidate: PrependCandidate | null =
-    displayed && displayed.status !== "no-period"
-      ? { id: reportId, data: displayed }
-      : null;
+    displayed && displayed.status !== "no-period" ? { id: reportId, data: displayed } : null;
   const candidates = [activeCandidate, displayedCandidate].filter(
     (candidate): candidate is PrependCandidate => candidate !== null,
   );

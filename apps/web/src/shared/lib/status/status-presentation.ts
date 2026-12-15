@@ -1,11 +1,5 @@
 import type { CanonicalStatus } from "@weeklyreport/shared";
-import {
-  AlertTriangle,
-  CircleCheck,
-  type LucideIcon,
-  OctagonX,
-  TriangleAlert,
-} from "lucide-react";
+import { AlertTriangle, CircleCheck, type LucideIcon, OctagonX, TriangleAlert } from "lucide-react";
 
 // Centralize status presentation while leaving token values and the vocabulary
 // owned by shared status semantics.
@@ -52,10 +46,7 @@ const STATUS_PRESENTATION: Record<CanonicalStatus, StatusPresentation> = {
   },
 };
 
-export function statusLabel(
-  status: CanonicalStatus,
-  variant: StatusLabelVariant,
-): string {
+export function statusLabel(status: CanonicalStatus, variant: StatusLabelVariant): string {
   return STATUS_PRESENTATION[status].labels[variant];
 }
 

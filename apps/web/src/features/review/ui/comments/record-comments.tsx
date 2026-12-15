@@ -5,33 +5,24 @@ import { type RecordCommentView } from "@weeklyreport/shared";
 import { shortItemLabel } from "../../../../shared/lib/format/short-label";
 import { ReviewCommentList } from "../../../../shared/ui/feedback/review-comment-list";
 import { RecordCommentComposer } from "./record-comment-composer";
-import {
-  CommentDeleteDialog,
-  CommentFeedbackMessage,
-} from "./record-comment-feedback";
+import { CommentDeleteDialog, CommentFeedbackMessage } from "./record-comment-feedback";
 import {
   type RecordCommentAnchor,
   useRecordCommentState,
-} from "./use-record-comment-state";
+} from "./reviewed-row/use-record-comment-state";
 
 export type { RecordCommentAnchor };
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function commentDeleteLabel(comment: RecordCommentView): string {
   const author = comment.reviewerName ?? "Reviewer";
   const shortened = shortItemLabel(comment.text);
-  return shortened
-    ? `Delete comment by ${author}: ${shortened}`
-    : `Delete comment by ${author}`;
+  return shortened ? `Delete comment by ${author}: ${shortened}` : `Delete comment by ${author}`;
 }
 
 // Subject-specific accessible names keep repeated composers distinguishable.
-function composerLabels(
-  subject: string | undefined,
-  subjectReference: string | undefined,
-) {
+function composerLabels(subject: string | undefined, subjectReference: string | undefined) {
   if (!subject) return {};
   const reference = subjectReference ? ` (${subjectReference})` : "";
   const excerpt = `${shortItemLabel(subject)}${reference}`;
@@ -131,18 +122,14 @@ export function RecordComments({
   const hasComments = comments.length > 0;
   if (!hasComments && !canCompose) return null;
   const requestDelete = (commentId: string) => {
-    c.setDeleteCandidate(
-      comments.find((candidate) => candidate.id === commentId) ?? null,
-    );
+    c.setDeleteCandidate(comments.find((candidate) => candidate.id === commentId) ?? null);
   };
   return (
     <div className="mt-1.5 flex flex-col gap-2 pl-2 md:pl-[calc(20px+3px+124px+3.5rem)]">
       {hasComments ? (
         <RecordCommentThread
           comments={comments}
-          canDelete={(comment) =>
-            canDeleteComment(comment, canReview, currentUserId, isAdmin)
-          }
+          canDelete={(comment) => canDeleteComment(comment, canReview, currentUserId, isAdmin)}
           onDelete={requestDelete}
           isDeletePending={c.isDeletePending}
         />

@@ -69,20 +69,16 @@ describe("AnalyticsCache", () => {
 
     await cache.invalidateAll();
 
-    expect(invalidateByPrefix).toHaveBeenCalledExactlyOnceWith(
-      "weeklyreport:analytics:",
-    );
-    expect([...backing.values.entries()]).toEqual([
-      ["other:keep", "preserved"],
-    ]);
+    expect(invalidateByPrefix).toHaveBeenCalledExactlyOnceWith("weeklyreport:analytics:");
+    expect([...backing.values.entries()]).toEqual([["other:keep", "preserved"]]);
   });
 
   it("keeps cache operations callable after extraction", async () => {
     const { getOrCompute, invalidateAll, onModuleDestroy } = cache;
 
-    await expect(
-      getOrCompute("weeklyreport:analytics:k", () => Promise.resolve(42)),
-    ).resolves.toBe(42);
+    await expect(getOrCompute("weeklyreport:analytics:k", () => Promise.resolve(42))).resolves.toBe(
+      42,
+    );
     await expect(invalidateAll()).resolves.toBeUndefined();
     await expect(onModuleDestroy()).resolves.toBeUndefined();
   });

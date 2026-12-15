@@ -1,7 +1,9 @@
 import { MS_PER_HOUR } from "@weeklyreport/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
+import { PeriodAccessError, PeriodService } from "./period.service";
+import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
 import {
   createSpyRepository,
   headSession,
@@ -9,9 +11,7 @@ import {
   noopInvalidate,
   reportId,
   type SpyReport,
-} from "./__tests__/period-service-harness.js";
-import { PeriodAccessError, PeriodService } from "./period.service";
-import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
+} from "./tests/period-service-harness.js";
 
 describe("PeriodService — reopen policy gate", () => {
   it("throws PeriodAccessError when allowReopenAfterPublish=false", async () => {
@@ -41,9 +41,9 @@ describe("PeriodService — reopen policy gate", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodAccessError);
+    await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodAccessError,
+    );
     expect(repo.reopenPeriod).not.toHaveBeenCalled();
   });
 
@@ -75,9 +75,9 @@ describe("PeriodService — reopen policy gate", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodAccessError);
+    await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodAccessError,
+    );
     expect(repo.reopenPeriod).not.toHaveBeenCalled();
   });
 
@@ -108,12 +108,9 @@ describe("PeriodService — reopen policy gate", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(reportId, headSession),
-    ).rejects.toMatchObject({
+    await expect(service.reopenPeriod(reportId, headSession)).rejects.toMatchObject({
       name: "PeriodAccessError",
-      message:
-        "Published period is missing publishedAt; reopen window cannot be enforced.",
+      message: "Published period is missing publishedAt; reopen window cannot be enforced.",
     });
     expect(repo.reopenPeriod).not.toHaveBeenCalled();
   });

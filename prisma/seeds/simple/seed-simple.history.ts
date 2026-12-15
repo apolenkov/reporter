@@ -16,8 +16,8 @@ import {
   LAST_DAY_OF_WEEK_OFFSET,
   plusDaysUTC,
   PREV_SUBMIT_AT,
-} from "./seed-simple.period.js";
-import { requireAssignment } from "./seed-simple.sections.js";
+} from "./seed-simple/seed-simple.period.js";
+import { requireAssignment } from "./seed-simple/seed-simple.sections.js";
 
 // Deterministic history IDs make re-runs idempotent; published and archive
 // blocks stay disjoint so residue from another seed cannot satisfy the journey.
@@ -54,8 +54,7 @@ export function archiveHistoryRowIds(
   readonly nextItemId: string;
   readonly statusId: string;
 } {
-  const baseTail =
-    ARCHIVE_BASE_TAIL + periodIdx * ARCHIVE_PERIOD_STRIDE + leadIdx;
+  const baseTail = ARCHIVE_BASE_TAIL + periodIdx * ARCHIVE_PERIOD_STRIDE + leadIdx;
   return {
     currentItemId: historyRowId(baseTail),
     nextItemId: historyRowId(baseTail + ARCHIVE_ITEM2_OFFSET),
@@ -122,9 +121,7 @@ async function seedPublishedSection(
 
 // Previous week's sections carry the RU content the "Fill from Previous"
 // affordance copies forward.
-export async function seedPublishedWeekSections(
-  prisma: PrismaClient,
-): Promise<void> {
+export async function seedPublishedWeekSections(prisma: PrismaClient): Promise<void> {
   console.log(
     '[seed-simple] Creating published-week sections (RU "Fill from Previous" content)...',
   );
@@ -145,10 +142,7 @@ interface ArchiveSectionContext {
 
 function buildArchiveItemRows(lead: LeadCfg, ctx: ArchiveSectionContext) {
   const { sectionId, submittedAt, createdAt, periodIdx, leadIdx } = ctx;
-  const { currentItemId, nextItemId } = archiveHistoryRowIds(
-    periodIdx,
-    leadIdx,
-  );
+  const { currentItemId, nextItemId } = archiveHistoryRowIds(periodIdx, leadIdx);
   return [
     {
       id: currentItemId,
@@ -228,14 +222,11 @@ async function seedArchivePeriod(
   reportIdx: number,
 ): Promise<void> {
   const submittedAt =
-    report.publishedAt ??
-    endOfDayUTC(plusDaysUTC(report.monday, LAST_DAY_OF_WEEK_OFFSET));
+    report.publishedAt ?? endOfDayUTC(plusDaysUTC(report.monday, LAST_DAY_OF_WEEK_OFFSET));
   const createdAt = plusDaysUTC(report.monday, 1);
   const firstLeadStatus = ARCHIVE_TRAFFIC_BY_PERIOD.at(reportIdx);
   if (!firstLeadStatus) {
-    throw new Error(
-      `No archive traffic light configured for period ${reportIdx}`,
-    );
+    throw new Error(`No archive traffic light configured for period ${reportIdx}`);
   }
 
   for (const [leadIdx, lead] of LEADS.entries()) {
@@ -252,9 +243,7 @@ async function seedArchivePeriod(
 }
 
 export async function seedArchivedHistory(prisma: PrismaClient): Promise<void> {
-  console.log(
-    "[seed-simple] Creating archived lead history sections (4 periods)...",
-  );
+  console.log("[seed-simple] Creating archived lead history sections (4 periods)...");
   const archivedReports = EXTRA_REPORTS.filter(
     (report) => report.status === ReportStatus.published,
   );

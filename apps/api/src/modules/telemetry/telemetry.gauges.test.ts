@@ -6,10 +6,7 @@ import {
   weeklyreportActiveLeadsTotal,
   weeklyreportReportsOnTimeRatio,
 } from "../../infrastructure/metrics/metrics.registry.js";
-import {
-  TelemetryGauges,
-  type TelemetryGaugesPort,
-} from "./telemetry.gauges.js";
+import { TelemetryGauges, type TelemetryGaugesPort } from "./telemetry.gauges.js";
 
 function buildPort(opts: {
   onTimeRatio?: number | null;
@@ -60,8 +57,8 @@ describe("TelemetryGauges", () => {
     const gauges = new TelemetryGauges(buildPort({ onTimeRatio: 0.85 }));
     gauges.onModuleInit();
 
-    // eslint-disable-next-line sonarjs/no-floating-point-equality -- asserts the port value (0.85) passes through the gauge unchanged; exact equality is intended
-    expect(await gaugeValue(weeklyreportReportsOnTimeRatio)).toBe(0.85);
+    // Asserts the port value (0.85) passes through the gauge unchanged.
+    expect(await gaugeValue(weeklyreportReportsOnTimeRatio)).toBeCloseTo(0.85, 12);
 
     gauges.onModuleDestroy();
   });
@@ -76,10 +73,7 @@ describe("TelemetryGauges", () => {
   });
 
   it("clears the prior on-time ratio when a later scrape has no data", async () => {
-    const onTimeRatioLastNPeriods = vi
-      .fn()
-      .mockResolvedValueOnce(0.42)
-      .mockResolvedValueOnce(null);
+    const onTimeRatioLastNPeriods = vi.fn().mockResolvedValueOnce(0.42).mockResolvedValueOnce(null);
     const port: TelemetryGaugesPort = {
       onTimeRatioLastNPeriods,
       activeLeadsLastPublishedPeriod: vi.fn().mockResolvedValue(0),
@@ -88,11 +82,9 @@ describe("TelemetryGauges", () => {
     const gauges = new TelemetryGauges(port);
     gauges.onModuleInit();
 
-    // eslint-disable-next-line sonarjs/no-floating-point-equality -- asserts the port value passes through unchanged before the no-data transition
-    expect(await gaugeValue(weeklyreportReportsOnTimeRatio)).toBe(0.42);
-    expect(Number.isNaN(await gaugeValue(weeklyreportReportsOnTimeRatio))).toBe(
-      true,
-    );
+    // Asserts the port value passes through unchanged before the no-data transition.
+    expect(await gaugeValue(weeklyreportReportsOnTimeRatio)).toBeCloseTo(0.42, 12);
+    expect(Number.isNaN(await gaugeValue(weeklyreportReportsOnTimeRatio))).toBe(true);
     expect(set).toHaveBeenNthCalledWith(1, 0.42);
     expect(set).toHaveBeenNthCalledWith(2, Number.NaN);
 
@@ -119,9 +111,7 @@ describe("TelemetryGauges — DB-outage fault isolation", () => {
   });
 
   it("on-time ratio collect clears the gauge to NaN on a query rejection (stale value is never exported as current)", async () => {
-    const errorSpy = vi
-      .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     // Pre-set a sentinel so we can prove the failing collect callback cleared
     // it — the gauge must not keep publishing 0.42 during a DB outage.
     weeklyreportReportsOnTimeRatio.set(0.42);
@@ -129,9 +119,7 @@ describe("TelemetryGauges — DB-outage fault isolation", () => {
     gauges.onModuleInit();
 
     // gaugeValue triggers the collect callback; it must resolve, not reject.
-    expect(Number.isNaN(await gaugeValue(weeklyreportReportsOnTimeRatio))).toBe(
-      true,
-    );
+    expect(Number.isNaN(await gaugeValue(weeklyreportReportsOnTimeRatio))).toBe(true);
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining("weeklyreportReportsOnTimeRatio"),
       expect.anything(),
@@ -141,16 +129,12 @@ describe("TelemetryGauges — DB-outage fault isolation", () => {
   });
 
   it("active-leads collect clears the gauge to NaN on a query rejection", async () => {
-    const errorSpy = vi
-      .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     weeklyreportActiveLeadsTotal.set(7);
     const gauges = new TelemetryGauges(buildThrowingPort(new Error("db down")));
     gauges.onModuleInit();
 
-    expect(Number.isNaN(await gaugeValue(weeklyreportActiveLeadsTotal))).toBe(
-      true,
-    );
+    expect(Number.isNaN(await gaugeValue(weeklyreportActiveLeadsTotal))).toBe(true);
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining("weeklyreportActiveLeadsTotal"),
       expect.anything(),
@@ -160,9 +144,7 @@ describe("TelemetryGauges — DB-outage fault isolation", () => {
   });
 
   it("both collect callbacks fail in one cycle: both log, neither propagates", async () => {
-    const errorSpy = vi
-      .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const gauges = new TelemetryGauges(buildThrowingPort(new Error("db down")));
     gauges.onModuleInit();
 

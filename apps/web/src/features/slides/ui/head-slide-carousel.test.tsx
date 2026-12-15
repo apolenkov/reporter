@@ -5,7 +5,7 @@ import {
   makeReportSectionFixture,
   type ReportSectionFixture,
 } from "../../../test-utils/report-section-fixtures";
-import { buildSectionSlideModel } from "../model/section-slide-model";
+import { buildSectionSlideModel } from "../model/section-slide-model/section-slide-model";
 import { HeadSlideCarousel } from "./head-slide-carousel";
 
 const makeSection = (over: ReportSectionFixture = {}) =>
@@ -51,11 +51,7 @@ describe("HeadSlideCarousel — collision-free keys across paginated pages", () 
 
   afterEach(() => {
     if (originalScrollIntoView) {
-      Object.defineProperty(
-        HTMLElement.prototype,
-        "scrollIntoView",
-        originalScrollIntoView,
-      );
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", originalScrollIntoView);
     } else {
       Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
     }
@@ -63,9 +59,7 @@ describe("HeadSlideCarousel — collision-free keys across paginated pages", () 
   });
 
   it("renders one card per paginated page and logs no duplicate-key warning", () => {
-    const errorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const base = buildSectionSlideModel(makeSection());
     // paginateSectionSlides splits one section's items across pages without
     // changing `id` — only `pageIndex` differs — reproducing the exact
@@ -73,13 +67,7 @@ describe("HeadSlideCarousel — collision-free keys across paginated pages", () 
     const pageOne = { ...base, pageIndex: 0, pageTotal: 2 };
     const pageTwo = { ...base, pageIndex: 1, pageTotal: 2 };
 
-    render(
-      <HeadSlideCarousel
-        slides={[pageOne, pageTwo]}
-        selectedIndex={0}
-        onSelect={vi.fn()}
-      />,
-    );
+    render(<HeadSlideCarousel slides={[pageOne, pageTwo]} selectedIndex={0} onSelect={vi.fn()} />);
 
     expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(2);
     const keyWarning = errorSpy.mock.calls.find((call) =>
@@ -98,11 +86,7 @@ describe("HeadSlideCarousel — collision-free keys across paginated pages", () 
     }));
     const onSelect = vi.fn();
     const { rerender } = render(
-      <HeadSlideCarousel
-        slides={slides}
-        selectedIndex={0}
-        onSelect={onSelect}
-      />,
+      <HeadSlideCarousel slides={slides} selectedIndex={0} onSelect={onSelect} />,
     );
 
     const previous = screen.getByRole("button", { name: "Previous slide" });
@@ -129,26 +113,13 @@ describe("HeadSlideCarousel — collision-free keys across paginated pages", () 
       configurable: true,
       value: 400,
     });
-    vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(100, 0, 400, 0),
-    );
-    vi.spyOn(selectedCard, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(520, 0, 180, 0),
-    );
+    vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 400, 0));
+    vi.spyOn(selectedCard, "getBoundingClientRect").mockReturnValue(new DOMRect(520, 0, 180, 0));
 
-    rerender(
-      <HeadSlideCarousel
-        slides={slides}
-        selectedIndex={1}
-        onSelect={onSelect}
-      />,
-    );
+    rerender(<HeadSlideCarousel slides={slides} selectedIndex={1} onSelect={onSelect} />);
     expect(previous).not.toBeDisabled();
     expect(next).not.toBeDisabled();
-    expect(screen.getByTestId("head-slide-card-1")).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    expect(screen.getByTestId("head-slide-card-1")).toHaveAttribute("aria-current", "true");
     expect(scrollToMock).toHaveBeenCalledWith({
       left: 460,
       behavior: "smooth",
@@ -158,16 +129,8 @@ describe("HeadSlideCarousel — collision-free keys across paginated pages", () 
     fireEvent.click(previous);
     expect(onSelect).toHaveBeenLastCalledWith(0);
 
-    rerender(
-      <HeadSlideCarousel
-        slides={slides}
-        selectedIndex={2}
-        onSelect={onSelect}
-      />,
-    );
-    expect(
-      screen.getByRole("button", { name: "Previous slide" }),
-    ).not.toBeDisabled();
+    rerender(<HeadSlideCarousel slides={slides} selectedIndex={2} onSelect={onSelect} />);
+    expect(screen.getByRole("button", { name: "Previous slide" })).not.toBeDisabled();
     expect(screen.getByRole("button", { name: "Next slide" })).toBeDisabled();
   });
 });

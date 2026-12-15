@@ -22,8 +22,7 @@ function risk(overrides: {
     severity: overrides.severity,
     text: overrides.text ?? "A real risk",
     impact: overrides.impact === undefined ? "Slips" : overrides.impact,
-    mitigation:
-      overrides.mitigation === undefined ? "Escalate" : overrides.mitigation,
+    mitigation: overrides.mitigation === undefined ? "Escalate" : overrides.mitigation,
   };
 }
 
@@ -67,9 +66,7 @@ describe("deriveItemAlarmFromRisks", () => {
 
   it("ignores a risk without an explicit stage", () => {
     expect(
-      deriveItemAlarmFromRisks(inProgress, [
-        risk({ stageNames: [], severity: "at-risk" }),
-      ]),
+      deriveItemAlarmFromRisks(inProgress, [risk({ stageNames: [], severity: "at-risk" })]),
     ).toBeNull();
   });
 
@@ -115,9 +112,7 @@ describe("deriveItemAlarmFromRisks", () => {
   ])("a blocked risk without %s floors nothing", (_label, missing) => {
     const draft = { stageNames: ["Development"], severity: "blocked" as const };
 
-    expect(
-      deriveItemAlarmFromRisks(inProgress, [risk({ ...draft, ...missing })]),
-    ).toBeNull();
+    expect(deriveItemAlarmFromRisks(inProgress, [risk({ ...draft, ...missing })])).toBeNull();
     expect(deriveItemAlarmFromRisks(inProgress, [risk(draft)])).toBe("blocked");
   });
 

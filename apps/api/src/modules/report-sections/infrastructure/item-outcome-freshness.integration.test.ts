@@ -7,9 +7,10 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { buildTransition } from "../../period/index.js";
 import { LeadFormConstraintError } from "../domain/lead-form-shared";
+import { resolvePlanTx } from "./item-outcome/item-outcome.transaction";
 import {
   assignOutcomeStage,
   createOutcomePeriod,
@@ -17,11 +18,9 @@ import {
   publishReportFixture,
   seedOutcomeItem,
   seedPriorPlan,
-} from "./item-outcome.integration.fixtures.js";
-import { resolvePlanTx } from "./item-outcome.transaction";
+} from "./item-outcome-source-freshness/item-outcome.integration.fixtures.js";
 
-const STALE_SOURCE_MESSAGE =
-  "This plan has a newer historical occurrence. Reload the report.";
+const STALE_SOURCE_MESSAGE = "This plan has a newer historical occurrence. Reload the report.";
 
 describe("item outcome source freshness (real database)", () => {
   const prisma = createTestPrisma();
@@ -39,10 +38,7 @@ describe("item outcome source freshness (real database)", () => {
     await disconnectTestPrisma();
   });
 
-  async function seedNewerTerminal(
-    stableId: string,
-    sourceKind: "submitted" | "published",
-  ) {
+  async function seedNewerTerminal(stableId: string, sourceKind: "submitted" | "published") {
     const item = await seedOutcomeItem(prisma, {
       sectionId: testData.section.id,
       projectId: testData.project.id,

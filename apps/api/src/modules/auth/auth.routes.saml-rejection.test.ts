@@ -6,15 +6,9 @@ import {
   loginAttemptsTotal,
   metricsRegistry,
 } from "../../infrastructure/metrics/metrics.registry.js";
-import {
-  type AuditLogger,
-  createNullAuditLogger,
-} from "../../test-utils/audit-logger.js";
-import {
-  createSamlAuthenticationCallback,
-  createSamlCallbackHandler,
-} from "./auth.routes";
-import type { SamlProfile } from "./user-session.js";
+import { type AuditLogger, createNullAuditLogger } from "../../test-utils/audit-logger.js";
+import { createSamlAuthenticationCallback, createSamlCallbackHandler } from "./auth.routes";
+import type { SamlProfile } from "./saml/user-session.js";
 
 const FRONTEND_URL = "https://app.example.com";
 const PROFILE: SamlProfile = {
@@ -80,9 +74,7 @@ describe("SAML authentication callback", () => {
       expect(target.origin).toBe(FRONTEND_URL);
       expect(target.pathname).toBe("/auth/error");
       expect(target.searchParams.get("reason")).toBe("invalid_assertion");
-      expect(location).toBe(
-        `${FRONTEND_URL}/auth/error?reason=invalid_assertion`,
-      );
+      expect(location).toBe(`${FRONTEND_URL}/auth/error?reason=invalid_assertion`);
       expect(next).not.toHaveBeenCalled();
     },
   );
@@ -178,9 +170,7 @@ describe("SAML post-passport callback — audit error hygiene", () => {
     req.user = PROFILE;
     const res = makeRes();
     const next = vi.fn();
-    const { deps, loginFail } = makeCallbackDeps(
-      vi.fn<AuditLogger["loginFail"]>(),
-    );
+    const { deps, loginFail } = makeCallbackDeps(vi.fn<AuditLogger["loginFail"]>());
 
     await createSamlCallbackHandler(deps)(req, res, next);
 

@@ -1,13 +1,13 @@
 import type { UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../../lib/logger.js";
+import { createNullLogger } from "../../../../lib/logger/logger.js";
 import type {
   PeriodAdminService,
   ReopenRequestAdminService,
 } from "../../../../modules/admin/index.js";
 import { createNullAuditLogger } from "../../../../test-utils/audit-logger.js";
-import { router } from "../../trpc.middleware.js";
+import { router } from "../../trpc/trpc.middleware.js";
 import { createAdminPeriodsProcedures } from "./periods.procedures.js";
 
 // Admin-only procedure: even the read needs an admin session in the context.
@@ -73,45 +73,36 @@ describe("admin.listPeriodsByState cursor contract (C0455)", () => {
 
   it.each([
     ["a garbage date", { periodStart: "not-a-date", id: CURSOR_ID }],
-    [
-      "a non-uuid id",
-      { periodStart: VALID_CURSOR.periodStart, id: "not-a-uuid" },
-    ],
+    ["a non-uuid id", { periodStart: VALID_CURSOR.periodStart, id: "not-a-uuid" }],
     // z.coerce.date() alone turns null into the epoch; a cursor must be a real row.
     ["a null periodStart", { periodStart: null, id: CURSOR_ID }],
-  ])(
-    "rejects %s as BAD_REQUEST before the domain call",
-    async (_label, cursor) => {
-      const { caller, listPeriodsByState } = buildCaller();
+  ])("rejects %s as BAD_REQUEST before the domain call", async (_label, cursor) => {
+    const { caller, listPeriodsByState } = buildCaller();
 
-      await expect(
-        caller.listPeriodsByState({
-          bucket: "archive",
-          cursor: cursor as never,
-        }),
-      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-      expect(listPeriodsByState).not.toHaveBeenCalled();
-    },
-  );
+    await expect(
+      caller.listPeriodsByState({
+        bucket: "archive",
+        cursor: cursor as never,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(listPeriodsByState).not.toHaveBeenCalled();
+  });
 
   it.each([
     ["an ISO timestamp", "2026-04-01T00:00:00.000Z"],
     ["a date-only value", "2026-10-25"],
-  ])(
-    "normalizes %s cursor to a Date before the domain call",
-    async (_label, periodStart) => {
-      const { caller, listPeriodsByState } = buildCaller();
+  ])("normalizes %s cursor to a Date before the domain call", async (_label, periodStart) => {
+    const { caller, listPeriodsByState } = buildCaller();
 
-      await caller.listPeriodsByState({
-        bucket: "archive",
-        cursor: { periodStart, id: CURSOR_ID },
-      });
+    await caller.listPeriodsByState({
+      bucket: "archive",
+      cursor: { periodStart, id: CURSOR_ID },
+    });
 
-      const call = listPeriodsByState.mock.calls[0]?.[0];
-      expect(call?.cursor?.periodStart).toBeInstanceOf(Date);
-      expect(call?.cursor?.periodStart).toEqual(new Date(periodStart));
-    },
-  );
+    const call = listPeriodsByState.mock.calls[0]?.[0];
+    expect(call?.cursor?.periodStart).toBeInstanceOf(Date);
+    expect(call?.cursor?.periodStart).toEqual(new Date(periodStart));
+  });
 
   it("rejects a null cursor as BAD_REQUEST", async () => {
     const { caller, listPeriodsByState } = buildCaller();

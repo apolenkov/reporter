@@ -11,8 +11,8 @@ import {
   parseCrawlState,
   readStateManifest,
   stateEntryPaths,
-} from "./states.ts";
-import { type Config, ROLES } from "./types.ts";
+} from "./states/states.ts";
+import { type Config, ROLES } from "./states/types.ts";
 
 const SECRETS = join(homedir(), ".local/state/wr-tester/secrets.env");
 const OUT_ROOT = join(
@@ -94,27 +94,19 @@ function childRole(value: string | undefined): string | null {
 }
 
 function stateNames(value: string | undefined): readonly CrawlState[] {
-  return value === undefined
-    ? CRAWL_STATES
-    : [...new Set(value.split(",").map(parseCrawlState))];
+  return value === undefined ? CRAWL_STATES : [...new Set(value.split(",").map(parseCrawlState))];
 }
 
 function limits(values: CliValues) {
   return {
     maxDepth: positive(values["max-depth"], "max-depth"),
-    widths: [
-      ...new Set(
-        values.widths.split(",").map((value) => positive(value, "widths")),
-      ),
-    ],
+    widths: [...new Set(values.widths.split(",").map((value) => positive(value, "widths")))],
     maxControls: positive(
-      values["max-controls"] ??
-        (values.full ? String(FULL_MAX_CONTROLS) : "40"),
+      values["max-controls"] ?? (values.full ? String(FULL_MAX_CONTROLS) : "40"),
       "max-controls",
     ),
     maxPages: positive(
-      values["max-pages"] ??
-        (values.full ? String(Number.MAX_SAFE_INTEGER) : "20"),
+      values["max-pages"] ?? (values.full ? String(Number.MAX_SAFE_INTEGER) : "20"),
       "max-pages",
     ),
   };
@@ -127,21 +119,14 @@ function fixture(
 ): CrawlStateManifest | null {
   const file = values["fixture-manifest"];
   if (file === undefined) {
-    if (values.synthetic)
-      throw new Error("--synthetic needs --fixture-manifest");
+    if (values.synthetic) throw new Error("--synthetic needs --fixture-manifest");
     return null;
   }
-  if (
-    !values.full ||
-    url !== SYNTHETIC_ORIGIN ||
-    process.env.CRAWL_SYNTHETIC_ORIGIN !== url
-  )
+  if (!values.full || url !== SYNTHETIC_ORIGIN || process.env.CRAWL_SYNTHETIC_ORIGIN !== url)
     throw new Error(
       "Synthetic fixtures require the guarded canonical tester stand; use walk.ts --full",
     );
-  const manifest = readStateManifest(
-    JSON.parse(readFileSync(file, "utf8")) as unknown,
-  );
+  const manifest = readStateManifest(JSON.parse(readFileSync(file, "utf8")) as unknown);
   if (!states.includes(manifest.state))
     throw new Error("Fixture manifest state must be included in --states");
   return manifest;
@@ -157,25 +142,16 @@ export function parseCli(argv: readonly string[]): Cli {
   const states = stateNames(values.states);
   const bounds = limits(values);
   const manifest = fixture(values, url, states);
-  const stamp = new Date()
-    .toISOString()
-    .replaceAll(/[:.]/g, "-")
-    .slice(0, STAMP_LENGTH);
+  const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-").slice(0, STAMP_LENGTH);
   return {
     config: {
       ...bounds,
       mode: values.full ? "full" : "quick",
-      state: manifest
-        ? `${manifest.state}${values.synthetic ? "+synthetic" : ""}`
-        : "observed",
+      state: manifest ? `${manifest.state}${values.synthetic ? "+synthetic" : ""}` : "observed",
       allowSynthetic: manifest !== null && values.synthetic,
       fixtureReportId: manifest?.reportId ?? null,
       entrypoints: manifest
-        ? stateEntryPaths(
-            role ?? roles[0] ?? "lead",
-            manifest.state,
-            values["admin-state-tabs"],
-          )
+        ? stateEntryPaths(role ?? roles[0] ?? "lead", manifest.state, values["admin-state-tabs"])
         : [],
       url,
       out: values.out ?? join(OUT_ROOT, `crawl-${stamp}`),
@@ -208,8 +184,6 @@ export function loadPasswords(file: string): Readonly<Record<string, string>> {
   }
   return {
     ...fromFile,
-    ...Object.fromEntries(
-      Object.entries(process.env).filter(([k]) => k.startsWith("PW_")),
-    ),
+    ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith("PW_"))),
   } as Record<string, string>;
 }

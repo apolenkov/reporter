@@ -43,11 +43,7 @@ test("the Agentation packages are development dependencies only", () => {
   const declaredAsDevelopment = new Set<string>();
   for (const path of manifests) {
     const manifest = JSON.parse(read(path)) as PackageManifest;
-    for (const field of [
-      "dependencies",
-      "optionalDependencies",
-      "peerDependencies",
-    ] as const) {
+    for (const field of ["dependencies", "optionalDependencies", "peerDependencies"] as const) {
       for (const name of ["agentation", "agentation-mcp"]) {
         assert.equal(
           manifest[field]?.[name],
@@ -75,9 +71,7 @@ test("only the product feedback feature imports the Agentation package", () => {
     .filter((path) => /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/u.test(path))
     .filter((path) => importsPackage.test(read(path)));
   assert.ok(importers.length > 0, "the widget must import the package");
-  const outside = importers.filter(
-    (path) => !path.startsWith(FEATURE_DIRECTORY),
-  );
+  const outside = importers.filter((path) => !path.startsWith(FEATURE_DIRECTORY));
   assert.deepEqual(outside, []);
 });
 
@@ -86,12 +80,7 @@ test("every deployment file keeps product feedback switched off", () => {
     String.raw`(?:${ENABLEMENT_FLAGS.join("|")})["']?\s*[:=]\s*["']?([A-Za-z]+)`,
     "gu",
   );
-  const files = trackedFiles(
-    "deploy",
-    "Dockerfile.api",
-    "Dockerfile.web",
-    ".gitlab-ci.yml",
-  );
+  const files = trackedFiles("deploy", "Dockerfile.api", "Dockerfile.web", ".gitlab-ci.yml");
   const assigned: { path: string; value: string }[] = [];
   for (const path of files) {
     for (const match of read(path).matchAll(assignment)) {

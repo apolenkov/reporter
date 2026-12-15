@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { isActiveLink } from "./nav-active";
 import { NavIcon } from "./nav-icon";
-import type { NavLink } from "./nav-links";
+import type { NavLink } from "./nav-links/nav-links";
 
 export function MobileNavLinks({
   links,

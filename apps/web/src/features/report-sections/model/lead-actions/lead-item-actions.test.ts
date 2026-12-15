@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { expectDefined } from "../../../../test-utils/expect-defined";
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
 import { applyDraftPatch } from "../lead-form/draft/lead-form-draft-patch";
-import { sectionToDraftPayload } from "../lead-section-draft-payload";
+import { sectionToDraftPayload } from "../lead-form-2/lead-section-draft-payload";
 import {
   buildConfirmAllCarriedPatch,
   buildConfirmCarriedItemPatch,
@@ -190,9 +190,7 @@ describe("buildMoveItemPatch", () => {
 
   it("returns no patch for a retry or an existing target lineage", () => {
     const source = { ...carriedItem(), carriedOver: false };
-    expect(
-      buildMoveItemPatch(section(source), source.id ?? "", "current"),
-    ).toBeNull();
+    expect(buildMoveItemPatch(section(source), source.id ?? "", "current")).toBeNull();
 
     const duplicate = {
       ...source,
@@ -209,9 +207,7 @@ describe("buildMoveItemPatch", () => {
     // neither occurrence (a deep snapshot catches an in-place mutation).
     expect(conflicted).toEqual(conflictedBefore);
     expect(
-      conflicted.items.filter(
-        (item) => item.stableId === source.stableId && item.type === "next",
-      ),
+      conflicted.items.filter((item) => item.stableId === source.stableId && item.type === "next"),
     ).toHaveLength(1);
 
     // A published source is read-only: no patch and no mutation.
@@ -234,9 +230,7 @@ describe("buildMoveItemPatch", () => {
     expect(buildMoveItemPatch(moved, source.id ?? "", "next")).toBeNull();
     expect(moved.items).toHaveLength(1);
     expect(
-      moved.items.filter(
-        (item) => item.stableId === source.stableId && item.type === "next",
-      ),
+      moved.items.filter((item) => item.stableId === source.stableId && item.type === "next"),
     ).toHaveLength(1);
   });
 
@@ -251,9 +245,7 @@ describe("buildMoveItemPatch", () => {
     const patch = buildMoveItemPatch(original, source.id ?? "", "current");
 
     expect(patch).not.toBeNull();
-    expect(
-      applyDraftPatch(original, expectDefined(patch)).items[0],
-    ).toMatchObject({
+    expect(applyDraftPatch(original, expectDefined(patch)).items[0]).toMatchObject({
       type: "current",
       workflowStatus: "postponed",
     });
@@ -284,10 +276,7 @@ describe("buildMoveItemPatch", () => {
     ],
     ["submitted", section(carriedItem(), "submitted")],
     ["foreign", section(carriedItem())],
-    [
-      "saved next step",
-      section({ ...carriedItem(), nextStepText: "Preserve this commitment" }),
-    ],
+    ["saved next step", section({ ...carriedItem(), nextStepText: "Preserve this commitment" })],
   ])("returns no patch for %s work", (kind, candidate) => {
     const itemId = kind === "foreign" ? crypto.randomUUID() : carriedItem().id;
     expect(buildMoveItemPatch(candidate, itemId ?? "", "next")).toBeNull();
@@ -297,10 +286,7 @@ describe("buildMoveItemPatch", () => {
 describe("buildConfirmCarriedItemPatch", () => {
   it("clears only the carried marker on an owned Current occurrence", () => {
     const original = section();
-    const patch = buildConfirmCarriedItemPatch(
-      original,
-      carriedItem().id ?? "",
-    );
+    const patch = buildConfirmCarriedItemPatch(original, carriedItem().id ?? "");
 
     expect(patch).not.toBeNull();
     const confirmed = applyDraftPatch(original, expectDefined(patch));
@@ -318,21 +304,12 @@ describe("buildConfirmCarriedItemPatch", () => {
       carriedOver: false,
     };
 
+    expect(buildConfirmCarriedItemPatch(section(confirmed), confirmed.id ?? "")).toBeNull();
+    expect(buildConfirmCarriedItemPatch(section(next), next.id ?? "")).toBeNull();
     expect(
-      buildConfirmCarriedItemPatch(section(confirmed), confirmed.id ?? ""),
+      buildConfirmCarriedItemPatch(section(carriedItem(), "submitted"), carriedItem().id ?? ""),
     ).toBeNull();
-    expect(
-      buildConfirmCarriedItemPatch(section(next), next.id ?? ""),
-    ).toBeNull();
-    expect(
-      buildConfirmCarriedItemPatch(
-        section(carriedItem(), "submitted"),
-        carriedItem().id ?? "",
-      ),
-    ).toBeNull();
-    expect(
-      buildConfirmCarriedItemPatch(section(next), crypto.randomUUID()),
-    ).toBeNull();
+    expect(buildConfirmCarriedItemPatch(section(next), crypto.randomUUID())).toBeNull();
   });
 });
 
@@ -353,25 +330,13 @@ describe("buildConfirmAllCarriedPatch", () => {
   }
 
   it("clears the marker on all N pending continuations in one patch", () => {
-    const original = sectionOf([
-      pending(1),
-      pending(2),
-      pending(3),
-      pending(4),
-    ]);
+    const original = sectionOf([pending(1), pending(2), pending(3), pending(4)]);
     const patch = expectDefined(buildConfirmAllCarriedPatch(original));
     const confirmed = applyDraftPatch(original, patch);
 
     expect(confirmed.items).toHaveLength(4);
-    expect(confirmed.items.map((item) => item.carriedOver)).toEqual([
-      false,
-      false,
-      false,
-      false,
-    ]);
-    expect(confirmed.items.map((item) => item.id)).toEqual(
-      original.items.map((item) => item.id),
-    );
+    expect(confirmed.items.map((item) => item.carriedOver)).toEqual([false, false, false, false]);
+    expect(confirmed.items.map((item) => item.id)).toEqual(original.items.map((item) => item.id));
   });
 
   it("leaves decided, Next and cancelled rows unchanged", () => {
@@ -402,9 +367,7 @@ describe("buildConfirmAllCarriedPatch", () => {
     const decided = { ...pending(1), carriedOver: false };
     expect(buildConfirmAllCarriedPatch(sectionOf([decided]))).toBeNull();
     expect(buildConfirmAllCarriedPatch(sectionOf([]))).toBeNull();
-    expect(
-      buildConfirmAllCarriedPatch(sectionOf([pending(1)], "submitted")),
-    ).toBeNull();
+    expect(buildConfirmAllCarriedPatch(sectionOf([pending(1)], "submitted"))).toBeNull();
   });
 });
 
@@ -470,23 +433,15 @@ describe("promoteContinuationPatch", () => {
     expect(promoted.workflowStatus).toBe("in_progress");
     expect(promoted.pausedReason).toBeNull();
     expect(promoted.carriedOver).toBe(false);
-    expect(itemWriteValid(promoteContinuationPatch("Follow-up work"))).toBe(
-      true,
-    );
+    expect(itemWriteValid(promoteContinuationPatch("Follow-up work"))).toBe(true);
   });
 });
 
 describe("continuationConflict", () => {
   it("flags a different existing commitment but allows same or blank", () => {
-    expect(continuationConflict({ nextStepText: "Old plan" }, "New plan")).toBe(
-      true,
-    );
-    expect(
-      continuationConflict({ nextStepText: "New plan" }, "  New plan  "),
-    ).toBe(false);
-    expect(continuationConflict({ nextStepText: null }, "New plan")).toBe(
-      false,
-    );
+    expect(continuationConflict({ nextStepText: "Old plan" }, "New plan")).toBe(true);
+    expect(continuationConflict({ nextStepText: "New plan" }, "  New plan  ")).toBe(false);
+    expect(continuationConflict({ nextStepText: null }, "New plan")).toBe(false);
   });
 });
 

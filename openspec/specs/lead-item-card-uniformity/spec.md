@@ -11,7 +11,7 @@ Keep lead section item cards at a uniform height while exposing truncated text t
 Every item card in a lead section MUST render at a uniform height within its
 section, using the shared empty-state placeholder card as the height reference,
 so a column of cards reads as an even grid rather than a ragged
-one. The cards are `apps/web/src/features/report-sections/ui/item-card.tsx`, rendered within
+one. The cards are `apps/web/src/features/report-sections/ui/item-card-status-icons/item-card.tsx`, rendered within
 `apps/web/src/shared/ui/report-shell/accordion-section.tsx`. A card with little content MUST pad to that
 reference height rather than shrink; a card whose text would exceed it MUST NOT
 grow past the reference height (its overflow is handled by the truncation

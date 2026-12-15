@@ -6,7 +6,7 @@ import {
   type OrganizationUpdate,
 } from "@weeklyreport/shared";
 
-import type { AppLogger } from "../../lib/logger.js";
+import type { AppLogger } from "../../lib/logger/logger.js";
 
 export interface OrganizationTransition {
   readonly previous: Organization;
@@ -18,9 +18,7 @@ export interface OrganizationRepository {
   // row is an invariant failure and must be surfaced, never created on read.
   readonly getOrganization: () => Promise<Organization>;
   // Implementations MUST keep id='singleton' — no new id is accepted on the wire.
-  readonly updateOrganization: (
-    input: OrganizationUpdate,
-  ) => Promise<OrganizationTransition>;
+  readonly updateOrganization: (input: OrganizationUpdate) => Promise<OrganizationTransition>;
 }
 
 // Singleton Organization identity; audit on write lives in the router
@@ -43,9 +41,7 @@ export class OrganizationService {
     });
   }
 
-  async updateOrganization(
-    input: OrganizationUpdate,
-  ): Promise<OrganizationTransition> {
+  async updateOrganization(input: OrganizationUpdate): Promise<OrganizationTransition> {
     const result = await this.repository.updateOrganization(input);
     const previous = organizationSchema.parse(result.previous);
     const next = organizationSchema.parse(result.next);

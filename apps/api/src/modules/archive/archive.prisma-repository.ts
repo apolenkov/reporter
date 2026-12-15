@@ -122,10 +122,7 @@ export class ArchivePrismaRepository implements ArchiveRepository {
       return { detail: null, totalSectionCount: 0 };
     }
 
-    const snapshot = requirePublishedSnapshot(
-      report.publishedSnapshot,
-      report.id,
-    );
+    const snapshot = requirePublishedSnapshot(report.publishedSnapshot, report.id);
     const assembled = requireScopedPublishedSnapshot(snapshot, session);
     // Summary and detail derive from the SAME assembled report, so the
     // portfolio total can never disagree with the detail (both risk-floored).
@@ -164,9 +161,7 @@ function toArchiveSummaryFromSnapshot(
   reportId: string,
 ): ArchiveReportSummary {
   if (snapshot.publishedAt === null) {
-    throw new Error(
-      `Archive report ${reportId} has publishedSnapshot but publishedAt is null`,
-    );
+    throw new Error(`Archive report ${reportId} has publishedSnapshot but publishedAt is null`);
   }
 
   return archiveReportSummarySchema.parse({
@@ -186,10 +181,7 @@ function readScopedSnapshot(
   },
   session: ArchiveScopeSession,
 ): AssembledReport {
-  const snapshot = requirePublishedSnapshot(
-    report.publishedSnapshot,
-    report.id,
-  );
+  const snapshot = requirePublishedSnapshot(report.publishedSnapshot, report.id);
 
   return requireScopedPublishedSnapshot(snapshot, session);
 }

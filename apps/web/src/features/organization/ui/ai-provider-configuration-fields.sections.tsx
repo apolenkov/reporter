@@ -1,7 +1,4 @@
-import type {
-  AiProviderProfile,
-  AiProviderReasoningMode,
-} from "@weeklyreport/shared";
+import type { AiProviderProfile, AiProviderReasoningMode } from "@weeklyreport/shared";
 import type { RefObject } from "react";
 
 import {
@@ -18,8 +15,7 @@ import {
 } from "./ai-provider-configuration-fields.types";
 
 function fieldUpdater<T extends object>(form: T, onChange: (value: T) => void) {
-  return <K extends keyof T>(key: K, value: T[K]) =>
-    onChange({ ...form, [key]: value });
+  return <K extends keyof T>(key: K, value: T[K]) => onChange({ ...form, [key]: value });
 }
 
 function GenerationModelFields({
@@ -85,10 +81,7 @@ function GenerationReasoningFields({
           className={FIELD_CLASS}
           value={form.reasoningMode}
           onChange={(event) =>
-            update(
-              "reasoningMode",
-              event.target.value as AiProviderReasoningMode,
-            )
+            update("reasoningMode", event.target.value as AiProviderReasoningMode)
           }
           disabled={busy}
         >
@@ -105,9 +98,7 @@ function GenerationReasoningFields({
             aria-label="Custom reasoning value"
             className={FIELD_CLASS}
             value={form.reasoningCustomValue}
-            onChange={(event) =>
-              update("reasoningCustomValue", event.target.value)
-            }
+            onChange={(event) => update("reasoningCustomValue", event.target.value)}
             disabled={busy}
             maxLength={64}
             aria-invalid={reasoningInvalid || undefined}
@@ -144,11 +135,7 @@ export function GenerationFields({
       className="flex h-full flex-col gap-4 rounded-[var(--radius)] bg-[var(--color-surface-hover)]/60 p-4 sm:p-5"
       data-testid="ai-provider-generation-section"
     >
-      <SectionHeading
-        eyebrow="01"
-        title="Generation"
-        description="Planner and answer models."
-      />
+      <SectionHeading eyebrow="01" title="Generation" description="Planner and answer models." />
       <div className="grid gap-3 sm:grid-cols-2">
         <ProfileField
           connectionRole="generation"
@@ -269,10 +256,7 @@ export function EmbeddingFields({
           className={FIELD_CLASS}
           value={form.mode}
           onChange={(event) =>
-            update(
-              "mode",
-              event.target.value as AiProviderFormState["embeddings"]["mode"],
-            )
+            update("mode", event.target.value as AiProviderFormState["embeddings"]["mode"])
           }
           disabled={busy || requiresSeparateEmbeddings}
         >

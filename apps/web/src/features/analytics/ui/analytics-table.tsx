@@ -42,9 +42,7 @@ export function AnalyticsTable({
         tabIndex={0}
         role="region"
         aria-labelledby={headingId}
-        aria-describedby={
-          showScrollHint ? `${headingId}-scroll-hint` : undefined
-        }
+        aria-describedby={showScrollHint ? `${headingId}-scroll-hint` : undefined}
       >
         <table
           className={TABLE_CLASS}
@@ -67,19 +65,14 @@ export function AnalyticsTable({
           id={`${headingId}-scroll-hint`}
           className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(dataColumns)}`}
         >
-          <span aria-hidden="true">↔</span> Scroll horizontally to see all
-          columns.
+          <span aria-hidden="true">↔</span> Scroll horizontally to see all columns.
         </p>
       ) : null}
     </>
   );
 }
 
-export function StickyColumnHeader({
-  children,
-}: {
-  readonly children: ReactNode;
-}) {
+export function StickyColumnHeader({ children }: { readonly children: ReactNode }) {
   return (
     <th scope="col" className={`${STICKY} z-20 font-semibold`}>
       {children}
@@ -137,9 +130,5 @@ export function DataCell({
   readonly className?: string;
   readonly numeric?: boolean;
 }) {
-  return (
-    <td className={`px-3 py-2 ${numeric ? "text-right" : ""} ${className}`}>
-      {children}
-    </td>
-  );
+  return <td className={`px-3 py-2 ${numeric ? "text-right" : ""} ${className}`}>{children}</td>;
 }

@@ -35,9 +35,7 @@ describe('renderEmail — kind="deadline"', () => {
 
     expect(out.text).toBeTruthy();
     expect(out.text).toContain("Hi Lead Alpha");
-    expect(out.text).toContain(
-      "http://localhost:3000/lead/report?reportId=abc-123",
-    );
+    expect(out.text).toContain("http://localhost:3000/lead/report?reportId=abc-123");
     expect(out.text).toContain("2026-04-13 → 2026-04-19");
     expect(out.text).toContain(formattedDeadline);
   });
@@ -47,9 +45,7 @@ describe('renderEmail — kind="deadline"', () => {
 
     expect(out.subject).toMatch(/^\[Demo\]/);
     expect(out.subject).toContain("2026-04-13");
-    expect(`${out.subject}\n${out.html}\n${out.text}`).not.toMatch(
-      /24\s*(?:h|hours?)/i,
-    );
+    expect(`${out.subject}\n${out.html}\n${out.text}`).not.toMatch(/24\s*(?:h|hours?)/i);
     expect(out.html).toContain(formattedDeadline);
     expect(out.text).toContain(formattedDeadline);
   });
@@ -150,9 +146,7 @@ describe('renderEmail — kind="escalation"', () => {
         lateLeads: [expectDefined(beta), expectDefined(alpha)],
       },
     });
-    expect(out.html.indexOf("Lead Beta")).toBeLessThan(
-      out.html.indexOf("Lead Alpha"),
-    );
+    expect(out.html.indexOf("Lead Beta")).toBeLessThan(out.html.indexOf("Lead Alpha"));
 
     const single = await renderEmail({
       kind: "escalation",
@@ -200,9 +194,7 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
         headName: hostile,
         cycleDate: hostile,
         reportPeriod: hostile,
-        lateLeads: [
-          { leadName: hostile, sectionTitle: hostile, deadlineIso: hostile },
-        ],
+        lateLeads: [{ leadName: hostile, sectionTitle: hostile, deadlineIso: hostile }],
         organization: evilOrg,
       },
     });
@@ -219,9 +211,7 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
         headName: "A & B",
         cycleDate: "2026-04-19",
         reportPeriod: "P",
-        lateLeads: [
-          { leadName: "L", sectionTitle: "S", deadlineIso: "2026-04-19" },
-        ],
+        lateLeads: [{ leadName: "L", sectionTitle: "S", deadlineIso: "2026-04-19" }],
         organization,
       },
     });

@@ -10,7 +10,7 @@ import { addDeletionIntentIssues } from "./incomplete-record-deletion.schema.js"
 import {
   draftSaveObjectSchema,
   MAX_RECORDS_PER_SECTION_SAVE,
-} from "./section.schema.js";
+} from "./record-omission-disclosure/section.schema.js";
 import {
   decisionInputSchema,
   decisionReadModelSchema,
@@ -18,7 +18,7 @@ import {
   riskInputSchema,
   riskReadModelSchema,
   type riskWriteSchema,
-} from "./section-record.schema.js";
+} from "./record-omission-disclosure/section-record.schema.js";
 
 // A draft may leave a detail empty: the form's cleared control (empty or
 // whitespace-only) normalises to null. Any other value keeps safeText's
@@ -46,30 +46,21 @@ const addParentIssues = (
   if (!addParentXorIssue(productId, value.activityId, productPath, ctx)) {
     return;
   }
-  addParentStageIssues(
-    productId,
-    value.activityId,
-    value.stageNames?.length ?? 0,
-    ctx,
-  );
+  addParentStageIssues(productId, value.activityId, value.stageNames?.length ?? 0, ctx);
 };
 
 /** Validates a risk draft write whose impact and mitigation may be missing. */
 export const draftRiskWriteSchema = riskInputSchema
   .unwrap()
   .extend({ impact: draftDetailField, mitigation: draftDetailField })
-  .superRefine((value, ctx) =>
-    addParentIssues(value, value.projectId, "projectId", ctx),
-  )
+  .superRefine((value, ctx) => addParentIssues(value, value.projectId, "projectId", ctx))
   .readonly();
 
 /** Validates a decision draft write whose impact may be missing. */
 export const draftDecisionWriteSchema = decisionInputSchema
   .unwrap()
   .extend({ impact: draftDetailField })
-  .superRefine((value, ctx) =>
-    addParentIssues(value, value.productId, "productId", ctx),
-  )
+  .superRefine((value, ctx) => addParentIssues(value, value.productId, "productId", ctx))
   .readonly();
 
 /** Describes a risk on its author's form, including an incomplete draft. */
@@ -79,9 +70,7 @@ export const draftRiskReadModelSchema = z
     impact: storedDetailField,
     mitigation: storedDetailField,
   })
-  .superRefine((value, ctx) =>
-    addParentIssues(value, value.projectId, "projectId", ctx),
-  )
+  .superRefine((value, ctx) => addParentIssues(value, value.projectId, "projectId", ctx))
   .readonly();
 
 /** Describes a decision on its author's form, including an incomplete draft. */
@@ -90,9 +79,7 @@ export const draftDecisionReadModelSchema = z
     ...decisionReadModelSchema.unwrap().shape,
     impact: storedDetailField,
   })
-  .superRefine((value, ctx) =>
-    addParentIssues(value, value.productId, "productId", ctx),
-  )
+  .superRefine((value, ctx) => addParentIssues(value, value.productId, "productId", ctx))
   .readonly();
 
 /**
@@ -101,14 +88,8 @@ export const draftDecisionReadModelSchema = z
  */
 export const incompleteDraftSaveSchema = draftSaveObjectSchema
   .extend({
-    risks: z
-      .array(draftRiskWriteSchema)
-      .max(MAX_RECORDS_PER_SECTION_SAVE)
-      .readonly(),
-    decisions: z
-      .array(draftDecisionWriteSchema)
-      .max(MAX_RECORDS_PER_SECTION_SAVE)
-      .readonly(),
+    risks: z.array(draftRiskWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
+    decisions: z.array(draftDecisionWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
   })
   .superRefine(addDeletionIntentIssues)
   .readonly();
@@ -130,13 +111,9 @@ export type SubmittedRiskRecord = z.infer<typeof riskReadModelSchema>;
 /** Complete decision as public, submitted and published projections carry it. */
 export type SubmittedDecisionRecord = z.infer<typeof decisionReadModelSchema>;
 /** Section draft save input that may carry incomplete risks and decisions. */
-export type IncompleteDraftSaveInput = z.infer<
-  typeof incompleteDraftSaveSchema
->;
+export type IncompleteDraftSaveInput = z.infer<typeof incompleteDraftSaveSchema>;
 /** The same save as a client sends it, before parsing normalises details. */
-export type IncompleteDraftSavePayload = z.input<
-  typeof incompleteDraftSaveSchema
->;
+export type IncompleteDraftSavePayload = z.input<typeof incompleteDraftSaveSchema>;
 
 interface RiskDetails {
   readonly impact: string | null;

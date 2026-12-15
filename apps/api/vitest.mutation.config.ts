@@ -8,7 +8,7 @@ export default mergeConfig(
   baseConfig,
   defineConfig({
     test: {
-      setupFiles: ["./src/test-utils/test-env.setup.ts"],
+      setupFiles: ["./src/test-utils/test-env/test-env.setup.ts"],
       include: ["src/modules/period/domain/period-transition.test.ts"],
     },
   }),

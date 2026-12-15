@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { reportSectionReadModelSchema } from "../report-sections/section.schema.js";
+import { reportSectionReadModelSchema } from "../report-sections/record-omission-disclosure/section.schema.js";
 import { buildPortfolioProductsFromSnapshotSections } from "./report-portfolio-products.js";
 
 const uuid = (kind: number, n: number) =>
@@ -78,11 +78,7 @@ describe("buildPortfolioProductsFromSnapshotSections referenced-only products", 
       }),
     ]);
 
-    expect(result.map(({ productName }) => productName)).toEqual([
-      "Альфа",
-      "Бета",
-      "Яблоко",
-    ]);
+    expect(result.map(({ productName }) => productName)).toEqual(["Альфа", "Бета", "Яблоко"]);
   });
 });
 
@@ -113,13 +109,10 @@ describe("buildPortfolioProductsFromSnapshotSections occurrence bound", () => {
   it("computes the stage count without a call-stack RangeError", () => {
     const base = owned(1, 2);
     const widest = owned(2, 5);
-    const sections = Array.from(
-      { length: OCCURRENCES_ABOVE_SPREAD_LIMIT },
-      (_, index) => ({
-        ...(index === 1 ? widest : base),
-        authorId: uuid(3, index + 1),
-      }),
-    );
+    const sections = Array.from({ length: OCCURRENCES_ABOVE_SPREAD_LIMIT }, (_, index) => ({
+      ...(index === 1 ? widest : base),
+      authorId: uuid(3, index + 1),
+    }));
 
     const [result] = buildPortfolioProductsFromSnapshotSections(sections);
 

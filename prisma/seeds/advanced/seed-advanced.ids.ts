@@ -18,10 +18,7 @@ export const PUBLISHED_SUFFIX: ReportSuffix = "2";
 export const HISTORY_SUFFIXES: readonly ReportSuffix[] = ["3", "4", "5"];
 
 // 0000000040{r}{N}: active, published, and history suffix plus lead slot.
-export function sectionId(
-  reportSuffix: ReportSuffix,
-  leadIndex: number,
-): string {
+export function sectionId(reportSuffix: ReportSuffix, leadIndex: number): string {
   return `${UUID_PREFIX}0000000040${reportSuffix}${leadIndex}`;
 }
 
@@ -32,9 +29,7 @@ const ASSIGNMENT_STAGE_FIELD_WIDTH = 1;
 const fixedHex = (value: number, width: number): string => {
   const capacity = HEX_RADIX ** width;
   if (!Number.isInteger(value) || value < 0 || value >= capacity) {
-    throw new RangeError(
-      `Seed ID field must be an integer in 0..${capacity - 1}`,
-    );
+    throw new RangeError(`Seed ID field must be an integer in 0..${capacity - 1}`);
   }
   return value.toString(HEX_RADIX).padStart(width, "0");
 };
@@ -52,11 +47,7 @@ const recordId = (
 };
 
 /** Item sequence uses a fixed 8-bit lead and 12-bit sequence field. */
-export function itemId(
-  reportSuffix: ReportSuffix,
-  leadIndex: number,
-  itemSeq: number,
-): string {
+export function itemId(reportSuffix: ReportSuffix, leadIndex: number, itemSeq: number): string {
   return recordId("5", reportSuffix, leadIndex, itemSeq);
 }
 
@@ -69,11 +60,7 @@ export function projectStatusId(
   return recordId("6", reportSuffix, leadIndex, prodSeq);
 }
 
-export function stageStatusId(
-  leadIndex: number,
-  prodSeq: number,
-  stageSeq: number,
-): string {
+export function stageStatusId(leadIndex: number, prodSeq: number, stageSeq: number): string {
   // The fixture's lead, product, and stage slots fit these minimum-width segments.
   const lead = leadIndex.toString().padStart(LEAD_FIELD_WIDTH, "0");
   const prod = prodSeq.toString().padStart(PROD_FIELD_WIDTH, "0");

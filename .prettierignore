@@ -1,32 +1,42 @@
-node_modules
-dist
-.next
-.next-docker-dev
-.next-lane_*
-coverage
-.turbo
-.worktrees
-.pnpm-store
-.logs
-ci-reports
-output
-apps/api/storage
-.codegraph
-.abide
-.kilo
-.superpowers
-.opencode
-.playwright-cli
-.playwright-mcp
-.devin
-.claude/worktrees
-.pi/goals
-.pi/subagents
-.pi/skills/openspec-*
-.pi/prompts/opsx-*.md
+# Paths Prettier does not format (workspace standard, TASK-1389): targeted paths
+# with a reason above each group, never masks over the whole source tree.
+
+# Generated and local build/runtime outputs (not tracked source).
+.next/
+.next-docker-dev/
+.next-lane_*/
+dist/
+coverage/
+.turbo/
+.logs/
+ci-reports/
+output/
+apps/api/storage/
+
+# Local worktrees, package stores and tool caches (machine-local state).
+.worktrees/
+.pnpm-store/
+.codegraph/
+.abide/
+.kilo/
+.superpowers/
+.opencode/
+.playwright-cli/
+.playwright-mcp/
+.devin/
+.devin-artifacts/
+.claude/worktrees/
+.agents/skills/
+.pi/goals/
+.pi/subagents/
+.pi/skills/
+.pi/prompts/
+
+# Generated lockfile (pnpm owns its formatting and line endings).
 pnpm-lock.yaml
-.devin-artifacts
-.claude/commands/opsx
-.claude/skills/openspec-*
-.agents/skills/openspec-*
+
+# Helm chart templates use Go template syntax that Prettier cannot parse.
 deploy/helm/weeklyreport/templates/
+
+# Vitest snapshot artifacts preserve their exact v1 serialization.
+**/snapshots/**/*.snap

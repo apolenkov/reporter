@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { getBullMQOptions } from "../../../infrastructure/bullmq/bullmq-options";
 import type { EnvConfig } from "../../../infrastructure/config/env.schema";
-import { requireEnv } from "../../../lib/env";
+import { requireEnv } from "../../../lib/dev-auth-fence/env";
 import {
   AI_PROVIDER_TEST_QUEUE_NAME,
   AiProviderTestBullmqEnqueuer,

@@ -20,11 +20,7 @@ import {
   type ReviewSession,
   scopeCoversGroup,
 } from "../domain/review-authz.js";
-import {
-  ReviewAccessError,
-  ReviewConstraintError,
-  ReviewNotFoundError,
-} from "./review.service.js";
+import { ReviewAccessError, ReviewConstraintError, ReviewNotFoundError } from "./review.service.js";
 
 // A comment's single record anchor (exactly one set; the shared Zod input
 // enforces that before this layer).
@@ -34,10 +30,7 @@ export interface RecordAnchor {
   readonly decisionId?: string;
 }
 
-export type ReviewWriteActor = Pick<
-  ReviewSession,
-  "userId" | "role" | "reportingGroupId"
->;
+export type ReviewWriteActor = Pick<ReviewSession, "userId" | "role" | "reportingGroupId">;
 
 // Section facts a verdict reads — owning group and period lifecycle.
 export interface VerdictContext {
@@ -72,10 +65,7 @@ export interface ReviewActionsRepository {
     reportId: string,
     groupId: string,
   ): Promise<ReviewAcknowledgementView>;
-  listAcknowledgements(
-    reportId: string,
-    groupId: string,
-  ): Promise<ReviewAcknowledgementView[]>;
+  listAcknowledgements(reportId: string, groupId: string): Promise<ReviewAcknowledgementView[]>;
   getRecordAnchorGroup(
     anchor: RecordAnchor,
     actorUserId: string,
@@ -129,11 +119,7 @@ export class ReviewActionsService {
     if (session.role !== "lead") {
       throw new ReviewNotFoundError("Record not found.");
     }
-    const comment = await this.repository.insertLeadItemComment(
-      session,
-      input.itemId,
-      input.text,
-    );
+    const comment = await this.repository.insertLeadItemComment(session, input.itemId, input.text);
     return recordCommentViewSchema.parse(comment);
   }
 
@@ -142,11 +128,7 @@ export class ReviewActionsService {
     input: { reportId: string; groupId: string },
   ): Promise<ReviewAcknowledgementView> {
     this.assertScope(session, input.groupId);
-    const ack = await this.repository.acknowledge(
-      session,
-      input.reportId,
-      input.groupId,
-    );
+    const ack = await this.repository.acknowledge(session, input.reportId, input.groupId);
     return reviewAcknowledgementViewSchema.parse(ack);
   }
 
@@ -155,10 +137,7 @@ export class ReviewActionsService {
     input: { reportId: string; groupId: string },
   ): Promise<ReviewAcknowledgementView[]> {
     this.assertScope(session, input.groupId);
-    const acks = await this.repository.listAcknowledgements(
-      input.reportId,
-      input.groupId,
-    );
+    const acks = await this.repository.listAcknowledgements(input.reportId, input.groupId);
     const parsed = reviewAcknowledgementViewSchema.array().parse(acks);
     // Head/Admin keep the scoped named roster; every other
     // admitted role reads only the caller's own receipt. The head/admin allowlist
@@ -174,24 +153,14 @@ export class ReviewActionsService {
       }));
   }
 
-  async comment(
-    session: ReviewSession,
-    input: ReviewCommentInput,
-  ): Promise<RecordCommentView> {
+  async comment(session: ReviewSession, input: ReviewCommentInput): Promise<RecordCommentView> {
     const anchor = toAnchor(input);
-    const context = await this.repository.getRecordAnchorGroup(
-      anchor,
-      session.userId,
-    );
+    const context = await this.repository.getRecordAnchorGroup(anchor, session.userId);
     if (!context) {
       throw new ReviewNotFoundError("Record not found.");
     }
     await this.assertReviewer(session, context.groupId);
-    const comment = await this.repository.insertComment(
-      session,
-      anchor,
-      input.text,
-    );
+    const comment = await this.repository.insertComment(session, anchor, input.text);
     return recordCommentViewSchema.parse(comment);
   }
 
@@ -199,10 +168,7 @@ export class ReviewActionsService {
     session: ReviewSession,
     input: { commentId: string },
   ): Promise<{ success: true }> {
-    const context = await this.repository.getCommentContext(
-      input.commentId,
-      session.userId,
-    );
+    const context = await this.repository.getCommentContext(input.commentId, session.userId);
     if (!context) {
       throw new ReviewNotFoundError("Comment not found.");
     }
@@ -215,9 +181,7 @@ export class ReviewActionsService {
       context.groupId !== null &&
       session.reportingGroupId === context.groupId;
     if (session.role !== "admin" && !isAuthor && !isGroupHead) {
-      throw new ReviewAccessError(
-        "You can only delete your own review comment.",
-      );
+      throw new ReviewAccessError("You can only delete your own review comment.");
     }
     await this.repository.deleteComment(input.commentId, session);
     return { success: true };
@@ -232,17 +196,13 @@ export class ReviewActionsService {
       comment?: string | undefined;
     },
   ): Promise<ReviewVerdictResult> {
-    const context = await this.repository.getVerdictContext(
-      input.reportSectionId,
-    );
+    const context = await this.repository.getVerdictContext(input.reportSectionId);
     if (!context) {
       throw new ReviewNotFoundError("Section not found.");
     }
     await this.assertReviewer(session, context.groupId);
     if (!isEditablePeriod(context)) {
-      throw new ReviewConstraintError(
-        "This period is not editable; a verdict cannot be recorded.",
-      );
+      throw new ReviewConstraintError("This period is not editable; a verdict cannot be recorded.");
     }
     const { unsubmitted } = await this.repository.postVerdict({
       sectionId: input.reportSectionId,
@@ -260,16 +220,11 @@ export class ReviewActionsService {
 
   private assertScope(session: ReviewSession, groupId: string): void {
     if (!scopeCoversGroup(session, groupId)) {
-      throw new ReviewAccessError(
-        "You do not have access to this group's report.",
-      );
+      throw new ReviewAccessError("You do not have access to this group's report.");
     }
   }
 
-  private async assertReviewer(
-    session: ReviewSession,
-    groupId: string | null,
-  ): Promise<void> {
+  private async assertReviewer(session: ReviewSession, groupId: string | null): Promise<void> {
     // Admin is a reviewer everywhere (even a group-less section). Otherwise a
     // group is required: head of THAT group is implicit; a viewer's designation
     // lives on the ViewerGroupAccess row for THAT group (`canReview`).
@@ -278,13 +233,8 @@ export class ReviewActionsService {
       groupId !== null && session.role === "viewer"
         ? await this.repository.getViewerCanReview(session.userId, groupId)
         : false;
-    if (
-      groupId === null ||
-      !isDesignatedReviewer(session, groupId, canReviewFlag)
-    ) {
-      throw new ReviewAccessError(
-        "You are not a designated reviewer for this group.",
-      );
+    if (groupId === null || !isDesignatedReviewer(session, groupId, canReviewFlag)) {
+      throw new ReviewAccessError("You are not a designated reviewer for this group.");
     }
   }
 }

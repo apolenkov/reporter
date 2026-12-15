@@ -5,7 +5,7 @@
 // imports the consent/target assertion, and anything it imports is compiled
 // into the production Docker image. The prisma/ tooling tree must never land
 // in that image (Dockerfile.api hygiene gate forbids guards/operations/seeds
-// paths under /app/apps). prisma/guards/_destructive-guard.ts re-exports this
+// paths under /app/apps). prisma/guards/destructive-guard.ts re-exports this
 // module so existing script and test importers keep working unchanged.
 //
 // E2E destructive work has one deliberately narrow target contract. Production
@@ -63,19 +63,11 @@ const rawPortFromBracketedHost = (
 ): string | undefined => {
   const closingBracket = hostAndPort.indexOf("]");
   if (closingBracket === -1) {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      "DATABASE_URL has an ambiguous IPv6 host or port.",
-    );
+    return refuse(scriptName, databaseUrl, "DATABASE_URL has an ambiguous IPv6 host or port.");
   }
   const suffix = hostAndPort.slice(closingBracket + 1);
   if (suffix !== "" && !/^:\d+$/u.test(suffix)) {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      "DATABASE_URL has an ambiguous IPv6 host or port.",
-    );
+    return refuse(scriptName, databaseUrl, "DATABASE_URL has an ambiguous IPv6 host or port.");
   }
   return suffix === "" ? undefined : suffix.slice(1);
 };
@@ -88,11 +80,7 @@ const rawPortFromHostname = (
   const firstColon = hostAndPort.indexOf(":");
   const lastColon = hostAndPort.lastIndexOf(":");
   if (firstColon !== lastColon) {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      "DATABASE_URL IPv6 hosts must use brackets.",
-    );
+    return refuse(scriptName, databaseUrl, "DATABASE_URL IPv6 hosts must use brackets.");
   }
   return firstColon === -1 ? undefined : hostAndPort.slice(firstColon + 1);
 };
@@ -130,26 +118,15 @@ const assertRawUrlSyntax = (scriptName: string, databaseUrl: string): void => {
       "DATABASE_URL must not contain ASCII whitespace or control characters.",
     );
   if (databaseUrl.includes("?") || databaseUrl.includes("#"))
-    refuse(
-      scriptName,
-      databaseUrl,
-      "DATABASE_URL must not contain query or fragment delimiters.",
-    );
+    refuse(scriptName, databaseUrl, "DATABASE_URL must not contain query or fragment delimiters.");
 };
 
 const parseUrl = (scriptName: string, databaseUrl: string): URL => {
   const parsed = URL.parse(databaseUrl);
   if (parsed === null) {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      "DATABASE_URL is not a parseable PostgreSQL URL.",
-    );
+    return refuse(scriptName, databaseUrl, "DATABASE_URL is not a parseable PostgreSQL URL.");
   }
-  const pathStart = databaseUrl.indexOf(
-    "/",
-    databaseUrl.indexOf("://") + "://".length,
-  );
+  const pathStart = databaseUrl.indexOf("/", databaseUrl.indexOf("://") + "://".length);
   if (pathStart === -1 || databaseUrl.slice(pathStart) !== parsed.pathname) {
     return refuse(
       scriptName,
@@ -197,17 +174,17 @@ const parseDatabaseTarget = (
     );
   }
 
-  // eslint-disable-next-line no-restricted-syntax -- try/catch assignment is the narrowest shape: refuse() throws (never), so the binding is assigned exactly once on success paths.
-  let database: string;
-  try {
-    database = decodeURIComponent(parsed.pathname.slice(1));
-  } catch {
-    return refuse(
-      scriptName,
-      databaseUrl,
-      "DATABASE_URL database path is not safely encoded.",
-    );
+  const decodedDatabase = ((): string | null => {
+    try {
+      return decodeURIComponent(parsed.pathname.slice(1));
+    } catch {
+      return null;
+    }
+  })();
+  if (decodedDatabase === null) {
+    return refuse(scriptName, databaseUrl, "DATABASE_URL database path is not safely encoded.");
   }
+  const database = decodedDatabase;
   if (parsed.pathname !== `/${database}`) {
     return refuse(
       scriptName,
@@ -245,11 +222,7 @@ export const sameLocalPostgresDatabaseTarget = (
 ): boolean => {
   const left = parseDatabaseTarget(scriptName, leftUrl, true);
   const right = parseDatabaseTarget(scriptName, rightUrl, true);
-  return (
-    left.database === right.database &&
-    left.port === right.port &&
-    left.host === right.host
-  );
+  return left.database === right.database && left.port === right.port && left.host === right.host;
 };
 
 /**
@@ -271,16 +244,14 @@ function assertE2eRuntimeDatabaseTarget(
 ): void {
   if (env.NODE_ENV?.toLowerCase() === "production") {
     throw new Error(
-      `[${scriptName}] Refusing E2E/runtime destructive operation: ` +
-        "NODE_ENV=production.",
+      `[${scriptName}] Refusing E2E/runtime destructive operation: ` + "NODE_ENV=production.",
     );
   }
 
   const url = databaseUrl ?? "";
   if (!url) {
     throw new Error(
-      `[${scriptName}] Refusing E2E/runtime destructive operation: ` +
-        "DATABASE_URL not set.",
+      `[${scriptName}] Refusing E2E/runtime destructive operation: ` + "DATABASE_URL not set.",
     );
   }
 
@@ -297,9 +268,7 @@ export function assertE2eRuntimeDestructiveTarget(
   databaseUrl: string | undefined,
   env: DestructiveTargetEnv = process.env,
 ): void {
-  if (
-    env.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION !== E2E_DESTRUCTIVE_CONSENT
-  ) {
+  if (env.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION !== E2E_DESTRUCTIVE_CONSENT) {
     throw new Error(
       `[${scriptName}] Refusing E2E/runtime destructive operation: ` +
         "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION must equal " +

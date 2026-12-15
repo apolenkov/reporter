@@ -35,13 +35,9 @@ export function encodeAutosaveComparisonKey(value: unknown): string {
   // Distinct keys can collate equally; break ties without changing other ordering.
   const keys = Object.keys(obj).toSorted(
     (left, right) =>
-      KEY_COLLATOR.compare(left, right) ||
-      (left < right ? -1 : left > right ? 1 : 0),
+      KEY_COLLATOR.compare(left, right) || (left < right ? -1 : left > right ? 1 : 0),
   );
   return `{${keys
-    .map(
-      (key) =>
-        `${JSON.stringify(key)}:${encodeAutosaveComparisonKey(obj[key])}`,
-    )
+    .map((key) => `${JSON.stringify(key)}:${encodeAutosaveComparisonKey(obj[key])}`)
     .join(",")}}`;
 }

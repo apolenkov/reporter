@@ -1,4 +1,4 @@
-import type { Product, RiskEntry } from "../types";
+import type { Product, RiskEntry } from "../status-overview-next-step/types";
 
 interface ProductCoupling {
   productId: string;
@@ -16,10 +16,7 @@ export function computeCoupling(
   risks: readonly RiskEntry[],
 ): CouplingState {
   return products.flatMap((product) => {
-    if (
-      product.overallStatus !== "at-risk" &&
-      product.overallStatus !== "blocked"
-    ) {
+    if (product.overallStatus !== "at-risk" && product.overallStatus !== "blocked") {
       return [];
     }
 
@@ -29,10 +26,7 @@ export function computeCoupling(
         productName: product.name,
         status: product.overallStatus,
         riskRowsWithoutStages: risks
-          .filter(
-            (risk) =>
-              risk.productId === product.id && risk.stageNames.length === 0,
-          )
+          .filter((risk) => risk.productId === product.id && risk.stageNames.length === 0)
           .map((risk) => risk.id),
       },
     ];

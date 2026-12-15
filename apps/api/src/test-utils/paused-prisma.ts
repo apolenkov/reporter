@@ -8,13 +8,13 @@ export interface PauseGate {
 
 // Creates a deterministic two-phase gate for a single intercepted DB call.
 export function createPauseGate(): PauseGate {
-  const paused = Promise.withResolvers<void>();
-  const released = Promise.withResolvers<void>();
+  const paused = Promise.withResolvers<undefined>();
+  const released = Promise.withResolvers<undefined>();
   return {
     paused: paused.promise,
-    release: released.resolve,
+    release: () => released.resolve(undefined),
     pause: async () => {
-      paused.resolve();
+      paused.resolve(undefined);
       await released.promise;
     },
   };

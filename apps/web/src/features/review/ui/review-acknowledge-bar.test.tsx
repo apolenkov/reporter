@@ -16,9 +16,7 @@ const toastSuccess = vi.fn<(...args: unknown[]) => void>();
 const toastError = vi.fn<(...args: unknown[]) => void>();
 const clientErrorReporting = vi.hoisted(() => ({
   logClientError: vi.fn(),
-  formatClientErrorMessage: vi.fn(
-    (prefix: string, _error: unknown): string => `${prefix}.`,
-  ),
+  formatClientErrorMessage: vi.fn((prefix: string, _error: unknown): string => `${prefix}.`),
 }));
 vi.mock("sonner", () => ({
   toast: {
@@ -26,12 +24,9 @@ vi.mock("sonner", () => ({
     error: (...args: unknown[]) => toastError(...args),
   },
 }));
-vi.mock(
-  "../../../shared/lib/errors/client-error-reporting",
-  () => clientErrorReporting,
-);
+vi.mock("../../../shared/lib/errors/client-error-reporting", () => clientErrorReporting);
 
-import { ReviewAcknowledgeBar } from "./review-acknowledge-bar";
+import { ReviewAcknowledgeBar } from "./review-acknowledge-bar/review-acknowledge-bar";
 
 const REPORT_ID = "11111111-1111-4111-8111-111111111111";
 const GROUP_ID = "44444444-4444-4444-8444-444444444444";
@@ -81,9 +76,7 @@ function renderBar(options: {
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={makeQueryClient()}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
@@ -193,9 +186,7 @@ describe("ReviewAcknowledgeBar", () => {
 
     refetch.resolve([CURRENT_USER_ACK]);
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: `Acknowledged · ${GROUP_LABEL}` }),
-      ).toBeDisabled();
+      expect(screen.getByRole("button", { name: `Acknowledged · ${GROUP_LABEL}` })).toBeDisabled();
     });
     expect(toastSuccess).toHaveBeenCalledTimes(1);
   });
@@ -260,9 +251,7 @@ describe("ReviewAcknowledgeBar", () => {
     expect(button).not.toHaveAttribute("aria-pressed");
 
     await user.click(button);
-    expect(
-      expectDefined(captured["review.acknowledge"]).mutationFn,
-    ).not.toHaveBeenCalled();
+    expect(expectDefined(captured["review.acknowledge"]).mutationFn).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 

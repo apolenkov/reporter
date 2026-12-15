@@ -1,11 +1,8 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import {
-  LeadForm,
-  LeadFormSkeleton,
-} from "../../../../../features/report-pages";
-import { LEAD_REPORT_ROUTE } from "../../../../../shared/ui/navigation/nav-links";
+import { LeadForm, LeadFormSkeleton } from "../../../../../features/report-pages";
+import { LEAD_REPORT_ROUTE } from "../../../../../shared/ui/navigation/nav-links/nav-links";
 
 interface Props {
   params: Promise<{ reportId: string }>;
@@ -25,9 +22,7 @@ const PRESERVED_QUERY_KEYS = [
   "agentationAnnotation",
 ] as const;
 
-function preservedSearchParams(
-  query: Awaited<Props["searchParams"]>,
-): URLSearchParams {
+function preservedSearchParams(query: Awaited<Props["searchParams"]>): URLSearchParams {
   const preserved = new URLSearchParams();
   for (const key of PRESERVED_QUERY_KEYS) {
     const value = query[key];
@@ -40,10 +35,7 @@ function preservedSearchParams(
 const LEAD_FORM_PAGE_BG =
   "bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-green)_4%,transparent)_0%,var(--color-background)_160px)]";
 
-export default async function LeadReportByIdPage({
-  params,
-  searchParams,
-}: Props) {
+export default async function LeadReportByIdPage({ params, searchParams }: Props) {
   const { reportId } = await params;
   const query = await searchParams;
   const { mode } = query;

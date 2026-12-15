@@ -9,13 +9,7 @@ const redirect = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("../../../../../features/report-pages", () => ({
-  LeadForm: ({
-    mode,
-    reportId,
-  }: {
-    readonly mode: string;
-    readonly reportId: string;
-  }) => (
+  LeadForm: ({ mode, reportId }: { readonly mode: string; readonly reportId: string }) => (
     <div data-testid="lead-form" data-mode={mode} data-report-id={reportId} />
   ),
   LeadFormSkeleton: ({ mode }: { readonly mode: string }) => (
@@ -70,10 +64,7 @@ describe("LeadReportByIdPage — URL mode", () => {
   });
 
   it("preserves explicit Slides mode", async () => {
-    expect(await renderPage({ mode: "slides" })).toHaveAttribute(
-      "data-mode",
-      "slides",
-    );
+    expect(await renderPage({ mode: "slides" })).toHaveAttribute("data-mode", "slides");
     expect(redirect).not.toHaveBeenCalled();
   });
 

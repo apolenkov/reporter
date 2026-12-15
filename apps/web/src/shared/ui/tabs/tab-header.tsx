@@ -11,16 +11,8 @@ export interface TabHeaderProps {
   readonly testId?: string;
 }
 
-export function TabHeader({
-  title,
-  description,
-  count,
-  search,
-  actions,
-  testId,
-}: TabHeaderProps) {
-  const resolvedTestId =
-    testId ?? `${title.toLowerCase().replaceAll(/\s+/g, "-")}-tab-header`;
+export function TabHeader({ title, description, count, search, actions, testId }: TabHeaderProps) {
+  const resolvedTestId = testId ?? `${title.toLowerCase().replaceAll(/\s+/g, "-")}-tab-header`;
   return (
     <header
       data-testid={resolvedTestId}
@@ -36,9 +28,7 @@ export function TabHeader({
           ) : null}
         </div>
         {description ? (
-          <p className="max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">
-            {description}
-          </p>
+          <p className="max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">{description}</p>
         ) : null}
       </div>
       {(search || actions) && (
@@ -95,9 +85,7 @@ export function TabSearch({
 /** Small caption shared by labelled header fields. */
 export function FieldCaption({ children }: { readonly children: ReactNode }) {
   return (
-    <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
-      {children}
-    </span>
+    <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">{children}</span>
   );
 }
 
@@ -114,13 +102,7 @@ export interface TabFilterProps {
   readonly ariaLabel?: string;
 }
 
-export function TabFilter({
-  value,
-  onChange,
-  options,
-  testId,
-  ariaLabel,
-}: TabFilterProps) {
+export function TabFilter({ value, onChange, options, testId, ariaLabel }: TabFilterProps) {
   return (
     <select
       value={value}

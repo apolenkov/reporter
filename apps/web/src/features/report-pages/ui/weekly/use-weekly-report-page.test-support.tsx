@@ -4,17 +4,11 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 
-import {
-  SessionContext,
-  type SessionUser,
-} from "../../../../shared/lib/auth/session-provider";
+import { SessionContext, type SessionUser } from "../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import { makeWeeklyReportFixture } from "../../../../test-utils/report-section-fixtures";
-import {
-  useWeeklyReportPage,
-  type WeeklyReportPageState,
-} from "./use-weekly-report-page";
+import { useWeeklyReportPage, type WeeklyReportPageState } from "./use-weekly-report-page";
 
 // Re-narrow independently each call (not an inline if on result.current).
 function expectReady(
@@ -186,9 +180,7 @@ function renderPageHook(
             isAuthenticated: true,
           }}
         >
-          <TRPCProxyContext.Provider value={proxy}>
-            {children}
-          </TRPCProxyContext.Provider>
+          <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
         </SessionContext.Provider>
       </QueryClientProvider>
     );

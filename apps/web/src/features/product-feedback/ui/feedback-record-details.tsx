@@ -21,8 +21,7 @@ export function FeedbackRecordDetails({
   readonly hasCapture: boolean;
 }) {
   const renderedContext =
-    item.agentationContext !== null &&
-    Object.values(item.agentationContext).some(Boolean)
+    item.agentationContext !== null && Object.values(item.agentationContext).some(Boolean)
       ? item.agentationContext
       : null;
   return (
@@ -53,9 +52,7 @@ export function FeedbackRecordDetails({
           </p>
         ))}
         {item.thread.length === 0 ? (
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            No replies yet.
-          </p>
+          <p className="text-sm text-[var(--color-muted-foreground)]">No replies yet.</p>
         ) : null}
       </section>
     </div>
@@ -85,19 +82,14 @@ function FeedbackRecordIdentity({ item }: { readonly item: FeedbackCardItem }) {
         <p className="min-w-0" key={label}>
           <span className="font-medium">{label}</span>
           <br />
-          <code className="break-all text-xs text-[var(--color-muted-foreground)]">
-            {value}
-          </code>
+          <code className="break-all text-xs text-[var(--color-muted-foreground)]">{value}</code>
         </p>
       ))}
     </section>
   );
 }
 
-function threadActor(
-  item: FeedbackCardItem,
-  message: FeedbackCardItem["thread"][number],
-): string {
+function threadActor(item: FeedbackCardItem, message: FeedbackCardItem["thread"][number]): string {
   if (message.role === "agent") return "Agent";
   if (message.authorUserId === item.authorUserId) return item.authorName;
   return message.authorUserId ? `User · ${message.authorUserId}` : "User";

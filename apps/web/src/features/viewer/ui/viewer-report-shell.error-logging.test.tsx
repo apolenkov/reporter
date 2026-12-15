@@ -8,20 +8,15 @@ import { TRPCClientError } from "@trpc/client";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  SessionContext,
-  type SessionState,
-} from "../../../shared/lib/auth/session-provider";
+import { SessionContext, type SessionState } from "../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
 
-const { mockLogClientError, mockReplace, mockSearchParams } = vi.hoisted(
-  () => ({
-    mockLogClientError: vi.fn(),
-    mockReplace: vi.fn(),
-    mockSearchParams: vi.fn<() => URLSearchParams>(),
-  }),
-);
+const { mockLogClientError, mockReplace, mockSearchParams } = vi.hoisted(() => ({
+  mockLogClientError: vi.fn(),
+  mockReplace: vi.fn(),
+  mockSearchParams: vi.fn<() => URLSearchParams>(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: mockReplace, refresh: vi.fn() }),
@@ -51,10 +46,7 @@ vi.mock("../../../shared/lib/errors/client-error-reporting", async () => {
 import { ViewerReportShell } from "./viewer-report-shell";
 
 const REPORT_ID = "report-a";
-const REPORT_QUERY_KEY = [
-  ["weeklyReport", "get"],
-  { reportId: REPORT_ID },
-] as const;
+const REPORT_QUERY_KEY = [["weeklyReport", "get"], { reportId: REPORT_ID }] as const;
 
 const VIEWER_SESSION: SessionState = {
   user: {
@@ -125,9 +117,7 @@ function makeHarness(error: TRPCClientError<never>) {
   const Providers = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <SessionContext.Provider value={VIEWER_SESSION}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </SessionContext.Provider>
     </QueryClientProvider>
   );
@@ -165,16 +155,12 @@ describe("ViewerReportShell query error reporting", () => {
 
       expect(mockLogClientError).toHaveBeenCalledTimes(1);
       expect(mockLogClientError).toHaveBeenCalledWith(
-        mode === "form"
-          ? "weeklyReport.get.load_failed"
-          : "headSlides.weeklyReport.load_failed",
+        mode === "form" ? "weeklyReport.get.load_failed" : "headSlides.weeklyReport.load_failed",
         error,
         expect.objectContaining({ procedure: "weeklyReport.get" }),
       );
 
-      const query = client
-        .getQueryCache()
-        .find({ queryKey: REPORT_QUERY_KEY, exact: true });
+      const query = client.getQueryCache().find({ queryKey: REPORT_QUERY_KEY, exact: true });
       expect(query).toBeDefined();
 
       await act(async () => {
@@ -204,9 +190,7 @@ describe("ViewerReportShell query error reporting", () => {
       });
       expect(mockLogClientError).toHaveBeenNthCalledWith(
         2,
-        mode === "form"
-          ? "weeklyReport.get.load_failed"
-          : "headSlides.weeklyReport.load_failed",
+        mode === "form" ? "weeklyReport.get.load_failed" : "headSlides.weeklyReport.load_failed",
         error,
         expect.objectContaining({ procedure: "weeklyReport.get" }),
       );
@@ -216,9 +200,7 @@ describe("ViewerReportShell query error reporting", () => {
   it("logs the one-shot recovery failure while the child query surface is unmounted", async () => {
     const error = makeNotFoundError();
     const { Providers } = makeHarness(error);
-    mockSearchParams.mockReturnValue(
-      new URLSearchParams("source=status&recovery=0"),
-    );
+    mockSearchParams.mockReturnValue(new URLSearchParams("source=status&recovery=0"));
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />, {
       wrapper: Providers,

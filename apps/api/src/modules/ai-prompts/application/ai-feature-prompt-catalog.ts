@@ -27,8 +27,7 @@ import {
 export const REPORT_ASSISTANT_FEATURE_KEY = "lead-report-assistant" as const;
 const REPORT_ASSISTANT_CORE_CONTRACT_VERSION = "report-assistant/core/v1";
 const REPORT_ASSISTANT_COMPOSER_VERSION = "report-assistant/composer/v2";
-export const REPORT_ASSISTANT_SERVING_CONTRACT_VERSION =
-  "report-assistant/editor-serving/v1";
+export const REPORT_ASSISTANT_SERVING_CONTRACT_VERSION = "report-assistant/editor-serving/v1";
 
 export type AiComposedPromptSet = Readonly<{
   featureKey: AiFeatureKey;
@@ -72,13 +71,11 @@ const lockedCore: Readonly<Record<AiPromptSlot, string>> = {
 };
 
 const defaultEditableInstructions: AiPromptContents = {
-  planner:
-    "Keep the generated search plan minimal and preserve every explicit user constraint.",
+  planner: "Keep the generated search plan minimal and preserve every explicit user constraint.",
   "planner-repair":
     "Repair only the fields identified by validation and preserve the user's intent.",
   "grounded-answer": "Keep the answer concise, direct, and useful to the Lead.",
-  "citation-repair":
-    "Keep supported claims unchanged while repairing only citation formatting.",
+  "citation-repair": "Keep supported claims unchanged while repairing only citation formatting.",
 };
 
 /**
@@ -110,8 +107,7 @@ const createEntry = (): AiFeaturePromptCatalogEntry => {
   const entry = {
     featureKey: REPORT_ASSISTANT_FEATURE_KEY,
     displayName: "Report Assistant",
-    description:
-      "Grounded Reporter report answers using the organization-wide AI provider.",
+    description: "Grounded Reporter report answers using the organization-wide AI provider.",
     slots: slotOrder,
     lockedCore,
     defaultEditableInstructions,
@@ -149,17 +145,10 @@ export const composePromptSet = (
       if (!core || core !== entry.lockedCore[slot]) {
         throw new Error("Invalid report-assistant locked core snapshot");
       }
-      return [
-        slot,
-        `${core}${AI_PROMPT_EDITABLE_TAIL_SEPARATOR}${promptContents[slot]}`,
-      ];
+      return [slot, `${core}${AI_PROMPT_EDITABLE_TAIL_SEPARATOR}${promptContents[slot]}`];
     }),
   ) as Readonly<Record<AiPromptSlot, string>>;
-  const serialized = canonicalContent(
-    entry.featureKey,
-    entry.slots,
-    effectivePrompts,
-  );
+  const serialized = canonicalContent(entry.featureKey, entry.slots, effectivePrompts);
   if (serialized.length > AI_PROMPT_BUNDLE_EFFECTIVE_LIMIT) {
     throw new AiPromptCompositionLimitError();
   }
@@ -181,10 +170,7 @@ export const composePromptSet = (
 };
 
 export class AiFeaturePromptCatalog {
-  private readonly entries: ReadonlyMap<
-    AiFeatureKey,
-    AiFeaturePromptCatalogEntry
-  >;
+  private readonly entries: ReadonlyMap<AiFeatureKey, AiFeaturePromptCatalogEntry>;
 
   constructor(entries: readonly AiFeaturePromptCatalogEntry[]) {
     this.entries = new Map(entries.map((entry) => [entry.featureKey, entry]));
@@ -207,11 +193,7 @@ export class AiFeaturePromptCatalog {
   }
 }
 
-export const aiFeaturePromptCatalog = new AiFeaturePromptCatalog([
-  createEntry(),
-]);
+export const aiFeaturePromptCatalog = new AiFeaturePromptCatalog([createEntry()]);
 
 export const baselineReportAssistantPrompts = (): AiComposedPromptSet =>
-  aiFeaturePromptCatalog
-    .require(REPORT_ASSISTANT_FEATURE_KEY)
-    .compose(defaultEditableInstructions);
+  aiFeaturePromptCatalog.require(REPORT_ASSISTANT_FEATURE_KEY).compose(defaultEditableInstructions);

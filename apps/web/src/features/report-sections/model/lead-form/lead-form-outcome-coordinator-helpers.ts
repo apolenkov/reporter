@@ -12,20 +12,11 @@ import {
   type LeadFormOutcomeResult,
   LeadFormWriteError,
   type LeadFormWritePort,
-} from "./lead-form-write-port";
+} from "./lead-form-write-port/lead-form-write-port";
 
-export type ResolvePlanCommandInput = Omit<
-  ResolvePlanInput,
-  "reportSectionId" | "version"
->;
-export type RestorePlanCommandInput = Omit<
-  RestorePlanInput,
-  "reportSectionId" | "version"
->;
-export type PromotePlanCommandInput = Omit<
-  PromotePlanInput,
-  "reportSectionId" | "version"
->;
+export type ResolvePlanCommandInput = Omit<ResolvePlanInput, "reportSectionId" | "version">;
+export type RestorePlanCommandInput = Omit<RestorePlanInput, "reportSectionId" | "version">;
+export type PromotePlanCommandInput = Omit<PromotePlanInput, "reportSectionId" | "version">;
 
 const WAIT_FOR_OUTCOME = "Wait for the current outcome update to finish.";
 
@@ -97,9 +88,7 @@ export function outcomeScopeOf(
 
 export function portOutcomePending(writePort: LeadFormWritePort): boolean {
   return (
-    writePort.pending.resolvePlan ||
-    writePort.pending.restorePlan ||
-    writePort.pending.promotePlan
+    writePort.pending.resolvePlan || writePort.pending.restorePlan || writePort.pending.promotePlan
   );
 }
 
@@ -140,17 +129,10 @@ export function commandError(message: string): LeadFormWriteError {
   return new LeadFormWriteError("error", message);
 }
 
-function currentRecordId(
-  draftSection: ReportSectionReadModel,
-  stableId: string,
-): string {
-  const current = draftSection.items.find(
-    (candidate) => candidate.stableId === stableId,
-  );
+function currentRecordId(draftSection: ReportSectionReadModel, stableId: string): string {
+  const current = draftSection.items.find((candidate) => candidate.stableId === stableId);
   if (!current?.id) {
-    throw commandError(
-      "This item changed on the server. Reload the report and try again.",
-    );
+    throw commandError("This item changed on the server. Reload the report and try again.");
   }
   return current.id;
 }
@@ -171,9 +153,7 @@ export function prepareResolveCommand(
   const source = (() => {
     if (input.source.kind !== "current") return input.source;
     if (sourceStableId === null) {
-      throw commandError(
-        "The current item has no stable identity. Reload and try again.",
-      );
+      throw commandError("The current item has no stable identity. Reload and try again.");
     }
     return {
       ...input.source,
@@ -248,10 +228,7 @@ export function preparePromoteCommand(
   return prepared;
 }
 
-export function resultMatchesScope(
-  result: LeadFormOutcomeResult,
-  scope: OutcomeScope,
-): boolean {
+export function resultMatchesScope(result: LeadFormOutcomeResult, scope: OutcomeScope): boolean {
   return (
     result.section.reportSectionId === scope.sectionId &&
     result.section.authorId === scope.authorId &&

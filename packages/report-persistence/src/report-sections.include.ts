@@ -7,10 +7,7 @@ const recordWithCommentsInclude = {
   include: {
     project: { select: { name: true } },
     recordComments: {
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }] as [
-        { createdAt: "asc" },
-        { id: "asc" },
-      ],
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }] as [{ createdAt: "asc" }, { id: "asc" }],
       include: { reviewer: { select: { name: true } } },
     },
   },
@@ -91,5 +88,4 @@ export type PrismaReportSectionWithRelations = Prisma.ReportSectionGetPayload<{
 // payload — never hand-mirrored, so they can't drift from the include above.
 export type RecordCommentRow =
   PrismaReportSectionWithRelations["items"][number]["recordComments"][number];
-export type SectionReviewRow =
-  PrismaReportSectionWithRelations["sectionReviews"][number];
+export type SectionReviewRow = PrismaReportSectionWithRelations["sectionReviews"][number];

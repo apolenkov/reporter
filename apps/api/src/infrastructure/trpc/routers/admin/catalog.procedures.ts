@@ -6,11 +6,8 @@ import {
 import { z } from "zod";
 
 import type { ProjectAdminService } from "../../../../modules/admin/index.js";
-import { withDomainErrorMapping } from "../../trpc.error-mapper.js";
-import {
-  adminProcedure,
-  captureMutationAuditInputMiddleware,
-} from "../../trpc.middleware.js";
+import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
+import { adminProcedure, captureMutationAuditInputMiddleware } from "../../trpc/trpc.middleware.js";
 
 export interface AdminCatalogDeps {
   readonly projectAdminService: ProjectAdminService;
@@ -22,18 +19,14 @@ function reportingGroupProcedures(deps: AdminCatalogDeps) {
       .input(reportingGroupSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.upsertReportingGroup(input),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.upsertReportingGroup(input)),
       ),
 
     archiveReportingGroup: adminProcedure
       .input(z.object({ groupId: z.uuid() }))
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.archiveReportingGroup(input.groupId),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.archiveReportingGroup(input.groupId)),
       ),
   };
 }
@@ -44,18 +37,14 @@ function projectProcedures(deps: AdminCatalogDeps) {
       .input(adminProjectSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.upsertProject(input),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.upsertProject(input)),
       ),
 
     deleteProject: adminProcedure
       .input(z.object({ projectId: z.uuid() }))
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.removeProject(input.projectId),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.removeProject(input.projectId)),
       ),
   };
 }
@@ -72,18 +61,14 @@ function stageAssignmentProcedures(deps: AdminCatalogDeps) {
       )
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.saveStageAssignment(input),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.saveStageAssignment(input)),
       ),
 
     deleteStageAssignment: adminProcedure
       .input(z.object({ id: z.uuid() }))
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.deleteStageAssignment(input.id),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.deleteStageAssignment(input.id)),
       ),
 
     listStageAssignments: adminProcedure
@@ -105,9 +90,7 @@ function stageAssignmentProcedures(deps: AdminCatalogDeps) {
     // header. Light query (single GROUP BY) so we can render the count
     // without loading every assignment row.
     listStageAssignmentCounts: adminProcedure.query(() =>
-      withDomainErrorMapping(() =>
-        deps.projectAdminService.listStageAssignmentCounts(),
-      ),
+      withDomainErrorMapping(() => deps.projectAdminService.listStageAssignmentCounts()),
     ),
   };
 }
@@ -120,34 +103,26 @@ function groupProductEdgeProcedures(deps: AdminCatalogDeps) {
       .input(groupProductEdgeInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.attachProductToGroup(input),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.attachProductToGroup(input)),
       ),
 
     detachProductFromGroup: adminProcedure
       .input(groupProductEdgeInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.detachProductFromGroup(input),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.detachProductFromGroup(input)),
       ),
 
     listGroupProducts: adminProcedure
       .input(z.object({ groupId: z.uuid() }))
       .query(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.listGroupProducts(input.groupId),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.listGroupProducts(input.groupId)),
       ),
 
     listProductGroups: adminProcedure
       .input(z.object({ productId: z.uuid() }))
       .query(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.projectAdminService.listProductGroups(input.productId),
-        ),
+        withDomainErrorMapping(() => deps.projectAdminService.listProductGroups(input.productId)),
       ),
 
     // Batched owning-group lookup: one query resolves the owning group for

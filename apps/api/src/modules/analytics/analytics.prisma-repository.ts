@@ -15,14 +15,14 @@ import {
 } from "@weeklyreport/shared";
 
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import { guardGroupScope } from "../../lib/group-scope.js";
+import { guardGroupScope } from "../../lib/dev-auth-fence/group-scope.js";
 import {
   filterPublishedSnapshotForSession,
   publishedReportScopeWhere,
   PublishedSnapshotIntegrityError,
   requirePublishedSnapshot,
 } from "../report-sections/index.js";
-import type { AnalyticsRepository } from "./analytics.service.js";
+import type { AnalyticsRepository } from "./analytics/analytics.service.js";
 import {
   collectComparisonCells,
   collectProjectNames,
@@ -58,10 +58,7 @@ interface PublishedAnalyticsRow {
   readonly publishedSnapshot: Prisma.JsonValue | null;
 }
 
-function mapPublishedAnalyticsReport(
-  row: PublishedAnalyticsRow,
-  session: UserSession,
-) {
+function mapPublishedAnalyticsReport(row: PublishedAnalyticsRow, session: UserSession) {
   const snapshot = filterPublishedSnapshotForSession(
     requirePublishedSnapshot(row.publishedSnapshot, row.id),
     session,
@@ -107,26 +104,18 @@ interface AnalyticsPeriodSource {
 
 // Omissions follow the facts: the same winning snapshot, the sections the
 // caller may read and, when asked, the same Product.
-function analyticsPeriod(
-  report: AnalyticsPeriodSource,
-  projectId?: string,
-): AnalyticsPeriod {
+function analyticsPeriod(report: AnalyticsPeriodSource, projectId?: string): AnalyticsPeriod {
   return {
     periodStart: isoDateOnly(report.periodStart),
     periodEnd: isoDateOnly(report.periodEnd),
     omissions: summarizeRecordOmissions(
       report.sections.map((section) => section.recordOmission),
-      projectId === undefined
-        ? undefined
-        : { parentKind: "product", parentId: projectId },
+      projectId === undefined ? undefined : { parentKind: "product", parentId: projectId },
     ),
   };
 }
 
-function mapComparisonSide(
-  rows: readonly PublishedAnalyticsRow[],
-  session: UserSession,
-) {
+function mapComparisonSide(rows: readonly PublishedAnalyticsRow[], session: UserSession) {
   const reports = rows.map((row) => mapPublishedAnalyticsReport(row, session));
   if (groupReportsByLabel(reports).size > 1) {
     throw new PublishedSnapshotIntegrityError(
@@ -173,27 +162,21 @@ export class AnalyticsPrismaRepository implements AnalyticsRepository {
             {
               ...report,
               sections: report.sections.filter(
-                (section) =>
-                  input.leadId === undefined ||
-                  section.authorId === input.leadId,
+                (section) => input.leadId === undefined || section.authorId === input.leadId,
               ),
             },
           ];
     });
-    const periods = reports.map((report) =>
-      analyticsPeriod(report, input.projectId),
-    );
+    const periods = reports.map((report) => analyticsPeriod(report, input.projectId));
 
     const projectMap = collectProjectNames(reports, input.projectId);
 
-    const rows = Array.from(projectMap.entries()).map(
-      ([projectId, projectName]) => {
-        const statuses: TrafficLightCell[] = reports.map((report) =>
-          statusForProject([report], projectId),
-        );
-        return { projectId, projectName, statuses };
-      },
-    );
+    const rows = Array.from(projectMap.entries()).map(([projectId, projectName]) => {
+      const statuses: TrafficLightCell[] = reports.map((report) =>
+        statusForProject([report], projectId),
+      );
+      return { projectId, projectName, statuses };
+    });
 
     return { periods, rows };
   };
@@ -253,10 +236,7 @@ export class AnalyticsPrismaRepository implements AnalyticsRepository {
         select: publishedAnalyticsSelect,
       });
 
-    const [a, b] = await Promise.all([
-      fetchAll(input.periodA),
-      fetchAll(input.periodB),
-    ]);
+    const [a, b] = await Promise.all([fetchAll(input.periodA), fetchAll(input.periodB)]);
 
     const sideA = mapComparisonSide(a, session);
     const sideB = mapComparisonSide(b, session);

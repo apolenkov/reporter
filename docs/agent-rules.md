@@ -78,7 +78,7 @@ Web uses port 3000; API port 3002. Dev authentication is forbidden in production
   pattern does not authorize more lanes. Dev/test/E2E share the main target.
 - Before every destructive operation, resolve and print the credential-masked
   target, prove loopback and exact eligibility, and require
-  `prisma/guards/_destructive-guard.ts`. Set
+  `prisma/guards/destructive-guard.ts`. Set
   `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'` for that command.
 - Before each database-backed test/E2E phase, use guarded reset and explicit seed
   on the same target. Prisma 7 reset does not auto-seed. Coordinate shared users.

@@ -1,14 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  createDraftStageMemory,
-  type DecisionEntry,
-  type Product,
-} from "../../report-sections";
+import { createDraftStageMemory, type DecisionEntry, type Product } from "../../report-sections";
 import {
   resolveInitialDecisionStageNames,
   type UseDecisionEditDialogArgs,
-} from "./decision-edit-dialog-model";
+} from "./decision-edit-dialog-model/decision-edit-dialog-model";
 
 const MULTI_STAGE_PRODUCT: Product = {
   id: "p-multi",
@@ -49,9 +45,7 @@ const STAGES: Record<string, readonly string[]> = {
   "p-single": ["Development"],
 };
 
-function args(
-  overrides: Partial<UseDecisionEditDialogArgs> = {},
-): UseDecisionEditDialogArgs {
+function args(overrides: Partial<UseDecisionEditDialogArgs> = {}): UseDecisionEditDialogArgs {
   return {
     decision: null,
     products: [MULTI_STAGE_PRODUCT, SINGLE_STAGE_PRODUCT],
@@ -67,9 +61,7 @@ function args(
 function remembered(stageName: string, productId = "p-multi") {
   const memory = createDraftStageMemory();
   const recordId = "saved-decision";
-  memory.stageChangedSelections([
-    { recordId, productId, stageNames: [stageName] },
-  ]);
+  memory.stageChangedSelections([{ recordId, productId, stageNames: [stageName] }]);
   memory.confirmPersisted({
     items: [],
     risks: [],
@@ -97,22 +89,14 @@ function editDecision(stageNames: readonly string[]): DecisionEntry {
 
 describe("resolveInitialDecisionStageNames — editable draft stage default", () => {
   it("pre-selects the remembered singleton for a new decision", () => {
-    expect(
-      resolveInitialDecisionStageNames(
-        args(),
-        MULTI_PARENT,
-        remembered("Testing"),
-      ),
-    ).toEqual(["Testing"]);
+    expect(resolveInitialDecisionStageNames(args(), MULTI_PARENT, remembered("Testing"))).toEqual([
+      "Testing",
+    ]);
   });
 
   it("starts empty when no eligible stage is remembered", () => {
     expect(
-      resolveInitialDecisionStageNames(
-        args(),
-        MULTI_PARENT,
-        createDraftStageMemory(),
-      ),
+      resolveInitialDecisionStageNames(args(), MULTI_PARENT, createDraftStageMemory()),
     ).toEqual([]);
   });
 
@@ -154,11 +138,7 @@ describe("resolveInitialDecisionStageNames — editable draft stage default", ()
     };
 
     expect(
-      resolveInitialDecisionStageNames(
-        changedOwnership,
-        MULTI_PARENT,
-        remembered("Legacy"),
-      ),
+      resolveInitialDecisionStageNames(changedOwnership, MULTI_PARENT, remembered("Legacy")),
     ).toEqual(["Development"]);
   });
 });

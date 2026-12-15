@@ -1,18 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
-import {
-  isWithinReopenWindow,
-  type PeriodStatus,
-  type UserSession,
-} from "@weeklyreport/shared";
+import { isWithinReopenWindow, type PeriodStatus, type UserSession } from "@weeklyreport/shared";
 
 import { APP_LOGGER } from "../../../lib/audit-logger.js";
-import type { AppLogger } from "../../../lib/logger.js";
+import type { AppLogger } from "../../../lib/logger/logger.js";
 import type { PeriodLifecycleExpectation } from "../domain/period-lifecycle-expectation.js";
-import {
-  PERIOD_TELEMETRY,
-  type PeriodTelemetry,
-} from "./period-telemetry.port.js";
-import { emitPublishSideEffects } from "./publish-side-effects.js";
+import { PERIOD_TELEMETRY, type PeriodTelemetry } from "./period-telemetry.port.js";
+import { emitPublishSideEffects } from "./publish-side-effects/publish-side-effects.js";
 
 export class PeriodAccessError extends Error {
   constructor(message: string) {
@@ -103,9 +96,7 @@ export type ReopenPolicyReader = () => Promise<{
 // A zero-row compare-and-set is either an archive that landed inside the
 // read→write window (fail closed — the pre-write check cannot see it) or a
 // concurrent publish that already reached the desired state (idempotent).
-function assertPublishRaceIsIdempotent(
-  reason: "raced" | "archived" | "stale",
-): void {
+function assertPublishRaceIsIdempotent(reason: "raced" | "archived" | "stale"): void {
   if (reason === "archived") {
     throw new PeriodScopeError("Archived periods cannot be published.");
   }
@@ -178,11 +169,7 @@ export class PeriodService {
     // the actual state (open or reopened), not a hardcoded value.
     const priorStatus = report.periodStatus;
 
-    const outcome = await this.repository.publishPeriod(
-      reportId,
-      session.userId,
-      report,
-    );
+    const outcome = await this.repository.publishPeriod(reportId, session.userId, report);
 
     if (!outcome.transitioned) {
       // The loser of the race emits no counters and runs no post-publish
@@ -208,9 +195,7 @@ export class PeriodService {
   // A reopened target resolves to the ONE period the single-active-reopen guard
   // permits, never the newest editable — otherwise an admin-reopened historical
   // period (a second reopened row) could be republished by a head.
-  private resolveActiveIdFor(
-    periodStatus: PeriodStatus,
-  ): () => Promise<string | null> {
+  private resolveActiveIdFor(periodStatus: PeriodStatus): () => Promise<string | null> {
     return periodStatus === "reopened"
       ? () => this.repository.getReopenedNonArchivedId()
       : () => this.repository.getCurrentEditableId();
@@ -229,9 +214,7 @@ export class PeriodService {
     }
     const activeId = await resolveActiveId();
     if (reportId !== activeId) {
-      throw new PeriodScopeError(
-        "Only the active period can be published or reopened.",
-      );
+      throw new PeriodScopeError("Only the active period can be published or reopened.");
     }
   }
 
@@ -288,13 +271,7 @@ export class PeriodService {
           "Published period is missing publishedAt; reopen window cannot be enforced.",
         );
       }
-      if (
-        !isWithinReopenWindow(
-          policy.reopenWindowHours,
-          report.publishedAt,
-          Date.now(),
-        )
-      ) {
+      if (!isWithinReopenWindow(policy.reopenWindowHours, report.publishedAt, Date.now())) {
         throw new PeriodAccessError(
           `Reopen window expired (${policy.reopenWindowHours}h after publication).`,
         );

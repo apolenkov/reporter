@@ -6,13 +6,10 @@ import {
 } from "./product-scope/product-scoped-accumulator";
 import { SHARED_PRODUCT_ID } from "./product-scoped-activity-home";
 import type { SectionSlideModel } from "./section-slide-contracts";
-import { buildSectionSlideModel } from "./section-slide-model";
-import { buildSlideRecordAttribution } from "./slide-record-attribution";
+import { buildSectionSlideModel } from "./section-slide-model/section-slide-model";
+import { buildSlideRecordAttribution } from "./slide-record-attribution/slide-record-attribution";
 
-function toProductSlide(
-  accumulator: ProductAccumulator,
-  reportId: string,
-): SectionSlideModel {
+function toProductSlide(accumulator: ProductAccumulator, reportId: string): SectionSlideModel {
   const section: ReportSectionReadModel = {
     reportSectionId: `product-${accumulator.projectId}`,
     reportId,
@@ -20,10 +17,7 @@ function toProductSlide(
     authorName: accumulator.projectName,
     authorRole: "lead",
     version: 1,
-    status:
-      accumulator.anySubmitted && accumulator.allSubmitted
-        ? "submitted"
-        : "draft",
+    status: accumulator.anySubmitted && accumulator.allSubmitted ? "submitted" : "draft",
     submittedAt: accumulator.latestSubmittedAt,
     late: false,
     projects:
@@ -53,10 +47,7 @@ function toProductSlide(
     ...model,
     ownerName: accumulator.projectName,
     ownerRole: "product",
-    products:
-      accumulator.contributors.length > 0
-        ? [...accumulator.contributors]
-        : model.products,
+    products: accumulator.contributors.length > 0 ? [...accumulator.contributors] : model.products,
   };
 }
 
@@ -65,7 +56,5 @@ export function buildProductScopedSlides(
 ): SectionSlideModel[] {
   const products = accumulateProductSections(sections);
   const reportId = sections[0]?.reportId ?? SHARED_PRODUCT_ID;
-  return [...products.values()].map((product) =>
-    toProductSlide(product, reportId),
-  );
+  return [...products.values()].map((product) => toProductSlide(product, reportId));
 }

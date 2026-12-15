@@ -1,18 +1,15 @@
 import type { UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { scopeDiscriminator } from "../../lib/group-scope.js";
+import { scopeDiscriminator } from "../../lib/dev-auth-fence/group-scope.js";
 import {
   type TelemetryCachePort,
   type TelemetryRepository,
   TelemetryService,
-} from "./telemetry.service.js";
+} from "./telemetry/telemetry.service.js";
 
 class NullTelemetryCache implements TelemetryCachePort {
-  readonly getOrCompute = async <T>(
-    _key: string,
-    fn: () => Promise<T>,
-  ): Promise<T> => fn();
+  readonly getOrCompute = async <T>(_key: string, fn: () => Promise<T>): Promise<T> => fn();
 }
 
 const GROUP_A = "a0000000-0000-4000-a000-000000000001";
@@ -33,9 +30,7 @@ function makeHeadSession(groupId: string, userId: string): UserSession {
 const headA = makeHeadSession(GROUP_A, "a0000000-0000-4000-a000-000000000002");
 const headB = makeHeadSession(GROUP_B, "b0000000-0000-4000-a000-000000000002");
 
-function buildRepo(
-  overrides: Partial<TelemetryRepository> = {},
-): TelemetryRepository {
+function buildRepo(overrides: Partial<TelemetryRepository> = {}): TelemetryRepository {
   return {
     reportsThisPeriodCount: () => Promise.resolve(6),
     activeLeadsLastPublishedPeriod: () => Promise.resolve(5),
@@ -70,8 +65,7 @@ describe("TelemetryService", () => {
   it("returns null onTimeRatio when there are no published periods yet", async () => {
     const service = new TelemetryService(
       buildRepo({
-        onTimeRatioPerPeriod: () =>
-          Promise.resolve({ latestPeriodRatio: null, ratios: [] }),
+        onTimeRatioPerPeriod: () => Promise.resolve({ latestPeriodRatio: null, ratios: [] }),
       }),
       new NullTelemetryCache(),
     );
@@ -95,9 +89,7 @@ describe("TelemetryService", () => {
       ),
     } satisfies TelemetryRepository;
 
-    await new TelemetryService(repo, new NullTelemetryCache()).getSummary(
-      headA,
-    );
+    await new TelemetryService(repo, new NullTelemetryCache()).getSummary(headA);
 
     expect(repo.reportsThisPeriodCount).toHaveBeenCalledWith(headA);
     expect(repo.activeLeadsLastPublishedPeriod).toHaveBeenCalledWith(headA);
@@ -148,8 +140,7 @@ describe("TelemetryService", () => {
   it("passes the schema validator — rejects out-of-range repo data", async () => {
     const service = new TelemetryService(
       buildRepo({
-        onTimeRatioPerPeriod: () =>
-          Promise.resolve({ latestPeriodRatio: 0.5, ratios: [1.5, 0.5] }),
+        onTimeRatioPerPeriod: () => Promise.resolve({ latestPeriodRatio: 0.5, ratios: [1.5, 0.5] }),
       }),
       new NullTelemetryCache(),
     );

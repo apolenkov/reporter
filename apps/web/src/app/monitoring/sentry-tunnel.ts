@@ -1,11 +1,9 @@
 const BYTES_PER_KIBIBYTE = 1024;
 const MAX_BODY_KIBIBYTES = 1024;
 const MILLISECONDS_PER_SECOND = 1000;
-export const SENTRY_TUNNEL_MAX_BODY_BYTES =
-  MAX_BODY_KIBIBYTES * BYTES_PER_KIBIBYTE;
+export const SENTRY_TUNNEL_MAX_BODY_BYTES = MAX_BODY_KIBIBYTES * BYTES_PER_KIBIBYTE;
 export const SENTRY_TUNNEL_WINDOW_MS = 60_000;
-export const SENTRY_TUNNEL_RETRY_AFTER_SECONDS =
-  SENTRY_TUNNEL_WINDOW_MS / MILLISECONDS_PER_SECOND;
+export const SENTRY_TUNNEL_RETRY_AFTER_SECONDS = SENTRY_TUNNEL_WINDOW_MS / MILLISECONDS_PER_SECOND;
 export const SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW = 30;
 export const SENTRY_TUNNEL_MAX_CLIENT_BUCKETS = 1024;
 const MAX_CLIENT_KEY_LENGTH = 128;
@@ -27,10 +25,7 @@ const clientQuota = new SentryTunnelQuota(
 export function resolveSentryTunnelClientKey(req: Request): string {
   const realAddress = req.headers.get("x-real-ip")?.trim();
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (realAddress || forwarded || "anonymous").slice(
-    0,
-    MAX_CLIENT_KEY_LENGTH,
-  );
+  return (realAddress || forwarded || "anonymous").slice(0, MAX_CLIENT_KEY_LENGTH);
 }
 
 /**
@@ -38,10 +33,7 @@ export function resolveSentryTunnelClientKey(req: Request): string {
  * tunnel. Attempts that begin streaming count even when their body later
  * proves invalid; external edge-wide rate limiting remains a deployment concern.
  */
-export function consumeSentryTunnelQuota(
-  clientKey: string,
-  now?: number,
-): boolean {
+export function consumeSentryTunnelQuota(clientKey: string, now?: number): boolean {
   // The quota owner supplies the monotonic default; callers only inject a
   // clock in tests, always on the same monotonic scale.
   return clientQuota.consume(clientKey, now);
@@ -78,11 +70,8 @@ export function resolveSentryEnvelopeEndpoint(
     const publicKey = decodePublicKey(parsed.username);
     if (!publicKey) return undefined;
 
-    const basePath =
-      pathSegments.length > 0 ? `/${pathSegments.join("/")}` : "";
-    const endpoint = new URL(
-      `${parsed.origin}${basePath}/api/${projectId}/envelope/`,
-    );
+    const basePath = pathSegments.length > 0 ? `/${pathSegments.join("/")}` : "";
+    const endpoint = new URL(`${parsed.origin}${basePath}/api/${projectId}/envelope/`);
     endpoint.search = new URLSearchParams({
       sentry_version: "7",
       sentry_key: publicKey,

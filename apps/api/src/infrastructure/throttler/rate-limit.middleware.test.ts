@@ -5,16 +5,10 @@ import express from "express";
 import { Redis } from "ioredis";
 import { describe, expect, it, vi } from "vitest";
 
-import { type AppLogger, createNullLogger } from "../../lib/logger";
+import { type AppLogger, createNullLogger } from "../../lib/logger/logger";
 import { createFakeRedisCall } from "../../test-utils/fake-redis-call";
-import {
-  rateLimitHitsTotal,
-  rateLimitStoreErrorsTotal,
-} from "../metrics/metrics.registry";
-import {
-  createRateLimits,
-  isRateLimitRedisReply,
-} from "./rate-limit.middleware";
+import { rateLimitHitsTotal, rateLimitStoreErrorsTotal } from "../metrics/metrics.registry";
+import { createRateLimits, isRateLimitRedisReply } from "./rate-limit.middleware";
 
 // The limiter only logs on a 429; isTest raises every bucket to 1000/min, so
 // these single-shot requests never reach the handler and a no-op warn is enough.
@@ -46,21 +40,18 @@ async function resolveReqIp(headers: Record<string, string>): Promise<string> {
 
   try {
     return await new Promise<string>((resolve, reject) => {
-      const clientReq = request(
-        { host: "127.0.0.1", port, path: "/", headers },
-        (res) => {
-          const chunks: Buffer[] = [];
-          res.on("data", (chunk: Buffer) => {
-            chunks.push(chunk);
-          });
-          res.on("end", () => {
-            const parsed = JSON.parse(Buffer.concat(chunks).toString()) as {
-              ip: string;
-            };
-            resolve(parsed.ip);
-          });
-        },
-      );
+      const clientReq = request({ host: "127.0.0.1", port, path: "/", headers }, (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => {
+          chunks.push(chunk);
+        });
+        res.on("end", () => {
+          const parsed = JSON.parse(Buffer.concat(chunks).toString()) as {
+            ip: string;
+          };
+          resolve(parsed.ip);
+        });
+      });
       clientReq.on("error", reject);
       clientReq.end();
     });
@@ -75,9 +66,7 @@ async function resolveReqIp(headers: Record<string, string>): Promise<string> {
 
 describe("rate-limit middleware — trust-proxy IP resolution", () => {
   it("resolves req.ip from X-Forwarded-For when trust proxy is set", async () => {
-    expect(await resolveReqIp({ "X-Forwarded-For": "203.0.113.42" })).toBe(
-      "203.0.113.42",
-    );
+    expect(await resolveReqIp({ "X-Forwarded-For": "203.0.113.42" })).toBe("203.0.113.42");
   });
 
   it("falls back to the loopback socket address when no X-Forwarded-For is present", async () => {
@@ -97,15 +86,12 @@ async function bucketHits(bucket: string): Promise<number> {
 
 function postStatus(port: number, path: string): Promise<number> {
   return new Promise<number>((resolve, reject) => {
-    const clientReq = request(
-      { host: "127.0.0.1", port, path, method: "POST" },
-      (res) => {
-        res.resume();
-        res.on("end", () => {
-          resolve(res.statusCode ?? 0);
-        });
-      },
-    );
+    const clientReq = request({ host: "127.0.0.1", port, path, method: "POST" }, (res) => {
+      res.resume();
+      res.on("end", () => {
+        resolve(res.statusCode ?? 0);
+      });
+    });
     clientReq.on("error", reject);
     clientReq.end();
   });
@@ -224,9 +210,7 @@ describe("rate-limit middleware — product-feedback limiter budget", () => {
       for (let i = 0; i < 31; i += 1) {
         statuses.push(await postStatus(port, "/api/v1/feedback"));
       }
-      expect(statuses.slice(0, 30).every((status) => status === 204)).toBe(
-        true,
-      );
+      expect(statuses.slice(0, 30).every((status) => status === 204)).toBe(true);
       expect(statuses[30]).toBe(429);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -237,7 +221,7 @@ describe("rate-limit middleware — product-feedback limiter budget", () => {
 describe("rate-limit middleware — fail-loud store policy", () => {
   it("awaits readiness for an owned client but not an injected client", async () => {
     const connect = vi.spyOn(Redis.prototype, "connect");
-    const readiness = Promise.withResolvers<void>();
+    const readiness = Promise.withResolvers<undefined>();
     connect.mockImplementation(function (this: Redis) {
       // The owned client must retain IORedis recovery after a post-start
       // disconnect; the process-level boot catch already exits on initial failure.
@@ -262,7 +246,7 @@ describe("rate-limit middleware — fail-loud store policy", () => {
       ]);
       expect(beforeReadiness).toBe("waiting");
 
-      readiness.resolve();
+      readiness.resolve(undefined);
       await creation;
       const callsAfterOwnedFactory = connect.mock.calls.length;
       expect(callsAfterOwnedFactory).toBeGreaterThan(callsBeforeFactory);
@@ -304,9 +288,7 @@ describe("rate-limit middleware — fail-loud store policy", () => {
   });
 
   it("closes an owned client exactly once and leaves an injected client untouched", async () => {
-    const connect = vi
-      .spyOn(Redis.prototype, "connect")
-      .mockResolvedValue(undefined);
+    const connect = vi.spyOn(Redis.prototype, "connect").mockResolvedValue(undefined);
     const disconnect = vi.spyOn(Redis.prototype, "disconnect");
 
     try {
@@ -344,9 +326,9 @@ describe("rate-limit middleware — fail-loud store policy", () => {
     // An absent env (or injected client) in production must fail boot loud
     // instead of silently degrading to the per-process MemoryStore
     // express-rate-limit would otherwise default to.
-    await expect(
-      createRateLimits({ logger: silentLogger, isTest: false }),
-    ).rejects.toThrow(/Redis store is required outside test mode/);
+    await expect(createRateLimits({ logger: silentLogger, isTest: false })).rejects.toThrow(
+      /Redis store is required outside test mode/,
+    );
   });
 
   it("keeps MemoryStore in test mode without a Redis store", async () => {
@@ -363,9 +345,7 @@ describe("rate-limit middleware — fail-loud store policy", () => {
     const fake = createFakeRedisCall();
     const redis = {
       ...fake,
-      call: vi
-        .fn<typeof fake.call>()
-        .mockRejectedValue(new Error("redis unavailable")),
+      call: vi.fn<typeof fake.call>().mockRejectedValue(new Error("redis unavailable")),
     };
     const app = express();
     app.disable("x-powered-by");
@@ -387,9 +367,7 @@ describe("rate-limit middleware — fail-loud store policy", () => {
     const { port } = server.address() as AddressInfo;
 
     try {
-      const statuses = await Promise.all(
-        Array.from({ length: 6 }, () => postStatus(port, "/")),
-      );
+      const statuses = await Promise.all(Array.from({ length: 6 }, () => postStatus(port, "/")));
       expect(statuses.filter((status) => status === 204)).toHaveLength(5);
       expect(statuses.filter((status) => status === 429)).toHaveLength(1);
     } finally {
@@ -427,10 +405,7 @@ describe("rate-limit middleware — fail-loud store policy", () => {
       expect.objectContaining({ phase: "rate-limit" }),
     );
     const snapshot = await rateLimitStoreErrorsTotal.get();
-    const incremented = snapshot.values.reduce(
-      (sum, entry) => sum + entry.value,
-      0,
-    );
+    const incremented = snapshot.values.reduce((sum, entry) => sum + entry.value, 0);
     expect(incremented).toBe(1);
   });
 

@@ -1,13 +1,10 @@
 import { join } from "node:path";
 
 import { text } from "./logs.ts";
-import type { RunDir } from "./run-dir.ts";
+import type { RunDir } from "./procedures/run-dir.ts";
 
 const STUCK_LIMIT = 0.6;
 const EVENT_TEXT_MAX = 120;
-
-/** Request failures a prefetch cancels on every navigation; they say nothing about the page. */
-const BENIGN_FAILURE = /net::ERR_ABORTED/;
 
 interface JevStep {
   executed_action?: unknown;
@@ -24,9 +21,7 @@ export function jevSignals(raw: string, startPath: string): string[] {
   const doc = JSON.parse(raw) as Record<string, unknown>;
   const signals: string[] = [];
   const steps = Array.isArray(doc.steps) ? (doc.steps as JevStep[]) : [];
-  const clicks = steps
-    .map((s) => text(s.executed_action))
-    .filter((a) => a.startsWith("click"));
+  const clicks = steps.map((s) => text(s.executed_action)).filter((a) => a.startsWith("click"));
   if (clicks.length > 0) signals.push(`clicked ${clicks.join(", ")}`);
   const finalUrl = text(doc.final_url);
   if (finalUrl && new URL(finalUrl).pathname !== startPath.split("?")[0])
@@ -37,7 +32,7 @@ export function jevSignals(raw: string, startPath: string): string[] {
     ? (doc.console_events as Record<string, unknown>[])
     : [];
   const failures = events.filter(
-    (e) => e.type !== "log" && !BENIGN_FAILURE.test(text(e.text)),
+    (e) => e.type !== "log" && !text(e.text).includes("net::ERR_ABORTED"),
   );
   if (failures.length > 0)
     signals.push(
@@ -49,27 +44,24 @@ export function jevSignals(raw: string, startPath: string): string[] {
 
 /** Section of report.md for the human-like pass written by dogfood.ts. */
 export function dogfoodSection(run: RunDir): string[] {
-  if (!run.exists("dogfood/summary.tsv"))
-    return ["", "## 10. Human-like pass", "", "_not run_"];
+  if (!run.exists("dogfood/summary.tsv")) return ["", "## 10. Human-like pass", "", "_not run_"];
   const rows = run
     .read("dogfood/summary.tsv")
     .split("\n")
     .slice(1)
     .filter(Boolean)
     .map((l) => l.split("\t"));
-  const lines = rows.map(
-    ([role = "", page = "", verdict = "", detail = "", jev = "-"]) => {
-      let signals = "no Jev run";
-      if (jev !== "-")
-        try {
-          const found = jevSignals(run.read(join("dogfood", role, jev)), page);
-          signals = found.length > 0 ? found.join("; ") : "none";
-        } catch {
-          signals = "Jev output unreadable";
-        }
-      return `| ${role} | \`${page}\` | ${verdict} | ${detail} | ${signals} |`;
-    },
-  );
+  const lines = rows.map(([role = "", page = "", verdict = "", detail = "", jev = "-"]) => {
+    let signals = "no Jev run";
+    if (jev !== "-")
+      try {
+        const found = jevSignals(run.read(join("dogfood", role, jev)), page);
+        signals = found.length > 0 ? found.join("; ") : "none";
+      } catch {
+        signals = "Jev output unreadable";
+      }
+    return `| ${role} | \`${page}\` | ${verdict} | ${detail} | ${signals} |`;
+  });
   return [
     "",
     "## 10. Human-like pass",

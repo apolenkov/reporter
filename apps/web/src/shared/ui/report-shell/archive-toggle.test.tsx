@@ -19,10 +19,7 @@ describe("ArchiveToggle", () => {
     const btn = screen.getByRole("switch", {
       name: "Show closed (archived) report periods",
     });
-    expect(btn).toHaveAttribute(
-      "title",
-      "Show closed (archived) report periods",
-    );
+    expect(btn).toHaveAttribute("title", "Show closed (archived) report periods");
     expect(btn.className).toContain("h-[var(--toolbar-control-h)]");
     expect(btn.className).toContain("w-[var(--toolbar-control-h)]");
   });

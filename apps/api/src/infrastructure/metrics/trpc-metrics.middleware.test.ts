@@ -7,10 +7,7 @@ import {
   trpcRequestDurationSeconds,
   trpcRequestTotal,
 } from "./metrics.registry.js";
-import {
-  type SpanStarter,
-  trpcMetricsMiddleware,
-} from "./trpc-metrics.middleware.js";
+import { type SpanStarter, trpcMetricsMiddleware } from "./trpc-metrics.middleware.js";
 
 function installSpanSpy(): {
   span: Pick<Span, "end" | "setAttribute" | "setStatus">;
@@ -22,9 +19,8 @@ function installSpanSpy(): {
     setStatus: vi.fn().mockReturnThis(),
     end: vi.fn(),
   };
-  const startActiveSpan = vi.fn(
-    (_name: string, fn: (activeSpan: Span) => unknown) =>
-      fn(span as unknown as Span),
+  const startActiveSpan = vi.fn((_name: string, fn: (activeSpan: Span) => unknown) =>
+    fn(span as unknown as Span),
   );
   const tracer: SpanStarter = {
     startActiveSpan: startActiveSpan as SpanStarter["startActiveSpan"],
@@ -47,10 +43,7 @@ describe("trpcMetricsMiddleware", () => {
   async function invoke(
     path: string,
     type: "query" | "mutation",
-    nextResult:
-      | { ok: true; data: unknown }
-      | { ok: false; error: TRPCError }
-      | { throws: Error },
+    nextResult: { ok: true; data: unknown } | { ok: false; error: TRPCError } | { throws: Error },
     tracer: SpanStarter,
   ) {
     return trpcMetricsMiddleware(
@@ -68,18 +61,8 @@ describe("trpcMetricsMiddleware", () => {
 
   it("records a success label set for a passing query", async () => {
     const { span, startActiveSpan, tracer } = installSpanSpy();
-    await invoke(
-      "admin.snapshot",
-      "query",
-      { ok: true, data: { rows: 0 } },
-      tracer,
-    );
-    await invoke(
-      "admin.snapshot",
-      "query",
-      { ok: true, data: { rows: 0 } },
-      tracer,
-    );
+    await invoke("admin.snapshot", "query", { ok: true, data: { rows: 0 } }, tracer);
+    await invoke("admin.snapshot", "query", { ok: true, data: { rows: 0 } }, tracer);
 
     const counter = metricsRegistry.getSingleMetric("trpc_request_total");
     expect(counter).toBeDefined();
@@ -120,10 +103,7 @@ describe("trpcMetricsMiddleware", () => {
     expect(text).toContain(
       'trpc_request_duration_seconds_count{procedure="admin.snapshot",type="mutation",status="error"} 1',
     );
-    expect(startActiveSpan).toHaveBeenCalledExactlyOnceWith(
-      "admin.snapshot",
-      expect.any(Function),
-    );
+    expect(startActiveSpan).toHaveBeenCalledExactlyOnceWith("admin.snapshot", expect.any(Function));
     expect(span.setAttribute).toHaveBeenCalledWith("type", "mutation");
     expect(span.setAttribute).toHaveBeenCalledWith("status", "error");
     // The standard span status marks the error envelope as a failure in
@@ -137,9 +117,9 @@ describe("trpcMetricsMiddleware", () => {
   it("records an error label and rethrows when inner next() throws", async () => {
     const thrown = new Error("boom");
     const { span, tracer } = installSpanSpy();
-    await expect(
-      invoke("weeklyReport.get", "query", { throws: thrown }, tracer),
-    ).rejects.toBe(thrown);
+    await expect(invoke("weeklyReport.get", "query", { throws: thrown }, tracer)).rejects.toBe(
+      thrown,
+    );
 
     const text = await metricsRegistry.metrics();
     expect(text).toContain(
@@ -157,15 +137,8 @@ describe("trpcMetricsMiddleware", () => {
     // Presence of the labelled sum series proves the timer fired; observed
     // duration is always >= 0 so a numeric floor assert would be vacuous.
     const { tracer } = installSpanSpy();
-    await invoke(
-      "analytics.leadVelocity",
-      "query",
-      { ok: true, data: { rows: [] } },
-      tracer,
-    );
-    const histogram = metricsRegistry.getSingleMetric(
-      "trpc_request_duration_seconds",
-    );
+    await invoke("analytics.leadVelocity", "query", { ok: true, data: { rows: [] } }, tracer);
+    const histogram = metricsRegistry.getSingleMetric("trpc_request_duration_seconds");
     expect(histogram).toBe(trpcRequestDurationSeconds);
 
     const text = await metricsRegistry.metrics();
@@ -179,8 +152,6 @@ describe("trpcMetricsMiddleware", () => {
     expect(sumLine).toBeDefined();
     // sanity: the counter handle is the singleton we exported, not a stray
     // double-register.
-    expect(metricsRegistry.getSingleMetric("trpc_request_total")).toBe(
-      trpcRequestTotal,
-    );
+    expect(metricsRegistry.getSingleMetric("trpc_request_total")).toBe(trpcRequestTotal);
   });
 });

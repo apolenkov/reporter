@@ -4,10 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { StageAssignment } from "../../report-sections";
 import type { CrossAuthorEntry } from "./sdlc-cross-author";
-import {
-  foreignOwnersForProduct,
-  hiddenStagesRevealLines,
-} from "./sdlc-hidden-stages";
+import { foreignOwnersForProduct, hiddenStagesRevealLines } from "./sdlc-hidden-stages";
 
 const PRODUCT_ID = "p1";
 
@@ -37,9 +34,7 @@ function crossAuthor(
 
 describe("hiddenStagesRevealLines — owned-but-unstatused reveal", () => {
   it("a co-owner with no status reads '<stage> — <owner> (no status set)'", () => {
-    const foreignOwners = foreignOwnersForProduct(PRODUCT_ID, [
-      crossAuthor("DevOps", null),
-    ]);
+    const foreignOwners = foreignOwnersForProduct(PRODUCT_ID, [crossAuthor("DevOps", null)]);
     const lines = hiddenStagesRevealLines(
       [hiddenStage("DevOps", "locked", "empty", null)],
       foreignOwners,
@@ -59,9 +54,7 @@ describe("hiddenStagesRevealLines — owned-but-unstatused reveal", () => {
   });
 
   it("a co-owner WITH a status still reads '<owner>: <status>' (contrast)", () => {
-    const foreignOwners = foreignOwnersForProduct(PRODUCT_ID, [
-      crossAuthor("DevOps", "red"),
-    ]);
+    const foreignOwners = foreignOwnersForProduct(PRODUCT_ID, [crossAuthor("DevOps", "red")]);
     const lines = hiddenStagesRevealLines(
       [hiddenStage("DevOps", "locked", "empty", null)],
       foreignOwners,

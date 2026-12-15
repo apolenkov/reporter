@@ -39,15 +39,13 @@ const PUSHED_INDEX = JSON.stringify({
   manifests: [
     {
       mediaType: "application/vnd.oci.image.manifest.v1+json",
-      digest:
-        "sha256:e4942749eb81f835b3c6f028297c42ef2686d8a32516228ba7ab9543cc681954",
+      digest: "sha256:e4942749eb81f835b3c6f028297c42ef2686d8a32516228ba7ab9543cc681954",
       size: 476,
       platform: { architecture: "amd64", os: "linux" },
     },
     {
       mediaType: "application/vnd.oci.image.manifest.v1+json",
-      digest:
-        "sha256:4de7d87c8acf9b593b9128bc8c0e0987e8b3fc850d441dd14a1ef85134cadd4a",
+      digest: "sha256:4de7d87c8acf9b593b9128bc8c0e0987e8b3fc850d441dd14a1ef85134cadd4a",
       size: 835,
       annotations: {
         "vnd.docker.reference.type": "attestation-manifest",
@@ -103,10 +101,7 @@ test("the committed release file provides a registry prefix and platform", () =>
   const { registry } = readReleaseConfig(
     readFileSync(resolve("deploy/images/release.env"), "utf8"),
   );
-  assert.match(
-    registry,
-    /^[A-Za-z\d.-]+(?::\d+)?(?:\/[a-z\d]+(?:[._-]+[a-z\d]+)*)+$/u,
-  );
+  assert.match(registry, /^[A-Za-z\d.-]+(?::\d+)?(?:\/[a-z\d]+(?:[._-]+[a-z\d]+)*)+$/u);
 });
 
 test("a release file without a registry or platform is refused, naming the key", () => {
@@ -124,10 +119,7 @@ test("a release file without a registry or platform is refused, naming the key",
 
 test("a malformed platform is refused before it reaches buildx", () => {
   assert.throws(
-    () =>
-      readReleaseConfig(
-        "IMAGE_REGISTRY=example.test/x\nIMAGE_PLATFORM=amd64\n",
-      ),
+    () => readReleaseConfig("IMAGE_REGISTRY=example.test/x\nIMAGE_PLATFORM=amd64\n"),
     /IMAGE_PLATFORM must look like os\/architecture/u,
   );
 });
@@ -146,17 +138,8 @@ test("every image is built for the release platform with its Dockerfile and buil
     ["api", "migrate", "web", "backup"],
   );
   for (const target of targets) {
-    const args = buildxArgs(
-      target,
-      `example.test/x/${target.name}:${SHA}`,
-      "linux/amd64",
-      true,
-    );
-    assert.equal(
-      args[args.indexOf("--platform") + 1],
-      "linux/amd64",
-      target.name,
-    );
+    const args = buildxArgs(target, `example.test/x/${target.name}:${SHA}`, "linux/amd64", true);
+    assert.equal(args[args.indexOf("--platform") + 1], "linux/amd64", target.name);
     assert.equal(args.at(-2), "--push", target.name);
     assert.equal(args.at(-1), target.context, target.name);
     assert.ok(args.includes(`example.test/x/${target.name}:${SHA}`));
@@ -167,16 +150,11 @@ test("the migrator target and web build args match the former CI job", () => {
   const targets = getImageTargets(SHA, WEB_ENV);
   const migrateTarget = targets.find((target) => target.name === "migrate");
   assert.ok(migrateTarget);
-  const migrate = buildxArgs(
-    migrateTarget,
-    "example.test/x/migrate:tag",
-    "linux/amd64",
-    false,
-  );
-  assert.deepEqual(
-    migrate.slice(migrate.indexOf("--target"), migrate.indexOf("--target") + 2),
-    ["--target", "migrator"],
-  );
+  const migrate = buildxArgs(migrateTarget, "example.test/x/migrate:tag", "linux/amd64", false);
+  assert.deepEqual(migrate.slice(migrate.indexOf("--target"), migrate.indexOf("--target") + 2), [
+    "--target",
+    "migrator",
+  ]);
   assert.equal(migrate.at(-2), "--load");
 
   const web = targets.find((target) => target.name === "web");
@@ -186,11 +164,7 @@ test("the migrator target and web build args match the former CI job", () => {
 
 test("the pushed registry index must list the release platform", () => {
   assert.doesNotThrow(() =>
-    assertPlatformInIndex(
-      PUSHED_INDEX,
-      "example.test/x/api:tag",
-      "linux/amd64",
-    ),
+    assertPlatformInIndex(PUSHED_INDEX, "example.test/x/api:tag", "linux/amd64"),
   );
 });
 
@@ -199,23 +173,18 @@ test("an index without the release platform fails and names image and platform",
     manifests: [{ platform: { architecture: "arm64", os: "linux" } }],
   });
   assert.throws(
-    () =>
-      assertPlatformInIndex(arm64Only, "example.test/x/api:tag", "linux/amd64"),
+    () => assertPlatformInIndex(arm64Only, "example.test/x/api:tag", "linux/amd64"),
     /example\.test\/x\/api:tag does not list platform linux\/amd64/u,
   );
 });
 
 test("a single manifest without an index cannot prove the platform", () => {
   const single = JSON.stringify({ schemaVersion: 2, config: {} });
-  assert.throws(() =>
-    assertPlatformInIndex(single, "example.test/x/api:tag", "linux/amd64"),
-  );
+  assert.throws(() => assertPlatformInIndex(single, "example.test/x/api:tag", "linux/amd64"));
 });
 
 test("a registry answer that is not JSON fails closed", () => {
-  assert.throws(() =>
-    assertPlatformInIndex("not json", "example.test/x/api:tag", "linux/amd64"),
-  );
+  assert.throws(() => assertPlatformInIndex("not json", "example.test/x/api:tag", "linux/amd64"));
 });
 
 test("the CLI refuses before any git or Docker call when the release file is missing", () => {
@@ -227,10 +196,7 @@ test("the CLI refuses before any git or Docker call when the release file is mis
     { cwd: directory, encoding: "utf8" },
   );
   assert.equal(result.status, 1, result.stderr);
-  assert.match(
-    result.stderr,
-    /Missing release config: deploy\/images\/release\.env/u,
-  );
+  assert.match(result.stderr, /Missing release config: deploy\/images\/release\.env/u);
   assert.doesNotMatch(result.stderr, /git /u);
 });
 
@@ -269,9 +235,7 @@ function runImageCli(directory: string, args: readonly string[]) {
       env: isolatedGitEnv({ PATH: `${bin}:${process.env.PATH ?? ""}` }),
     },
   );
-  const calls = existsSync(log)
-    ? readFileSync(log, "utf8").trim().split("\n")
-    : [];
+  const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
   return { result, calls };
 }
 
@@ -283,10 +247,7 @@ function makeCheckout(): string {
   const root = resolve(import.meta.dirname, "..");
   mkdirSync(join(directory, "deploy", "images"), { recursive: true });
   for (const file of ["release.env", "web-public.env"]) {
-    copyFileSync(
-      join(root, "deploy", "images", file),
-      join(directory, "deploy", "images", file),
-    );
+    copyFileSync(join(root, "deploy", "images", file), join(directory, "deploy", "images", file));
   }
   const git = (...args: string[]): void => {
     execFileSync("/usr/bin/git", args, {
@@ -310,11 +271,7 @@ function makeCheckout(): string {
 }
 
 test("a build that pushes nothing needs no gitlab/main reference", () => {
-  const { result, calls } = runImageCli(makeCheckout(), [
-    "--no-push",
-    "--only",
-    "backup,web",
-  ]);
+  const { result, calls } = runImageCli(makeCheckout(), ["--no-push", "--only", "backup,web"]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(calls.length, 2);
   for (const call of calls) {
@@ -354,11 +311,7 @@ test("an inherited GIT_DIR does not send the fixture's git calls to another repo
   const saved = process.env.GIT_DIR;
   process.env.GIT_DIR = join(outer, ".git");
   try {
-    const { result, calls } = runImageCli(makeCheckout(), [
-      "--no-push",
-      "--only",
-      "backup",
-    ]);
+    const { result, calls } = runImageCli(makeCheckout(), ["--no-push", "--only", "backup"]);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(calls.length, 1);
   } finally {

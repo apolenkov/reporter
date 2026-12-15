@@ -19,10 +19,7 @@ export const queueLeadId = (suffix: number) =>
 const sectionId = (suffix: number) =>
   `30000000-0000-4000-8000-${suffix.toString().padStart(UUID_SUFFIX_LENGTH, "0")}`;
 
-export function queueReviewRow(
-  id: string,
-  name: string,
-): SubmissionDashboardRow {
+export function queueReviewRow(id: string, name: string): SubmissionDashboardRow {
   return {
     leadId: id,
     leadName: name,
@@ -64,8 +61,7 @@ export function queueSection(
     authorRole: "lead",
     version: 2,
     status,
-    submittedAt:
-      status === "submitted" ? new Date("2026-07-16T10:00:00.000Z") : null,
+    submittedAt: status === "submitted" ? new Date("2026-07-16T10:00:00.000Z") : null,
     late: false,
     projects: [],
     referencedProjects: [],
@@ -100,10 +96,7 @@ export function queueActivityRow(
     decisionCount: 0,
     priorityCount: 0,
     lastEditAt: options.lastEditAt ?? null,
-    submittedAt:
-      options.status === "submitted"
-        ? new Date("2026-07-16T10:00:00.000Z")
-        : null,
+    submittedAt: options.status === "submitted" ? new Date("2026-07-16T10:00:00.000Z") : null,
   };
 }
 
@@ -121,8 +114,7 @@ export function queueReport(
     periodStatus,
     archived: false,
     weekLabel: "Week 29",
-    submissionCount: leadSections.filter((row) => row.status === "submitted")
-      .length,
+    submissionCount: leadSections.filter((row) => row.status === "submitted").length,
     totalLeads,
     activeDeadlineReminderRuleId: "a0000000-0000-4000-a000-000000000600",
     portfolioOverview: [],

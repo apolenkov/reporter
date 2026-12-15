@@ -2,26 +2,16 @@ import { createBullBoard } from "@bull-board/api";
 import { BullMQAdapter } from "@bull-board/api/bullMQAdapter";
 import { ExpressAdapter } from "@bull-board/express";
 import type { INestApplication } from "@nestjs/common";
-import {
-  AUTH_COOKIE_NAME,
-  PDF_EXPORT_QUEUE_NAME,
-  type UserSession,
-} from "@weeklyreport/shared";
-import type {
-  Express,
-  NextFunction,
-  Request,
-  RequestHandler,
-  Response,
-} from "express";
+import { AUTH_COOKIE_NAME, PDF_EXPORT_QUEUE_NAME, type UserSession } from "@weeklyreport/shared";
+import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
 
-import { readRequestCookie } from "../../lib/request-boundary.js";
+import { readRequestCookie } from "../../lib/logger/request-boundary.js";
 import { SessionRevocationService } from "../../modules/admin/index.js";
 import { createAuthController } from "../../modules/auth/index.js";
 import { readLiveAccess } from "../../modules/auth/index.js";
 import type { EnvConfig } from "../config/env.schema.js";
 import { PrismaService } from "../prisma/prisma.service";
-import { QueueRegistry } from "./queue-registry.js";
+import { QueueRegistry } from "./pdf-export/queue-registry.js";
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
@@ -51,11 +41,7 @@ function readGuardSession(
 // deactivated or demoted head loses queue admin immediately (not for the JWT TTL). Express 5 awaits async
 // handlers; a rejected Prisma read propagates to the error handler as a 500.
 export function createRequireHeadGuard(deps: RequireHeadDeps): RequestHandler {
-  return async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     // Read the cookie under the same resolved name the set/clear/read paths use
     // (uses the shared canonical cookie name), finishing the cookie-name dedup.
     const token = readRequestCookie(req, deps.sessionCookieName);
@@ -71,11 +57,7 @@ export function createRequireHeadGuard(deps: RequireHeadDeps): RequestHandler {
       return;
     }
 
-    const live = await readLiveAccess(
-      verified.session.userId,
-      deps.prisma,
-      deps.sessionRevocation,
-    );
+    const live = await readLiveAccess(verified.session.userId, deps.prisma, deps.sessionRevocation);
     if (!live) {
       res.status(HTTP_UNAUTHORIZED).json({ error: "Session no longer valid" });
       return;

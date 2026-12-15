@@ -37,21 +37,17 @@ export function buildKpiData(
 
   // Counted from the rows the Blocked & At Risk list renders, so the card and
   // the list never disagree (R77).
-  const blockedCount = blockedAtRisk.filter(
-    (item) => item.severity === "blocked",
-  ).length;
+  const blockedCount = blockedAtRisk.filter((item) => item.severity === "blocked").length;
   const atRiskCount = blockedAtRisk.length - blockedCount;
   // The portfolio KPI stays product-only — count
   // product-parented decisions so activity decisions never inflate the KPI.
   const decisionCount = weeklyReport.leadSections.reduce(
-    (sum, section) =>
-      sum + section.decisions.filter((d) => d.productId != null).length,
+    (sum, section) => sum + section.decisions.filter((d) => d.productId != null).length,
     0,
   );
 
   const isEditablePeriod =
-    weeklyReport.periodStatus === "open" ||
-    weeklyReport.periodStatus === "reopened";
+    weeklyReport.periodStatus === "open" || weeklyReport.periodStatus === "reopened";
   // A cleared deadline is an explicit state, not a countdown of zero.
   const deadlineLabel = !isEditablePeriod
     ? "Closed"
@@ -59,9 +55,7 @@ export function buildKpiData(
       ? "No deadline"
       : formatRelativeDeadline(weeklyReport.deadline, now);
   const deadlineTime =
-    weeklyReport.deadline === null
-      ? "—"
-      : formatTimestampShort(weeklyReport.deadline);
+    weeklyReport.deadline === null ? "—" : formatTimestampShort(weeklyReport.deadline);
 
   return {
     submitted,

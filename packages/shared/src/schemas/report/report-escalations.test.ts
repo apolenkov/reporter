@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { reportSectionReadModelSchema } from "../report-sections/section.schema.js";
+import { reportSectionReadModelSchema } from "../report-sections/record-omission-disclosure/section.schema.js";
 import { buildEscalationsFromReadSections } from "./report-escalations.js";
 
 const REPORT_ID = "10000000-0000-4000-8000-000000000001";

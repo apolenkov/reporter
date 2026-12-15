@@ -15,8 +15,7 @@ const PROFILE_LABELS: Readonly<Record<AiProviderProfile, string>> = {
   [CUSTOM_PROVIDER_PROFILE]: "Custom OpenAI-compatible",
 };
 
-export const profileLabel = (profile: AiProviderProfile): string =>
-  PROFILE_LABELS[profile];
+export const profileLabel = (profile: AiProviderProfile): string => PROFILE_LABELS[profile];
 
 export interface AiProviderFormState {
   generation: {
@@ -37,9 +36,7 @@ export interface AiProviderFormState {
   };
 }
 
-export const hasPendingExecution = (
-  revision: AiProviderConfigurationRead | null,
-): boolean => {
+export const hasPendingExecution = (revision: AiProviderConfigurationRead | null): boolean => {
   const state = revision?.latestExecution?.state;
   return state === "queued" || state === "running";
 };

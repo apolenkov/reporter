@@ -15,14 +15,12 @@ afterEach(() => {
 });
 
 describe("progressive dashboard transport", () => {
-  it.each([
-    "admin.listReopenRequests",
-    "activity.live",
-    "review.dashboard",
-    "weeklyReport.get",
-  ])("isolates %s from shared batches", (path) => {
-    expect(isProgressiveDashboardProcedure(path)).toBe(true);
-  });
+  it.each(["admin.listReopenRequests", "activity.live", "review.dashboard", "weeklyReport.get"])(
+    "isolates %s from shared batches",
+    (path) => {
+      expect(isProgressiveDashboardProcedure(path)).toBe(true);
+    },
+  );
 
   it("keeps unrelated procedures on the shared transport", () => {
     expect(isProgressiveDashboardProcedure("auth.me")).toBe(false);
@@ -53,9 +51,7 @@ describe("progressive dashboard transport", () => {
 
     expect(requestedUrls).toHaveLength(4);
     expect(
-      requestedUrls.map(
-        (url) => TRPC_PATH_PATTERN.exec(decodeURIComponent(url))?.[1],
-      ),
+      requestedUrls.map((url) => TRPC_PATH_PATTERN.exec(decodeURIComponent(url))?.[1]),
     ).toEqual(
       expect.arrayContaining([
         "admin.listReopenRequests",

@@ -13,16 +13,14 @@ import type {
   ReportOccurrence,
   ResolvedSearchPlan,
   SectionScope,
-} from "../domain/report-retrieval.types.js";
+} from "../domain/period-source-selection/report-retrieval.types.js";
 
 type Bucket = RecordOmission["buckets"][number];
 type Subject = CandidateScope["context"]["subject"];
 
 const omissionKinds = (plan: ResolvedSearchPlan): readonly Bucket["kind"][] =>
   (["risk", "decision"] as const).filter(
-    (kind) =>
-      plan.plan.recordKinds.length === 0 ||
-      plan.plan.recordKinds.includes(kind),
+    (kind) => plan.plan.recordKinds.length === 0 || plan.plan.recordKinds.includes(kind),
   );
 
 const coordinates = (
@@ -55,8 +53,7 @@ const coordinates = (
 
 const admittedBucket = (scope: SectionScope, bucket: Bucket): boolean =>
   scope.visibility === "own" ||
-  (bucket.parentKind === "product" &&
-    scope.sharedProductIds.includes(bucket.parentId));
+  (bucket.parentKind === "product" && scope.sharedProductIds.includes(bucket.parentId));
 
 // Legacy metadata cannot prove a count or a stage absence. Only a provably
 // empty authorized corpus can turn that unknown into known zero.
@@ -67,18 +64,12 @@ function legacyScopeCanMatch(
 ): boolean {
   const kinds = omissionKinds(plan);
   if (kinds.length === 0) return false;
-  const hasReferences =
-    plan.productIds.length > 0 || plan.activityIds.length > 0;
+  const hasReferences = plan.productIds.length > 0 || plan.activityIds.length > 0;
   if (scope.visibility === "own" && !hasReferences) {
     const parents = plan.plan.subjects.parentKinds;
-    return (
-      parents.length === 0 ||
-      parents.includes("product") ||
-      plan.stageIds.length === 0
-    );
+    return parents.length === 0 || parents.includes("product") || plan.stageIds.length === 0;
   }
-  const productIds =
-    scope.visibility === "own" ? plan.productIds : scope.sharedProductIds;
+  const productIds = scope.visibility === "own" ? plan.productIds : scope.sharedProductIds;
   const activityIds =
     scope.visibility === "own"
       ? [
@@ -107,41 +98,33 @@ function legacyScopeCanMatch(
 }
 
 /** Counts the resolved corpus before text matching, ranking or truncation. */
-export function summarizeAssistantCoverage(
-  plan: ResolvedSearchPlan,
-): RecordOmissionSummary {
+export function summarizeAssistantCoverage(plan: ResolvedSearchPlan): RecordOmissionSummary {
   const occurrences = new Map(
     plan.occurrences.map((occurrence) => [occurrence.reportId, occurrence]),
   );
-  const selected = plan.sectionScopes.flatMap(
-    (scope): (RecordOmission | undefined)[] => {
-      const occurrence = occurrences.get(scope.reportId);
-      if (
-        !occurrence ||
-        !matchesOccurrenceScope(scope.authorId, occurrence.periodId, plan)
-      )
-        return [];
-      const omission = occurrence.recordOmissions?.get(scope.sectionId);
-      if (!omission)
-        return legacyScopeCanMatch(scope, occurrence, plan) ? [undefined] : [];
-      return [
-        {
-          ...omission,
-          buckets: omission.buckets.filter(
-            (bucket) =>
-              admittedBucket(scope, bucket) &&
-              matchesCandidateScope(
-                coordinates(scope, occurrence, {
-                  kind: bucket.kind,
-                  subject: { kind: bucket.parentKind, id: bucket.parentId },
-                  stageIds: bucket.stageNames,
-                }),
-                plan,
-              ),
-          ),
-        },
-      ];
-    },
-  );
+  const selected = plan.sectionScopes.flatMap((scope): (RecordOmission | undefined)[] => {
+    const occurrence = occurrences.get(scope.reportId);
+    if (!occurrence || !matchesOccurrenceScope(scope.authorId, occurrence.periodId, plan))
+      return [];
+    const omission = occurrence.recordOmissions?.get(scope.sectionId);
+    if (!omission) return legacyScopeCanMatch(scope, occurrence, plan) ? [undefined] : [];
+    return [
+      {
+        ...omission,
+        buckets: omission.buckets.filter(
+          (bucket) =>
+            admittedBucket(scope, bucket) &&
+            matchesCandidateScope(
+              coordinates(scope, occurrence, {
+                kind: bucket.kind,
+                subject: { kind: bucket.parentKind, id: bucket.parentId },
+                stageIds: bucket.stageNames,
+              }),
+              plan,
+            ),
+        ),
+      },
+    ];
+  });
   return summarizeRecordOmissions(selected);
 }

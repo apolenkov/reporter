@@ -22,12 +22,12 @@ import {
   insertCoordinatedLeadItemComment,
 } from "./review-actions.comment-write.js";
 import { writeVerdict } from "./review-actions.verdict-write.js";
-import { readLeadItemDiscussion } from "./review-lead-discussion.read.js";
+import { readLeadItemDiscussion } from "./review-lead-discussion/review-lead-discussion.read.js";
 import {
   assertAcknowledgementAccess,
   lockEditableReport,
   lockReviewUsers,
-} from "./review-write-gate.js";
+} from "./review-lead-discussion/review-write-gate.js";
 
 // review-acknowledgement: the group that owns a record is its section author's
 // reporting group (the same relation path `groupScopeFilter(_, 'reportSection')`
@@ -210,9 +210,7 @@ export class ReviewActionsPrismaRepository implements ReviewActionsRepository {
       },
     });
     if (!comment) return null;
-    const groupId = groupIdOf(
-      comment.item ?? comment.risk ?? comment.decision ?? null,
-    );
+    const groupId = groupIdOf(comment.item ?? comment.risk ?? comment.decision ?? null);
     return { reviewerId: comment.reviewerId, groupId: groupId ?? null };
   }
 
@@ -236,9 +234,7 @@ export class ReviewActionsPrismaRepository implements ReviewActionsRepository {
     };
   }
 
-  async postVerdict(
-    params: PostVerdictParams,
-  ): Promise<{ unsubmitted: boolean }> {
+  async postVerdict(params: PostVerdictParams): Promise<{ unsubmitted: boolean }> {
     return writeVerdict(this.prisma, params);
   }
 }

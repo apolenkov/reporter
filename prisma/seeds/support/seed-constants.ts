@@ -5,4 +5,4 @@
 export * from "./seed-catalog.js";
 export * from "./seed-identifiers.js";
 export * from "./seed-people.js";
-export * from "./seed-periods.js";
+export * from "./seed-periods/seed-periods.js";

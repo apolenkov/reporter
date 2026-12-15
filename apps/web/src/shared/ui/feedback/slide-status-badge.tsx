@@ -21,8 +21,7 @@ export function SlideStatusBadge({
     <span
       className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] border px-2.5 py-1 text-xs font-semibold ${statusToneClassName(status)}`}
     >
-      {Icon !== null &&
-        createElement(Icon, { "aria-hidden": true, className: "h-3.5 w-3.5" })}
+      {Icon !== null && createElement(Icon, { "aria-hidden": true, className: "h-3.5 w-3.5" })}
       {statusLabel(status, labelVariant)}
     </span>
   );

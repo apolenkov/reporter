@@ -18,9 +18,7 @@ describe("metrics registry", () => {
   });
 
   it("keeps the classic Prometheus exposition content type", () => {
-    expect(metricsRegistry.contentType).toBe(
-      "text/plain; version=0.0.4; charset=utf-8",
-    );
+    expect(metricsRegistry.contentType).toBe("text/plain; version=0.0.4; charset=utf-8");
   });
 
   it("exposes /metrics output with the three custom counters", async () => {
@@ -32,9 +30,7 @@ describe("metrics registry", () => {
 
     expect(text).toContain('cr_dlq_failed_total{queue="pdf-export"} 1');
     expect(text).toContain('cr_rate_limit_hits_total{bucket="auth"} 1');
-    expect(text).toContain(
-      'cr_login_attempts_total{method="saml",outcome="success"} 1',
-    );
+    expect(text).toContain('cr_login_attempts_total{method="saml",outcome="success"} 1');
   });
 
   it("separates labels into independent series", async () => {
@@ -60,15 +56,9 @@ describe("metrics registry", () => {
     loginAttemptsTotal.inc({ method: "dev-login", outcome: "success" });
 
     const text = await metricsRegistry.metrics();
-    expect(text).toContain(
-      'cr_login_attempts_total{method="saml",outcome="success"} 1',
-    );
-    expect(text).toContain(
-      'cr_login_attempts_total{method="saml",outcome="fail"} 1',
-    );
-    expect(text).toContain(
-      'cr_login_attempts_total{method="dev-login",outcome="success"} 1',
-    );
+    expect(text).toContain('cr_login_attempts_total{method="saml",outcome="success"} 1');
+    expect(text).toContain('cr_login_attempts_total{method="saml",outcome="fail"} 1');
+    expect(text).toContain('cr_login_attempts_total{method="dev-login",outcome="success"} 1');
   });
 
   it("includes Node.js default metrics (process_cpu_user_seconds_total etc.)", async () => {

@@ -9,10 +9,7 @@ import {
 } from "../../../lib/business-date.js";
 import { isPrismaConstraintViolation } from "../../../lib/prisma/constraint-violation.js";
 import type { PolicyApplicatorService } from "../../reminders/index.js";
-import {
-  buildTransition,
-  initialPeriodState,
-} from "../domain/period-transition.js";
+import { buildTransition, initialPeriodState } from "../domain/period-transition.js";
 import {
   readBoundaryPeriod,
   readContainingPeriod,
@@ -30,11 +27,7 @@ const PRISMA_DATABASE_CONSTRAINT_ERROR_CODES = ["P2004", "P2039"] as const;
 // Settings the factory reads; a structural subset of AppSettings.
 export type PeriodFactorySettings = Pick<
   AppSettings,
-  | "periodLengthDays"
-  | "defaultDeadlineDays"
-  | "workingDays"
-  | "defaultTimezone"
-  | "deadlineTime"
+  "periodLengthDays" | "defaultDeadlineDays" | "workingDays" | "defaultTimezone" | "deadlineTime"
 >;
 
 export type { EnsuredPeriod } from "./period-factory-types.js";
@@ -43,10 +36,7 @@ export type { EnsuredPeriod } from "./period-factory-types.js";
 type ReportDelegate = Pick<PrismaClient["report"], "findMany" | "create">;
 
 // Minimal applicator seam — injected so reminder-free tests need no mock.
-type ReminderApplicator = Pick<
-  PolicyApplicatorService,
-  "applyToPeriod" | "repairToPeriod"
->;
+type ReminderApplicator = Pick<PolicyApplicatorService, "applyToPeriod" | "repairToPeriod">;
 
 export { PeriodLifecycleIntegrityError } from "./period-factory-lookup.js";
 
@@ -160,16 +150,9 @@ export async function ensureCurrentPeriod(
   },
 ): Promise<EnsuredPeriod> {
   const { now, policyApplicator } = options;
-  const { periodStart, periodEnd } = getCurrentWeekBounds(
-    anchorDate,
-    settings.periodLengthDays,
-  );
+  const { periodStart, periodEnd } = getCurrentWeekBounds(anchorDate, settings.periodLengthDays);
 
-  const existing = await readBoundaryPeriod(
-    prisma.report,
-    periodStart,
-    periodEnd,
-  );
+  const existing = await readBoundaryPeriod(prisma.report, periodStart, periodEnd);
   if (existing) {
     await repairExistingPeriod(policyApplicator, existing);
     return existing;
@@ -200,12 +183,7 @@ export async function ensureCurrentPeriod(
     if (!isPeriodOverlapConflict(error)) throw error;
     // Creators converge on an exact-boundary winner first, then on a manual
     // range that committed around the anchor while this request was creating.
-    return recoverOverlappingCreate(
-      prisma.report,
-      periodStart,
-      periodEnd,
-      anchorDate,
-    );
+    return recoverOverlappingCreate(prisma.report, periodStart, periodEnd, anchorDate);
   }
 }
 

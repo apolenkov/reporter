@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { matrix, pageCoverage, pivot } from "./coverage.ts";
-import type { PageRecord, RoleResult, StepRecord } from "./types.ts";
+import type { PageRecord, RoleResult, StepRecord } from "./states/types.ts";
 
 function step(overrides: Partial<StepRecord> = {}): StepRecord {
   return {
@@ -32,11 +32,7 @@ function page(overrides: Partial<PageRecord> = {}): PageRecord {
   };
 }
 
-function roleResult(
-  role: string,
-  width: number,
-  pages: readonly PageRecord[],
-): RoleResult {
+function roleResult(role: string, width: number, pages: readonly PageRecord[]): RoleResult {
   return {
     role,
     ms: 20,

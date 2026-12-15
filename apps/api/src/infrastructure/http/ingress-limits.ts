@@ -23,10 +23,7 @@ export const PRODUCT_FEEDBACK_JSON_LIMIT = "512kb";
 // both mount through this helper — order cannot drift in one place alone.
 export function mountClientLogsIngress(
   app: {
-    use: (
-      route: string,
-      ...handlers: readonly import("express").RequestHandler[]
-    ) => unknown;
+    use: (route: string, ...handlers: readonly import("express").RequestHandler[]) => unknown;
   },
   route: string,
   middleware: {

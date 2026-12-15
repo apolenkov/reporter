@@ -14,9 +14,9 @@ import {
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import { createContextFactory } from "../../../infrastructure/trpc/trpc.context.js";
-import { createAppRouter } from "../../../infrastructure/trpc/trpc.router.js";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createContextFactory } from "../../../infrastructure/trpc/trpc/trpc.context.js";
+import { createAppRouter } from "../../../infrastructure/trpc/trpc/trpc.router.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { createAuthController } from "../../../modules/auth/index.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
 import {
@@ -25,14 +25,10 @@ import {
   disconnectTestPrisma,
   seedTestData,
   TEST_IDS,
-} from "../../../test-utils/prisma-test-helper.js";
-import { createStubAppRouterDeps } from "../../../test-utils/stub-app-router-deps.js";
-import {
-  LeadFormPrismaRepository,
-  LeadFormService,
-  ReportSectionsService,
-} from "../index.js";
-import { ReportSectionsPrismaRepository } from "./report-sections.prisma-repository.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import { createStubAppRouterDeps } from "../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { LeadFormPrismaRepository, LeadFormService, ReportSectionsService } from "../index.js";
+import { ReportSectionsPrismaRepository } from "./report-sections/report-sections.prisma-repository.js";
 
 const env = {
   NODE_ENV: "test",
@@ -94,14 +90,8 @@ function sessionFor(userId: string, role: UserSession["role"]): UserSession {
 
 // Every call builds a fresh context from the cookie, so the role is re-read
 // from the database exactly as a real request would do it.
-async function callerFor(
-  userId: string,
-  role: UserSession["role"],
-  spy: AuditSpy,
-) {
-  const { token } = createAuthController(env).issueSessionCookie(
-    sessionFor(userId, role),
-  );
+async function callerFor(userId: string, role: UserSession["role"], spy: AuditSpy) {
+  const { token } = createAuthController(env).issueSessionCookie(sessionFor(userId, role));
   const createContext = createContextFactory(nestApp, createNullLogger(), env);
   const ctx = await createContext({
     req: { cookies: { [AUTH_COOKIE_NAME]: token }, headers: {} },
@@ -159,10 +149,7 @@ function draftPayload(
   };
 }
 
-function submitPayload(
-  draft: DraftSavePayload,
-  projectId: string,
-): SubmitSectionPayload {
+function submitPayload(draft: DraftSavePayload, projectId: string): SubmitSectionPayload {
   return {
     ...draft,
     confirmed: true,
@@ -336,30 +323,27 @@ describe("content writes take the role from the database (integration)", () => {
   it.each([
     ["head", TEST_IDS.head],
     ["admin", ADMIN_ID],
-  ] as const)(
-    "refuses a %s saveDraft on a section they do not author",
-    async (role, userId) => {
-      const spy = createSpy();
-      const caller = await callerFor(userId, role, spy);
-      const before = await sectionRow(testData.section.id);
+  ] as const)("refuses a %s saveDraft on a section they do not author", async (role, userId) => {
+    const spy = createSpy();
+    const caller = await callerFor(userId, role, spy);
+    const before = await sectionRow(testData.section.id);
 
-      await expect(
-        caller.reports.saveDraft(
-          draftPayload(
-            testData.section.id,
-            testData.section.version,
-            testData.project.id,
-            "Foreign attempt",
-          ),
+    await expect(
+      caller.reports.saveDraft(
+        draftPayload(
+          testData.section.id,
+          testData.section.version,
+          testData.project.id,
+          "Foreign attempt",
         ),
-      ).rejects.toMatchObject({
-        code: "FORBIDDEN",
-        message: "Can only edit your own section.",
-      });
+      ),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "Can only edit your own section.",
+    });
 
-      await expect(sectionRow(testData.section.id)).resolves.toEqual(before);
-    },
-  );
+    await expect(sectionRow(testData.section.id)).resolves.toEqual(before);
+  });
 
   it("refuses a Head's fillFrom into a section they do not author", async () => {
     const spy = createSpy();

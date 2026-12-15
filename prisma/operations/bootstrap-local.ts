@@ -9,8 +9,8 @@ import {
   E2E_DATABASE_NAME,
   parseE2eRuntimeDatabaseTarget,
   sameLocalPostgresDatabaseTarget,
-} from "../guards/_destructive-guard.js";
-import { isEntrypoint } from "../guards/_entrypoint.js";
+} from "../guards/destructive-guard.js";
+import { isEntrypoint } from "../guards/entrypoint.js";
 import { parseSeedProfile } from "../seeds/profiles/seed-profile-contract.js";
 
 interface LocalBootstrapEnvironment extends DestructiveTargetEnv {
@@ -35,8 +35,7 @@ export type LocalBootstrapSpawn = (
 ) => SpawnResult;
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const operation = (path: string): string =>
-  fileURLToPath(new URL(path, import.meta.url));
+const operation = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
 const requireValue = (
   environment: LocalBootstrapEnvironment,
@@ -52,32 +51,13 @@ function assertGuardedTargets(
   e2eDatabaseUrl: string,
   environment: LocalBootstrapEnvironment,
 ): void {
-  assertE2eRuntimeDestructiveTarget(
-    "bootstrap-local:application",
-    databaseUrl,
-    environment,
-  );
-  assertE2eRuntimeDestructiveTarget(
-    "bootstrap-local:create",
-    e2eDatabaseUrl,
-    environment,
-  );
-  const identity = parseE2eRuntimeDatabaseTarget(
-    "bootstrap-local:create",
-    e2eDatabaseUrl,
-  );
+  assertE2eRuntimeDestructiveTarget("bootstrap-local:application", databaseUrl, environment);
+  assertE2eRuntimeDestructiveTarget("bootstrap-local:create", e2eDatabaseUrl, environment);
+  const identity = parseE2eRuntimeDatabaseTarget("bootstrap-local:create", e2eDatabaseUrl);
   if (identity.database !== E2E_DATABASE_NAME) {
-    throw new Error(
-      `[bootstrap-local] E2E_DATABASE_URL must name ${E2E_DATABASE_NAME}.`,
-    );
+    throw new Error(`[bootstrap-local] E2E_DATABASE_URL must name ${E2E_DATABASE_NAME}.`);
   }
-  if (
-    !sameLocalPostgresDatabaseTarget(
-      "bootstrap-local",
-      databaseUrl,
-      e2eDatabaseUrl,
-    )
-  ) {
+  if (!sameLocalPostgresDatabaseTarget("bootstrap-local", databaseUrl, e2eDatabaseUrl)) {
     throw new Error(
       "[bootstrap-local] DATABASE_URL and E2E_DATABASE_URL must identify the same guarded local database.",
     );
@@ -87,8 +67,7 @@ function assertGuardedTargets(
 export function runLocalBootstrap(
   profileValue: string | undefined,
   environment: LocalBootstrapEnvironment,
-  spawn: LocalBootstrapSpawn = (command, args, options) =>
-    spawnSync(command, [...args], options),
+  spawn: LocalBootstrapSpawn = (command, args, options) => spawnSync(command, [...args], options),
 ): void {
   const profile = parseSeedProfile(profileValue);
   const databaseUrl = requireValue(environment, "DATABASE_URL");
@@ -116,7 +95,7 @@ export function runLocalBootstrap(
       args: [
         "--import",
         "tsx",
-        operation("../seeds/profiles/seed-profile.ts"),
+        operation("../seeds/profiles/seed-profile-validate/seed-profile.ts"),
         profile,
       ],
       label: "seed-profile.ts",

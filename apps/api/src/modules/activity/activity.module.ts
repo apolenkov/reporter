@@ -1,9 +1,6 @@
 import { Module } from "@nestjs/common";
 
-import {
-  WeeklyReportModule,
-  WeeklyReportService,
-} from "../weekly-report/index.js";
+import { WeeklyReportModule, WeeklyReportService } from "../weekly-report/index.js";
 import { ActivityPrismaRepository } from "./activity.prisma-repository.js";
 import { ActivityService } from "./activity.service.js";
 
@@ -13,13 +10,8 @@ import { ActivityService } from "./activity.service.js";
     ActivityPrismaRepository,
     {
       provide: ActivityService,
-      useFactory: (
-        repo: ActivityPrismaRepository,
-        weeklyReportService: WeeklyReportService,
-      ) =>
-        new ActivityService(repo, () =>
-          weeklyReportService.getCurrentLeadershipReportId(),
-        ),
+      useFactory: (repo: ActivityPrismaRepository, weeklyReportService: WeeklyReportService) =>
+        new ActivityService(repo, () => weeklyReportService.getCurrentLeadershipReportId()),
       inject: [ActivityPrismaRepository, WeeklyReportService],
     },
   ],

@@ -6,10 +6,7 @@ import type {
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
 
-import {
-  mapReviewDashboardData,
-  mapWeeklyDashboardData,
-} from "../model/dashboard";
+import { mapReviewDashboardData, mapWeeklyDashboardData } from "../model/dashboard";
 import { AlertBar } from "./alert-bar";
 import { BlockedAtRiskTable } from "./blocked-at-risk-table";
 import { DashboardRevokeAllControl } from "./dashboard-revoke-all-control";
@@ -18,10 +15,10 @@ import {
   DashboardReviewIssue,
   DashboardSourceSlot,
   type DashboardSourceState,
-} from "./dashboard-source-slot";
-import { KpiCards } from "./kpi-cards";
-import { LeadSummaryTable } from "./lead-summary-table";
-import { ReopenRequestsCard } from "./reopen-requests-card";
+} from "./dashboard-source-slot/dashboard-source-slot";
+import { KpiCards } from "./dashboard-source-slot/kpi-cards";
+import { LeadSummaryTable } from "./dashboard-source-slot/lead-summary-table";
+import { ReopenRequestsCard } from "./reopen-requests-card/reopen-requests-card";
 
 interface DashboardContentProps {
   readonly organizationName: string;
@@ -50,9 +47,7 @@ function DashboardHeader({
           Dashboard
         </h1>
         <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-          {weekLabel
-            ? `${weekLabel} · ${organizationName}`
-            : "Loading current period…"}
+          {weekLabel ? `${weekLabel} · ${organizationName}` : "Loading current period…"}
         </p>
       </div>
     </header>
@@ -102,10 +97,7 @@ function DashboardQueuePanel(props: DashboardPanelsProps) {
             reportId={reportId}
             onMutated={props.onRefreshDashboard}
           />
-          <DashboardReviewIssue
-            ready={props.reviewReady}
-            source={props.reviewSource}
-          />
+          <DashboardReviewIssue ready={props.reviewReady} source={props.reviewSource} />
           <DashboardActivityIssue source={props.activitySource} />
         </div>
       ) : null}
@@ -141,9 +133,7 @@ function DashboardEscalationPanel(props: DashboardPanelsProps) {
       source={props.weeklySource}
       title="Escalations"
     >
-      {props.weekly ? (
-        <BlockedAtRiskTable items={props.weekly.blockedAtRisk} />
-      ) : null}
+      {props.weekly ? <BlockedAtRiskTable items={props.weekly.blockedAtRisk} /> : null}
     </DashboardSourceSlot>
   );
 }
@@ -172,16 +162,11 @@ function dashboardIsLoading(panelModel: DashboardPanelsProps): boolean {
     panelModel.weekly !== undefined,
     panelModel.weeklySource,
   );
-  const leadsLoading = isPanelLoading(
-    panelModel.queue !== undefined,
-    panelModel.queueSource,
-  );
+  const leadsLoading = isPanelLoading(panelModel.queue !== undefined, panelModel.queueSource);
   return kpiOrBlockedLoading || leadsLoading;
 }
 
-function dashboardPanelModel(
-  props: DashboardContentProps,
-): DashboardPanelsProps {
+function dashboardPanelModel(props: DashboardContentProps): DashboardPanelsProps {
   const { activity, review, weeklyReport, weeklyState } = props;
   const queue = weeklyReport
     ? mapReviewDashboardData({
@@ -190,9 +175,7 @@ function dashboardPanelModel(
         ...(activity ? { activity } : {}),
       })
     : undefined;
-  const weekly = weeklyReport
-    ? mapWeeklyDashboardData({ weeklyReport })
-    : undefined;
+  const weekly = weeklyReport ? mapWeeklyDashboardData({ weeklyReport }) : undefined;
   return {
     queue,
     activitySource: props.activityState,
@@ -218,11 +201,7 @@ export function DashboardContent(props: DashboardContentProps) {
   const isLoading = dashboardIsLoading(panelModel);
 
   return (
-    <div
-      className="space-y-6"
-      data-dashboard-loading={isLoading}
-      aria-busy={isLoading}
-    >
+    <div className="space-y-6" data-dashboard-loading={isLoading} aria-busy={isLoading}>
       <DashboardHeader
         weekLabel={props.weeklyReport?.weekLabel}
         organizationName={props.organizationName}

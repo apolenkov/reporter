@@ -9,10 +9,9 @@ export interface ArchiveCursor {
 // the last row on a page, base64-encoded. Keyset (not Prisma cursor/skip) so
 // the next page still resolves after the cursor row is unarchived/deleted.
 export function encodeArchiveCursor(publishedAt: Date, id: string): string {
-  return Buffer.from(
-    `${publishedAt.toISOString()}${CURSOR_SEPARATOR}${id}`,
-    "utf8",
-  ).toString("base64");
+  return Buffer.from(`${publishedAt.toISOString()}${CURSOR_SEPARATOR}${id}`, "utf8").toString(
+    "base64",
+  );
 }
 
 // Decode the date and nonempty row id; the caller rejects invalid coordinates

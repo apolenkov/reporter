@@ -1,13 +1,9 @@
 import { Module } from "@nestjs/common";
 import { ClsService } from "nestjs-cls";
 
-import {
-  APP_LOGGER,
-  AUDIT_LOGGER,
-  createAuditLogger,
-} from "../../lib/audit-logger.js";
-import type { AppLogger } from "../../lib/logger.js";
-import { createAppLogger } from "../../lib/logger.js";
+import { APP_LOGGER, AUDIT_LOGGER, createAuditLogger } from "../../lib/audit-logger.js";
+import type { AppLogger } from "../../lib/logger/logger.js";
+import { createAppLogger } from "../../lib/logger/logger.js";
 import type { EnvConfig } from "./env.schema";
 import { validateEnv } from "./env.schema";
 

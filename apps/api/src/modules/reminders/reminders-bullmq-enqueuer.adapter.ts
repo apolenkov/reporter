@@ -1,11 +1,11 @@
-import type { JobEnqueuer } from "../../infrastructure/bullmq/job-enqueuer.js";
-import type { TerminalJobRemoval } from "../../infrastructure/bullmq/terminal-job-removal.js";
+import type { JobEnqueuer } from "../../infrastructure/bullmq/email-reminder/job-enqueuer.js";
+import type { TerminalJobRemoval } from "../../infrastructure/bullmq/terminal-job-removal/terminal-job-removal.js";
 import type {
   ReminderEnqueueOptions,
   ReminderJobContext,
   RemindersEnqueuer,
-} from "./reminders.ports.js";
-import type { ReminderQueueJobData } from "./reminders-queue-payload.js";
+} from "./reminders/reminders.ports.js";
+import type { ReminderQueueJobData } from "./reminders-editable-report/reminders-queue-payload.js";
 
 // Three attempts with 5s exponential floor — matches EmailReminderProcessor
 // so transient SMTP blips settle before DLQ.
@@ -18,16 +18,12 @@ export class RemindersBullmqEnqueuer implements RemindersEnqueuer {
     private readonly terminalJobs: TerminalJobRemoval,
   ) {}
 
-  private readonly replaceTerminal = async (
-    executionId: string,
-  ): Promise<void> => {
+  private readonly replaceTerminal = async (executionId: string): Promise<void> => {
     const existing = await this.terminalJobs.getJob(executionId);
     if (!existing) return;
     const state = await existing.getState();
     if (state !== "failed" && state !== "completed") {
-      throw new Error(
-        `Cannot replace non-terminal reminder job ${executionId} in ${state} state.`,
-      );
+      throw new Error(`Cannot replace non-terminal reminder job ${executionId} in ${state} state.`);
     }
     const outcome = await existing.removeIfTerminal("failed-or-completed");
     if (outcome === "state-changed") {
@@ -37,9 +33,7 @@ export class RemindersBullmqEnqueuer implements RemindersEnqueuer {
       );
     }
     if (outcome === "identity-changed") {
-      throw new Error(
-        `Cannot replace reminder job ${executionId}: job identity changed.`,
-      );
+      throw new Error(`Cannot replace reminder job ${executionId}: job identity changed.`);
     }
   };
 

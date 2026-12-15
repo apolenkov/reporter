@@ -4,7 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import pg from "pg";
 
-import { validateE2eRuntimeTarget } from "./runtime-target.js";
+import { validateE2eRuntimeTarget } from "./running-app-target/runtime-target.js";
 
 export const HEAD_CLARITY = {
   activityName: "E2E Head review duty",

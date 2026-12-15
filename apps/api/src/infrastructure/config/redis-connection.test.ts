@@ -38,8 +38,6 @@ describe("buildFailOpenRedisConnectionOptions", () => {
       maxRetriesPerRequest: 1,
       commandTimeout: 2000,
     });
-    expect(buildFailOpenRedisConnectionOptions(env)).not.toHaveProperty(
-      "enableOfflineQueue",
-    );
+    expect(buildFailOpenRedisConnectionOptions(env)).not.toHaveProperty("enableOfflineQueue");
   });
 });

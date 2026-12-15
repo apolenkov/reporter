@@ -5,15 +5,15 @@ import type { UserSession } from "@weeklyreport/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import { createAppRouter } from "../../infrastructure/trpc/trpc.router.js";
-import { createNullLogger } from "../../lib/logger.js";
+import { createAppRouter } from "../../infrastructure/trpc/trpc/trpc.router.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../test-utils/prisma-test-helper.js";
-import { createStubAppRouterDeps } from "../../test-utils/stub-app-router-deps.js";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import { createStubAppRouterDeps } from "../../test-utils/prisma-test-helper/stub-app-router-deps.js";
 import { ProjectActivityService } from "./index.js";
 import { ProjectActivityPrismaRepository } from "./project-activity.prisma-repository.js";
 
@@ -42,9 +42,7 @@ function adminCaller() {
   const projectActivityService = new ProjectActivityService(
     new ProjectActivityPrismaRepository(prisma as unknown as PrismaService),
   );
-  return createAppRouter(
-    createStubAppRouterDeps({ prisma, projectActivityService }),
-  ).createCaller({
+  return createAppRouter(createStubAppRouterDeps({ prisma, projectActivityService })).createCaller({
     session: adminSession,
     logger: createNullLogger(),
     auditLogger: createNullAuditLogger(),
@@ -139,9 +137,7 @@ describe("project activity commands canonicalize uppercase ids (integration)", (
       include: { activityProducts: true },
     });
     expect(row).toMatchObject({ name: "Renamed triage duty", groupId });
-    expect(row?.activityProducts.map((link) => link.productId)).toEqual([
-      productId,
-    ]);
+    expect(row?.activityProducts.map((link) => link.productId)).toEqual([productId]);
   });
 
   it("archive sets the archived flag on the lowercase row", async () => {
@@ -199,8 +195,6 @@ describe("project activity commands canonicalize uppercase ids (integration)", (
       include: { activityProducts: true },
     });
     expect(row).toMatchObject({ name: "Weekend on-call", groupId });
-    expect(row?.activityProducts.map((link) => link.productId)).toEqual([
-      productId,
-    ]);
+    expect(row?.activityProducts.map((link) => link.productId)).toEqual([productId]);
   });
 });

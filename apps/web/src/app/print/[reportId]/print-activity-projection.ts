@@ -1,7 +1,4 @@
-import type {
-  ReportSectionReadModel,
-  WeeklyReportReadModel,
-} from "@weeklyreport/shared";
+import type { ReportSectionReadModel, WeeklyReportReadModel } from "@weeklyreport/shared";
 import { aggregateTrafficLight } from "@weeklyreport/shared";
 
 import type {
@@ -10,11 +7,11 @@ import type {
   WeeklyReportItem,
   WeeklyReportRisk,
 } from "../../../features/report-sections";
-import { workflowToItemStatus } from "../../../features/report-sections/model/item-status";
+import { workflowToItemStatus } from "../../../features/report-sections/model/item-status/item-status";
 import {
   initialsFromName,
   trafficToProductStatus,
-} from "../../../features/report-sections/model/weekly-report-groupers";
+} from "../../../features/report-sections/model/weekly-report-groupers/weekly-report-groupers";
 import { activityDisplayTitle } from "../../../shared/lib/activity/activity-display";
 
 type Section = WeeklyReportReadModel["leadSections"][number];
@@ -78,10 +75,7 @@ function authorIdentity(section: Section) {
   } as const;
 }
 
-function addContributor(
-  accumulator: ActivityAccumulator,
-  section: Section,
-): ActivityAccumulator {
+function addContributor(accumulator: ActivityAccumulator, section: Section): ActivityAccumulator {
   if (accumulator.contributorIds.has(section.authorId)) return accumulator;
   return {
     ...accumulator,
@@ -118,15 +112,12 @@ function addPresentation(
 ): ActivityAccumulator {
   if (
     accumulator.presentations.some(
-      (presentation) =>
-        presentation.reportSectionId === section.reportSectionId,
+      (presentation) => presentation.reportSectionId === section.reportSectionId,
     )
   ) {
     return accumulator;
   }
-  const activity = section.activities.find(
-    (candidate) => candidate.activityId === activityId,
-  );
+  const activity = section.activities.find((candidate) => candidate.activityId === activityId);
   return {
     ...accumulator,
     presentations: [
@@ -161,9 +152,7 @@ function mapItem(
     ...authorIdentity(section),
     ...(item.nextStepText ? { nextStepText: item.nextStepText } : {}),
     ...(item.resolution ? { resolution: item.resolution } : {}),
-    ...(item.outcomeHistory?.length
-      ? { outcomeHistory: item.outcomeHistory }
-      : {}),
+    ...(item.outcomeHistory?.length ? { outcomeHistory: item.outcomeHistory } : {}),
   };
 }
 
@@ -226,20 +215,14 @@ function accumulateSection(
     const current = result.get(activityId) ?? createAccumulator(activityId);
     result.set(
       activityId,
-      addContributor(
-        apply(addPresentation(current, section, activityId)),
-        section,
-      ),
+      addContributor(apply(addPresentation(current, section, activityId)), section),
     );
   };
 
   section.activities.forEach((activity) => {
     update(activity.activityId, (current) => ({
       ...current,
-      status: aggregateTrafficLight([
-        current.status,
-        activity.derivedStatus ?? activity.status,
-      ]),
+      status: aggregateTrafficLight([current.status, activity.derivedStatus ?? activity.status]),
     }));
   });
   section.items.forEach((item) => {
@@ -249,10 +232,7 @@ function accumulateSection(
       const field = item.type === "current" ? "currentWeek" : "nextWeek";
       return {
         ...current,
-        [field]: [
-          ...current[field],
-          mapItem(section, activityTitle(activityId), item),
-        ],
+        [field]: [...current[field], mapItem(section, activityTitle(activityId), item)],
       };
     });
   });
@@ -261,10 +241,7 @@ function accumulateSection(
     if (activityId == null) return;
     update(activityId, (current) => ({
       ...current,
-      risks: [
-        ...current.risks,
-        mapRisk(section, activityTitle(activityId), risk),
-      ],
+      risks: [...current.risks, mapRisk(section, activityTitle(activityId), risk)],
     }));
   });
   section.decisions.forEach((decision, index) => {
@@ -289,11 +266,7 @@ export function buildPrintActivityReports(
     new Map(),
   );
   return [...accumulated.values()].map((activity) => {
-    const titles = [
-      ...new Set(
-        activity.presentations.map((presentation) => presentation.title),
-      ),
-    ];
+    const titles = [...new Set(activity.presentations.map((presentation) => presentation.title))];
     return {
       id: activity.id,
       name: titles.length === 1 ? (titles[0] ?? "Activity") : "Activity",

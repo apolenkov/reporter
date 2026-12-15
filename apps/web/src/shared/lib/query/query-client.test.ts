@@ -3,10 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeQueryClient, shouldRetryQuery } from "./query-client";
 
-function makeTRPCError(
-  message: string,
-  data: Record<string, unknown>,
-): TRPCClientError<never> {
+function makeTRPCError(message: string, data: Record<string, unknown>): TRPCClientError<never> {
   const error = new TRPCClientError<never>(message);
   Object.defineProperty(error, "data", {
     value: data,

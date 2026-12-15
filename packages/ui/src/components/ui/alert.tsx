@@ -8,8 +8,7 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
-        destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90",
+        destructive: "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90",
       },
     },
     defaultVariants: {
@@ -39,17 +38,11 @@ function Alert({
 /**
  * Single-line title slot for {@link Alert}.
  */
-function AlertTitle({
-  className,
-  ...props
-}: Readonly<React.ComponentProps<"div">>) {
+function AlertTitle({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="alert-title"
-      className={cn(
-        "col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight",
-        className,
-      )}
+      className={cn("col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight", className)}
       {...props}
     />
   );
@@ -58,10 +51,7 @@ function AlertTitle({
 /**
  * Body/description slot for {@link Alert}.
  */
-function AlertDescription({
-  className,
-  ...props
-}: Readonly<React.ComponentProps<"div">>) {
+function AlertDescription({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="alert-description"

@@ -33,9 +33,7 @@ export function ChoiceChipRow<T extends string>({
       className="flex flex-wrap gap-2"
       role="group"
       aria-describedby={ariaDescribedBy}
-      {...(ariaLabelledBy
-        ? { "aria-labelledby": ariaLabelledBy }
-        : { "aria-label": "Options" })}
+      {...(ariaLabelledBy ? { "aria-labelledby": ariaLabelledBy } : { "aria-label": "Options" })}
     >
       {choices.map(({ icon: Icon, ...c }) => {
         const selected = value === c.value;

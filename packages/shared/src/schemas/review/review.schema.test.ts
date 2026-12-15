@@ -16,9 +16,7 @@ const base = {
 describe("leadItemCommentInputSchema", () => {
   const itemId = "6f1b0c5e-2f0a-4b53-9d43-0c2f4a1b7e11";
   it("accepts only an item and safe comment text", () => {
-    expect(
-      leadItemCommentInputSchema.safeParse({ itemId, text: "Hello" }).success,
-    ).toBe(true);
+    expect(leadItemCommentInputSchema.safeParse({ itemId, text: "Hello" }).success).toBe(true);
     for (const extra of [
       "authorId",
       "riskId",
@@ -36,19 +34,12 @@ describe("leadItemCommentInputSchema", () => {
         }).success,
       ).toBe(false);
     }
-    for (const text of [
-      "",
-      " ".repeat(3),
-      "x".repeat(REVIEW_COMMENT_MAX_LENGTH + 1),
-    ]) {
-      expect(
-        leadItemCommentInputSchema.safeParse({ itemId, text }).success,
-      ).toBe(false);
+    for (const text of ["", " ".repeat(3), "x".repeat(REVIEW_COMMENT_MAX_LENGTH + 1)]) {
+      expect(leadItemCommentInputSchema.safeParse({ itemId, text }).success).toBe(false);
     }
-    expect(
-      leadItemCommentInputSchema.safeParse({ itemId: "invalid", text: "Hello" })
-        .success,
-    ).toBe(false);
+    expect(leadItemCommentInputSchema.safeParse({ itemId: "invalid", text: "Hello" }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -86,10 +77,7 @@ describe("reviewVerdictInputSchema comment rule", () => {
   });
 
   it("accepts approved only without a comment", () => {
-    expect(
-      reviewVerdictInputSchema.safeParse({ ...base, verdict: "approved" })
-        .success,
-    ).toBe(true);
+    expect(reviewVerdictInputSchema.safeParse({ ...base, verdict: "approved" }).success).toBe(true);
     expect(
       reviewVerdictInputSchema.safeParse({
         ...base,
@@ -109,9 +97,7 @@ describe("sectionReviewViewSchema", () => {
       isCurrent: true,
       createdAt: new Date(),
     };
-    expect(
-      sectionReviewViewSchema.parse({ ...view, comment: "Fix X" }).comment,
-    ).toBe("Fix X");
+    expect(sectionReviewViewSchema.parse({ ...view, comment: "Fix X" }).comment).toBe("Fix X");
     expect(sectionReviewViewSchema.parse(view).comment).toBeUndefined();
   });
 });
@@ -147,10 +133,7 @@ describe.each([
     ["whitespace-only text", " ".repeat(3)],
     ["invisible-only text", "\u200B\u200C\u200D\uFEFF\u2060"],
     ["text above 2000 characters", "x".repeat(2001)],
-    [
-      "multiline text with surrounding spaces",
-      "  Add a risk owner.\nNext line.  ",
-    ],
+    ["multiline text with surrounding spaces", "  Add a risk owner.\nNext line.  "],
   ])("preserves %s without normalization", (_case, value) => {
     const result = schema.safeParse({ ...view, [field]: value });
     expect(result.success).toBe(true);

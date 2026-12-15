@@ -1,9 +1,11 @@
 import type { Rule } from "eslint";
 import importX from "eslint-plugin-import-x";
 
-const restrictedPathsRule = importX.rules[
-  "no-restricted-paths"
-] as Rule.RuleModule;
+const restrictedPathsRule = importX.rules["no-restricted-paths"] as unknown as Rule.RuleModule;
+const restrictedPathsMeta = restrictedPathsRule.meta;
+if (restrictedPathsMeta === undefined) {
+  throw new Error("eslint-plugin-import-x no-restricted-paths rule has no meta");
+}
 
 function isTypeOnly(node: unknown): boolean {
   const declaration = node as {
@@ -19,15 +21,14 @@ function isTypeOnly(node: unknown): boolean {
     declaration.exportKind === "type" ||
     (Boolean(declaration.specifiers?.length) &&
       declaration.specifiers?.every(
-        (specifier) =>
-          specifier.importKind === "type" || specifier.exportKind === "type",
+        (specifier) => specifier.importKind === "type" || specifier.exportKind === "type",
       ) === true)
   );
 }
 
 // Reuse import-x resolution/zone semantics; only erased TS declarations bypass it.
 export const webApiRuntimeRule: Rule.RuleModule = {
-  meta: restrictedPathsRule.meta,
+  meta: restrictedPathsMeta,
   create(context) {
     const listeners = restrictedPathsRule.create(context);
     return {

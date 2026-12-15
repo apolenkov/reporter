@@ -52,11 +52,7 @@ export function RecordCommentComposer({
         onChange={(event) => onDraftChange(event.target.value)}
         aria-label={label}
         aria-invalid={validationError ? "true" : "false"}
-        aria-describedby={[
-          limitId,
-          validationError ? validationErrorId : undefined,
-          feedbackId,
-        ]
+        aria-describedby={[limitId, validationError ? validationErrorId : undefined, feedbackId]
           .filter(Boolean)
           .join(" ")}
       />
@@ -66,11 +62,7 @@ export function RecordCommentComposer({
             Up to {REVIEW_COMMENT_MAX_LENGTH} characters.
           </p>
           {validationError ? (
-            <p
-              id={validationErrorId}
-              role="alert"
-              className="text-[var(--color-destructive)]"
-            >
+            <p id={validationErrorId} role="alert" className="text-[var(--color-destructive)]">
               {validationError}
             </p>
           ) : null}

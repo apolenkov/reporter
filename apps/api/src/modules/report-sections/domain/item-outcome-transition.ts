@@ -11,11 +11,7 @@ import { LeadFormConstraintError } from "./lead-form-shared.js";
 type Item = ReportSectionReadModel["items"][number];
 
 function commandSource(source: Item, command: ResolvePlanInput): Item {
-  if (
-    command.source.kind !== "prior" ||
-    source.type !== "current" ||
-    !source.nextStepText?.trim()
-  )
+  if (command.source.kind !== "prior" || source.type !== "current" || !source.nextStepText?.trim())
     return source;
   // A prior next-step promise is not last week's reported result. Its target
   // occurrence starts as a plan, including the state recovered by Restore.
@@ -39,14 +35,9 @@ function outcomeState(item: Item): ItemOutcomeState {
   });
 }
 
-function nextPlanState(
-  source: Item,
-  command: ResolvePlanInput,
-): ItemOutcomeState {
+function nextPlanState(source: Item, command: ResolvePlanInput): ItemOutcomeState {
   if (command.source.kind === "current" && !command.text?.trim()) {
-    throw new LeadFormConstraintError(
-      "Describe the next-period commitment explicitly.",
-    );
+    throw new LeadFormConstraintError("Describe the next-period commitment explicitly.");
   }
   if (command.source.kind !== "current" || source.type !== "current") {
     return {
@@ -58,17 +49,12 @@ function nextPlanState(
     };
   }
   if (source.workflowStatus === "done") {
-    throw new LeadFormConstraintError(
-      "Completed work cannot have a next-period commitment.",
-    );
+    throw new LeadFormConstraintError("Completed work cannot have a next-period commitment.");
   }
   return { ...outcomeState(source), nextStepText: command.text ?? null };
 }
 
-function resolvedState(
-  source: Item,
-  command: ResolvePlanInput,
-): ItemOutcomeState {
+function resolvedState(source: Item, command: ResolvePlanInput): ItemOutcomeState {
   switch (command.outcome) {
     case "done":
       return {
@@ -107,10 +93,7 @@ function resolvedState(
 
 // The prior occurrence is evidence, never a mutation target. Current Plan next
 // keeps this week's result and stores a separate commitment on the same task.
-export function resolveItemTransition(
-  original: Item,
-  command: ResolvePlanInput,
-) {
+export function resolveItemTransition(original: Item, command: ResolvePlanInput) {
   const source = commandSource(original, command);
   if (command.source.kind === "current" && source.resolution != null) {
     throw new LeadFormConstraintError("Restore this plan before changing it.");
@@ -164,9 +147,7 @@ export function promoteItemTransition(
   }
   const continuation = source.nextStepText?.trim() ?? "";
   if (continuation === "") {
-    throw new LeadFormConstraintError(
-      "This record has no next step to promote.",
-    );
+    throw new LeadFormConstraintError("This record has no next step to promote.");
   }
   return {
     beforeState: outcomeState(source),

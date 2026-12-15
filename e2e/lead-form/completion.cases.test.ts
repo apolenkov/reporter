@@ -26,13 +26,7 @@ import {
   valueOf,
 } from "./completion.fixtures.js";
 import { registerE2eHooks } from "./fixtures.js";
-import {
-  LEAD_FORM_FIXTURE,
-  scopeCount,
-  waitButton,
-  waitClosed,
-  waitScope,
-} from "./helpers.js";
+import { LEAD_FORM_FIXTURE, scopeCount, waitButton, waitClosed, waitScope } from "./helpers.js";
 
 registerE2eHooks();
 
@@ -64,10 +58,7 @@ for (const identity of [ROLE_LABEL.lead, ROLE_LABEL.head]) {
     await findRole("button", "Open report chat", "click");
     await waitScope({ role: "dialog", name: "Report chat" });
     assert.equal(await valueOf("textbox", QUESTION_FIELD), "");
-    assert.equal(
-      scopeCount(await snapshot(), "heading", "E2E grounded answer"),
-      0,
-    );
+    assert.equal(scopeCount(await snapshot(), "heading", "E2E grounded answer"), 0);
     await assertSingletonAssistantCalls(1);
     await assertNoReportWrites();
   });
@@ -149,9 +140,7 @@ void test("report chat provider rate limit offers the correct read-only recovery
     rateLimit: { retryAfterSeconds: 1 },
   });
   await askQuestion();
-  await waitText(
-    "The AI provider reached its rate limit. Try again in about 1 second.",
-  );
+  await waitText("The AI provider reached its rate limit. Try again in about 1 second.");
   assert.equal(await valueOf("textbox", QUESTION_FIELD), QUESTION);
   await stubAssistant(ANSWER);
   await findRole("button", "Try again", "click");

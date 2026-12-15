@@ -1,4 +1,4 @@
-import { LeadFormWriteError } from "../lead-form/lead-form-write-port";
+import { LeadFormWriteError } from "../lead-form/lead-form-write-port/lead-form-write-port";
 import type { AutosaveRecovery, AutosaveRequest } from "./autosave-types";
 
 function freezePayload(value: unknown): void {
@@ -7,9 +7,7 @@ function freezePayload(value: unknown): void {
   Object.freeze(value);
 }
 
-export function captureAutosaveRequest(
-  request: AutosaveRequest,
-): AutosaveRequest {
+export function captureAutosaveRequest(request: AutosaveRequest): AutosaveRequest {
   const payload = structuredClone(request.payload);
   freezePayload(payload);
   return Object.freeze({ ...request, payload });
@@ -45,9 +43,7 @@ function idleRecoveryState(): RecoveryState {
 
 // One explicit whole-section operation owns all exact-version competitors.
 // An error is evidence, not settlement: a different response may still succeed.
-export function createSaveRecovery(
-  publish: (state: AutosaveRecovery | null) => void,
-) {
+export function createSaveRecovery(publish: (state: AutosaveRecovery | null) => void) {
   const state = idleRecoveryState();
   const notify = () => {
     const { original, phase, pending } = state;
@@ -61,8 +57,7 @@ export function createSaveRecovery(
     });
   };
   const owns = (request: AutosaveRequest) =>
-    state.original !== null &&
-    request.persistedAttempt === state.original.persistedAttempt;
+    state.original !== null && request.persistedAttempt === state.original.persistedAttempt;
   return {
     blocked: () => state.original !== null,
     owns,
@@ -94,8 +89,7 @@ export function createSaveRecovery(
       state.pending = Math.max(0, state.pending - 1);
       // The legacy typed "error" has no reliable delivery semantics. Fail
       // closed until the adapter can distinguish an ambiguous transport result.
-      if (error instanceof LeadFormWriteError && error.kind === "conflict")
-        state.conflicts += 1;
+      if (error instanceof LeadFormWriteError && error.kind === "conflict") state.conflicts += 1;
       if (error instanceof LeadFormWriteError && error.kind !== "ambiguous")
         state.phase = "reconciliation";
       else if (state.phase !== "reconciliation") state.phase = "ambiguous";

@@ -2,18 +2,14 @@
 
 import type { ComponentType, ReactNode } from "react";
 
-import {
-  CheckIcon,
-  DeleteIcon,
-  EditIcon,
-} from "../../../shared/ui/icons/action-icons";
+import { CheckIcon, DeleteIcon, EditIcon } from "../../../shared/ui/icons/action-icons";
 import { LockBadge } from "../../../shared/ui/report-shell/lock-badge";
-import type { KanbanItem } from "../model/types";
+import type { KanbanItem } from "../model/status-overview-next-step/types";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   PauseIcon,
-} from "./item-card-status-icons";
+} from "./item-card-status-icons/item-card-status-icons";
 
 // Shared square icon-button shell; the two variants differ only in hover state.
 const ACTION_BUTTON_BASE =
@@ -35,13 +31,7 @@ function ActionButton({
   readonly children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      className={className}
-      onClick={onClick}
-      aria-label={label}
-      title={title}
-    >
+    <button type="button" className={className} onClick={onClick} aria-label={label} title={title}>
       {children}
     </button>
   );
@@ -146,11 +136,7 @@ function EditDeleteActions({
   return (
     <>
       {onEdit && (
-        <ActionButton
-          className={NEUTRAL_ACTION_CLASS}
-          onClick={() => onEdit(item.id)}
-          label="Edit"
-        >
+        <ActionButton className={NEUTRAL_ACTION_CLASS} onClick={() => onEdit(item.id)} label="Edit">
           <EditIcon className="h-3 w-3" />
         </ActionButton>
       )}

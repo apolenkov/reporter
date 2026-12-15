@@ -12,8 +12,7 @@ const HTTP_SERVER_ERROR_THRESHOLD = 500;
 // status, not what this filter reports.
 function shouldCapture(exception: unknown): boolean {
   return (
-    !(exception instanceof HttpException) ||
-    exception.getStatus() >= HTTP_SERVER_ERROR_THRESHOLD
+    !(exception instanceof HttpException) || exception.getStatus() >= HTTP_SERVER_ERROR_THRESHOLD
   );
 }
 

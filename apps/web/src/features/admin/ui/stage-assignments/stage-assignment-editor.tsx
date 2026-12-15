@@ -3,11 +3,11 @@
 import { shortName, shortNameFromName } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 
-import type { AdminUserView, StageName } from "../../model/admin-types";
+import type { AdminUserView, StageName } from "../../model/admin-types/admin-types";
 import {
   useStageAssignmentData,
   useStageAssignmentMutations,
-} from "../../model/use-stage-assignments";
+} from "../../model/timezone-options/use-stage-assignments";
 
 const STAGE_COLORS: Record<StageName, string> = {
   Planning: "var(--color-brand-green)",
@@ -73,8 +73,7 @@ function StageCell({
   // deactivated) still holds the slot: surface it as a disabled option so
   // the select keeps the value instead of rendering as unassigned.
   const isRetainedAssignee =
-    assignment !== undefined &&
-    !leads.some((lead) => lead.id === currentAssignee);
+    assignment !== undefined && !leads.some((lead) => lead.id === currentAssignee);
   const selectId = `${projectId}-${stage.id}`;
 
   function handleChange(nextUserId: string) {
@@ -107,9 +106,7 @@ function StageCell({
         value={currentAssignee}
         onChange={(e) => handleChange(e.target.value)}
         disabled={disabled}
-        className={
-          STAGE_SELECT_CLASS[currentAssignee ? "assigned" : "unassigned"]
-        }
+        className={STAGE_SELECT_CLASS[currentAssignee ? "assigned" : "unassigned"]}
         aria-label={`Assign ${stageName} stage for ${projectName}`}
       >
         <option value="">Unassigned</option>
@@ -165,27 +162,22 @@ export function StageAssignmentEditor({
   projectName,
   leads,
 }: StageAssignmentEditorProps) {
-  const { stages, assignments, filteredLeads, isLoading, isError } =
-    useStageAssignmentData(projectId, leads);
+  const { stages, assignments, filteredLeads, isLoading, isError } = useStageAssignmentData(
+    projectId,
+    leads,
+  );
   const { saveMut, deleteMut } = useStageAssignmentMutations();
 
   if (isLoading) {
     return (
-      <StageEditorNotice
-        tone="muted"
-        loadingLabel={`Loading stage assignments for ${projectName}`}
-      >
+      <StageEditorNotice tone="muted" loadingLabel={`Loading stage assignments for ${projectName}`}>
         Loading stages for {projectName}…
       </StageEditorNotice>
     );
   }
 
   if (isError) {
-    return (
-      <StageEditorNotice tone="error">
-        Failed to load stage data.
-      </StageEditorNotice>
-    );
+    return <StageEditorNotice tone="error">Failed to load stage data.</StageEditorNotice>;
   }
 
   if (stages.length === 0) {
@@ -209,9 +201,7 @@ export function StageAssignmentEditor({
           projectName={projectName}
           leads={filteredLeads}
           disabled={saveMut.isPending || deleteMut.isPending}
-          onAssign={(stageId, userId) =>
-            saveMut.mutate({ userId, stageId, projectId })
-          }
+          onAssign={(stageId, userId) => saveMut.mutate({ userId, stageId, projectId })}
           onClear={(assignmentId) => deleteMut.mutate({ id: assignmentId })}
         />
       ))}

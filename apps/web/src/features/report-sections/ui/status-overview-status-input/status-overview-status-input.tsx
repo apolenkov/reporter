@@ -1,0 +1,91 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { ReasonRow } from "../status-overview-outcome-audit/status-overview-reason-row";
+
+const ACTION_CLASS =
+  "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-sm text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50";
+
+export interface StatusInputFlow {
+  readonly asking: "paused" | "done" | null;
+  readonly busy: boolean;
+  readonly error: string | null;
+  readonly pause: (reason: string) => void;
+  readonly finish: () => void;
+  readonly cancel: () => void;
+}
+
+function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
+  const firstAction = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (flow.busy) return;
+    firstAction.current?.focus();
+    const frame = requestAnimationFrame(() => firstAction.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [flow.busy]);
+  return (
+    <div
+      role="group"
+      aria-busy={flow.busy}
+      aria-label="Resolve next step before marking done"
+      data-testid="overview-status-next-step"
+      className="min-w-0 space-y-1"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !flow.busy) {
+          event.preventDefault();
+          event.stopPropagation();
+          flow.cancel();
+        }
+      }}
+    >
+      <p className="text-sm">Mark done and clear the next step?</p>
+      <div className="flex flex-wrap gap-1">
+        <button
+          ref={firstAction}
+          type="button"
+          disabled={flow.busy}
+          onClick={flow.finish}
+          className={ACTION_CLASS}
+        >
+          Clear and mark done
+        </button>
+        <button type="button" disabled={flow.busy} onClick={flow.cancel} className={ACTION_CLASS}>
+          Cancel
+        </button>
+      </div>
+      {flow.error ? (
+        <p role="alert" className="text-xs text-[var(--color-destructive)]">
+          {flow.error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function StatusInput({
+  item,
+  flow,
+}: {
+  readonly item: StatusOverviewItem;
+  readonly flow: StatusInputFlow;
+}) {
+  if (flow.asking === "paused")
+    return (
+      <ReasonRow
+        label={`Paused reason — ${item.text}`}
+        placeholder="Pause reason"
+        busy={flow.busy}
+        error={flow.error}
+        onSubmit={flow.pause}
+        onCancel={flow.cancel}
+      />
+    );
+  if (flow.asking === "done") return <CompletionChoice flow={flow} />;
+  return flow.error ? (
+    <p role="alert" className="text-xs text-[var(--color-destructive)]">
+      {flow.error}
+    </p>
+  ) : null;
+}

@@ -1,6 +1,6 @@
 import { deriveEffectiveProductStatus } from "../../status/effective-product-status.js";
-import type { ReportSectionReadModel } from "../report-sections/section.schema.js";
-import type { Escalation } from "./report.schema.js";
+import type { ReportSectionReadModel } from "../report-sections/record-omission-disclosure/section.schema.js";
+import type { Escalation } from "./report/report.schema.js";
 
 const UNKNOWN_PRODUCT_NAME = "Unknown";
 const STAGE_NAME_SEPARATOR = ", ";
@@ -12,9 +12,7 @@ function resolveStageName(stageNames: readonly string[]): string {
   return stageNames.join(STAGE_NAME_SEPARATOR);
 }
 
-function productNamesFor(
-  section: ReportSectionReadModel,
-): ReadonlyMap<string, string> {
+function productNamesFor(section: ReportSectionReadModel): ReadonlyMap<string, string> {
   return new Map(
     [...section.referencedProjects, ...section.projects].map(
       (project) => [project.projectId, project.projectName] as const,
@@ -26,9 +24,7 @@ function riskEscalations(
   section: ReportSectionReadModel,
   productNames: ReadonlyMap<string, string>,
   type: "blocked" | "unresolved_risk",
-  predicate: (
-    severity: ReportSectionReadModel["risks"][number]["severity"],
-  ) => boolean,
+  predicate: (severity: ReportSectionReadModel["risks"][number]["severity"]) => boolean,
 ): Escalation[] {
   return section.risks.flatMap((risk) => {
     if (!predicate(risk.severity) || !risk.projectId) return [];

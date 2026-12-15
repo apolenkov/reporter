@@ -1,10 +1,6 @@
 import type { CSSProperties } from "react";
 
-import type {
-  Product,
-  StageAssignment,
-  StageStatus,
-} from "../../report-sections";
+import type { Product, StageAssignment, StageStatus } from "../../report-sections";
 import type { CrossAuthorEntry } from "./sdlc-cross-author";
 import {
   foreignOwnersForProduct,
@@ -45,26 +41,19 @@ export function deriveProductPipelineView(args: {
 
   const rawProduct = rawProducts?.find((p) => p.id === product.id) ?? product;
   const completeness = computeCompleteness(rawProduct);
-  const showCompletenessRing =
-    !readOnly && completeness.total > 0 && !completeness.complete;
+  const showCompletenessRing = !readOnly && completeness.total > 0 && !completeness.complete;
 
   const visibleStages =
     visibilityMode === "mine"
       ? product.stages.filter((s) => s.ownership === "mine")
       : product.stages;
-  const showNoOwnStagesNote =
-    visibilityMode === "mine" && visibleStages.length === 0;
+  const showNoOwnStagesNote = visibilityMode === "mine" && visibleStages.length === 0;
   const hiddenStages =
-    visibilityMode === "mine"
-      ? product.stages.filter((s) => s.ownership !== "mine")
-      : [];
+    visibilityMode === "mine" ? product.stages.filter((s) => s.ownership !== "mine") : [];
 
   const foreignOwners = foreignOwnersForProduct(product.id, crossAuthors);
   const hiddenReveal = hiddenStagesRevealLines(hiddenStages, foreignOwners);
-  const hiddenStatuses = hiddenStagesEffectiveStatuses(
-    hiddenStages,
-    foreignOwners,
-  );
+  const hiddenStatuses = hiddenStagesEffectiveStatuses(hiddenStages, foreignOwners);
   const hiddenColors = collapsedIndicatorColors(hiddenStatuses);
 
   return {

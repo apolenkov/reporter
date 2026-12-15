@@ -9,9 +9,7 @@ import {
 
 describe("seed profile contract", () => {
   it("accepts exactly the four canonical names", () => {
-    expect(SEED_PROFILES.map((profile) => parseSeedProfile(profile))).toEqual(
-      SEED_PROFILES,
-    );
+    expect(SEED_PROFILES.map((profile) => parseSeedProfile(profile))).toEqual(SEED_PROFILES);
   });
 
   it.each([undefined, "", "small", "middle", "huge", "FULL"])(
@@ -31,13 +29,9 @@ describe("seed profile contract", () => {
     const full = SEED_PROFILE_MANIFESTS.full;
     const stress = SEED_PROFILE_MANIFESTS.stress;
 
-    expect(stress.counts.projects.min).toBeGreaterThan(
-      full.counts.projects.min,
-    );
+    expect(stress.counts.projects.min).toBeGreaterThan(full.counts.projects.min);
     expect(stress.counts.items.min).toBeGreaterThan(full.counts.items.min);
-    expect(stress.capabilities).toEqual(
-      expect.arrayContaining([...full.capabilities]),
-    );
+    expect(stress.capabilities).toEqual(expect.arrayContaining([...full.capabilities]));
   });
 
   it("owns stable identifiers and bounded counts for every profile", () => {

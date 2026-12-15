@@ -1,0 +1,97 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import type { SectionSlideModel } from "../../model/section-slide-contracts";
+import type { GridAuthor, SlideGridModel } from "../../model/slide-grid-authors/slide-grid-model";
+import { collectStageNames } from "../../model/slide-grid-authors/slide-grid-model";
+import { SLIDE_ARTICLE_LAYOUT_KEY, SLIDE_CANVAS_CLASS } from "../slide-layout/slide-layout";
+import { SlideColumnHeaderRow, SlideProductCard } from "./slide-article-grid";
+import { SlideGridHeader, SlideLegend, SlidePriorityStrip } from "./slide-article-header";
+import { type SlideRowActivateHandler, StageLegend } from "./slide-article-rows";
+
+// Activity-feed fallback slides carry no section or grid, so only their
+// available identity is rendered.
+function ActivityFeedSlide({ slide }: { readonly slide: SectionSlideModel }) {
+  return (
+    <article
+      data-layout-key={SLIDE_ARTICLE_LAYOUT_KEY}
+      data-layout-stability="position-width"
+      className="slide-canvas mx-auto w-full min-h-[var(--slide-canvas-min-h)] min-w-0 max-w-[var(--slide-canvas-max-w)] rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] p-5 shadow-[0_1px_2px_var(--color-border-subtle)] sm:min-w-[var(--slide-canvas-min-w)]"
+    >
+      <h2 className="break-words text-xl font-semibold text-[var(--color-foreground)]">
+        {slide.ownerName}
+      </h2>
+    </article>
+  );
+}
+
+function SlideProductList({
+  grid,
+  authorsById,
+  onRowActivate,
+}: {
+  readonly grid: SlideGridModel;
+  readonly authorsById: ReadonlyMap<string, GridAuthor>;
+  readonly onRowActivate?: SlideRowActivateHandler | undefined;
+}) {
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      {grid.products.map((card) => (
+        <SlideProductCard
+          key={card.id}
+          card={card}
+          authorsById={authorsById}
+          onRowActivate={onRowActivate}
+        />
+      ))}
+      {grid.products.length === 0 && (
+        <p className="text-sm text-[var(--color-muted-foreground)]">No products on this slide</p>
+      )}
+    </div>
+  );
+}
+
+// Shared auto-height canvas; wider decks own horizontal overflow below the desktop minimum.
+export function SlideArticle({
+  slide,
+  heroControls,
+  onRowActivate,
+}: {
+  readonly slide: SectionSlideModel;
+  readonly heroControls?: ReactNode | undefined;
+  readonly onRowActivate?: SlideRowActivateHandler | undefined;
+}) {
+  const grid = slide.grid;
+
+  if (grid === undefined) {
+    return <ActivityFeedSlide slide={slide} />;
+  }
+
+  const authorsById = new Map(grid.authors.map((a) => [a.id, a]));
+
+  return (
+    <article
+      data-testid="slide-article"
+      data-layout-key={SLIDE_ARTICLE_LAYOUT_KEY}
+      data-layout-stability="position-width"
+      className={SLIDE_CANVAS_CLASS}
+    >
+      <SlideGridHeader
+        ownerName={slide.ownerName}
+        grid={grid}
+        heroControls={heroControls}
+        pageLabel={slide.pageLabel}
+      />
+      <SlidePriorityStrip grid={grid} authorsById={authorsById} />
+      <SlideColumnHeaderRow />
+      <SlideProductList grid={grid} authorsById={authorsById} onRowActivate={onRowActivate} />
+      <SlideLegend
+        authors={
+          grid.showOwnerMarks ? grid.authors : grid.authors.filter(({ isOwner }) => !isOwner)
+        }
+      />
+      <StageLegend stageNames={collectStageNames(grid)} />
+    </article>
+  );
+}

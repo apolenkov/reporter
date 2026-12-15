@@ -4,7 +4,7 @@ import type { OnModuleDestroy } from "@nestjs/common";
 import { REPORT_ASSISTANT_RESOURCE_RETRY_MAX_SECONDS } from "@weeklyreport/shared";
 import { Redis } from "ioredis";
 
-import type { AppLogger } from "../../lib/logger.js";
+import type { AppLogger } from "../../lib/logger/logger.js";
 import type {
   ReportAssistantResourceDecision,
   ReportAssistantResourceGuardPort,
@@ -17,8 +17,7 @@ const REQUEST_LIMIT = 20;
 const WINDOW_MS = 60_000;
 const MAX_IN_FLIGHT = 2;
 const MILLISECONDS_PER_SECOND = 1000;
-const LEASE_MS =
-  REPORT_ASSISTANT_RESOURCE_RETRY_MAX_SECONDS * MILLISECONDS_PER_SECOND;
+const LEASE_MS = REPORT_ASSISTANT_RESOURCE_RETRY_MAX_SECONDS * MILLISECONDS_PER_SECOND;
 const LEASE_RENEWAL_INTERVAL_MS = 40_000;
 const REDIS_COMMAND_TIMEOUT_MS = 5000;
 // Stays well inside the API's 3 s app-close budget.
@@ -128,25 +127,15 @@ export class ReportAssistantResourceGuard
         result.length !== DECISION_PART_COUNT ||
         result.some((value) => typeof value !== "number")
       ) {
-        throw new Error(
-          "report assistant resource guard returned an invalid decision",
-        );
+        throw new Error("report assistant resource guard returned an invalid decision");
       }
       if (result[0] !== 1) {
-        const reason =
-          result[1] === 1
-            ? "budget"
-            : result[1] === 2
-              ? "concurrency"
-              : "unavailable";
+        const reason = result[1] === 1 ? "budget" : result[1] === 2 ? "concurrency" : "unavailable";
         this.observe("denied", reason);
         return {
           kind: "denied",
           reason,
-          retryAfterSeconds: Math.max(
-            1,
-            Math.ceil(result[2] / MILLISECONDS_PER_SECOND),
-          ),
+          retryAfterSeconds: Math.max(1, Math.ceil(result[2] / MILLISECONDS_PER_SECOND)),
         };
       }
       return this.grantLease(token, leaseKey);
@@ -168,10 +157,7 @@ export class ReportAssistantResourceGuard
     }
   }
 
-  private grantLease(
-    token: string,
-    leaseKey: string,
-  ): ReportAssistantResourceDecision {
+  private grantLease(token: string, leaseKey: string): ReportAssistantResourceDecision {
     if (this.destroyed) {
       // Shutdown already took its lease snapshot; release this late grant.
       void this.release(leaseKey, token);
@@ -188,8 +174,7 @@ export class ReportAssistantResourceGuard
       this.activeLeases.delete(token);
     };
     const renew = async (): Promise<void> => {
-      if (leaseState.released || controller.signal.aborted || this.destroyed)
-        return;
+      if (leaseState.released || controller.signal.aborted || this.destroyed) return;
       try {
         const renewed = await this.redis.eval(
           REPORT_ASSISTANT_RENEW_SCRIPT,
@@ -231,12 +216,7 @@ export class ReportAssistantResourceGuard
 
   private async release(leaseKey: string, token: string): Promise<void> {
     try {
-      await this.redis.eval(
-        REPORT_ASSISTANT_RELEASE_SCRIPT,
-        1,
-        leaseKey,
-        token,
-      );
+      await this.redis.eval(REPORT_ASSISTANT_RELEASE_SCRIPT, 1, leaseKey, token);
       this.observe("released", "none");
     } catch (error) {
       this.observe("release_failed", "unavailable");
@@ -245,8 +225,7 @@ export class ReportAssistantResourceGuard
   }
 
   private observe(
-    outcome:
-      "denied" | "granted" | "released" | "release_failed" | "renew_failed",
+    outcome: "denied" | "granted" | "released" | "release_failed" | "renew_failed",
     reason: "budget" | "concurrency" | "expired" | "none" | "unavailable",
   ): void {
     weeklyreportAssistantResourceEventsTotal.inc({ outcome, reason });
@@ -276,13 +255,11 @@ export class ReportAssistantResourceGuard
       controller.abort();
       clearInterval(renewalTimer);
     }
-    const budget = Promise.withResolvers<void>();
-    const deadline = setTimeout(budget.resolve, SHUTDOWN_RELEASE_MS);
+    const budget = Promise.withResolvers<undefined>();
+    const deadline = setTimeout(() => budget.resolve(undefined), SHUTDOWN_RELEASE_MS);
     deadline.unref();
     await Promise.race([
-      Promise.all(
-        leases.map(([token, { leaseKey }]) => this.release(leaseKey, token)),
-      ),
+      Promise.all(leases.map(([token, { leaseKey }]) => this.release(leaseKey, token))),
       budget.promise,
     ]);
     clearTimeout(deadline);

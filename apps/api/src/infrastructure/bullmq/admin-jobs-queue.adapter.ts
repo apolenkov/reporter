@@ -14,7 +14,7 @@ import type {
 import {
   BullmqTerminalJobRemoval,
   type ObservedTerminalJob,
-} from "./terminal-job-removal.js";
+} from "./terminal-job-removal/terminal-job-removal.js";
 
 type AdminQueueJob = Pick<
   Job,
@@ -50,10 +50,7 @@ function getReminderExecutionId(data: unknown): string | null {
 // cannot bind the queue job to a durable export row without all four fields,
 // and the retained queue id must be exactly `${jobId}-g${generation}` — a
 // legacy bare id or a generation skew is rejected the same way.
-function getPdfExportIdentity(
-  queueJobId: string,
-  data: unknown,
-): AdminPdfExportIdentity | null {
+function getPdfExportIdentity(queueJobId: string, data: unknown): AdminPdfExportIdentity | null {
   if (data === null || typeof data !== "object") return null;
   const payload = data as {
     jobId?: unknown;
@@ -67,10 +64,7 @@ function getPdfExportIdentity(
   if (typeof payload.reportId !== "string" || payload.reportId.length === 0) {
     return null;
   }
-  if (
-    typeof payload.requestedBy !== "string" ||
-    payload.requestedBy.length === 0
-  ) {
+  if (typeof payload.requestedBy !== "string" || payload.requestedBy.length === 0) {
     return null;
   }
   if (
@@ -133,16 +127,9 @@ export class AdminBullmqJobsQueue implements AdminJobsQueue {
     this.terminalJobs = new BullmqTerminalJobRemoval(queue);
   }
 
-  readonly getFailed = async (
-    start: number,
-    end: number,
-  ): Promise<readonly AdminJobHandle[]> => {
+  readonly getFailed = async (start: number, end: number): Promise<readonly AdminJobHandle[]> => {
     return (await this.queue.getFailed(start, end)).map((job) =>
-      createAdminJobHandle(
-        this.name,
-        job,
-        this.terminalJobs.capture(job).removeIfTerminal,
-      ),
+      createAdminJobHandle(this.name, job, this.terminalJobs.capture(job).removeIfTerminal),
     );
   };
 
@@ -151,11 +138,7 @@ export class AdminBullmqJobsQueue implements AdminJobsQueue {
   readonly getJob = async (id: string): Promise<AdminJobHandle | undefined> => {
     const job = await this.queue.getJob(id);
     return job
-      ? createAdminJobHandle(
-          this.name,
-          job,
-          this.terminalJobs.capture(job).removeIfTerminal,
-        )
+      ? createAdminJobHandle(this.name, job, this.terminalJobs.capture(job).removeIfTerminal)
       : undefined;
   };
 }

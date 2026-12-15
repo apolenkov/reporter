@@ -4,14 +4,11 @@ import { type ReactNode, type RefObject, useState } from "react";
 
 import { PortalTargetProvider } from "../../../../shared/ui/dialogs/document-body-portal";
 import type { SectionSlideModel } from "../../model/section-slide-contracts";
-import type { SlideDensity } from "../../model/slide-density-pagination";
-import {
-  DeckFullscreenOverlay,
-  DeckToolbarControls,
-} from "../deck-fullscreen-overlay";
-import type { SlideRowActivateHandler } from "../slide-article-rows";
-import { SlideDensityControl } from "../slide-density-control";
-import { StatusSlideDeck } from "../status-slide-deck";
+import type { SlideDensity } from "../../model/section-slide-model/slide-density-pagination";
+import { DeckFullscreenOverlay, DeckToolbarControls } from "../deck-fullscreen-overlay";
+import type { SlideRowActivateHandler } from "../slide-article-grid/slide-article-rows";
+import { SlideDensityControl } from "../slide-article-grid/slide-density-control";
+import { StatusSlideDeck } from "../slide-layout/status-slide-deck";
 
 interface LeadDeckFullscreen {
   readonly isFullscreen: boolean;
@@ -48,9 +45,7 @@ function DeckToolbar({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      {showDensity ? (
-        <SlideDensityControl value={density} onChange={onDensityChange} />
-      ) : null}
+      {showDensity ? <SlideDensityControl value={density} onChange={onDensityChange} /> : null}
       {showFullscreenControls ? (
         <DeckToolbarControls
           isFullscreen={fullscreen.isFullscreen}
@@ -97,11 +92,7 @@ export function LeadSlidesDeckView({
     ) : undefined;
 
   return (
-    <div
-      ref={deckRef}
-      tabIndex={-1}
-      className={deckSurfaceClass(fullscreen.isFullscreen)}
-    >
+    <div ref={deckRef} tabIndex={-1} className={deckSurfaceClass(fullscreen.isFullscreen)}>
       <StatusSlideDeck
         slides={deck.slides}
         selectedIndex={selectedIndex}
@@ -115,9 +106,7 @@ export function LeadSlidesDeckView({
         onToggle={fullscreen.onToggle}
       />
       {/* Dialogs must portal inside the fullscreened element to stay visible. */}
-      <PortalTargetProvider target={portalTarget}>
-        {deck.dialogs}
-      </PortalTargetProvider>
+      <PortalTargetProvider target={portalTarget}>{deck.dialogs}</PortalTargetProvider>
       {/* `visible` lets dialogs stay painted when the host hides the deck with
           `invisible` to hold an open editor; it is a no-op otherwise. */}
       <div ref={setPortalTarget} className="visible contents" />

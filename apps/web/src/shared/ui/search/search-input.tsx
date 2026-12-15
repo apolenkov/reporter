@@ -2,15 +2,8 @@
 
 import { type RefObject, useId, useRef } from "react";
 
-import {
-  type SearchController,
-  useSearchController,
-} from "./search-input-controller";
-import {
-  searchOptionId,
-  type SearchScope,
-  searchScopeLabel,
-} from "./search-input-utils";
+import { type SearchController, useSearchController } from "./search-input-controller";
+import { searchOptionId, type SearchScope, searchScopeLabel } from "./search-input-utils";
 import { SearchResultsDropdown } from "./search-results-dropdown";
 
 interface SearchInputProps {
@@ -103,8 +96,7 @@ function SearchField({
   label,
   search,
 }: SearchFieldProps) {
-  const { q, setQ, setOpen, hits, activeIndex, handleKeyDown, handleBlur } =
-    search;
+  const { q, setQ, setOpen, hits, activeIndex, handleKeyDown, handleBlur } = search;
 
   return (
     <>
@@ -116,9 +108,7 @@ function SearchField({
         inputId={inputId}
         resultsId={resultsId}
         activeOptionId={
-          expanded && hits[activeIndex]
-            ? searchOptionId(resultsId, activeIndex)
-            : undefined
+          expanded && hits[activeIndex] ? searchOptionId(resultsId, activeIndex) : undefined
         }
         expanded={expanded}
         value={q}
@@ -168,11 +158,7 @@ function SearchResults({
   );
 }
 
-export function SearchInput({
-  scope,
-  placeholder,
-  className,
-}: SearchInputProps) {
+export function SearchInput({ scope, placeholder, className }: SearchInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { inputId, resultsId } = useSearchFieldIds();
   const { containerRef, ...search } = useSearchController(scope);
@@ -194,13 +180,7 @@ export function SearchInput({
         label={searchScopeLabel(scope)}
         search={search}
       />
-      {showResults && (
-        <SearchResults
-          resultsId={resultsId}
-          search={search}
-          onRetry={handleRetry}
-        />
-      )}
+      {showResults && <SearchResults resultsId={resultsId} search={search} onRetry={handleRetry} />}
     </div>
   );
 }

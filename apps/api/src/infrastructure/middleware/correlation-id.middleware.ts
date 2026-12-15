@@ -31,17 +31,11 @@ export type CorrelationNext = () => void;
 export class CorrelationIdMiddleware implements NestMiddleware {
   constructor(@Inject(ClsService) private readonly cls: CorrelationIdStore) {}
 
-  use(
-    req: CorrelationRequest,
-    res: CorrelationResponse,
-    next: CorrelationNext,
-  ): void {
+  use(req: CorrelationRequest, res: CorrelationResponse, next: CorrelationNext): void {
     const header = req.headers["x-request-id"];
     const inbound = typeof header === "string" ? header : undefined;
     const correlationId =
-      inbound !== undefined && VALID_REQUEST_ID.test(inbound)
-        ? inbound
-        : randomUUID();
+      inbound !== undefined && VALID_REQUEST_ID.test(inbound) ? inbound : randomUUID();
     req.headers["x-request-id"] = correlationId;
     res.setHeader("x-request-id", correlationId);
     // Write into the CLS store so any downstream code (logger, services)

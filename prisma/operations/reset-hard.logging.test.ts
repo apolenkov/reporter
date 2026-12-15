@@ -73,18 +73,13 @@ describe("runResetHard logging", () => {
 
     vi.stubEnv("DATABASE_URL", COLON_PASSWORD_URL);
     vi.stubEnv("NODE_ENV", "test");
-    vi.stubEnv(
-      "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-      "e2e test database only",
-    );
+    vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");
 
     const originalProfile = process.argv[2];
     process.argv[2] = "minimal";
     try {
       const { runResetHard } = await import("./reset-hard.js");
-      await expect(runResetHard()).rejects.toThrow(
-        "prisma migrate deploy failed with exit code 1",
-      );
+      await expect(runResetHard()).rejects.toThrow("prisma migrate deploy failed with exit code 1");
 
       // Reached the guarded path: pool/client built, migration is the only
       // spawn, and both cleanup promises ran on the way out.
@@ -99,11 +94,7 @@ describe("runResetHard logging", () => {
       expect(rendered).not.toContain(COLON_PASSWORD_PREFIX);
       expect(rendered).not.toContain(COLON_PASSWORD_SUFFIX);
     } finally {
-      process.argv.splice(
-        2,
-        1,
-        ...(originalProfile === undefined ? [] : [originalProfile]),
-      );
+      process.argv.splice(2, 1, ...(originalProfile === undefined ? [] : [originalProfile]));
     }
   });
 });
@@ -111,9 +102,7 @@ describe("runResetHard logging", () => {
 function offlineClient(queryRows: { tablename: string }[] = []) {
   const end = vi.fn().mockResolvedValue(undefined);
   const disconnect = vi.fn().mockResolvedValue(undefined);
-  const execute = vi
-    .fn<(sql: string) => Promise<number>>()
-    .mockResolvedValue(0);
+  const execute = vi.fn<(sql: string) => Promise<number>>().mockResolvedValue(0);
   pgMock.Pool.mockImplementation(
     class {
       end = end;
@@ -128,19 +117,13 @@ function offlineClient(queryRows: { tablename: string }[] = []) {
   );
   vi.stubEnv("DATABASE_URL", COLON_PASSWORD_URL);
   vi.stubEnv("NODE_ENV", "test");
-  vi.stubEnv(
-    "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-    "e2e test database only",
-  );
+  vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   return { end, disconnect, execute };
 }
 
 it("retains a genuine OS ENOENT through the public hard-reset producer", async () => {
-  const actual =
-    await vi.importActual<typeof import("node:child_process")>(
-      "node:child_process",
-    );
+  const actual = await vi.importActual<typeof import("node:child_process")>("node:child_process");
   const result = actual.spawnSync("/f09-no-such-executable", [], {
     shell: false,
     timeout: 1000,

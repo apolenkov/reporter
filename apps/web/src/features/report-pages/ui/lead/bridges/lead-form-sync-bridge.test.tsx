@@ -4,14 +4,14 @@ import { reportSectionReadModelSchema } from "@weeklyreport/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RiskEntry } from "../../../../report-sections";
+import { mapLeadProducts } from "../../../../report-sections/model/item-status/lead-form-periods-products";
+import { mapLeadRisks } from "../../../../report-sections/model/item-status/lead-form-risks";
 import { makeDraftMergeSection } from "../../../../report-sections/model/lead-form/draft/lead-form-draft-merge-test-fixtures";
-import { InMemoryLeadFormWriteAdapter } from "../../../../report-sections/model/lead-form/lead-form-write-port.in-memory";
-import { useLeadFormDraft } from "../../../../report-sections/model/lead-form/use-lead-form-draft";
-import { useLeadFormQuickAdd } from "../../../../report-sections/model/lead-form/use-lead-form-quick-add";
-import { mapLeadProducts } from "../../../../report-sections/model/lead-form-periods-products";
-import { mapLeadRisks } from "../../../../report-sections/model/lead-form-risks";
-import { buildDraftActions } from "../chrome/lead-form-draft-actions";
-import { useLeadFormAddSignals } from "../chrome/use-lead-form-add-signals";
+import { InMemoryLeadFormWriteAdapter } from "../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import { useLeadFormDraft } from "../../../../report-sections/model/lead-form/use-lead-form-draft-core/use-lead-form-draft";
+import { useLeadFormQuickAdd } from "../../../../report-sections/model/lead-form/use-lead-form-draft-core/use-lead-form-quick-add";
+import { buildDraftActions } from "../chrome/lead-form-dialogs/lead-form-draft-actions";
+import { useLeadFormAddSignals } from "../chrome/overview-completion-focus/use-lead-form-add-signals";
 import { LeadFormSyncBridge } from "./lead-form-sync-bridge";
 import { buildProduct, Harness } from "./lead-form-sync-bridge.fixtures";
 
@@ -106,9 +106,7 @@ it("preserves both public pipeline edits in one React batch through the latest r
   render(<DraftPipeline />);
   const development = screen.getByRole("button", { name: /^Development:/ });
   const testing = screen.getByRole("button", { name: /^Testing:/ });
-  expect(
-    screen.getByRole("button", { name: /^Analysis: Blocked/ }),
-  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Analysis: Blocked/ })).toBeInTheDocument();
   act(() => {
     fireEvent.click(development);
     fireEvent.click(testing);
@@ -116,9 +114,11 @@ it("preserves both public pipeline edits in one React batch through the latest r
   const current = reportSectionReadModelSchema.parse(
     JSON.parse(screen.getByTestId("raw-draft").textContent),
   );
-  expect(current.projects[0]?.ownedStages.map((stage) => stage.status)).toEqual(
-    ["green", "green", "yellow"],
-  );
+  expect(current.projects[0]?.ownedStages.map((stage) => stage.status)).toEqual([
+    "green",
+    "green",
+    "yellow",
+  ]);
 });
 
 describe("LeadFormSyncBridge", () => {
@@ -138,9 +138,7 @@ describe("LeadFormSyncBridge", () => {
     render(<Harness initialProducts={[product]} initialRisks={[risk]} />);
 
     // Pipeline rendered with product name (appears in both pipeline header and risk card)
-    expect(screen.getAllByText("CRM Platform").length).toBeGreaterThanOrEqual(
-      1,
-    );
+    expect(screen.getAllByText("CRM Platform").length).toBeGreaterThanOrEqual(1);
     // Risk preview card surfaces the risk text (no inline textarea — editing
     // happens in RiskEditDialog; the main UI shows a read-only preview).
     expect(screen.getByText("pre-existing")).toBeInTheDocument();
@@ -155,9 +153,7 @@ describe("LeadFormSyncBridge", () => {
 
     render(<Harness initialProducts={[product]} initialRisks={[]} />);
 
-    await user.click(
-      screen.getByRole("button", { name: /Quick-add Blocker/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /Quick-add Blocker/i }));
 
     await screen.findByRole("dialog", { name: /^Add risk/ });
     expect(screen.getByRole("button", { name: /Blocked/i })).toHaveAttribute(
@@ -180,29 +176,19 @@ describe("LeadFormSyncBridge", () => {
 
     render(<Harness initialProducts={[product]} initialRisks={[]} />);
 
-    await user.click(
-      screen.getByRole("button", { name: /Quick-add Blocker/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /Quick-add Blocker/i }));
     await screen.findByRole("dialog", { name: /^Add risk/ });
     // The prefill (signal 1) stays set in the persistent parent.
     await user.click(screen.getByRole("button", { name: /^Cancel$/i }));
-    expect(
-      screen.queryByRole("dialog", { name: /^Add risk/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /^Add risk/ })).not.toBeInTheDocument();
 
     // Remount the bridge; the still-set prefill must NOT reopen the dialog.
     await user.click(screen.getByRole("button", { name: /Remount bridge/i }));
-    expect(
-      screen.queryByRole("dialog", { name: /^Add risk/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /^Add risk/ })).not.toBeInTheDocument();
 
     // A genuine later quick-add still opens (guard advances on strict increase).
-    await user.click(
-      screen.getByRole("button", { name: /Quick-add Blocker/i }),
-    );
-    expect(
-      await screen.findByRole("dialog", { name: /^Add risk/ }),
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Quick-add Blocker/i }));
+    expect(await screen.findByRole("dialog", { name: /^Add risk/ })).toBeInTheDocument();
   });
 
   it("clicking Edit on a risk opens the RiskEditDialog (edit surface for impact/mitigation)", async () => {
@@ -245,9 +231,7 @@ describe("LeadFormSyncBridge", () => {
       mitigation: "Escalate",
     };
 
-    render(
-      <Harness initialProducts={[product]} initialRisks={[risk]} readOnly />,
-    );
+    render(<Harness initialProducts={[product]} initialRisks={[risk]} readOnly />);
 
     // Stage chip is non-interactive in readOnly mode (popover cannot open).
     // The non-empty covering risk floors the rendered status to at-risk even
@@ -257,22 +241,14 @@ describe("LeadFormSyncBridge", () => {
     });
     expect(devChip).not.toHaveAttribute("tabindex");
     expect(devChip).not.toHaveAttribute("aria-disabled");
-    expect(
-      screen.queryByRole("button", { name: /^Dev: At risk/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Dev: At risk/ })).not.toBeInTheDocument();
 
     // Risk text rendered as plain preview, not a form control.
     expect(screen.getByText("existing")).toBeInTheDocument();
 
     // Edit / Delete / + Add risk controls are hidden in read-only mode.
-    expect(
-      screen.queryByRole("button", { name: /Edit risk/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Delete risk/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /\+ Add risk/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Edit risk/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Delete risk/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /\+ Add risk/i })).not.toBeInTheDocument();
   });
 });

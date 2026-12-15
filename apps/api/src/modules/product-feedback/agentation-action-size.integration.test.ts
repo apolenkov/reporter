@@ -10,12 +10,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../test-utils/prisma-test-helper";
-import { AgentationPrismaRepository } from "./agentation.repository";
-import {
-  type FeedbackAccess,
-  FeedbackLimitError,
-} from "./product-feedback.repository";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
+import { AgentationPrismaRepository } from "./agentation/agentation.repository";
+import { type FeedbackAccess, FeedbackLimitError } from "./agentation/product-feedback.repository";
 
 // Contract: one event carries at most 1 MiB.
 const MAX_ACTION_EVENT_BYTES = 1024 * 1024;
@@ -104,13 +101,11 @@ describe("Agentation action event size", () => {
   it("rejects an action whose event would exceed the limit, without emitting it", async () => {
     // Five annotations with 49 maximum replies each serialize above 1 MiB.
     const sessionId = await sessionWith(5, 49);
-    expect(await snapshotBytes(sessionId)).toBeGreaterThan(
-      MAX_ACTION_EVENT_BYTES,
-    );
+    expect(await snapshotBytes(sessionId)).toBeGreaterThan(MAX_ACTION_EVENT_BYTES);
 
-    await expect(
-      repository.action(author, sessionId, "Apply the feedback"),
-    ).rejects.toBeInstanceOf(FeedbackLimitError);
+    await expect(repository.action(author, sessionId, "Apply the feedback")).rejects.toBeInstanceOf(
+      FeedbackLimitError,
+    );
     expect(await actionEvents(sessionId)).toBe(0);
     // The fixture writes ~250 rows one by one; the 5 s default is not enough.
   }, 60_000);
@@ -119,9 +114,7 @@ describe("Agentation action event size", () => {
     const sessionId = await sessionWith(1, 2);
     expect(await snapshotBytes(sessionId)).toBeLessThan(MAX_ACTION_EVENT_BYTES);
 
-    await expect(
-      repository.action(author, sessionId, "Apply the feedback"),
-    ).resolves.toBe(1);
+    await expect(repository.action(author, sessionId, "Apply the feedback")).resolves.toBe(1);
     expect(await actionEvents(sessionId)).toBe(1);
   });
 });

@@ -1,13 +1,13 @@
 export { ActionLogService } from "./action-log.service.js";
-export { AdminModule } from "./admin.module.js";
-export { AdminPrismaRepository } from "./admin.prisma-repository.js";
+export { AdminModule } from "./admin/admin.module.js";
+export { AdminPrismaRepository } from "./admin/admin.prisma-repository.js";
 export type {
   AdminJobHandle,
   AdminJobsQueue,
   AdminPdfExportIdentity,
   TerminalJobPolicy,
   TerminalRemovalOutcome,
-} from "./admin-jobs.port.js";
+} from "./admin-jobs/admin-jobs.port.js";
 export {
   AdminAccessError,
   AdminGroupProductConflictError,
@@ -32,12 +32,12 @@ export {
   AdminUserNotFoundError,
   AdminUserPublishedHistoryError,
   AdminUserReportingGroupRequiredError,
-} from "./admin-shared.js";
-export type { AdminTelemetry } from "./admin-telemetry.port.js";
-export { JobsService } from "./jobs.service.js";
-export { PeriodAdminService } from "./period-admin.service.js";
-export { ProjectAdminService } from "./project-admin.service.js";
-export { ReminderAdminService } from "./reminder-admin.service.js";
-export { ReopenRequestAdminService } from "./reopen-request-admin.service.js";
-export { SessionRevocationService } from "./session-revocation.service.js";
-export { SnapshotAdminService } from "./snapshot-admin.service.js";
+} from "./admin-reopen-request-lifecycle/admin-shared.js";
+export type { AdminTelemetry } from "./admin-snapshot-period-order/admin-telemetry.port.js";
+export { JobsService } from "./jobs/jobs.service.js";
+export { PeriodAdminService } from "./jobs/period-admin.service.js";
+export { ProjectAdminService } from "./jobs/project-admin.service.js";
+export { ReminderAdminService } from "./jobs/reminder-admin.service.js";
+export { ReopenRequestAdminService } from "./reminder-policy-audit/reopen-request-admin.service.js";
+export { SessionRevocationService } from "./reminder-policy-audit/session-revocation.service.js";
+export { SnapshotAdminService } from "./reminder-policy-audit/snapshot-admin.service.js";

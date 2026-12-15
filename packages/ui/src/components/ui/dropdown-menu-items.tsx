@@ -11,8 +11,7 @@ const ITEM_STATE =
 const ITEM_ICONS =
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 const ITEM_PADDING = "px-2 data-[inset]:pl-8";
-const ITEM_MUTED_ICON_TEXT =
-  "[&_svg:not([class*='text-'])]:text-muted-foreground";
+const ITEM_MUTED_ICON_TEXT = "[&_svg:not([class*='text-'])]:text-muted-foreground";
 const DESTRUCTIVE_VARIANT =
   "data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive data-[variant=destructive]:*:[svg]:text-destructive!";
 
@@ -61,10 +60,7 @@ function DropdownMenuLabel({
     <DropdownMenuPrimitive.Label
       data-slot="dropdown-menu-label"
       data-inset={inset ? true : undefined}
-      className={cn(
-        "px-2 py-1.5 text-sm font-medium data-[inset]:pl-8",
-        className,
-      )}
+      className={cn("px-2 py-1.5 text-sm font-medium data-[inset]:pl-8", className)}
       {...props}
     />
   );

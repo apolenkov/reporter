@@ -1,12 +1,6 @@
 #!/usr/bin/env node
 
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -35,10 +29,7 @@ const repoRoot = resolve(apiRoot, "../..");
 const apiDistRoot = resolve(apiRoot, "dist");
 const apiDistSrc = resolve(apiDistRoot, "apps/api/src");
 const apiSharedDistRoot = resolve(apiDistRoot, "packages/shared/src");
-const apiPersistenceDistRoot = resolve(
-  apiDistRoot,
-  "packages/report-persistence/src",
-);
+const apiPersistenceDistRoot = resolve(apiDistRoot, "packages/report-persistence/src");
 
 const scanRoots = [
   apiDistSrc,
@@ -62,8 +53,7 @@ export function transformModuleSource(
     ts.ScriptKind.JS,
   );
   const isApiRuntimeFile =
-    filePath.startsWith(roots.apiDistSrc) ||
-    filePath.startsWith(roots.apiPersistenceDistRoot);
+    filePath.startsWith(roots.apiDistSrc) || filePath.startsWith(roots.apiPersistenceDistRoot);
   const edits: SourceEdit[] = [];
 
   const rewrite = (specifier: string, start: number, end: number): void => {
@@ -71,16 +61,11 @@ export function transformModuleSource(
       ["@weeklyreport/shared", roots.apiSharedDistRoot],
       ["@weeklyreport/report-persistence", roots.apiPersistenceDistRoot],
     ] as const;
-    const internalPackage = internalPackages.find(([name]) =>
-      specifier.startsWith(name),
-    );
+    const internalPackage = internalPackages.find(([name]) => specifier.startsWith(name));
     if (internalPackage) {
       if (!isApiRuntimeFile) return;
       const [name, root] = internalPackage;
-      const target = resolvePackageSpecifier(
-        root,
-        specifier.slice(name.length),
-      );
+      const target = resolvePackageSpecifier(root, specifier.slice(name.length));
       if (!target) return;
       edits.push({
         start,
@@ -105,10 +90,7 @@ export function transformModuleSource(
       maybeRewriteLiteral(node.moduleSpecifier);
     } else if (ts.isExportDeclaration(node)) {
       maybeRewriteLiteral(node.moduleSpecifier);
-    } else if (
-      ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword
-    ) {
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
       maybeRewriteLiteral(node.arguments[0]);
     }
     ts.forEachChild(node, visit);
@@ -118,8 +100,7 @@ export function transformModuleSource(
   if (edits.length === 0) return { source, changedSpecifiers: 0 };
   const sorted = [...edits].sort((left, right) => right.start - left.start);
   const rewritten = sorted.reduce(
-    (result, edit) =>
-      result.slice(0, edit.start) + edit.text + result.slice(edit.end),
+    (result, edit) => result.slice(0, edit.start) + edit.text + result.slice(edit.end),
     source,
   );
   return { source: rewritten, changedSpecifiers: edits.length };
@@ -128,9 +109,7 @@ export function transformModuleSource(
 function resolvePackageSpecifier(root: string, subpath: string): string | null {
   const cleanSubpath = subpath.startsWith("/") ? subpath.slice(1) : subpath;
   const targetBase =
-    cleanSubpath.length === 0
-      ? resolve(root, "index")
-      : resolve(root, cleanSubpath);
+    cleanSubpath.length === 0 ? resolve(root, "index") : resolve(root, cleanSubpath);
 
   if (existsSync(`${targetBase}.js`)) return `${targetBase}.js`;
   const indexPath = join(targetBase, "index.js");
@@ -138,20 +117,14 @@ function resolvePackageSpecifier(root: string, subpath: string): string | null {
 }
 
 function toRelativeSpecifier(fromFile: string, toFile: string): string {
-  const relativeSpecifier = relative(dirname(fromFile), toFile)
-    .split(sep)
-    .join("/");
-  return relativeSpecifier.startsWith(".")
-    ? relativeSpecifier
-    : `./${relativeSpecifier}`;
+  const relativeSpecifier = relative(dirname(fromFile), toFile).split(sep).join("/");
+  return relativeSpecifier.startsWith(".") ? relativeSpecifier : `./${relativeSpecifier}`;
 }
 
 function resolveRelativeSpecifier(filePath: string, specifier: string): string {
   const targetBase = resolve(dirname(filePath), specifier);
   if (existsSync(`${targetBase}.js`)) return `${specifier}.js`;
-  return existsSync(join(targetBase, "index.js"))
-    ? `${specifier}/index.js`
-    : specifier;
+  return existsSync(join(targetBase, "index.js")) ? `${specifier}/index.js` : specifier;
 }
 
 function collectJsFiles(directory: string, output: string[]): void {
@@ -183,14 +156,11 @@ function main(): void {
   }
 
   if (changedFiles > 0) {
-    console.log(
-      `Fixed ESM specifiers in ${changedFiles} files (${changedSpecifiers} specifiers).`,
-    );
+    console.log(`Fixed ESM specifiers in ${changedFiles} files (${changedSpecifiers} specifiers).`);
   }
 }
 
 const isEntrypoint =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isEntrypoint) main();

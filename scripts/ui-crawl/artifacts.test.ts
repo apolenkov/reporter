@@ -1,36 +1,29 @@
 /// <reference lib="dom" />
 // @vitest-environment jsdom
 
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { pressBatch, type PressResult } from "./batch.ts";
 import { parseCli } from "./config.ts";
-import { crawlFullPages } from "./full.ts";
-import type { FullControl, FullProbe } from "./full-probe.ts";
-import { mergeReports } from "./merge.ts";
-import { crawlPages } from "./page.ts";
-import { finishPress, runBatch } from "./press.ts";
-import type { ProbedControl } from "./probe.ts";
-import { settleRate } from "./rate.ts";
-import { identity, planEntries, pressEntries } from "./round.ts";
-import { testContext } from "./test-context.fixture.ts";
-import { crawlRole } from "./worker.ts";
-vi.mock("./rate.ts", () => ({
+import { crawlFullPages } from "./full-probe/full.ts";
+import type { FullControl, FullProbe } from "./full-probe/full-probe.ts";
+import { mergeReports } from "./full-probe/merge.ts";
+import { crawlPages } from "./full-probe/page.ts";
+import { finishPress, runBatch } from "./pairwise/press.ts";
+import type { ProbedControl } from "./pairwise/probe.ts";
+import { settleRate } from "./pairwise/rate.ts";
+import { identity, planEntries, pressEntries } from "./report/round.ts";
+import { testContext } from "./states/test-context.fixture.ts";
+import { crawlRole } from "./states/worker.ts";
+vi.mock("./pairwise/rate.ts", () => ({
   pace: () => 123,
   settleRate: vi.fn(),
   configureRate: vi.fn(),
 }));
-vi.mock("./driver.ts", () => ({ createBrowser: vi.fn() }));
+vi.mock("./crawl/driver.ts", () => ({ createBrowser: vi.fn() }));
 const root = join(import.meta.dirname, "../../output/crawl-artifact-tests");
 const dirs: string[] = [];
 afterEach(() => {
@@ -38,8 +31,7 @@ afterEach(() => {
   vi.clearAllMocks();
   document.body.replaceChildren();
   sessionStorage.clear();
-  for (const dir of dirs.splice(0))
-    rmSync(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 function output() {
   mkdirSync(root, { recursive: true });
@@ -79,16 +71,15 @@ describe("crawler screenshot evidence", () => {
       document.body.append(iframe);
       const pageWindow = iframe.contentWindow;
       const pageDocument = iframe.contentDocument;
-      if (!pageWindow || !pageDocument)
-        throw new Error("Missing JSDOM iframe realm");
+      if (!pageWindow || !pageDocument) throw new Error("Missing JSDOM iframe realm");
       Object.defineProperty(pageWindow, "__crawl2", {
         value: { req: 0 },
         configurable: true,
       });
       expect(pageWindow).not.toBe(window);
-      expect(
-        Object.getOwnPropertyDescriptor(pageWindow, "__crawl2"),
-      ).toMatchObject({ value: { req: 0 } });
+      expect(Object.getOwnPropertyDescriptor(pageWindow, "__crawl2")).toMatchObject({
+        value: { req: 0 },
+      });
       const storage = pageWindow.sessionStorage;
       pageDocument.body.innerHTML =
         '<select id="mode" disabled><option value="a">Alpha</option><option value="b">Beta</option></select><select id="next"><option value="a">Alpha</option><option value="b">Beta</option></select>';
@@ -115,12 +106,8 @@ describe("crawler screenshot evidence", () => {
         name: "Inspect next",
       };
       let actions = 0;
-      pageDocument
-        .getElementById("next")
-        ?.addEventListener("input", () => actions++);
-      const generated = async (
-        controls: readonly ProbedControl[],
-      ): Promise<unknown> => {
+      pageDocument.getElementById("next")?.addEventListener("input", () => actions++);
+      const generated = async (controls: readonly ProbedControl[]): Promise<unknown> => {
         let source = "";
         vi.mocked(ctx.browser.evaluate).mockImplementation((script) => {
           source = script;
@@ -150,37 +137,25 @@ describe("crawler screenshot evidence", () => {
       };
       if (phase === "initial") {
         await generated([first]);
-        expect(
-          JSON.parse(storage.getItem("__crawlRes") ?? "null"),
-        ).toMatchObject([
+        expect(JSON.parse(storage.getItem("__crawlRes") ?? "null")).toMatchObject([
           { n: 0, status: "stale", reason: "select is disabled" },
         ]);
       }
       const nativeSetItem = storage.setItem.bind(storage);
-      const setItem = vi.spyOn(
-        Object.getPrototypeOf(storage) as Storage,
-        "setItem",
-      );
+      const setItem = vi.spyOn(Object.getPrototypeOf(storage) as Storage, "setItem");
       if (phase === "completed") setItem.mockImplementationOnce(nativeSetItem);
       setItem.mockImplementation(() => {
-        throw new DOMException(
-          "Completed evidence quota exceeded",
-          "QuotaExceededError",
-        );
+        throw new DOMException("Completed evidence quota exceeded", "QuotaExceededError");
       });
       const outcome = await generated([first, next]);
-      if (phase === "completed")
-        expect(storage.getItem("__crawlRes")).toBe("[]");
+      if (phase === "completed") expect(storage.getItem("__crawlRes")).toBe("[]");
       const rows =
-        phase === "initial"
-          ? []
-          : [{ n: 0, status: "stale", reason: "select is disabled" }];
+        phase === "initial" ? [] : [{ n: 0, status: "stale", reason: "select is disabled" }];
       expect(outcome).toMatchObject({
         results: rows,
         stopped: true,
         req: null,
-        error:
-          "sessionStorage: QuotaExceededError: Completed evidence quota exceeded",
+        error: "sessionStorage: QuotaExceededError: Completed evidence quota exceeded",
       });
       expect(outcome).toHaveProperty("took", expect.any(Number));
       expect(actions).toBe(0);
@@ -193,8 +168,7 @@ describe("crawler screenshot evidence", () => {
       const result = runBatch(ctx, target, [first, next]);
       expect(result).toMatchObject({
         outcome: { results: rows, req: null },
-        hungReason:
-          "sessionStorage: QuotaExceededError: Completed evidence quota exceeded",
+        hungReason: "sessionStorage: QuotaExceededError: Completed evidence quota exceeded",
         restored: false,
       });
       expect(settleRate).not.toHaveBeenCalled();
@@ -222,12 +196,7 @@ describe("crawler screenshot evidence", () => {
         },
         0,
       );
-      const round = pressEntries(
-        ctx,
-        { ...target, tag: "fixture" },
-        entries,
-        counters,
-      );
+      const round = pressEntries(ctx, { ...target, tag: "fixture" }, entries, counters);
       expect(round).toMatchObject({ next: null, aborted: true });
       if (phase === "completed")
         expect(round.steps[0]).toMatchObject({
@@ -297,9 +266,7 @@ describe("crawler screenshot evidence", () => {
     expect(step.shot).toBeNull();
     expect(restored).toBe(true);
     expect(step.restoredBy).toBe("escape");
-    expect(
-      ctx.findings.some((f) => f.detail.includes("CAPTURE unavailable")),
-    ).toBe(true);
+    expect(ctx.findings.some((f) => f.detail.includes("CAPTURE unavailable"))).toBe(true);
   });
 
   it.each(["stale", "obstructed", "invisible"] as const)(
@@ -327,18 +294,13 @@ describe("crawler screenshot evidence", () => {
   it.each([
     ["quick", crawlPages],
     ["full", crawlFullPages],
-  ] as const)(
-    "represents an aborted %s page without a directory link",
-    (_mode, crawl) => {
-      const ctx = testContext();
-      vi.mocked(ctx.browser.batch).mockImplementation(() => {
-        throw new Error("PAGE unavailable");
-      });
-      expect(
-        crawl(ctx, "http://127.0.0.1:50123/fixture", "")[0]?.shot,
-      ).toBeNull();
-    },
-  );
+  ] as const)("represents an aborted %s page without a directory link", (_mode, crawl) => {
+    const ctx = testContext();
+    vi.mocked(ctx.browser.batch).mockImplementation(() => {
+      throw new Error("PAGE unavailable");
+    });
+    expect(crawl(ctx, "http://127.0.0.1:50123/fixture", "")[0]?.shot).toBeNull();
+  });
   it("retains an observed quick page when its screenshot command fails", () => {
     const ctx = testContext();
     vi.mocked(ctx.browser.batch).mockImplementation((commands) =>
@@ -368,9 +330,7 @@ describe("crawler screenshot evidence", () => {
     );
     const pages = crawlPages(ctx, "http://127.0.0.1:50123/fixture", "");
     expect(pages[0]?.shot).toBeNull();
-    expect(
-      ctx.findings.some((f) => f.detail.includes("PAGE CAPTURE unavailable")),
-    ).toBe(true);
+    expect(ctx.findings.some((f) => f.detail.includes("PAGE CAPTURE unavailable"))).toBe(true);
   });
   it("keeps the relative filename of a confirmed successful capture", () => {
     const ctx = { ...testContext(), dir: output() };
@@ -387,9 +347,7 @@ describe("crawler screenshot evidence", () => {
         return { ok: true, error: null, value: {} };
       }),
     );
-    vi.mocked(ctx.browser.evaluate).mockReturnValue(
-      "http://127.0.0.1:50123/fixture|base",
-    );
+    vi.mocked(ctx.browser.evaluate).mockReturnValue("http://127.0.0.1:50123/fixture|base");
     const step = finishPress(
       ctx,
       {
@@ -406,7 +364,7 @@ describe("crawler screenshot evidence", () => {
   it("preserves null when worker output is relativized", async () => {
     vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
     const ctx = testContext();
-    const { createBrowser } = await import("./driver.ts");
+    const { createBrowser } = await import("./crawl/driver.ts");
     vi.mocked(createBrowser).mockReturnValue(ctx.browser);
     const config = {
       ...parseCli(["--url", "http://127.0.0.1:50123", "--no-video"]).config,
@@ -415,8 +373,7 @@ describe("crawler screenshot evidence", () => {
     };
     let loaded = false;
     vi.mocked(ctx.browser.batch).mockImplementation((commands) => {
-      if (loaded && commands[0]?.[0] === "open")
-        throw new Error("PAGE unavailable");
+      if (loaded && commands[0]?.[0] === "open") throw new Error("PAGE unavailable");
       return commands.map(() => ({ ok: true, error: null, value: {} }));
     });
     vi.mocked(ctx.browser.evaluate).mockImplementation((source) => {
@@ -469,9 +426,9 @@ describe("crawler screenshot evidence", () => {
       }),
     );
     expect(mergeReports(dir)).toEqual({ passes: 1, missing: [] });
-    const merged = JSON.parse(
-      readFileSync(join(dir, "report.json"), "utf8"),
-    ) as { results: { runs: { pages: { shot: string | null }[] }[] }[] };
+    const merged = JSON.parse(readFileSync(join(dir, "report.json"), "utf8")) as {
+      results: { runs: { pages: { shot: string | null }[] }[] }[];
+    };
     expect(merged.results[0]?.runs[0]?.pages[0]?.shot).toBeNull();
   });
 });

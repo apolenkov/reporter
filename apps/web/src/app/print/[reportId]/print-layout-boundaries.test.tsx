@@ -3,31 +3,23 @@ import { weeklyReportReadModelSchema } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import type { WeeklyProductReport } from "../../../features/report-sections";
-import { mapWeeklyReport } from "../../../features/report-sections/model/weekly-report";
+import { mapWeeklyReport } from "../../../features/report-sections/model/weekly-report-groupers/weekly-report";
 import { makeWeeklyReportFixture } from "../../../test-utils/report-section-fixtures";
 import type { PrintActivityReport } from "./print-activity-projection";
 import { PrintProductSection } from "./print-product-section";
 import {
   PrintActivityReports,
   PrintProductReports,
-} from "./print-report-sections";
-import { PrintReportStyles } from "./print-report-styles";
-import { PrintReportTemplate } from "./print-report-template";
+} from "./print-report-sections/print-report-sections";
+import { PrintReportStyles } from "./print-report-sections/print-report-styles";
+import { PrintReportTemplate } from "./print-report-sections/print-report-template";
 
 function boundedValue(start: string, end: string, length: number): string {
   return `${start}${"X".repeat(length - start.length - end.length)}${end}`;
 }
 
-const LONG_ACTIVITY_NAME = boundedValue(
-  "[F-ACTIVITY-NAME-S]",
-  "[F-ACTIVITY-NAME-E]",
-  200,
-);
-const LONG_CONTRIBUTOR_NAME = boundedValue(
-  "[F-CONTRIBUTOR-S]",
-  "[F-CONTRIBUTOR-E]",
-  200,
-);
+const LONG_ACTIVITY_NAME = boundedValue("[F-ACTIVITY-NAME-S]", "[F-ACTIVITY-NAME-E]", 200);
+const LONG_CONTRIBUTOR_NAME = boundedValue("[F-CONTRIBUTOR-S]", "[F-CONTRIBUTOR-E]", 200);
 const LONG_RECORD_TEXT = boundedValue("[F-ITEM-S]", "[F-ITEM-E]", 500);
 const LONG_ATTENTION_TEXT = boundedValue("[F-RISK-S]", "[F-RISK-E]", 500);
 
@@ -154,16 +146,10 @@ describe("print layout boundaries", () => {
     );
     expect(mapWeeklyReport(source).products).toEqual([]);
     const { container } = render(<PrintReportTemplate data={source} />);
-    expect(
-      screen.queryByRole("heading", { name: "Product Reports" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Product Reports" })).not.toBeInTheDocument();
     expect(container.querySelector(".page-break-before")).toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "Activity Reports" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Support rotation" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Activity Reports" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Support rotation" })).toBeInTheDocument();
   });
 
   it("preserves complete bounded product text and every header field", () => {
@@ -220,14 +206,10 @@ describe("print layout boundaries", () => {
     });
     expect(screen.getByText(LONG_RECORD_TEXT)).toBeInTheDocument();
     expect(screen.getByText("Frozen weekly description")).toBeInTheDocument();
-    expect(firstReport?.getAttribute("style") ?? "").not.toContain(
-      "page-break-inside",
-    );
+    expect(firstReport?.getAttribute("style") ?? "").not.toContain("page-break-inside");
 
     const printCss = container.querySelector("style")?.textContent ?? "";
-    expect(printCss).toMatch(
-      /\.print-section-heading[^{]*\bh4\b[^{]*\{[^}]*break-after:\s*avoid/,
-    );
+    expect(printCss).toMatch(/\.print-section-heading[^{]*\bh4\b[^{]*\{[^}]*break-after:\s*avoid/);
     // The app body texture must not leak into the printed margins.
     expect(printCss).toMatch(/html,\s*body\s*\{[^}]*background:\s*#fff/);
     expect(printCss).not.toMatch(/section\s*\{[^}]*page-break-inside:\s*avoid/);

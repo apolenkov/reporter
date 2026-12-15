@@ -3,11 +3,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
-import type {
-  CompiledHistoryEntry,
-  MyHistoryEntry,
-  Role,
-} from "@weeklyreport/shared";
+import type { CompiledHistoryEntry, MyHistoryEntry, Role } from "@weeklyreport/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SessionState } from "../../../shared/lib/auth/session-provider";
@@ -27,9 +23,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@tanstack/react-query", async () => {
-  const actual = await vi.importActual<typeof import("@tanstack/react-query")>(
-    "@tanstack/react-query",
-  );
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
   return {
     ...actual,
     useQuery: vi.fn(),
@@ -48,13 +43,7 @@ vi.mock("../../../shared/ui/search/search-input", () => ({
   }: {
     readonly placeholder?: string;
     readonly scope?: string;
-  }) => (
-    <input
-      aria-label="Search reports"
-      placeholder={placeholder}
-      data-scope={scope}
-    />
-  ),
+  }) => <input aria-label="Search reports" placeholder={placeholder} data-scope={scope} />,
 }));
 
 vi.mock("../../../shared/lib/auth/session-provider", () => ({
@@ -228,9 +217,7 @@ function mockQueries() {
     }
     if (name === "reports.compiledHistory") {
       const freshData = {
-        entries: includeArchive
-          ? [currentCompiled, archivedCompiled]
-          : [currentCompiled],
+        entries: includeArchive ? [currentCompiled, archivedCompiled] : [currentCompiled],
         archiveCount: 1,
         truncated: false,
       };
@@ -273,15 +260,9 @@ describe("ReportsPage history archive toggle", () => {
       } satisfies SessionState);
       const { rerender } = render(<ReportsPage />);
 
-      expect(
-        screen.getByRole("status", { name: "Loading history" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByTestId("history-empty-state"),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByTestId("history-panel-grid"),
-      ).not.toBeInTheDocument();
+      expect(screen.getByRole("status", { name: "Loading history" })).toBeInTheDocument();
+      expect(screen.queryByTestId("history-empty-state")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("history-panel-grid")).not.toBeInTheDocument();
       expect(screen.queryByText(/History Summary/)).not.toBeInTheDocument();
       expect(vi.mocked(useInfiniteQuery).mock.calls.at(-1)?.[0]).toEqual(
         expect.objectContaining({ enabled: false }),
@@ -306,19 +287,11 @@ describe("ReportsPage history archive toggle", () => {
         ),
       ).toBeInTheDocument();
 
+      expect(screen.queryByRole("status", { name: "Loading history" })).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("status", { name: "Loading history" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByText(
-          role === "lead"
-            ? "Week 20, May 11–17, 2026"
-            : "Week 19, May 4–10, 2026",
-        ),
+        screen.getByText(role === "lead" ? "Week 20, May 11–17, 2026" : "Week 19, May 4–10, 2026"),
       ).toBeInTheDocument();
-      expect(
-        screen.queryByTestId("history-empty-state"),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId("history-empty-state")).not.toBeInTheDocument();
     },
   );
 
@@ -327,9 +300,7 @@ describe("ReportsPage history archive toggle", () => {
     render(<ReportsPage />);
 
     expect(screen.getByText("Week 20, May 11–17, 2026")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Week 15, Apr 6–12, 2026"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Week 15, Apr 6–12, 2026")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText("Show archived reports (1)"));
 
@@ -342,13 +313,9 @@ describe("ReportsPage history archive toggle", () => {
     setRole("head");
     render(<ReportsPage />);
 
-    expect(
-      screen.getByText("Compiled group report history."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Compiled group report history.")).toBeInTheDocument();
     expect(screen.getByText("Week 19, May 4–10, 2026")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Week 15, Apr 6–12, 2026"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Week 15, Apr 6–12, 2026")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText("Show archived reports (1)"));
 
@@ -365,9 +332,7 @@ describe("ReportsPage history archive toggle", () => {
     pendingCompiledArchive = true;
     fireEvent.click(archiveToggle);
     expect(screen.getByText("Week 19, May 4–10, 2026")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Week 15, Apr 6–12, 2026"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Week 15, Apr 6–12, 2026")).not.toBeInTheDocument();
 
     pendingCompiledArchive = null;
     rendered.rerender(<ReportsPage />);
@@ -406,8 +371,6 @@ describe("ReportsPage history archive toggle", () => {
     render(<ReportsPage />);
 
     expect(screen.getByText("Week 19, May 4–10, 2026")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Week 15, Apr 6–12, 2026"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Week 15, Apr 6–12, 2026")).not.toBeInTheDocument();
   });
 });

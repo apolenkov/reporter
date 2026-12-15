@@ -23,12 +23,8 @@ describe("item outcome audit forward migration", () => {
     expect(sql).toContain(
       `"outcome" = 'wont_do' AND "reason" IS NOT NULL AND btrim("reason") <> ''`,
     );
-    expect(sql).toContain(
-      `("outcome" = 'restore') = ("reversesEventId" IS NOT NULL)`,
-    );
-    expect(sql).toContain(
-      `jsonb_typeof("resolution" -> 'previousState') = 'object'`,
-    );
+    expect(sql).toContain(`("outcome" = 'restore') = ("reversesEventId" IS NOT NULL)`);
+    expect(sql).toContain(`jsonb_typeof("resolution" -> 'previousState') = 'object'`);
     expect(sql).toContain(`"requestHash" ~ '^[a-f0-9]{64}$'`);
   });
 });

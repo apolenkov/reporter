@@ -5,22 +5,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logClientError } from "../../../../../shared/lib/errors/client-error-reporting";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
-import { LeadForm } from "./lead-form";
 import { buildLeadLoadHarness } from "./lead-form-load-test-harness";
+import { LeadForm } from "./lead-form-unfinished-save/lead-form";
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-vi.mock(
-  "../../../../../shared/lib/errors/client-error-reporting",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../../../shared/lib/errors/client-error-reporting")
-    >()),
-    logClientError: vi.fn(),
-  }),
-);
+vi.mock("../../../../../shared/lib/errors/client-error-reporting", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../../../shared/lib/errors/client-error-reporting")
+  >()),
+  logClientError: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -79,9 +76,7 @@ describe("LeadForm primary-read recovery", () => {
     const { Wrapper } = buildLeadLoadHarness({
       byPeriodQueryFn: () => {
         attempt += 1;
-        return attempt === 1
-          ? Promise.reject(new Error("section unavailable"))
-          : retryPromise;
+        return attempt === 1 ? Promise.reject(new Error("section unavailable")) : retryPromise;
       },
     });
     render(

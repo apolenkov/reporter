@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  render as testingRender,
-  screen,
-  within,
-} from "@testing-library/react";
+import { render as testingRender, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Role } from "@weeklyreport/shared";
 import * as React from "react";
@@ -36,9 +32,7 @@ function render(element: React.ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return testingRender(
-    <QueryClientProvider client={queryClient}>{element}</QueryClientProvider>,
-  );
+  return testingRender(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>);
 }
 
 function setRole(role: Role | null, name = "Test User"): void {
@@ -90,17 +84,13 @@ function setRoute(pathname: string, query = ""): void {
 
 function expectActiveLink(container: HTMLElement, href: string): void {
   expect(
-    container.querySelectorAll(
-      `a[href="${CSS.escape(href)}"][aria-current="page"]`,
-    ).length,
+    container.querySelectorAll(`a[href="${CSS.escape(href)}"][aria-current="page"]`).length,
   ).toBeGreaterThan(0);
 }
 
 function expectInactiveLink(container: HTMLElement, href: string): void {
   expect(
-    container.querySelectorAll(
-      `a[href="${CSS.escape(href)}"][aria-current="page"]`,
-    ),
+    container.querySelectorAll(`a[href="${CSS.escape(href)}"][aria-current="page"]`),
   ).toHaveLength(0);
 }
 
@@ -138,9 +128,7 @@ describe("NavBar — role-aware visibility", () => {
       </QueryClientProvider>,
     );
 
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Switch development role" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Switch development role" }));
 
     expect(screen.getByRole("menu")).toBeVisible();
     expect(screen.getByText("Development Head")).toBeVisible();
@@ -257,23 +245,17 @@ describe("NavBar — role-aware visibility", () => {
     expectLinkMissing(container, "/reports");
   });
 
-  it.each(["head", "admin"] as const)(
-    "%s sees the /pdf-exports recovery link",
-    (role) => {
-      setRole(role);
-      const { container } = render(<NavBar />);
-      expectLinkExists(container, "/pdf-exports");
-    },
-  );
+  it.each(["head", "admin"] as const)("%s sees the /pdf-exports recovery link", (role) => {
+    setRole(role);
+    const { container } = render(<NavBar />);
+    expectLinkExists(container, "/pdf-exports");
+  });
 
-  it.each(["lead", "viewer"] as const)(
-    "%s does NOT see the /pdf-exports link",
-    (role) => {
-      setRole(role);
-      const { container } = render(<NavBar />);
-      expectLinkMissing(container, "/pdf-exports");
-    },
-  );
+  it.each(["lead", "viewer"] as const)("%s does NOT see the /pdf-exports link", (role) => {
+    setRole(role);
+    const { container } = render(<NavBar />);
+    expectLinkMissing(container, "/pdf-exports");
+  });
 
   it("renders the user initials in the compact home mark", () => {
     setRole("lead");
@@ -327,9 +309,7 @@ describe("NavBar — role-aware visibility", () => {
     setRole("lead");
     const { container } = render(<NavBar />);
 
-    const header = container.querySelector<HTMLElement>(
-      '[data-testid="nav-bar"]',
-    );
+    const header = container.querySelector<HTMLElement>('[data-testid="nav-bar"]');
     const identity = container.querySelector('[data-testid="nav-identity"]');
 
     expect(header).not.toBeNull();
@@ -339,9 +319,7 @@ describe("NavBar — role-aware visibility", () => {
     expect(identity?.textContent).toContain("Demo");
     expect(identity?.textContent).toContain("Software Development");
     expect(identity?.textContent).toContain("Reporter");
-    expect(
-      container.querySelector('[data-testid="organization-atmosphere"]'),
-    ).toBeNull();
+    expect(container.querySelector('[data-testid="organization-atmosphere"]')).toBeNull();
   });
 
   it("keeps the actions in the mobile grid's right column", () => {
@@ -367,9 +345,7 @@ describe("NavBar — role-aware visibility", () => {
     expect(name).not.toHaveClass("truncate");
     expect(name.parentElement).not.toHaveClass("truncate");
     expect(name.parentElement).not.toHaveClass("whitespace-nowrap");
-    expect(within(identity).getByText("Reporter", { exact: true })).toHaveClass(
-      "text-xs",
-    );
+    expect(within(identity).getByText("Reporter", { exact: true })).toHaveClass("text-xs");
   });
 
   it("lets the identity shrink inside its grid column instead of overlapping the nav pills", () => {
@@ -392,9 +368,7 @@ describe("NavBar — role-aware visibility", () => {
     render(<NavBar />);
 
     const identity = screen.getByTestId("nav-identity");
-    expect(within(identity).getByText("Head", { exact: true })).toHaveClass(
-      "lg:hidden",
-    );
+    expect(within(identity).getByText("Head", { exact: true })).toHaveClass("lg:hidden");
     expect(identity).toHaveAttribute("title");
     expect(identity.lastElementChild).toHaveClass("hidden", "lg:block");
   });
@@ -408,25 +382,18 @@ describe("NavBar — role-aware visibility", () => {
     });
     expect(menu).toHaveAttribute("title", "Menu");
     expect(menu).toHaveClass("sm:hidden", "w-10");
-    expect(menu.parentElement).toBe(
-      screen.getByRole("button", { name: "Sign out" }).parentElement,
-    );
+    expect(menu.parentElement).toBe(screen.getByRole("button", { name: "Sign out" }).parentElement);
     expect(menu.closest('[data-testid="nav-bar"]')?.lastElementChild).toBe(
       container.querySelector('[data-testid="nav-accent"]')?.parentElement,
     );
-    expect(screen.getByRole("button", { name: "Sign out" })).toHaveAttribute(
-      "title",
-      "Sign out",
-    );
+    expect(screen.getByRole("button", { name: "Sign out" })).toHaveAttribute("title", "Sign out");
   });
 
   it("renders exactly one navigation accent", () => {
     setRole("lead");
     const { container } = render(<NavBar />);
 
-    expect(
-      container.querySelectorAll('[data-testid="nav-accent"]'),
-    ).toHaveLength(1);
+    expect(container.querySelectorAll('[data-testid="nav-accent"]')).toHaveLength(1);
   });
 
   it("renders the head role's identity label from the shared ROLE_LABEL map", () => {
@@ -451,12 +418,8 @@ describe("NavBar — role-aware visibility", () => {
     setRole(null);
     const { container } = render(<NavBar />);
 
-    expect(
-      screen.getByRole("link", { name: "Profile loading" }),
-    ).toBeInTheDocument();
-    expect(
-      container.querySelector('[aria-label="Main navigation"]'),
-    ).toBeEmptyDOMElement();
+    expect(screen.getByRole("link", { name: "Profile loading" })).toBeInTheDocument();
+    expect(container.querySelector('[aria-label="Main navigation"]')).toBeEmptyDOMElement();
     expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(5);
   });
 

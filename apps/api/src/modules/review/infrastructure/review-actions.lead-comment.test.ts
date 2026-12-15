@@ -25,10 +25,7 @@ function fixture() {
     reportSectionId: "section",
     reportSection: { reportId: "report", authorId: "lead" },
   };
-  const item = vi
-    .fn()
-    .mockResolvedValueOnce(lineage)
-    .mockResolvedValue({ id: "reminted" });
+  const item = vi.fn().mockResolvedValueOnce(lineage).mockResolvedValue({ id: "reminted" });
   const user = vi.fn().mockResolvedValue({ isActive: true, role: "lead" });
   const section = vi.fn().mockResolvedValue({ authorId: "lead" });
   const query = vi.fn((sql: TemplateStringsArray): Promise<unknown[]> => {
@@ -36,17 +33,15 @@ function fixture() {
     events.push(isUser ? "user-lock" : "report-lock");
     return Promise.resolve(isUser ? [{ id: "lead" }] : [draft]);
   });
-  const create = vi.fn(
-    ({ data }: { data: { reviewerId: string; text: string } }) => {
-      events.push("insert");
-      return Promise.resolve({
-        ...data,
-        id: "comment",
-        createdAt: new Date("2026-01-01"),
-        reviewer: { name: "Lead" },
-      });
-    },
-  );
+  const create = vi.fn(({ data }: { data: { reviewerId: string; text: string } }) => {
+    events.push("insert");
+    return Promise.resolve({
+      ...data,
+      id: "comment",
+      createdAt: new Date("2026-01-01"),
+      reviewer: { name: "Lead" },
+    });
+  });
   const tx = {
     $queryRaw: query,
     item: { findUnique: item },
@@ -54,18 +49,16 @@ function fixture() {
     reportSection: { findFirst: section },
     recordComment: { create },
   };
-  const transaction = vi.fn(
-    async (fn: (client: Prisma.TransactionClient) => Promise<unknown>) => {
-      try {
-        const result = await fn(tx as unknown as Prisma.TransactionClient);
-        events.push("commit");
-        return result;
-      } catch (error) {
-        events.push("rollback");
-        throw error;
-      }
-    },
-  );
+  const transaction = vi.fn(async (fn: (client: Prisma.TransactionClient) => Promise<unknown>) => {
+    try {
+      const result = await fn(tx as unknown as Prisma.TransactionClient);
+      events.push("commit");
+      return result;
+    } catch (error) {
+      events.push("rollback");
+      throw error;
+    }
+  });
   const repo = new ReviewActionsPrismaRepository({
     $transaction: transaction,
   } as unknown as PrismaService);
@@ -75,9 +68,7 @@ function fixture() {
 describe("Lead item comment transaction", () => {
   it("writes the session actor on the same-section reminted item after User then Report locks", async () => {
     const f = fixture();
-    await expect(
-      f.repo.insertLeadItemComment(actor, "old-item", "reply"),
-    ).resolves.toMatchObject({
+    await expect(f.repo.insertLeadItemComment(actor, "old-item", "reply")).resolves.toMatchObject({
       reviewerId: "lead",
       text: "reply",
       reviewerName: "Lead",
@@ -120,44 +111,33 @@ describe("Lead item comment transaction", () => {
     "missing-user",
     "missing-lock-user",
     "missing-report",
-  ])(
-    "denies %s with the same non-oracular result and no insert",
-    async (reason) => {
-      const f = fixture();
-      if (reason === "missing") f.item.mockReset().mockResolvedValue(null);
-      if (reason === "foreign") {
-        f.item.mockReset().mockResolvedValueOnce({
-          ...f.lineage,
-          reportSection: { reportId: "report", authorId: "peer" },
-        });
-        f.section.mockResolvedValue({ authorId: "peer" });
-      }
-      if (reason === "changed-owner")
-        f.section.mockResolvedValue({ authorId: "peer" });
-      if (reason === "deleted-section") f.section.mockResolvedValue(null);
-      if (reason === "deleted-lineage")
-        f.item
-          .mockReset()
-          .mockResolvedValueOnce(f.lineage)
-          .mockResolvedValue(null);
-      if (reason === "inactive")
-        f.user.mockResolvedValue({ isActive: false, role: "lead" });
-      if (reason === "demoted")
-        f.user.mockResolvedValue({ isActive: true, role: "admin" });
-      if (reason === "missing-user") f.user.mockResolvedValue(null);
-      if (reason === "missing-lock-user") f.query.mockResolvedValue([]);
-      if (reason === "missing-report")
-        f.query.mockResolvedValueOnce([{ id: "lead" }]).mockResolvedValue([]);
-      await expect(
-        f.repo.insertLeadItemComment(actor, "old-item", "reply"),
-      ).rejects.toMatchObject({
-        name: "ReviewNotFoundError",
-        message: "Record not found.",
+  ])("denies %s with the same non-oracular result and no insert", async (reason) => {
+    const f = fixture();
+    if (reason === "missing") f.item.mockReset().mockResolvedValue(null);
+    if (reason === "foreign") {
+      f.item.mockReset().mockResolvedValueOnce({
+        ...f.lineage,
+        reportSection: { reportId: "report", authorId: "peer" },
       });
-      expect(f.create).not.toHaveBeenCalled();
-      expect(f.events.at(-1)).toBe("rollback");
-    },
-  );
+      f.section.mockResolvedValue({ authorId: "peer" });
+    }
+    if (reason === "changed-owner") f.section.mockResolvedValue({ authorId: "peer" });
+    if (reason === "deleted-section") f.section.mockResolvedValue(null);
+    if (reason === "deleted-lineage")
+      f.item.mockReset().mockResolvedValueOnce(f.lineage).mockResolvedValue(null);
+    if (reason === "inactive") f.user.mockResolvedValue({ isActive: false, role: "lead" });
+    if (reason === "demoted") f.user.mockResolvedValue({ isActive: true, role: "admin" });
+    if (reason === "missing-user") f.user.mockResolvedValue(null);
+    if (reason === "missing-lock-user") f.query.mockResolvedValue([]);
+    if (reason === "missing-report")
+      f.query.mockResolvedValueOnce([{ id: "lead" }]).mockResolvedValue([]);
+    await expect(f.repo.insertLeadItemComment(actor, "old-item", "reply")).rejects.toMatchObject({
+      name: "ReviewNotFoundError",
+      message: "Record not found.",
+    });
+    expect(f.create).not.toHaveBeenCalled();
+    expect(f.events.at(-1)).toBe("rollback");
+  });
 
   it.each([
     { ...draft, archived: true, periodState: "archived" },
@@ -175,9 +155,9 @@ describe("Lead item comment transaction", () => {
   ])("denies ineligible/inconsistent lifecycle %#", async (report) => {
     const f = fixture();
     f.query.mockResolvedValueOnce([{ id: "lead" }]).mockResolvedValue([report]);
-    await expect(
-      f.repo.insertLeadItemComment(actor, "item", "reply"),
-    ).rejects.toMatchObject({ message: "Record not found." });
+    await expect(f.repo.insertLeadItemComment(actor, "item", "reply")).rejects.toMatchObject({
+      message: "Record not found.",
+    });
     expect(f.create).not.toHaveBeenCalled();
   });
 
@@ -193,24 +173,23 @@ describe("Lead item comment transaction", () => {
         reopenedAt: new Date(),
       },
     ]);
-    await expect(
-      f.repo.insertLeadItemComment(actor, "item", "reply"),
-    ).resolves.toMatchObject({ text: "reply" });
+    await expect(f.repo.insertLeadItemComment(actor, "item", "reply")).resolves.toMatchObject({
+      text: "reply",
+    });
     expect(f.events.at(-1)).toBe("commit");
   });
 
   it("re-reads role only after both locks, rejecting a revocation at the lock boundary", async () => {
     const f = fixture();
     f.query.mockImplementation((sql: TemplateStringsArray) => {
-      if (sql.join("").includes('FROM "User"'))
-        return Promise.resolve([{ id: "lead" }]);
+      if (sql.join("").includes('FROM "User"')) return Promise.resolve([{ id: "lead" }]);
       expect(f.user).not.toHaveBeenCalled();
       f.user.mockResolvedValue({ isActive: true, role: "viewer" });
       return Promise.resolve([draft]);
     });
-    await expect(
-      f.repo.insertLeadItemComment(actor, "item", "reply"),
-    ).rejects.toMatchObject({ message: "Record not found." });
+    await expect(f.repo.insertLeadItemComment(actor, "item", "reply")).rejects.toMatchObject({
+      message: "Record not found.",
+    });
     expect(f.create).not.toHaveBeenCalled();
   });
 
@@ -220,9 +199,7 @@ describe("Lead item comment transaction", () => {
       code: "P2003",
       meta: { field_name: "RecordComment_itemId_fkey" },
     });
-    await expect(
-      f.repo.insertLeadItemComment(actor, "item", "reply"),
-    ).rejects.toMatchObject({
+    await expect(f.repo.insertLeadItemComment(actor, "item", "reply")).rejects.toMatchObject({
       name: "ReviewNotFoundError",
       message: "Record not found.",
     });
@@ -236,18 +213,16 @@ describe("Lead item comment transaction", () => {
       meta: { field_name: "RecordComment_reviewerId_fkey" },
     };
     f.create.mockRejectedValue(error);
-    await expect(
-      f.repo.insertLeadItemComment(actor, "item", "reply"),
-    ).rejects.toBe(error);
+    await expect(f.repo.insertLeadItemComment(actor, "item", "reply")).rejects.toBe(error);
     expect(f.events.at(-1)).toBe("rollback");
   });
 
   it("propagates insert failure and does not return a successful transaction", async () => {
     const f = fixture();
     f.create.mockRejectedValue(new Error("storage unavailable"));
-    await expect(
-      f.repo.insertLeadItemComment(actor, "item", "reply"),
-    ).rejects.toThrow("storage unavailable");
+    await expect(f.repo.insertLeadItemComment(actor, "item", "reply")).rejects.toThrow(
+      "storage unavailable",
+    );
     expect(f.events.at(-1)).toBe("rollback");
     expect(f.events).not.toContain("commit");
   });

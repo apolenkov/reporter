@@ -3,17 +3,11 @@
 // `carriedOver` is provenance and must not discriminate into deferred.
 
 export type ActivityBucket =
-  | "done"
-  | "in-progress"
-  | "paused"
-  | "planned-current"
-  | "planned-next"
-  | "deferred";
+  "done" | "in-progress" | "paused" | "planned-current" | "planned-next" | "deferred";
 
 export interface BucketInput {
   readonly type: "current" | "next";
-  readonly workflowStatus:
-    "planned" | "in_progress" | "paused" | "postponed" | "done";
+  readonly workflowStatus: "planned" | "in_progress" | "paused" | "postponed" | "done";
   readonly carriedOver: boolean;
 }
 
@@ -26,15 +20,14 @@ export const ACTIVITY_BUCKET_ORDER: readonly ActivityBucket[] = [
   "done",
 ];
 
-export const ACTIVITY_BUCKET_LABELS: Readonly<Record<ActivityBucket, string>> =
-  {
-    done: "Done",
-    "in-progress": "In progress",
-    paused: "Paused",
-    "planned-current": "Not started",
-    "planned-next": "Planned next",
-    deferred: "Deferred",
-  };
+export const ACTIVITY_BUCKET_LABELS: Readonly<Record<ActivityBucket, string>> = {
+  done: "Done",
+  "in-progress": "In progress",
+  paused: "Paused",
+  "planned-current": "Not started",
+  "planned-next": "Planned next",
+  deferred: "Deferred",
+};
 
 export function deriveActivityBucket(input: BucketInput): ActivityBucket {
   switch (input.workflowStatus) {

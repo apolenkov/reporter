@@ -2,7 +2,7 @@ import type { OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { type Queue, QueueEvents } from "bullmq";
 
-import { errorMessage } from "../../lib/error-message.js";
+import { errorMessage } from "../../lib/dev-auth-fence/error-message.js";
 import { ENV_CONFIG } from "../config/config.module.js";
 import type { EnvConfig } from "../config/env.schema";
 import {
@@ -13,11 +13,7 @@ import {
 } from "../metrics/metrics.registry.js";
 import { closeBullMqResource } from "./bounded-shutdown.js";
 import { getBullMQOptions } from "./bullmq-options";
-import {
-  QUEUE_NAMES,
-  type QueueName,
-  QueueRegistry,
-} from "./queue-registry.js";
+import { QUEUE_NAMES, type QueueName, QueueRegistry } from "./pdf-export/queue-registry.js";
 
 // The registry surface the monitor consumes; narrow so tests inject a
 // double without an erasing cast on the nominal QueueRegistry class.
@@ -126,16 +122,10 @@ export class DLQMonitorService implements OnModuleInit, OnModuleDestroy {
   // exhausted their retry budget. The event payload is authoritative: the job
   // hash may already be gone through retention or manual removal, and the
   // event must still count.
-  private recordTerminalFailure(
-    name: QueueName,
-    jobId: string,
-    failedReason: string,
-  ): void {
+  private recordTerminalFailure(name: QueueName, jobId: string, failedReason: string): void {
     try {
       dlqFailedTotal.inc({ queue: name });
-      this.logger.error(
-        `[dlq] job ${jobId} on ${name} failed terminally: ${failedReason}`,
-      );
+      this.logger.error(`[dlq] job ${jobId} on ${name} failed terminally: ${failedReason}`);
     } catch (error) {
       // Don't let metrics-side bookkeeping crash the queue listener.
       this.logger.warn(
@@ -145,10 +135,7 @@ export class DLQMonitorService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async pollQueueMetrics(threshold: number): Promise<void> {
-    await Promise.all([
-      this.checkThresholds(threshold),
-      this.checkQueueDepths(),
-    ]);
+    await Promise.all([this.checkThresholds(threshold), this.checkQueueDepths()]);
   }
 
   private async checkThresholds(threshold: number): Promise<void> {
@@ -162,9 +149,7 @@ export class DLQMonitorService implements OnModuleInit, OnModuleDestroy {
           );
         }
       } catch (error) {
-        this.logger.warn(
-          `[dlq] threshold check failed for ${name}: ${errorMessage(error)}`,
-        );
+        this.logger.warn(`[dlq] threshold check failed for ${name}: ${errorMessage(error)}`);
       }
     }
   }
@@ -176,19 +161,11 @@ export class DLQMonitorService implements OnModuleInit, OnModuleDestroy {
           // getJobCounts is typed as an open Record<string, number>; a state
           // BullMQ did not report means zero jobs in it, not a missing metric.
           const counts = await this.registry.get(name).getJobCounts();
-          queueDepth.set(
-            { queue: name, state: "waiting" },
-            counts.waiting ?? 0,
-          );
+          queueDepth.set({ queue: name, state: "waiting" }, counts.waiting ?? 0);
           queueDepth.set({ queue: name, state: "active" }, counts.active ?? 0);
-          queueDepth.set(
-            { queue: name, state: "delayed" },
-            counts.delayed ?? 0,
-          );
+          queueDepth.set({ queue: name, state: "delayed" }, counts.delayed ?? 0);
         } catch (error) {
-          this.logger.warn(
-            `[queue-depth] poll failed for ${name}: ${errorMessage(error)}`,
-          );
+          this.logger.warn(`[queue-depth] poll failed for ${name}: ${errorMessage(error)}`);
         }
       }),
     );
@@ -198,9 +175,7 @@ export class DLQMonitorService implements OnModuleInit, OnModuleDestroy {
     try {
       const used = parseUsedMemoryBytes(await this.memoryClient.info());
       if (used === null) {
-        this.logger.warn(
-          "[redis-mem] used_memory absent from INFO reply — skipping this poll",
-        );
+        this.logger.warn("[redis-mem] used_memory absent from INFO reply — skipping this poll");
         return;
       }
       redisMemoryUsedBytes.set(used);
@@ -211,9 +186,7 @@ export class DLQMonitorService implements OnModuleInit, OnModuleDestroy {
         );
       }
     } catch (error) {
-      this.logger.warn(
-        `[redis-mem] memory poll failed: ${errorMessage(error)}`,
-      );
+      this.logger.warn(`[redis-mem] memory poll failed: ${errorMessage(error)}`);
     }
   }
 }

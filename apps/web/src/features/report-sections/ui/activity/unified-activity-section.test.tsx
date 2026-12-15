@@ -3,12 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import type { UnifiedActivityEntry } from "../../model/activity/unified-activity-entry";
-import type { ProductKanbanItem } from "../../model/types";
+import type { ProductKanbanItem } from "../../model/status-overview-next-step/types";
 import { UnifiedActivitySection } from "./unified-activity-section";
 
-function makeItem(
-  overrides: Partial<ProductKanbanItem> & { id: string },
-): ProductKanbanItem {
+function makeItem(overrides: Partial<ProductKanbanItem> & { id: string }): ProductKanbanItem {
   return {
     parent: { kind: "product", id: "p1" },
     productId: "p1",
@@ -85,9 +83,7 @@ describe("UnifiedActivitySection", () => {
 
   it("retains Add guidance in the editable empty state", () => {
     render(<UnifiedActivitySection entries={[]} />);
-    expect(
-      screen.getByText("No items yet — use the + Add button to create one."),
-    ).toBeVisible();
+    expect(screen.getByText("No items yet — use the + Add button to create one.")).toBeVisible();
   });
 
   it("opens the Current Week item editor when the add signal advances", () => {
@@ -103,30 +99,18 @@ describe("UnifiedActivitySection", () => {
       ],
       onWeekItemsChange: vi.fn(),
     };
-    const { rerender } = render(
-      <UnifiedActivitySection {...props} addSignal={0} />,
-    );
+    const { rerender } = render(<UnifiedActivitySection {...props} addSignal={0} />);
 
     expect(screen.queryByRole("dialog", { name: /^Add item/ })).toBeNull();
     rerender(<UnifiedActivitySection {...props} addSignal={1} />);
-    expect(
-      screen.getByRole("dialog", { name: /^Add item/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /^Add item/ })).toBeInTheDocument();
   });
 
   it("renders one group per non-empty bucket with counts", () => {
     render(<UnifiedActivitySection entries={entries} readOnly />);
     const section = screen.getByTestId("unified-activity-section");
-    for (const bucket of [
-      "done",
-      "in-progress",
-      "paused",
-      "planned-next",
-      "deferred",
-    ]) {
-      expect(
-        within(section).getByTestId(`bucket-label-${bucket}`),
-      ).toBeInTheDocument();
+    for (const bucket of ["done", "in-progress", "paused", "planned-next", "deferred"]) {
+      expect(within(section).getByTestId(`bucket-label-${bucket}`)).toBeInTheDocument();
     }
     expect(within(section).getAllByTestId("item-card")).toHaveLength(5);
   });
@@ -139,19 +123,12 @@ describe("UnifiedActivitySection", () => {
       />,
     );
     expect(screen.getByTestId("bucket-label-done")).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("bucket-label-deferred"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("bucket-label-deferred")).not.toBeInTheDocument();
   });
 
   it("routes a delete through the entry's week collection", () => {
     const onWeekItemsChange = vi.fn();
-    render(
-      <UnifiedActivitySection
-        entries={entries}
-        onWeekItemsChange={onWeekItemsChange}
-      />,
-    );
+    render(<UnifiedActivitySection entries={entries} onWeekItemsChange={onWeekItemsChange} />);
     const deferredCard = findCardByText("Item i-deferred");
     fireEvent.click(within(deferredCard).getByLabelText("Delete"));
     fireEvent.click(
@@ -190,13 +167,9 @@ describe("UnifiedActivitySection", () => {
     );
     // Two open current-week entries (in-progress renders before paused per bucket order).
     expect(screen.getAllByLabelText("Mark complete")).toHaveLength(2);
-    fireEvent.click(
-      expectDefined(screen.getAllByLabelText("Mark complete")[1]),
-    );
+    fireEvent.click(expectDefined(screen.getAllByLabelText("Mark complete")[1]));
     expect(onMarkComplete).toHaveBeenCalledWith("i-paused");
-    fireEvent.click(
-      expectDefined(screen.getAllByLabelText("Move to next week")[1]),
-    );
+    fireEvent.click(expectDefined(screen.getAllByLabelText("Move to next week")[1]));
     expect(onMoveToNextWeek).toHaveBeenCalledWith("i-paused");
   });
 
@@ -213,9 +186,7 @@ describe("UnifiedActivitySection", () => {
       />,
     );
 
-    fireEvent.click(
-      within(findCardByText("Interview candidates")).getByLabelText("Edit"),
-    );
+    fireEvent.click(within(findCardByText("Interview candidates")).getByLabelText("Edit"));
 
     const parent = screen.getByRole("combobox", { name: "Parent" });
     expect(parent).toBeEnabled();

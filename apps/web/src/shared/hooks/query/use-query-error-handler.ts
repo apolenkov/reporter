@@ -4,10 +4,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { toast } from "sonner";
 
 import type { ClientErrorContext } from "../../lib/errors/client-error-reporting";
-import {
-  formatClientErrorMessage,
-  logClientError,
-} from "../../lib/errors/client-error-reporting";
+import { formatClientErrorMessage, logClientError } from "../../lib/errors/client-error-reporting";
 
 interface QueryErrorState {
   isError: boolean;
@@ -27,10 +24,7 @@ interface UseQueryErrorHandlerOpts {
 
 // Single seam for query load failures: log always; toast only when toastPrefix is set.
 // opts is read through an effect event so context value changes do not re-fire the effect.
-export function useQueryErrorHandler(
-  query: QueryErrorState,
-  opts: UseQueryErrorHandlerOpts,
-): void {
+export function useQueryErrorHandler(query: QueryErrorState, opts: UseQueryErrorHandlerOpts): void {
   const readOpts = useEffectEvent(() => opts);
   const toasted = useRef(false);
 

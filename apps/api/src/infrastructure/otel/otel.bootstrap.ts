@@ -31,8 +31,8 @@ import {
 import { PrismaInstrumentation } from "@prisma/instrumentation";
 import { SentryPropagator } from "@sentry/opentelemetry";
 
-import { errorMessage } from "../../lib/error-message.js";
-import { parseOtlpEndpoint } from "../../lib/otlp-endpoint.js";
+import { errorMessage } from "../../lib/dev-auth-fence/error-message.js";
+import { parseOtlpEndpoint } from "../../lib/logger/otlp-endpoint.js";
 
 export type OtelBootstrapResult =
   | {
@@ -53,10 +53,8 @@ const DEFAULT_SERVICE_NAME = "weeklyreport-api";
 const DEFAULT_SERVICE_VERSION = "dev";
 
 const samplingRatioFor = (rawRatio: string | undefined): number => {
-  if (rawRatio?.trim().length === 0)
-    throw new Error("OTEL_TRACES_SAMPLER_ARG must not be blank");
-  const samplingRatio =
-    rawRatio === undefined ? DEFAULT_TRACES_SAMPLING_RATIO : Number(rawRatio);
+  if (rawRatio?.trim().length === 0) throw new Error("OTEL_TRACES_SAMPLER_ARG must not be blank");
+  const samplingRatio = rawRatio === undefined ? DEFAULT_TRACES_SAMPLING_RATIO : Number(rawRatio);
   if (!Number.isFinite(samplingRatio) || samplingRatio < 0 || samplingRatio > 1)
     throw new Error(
       `OTEL_TRACES_SAMPLER_ARG must be a number between 0 and 1; received ${JSON.stringify(rawRatio)}`,
@@ -64,9 +62,7 @@ const samplingRatioFor = (rawRatio: string | undefined): number => {
   return samplingRatio;
 };
 
-export function decideOtelBootstrap(
-  env: NodeJS.ProcessEnv = process.env,
-): OtelBootstrapResult {
+export function decideOtelBootstrap(env: NodeJS.ProcessEnv = process.env): OtelBootstrapResult {
   if ((env.OTEL_SDK_DISABLED ?? "").toLowerCase() === "true") {
     return { started: false, reason: "disabled-flag" };
   }
@@ -93,19 +89,12 @@ export function createTraceContextPropagator(): CompositePropagator {
 // values. Third-party instrumentations can pass such payloads, so keep the
 // collector edge limited to primitive values and arrays of primitives.
 const isExportableAttributeValue = (value: unknown): boolean => {
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  ) {
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
     return true;
   }
   if (!Array.isArray(value)) return false;
   return value.every(
-    (entry) =>
-      typeof entry === "string" ||
-      typeof entry === "number" ||
-      typeof entry === "boolean",
+    (entry) => typeof entry === "string" || typeof entry === "number" || typeof entry === "boolean",
   );
 };
 
@@ -117,7 +106,7 @@ const deleteUnexportableAttributes = (attributes: Attributes): void => {
   for (const key of Object.keys(attributes)) {
     const value: unknown = attributes[key];
     if (!isExportableAttributeValue(value)) {
-      delete attributes[key];
+      Reflect.deleteProperty(attributes, key);
     }
   }
 };
@@ -125,10 +114,7 @@ const deleteUnexportableAttributes = (attributes: Attributes): void => {
 class SpanAttributePrivacyExporter implements SpanExporter {
   constructor(private readonly exporter: SpanExporter) {}
 
-  export(
-    spans: ReadableSpan[],
-    resultCallback: (result: ExportResult) => void,
-  ): void {
+  export(spans: ReadableSpan[], resultCallback: (result: ExportResult) => void): void {
     // The batch processor has already ended and owns these spans; removing
     // unsafe values here is the last point before serialization.
     for (const span of spans) {
@@ -164,9 +150,7 @@ const otelLifecycle = new OtelLifecycle();
 export const shutdownOtel = (): Promise<void> => otelLifecycle.shutdown();
 
 // Starts the OpenTelemetry SDK, or records why it stayed off.
-export function startOtel(
-  env: NodeJS.ProcessEnv = process.env,
-): OtelBootstrapResult {
+export function startOtel(env: NodeJS.ProcessEnv = process.env): OtelBootstrapResult {
   // Always register (even when export is off) so BullMQ inject/extract speaks
   // W3C traceparent, not the default no-op. SDK start re-registers the same
   // composite via textMapPropagator.
@@ -217,8 +201,7 @@ export function startOtel(
             port: request.port,
             pathname: request.path?.startsWith("/")
               ? request.path.split("?")[0]
-              : (URL.parse(request.path ?? "/", "http://localhost")?.pathname ??
-                "/"),
+              : (URL.parse(request.path ?? "/", "http://localhost")?.pathname ?? "/"),
             slashes: true,
           }),
         }),

@@ -2,10 +2,7 @@ import "server-only";
 
 import * as Sentry from "@sentry/nextjs";
 import type { OrganizationPublic } from "@weeklyreport/shared";
-import {
-  DEFAULT_ORGANIZATION_IDENTITY,
-  organizationPublicSchema,
-} from "@weeklyreport/shared";
+import { DEFAULT_ORGANIZATION_IDENTITY, organizationPublicSchema } from "@weeklyreport/shared";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
 import {
@@ -26,16 +23,12 @@ const UNRESOLVED_BRANCH = {
   transport: "transport",
 } as const;
 
-type UnresolvedBranch =
-  (typeof UNRESOLVED_BRANCH)[keyof typeof UNRESOLVED_BRANCH];
+type UnresolvedBranch = (typeof UNRESOLVED_BRANCH)[keyof typeof UNRESOLVED_BRANCH];
 
 // This feeds the ROOT generateMetadata, so throwing blanks every route, not
 // just the landing page — identity degrades to the generic constant instead.
 // stderr is the sink every deployment has; Sentry adds nothing where no DSN is set.
-function reportUnresolvedIdentity(
-  branch: UnresolvedBranch,
-  cause: unknown,
-): OrganizationPublic {
+function reportUnresolvedIdentity(branch: UnresolvedBranch, cause: unknown): OrganizationPublic {
   const message = `org.getPublic unresolved (${branch}) — serving the generic organization identity`;
   console.error(`[get-org-public] ${message}`, cause);
   Sentry.captureException(new Error(message, { cause }), {
@@ -54,8 +47,7 @@ export async function getOrgPublic(): Promise<OrganizationPublic> {
   // There is no running API while Next prerenders the image. Runtime requests
   // revalidate the identity, so the build uses the same deliberate fallback
   // without reporting an expected transport failure as a production error.
-  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD)
-    return DEFAULT_ORGANIZATION_IDENTITY;
+  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return DEFAULT_ORGANIZATION_IDENTITY;
 
   const apiUrl = requireApiUrl();
   const url = `${apiUrl}/trpc/org.getPublic?batch=1&input=${TRPC_BATCH_EMPTY_INPUT}`;
@@ -68,14 +60,10 @@ export async function getOrgPublic(): Promise<OrganizationPublic> {
       next: { revalidate: ORG_PUBLIC_REVALIDATE_SECONDS },
     });
     if (!response.ok)
-      return reportUnresolvedIdentity(
-        UNRESOLVED_BRANCH.httpStatus,
-        `HTTP ${response.status}`,
-      );
+      return reportUnresolvedIdentity(UNRESOLVED_BRANCH.httpStatus, `HTTP ${response.status}`);
     const body = (await response.json()) as unknown;
     return (
-      decodeOrgPublicResponse(body) ??
-      reportUnresolvedIdentity(UNRESOLVED_BRANCH.decode, body)
+      decodeOrgPublicResponse(body) ?? reportUnresolvedIdentity(UNRESOLVED_BRANCH.decode, body)
     );
   } catch (error) {
     return reportUnresolvedIdentity(UNRESOLVED_BRANCH.transport, error);

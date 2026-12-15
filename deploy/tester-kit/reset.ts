@@ -25,9 +25,7 @@ import { env } from "../shared/secrets.ts";
 import { HERE, NS, REPO, STATE_DIR } from "./env.ts";
 import { testerGuard, testerLock, testerUnlock } from "./guard.ts";
 
-const STATES = new Set(
-  "draft submitted returned published archived closed reopened".split(" "),
-);
+const STATES = new Set("draft submitted returned published archived closed reopened".split(" "));
 const USAGE_STATUS = 2;
 const PG_PORT = "55432";
 const REDIS_PORT = "56379";
@@ -74,19 +72,10 @@ const changed = {
   backupsSuspended: false,
 };
 
-const kubectl = (...args: string[]): [string, string[]] => [
-  "kubectl",
-  ["-n", NS, ...args],
-];
+const kubectl = (...args: string[]): [string, string[]] => ["kubectl", ["-n", NS, ...args]];
 
 const suspend = (value: boolean): [string, string[]] =>
-  kubectl(
-    "patch",
-    "cronjob/backup",
-    "--type=merge",
-    "-p",
-    `{"spec":{"suspend":${value}}}`,
-  );
+  kubectl("patch", "cronjob/backup", "--type=merge", "-p", `{"spec":{"suspend":${value}}}`);
 
 async function restoreApi(): Promise<boolean> {
   const scale = kubectl("scale", API, `--replicas=${changed.replicas}`);
@@ -163,8 +152,7 @@ async function quiesceBackups(): Promise<void> {
   if (active) fail(`A backup is still running; refusing reset: ${active}`);
 }
 
-const forwardLog = (service: string): string =>
-  `${STATE_DIR}/pf-reset-${service}.log`;
+const forwardLog = (service: string): string => `${STATE_DIR}/pf-reset-${service}.log`;
 
 async function ensureFree(port: string): Promise<boolean> {
   const args = [`-iTCP:${port}`, "-sTCP:LISTEN"];
@@ -197,12 +185,10 @@ async function prepareWorkspace(): Promise<void> {
   }
   const generate = ["--filter", "@weeklyreport/api", "db:generate"];
   await check("pnpm", generate, { stdout: "ignore" });
-  say(
-    `Target: postgresql://***@127.0.0.1:${PG_PORT}/weeklyreport_e2e; Redis DB 15`,
-  );
+  say(`Target: postgresql://***@127.0.0.1:${PG_PORT}/weeklyreport_e2e; Redis DB 15`);
   await tsx(
     "-e",
-    'import { assertE2eRuntimeDestructive } from "./prisma/guards/_destructive-guard.ts"; assertE2eRuntimeDestructive("tester-reset")',
+    'import { assertE2eRuntimeDestructive } from "./prisma/guards/destructive-guard.ts"; assertE2eRuntimeDestructive("tester-reset")',
   );
 }
 
@@ -218,9 +204,7 @@ async function hook(variable: string): Promise<void> {
 
 function forward(service: string, ports: string): void {
   const args = ["port-forward", "--address", "127.0.0.1", `svc/${service}`];
-  changed.forwards.push(
-    background(kubectl(...args, ports), forwardLog(service)),
-  );
+  changed.forwards.push(background(kubectl(...args, ports), forwardLog(service)));
 }
 
 async function awaitForward(service: string, port: string): Promise<void> {
@@ -229,9 +213,7 @@ async function awaitForward(service: string, port: string): Promise<void> {
     await pause(1);
   }
   if (await ensureFree(port)) {
-    fail(
-      `${service} port-forward did not start: ${port}; see ${forwardLog(service)}`,
-    );
+    fail(`${service} port-forward did not start: ${port}; see ${forwardLog(service)}`);
   }
 }
 
@@ -240,13 +222,7 @@ async function stopApiAndForward(): Promise<void> {
   await check(...kubectl("scale", API, "--replicas=0"), {
     stdout: "ignore",
   });
-  const gone = [
-    "wait",
-    "--for=delete",
-    "pod",
-    "-l",
-    "app.kubernetes.io/component=api",
-  ];
+  const gone = ["wait", "--for=delete", "pod", "-l", "app.kubernetes.io/component=api"];
   await check(...kubectl(...gone, "--timeout=120s"));
   forward("postgres", `${PG_PORT}:5432`);
   forward("redis", `${REDIS_PORT}:6379`);
@@ -260,7 +236,7 @@ async function reseed({ crawlState, manifest }: Options): Promise<void> {
     const seed = "prisma/seeds/fixtures/ui-crawl-state.ts";
     await tsx(seed, crawlState, "--manifest", manifest);
   } else {
-    const seed = ["../../prisma/seeds/profiles/seed-profile.ts", "full"];
+    const seed = ["../../prisma/seeds/profiles/seed-profile-validate/seed-profile.ts", "full"];
     await check("pnpm", ["exec", "tsx", ...seed], { cwd: "apps/api" });
   }
   const sql = openSync(`${HERE}/post-seed.sql`, "r");
@@ -296,9 +272,7 @@ await main(async () => {
   const guard = await testerGuard();
   if (guard !== 0) exit(guard);
   if (!options.yes) {
-    const answer = ask(
-      `Wipe the database in ${NS} and reseed demo data? (yes/no): `,
-    );
+    const answer = ask(`Wipe the database in ${NS} and reseed demo data? (yes/no): `);
     if (answer !== "yes") {
       say("Cancelled");
       return;

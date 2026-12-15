@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { attachProductToGroup } from "./admin-group-product.queries.js";
-import { AdminGroupProductConflictError } from "./admin-shared.js";
+import { AdminGroupProductConflictError } from "./admin-reopen-request-lifecycle/admin-shared.js";
 
 const OWNER_GROUP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER_GROUP = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -25,9 +25,7 @@ function prismaWith(
         }),
     },
     user: {
-      findUnique: vi
-        .fn()
-        .mockResolvedValue({ role: "lead", reportingGroupId: OWNER_GROUP }),
+      findUnique: vi.fn().mockResolvedValue({ role: "lead", reportingGroupId: OWNER_GROUP }),
     },
     groupProduct: {
       findUnique: vi.fn().mockResolvedValue({
@@ -73,9 +71,7 @@ describe("attachProductToGroup — ownership-conflict naming", () => {
       productId: PRODUCT_ID,
     });
 
-    await expect(attempt).rejects.toBeInstanceOf(
-      AdminGroupProductConflictError,
-    );
+    await expect(attempt).rejects.toBeInstanceOf(AdminGroupProductConflictError);
     await expect(attempt).rejects.toThrow(
       /already attached to group aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/,
     );

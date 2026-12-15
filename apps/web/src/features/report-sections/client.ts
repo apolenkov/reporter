@@ -8,20 +8,20 @@ export type {
 export type {
   LeadFormOutcomeResult,
   LeadFormWritePort,
-} from "./model/lead-form/lead-form-write-port";
-export { isLeadFormWriteConflict } from "./model/lead-form/lead-form-write-port";
-export { useLeadFormWritePort } from "./model/lead-form/lead-form-write-port.trpc-adapter";
-export { useStoredDraftLedger } from "./model/lead-form/stored-draft-ledger";
-export { useGenerationState } from "./model/lead-form/use-generation-state";
-export { useLeadFormDraft } from "./model/lead-form/use-lead-form-draft";
-export type { LeadFormOutcomeActions } from "./model/lead-form/use-lead-form-outcome-coordinator";
-export type { QuickAddItem } from "./model/lead-form/use-lead-form-quick-add";
-export { useLeadFormQuickAdd } from "./model/lead-form/use-lead-form-quick-add";
-export { useLeadFormRevoke } from "./model/lead-form/use-lead-form-revoke";
-export type { DraftSaveContent } from "./model/lead-section-draft-payload";
+} from "./model/lead-form/lead-form-write-port/lead-form-write-port";
+export { isLeadFormWriteConflict } from "./model/lead-form/lead-form-write-port/lead-form-write-port";
+export { useLeadFormWritePort } from "./model/lead-form/lead-form-write-port/lead-form-write-port.trpc-adapter";
+export { useStoredDraftLedger } from "./model/lead-form/lead-form-write-port/stored-draft-ledger";
+export { useGenerationState } from "./model/lead-form/lead-form-write-port/use-generation-state";
+export { useLeadFormDraft } from "./model/lead-form/use-lead-form-draft-core/use-lead-form-draft";
+export type { LeadFormOutcomeActions } from "./model/lead-form/use-lead-form-draft-core/use-lead-form-outcome-coordinator";
+export type { QuickAddItem } from "./model/lead-form/use-lead-form-draft-core/use-lead-form-quick-add";
+export { useLeadFormQuickAdd } from "./model/lead-form/use-lead-form-draft-core/use-lead-form-quick-add";
+export { useLeadFormRevoke } from "./model/lead-form/use-lead-form-revoke/use-lead-form-revoke";
+export type { DraftSaveContent } from "./model/lead-form-2/lead-section-draft-payload";
 export { useStatusRiskSync } from "./model/status-risk/use-status-risk";
 export type { RecordVisibility } from "./model/visibility/use-record-visibility";
 export { useRecordVisibility } from "./model/visibility/use-record-visibility";
-export { StatusOverviewInlineDecisionForm } from "./ui/status-overview-inline-decision-form";
-export { StatusOverviewInlineRiskForm } from "./ui/status-overview-inline-risk-form";
-export { useInlineEditUnloadGuard } from "./ui/use-inline-edit-unload-guard";
+export { useInlineEditUnloadGuard } from "./ui/status-overview/use-inline-edit-unload-guard";
+export { StatusOverviewInlineDecisionForm } from "./ui/status-overview-activity-draft/status-overview-inline-decision-form";
+export { StatusOverviewInlineRiskForm } from "./ui/status-overview-inline-item-editor/status-overview-inline-risk-form";

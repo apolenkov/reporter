@@ -5,10 +5,7 @@ import { AUTHORING_ROLES, type UserSession } from "@weeklyreport/shared";
 import { useEffect, useMemo, useState } from "react";
 
 import { useTRPC } from "../trpc/trpc-context";
-import {
-  clearPrivateDraftCache,
-  hasPrivateDraftQueries,
-} from "./private-draft-cache";
+import { clearPrivateDraftCache, hasPrivateDraftQueries } from "./private-draft-cache";
 
 interface ObservedAccess {
   readonly userId: string | null;
@@ -16,9 +13,7 @@ interface ObservedAccess {
 }
 
 /** Blocks old mounted state while an observed identity/entitlement loss clears its cache. */
-export function usePrivateDraftCacheBoundary(
-  session: UserSession | null | undefined,
-): boolean {
+export function usePrivateDraftCacheBoundary(session: UserSession | null | undefined): boolean {
   const client = useQueryClient();
   const trpc = useTRPC();
   const access = useMemo(
@@ -36,13 +31,11 @@ export function usePrivateDraftCacheBoundary(
   // since mount. With nothing to clear, unmounting the page would only mount
   // everything a second time. Latched so that the cleanup cannot undo itself.
   const [latched, setLatched] = useState<boolean>();
-  const found =
-    latched ?? (access !== undefined && hasPrivateDraftQueries(client, trpc));
+  const found = latched ?? (access !== undefined && hasPrivateDraftQueries(client, trpc));
   if (access !== undefined && latched === undefined) setLatched(found);
   const changed =
     access !== undefined &&
-    (access.userId !== settled?.userId ||
-      access.canAuthor !== settled.canAuthor);
+    (access.userId !== settled?.userId || access.canAuthor !== settled.canAuthor);
   const clearing =
     changed &&
     (settled === undefined
@@ -52,13 +45,10 @@ export function usePrivateDraftCacheBoundary(
   useEffect(() => {
     if (!clearing) return;
     const cleanup = new AbortController();
-    const preserveCompleteHistory =
-      access.userId !== null && access.userId === settled?.userId;
-    void clearPrivateDraftCache(client, trpc, preserveCompleteHistory).then(
-      () => {
-        if (!cleanup.signal.aborted) setSettled(access);
-      },
-    );
+    const preserveCompleteHistory = access.userId !== null && access.userId === settled?.userId;
+    void clearPrivateDraftCache(client, trpc, preserveCompleteHistory).then(() => {
+      if (!cleanup.signal.aborted) setSettled(access);
+    });
     return () => {
       cleanup.abort();
     };

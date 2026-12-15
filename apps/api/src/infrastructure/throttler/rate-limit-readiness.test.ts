@@ -6,7 +6,7 @@ import type { ClientRateLimitInfo, Options, Store } from "express-rate-limit";
 import type { Redis } from "ioredis";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { AppLogger } from "../../lib/logger";
+import type { AppLogger } from "../../lib/logger/logger";
 import { createFakeRedisCall } from "../../test-utils/fake-redis-call";
 import { createRateLimits } from "./rate-limit.middleware";
 import {
@@ -48,9 +48,7 @@ afterEach(() => {
 describe("rate-limit Redis readiness", () => {
   it("falls back once and returns to Redis after a post-start outage", async () => {
     const fake = createFakeRedisCall();
-    const call = vi
-      .fn<typeof fake.call>()
-      .mockImplementation((...args) => fake.call(...args));
+    const call = vi.fn<typeof fake.call>().mockImplementation((...args) => fake.call(...args));
     const redis = { ...fake, call };
     const storeError = vi.fn<AppLogger["error"]>();
     const logger: AppLogger = {
@@ -96,9 +94,7 @@ describe("rate-limit Redis readiness", () => {
       const statuses = [degradedStatus, ...recoveredStatuses];
       expect(statuses.filter((status) => status === 204)).toHaveLength(5);
       expect(statuses.filter((status) => status === 429)).toHaveLength(1);
-      expect(call.mock.calls.some(([command]) => command === "EVALSHA")).toBe(
-        true,
-      );
+      expect(call.mock.calls.some(([command]) => command === "EVALSHA")).toBe(true);
       expect(storeError).toHaveBeenCalledOnce();
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -147,10 +143,7 @@ describe("rate-limit degraded-store command bounds", () => {
               ? { resetKey: () => deferred.promise as Promise<void> }
               : { resetAll: () => deferred.promise as Promise<void> };
       const reportError = vi.fn<(error: unknown) => void>();
-      const store = new RateLimitDegradedStore(
-        createPrimary(overrides),
-        reportError,
-      );
+      const store = new RateLimitDegradedStore(createPrimary(overrides), reportError);
       await store.init(storeOptions);
 
       const operationPromise =

@@ -1,22 +1,14 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const useQueryMock = vi.fn();
 const useMutationMock = vi.fn();
 const cancelQueriesMock = vi.fn<() => Promise<void>>();
-const refetchQueriesMock =
-  vi.fn<(filters: { readonly type: "active" }) => Promise<void>>();
+const refetchQueriesMock = vi.fn<(filters: { readonly type: "active" }) => Promise<void>>();
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: (opts: unknown): unknown => useQueryMock(opts),
@@ -49,9 +41,7 @@ import { logClientError } from "../../lib/errors/client-error-reporting";
 import { DevRoleSwitcher, ROLE_ORDER } from "./role-switcher";
 
 vi.mock("../../lib/errors/client-error-reporting", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("../../lib/errors/client-error-reporting")
-  >()),
+  ...(await importOriginal<typeof import("../../lib/errors/client-error-reporting")>()),
   logClientError: vi.fn(),
 }));
 
@@ -88,15 +78,12 @@ describe("DevRoleSwitcher — data-reset controls for every dev role", () => {
     const first = new Error("users failed");
     const refetch = vi.fn().mockResolvedValue(undefined);
     useMutationMock.mockReturnValue({ mutate: vi.fn() });
-    useQueryMock.mockReturnValue(
-      makeQueryState({ data: undefined, error: first, refetch }),
-    );
+    useQueryMock.mockReturnValue(makeQueryState({ data: undefined, error: first, refetch }));
     const rendered = render(<DevRoleSwitcher />);
-    expect(logClientError).toHaveBeenCalledWith(
-      "devRoleSwitcher.users.load_failed",
-      first,
-      { component: "DevRoleSwitcher", procedure: "dev.listUsers" },
-    );
+    expect(logClientError).toHaveBeenCalledWith("devRoleSwitcher.users.load_failed", first, {
+      component: "DevRoleSwitcher",
+      procedure: "dev.listUsers",
+    });
     rendered.rerender(<DevRoleSwitcher />);
     expect(logClientError).toHaveBeenCalledTimes(1);
     const user = userEvent.setup();
@@ -119,9 +106,10 @@ describe("DevRoleSwitcher — data-reset controls for every dev role", () => {
 
     render(<DevRoleSwitcher />);
 
-    expect(
-      screen.getByRole("button", { name: "Switch development role" }),
-    ).toHaveAttribute("title", "Switch development role");
+    expect(screen.getByRole("button", { name: "Switch development role" })).toHaveAttribute(
+      "title",
+      "Switch development role",
+    );
   });
 
   it("keeps the compact trigger at the mobile touch-target floor", () => {
@@ -142,16 +130,9 @@ describe("DevRoleSwitcher — data-reset controls for every dev role", () => {
     render(<DevRoleSwitcher />);
     await user.click(screen.getByTestId("dev-role-switcher-trigger"));
 
-    expect(
-      screen.getByTestId("dev-role-switcher-reseed-minimal"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByTestId("dev-role-switcher-reseed-stress"),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("menu")).toHaveClass(
-      "w-72",
-      "max-w-[calc(100vw-1rem)]",
-    );
+    expect(screen.getByTestId("dev-role-switcher-reseed-minimal")).toBeInTheDocument();
+    expect(screen.getByTestId("dev-role-switcher-reseed-stress")).toBeInTheDocument();
+    expect(screen.getByRole("menu")).toHaveClass("w-72", "max-w-[calc(100vw-1rem)]");
   });
 
   it("shows the reset controls for a lead dev session too (dev-only tool)", async () => {
@@ -161,12 +142,8 @@ describe("DevRoleSwitcher — data-reset controls for every dev role", () => {
     render(<DevRoleSwitcher />);
     await user.click(screen.getByTestId("dev-role-switcher-trigger"));
 
-    expect(
-      screen.getByTestId("dev-role-switcher-reseed-minimal"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByTestId("dev-role-switcher-reseed-stress"),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("dev-role-switcher-reseed-minimal")).toBeInTheDocument();
+    expect(screen.getByTestId("dev-role-switcher-reseed-stress")).toBeInTheDocument();
     expect(screen.getByTestId("dev-role-switcher-logout")).toBeInTheDocument();
 
     for (const testId of [
@@ -177,9 +154,7 @@ describe("DevRoleSwitcher — data-reset controls for every dev role", () => {
       "dev-role-switcher-reseed-stress",
       "dev-role-switcher-logout",
     ]) {
-      expect(screen.getByTestId(testId)).toHaveClass(
-        "max-md:min-h-[var(--touch-target-min)]",
-      );
+      expect(screen.getByTestId(testId)).toHaveClass("max-md:min-h-[var(--touch-target-min)]");
     }
   });
 });
@@ -196,13 +171,11 @@ describe("DevRoleSwitcher — logout honesty", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_DEV_ROLE_SWITCHER", "true");
     const begin = sessionTransition.beginSessionTransition;
-    vi.spyOn(sessionTransition, "beginSessionTransition").mockImplementation(
-      () => {
-        const handle = begin();
-        if (handle) transitionHandles.push(handle);
-        return handle;
-      },
-    );
+    vi.spyOn(sessionTransition, "beginSessionTransition").mockImplementation(() => {
+      const handle = begin();
+      if (handle) transitionHandles.push(handle);
+      return handle;
+    });
     useQueryMock.mockReset();
     useMutationMock.mockReset();
     cancelQueriesMock.mockReset();
@@ -315,12 +288,10 @@ describe("DevRoleSwitcher — logout honesty", () => {
       onError: undefined as ((error: Error) => void) | undefined,
     };
     primeHooks("admin");
-    useMutationMock.mockImplementation(
-      (options: { readonly onError?: (error: Error) => void }) => {
-        reseedFailure.onError = options.onError;
-        return { mutate: vi.fn() };
-      },
-    );
+    useMutationMock.mockImplementation((options: { readonly onError?: (error: Error) => void }) => {
+      reseedFailure.onError = options.onError;
+      return { mutate: vi.fn() };
+    });
     const user = userEvent.setup();
 
     render(<DevRoleSwitcher />);
@@ -345,12 +316,10 @@ describe("DevRoleSwitcher — logout honesty", () => {
       mutate: vi.fn(),
     };
     primeHooks("admin");
-    useMutationMock.mockImplementation(
-      (options: { readonly onError?: (error: Error) => void }) => {
-        reseed.onError = options.onError;
-        return { mutate: reseed.mutate };
-      },
-    );
+    useMutationMock.mockImplementation((options: { readonly onError?: (error: Error) => void }) => {
+      reseed.onError = options.onError;
+      return { mutate: reseed.mutate };
+    });
     const user = userEvent.setup();
 
     render(<DevRoleSwitcher />);
@@ -383,9 +352,7 @@ describe("DevRoleSwitcher — logout honesty", () => {
 
     act(() => expectDefined(reseed.onError)(new Error("reseed failed")));
 
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   });
 
   it("closes the reset confirmation and leaves through logout when the wipe succeeds", async () => {
@@ -393,12 +360,10 @@ describe("DevRoleSwitcher — logout honesty", () => {
       onSuccess: undefined as (() => void) | undefined,
     };
     primeHooks("admin");
-    useMutationMock.mockImplementation(
-      (options: { readonly onSuccess?: () => void }) => {
-        reseed.onSuccess = options.onSuccess;
-        return { mutate: vi.fn() };
-      },
-    );
+    useMutationMock.mockImplementation((options: { readonly onSuccess?: () => void }) => {
+      reseed.onSuccess = options.onSuccess;
+      return { mutate: vi.fn() };
+    });
     fetchMock.mockResolvedValue({ ok: true });
     const user = userEvent.setup();
 
@@ -410,9 +375,7 @@ describe("DevRoleSwitcher — logout honesty", () => {
 
     act(() => expectDefined(reseed.onSuccess)());
 
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     await waitFor(() => expect(hrefAssign).toHaveBeenCalledWith("/"));
     expect(fetchMock).toHaveBeenCalledWith("/auth/logout", {
       method: "POST",
@@ -420,34 +383,24 @@ describe("DevRoleSwitcher — logout honesty", () => {
     });
   });
 
-  it.each(ROLE_ORDER)(
-    "preserves param-less encoded %s dev-login after logout",
-    async (role) => {
-      const email = `${role}+qa@example.test`;
-      primeHooks("admin");
-      useQueryMock.mockReturnValue(
-        makeQueryState({ data: [{ ...SEED_USER, role, email }] }),
-      );
-      fetchMock.mockResolvedValue({ ok: true });
-      const user = userEvent.setup();
-      render(<DevRoleSwitcher />);
-      await user.click(screen.getByTestId("dev-role-switcher-trigger"));
-      await user.click(
-        screen.getByTestId(`dev-role-switcher-${role}-${email}`),
-      );
-      await waitFor(() => expect(hrefAssign).toHaveBeenCalledOnce());
-      const url = new URL(
-        expectDefined(hrefAssign.mock.lastCall?.[0]),
-        "http://web.test",
-      );
-      expect(url.pathname).toBe("/auth/dev-login");
-      expect(Object.fromEntries(url.searchParams)).toEqual({ role, email });
-      expect(fetchMock).toHaveBeenCalledWith("/auth/logout", {
-        method: "POST",
-        credentials: "include",
-      });
-    },
-  );
+  it.each(ROLE_ORDER)("preserves param-less encoded %s dev-login after logout", async (role) => {
+    const email = `${role}+qa@example.test`;
+    primeHooks("admin");
+    useQueryMock.mockReturnValue(makeQueryState({ data: [{ ...SEED_USER, role, email }] }));
+    fetchMock.mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    render(<DevRoleSwitcher />);
+    await user.click(screen.getByTestId("dev-role-switcher-trigger"));
+    await user.click(screen.getByTestId(`dev-role-switcher-${role}-${email}`));
+    await waitFor(() => expect(hrefAssign).toHaveBeenCalledOnce());
+    const url = new URL(expectDefined(hrefAssign.mock.lastCall?.[0]), "http://web.test");
+    expect(url.pathname).toBe("/auth/dev-login");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ role, email });
+    expect(fetchMock).toHaveBeenCalledWith("/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+  });
 
   it("redirects home when logout responds OK", async () => {
     primeHooks("admin");

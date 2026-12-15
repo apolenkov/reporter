@@ -1,8 +1,5 @@
 import { AiPromptBundleLifecycle } from "@prisma/client";
-import type {
-  AiPromptActivationInput,
-  AiPromptOperationResult,
-} from "@weeklyreport/shared";
+import type { AiPromptActivationInput, AiPromptOperationResult } from "@weeklyreport/shared";
 
 import type {
   AiPromptRepository,
@@ -61,21 +58,16 @@ export const activateAiPromptRevision = async (
     );
   }
   composedFromRevision(entry, revision);
-  const activated = await dependencies.repository.activate(
-    input.featureKey,
-    revision.id,
-    {
-      allowedLifecycle,
-      now: new Date(),
-      contract: { servingContractVersion: entry.servingContractVersion },
-    },
-  );
+  const activated = await dependencies.repository.activate(input.featureKey, revision.id, {
+    allowedLifecycle,
+    now: new Date(),
+    contract: { servingContractVersion: entry.servingContractVersion },
+  });
   if (!activated) {
     throw new AiPromptConflictError("Prompt activation lost a lifecycle race");
   }
   dependencies.audit.record({
-    event:
-      operation === "restore" ? "ai_prompt.restored" : "ai_prompt.activated",
+    event: operation === "restore" ? "ai_prompt.restored" : "ai_prompt.activated",
     actorId,
     featureKey: input.featureKey,
     revisionId: revision.id,

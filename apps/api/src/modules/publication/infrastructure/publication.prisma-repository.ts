@@ -3,12 +3,9 @@ import { Prisma } from "@prisma/client";
 import type { AssembledReport, UserSession } from "@weeklyreport/shared";
 
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service";
-import { groupScopeFilter, guardGroupScope } from "../../../lib/group-scope.js";
+import { groupScopeFilter, guardGroupScope } from "../../../lib/dev-auth-fence/group-scope.js";
 import { buildTransition } from "../../period/index.js";
-import {
-  lockAllReminderPolicies,
-  pauseReminderRulesForReport,
-} from "../../reminders/index.js";
+import { lockAllReminderPolicies, pauseReminderRulesForReport } from "../../reminders/index.js";
 import {
   buildAssembledReportFromPrismaRow,
   reportFullIncludeForSnapshot,
@@ -16,10 +13,7 @@ import {
   toSectionRecordOmissions,
 } from "../../report-sections/index.js";
 import { freezePublishedSnapshot } from "../../search/index.js";
-import type {
-  AutoPublishResult,
-  PublicationRepository,
-} from "../application/publication.service";
+import type { AutoPublishResult, PublicationRepository } from "../application/publication.service";
 
 @Injectable()
 export class PublicationPrismaRepository implements PublicationRepository {
@@ -44,9 +38,7 @@ export class PublicationPrismaRepository implements PublicationRepository {
     return row ? buildAssembledReportFromPrismaRow(row) : null;
   }
 
-  async getAssembledReport(
-    activeReportId: string,
-  ): Promise<AssembledReport | null> {
+  async getAssembledReport(activeReportId: string): Promise<AssembledReport | null> {
     const row = await this.prisma.report.findUnique({
       where: { id: activeReportId },
       include: reportFullIncludeForSnapshot,
@@ -138,9 +130,7 @@ export class PublicationPrismaRepository implements PublicationRepository {
   // missing value fails loudly instead of writing a torn row.
   private publishLifecycle(report: AssembledReport) {
     if (!report.publishedAt) {
-      throw new Error(
-        `Published report ${report.reportId} is missing publishedAt.`,
-      );
+      throw new Error(`Published report ${report.reportId} is missing publishedAt.`);
     }
     return buildTransition("autoPublish", { now: report.publishedAt });
   }

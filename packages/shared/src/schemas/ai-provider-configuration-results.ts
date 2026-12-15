@@ -5,11 +5,7 @@ const MAX_GENERATION_CAPABILITIES = 10;
 const MAX_EMBEDDING_CAPABILITIES = 5;
 
 /** Public shared schema or contract constant for ai provider capability status schema. */
-export const aiProviderCapabilityStatusSchema = z.enum([
-  "passed",
-  "failed",
-  "inconclusive",
-]);
+export const aiProviderCapabilityStatusSchema = z.enum(["passed", "failed", "inconclusive"]);
 
 const aiProviderGenerationCapabilitySchema = z.enum([
   "authentication",
@@ -30,12 +26,7 @@ const capabilityResult = <TSchema extends z.ZodType>(capability: TSchema) =>
     .object({
       capability,
       status: aiProviderCapabilityStatusSchema,
-      failureCode: z
-        .string()
-        .trim()
-        .min(1)
-        .max(MAX_FAILURE_CODE_LENGTH)
-        .optional(),
+      failureCode: z.string().trim().min(1).max(MAX_FAILURE_CODE_LENGTH).optional(),
     })
     .strict();
 

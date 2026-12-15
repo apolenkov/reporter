@@ -56,9 +56,7 @@ describe("LeadReportAssistant", () => {
     submitQuestion("What changed in CRM?");
 
     fireEvent.click(await screen.findByRole("button", { name: "CRM Portal" }));
-    expect(
-      await screen.findByText(/AI service is temporarily unavailable/u),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/AI service is temporarily unavailable/u)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByText("The release is on track.");
 
@@ -84,16 +82,12 @@ describe("LeadReportAssistant", () => {
     for (const spinner of spinners) {
       expect(spinner).toHaveClass("motion-reduce:animate-none");
     }
-    expect(
-      screen.getByRole("button", { name: "Searching reports" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Searching reports" })).toBeDisabled();
     await act(async () => {
       resolveFirst?.(successOutcome);
       await pending;
     });
-    expect(
-      await screen.findByText("The release is on track."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("The release is on track.")).toBeInTheDocument();
 
     mutation.mutationFn.mockRejectedValueOnce(new Error("network"));
     submitQuestion("Try again");
@@ -102,9 +96,7 @@ describe("LeadReportAssistant", () => {
     ).toBeInTheDocument();
     mutation.mutationFn.mockResolvedValueOnce(successOutcome);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(
-      await screen.findByText("The release is on track."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("The release is on track.")).toBeInTheDocument();
   });
 
   it("keeps a newer draft question when an earlier request succeeds", async () => {
@@ -143,9 +135,7 @@ describe("LeadReportAssistant", () => {
     mutation.mutationFn.mockResolvedValue(productState(kind));
     await openAssistant();
     submitQuestion();
-    expect(
-      await screen.findByText(new RegExp(message, "u")),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(message, "u"))).toBeInTheDocument();
   });
 
   it.each([
@@ -163,9 +153,7 @@ describe("LeadReportAssistant", () => {
       const action = await screen.findByRole("button", { name: actionLabel });
       fireEvent.click(action);
 
-      expect(
-        screen.getByRole("textbox", { name: "Your question" }),
-      ).toHaveFocus();
+      expect(screen.getByRole("textbox", { name: "Your question" })).toHaveFocus();
       expect(mutation.calls).toHaveLength(1);
       expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     },
@@ -177,13 +165,9 @@ describe("LeadReportAssistant", () => {
     await openAssistant();
     submitQuestion();
 
-    expect(
-      await screen.findByText(/administrator must configure AI/iu),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/administrator must configure AI/iu)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit question" }));
-    expect(
-      screen.getByRole("textbox", { name: "Your question" }),
-    ).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "Your question" })).toHaveFocus();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(mutation.calls).toHaveLength(1);
   });
@@ -197,12 +181,8 @@ describe("LeadReportAssistant", () => {
     await openAssistant();
     submitQuestion();
 
-    expect(
-      await screen.findByText(/rate limit.*42 seconds/iu),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/Check your connection/iu),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByText(/rate limit.*42 seconds/iu)).toBeInTheDocument();
+    expect(screen.queryByText(/Check your connection/iu)).not.toBeInTheDocument();
   });
 
   it("renders resource limits with singular/plural retry wording and retries", async () => {
@@ -220,16 +200,10 @@ describe("LeadReportAssistant", () => {
     await openAssistant();
     submitQuestion();
 
-    expect(
-      await screen.findByText(/busy\. Try again in about 1 second\./u),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/busy\. Try again in about 1 second\./u)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(
-      await screen.findByText(/busy\. Try again in about 2 seconds\./u),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/busy\. Try again in about 2 seconds\./u)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(
-      await screen.findByText("The release is on track."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("The release is on track.")).toBeInTheDocument();
   });
 });

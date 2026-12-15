@@ -5,10 +5,7 @@ interface LeadFormLoadErrorProps {
   readonly onRetry: () => void;
 }
 
-export function LeadFormLoadError({
-  isRetrying,
-  onRetry,
-}: LeadFormLoadErrorProps) {
+export function LeadFormLoadError({ isRetrying, onRetry }: LeadFormLoadErrorProps) {
   return (
     <section
       role="alert"
@@ -16,10 +13,7 @@ export function LeadFormLoadError({
       aria-busy={isRetrying}
       className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-center"
     >
-      <AlertTriangle
-        aria-hidden="true"
-        className="h-6 w-6 text-[var(--color-warning)]"
-      />
+      <AlertTriangle aria-hidden="true" className="h-6 w-6 text-[var(--color-warning)]" />
       <div>
         <h1
           id="lead-form-load-error-title"
@@ -28,8 +22,7 @@ export function LeadFormLoadError({
           Report form could not be loaded
         </h1>
         <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-          A temporary problem prevented loading this report form. Try again to
-          continue.
+          A temporary problem prevented loading this report form. Try again to continue.
         </p>
       </div>
       <button
@@ -41,11 +34,7 @@ export function LeadFormLoadError({
         <RefreshCw aria-hidden="true" className="h-4 w-4" />
         Retry
       </button>
-      {isRetrying && (
-        <p className="text-sm text-[var(--color-muted-foreground)]">
-          Retrying…
-        </p>
-      )}
+      {isRetrying && <p className="text-sm text-[var(--color-muted-foreground)]">Retrying…</p>}
     </section>
   );
 }

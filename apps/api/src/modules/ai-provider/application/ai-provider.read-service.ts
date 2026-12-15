@@ -7,23 +7,21 @@ import type {
 import {
   type AiProviderServiceDependencies,
   type AiProviderStateMetrics,
-} from "./ai-provider.service-support.js";
+} from "./ai-provider/ai-provider.service-support.js";
 import {
   availabilityOf,
   emptyControl,
   progressOf,
   requireRevision,
   toControl,
-} from "./ai-provider.service-support.js";
+} from "./ai-provider/ai-provider.service-support.js";
 
 export class AiProviderReadService {
   constructor(private readonly dependencies: AiProviderServiceDependencies) {}
 
   async read(): Promise<AiProviderControlRead> {
     const stored = await this.dependencies.repository.getControl();
-    const result = stored
-      ? toControl(stored, this.dependencies.codec)
-      : emptyControl();
+    const result = stored ? toControl(stored, this.dependencies.codec) : emptyControl();
     const metrics: AiProviderStateMetrics = {
       profile: result.active?.generation.profile ?? "none",
       state: result.active?.lifecycle ?? "not_configured",

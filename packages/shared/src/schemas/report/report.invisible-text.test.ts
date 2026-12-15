@@ -3,8 +3,12 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { writeStageNamesField } from "../primitives/report-primitives.schema.js";
-import { decisionInputSchema, riskInputSchema, safeText } from "../report.js";
-import { riskReadModelSchema } from "../report-sections/section-record.schema.js";
+import {
+  decisionInputSchema,
+  riskInputSchema,
+  safeText,
+} from "../report-assistant-search-plan/report.js";
+import { riskReadModelSchema } from "../report-sections/record-omission-disclosure/section-record.schema.js";
 
 const uuid = () => randomUUID();
 const invisibleTextMessage = "Text must contain visible characters";
@@ -30,9 +34,7 @@ function expectInvisibleTextRejected(value: string): void {
   const result = safeText().safeParse(value);
   expect(result.success).toBe(false);
   if (!result.success) {
-    expect(result.error.issues.map(({ message }) => message)).toContain(
-      invisibleTextMessage,
-    );
+    expect(result.error.issues.map(({ message }) => message)).toContain(invisibleTextMessage);
   }
 }
 
@@ -72,10 +74,7 @@ describe("safeText visible-content validation", () => {
     ],
     ["control whitespace", "\t\n\r"],
     ["mixed invisible characters", " ​‌‍﻿\t"],
-    [
-      "mixed selected characters",
-      "\u00AD\u034F\u180E\u2060\u2061\u2062\u2063\u2064",
-    ],
+    ["mixed selected characters", "\u00AD\u034F\u180E\u2060\u2061\u2062\u2063\u2064"],
   ])("rejects %s", (_label, value) => {
     expectInvisibleTextRejected(value);
     expectInvisibleTextRejected(`\t${value} \n`);
@@ -130,9 +129,8 @@ describe("stage-name visible-content validation", () => {
 
   it("guards write stage names without changing visible text", () => {
     expect(
-      writeStageNamesField.safeParse([
-        " \u2060\u00AD\u034F\u180E\u2061\u2062\u2063\u2064\t",
-      ]).success,
+      writeStageNamesField.safeParse([" \u2060\u00AD\u034F\u180E\u2061\u2062\u2063\u2064\t"])
+        .success,
     ).toBe(false);
     const names = [" Разработка\u2060 ", "👩\u200D💻", "e\u0301"];
     expect(writeStageNamesField.parse(names)).toEqual(names);
@@ -147,9 +145,7 @@ describe("record invisible-content validation", () => {
     const result = riskInputSchema.safeParse(createInput());
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues.map(({ message }) => message)).toContain(
-        invisibleTextMessage,
-      );
+      expect(result.error.issues.map(({ message }) => message)).toContain(invisibleTextMessage);
     }
   });
 
@@ -160,9 +156,7 @@ describe("record invisible-content validation", () => {
     const result = decisionInputSchema.safeParse(createInput());
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues.map(({ message }) => message)).toContain(
-        invisibleTextMessage,
-      );
+      expect(result.error.issues.map(({ message }) => message)).toContain(invisibleTextMessage);
     }
   });
 });

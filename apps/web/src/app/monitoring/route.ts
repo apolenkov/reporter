@@ -11,9 +11,7 @@ function declaredBodyIsOversized(req: Request): boolean {
   const contentLength = req.headers.get("content-length");
   if (contentLength === null) return false;
   const parsedLength = Number(contentLength);
-  return (
-    Number.isFinite(parsedLength) && parsedLength > SENTRY_TUNNEL_MAX_BODY_BYTES
-  );
+  return Number.isFinite(parsedLength) && parsedLength > SENTRY_TUNNEL_MAX_BODY_BYTES;
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -46,8 +44,7 @@ export async function POST(req: Request): Promise<Response> {
     const upstream = await fetch(endpoint, {
       method: "POST",
       headers: {
-        "content-type":
-          req.headers.get("content-type") ?? "application/x-sentry-envelope",
+        "content-type": req.headers.get("content-type") ?? "application/x-sentry-envelope",
       },
       body,
       signal: AbortSignal.timeout(SERVER_FETCH_TIMEOUT_MS),
@@ -67,10 +64,7 @@ export async function POST(req: Request): Promise<Response> {
 // applies real backoff instead of guessing a fixed 60s or missing a category
 // limit on a 2xx. Arbitrary upstream headers (cookies, body-adjacent fields)
 // are never forwarded.
-const FORWARDED_UPSTREAM_HEADERS = [
-  "retry-after",
-  "x-sentry-rate-limits",
-] as const;
+const FORWARDED_UPSTREAM_HEADERS = ["retry-after", "x-sentry-rate-limits"] as const;
 
 function forwardedSentryQuotaHeaders(upstream: Headers): Headers {
   const forwarded = new Headers();

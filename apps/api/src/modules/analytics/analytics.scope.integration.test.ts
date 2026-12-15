@@ -9,7 +9,7 @@ import {
   publishedSnapshotFixture,
   seedTestData,
   TEST_IDS,
-} from "../../test-utils/prisma-test-helper";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
 import { AnalyticsPrismaRepository } from "./analytics.prisma-repository";
 import {
   adminDR,
@@ -199,9 +199,7 @@ describe("Analytics day-range matching (integration)", () => {
     const first = await repo.trafficLightHistory(MAY, adminDR);
     const second = await repo.trafficLightHistory(MAY, adminDR);
 
-    const labelIdx = first.periods.findIndex(
-      (period) => period.periodEnd === "2026-05-10",
-    );
+    const labelIdx = first.periods.findIndex((period) => period.periodEnd === "2026-05-10");
     const row = first.rows.find((r) => r.projectId === DR_PROJECT);
     // Latest periodEnd (20:00, red) wins over the earlier (08:00, green).
     expect(row?.statuses[labelIdx]).toBe("red");
@@ -259,9 +257,7 @@ describe("Analytics day-range matching (integration)", () => {
     });
 
     const result = await repo.trafficLightHistory(MAY, adminDR);
-    const labelIdx = result.periods.findIndex(
-      (period) => period.periodEnd === "2026-05-10",
-    );
+    const labelIdx = result.periods.findIndex((period) => period.periodEnd === "2026-05-10");
     const row = result.rows.find((r) => r.projectId === DR_PROJECT);
     // periodEnd ties; the later createdAt (red) wins.
     expect(row?.statuses[labelIdx]).toBe("red");
@@ -521,10 +517,7 @@ describe("Analytics group scoping (integration)", () => {
     const before = await Promise.all([
       repo.trafficLightHistory(HISTORY_INPUT, headA),
       repo.leadVelocity(HISTORY_INPUT, headA),
-      repo.periodComparison(
-        { periodA: "2026-04-13", periodB: "2026-04-20" },
-        headA,
-      ),
+      repo.periodComparison({ periodA: "2026-04-13", periodB: "2026-04-20" }, headA),
     ]);
 
     await prisma.reportSection.deleteMany({
@@ -538,10 +531,7 @@ describe("Analytics group scoping (integration)", () => {
     const after = await Promise.all([
       repo.trafficLightHistory(HISTORY_INPUT, headA),
       repo.leadVelocity(HISTORY_INPUT, headA),
-      repo.periodComparison(
-        { periodA: "2026-04-13", periodB: "2026-04-20" },
-        headA,
-      ),
+      repo.periodComparison({ periodA: "2026-04-13", periodB: "2026-04-20" }, headA),
     ]);
 
     expect(after).toEqual(before);

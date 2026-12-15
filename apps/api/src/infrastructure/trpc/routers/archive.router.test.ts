@@ -1,15 +1,11 @@
-import type {
-  ArchiveReportDetail,
-  ArchiveReportSummary,
-  UserSession,
-} from "@weeklyreport/shared";
+import type { ArchiveReportDetail, ArchiveReportSummary, UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AuditLogger } from "../../../lib/audit-logger.js";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import type { ArchiveService } from "../../../modules/archive/index.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../../test-utils/stub-app-router-deps.js";
+import { createStubAppRouterDeps } from "../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
 import { createArchiveRouter } from "./archive.router.js";
 
 const REPORT_ID = "22222222-2222-4222-8222-222222222222";
@@ -93,16 +89,10 @@ function buildCaller(
   session: UserSession,
 ) {
   const archiveService = {
-    getArchiveReport: vi.fn(() =>
-      Promise.resolve({ detail, totalSectionCount }),
-    ),
-    listArchiveReports: vi.fn(() =>
-      Promise.resolve({ items: [], nextCursor: null }),
-    ),
+    getArchiveReport: vi.fn(() => Promise.resolve({ detail, totalSectionCount })),
+    listArchiveReports: vi.fn(() => Promise.resolve({ items: [], nextCursor: null })),
   } satisfies Pick<ArchiveService, "getArchiveReport" | "listArchiveReports">;
-  return createArchiveRouter(
-    createStubAppRouterDeps({ archiveService }),
-  ).createCaller({
+  return createArchiveRouter(createStubAppRouterDeps({ archiveService })).createCaller({
     session,
     logger: createNullLogger(),
     auditLogger,

@@ -3,14 +3,11 @@ import { readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { assertE2eRuntimeDestructiveTarget } from "../../../../../../prisma/guards/_destructive-guard.js";
-import { requireEnv } from "../../../lib/env.js";
+import { assertE2eRuntimeDestructiveTarget } from "../../../../../../prisma/guards/destructive-guard.js";
+import { requireEnv } from "../../../lib/dev-auth-fence/env.js";
 
 const databaseUrl = requireEnv(process.env, "E2E_DATABASE_URL");
-assertE2eRuntimeDestructiveTarget(
-  "omission-migration-integration-test",
-  databaseUrl,
-);
+assertE2eRuntimeDestructiveTarget("omission-migration-integration-test", databaseUrl);
 
 const previousMigration = readFileSync(
   new URL(
@@ -26,16 +23,10 @@ const historicalConstraint =
 const historicalConstraintName = historicalConstraint?.groups?.name;
 const historicalConstraintExpression = historicalConstraint?.groups?.expression;
 if (!historicalConstraintName || !historicalConstraintExpression) {
-  throw new Error(
-    "Could not read the historical omission CHECK from its migration.",
-  );
+  throw new Error("Could not read the historical omission CHECK from its migration.");
 }
-if (
-  historicalConstraintName !== "PublishedSectionScope_omission_totals_check"
-) {
-  throw new Error(
-    "The historical migration's omission CHECK name changed unexpectedly.",
-  );
+if (historicalConstraintName !== "PublishedSectionScope_omission_totals_check") {
+  throw new Error("The historical migration's omission CHECK name changed unexpectedly.");
 }
 
 const migration = readFileSync(

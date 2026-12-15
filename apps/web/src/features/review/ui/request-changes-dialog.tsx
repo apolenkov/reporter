@@ -46,32 +46,19 @@ interface ReasonFeedbackProps {
 // Hint and error are separate nodes: a rejected request must not replace the
 // explanatory hint, and only the error paragraph that renders when there is a
 // failure carries the live-region role.
-function ReasonFeedback({
-  hintId,
-  counterId,
-  errorId,
-  reasonLength,
-  error,
-}: ReasonFeedbackProps) {
+function ReasonFeedback({ hintId, counterId, errorId, reasonLength, error }: ReasonFeedbackProps) {
   return (
     <div className="text-xs">
       <div className="flex items-start justify-between gap-2">
         <p id={hintId} className="text-[var(--color-muted-foreground)]">
           The reporter sees this note on the returned section.
         </p>
-        <p
-          id={counterId}
-          className="shrink-0 text-[var(--color-muted-foreground)]"
-        >
+        <p id={counterId} className="shrink-0 text-[var(--color-muted-foreground)]">
           {reasonLength} / {REVIEW_COMMENT_MAX_LENGTH}
         </p>
       </div>
       {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="mt-1 text-[var(--color-destructive)]"
-        >
+        <p id={errorId} role="alert" className="mt-1 text-[var(--color-destructive)]">
           {error.message}
         </p>
       ) : null}
@@ -92,9 +79,7 @@ function useRequestChangesVerdict(args: {
         args.onClose();
       },
       onError: (err) => {
-        args.onRequestError(
-          mutationErrorMessage(err, "Failed to request changes."),
-        );
+        args.onRequestError(mutationErrorMessage(err, "Failed to request changes."));
       },
     }),
   );
@@ -159,13 +144,8 @@ function RequestChangesForm({
         onSubmit();
       }}
     >
-      <h3
-        id={`${id}-title`}
-        className="text-lg font-semibold text-[var(--color-foreground)]"
-      >
-        {subjectName
-          ? `Request changes from ${subjectName}`
-          : "Request changes"}
+      <h3 id={`${id}-title`} className="text-lg font-semibold text-[var(--color-foreground)]">
+        {subjectName ? `Request changes from ${subjectName}` : "Request changes"}
       </h3>
       <label
         htmlFor={`${id}-reason`}

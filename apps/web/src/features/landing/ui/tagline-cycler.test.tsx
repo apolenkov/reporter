@@ -2,11 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LANDING_TAGLINES } from "./landing-page.constants";
-import {
-  TAGLINE_FADE_MS,
-  TAGLINE_VISIBLE_MS,
-  TaglineCycler,
-} from "./tagline-cycler";
+import { TAGLINE_FADE_MS, TAGLINE_VISIBLE_MS, TaglineCycler } from "./tagline-cycler";
 
 vi.useFakeTimers();
 

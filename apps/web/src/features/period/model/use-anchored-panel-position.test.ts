@@ -44,9 +44,7 @@ describe("rightAlignedClampedPosition", () => {
     expect(pos300.maxHeight).toBeDefined();
     expect(pos300.maxHeight).toBeLessThanOrEqual(300 - 16 - (pos300.top ?? 0));
     if (pos300.top !== undefined) {
-      expect(pos300.top + (pos300.maxHeight ?? 0)).toBeLessThanOrEqual(
-        300 - 16,
-      );
+      expect(pos300.top + (pos300.maxHeight ?? 0)).toBeLessThanOrEqual(300 - 16);
     }
 
     const pos200 = rightAlignedClampedPosition(triggerRect, 1280, 340, {
@@ -54,9 +52,7 @@ describe("rightAlignedClampedPosition", () => {
     });
     expect(pos200.maxHeight).toBeDefined();
     if (pos200.top !== undefined) {
-      expect(pos200.top + (pos200.maxHeight ?? 0)).toBeLessThanOrEqual(
-        200 - 16,
-      );
+      expect(pos200.top + (pos200.maxHeight ?? 0)).toBeLessThanOrEqual(200 - 16);
     }
   });
 });

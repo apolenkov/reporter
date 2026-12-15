@@ -1,15 +1,12 @@
 "use client";
 
-import type {
-  AiProviderConfigurationRead,
-  AiProviderControlRead,
-} from "@weeklyreport/shared";
+import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 
-import type { useAiProviderMutations } from "./ai-provider-mutations";
-import { AiProviderRetainedRevisions } from "./ai-provider-retained-revisions";
-import { AiProviderRevisionDetails } from "./ai-provider-revision-details";
+import type { useAiProviderMutations } from "./ai-provider-form-actions/ai-provider-mutations";
+import { AiProviderRetainedRevisions } from "./ai-provider-form-actions/ai-provider-retained-revisions";
+import { AiProviderRevisionDetails } from "./ai-provider-form-actions/ai-provider-revision-details";
 
 type AiProviderMutations = ReturnType<typeof useAiProviderMutations>;
 
@@ -71,15 +68,11 @@ export function AiProviderDiagnostics({
             activeRevisionId={data.activeRevisionId}
             busy={allBusy}
             restorePendingRevisionId={
-              mutations.restore.isPending
-                ? mutations.restore.variables.revisionId
-                : null
+              mutations.restore.isPending ? mutations.restore.variables.revisionId : null
             }
             onRestore={(id) => mutations.restore.mutate({ revisionId: id })}
             discardPendingRevisionId={
-              mutations.discard.isPending
-                ? mutations.discard.variables.revisionId
-                : null
+              mutations.discard.isPending ? mutations.discard.variables.revisionId : null
             }
             onDiscard={(id) => mutations.discard.mutate({ revisionId: id })}
           />
@@ -95,9 +88,7 @@ export function AiProviderLoadError({
 }: Readonly<{ isFetching: boolean; onRetry: () => void }>) {
   return (
     <div className="flex flex-wrap items-center gap-3" role="alert">
-      <p className="text-[var(--color-destructive)]">
-        Failed to load AI configuration.
-      </p>
+      <p className="text-[var(--color-destructive)]">Failed to load AI configuration.</p>
       <button
         type="button"
         className="btn-press min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"

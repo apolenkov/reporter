@@ -20,10 +20,7 @@ const current: Item = {
   stageNames: ["Development"],
   carriedOver: false,
 };
-function section(
-  items: readonly Item[],
-  reportId: string,
-): ReportSectionReadModel {
+function section(items: readonly Item[], reportId: string): ReportSectionReadModel {
   return {
     reportId,
     reportSectionId: reportId,
@@ -44,14 +41,8 @@ describe("Overview continuation preserves valid W+1 lineage", () => {
   it("carries one Current with a linked next step once, preserving the previous result", () => {
     const source = section([current], sourceReportId);
     const snapshot = structuredClone(source);
-    const result = planCarriedEntries(
-      [source],
-      [section([], targetReportId)],
-      context,
-    );
-    const carried = result.flatMap((entry) =>
-      entry.items.map((row) => row.item),
-    );
+    const result = planCarriedEntries([source], [section([], targetReportId)], context);
+    const carried = result.flatMap((entry) => entry.items.map((row) => row.item));
     expect(carried).toHaveLength(1);
     expect(carried[0]).toMatchObject({
       stableId,
@@ -62,18 +53,13 @@ describe("Overview continuation preserves valid W+1 lineage", () => {
     });
     expect(source).toEqual(snapshot);
     expect(
-      planCarriedEntries(
-        [source],
-        [section(carried, targetReportId)],
-        context,
-      ).flatMap((entry) => entry.items),
+      planCarriedEntries([source], [section(carried, targetReportId)], context).flatMap(
+        (entry) => entry.items,
+      ),
     ).toHaveLength(0);
   });
   it("preserves an explicit W+1 occurrence instead of duplicating an unfinished Current", () => {
-    const source = section(
-      [{ ...current, nextStepText: null }],
-      sourceReportId,
-    );
+    const source = section([{ ...current, nextStepText: null }], sourceReportId);
     const winner: Item = {
       ...current,
       id: "10000000-0000-4000-8000-000000000006",
@@ -86,13 +72,9 @@ describe("Overview continuation preserves valid W+1 lineage", () => {
     const target = section([winner], targetReportId);
     const snapshot = structuredClone(target);
     expect(
-      planCarriedEntries([source], [target], context).flatMap(
-        (entry) => entry.items,
-      ),
+      planCarriedEntries([source], [target], context).flatMap((entry) => entry.items),
     ).toHaveLength(0);
     expect(target).toEqual(snapshot);
-    expect(target.items.filter((row) => row.stableId === stableId)).toEqual([
-      winner,
-    ]);
+    expect(target.items.filter((row) => row.stableId === stableId)).toEqual([winner]);
   });
 });

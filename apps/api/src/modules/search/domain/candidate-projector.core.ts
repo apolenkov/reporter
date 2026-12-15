@@ -6,7 +6,7 @@ import type {
   ReportOccurrence,
   SearchCandidate,
   SectionScope,
-} from "./report-retrieval.types.js";
+} from "./period-source-selection/report-retrieval.types.js";
 
 type ProductSubject = Readonly<{
   kind: "product";
@@ -27,25 +27,17 @@ export class CandidateProjectionAccessError extends Error {
   }
 }
 
-const productNames = (
-  section: ReportSectionReadModel,
-): ReadonlyMap<string, string> =>
+const productNames = (section: ReportSectionReadModel): ReadonlyMap<string, string> =>
   new Map([
     ...section.referencedProjects.map(
       (project) => [project.projectId, project.projectName] as const,
     ),
-    ...section.projects.map(
-      (project) => [project.projectId, project.projectName] as const,
-    ),
+    ...section.projects.map((project) => [project.projectId, project.projectName] as const),
   ]);
 
-const activityNames = (
-  section: ReportSectionReadModel,
-): ReadonlyMap<string, string> =>
+const activityNames = (section: ReportSectionReadModel): ReadonlyMap<string, string> =>
   new Map(
-    section.activities.map(
-      (activity) => [activity.activityId, activity.activityName] as const,
-    ),
+    section.activities.map((activity) => [activity.activityId, activity.activityName] as const),
   );
 
 export const candidateContext = (
@@ -131,10 +123,7 @@ const foreignSectionIsFiltered = (section: ReportSectionReadModel): boolean => {
   return !hasPrivateForeignFields(section) && !hasUnscopedRecord;
 };
 
-export const assertProjectableScope = (
-  occurrence: ReportOccurrence,
-  scope: SectionScope,
-): void => {
+export const assertProjectableScope = (occurrence: ReportOccurrence, scope: SectionScope): void => {
   const section = scope.section;
   if (
     occurrence.reportId !== scope.reportId ||
@@ -146,10 +135,7 @@ export const assertProjectableScope = (
       "Candidate scope does not match its report occurrence.",
     );
   }
-  if (
-    scope.visibility === "shared_products" &&
-    !foreignSectionIsFiltered(section)
-  ) {
+  if (scope.visibility === "shared_products" && !foreignSectionIsFiltered(section)) {
     throw new CandidateProjectionAccessError(
       "Foreign candidate scope must use the shared-product lens.",
     );

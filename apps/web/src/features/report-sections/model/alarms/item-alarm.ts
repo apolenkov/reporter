@@ -1,14 +1,8 @@
-import {
-  riskSeverityToCanonicalFloor,
-  worstCanonicalStatus,
-} from "@weeklyreport/shared";
+import { riskSeverityToCanonicalFloor, worstCanonicalStatus } from "@weeklyreport/shared";
 
-import type { ItemStatus } from "../item-status";
-import { riskCoversStage } from "../stage-tags";
-import {
-  hasCompleteRiskDetails,
-  type RiskDetailText,
-} from "./risk-completeness";
+import type { ItemStatus } from "../item-status/item-status";
+import { riskCoversStage } from "../stage-ownership/stage-tags";
+import { hasCompleteRiskDetails, type RiskDetailText } from "./risk-completeness";
 
 // Item-card alarm is the roll-up of covering risk/blocker rows — never a free
 // per-item choice. See openspec/specs/record-status-derivation and
@@ -55,9 +49,6 @@ export function highestAlarmSeverity(risks: readonly AlarmRisk[]): ItemAlarm {
   return worst === "blocked" ? "blocked" : "at-risk";
 }
 
-export function deriveItemAlarmFromRisks(
-  item: AlarmItem,
-  risks: readonly AlarmRisk[],
-): ItemAlarm {
+export function deriveItemAlarmFromRisks(item: AlarmItem, risks: readonly AlarmRisk[]): ItemAlarm {
   return highestAlarmSeverity(coveringRisksForItem(item, risks));
 }

@@ -92,9 +92,7 @@ describe("reminderPolicySchema validity window", () => {
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues).toContainEqual(
-        expect.objectContaining({ path: ["validFrom"] }),
-      );
+      expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ["validFrom"] }));
     }
   });
 });
@@ -104,45 +102,38 @@ describe("reminderPolicySchema kind and audience", () => {
     ["deadline", "lead-with-draft"],
     ["escalation", "head-of-late"],
   ] as const)("accepts the %s to %s contract", (kind, audience) => {
-    expect(
-      reminderPolicySchema.safeParse({ ...validPolicy, kind, audience })
-        .success,
-    ).toBe(true);
+    expect(reminderPolicySchema.safeParse({ ...validPolicy, kind, audience }).success).toBe(true);
   });
 
   it.each([
     ["deadline", "head-of-late", "lead-with-draft"],
     ["escalation", "lead-with-draft", "head-of-late"],
-  ] as const)(
-    "rejects %s with %s instead of %s",
-    (kind, audience, expectedAudience) => {
-      const result = reminderPolicySchema.safeParse({
-        ...validPolicy,
-        kind,
-        audience,
-      });
+  ] as const)("rejects %s with %s instead of %s", (kind, audience, expectedAudience) => {
+    const result = reminderPolicySchema.safeParse({
+      ...validPolicy,
+      kind,
+      audience,
+    });
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues).toContainEqual(
-          expect.objectContaining({
-            path: ["audience"],
-            message: `${kind} policies require the ${expectedAudience} audience`,
-          }),
-        );
-      }
-    },
-  );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({
+          path: ["audience"],
+          message: `${kind} policies require the ${expectedAudience} audience`,
+        }),
+      );
+    }
+  });
 });
 
 describe("reminderPolicySchema signed storage range", () => {
   it.each([-2_147_483_648, -1440, 0, 1440, 2_147_483_647])(
     "preserves the signed int32 value %s",
     (offsetMinutes) => {
-      expect(
-        reminderPolicySchema.parse({ ...validPolicy, offsetMinutes })
-          .offsetMinutes,
-      ).toBe(offsetMinutes);
+      expect(reminderPolicySchema.parse({ ...validPolicy, offsetMinutes }).offsetMinutes).toBe(
+        offsetMinutes,
+      );
     },
   );
   it.each([-2_147_483_649, 2_147_483_648, 1.5])(

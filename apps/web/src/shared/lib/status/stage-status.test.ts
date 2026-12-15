@@ -4,21 +4,15 @@ import { deriveEffectiveStageStatus } from "./stage-status";
 
 describe("deriveEffectiveStageStatus", () => {
   it("elevates to at-risk from a single at-risk risk", () => {
-    expect(deriveEffectiveStageStatus("empty", [{ severity: "at-risk" }])).toBe(
-      "at-risk",
-    );
+    expect(deriveEffectiveStageStatus("empty", [{ severity: "at-risk" }])).toBe("at-risk");
   });
 
   it("elevates to blocked from a single blocked risk", () => {
-    expect(deriveEffectiveStageStatus("empty", [{ severity: "blocked" }])).toBe(
-      "blocked",
-    );
+    expect(deriveEffectiveStageStatus("empty", [{ severity: "blocked" }])).toBe("blocked");
   });
 
   it("max wins: explicit on-track + at-risk risk → at-risk", () => {
-    expect(
-      deriveEffectiveStageStatus("on-track", [{ severity: "at-risk" }]),
-    ).toBe("at-risk");
+    expect(deriveEffectiveStageStatus("on-track", [{ severity: "at-risk" }])).toBe("at-risk");
   });
 
   it("collapses an explicit blocked with no backing risk to on-track", () => {
@@ -29,10 +23,7 @@ describe("deriveEffectiveStageStatus", () => {
 
   it("multi-risk priority: blocked wins over at-risk on one stage", () => {
     expect(
-      deriveEffectiveStageStatus("on-track", [
-        { severity: "at-risk" },
-        { severity: "blocked" },
-      ]),
+      deriveEffectiveStageStatus("on-track", [{ severity: "at-risk" }, { severity: "blocked" }]),
     ).toBe("blocked");
   });
 

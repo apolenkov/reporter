@@ -1,15 +1,9 @@
-import type {
-  CompiledHistoryEntry,
-  WeeklyReportGetResponse,
-} from "@weeklyreport/shared";
+import type { CompiledHistoryEntry, WeeklyReportGetResponse } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { deriveViewerPeriods } from "./derive-viewer-periods";
 
-function historyEntry(
-  reportId: string,
-  periodStart: string,
-): CompiledHistoryEntry {
+function historyEntry(reportId: string, periodStart: string): CompiledHistoryEntry {
   return {
     reportId,
     periodStart: new Date(periodStart),
@@ -18,10 +12,7 @@ function historyEntry(
   } as unknown as CompiledHistoryEntry;
 }
 
-function displayedReport(
-  reportId: string,
-  periodStart: string,
-): WeeklyReportGetResponse {
+function displayedReport(reportId: string, periodStart: string): WeeklyReportGetResponse {
   return {
     status: "active",
     reportId,
@@ -38,11 +29,7 @@ describe("deriveViewerPeriods", () => {
       "wk34",
     );
 
-    expect(periods.map((period) => period.id)).toEqual([
-      "wk36",
-      "wk35",
-      "wk34",
-    ]);
+    expect(periods.map((period) => period.id)).toEqual(["wk36", "wk35", "wk34"]);
   });
 
   it("inserts the displayed period without duplicating a matching history entry", () => {

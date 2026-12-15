@@ -6,8 +6,7 @@ import { createAuthController, createSessionCookie } from "./auth.controller";
 const env = {
   AUTH_JWT_SECRET: "phase-01-secret-padded-to-min-32-chars",
   KEYCLOAK_SAML_CALLBACK_URL: "http://localhost:3001/auth/saml/callback",
-  KEYCLOAK_SAML_ENTRY_POINT:
-    "http://localhost:8080/realms/weeklyreport/protocol/saml",
+  KEYCLOAK_SAML_ENTRY_POINT: "http://localhost:8080/realms/weeklyreport/protocol/saml",
   KEYCLOAK_SAML_ISSUER: "weeklyreport",
   KEYCLOAK_SAML_CERT: "CERT_DATA",
   NODE_ENV: "test",

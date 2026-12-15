@@ -21,9 +21,7 @@ export function DraftStageMemoryProvider({
   readonly children: ReactNode;
 }) {
   return (
-    <DraftStageMemoryContext.Provider value={memory}>
-      {children}
-    </DraftStageMemoryContext.Provider>
+    <DraftStageMemoryContext.Provider value={memory}>{children}</DraftStageMemoryContext.Provider>
   );
 }
 
@@ -36,11 +34,7 @@ export function useDraftStageMemory(): DraftStageMemory | null {
 // (which remounts the form) does not forget the open draft's default. A stable
 // mutable store is created once here; the caller keys it on the report id so
 // another report starts empty.
-export function DraftStageMemoryScopeProvider({
-  children,
-}: {
-  readonly children: ReactNode;
-}) {
+export function DraftStageMemoryScopeProvider({ children }: { readonly children: ReactNode }) {
   const [scope] = useState(createDraftStageMemoryScope);
   return (
     <DraftStageMemoryScopeContext.Provider value={scope}>

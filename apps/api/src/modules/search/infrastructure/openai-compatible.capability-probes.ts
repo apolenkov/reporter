@@ -2,16 +2,13 @@ import type {
   AiProviderCapabilityRuntimeConfig,
   ResolvedCompositeProviderProfile,
 } from "../../ai-provider/index.js";
-import {
-  embeddingLane,
-  generationLane,
-} from "./openai-compatible.capability-probes.lanes.js";
+import { embeddingLane, generationLane } from "./openai-compatible.capability-probes.lanes.js";
 import {
   type CapabilityProbeResult,
   type CapabilityStatus,
   statusOf,
 } from "./openai-compatible.capability-probes.support.js";
-import type { OpenAiCompatibleTransport } from "./openai-compatible.transport.js";
+import type { OpenAiCompatibleTransport } from "./openai-compatible/openai-compatible.transport.js";
 
 export type CompositeCapabilityProbeOutput = Readonly<{
   status: CapabilityStatus;
@@ -50,14 +47,8 @@ export const runCompositeCapabilityProbes = async (input: {
           dimensions: null,
           connectionFailed: true,
         }
-      : await embeddingLane(
-          input.transports.embeddings,
-          input.profile.embeddings.effective,
-        );
-  const status = statusOf([
-    ...generation.capabilities,
-    ...embeddings.capabilities,
-  ]);
+      : await embeddingLane(input.transports.embeddings, input.profile.embeddings.effective);
+  const status = statusOf([...generation.capabilities, ...embeddings.capabilities]);
   return {
     status,
     generation: {

@@ -1,15 +1,10 @@
-import type { PolicyFormState } from "../../model/reminders-form-state";
-import { timezoneOptionsWith } from "../../model/timezone-options";
-import {
-  POLICY_FORM_INPUT_CLASS,
-  POLICY_FORM_LABEL_CLASS,
-} from "./policy-form-styles";
+import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
+import { timezoneOptionsWith } from "../../model/timezone-options/timezone-options";
+import { POLICY_FORM_INPUT_CLASS, POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
 
 interface PolicyFieldProps {
   readonly form: PolicyFormState;
-  readonly onChange: (
-    next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState),
-  ) => void;
+  readonly onChange: (next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState)) => void;
 }
 
 function TimezoneField({ form, onChange }: PolicyFieldProps) {
@@ -23,9 +18,7 @@ function TimezoneField({ form, onChange }: PolicyFieldProps) {
         name="reminder-timezone"
         autoComplete="off"
         value={form.timezone}
-        onChange={(e) =>
-          onChange((prev) => ({ ...prev, timezone: e.target.value }))
-        }
+        onChange={(e) => onChange((prev) => ({ ...prev, timezone: e.target.value }))}
         className={POLICY_FORM_INPUT_CLASS}
       >
         {timezoneOptionsWith(form.timezone).map((group) => (
@@ -54,9 +47,7 @@ function ValidFromField({ form, onChange }: PolicyFieldProps) {
         type="date"
         autoComplete="off"
         value={form.validFromIso}
-        onChange={(e) =>
-          onChange((prev) => ({ ...prev, validFromIso: e.target.value }))
-        }
+        onChange={(e) => onChange((prev) => ({ ...prev, validFromIso: e.target.value }))}
         className={POLICY_FORM_INPUT_CLASS}
       />
     </div>

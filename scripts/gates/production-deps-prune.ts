@@ -18,17 +18,16 @@ if (!process.argv[2]) {
   throw new Error("usage: production-deps-prune.ts <deploy-root>");
 }
 
-const deployManifest = JSON.parse(
-  await readFile(join(root, "package.json"), "utf8"),
-) as { readonly name?: unknown; readonly private?: unknown };
+const deployManifest = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as {
+  readonly name?: unknown;
+  readonly private?: unknown;
+};
 if (
   root === resolve(process.cwd()) ||
   deployManifest.name !== "@weeklyreport/api" ||
   deployManifest.private !== true
 ) {
-  throw new Error(
-    "refusing to prune: target is not an isolated @weeklyreport/api deploy root",
-  );
+  throw new Error("refusing to prune: target is not an isolated @weeklyreport/api deploy root");
 }
 for (const requiredPath of [
   join(root, "node_modules", ".pnpm"),
@@ -43,9 +42,7 @@ const entries = (await readdir(virtualStore, { withFileTypes: true }))
   .map((entry) => entry.name);
 const explicitlyForbiddenEntries = new Set(
   entries.filter((entry) =>
-    EXPLICITLY_FORBIDDEN_VIRTUAL_STORE_ENTRY.some((pattern) =>
-      pattern.test(entry),
-    ),
+    EXPLICITLY_FORBIDDEN_VIRTUAL_STORE_ENTRY.some((pattern) => pattern.test(entry)),
   ),
 );
 
@@ -69,36 +66,24 @@ function virtualStoreEntryFor(target: string): string | undefined {
   return entry && entry !== "node_modules" ? entry : undefined;
 }
 
-const packageEntryForLink = async (
-  link: string,
-): Promise<string | undefined> => {
+const packageEntryForLink = async (link: string): Promise<string | undefined> => {
   const target = await realpath(link);
   return virtualStoreEntryFor(target);
 };
 
-const packageDirectories = new Map(
-  entries.map((entry) => [entry, join(virtualStore, entry)]),
-);
+const packageDirectories = new Map(entries.map((entry) => [entry, join(virtualStore, entry)]));
 const reachableEntries = new Set<string>();
 const queue: string[] = [];
 for (const link of await walkSymlinks(join(root, "node_modules"))) {
   if (link.includes("/node_modules/.pnpm/")) continue;
   const entry = await packageEntryForLink(link);
-  if (
-    entry &&
-    packageDirectories.has(entry) &&
-    !explicitlyForbiddenEntries.has(entry)
-  ) {
+  if (entry && packageDirectories.has(entry) && !explicitlyForbiddenEntries.has(entry)) {
     queue.push(entry);
   }
 }
 while (queue.length > 0) {
   const entry = queue.pop();
-  if (
-    !entry ||
-    explicitlyForbiddenEntries.has(entry) ||
-    reachableEntries.has(entry)
-  ) {
+  if (!entry || explicitlyForbiddenEntries.has(entry) || reachableEntries.has(entry)) {
     continue;
   }
   reachableEntries.add(entry);
@@ -117,10 +102,7 @@ while (queue.length > 0) {
 }
 
 const forbiddenEntries = new Set(
-  entries.filter(
-    (entry) =>
-      explicitlyForbiddenEntries.has(entry) || !reachableEntries.has(entry),
-  ),
+  entries.filter((entry) => explicitlyForbiddenEntries.has(entry) || !reachableEntries.has(entry)),
 );
 const forbiddenLinks: string[] = [];
 for (const link of await walkSymlinks(join(root, "node_modules"))) {
@@ -142,9 +124,7 @@ for (const entry of forbiddenEntries) {
 const remainingEntries = (await readdir(virtualStore, { withFileTypes: true }))
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
-const remainingForbidden = remainingEntries.filter((entry) =>
-  forbiddenEntries.has(entry),
-);
+const remainingForbidden = remainingEntries.filter((entry) => forbiddenEntries.has(entry));
 if (remainingForbidden.length > 0) {
   throw new Error(
     `forbidden production dependency payload remains: ${remainingForbidden.join(", ")}`,
@@ -162,9 +142,7 @@ for (const link of await walkSymlinks(join(root, "node_modules"))) {
   }
 }
 if (dangling.length > 0) {
-  throw new Error(
-    `dangling production dependency links: ${dangling.join(", ")}`,
-  );
+  throw new Error(`dangling production dependency links: ${dangling.join(", ")}`);
 }
 
 console.log(

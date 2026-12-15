@@ -1,12 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ProjectActivity } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
@@ -14,15 +7,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
-import {
-  type CapturedMutation,
-  createMockTRPC,
-} from "../../../test-utils/mock-trpc";
+import { type CapturedMutation, createMockTRPC } from "../../../test-utils/mock-trpc";
 import type {
   AdminGroupView,
   AdminProductView,
   AdminUserView,
-} from "../model/admin-types";
+} from "../model/admin-types/admin-types";
 import { ActivitiesTab } from "./activities-tab";
 
 vi.mock("sonner", () => ({
@@ -136,9 +126,7 @@ function renderTab(opts?: {
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
@@ -171,9 +159,7 @@ describe("ActivitiesTab — rendering", () => {
 
       expect(await screen.findByText("Onboarding Revamp")).toBeInTheDocument();
       expect(screen.getByText(/Group: Platform/)).toBeInTheDocument();
-      expect(
-        screen.getByText(/Linked products: Checkout · Jira: ACME/),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Linked products: Checkout · Jira: ACME/)).toBeInTheDocument();
       expect(screen.getByText(expectedCount)).toBeInTheDocument();
     },
   );
@@ -184,24 +170,17 @@ describe("ActivitiesTab — rendering", () => {
     });
 
     expect(await screen.findByText("Archived (1)")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Restore Onboarding Revamp" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Restore Onboarding Revamp" })).toBeInTheDocument();
   });
 
-  it.each([
-    { activities: [] },
-    { activities: [{ ...activity, archived: true }] },
-  ])(
+  it.each([{ activities: [] }, { activities: [{ ...activity, archived: true }] }])(
     "shows the active empty state without a search even with archived rows",
     async ({ activities }) => {
       renderTab({ activities });
       await screen.findByTestId("activities-table");
       if (activities.length > 0) await screen.findByText("Archived (1)");
       expect(screen.getByText("No active activities yet.")).toBeInTheDocument();
-      expect(
-        screen.queryByText("No activities match the search."),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText("No activities match the search.")).not.toBeInTheDocument();
     },
   );
 
@@ -209,22 +188,15 @@ describe("ActivitiesTab — rendering", () => {
     const user = userEvent.setup();
     renderTab();
     await screen.findByText("Onboarding Revamp");
-    await user.type(
-      screen.getByLabelText("Filter activities by name"),
-      "absent",
-    );
-    expect(
-      screen.getByText("No activities match the search."),
-    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Filter activities by name"), "absent");
+    expect(screen.getByText("No activities match the search.")).toBeInTheDocument();
   });
 
   it("lets accepted unbroken archived names wrap beside Restore", async () => {
     const name = "x".repeat(200);
     renderTab({ activities: [{ ...activity, name, archived: true }] });
     expect(await screen.findByText(name)).toHaveClass("min-w-0", "break-words");
-    expect(
-      screen.getByRole("button", { name: `Restore ${name}` }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: `Restore ${name}` })).toBeEnabled();
   });
 
   it("filters the list by name", async () => {
@@ -234,10 +206,7 @@ describe("ActivitiesTab — rendering", () => {
     });
 
     await screen.findByText("Onboarding Revamp");
-    await user.type(
-      screen.getByLabelText("Filter activities by name"),
-      "migra",
-    );
+    await user.type(screen.getByLabelText("Filter activities by name"), "migra");
 
     expect(screen.queryByText("Onboarding Revamp")).not.toBeInTheDocument();
     expect(screen.getByText("Migration")).toBeInTheDocument();
@@ -257,10 +226,7 @@ describe("ActivitiesTab — create", () => {
     await user.click(screen.getByRole("button", { name: "Add new activity" }));
 
     await user.type(screen.getByLabelText("Activity Name"), "Compliance Audit");
-    await user.selectOptions(
-      screen.getByLabelText("Reporting Group"),
-      GROUP_ID,
-    );
+    await user.selectOptions(screen.getByLabelText("Reporting Group"), GROUP_ID);
     await user.click(screen.getByLabelText("Link Checkout"));
     await user.type(screen.getByLabelText("Jira Accounts"), " ACME , PLAT ,");
 
@@ -292,10 +258,7 @@ describe("ActivitiesTab — create", () => {
     await user.type(screen.getByLabelText("Activity Name"), "X");
     expect(save).toBeDisabled();
 
-    await user.selectOptions(
-      screen.getByLabelText("Reporting Group"),
-      GROUP_ID,
-    );
+    await user.selectOptions(screen.getByLabelText("Reporting Group"), GROUP_ID);
     expect(save).toBeEnabled();
   });
 
@@ -309,10 +272,7 @@ describe("ActivitiesTab — create", () => {
     await screen.findByRole("button", { name: "Add new activity" });
     await user.click(screen.getByRole("button", { name: "Add new activity" }));
     await user.type(screen.getByLabelText("Activity Name"), "Audit");
-    await user.selectOptions(
-      screen.getByLabelText("Reporting Group"),
-      GROUP_ID,
-    );
+    await user.selectOptions(screen.getByLabelText("Reporting Group"), GROUP_ID);
     await user.click(screen.getByRole("button", { name: "Add activity" }));
 
     await screen.findByRole("button", { name: "Saving…" });
@@ -336,10 +296,7 @@ describe("ActivitiesTab — create", () => {
     await user.click(screen.getByRole("button", { name: "Add new activity" }));
     const name = screen.getByLabelText("Activity Name");
     await user.type(name, "Audit");
-    await user.selectOptions(
-      screen.getByLabelText("Reporting Group"),
-      GROUP_ID,
-    );
+    await user.selectOptions(screen.getByLabelText("Reporting Group"), GROUP_ID);
     await user.click(screen.getByRole("button", { name: "Add activity" }));
 
     await screen.findByRole("button", { name: "Saving…" });
@@ -366,13 +323,9 @@ describe("ActivitiesTab — edit", () => {
     const { captured } = renderTab();
 
     await screen.findByText("Onboarding Revamp");
-    await user.click(
-      screen.getByRole("button", { name: "Edit Onboarding Revamp" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Edit Onboarding Revamp" }));
 
-    expect(screen.getByLabelText("Activity Name")).toHaveValue(
-      "Onboarding Revamp",
-    );
+    expect(screen.getByLabelText("Activity Name")).toHaveValue("Onboarding Revamp");
     expect(screen.getByLabelText("Link Checkout")).toBeChecked();
 
     // Clearing every product link must reconcile to an empty set, not a no-op.
@@ -397,15 +350,11 @@ describe("ActivitiesTab — edit", () => {
     renderTab({ activities: [{ ...activity, leadIds: [LEAD_ID] }] });
 
     await screen.findByText("Onboarding Revamp");
-    await user.click(
-      screen.getByRole("button", { name: "Edit Onboarding Revamp" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Edit Onboarding Revamp" }));
 
     expect(screen.getByLabelText("Reporting Group")).toBeDisabled();
     expect(
-      screen.getByText(
-        "Detach all reporters before moving the activity to another group.",
-      ),
+      screen.getByText("Detach all reporters before moving the activity to another group."),
     ).toBeInTheDocument();
   });
 
@@ -414,9 +363,7 @@ describe("ActivitiesTab — edit", () => {
     renderTab();
 
     await screen.findByText("Onboarding Revamp");
-    await user.click(
-      screen.getByRole("button", { name: "Edit Onboarding Revamp" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Edit Onboarding Revamp" }));
 
     expect(screen.getByLabelText("Reporting Group")).toBeEnabled();
   });
@@ -436,9 +383,7 @@ describe("ActivitiesTab — edit", () => {
     });
 
     await screen.findByText("Onboarding Revamp");
-    await user.click(
-      screen.getByRole("button", { name: "Edit Onboarding Revamp" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Edit Onboarding Revamp" }));
 
     const groupSelect = screen.getByLabelText("Reporting Group");
     expect(groupSelect).toHaveValue(archivedGroup.id);
@@ -496,9 +441,7 @@ describe("ActivitiesTab — archive and restore", () => {
     const { captured } = renderTab();
 
     await screen.findByText("Onboarding Revamp");
-    await user.click(
-      screen.getByRole("button", { name: "Archive Onboarding Revamp" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Archive Onboarding Revamp" }));
 
     expect(captured["projectActivity.archive"]?.calls).toEqual([]);
 
@@ -565,9 +508,7 @@ describe("ActivitiesTab — lead attachment", () => {
     await expandLeadEditor(user);
     expect(screen.getByText("Alice L.")).toBeInTheDocument();
     expect(screen.getByText("Bob L.")).toBeInTheDocument();
-    await user.click(
-      screen.getByLabelText("Toggle Alice L. on Onboarding Revamp"),
-    );
+    await user.click(screen.getByLabelText("Toggle Alice L. on Onboarding Revamp"));
 
     await waitFor(() => {
       expect(captured["projectActivity.attachLead"]?.calls).toEqual([
@@ -583,9 +524,7 @@ describe("ActivitiesTab — lead attachment", () => {
     });
 
     await expandLeadEditor(user);
-    const checkbox = screen.getByLabelText(
-      "Toggle Alice L. on Onboarding Revamp",
-    );
+    const checkbox = screen.getByLabelText("Toggle Alice L. on Onboarding Revamp");
     expect(checkbox).toBeChecked();
 
     await user.click(checkbox);

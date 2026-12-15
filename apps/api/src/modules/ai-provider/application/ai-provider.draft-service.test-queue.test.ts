@@ -1,13 +1,9 @@
-import {
-  AiProviderLifecycle,
-  AiProviderProfile,
-  AiProviderReasoningMode,
-} from "@prisma/client";
+import { AiProviderLifecycle, AiProviderProfile, AiProviderReasoningMode } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 
-import type { StoredAiProviderRevision } from "../infrastructure/ai-provider.repository.js";
+import type { StoredAiProviderRevision } from "../infrastructure/ai-provider/ai-provider.repository.js";
+import { AesGcmCredentialCodec } from "../infrastructure/ai-provider/credential-codec.js";
 import { AI_PROVIDER_TEST_SUITE_VERSION } from "../infrastructure/ai-provider-test.queue.js";
-import { AesGcmCredentialCodec } from "../infrastructure/credential-codec.js";
 import { AiProviderDraftService } from "./ai-provider.draft-service.js";
 
 const codec = new AesGcmCredentialCodec("a".repeat(64), 1);
@@ -30,9 +26,7 @@ const execution = (state: ExecutionState): LatestExecution => ({
   completedAt: state === "completed" ? now : null,
 });
 
-const revision = (
-  latestExecution: LatestExecution | null,
-): StoredAiProviderRevision => ({
+const revision = (latestExecution: LatestExecution | null): StoredAiProviderRevision => ({
   id: revisionId,
   generationProfile: AiProviderProfile.mistral,
   generationBaseUrl: "https://api.mistral.ai/v1",
@@ -97,9 +91,7 @@ const harness = (
     after: LatestExecution | null;
   }>,
 ) => {
-  const enqueue = vi
-    .fn<(request: EnqueueRequest) => Promise<void>>()
-    .mockResolvedValue(undefined);
+  const enqueue = vi.fn<(request: EnqueueRequest) => Promise<void>>().mockResolvedValue(undefined);
   const record = vi.fn();
   const createOrReuseProviderExecution = vi.fn().mockResolvedValue(reuse);
   const getRevision = vi

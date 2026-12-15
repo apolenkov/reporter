@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@weeklyreport/ui/components/ui/sonner";
+import { Toaster } from "@weeklyreport/ui/components/ui/sheet/sonner";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { makeQueryClient } from "../query/query-client";
@@ -27,11 +27,7 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
       <TRPCProxyContext.Provider value={trpc}>
         {children}
         {/* top-center anchor; no closeButton — richColors already shows a status icon. */}
-        <Toaster
-          richColors
-          position="top-center"
-          duration={TOAST_DURATION_MS}
-        />
+        <Toaster richColors position="top-center" duration={TOAST_DURATION_MS} />
       </TRPCProxyContext.Provider>
     </QueryClientProvider>
   );

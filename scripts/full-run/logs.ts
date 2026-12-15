@@ -53,25 +53,19 @@ function trpcEntries(lines: readonly string[], stage: string): Entry[] {
   const found: Entry[] = [];
   for (const line of lines) {
     const entry = parseApiLine(line);
-    if (entry?.phase === "trpc.request" && entry.stage === stage)
-      found.push(entry);
+    if (entry?.phase === "trpc.request" && entry.stage === stage) found.push(entry);
   }
   return found;
 }
 
-function entryFor(
-  used: Map<string, ProcedureUse>,
-  procedure: string,
-): ProcedureUse {
+function entryFor(used: Map<string, ProcedureUse>, procedure: string): ProcedureUse {
   const use = used.get(procedure) ?? { calls: 0, ok: 0, roles: new Set() };
   used.set(procedure, use);
   return use;
 }
 
 /** tRPC procedures called (`trpc request start`) and finished successfully (`trpc request end`). */
-export function procedureCalls(
-  lines: readonly string[],
-): Map<string, ProcedureUse> {
+export function procedureCalls(lines: readonly string[]): Map<string, ProcedureUse> {
   const used = new Map<string, ProcedureUse>();
   for (const e of trpcEntries(lines, "start")) {
     const use = entryFor(used, text(e.procedure));
@@ -142,9 +136,7 @@ export function pgStatements(logText: string): PgStatement[] {
 
 const NOISE = /^(BEGIN|COMMIT|ROLLBACK|SET |SHOW |SELECT 1$|DEALLOCATE)/i;
 
-function timesByStatement(
-  statements: readonly PgStatement[],
-): Map<string, number[]> {
+function timesByStatement(statements: readonly PgStatement[]): Map<string, number[]> {
   const byKey = new Map<string, number[]>();
   for (const s of statements) {
     if (NOISE.test(s.sql)) continue;

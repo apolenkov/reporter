@@ -1,10 +1,7 @@
 import type { AdminActionLogEvent } from "@weeklyreport/shared";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import {
-  matchesActionLogSearch,
-  serializeActionLogEvent,
-} from "./action-log-model";
+import { matchesActionLogSearch, serializeActionLogEvent } from "./action-log-model";
 
 const EVENT: AdminActionLogEvent = {
   id: "action-1",
@@ -55,13 +52,9 @@ describe("matchesActionLogSearch", () => {
     const secondPage = [{ ...EVENT, id: "action-2", userId: "second-user" }];
     const needle = "second-user";
 
+    expect(firstPage.filter((row) => matchesActionLogSearch(row, needle))).toEqual([]);
     expect(
-      firstPage.filter((row) => matchesActionLogSearch(row, needle)),
-    ).toEqual([]);
-    expect(
-      [...firstPage, ...secondPage].filter((row) =>
-        matchesActionLogSearch(row, needle),
-      ),
+      [...firstPage, ...secondPage].filter((row) => matchesActionLogSearch(row, needle)),
     ).toEqual(secondPage);
   });
 });

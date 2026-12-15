@@ -26,15 +26,9 @@ import { ConfirmationDialog } from "../dialogs/confirmation-dialog";
 
 type DataResetVariant = ReseedVariant;
 
-export const ROLE_ORDER = [
-  "head",
-  "admin",
-  "lead",
-  "viewer",
-] as const satisfies readonly DbRole[];
+export const ROLE_ORDER = ["head", "admin", "lead", "viewer"] as const satisfies readonly DbRole[];
 // Intentionally differs from schema order; exported only for the completeness test.
-const LOGOUT_FAILED_MESSAGE =
-  "Logout failed — still signed in. Check the API and try again.";
+const LOGOUT_FAILED_MESSAGE = "Logout failed — still signed in. Check the API and try again.";
 const DEV_USERS_STALE_TIME_MS = 60_000;
 const MOBILE_MENU_ITEM_CLASS = "max-md:min-h-[var(--touch-target-min)]";
 
@@ -89,11 +83,7 @@ const DATA_RESET_ACTIONS = [
   ["stress", "Wipe + reseed (stress)", "reseed-stress"],
 ] as const satisfies readonly [DataResetVariant, string, string][];
 
-function DataResetItems({
-  onReseed,
-}: {
-  readonly onReseed: (variant: DataResetVariant) => void;
-}) {
+function DataResetItems({ onReseed }: { readonly onReseed: (variant: DataResetVariant) => void }) {
   return (
     <>
       {DATA_RESET_ACTIONS.map(([variant, label, testId]) => (
@@ -138,9 +128,7 @@ function RoleSwitcherTrigger({
 
 function useDevRoleSwitcher() {
   const [pending, setPending] = useState(false);
-  const [resetVariant, setResetVariant] = useState<DataResetVariant | null>(
-    null,
-  );
+  const [resetVariant, setResetVariant] = useState<DataResetVariant | null>(null);
   const [focusRecoveryToken, setFocusRecoveryToken] = useState(0);
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -253,9 +241,7 @@ export function DevRoleSwitcher() {
         >
           <DropdownMenuLabel>Login as…</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {usersQ.isLoading && (
-            <DropdownMenuItem disabled>Loading…</DropdownMenuItem>
-          )}
+          {usersQ.isLoading && <DropdownMenuItem disabled>Loading…</DropdownMenuItem>}
           {usersQ.error && (
             <DropdownMenuItem
               onSelect={() => retryUsers()}

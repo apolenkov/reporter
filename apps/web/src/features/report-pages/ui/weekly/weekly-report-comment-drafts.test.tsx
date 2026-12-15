@@ -24,7 +24,7 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
     },
   }),
 }));
-vi.mock("./weekly-report-page-content", () => ({
+vi.mock("./weekly-report-content/weekly-report-page-content", () => ({
   AcknowledgeSurface: () => null,
   ReportOverviewBand: () => null,
   ReviewModeVerdictSurface: () => null,
@@ -39,18 +39,9 @@ vi.mock("./weekly-report-page-content", () => ({
   }) => (
     <div key={scope}>
       {scope === "lead" ? (
-        <ActivityStatusStrip
-          sections={activitySections}
-          Row={ReviewedRow}
-          review={review}
-        />
+        <ActivityStatusStrip sections={activitySections} Row={ReviewedRow} review={review} />
       ) : null}
-      <AccordionSections
-        key={scope}
-        report={report}
-        review={review}
-        showNeedsAttention={false}
-      />
+      <AccordionSections key={scope} report={report} review={review} showNeedsAttention={false} />
     </div>
   ),
 }));
@@ -137,31 +128,27 @@ describe("Head record comment drafts — 2", () => {
     const composer = screen.getByRole("textbox", { name: /Activity blocker/ });
     fireEvent.change(composer, { target: { value: "Keep Activity draft" } });
     fireEvent.click(disclosure());
-    expect(
-      screen.queryByRole("textbox", { name: /Activity blocker/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /Activity blocker/ })).not.toBeInTheDocument();
     fireEvent.click(disclosure());
-    expect(
-      screen.getByRole("textbox", { name: /Activity blocker/ }),
-    ).toHaveValue("Keep Activity draft");
+    expect(screen.getByRole("textbox", { name: /Activity blocker/ })).toHaveValue(
+      "Keep Activity draft",
+    );
     rerender({ ...activityProps, reviewMode: "read" });
-    expect(
-      screen.queryByRole("textbox", { name: /Activity blocker/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /Activity blocker/ })).not.toBeInTheDocument();
     rerender(activityProps);
-    expect(
-      screen.getByRole("textbox", { name: /Activity blocker/ }),
-    ).toHaveValue("Keep Activity draft");
+    expect(screen.getByRole("textbox", { name: /Activity blocker/ })).toHaveValue(
+      "Keep Activity draft",
+    );
     rerender({ ...activityProps, scope: "lead" });
     fireEvent.click(disclosure());
-    expect(
-      screen.getByRole("textbox", { name: /Activity blocker/ }),
-    ).toHaveValue("Keep Activity draft");
+    expect(screen.getByRole("textbox", { name: /Activity blocker/ })).toHaveValue(
+      "Keep Activity draft",
+    );
     rerender(activityProps);
     fireEvent.click(disclosure());
-    expect(
-      screen.getByRole("textbox", { name: /Activity blocker/ }),
-    ).toHaveValue("Keep Activity draft");
+    expect(screen.getByRole("textbox", { name: /Activity blocker/ })).toHaveValue(
+      "Keep Activity draft",
+    );
   });
 });
 describe("Head record comment drafts — 3", () => {

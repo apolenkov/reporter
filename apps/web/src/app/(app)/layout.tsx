@@ -1,7 +1,7 @@
 import { type ReactNode, Suspense } from "react";
 
 import { ProductFeedbackWidget } from "../../features/product-feedback";
-import { OverviewInputProvider } from "../../features/report-pages/ui/lead/shell/overview-input-provider";
+import { OverviewInputProvider } from "../../features/report-pages/ui/lead/shell/overview-input-provider/overview-input-provider";
 import { LeadReportAssistantStore } from "../../features/report-pages/ui/lead-report-assistant-store";
 import { SessionProvider } from "../../shared/lib/auth/session-provider";
 import { SdlcTooltipProvider } from "../../shared/ui/feedback/sdlc-tooltip";

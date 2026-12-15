@@ -46,10 +46,7 @@ function renderSection(
   opts?: {
     readOnly?: boolean;
     onStatusChange?: (activityId: string, status: TrafficLightStatus) => void;
-    onRaiseRequiresRisk?: (
-      activityId: string,
-      severity: "at-risk" | "blocked",
-    ) => void;
+    onRaiseRequiresRisk?: (activityId: string, severity: "at-risk" | "blocked") => void;
     onTitleChange?: (activityId: string, titleOverride: string | null) => void;
     onDescriptionChange?: (activityId: string, note: string | null) => void;
   },
@@ -121,10 +118,10 @@ describe("ActivityStatusSection", () => {
     const onStatusChange = vi.fn();
     const onRaiseRequiresRisk = vi.fn();
     const user = userEvent.setup();
-    renderSection(
-      [makeCard({ alarmFloor: "yellow", derivedStatus: "yellow" })],
-      { onStatusChange, onRaiseRequiresRisk },
-    );
+    renderSection([makeCard({ alarmFloor: "yellow", derivedStatus: "yellow" })], {
+      onStatusChange,
+      onRaiseRequiresRisk,
+    });
 
     const [, , blocked] = pillsOf("Jira triage duty");
     await user.click(expectDefined(blocked));
@@ -139,10 +136,10 @@ describe("ActivityStatusSection", () => {
     const onStatusChange = vi.fn();
     const onRaiseRequiresRisk = vi.fn();
     const user = userEvent.setup();
-    renderSection(
-      [makeCard({ alarmFloor: "yellow", derivedStatus: "yellow" })],
-      { onStatusChange, onRaiseRequiresRisk },
-    );
+    renderSection([makeCard({ alarmFloor: "yellow", derivedStatus: "yellow" })], {
+      onStatusChange,
+      onRaiseRequiresRisk,
+    });
 
     const [, atRisk] = pillsOf("Jira triage duty");
     await user.click(expectDefined(atRisk));
@@ -172,9 +169,7 @@ describe("ActivityStatusSection", () => {
 
     await user.click(expectDefined(onTrack));
     expect(onStatusChange).not.toHaveBeenCalled();
-    expect(
-      screen.getByText(/resolve the covering risk\/blocker first/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/resolve the covering risk\/blocker first/i)).toBeInTheDocument();
   });
 
   it("keeps the refusal notice tied to the floor observed at pick time", async () => {
@@ -191,47 +186,30 @@ describe("ActivityStatusSection", () => {
       onTitleChange: vi.fn(),
       onDescriptionChange: vi.fn(),
     };
-    const { rerender } = render(
-      <ActivityStatusSection activities={[floored]} {...handlers} />,
-    );
+    const { rerender } = render(<ActivityStatusSection activities={[floored]} {...handlers} />);
 
     const [onTrack] = pillsOf("Jira triage duty");
     await user.click(expectDefined(onTrack));
-    expect(
-      screen.getByText(/resolve the covering risk\/blocker first/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/resolve the covering risk\/blocker first/i)).toBeInTheDocument();
 
     // A rerender with the same floor keeps the notice.
-    rerender(
-      <ActivityStatusSection activities={[{ ...floored }]} {...handlers} />,
-    );
-    expect(
-      screen.getByText(/resolve the covering risk\/blocker first/i),
-    ).toBeInTheDocument();
+    rerender(<ActivityStatusSection activities={[{ ...floored }]} {...handlers} />);
+    expect(screen.getByText(/resolve the covering risk\/blocker first/i)).toBeInTheDocument();
 
     // The covering risk is resolved elsewhere: the floor lifts and the stale
     // explanation goes with it — no second pick is needed.
     rerender(
-      <ActivityStatusSection
-        activities={[{ ...floored, alarmFloor: null }]}
-        {...handlers}
-      />,
+      <ActivityStatusSection activities={[{ ...floored, alarmFloor: null }]} {...handlers} />,
     );
-    expect(
-      screen.queryByText(/resolve the covering risk\/blocker first/i),
-    ).toBeNull();
+    expect(screen.queryByText(/resolve the covering risk\/blocker first/i)).toBeNull();
 
     // A floor returning without a new pick must not resurrect the old refusal.
     rerender(<ActivityStatusSection activities={[floored]} {...handlers} />);
-    expect(
-      screen.queryByText(/resolve the covering risk\/blocker first/i),
-    ).toBeNull();
+    expect(screen.queryByText(/resolve the covering risk\/blocker first/i)).toBeNull();
 
     // Only a fresh refused pick raises the notice again.
     await user.click(expectDefined(pillsOf("Jira triage duty")[0]));
-    expect(
-      screen.getByText(/resolve the covering risk\/blocker first/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/resolve the covering risk\/blocker first/i)).toBeInTheDocument();
   });
 
   it("lets the lead lower a stored raised status when no floor holds it", async () => {
@@ -255,9 +233,7 @@ describe("ActivityStatusSection", () => {
     await user.click(expectDefined(onTrack));
     expect(onStatusChange).toHaveBeenCalledWith(ACTIVITY_A, "green");
     expect(onRaiseRequiresRisk).not.toHaveBeenCalled();
-    expect(
-      screen.queryByText(/resolve the covering risk\/blocker first/i),
-    ).toBeNull();
+    expect(screen.queryByText(/resolve the covering risk\/blocker first/i)).toBeNull();
   });
 
   it("disables every picker in read-only mode", () => {
@@ -270,9 +246,7 @@ describe("ActivityStatusSection", () => {
     });
 
     const buttons = screen.getAllByRole("button");
-    expect(buttons.every((button) => button.hasAttribute("disabled"))).toBe(
-      true,
-    );
+    expect(buttons.every((button) => button.hasAttribute("disabled"))).toBe(true);
   });
 });
 
@@ -281,9 +255,7 @@ describe("ActivityStatusSection weekly title and description", () => {
     renderSection([makeCard({ titleOverride: "Weekly duty" })]);
 
     expect(screen.getByText("Weekly duty")).toBeInTheDocument();
-    expect(
-      screen.getByText("Catalogue activity: Jira triage duty"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Catalogue activity: Jira triage duty")).toBeInTheDocument();
   });
 
   it("emits title and description changes for the activity", async () => {
@@ -295,10 +267,7 @@ describe("ActivityStatusSection weekly title and description", () => {
     await user.type(screen.getByTestId(`activity-title-${ACTIVITY_A}`), "W");
     expect(onTitleChange).toHaveBeenLastCalledWith(ACTIVITY_A, "W");
 
-    await user.type(
-      screen.getByTestId(`activity-description-${ACTIVITY_A}`),
-      "D",
-    );
+    await user.type(screen.getByTestId(`activity-description-${ACTIVITY_A}`), "D");
     expect(onDescriptionChange).toHaveBeenLastCalledWith(ACTIVITY_A, "D");
   });
 
@@ -319,8 +288,6 @@ describe("ActivityStatusSection weekly title and description", () => {
     });
 
     expect(screen.getByTestId(`activity-title-${ACTIVITY_A}`)).toBeDisabled();
-    expect(
-      screen.getByTestId(`activity-description-${ACTIVITY_A}`),
-    ).toBeDisabled();
+    expect(screen.getByTestId(`activity-description-${ACTIVITY_A}`)).toBeDisabled();
   });
 });

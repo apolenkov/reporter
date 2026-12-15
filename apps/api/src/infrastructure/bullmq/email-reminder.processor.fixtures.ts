@@ -1,18 +1,16 @@
 import type { Job } from "bullmq";
 import { type Mock } from "vitest";
 
-import { type AppLogger, createNullLogger } from "../../lib/logger.js";
+import { type AppLogger, createNullLogger } from "../../lib/logger/logger.js";
 import type { EnvConfig } from "../config/env.schema";
 import {
   type EmailReminderJobData,
   EmailReminderProcessor as ProductionEmailReminderProcessor,
-} from "./email-reminder.processor.js";
+} from "./email-reminder/email-reminder.processor.js";
 
 export class EmailReminderProcessor extends ProductionEmailReminderProcessor {
   constructor(
-    reminders: ConstructorParameters<
-      typeof ProductionEmailReminderProcessor
-    >[0],
+    reminders: ConstructorParameters<typeof ProductionEmailReminderProcessor>[0],
     email: ConstructorParameters<typeof ProductionEmailReminderProcessor>[1],
     env: EnvConfig,
     snapshot: ConstructorParameters<typeof ProductionEmailReminderProcessor>[3],
@@ -53,12 +51,8 @@ export interface FailureTestSeam {
 }
 
 export type SpyLogger = AppLogger & {
-  readonly warn: Mock<
-    (message: string, context?: Record<string, unknown>) => void
-  >;
-  readonly error: Mock<
-    (message: string, context?: Record<string, unknown>) => void
-  >;
+  readonly warn: Mock<(message: string, context?: Record<string, unknown>) => void>;
+  readonly error: Mock<(message: string, context?: Record<string, unknown>) => void>;
 };
 
 const organizationBrand = {

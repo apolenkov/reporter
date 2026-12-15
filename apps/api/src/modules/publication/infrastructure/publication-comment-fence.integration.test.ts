@@ -7,21 +7,21 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper.js";
-import { PeriodPrismaRepository } from "../../period/infrastructure/period.prisma-repository.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import { PeriodPrismaRepository } from "../../period/infrastructure/period/period.prisma-repository.js";
 import { insertCoordinatedLeadItemComment } from "../../review/infrastructure/review-actions.comment-write.js";
 import { PublicationPrismaRepository } from "./publication.prisma-repository.js";
 
 // No sleeps: the real publisher is paused immediately after its graph query
 // or immediately after its winning lifecycle CAS. Every other query is real.
 function barrier() {
-  const reached = Promise.withResolvers<void>();
-  const released = Promise.withResolvers<void>();
+  const reached = Promise.withResolvers<undefined>();
+  const released = Promise.withResolvers<undefined>();
   return {
     reached: reached.promise,
-    release: () => released.resolve(),
+    release: () => released.resolve(undefined),
     pause: async () => {
-      reached.resolve();
+      reached.resolve(undefined);
       await released.promise;
     },
   };
@@ -65,9 +65,7 @@ describe("automatic publication comment write fence (PostgreSQL)", () => {
   }
 
   async function candidate() {
-    const report = expectDefined(
-      await realRepo.getAssembledReport(fixture.report.id),
-    );
+    const report = expectDefined(await realRepo.getAssembledReport(fixture.report.id));
     return {
       ...report,
       status: "published" as const,
@@ -140,9 +138,7 @@ describe("automatic publication comment write fence (PostgreSQL)", () => {
     expect(retry).toMatchObject({
       published: true,
       report: {
-        sections: [
-          { items: [{ comments: [{ text: "Committed Lead reply" }] }] },
-        ],
+        sections: [{ items: [{ comments: [{ text: "Committed Lead reply" }] }] }],
       },
     });
     const frozen = await prisma.report.findUniqueOrThrow({
@@ -179,20 +175,13 @@ describe("automatic publication comment write fence (PostgreSQL)", () => {
   });
 
   it("retains manual submitted-section admission and automatic draft-section admission", async () => {
-    const manual = new PeriodPrismaRepository(
-      prisma as PrismaService,
-      {} as never,
-    );
-    const expected = expectDefined(
-      await manual.getReportById(fixture.report.id),
-    );
+    const manual = new PeriodPrismaRepository(prisma as PrismaService, {} as never);
+    const expected = expectDefined(await manual.getReportById(fixture.report.id));
     await expect(
       manual.publishPeriod(fixture.report.id, fixture.head.id, expected),
     ).rejects.toThrow("submitted");
     const input = await candidate();
-    await expect(
-      realRepo.saveAutoPublishedReport(input),
-    ).resolves.toMatchObject({
+    await expect(realRepo.saveAutoPublishedReport(input)).resolves.toMatchObject({
       published: true,
     });
   });

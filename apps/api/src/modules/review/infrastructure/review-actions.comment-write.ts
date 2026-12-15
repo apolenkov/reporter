@@ -1,23 +1,16 @@
 import type { Prisma } from "@prisma/client";
-import {
-  isCompleteDecision,
-  isCompleteRisk,
-  type RecordCommentView,
-} from "@weeklyreport/shared";
+import { isCompleteDecision, isCompleteRisk, type RecordCommentView } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import { isForeignKeyViolation } from "../../../lib/prisma-foreign-key-violation.js";
-import { lockCurrentEditableReport } from "../../../lib/report-lifecycle.js";
+import { isForeignKeyViolation } from "../../../lib/logger/prisma-foreign-key-violation.js";
+import { lockCurrentEditableReport } from "../../../lib/logger/report-lifecycle.js";
 import { ReviewNotFoundError } from "../application/review.service.js";
-import type {
-  RecordAnchor,
-  ReviewWriteActor,
-} from "../application/review-actions.service.js";
+import type { RecordAnchor, ReviewWriteActor } from "../application/review-actions.service.js";
 import {
   assertReviewEntitlement,
   lockEditableReport,
   lockReviewUsers,
-} from "./review-write-gate.js";
+} from "./review-lead-discussion/review-write-gate.js";
 
 type RecordKind = "item" | "risk" | "decision";
 
@@ -54,10 +47,7 @@ const createdCommentSelect = {
   reviewer: { select: { name: true } },
 } as const;
 
-function toLineage(
-  kind: RecordKind,
-  row: AnchorLineageRow | null,
-): AnchorLineage {
+function toLineage(kind: RecordKind, row: AnchorLineageRow | null): AnchorLineage {
   if (row === null) throwAnchorNotFound();
   return {
     kind,
@@ -244,10 +234,7 @@ export function insertCoordinatedLeadItemComment(
       where: { id: lineage.reportSectionId, reportId: lineage.reportId },
       select: { authorId: true },
     });
-    if (
-      section?.authorId !== lineage.authorId ||
-      section.authorId !== actor.userId
-    ) {
+    if (section?.authorId !== lineage.authorId || section.authorId !== actor.userId) {
       throwAnchorNotFound();
     }
     const user = await tx.user.findUnique({

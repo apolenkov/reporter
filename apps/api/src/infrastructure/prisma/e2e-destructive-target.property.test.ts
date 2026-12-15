@@ -6,17 +6,14 @@ import { describe, expect, it } from "vitest";
 import { parseE2eRuntimeDatabaseTarget } from "./e2e-destructive-target.js";
 
 const SCRIPT = "api-guard-property";
-const REFUSAL =
-  /^\[api-guard-property\] Refusing E2E\/runtime destructive operation/u;
+const REFUSAL = /^\[api-guard-property\] Refusing E2E\/runtime destructive operation/u;
 const NUM_RUNS = 300;
 const SECRET_PREFIX = "wr-private-password-";
 const password = fc
   .string({ unit: "grapheme", maxLength: 16 })
   .map((suffix) => `${SECRET_PREFIX}密碼:/@?#%${suffix}`);
 const octet = fc.integer({ min: 0, max: 255 });
-const ipv4 = fc
-  .tuple(octet, octet, octet, octet)
-  .map((parts) => parts.join("."));
+const ipv4 = fc.tuple(octet, octet, octet, octet).map((parts) => parts.join("."));
 const loopbackHost = fc.oneof(
   fc.constantFrom("localhost", "LOCALHOST", "[::1]"),
   fc.tuple(octet, octet, octet).map((rest) => `127.${rest.join(".")}`),
@@ -30,9 +27,7 @@ const structuredUrl = fc
       loopbackHost,
       ipv4,
       ipv4.map((host) => `[::ffff:${host}]`),
-      fc
-        .integer({ min: 0, max: 0xff_ff })
-        .map((part) => `[2001:db8::${part.toString(16)}]`),
+      fc.integer({ min: 0, max: 0xff_ff }).map((part) => `[2001:db8::${part.toString(16)}]`),
       fc.domain(),
       fc.constantFrom(
         "db.example.com",
@@ -48,7 +43,7 @@ const structuredUrl = fc
     database: fc.oneof(
       fc.constant("weeklyreport_e2e"),
       fc
-        .constantFrom(..."abcdefghijklmno")
+        .constantFrom(...Array.from("abcdefghijklmno"))
         .map((lane) => `weeklyreport_e2e_lane_${lane}_test`),
       fc.constantFrom(
         "weeklyreport",
@@ -121,21 +116,16 @@ describe("API destructive target parser properties", () => {
           })();
           if (candidate.state === "refused") {
             expect(candidate.error).toBeInstanceOf(Error);
-            expect(
-              candidate.error instanceof Error ? candidate.error.message : "",
-            ).toMatch(REFUSAL);
+            expect(candidate.error instanceof Error ? candidate.error.message : "").toMatch(
+              REFUSAL,
+            );
           }
-          const accepted =
-            candidate.state === "accepted" ? [positive, candidate] : [positive];
+          const accepted = candidate.state === "accepted" ? [positive, candidate] : [positive];
           for (const { url: acceptedUrl, target } of accepted) {
             const hostname = new URL(acceptedUrl).hostname;
             expect(target.host).toBe(hostname);
-            expect(target.database).toMatch(
-              /^weeklyreport_e2e(?:_lane_[a-o]_test)?$/u,
-            );
-            const host = hostname.startsWith("[")
-              ? hostname.slice(1, -1)
-              : hostname;
+            expect(target.database).toMatch(/^weeklyreport_e2e(?:_lane_[a-o]_test)?$/u);
+            const host = hostname.startsWith("[") ? hostname.slice(1, -1) : hostname;
             expect(
               host.toLowerCase() === "localhost" ||
                 loopbackIps.check(host, isIP(host) === 6 ? "ipv6" : "ipv4"),

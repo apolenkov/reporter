@@ -1,11 +1,7 @@
-import type {
-  PeriodStatus,
-  ReportStatus,
-  UserSession,
-} from "@weeklyreport/shared";
+import type { PeriodStatus, ReportStatus, UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import {
   type AnalyticsCacheInvalidator,
   PeriodAccessError,
@@ -52,9 +48,7 @@ const PERIOD_START = new Date("2026-04-06T00:00:00.000Z");
 const PERIOD_END = new Date("2026-04-12T23:59:59.999Z");
 const REOPENED_AT = new Date("2026-04-14T09:00:00.000Z");
 
-function toPeriodLifecycleExpectation(
-  report: SpyReport,
-): PeriodLifecycleExpectation {
+function toPeriodLifecycleExpectation(report: SpyReport): PeriodLifecycleExpectation {
   const isPublished = report.periodStatus !== "open";
   return {
     periodStart: new Date(PERIOD_START),
@@ -69,47 +63,37 @@ function toPeriodLifecycleExpectation(
     archived: report.archived ?? false,
     autoPublished: false,
     autoArchived: false,
-    publishedAt: isPublished
-      ? new Date(report.publishedAt ?? "2026-04-13T09:00:00.000Z")
-      : null,
+    publishedAt: isPublished ? new Date(report.publishedAt ?? "2026-04-13T09:00:00.000Z") : null,
     publishedById: isPublished ? headSession.userId : null,
-    reopenedAt:
-      report.periodStatus === "reopened" ? new Date(REOPENED_AT) : null,
+    reopenedAt: report.periodStatus === "reopened" ? new Date(REOPENED_AT) : null,
   };
 }
 
-function createSpyRepository(
-  reports: Map<string, SpyReport>,
-): PeriodRepository & {
+function createSpyRepository(reports: Map<string, SpyReport>): PeriodRepository & {
   publishPeriod: ReturnType<typeof vi.fn>;
   reopenPeriod: ReturnType<typeof vi.fn>;
 } {
-  const publishFn = vi.fn(
-    (id: string, _userId: string, _expected: PeriodLifecycleExpectation) => {
-      const r = reports.get(id);
-      // Mirror the guarded compare-and-set: only a not-yet-published,
-      // non-archived row transitions. A zero-row match splits into "raced" (now
-      // published) vs "archived" (archived inside the window).
-      if (!r || r.periodStatus === "published" || r.archived) {
-        const reason: "raced" | "archived" =
-          r?.periodStatus === "published" ? "raced" : "archived";
-        return Promise.resolve({ transitioned: false as const, reason });
-      }
-      r.periodStatus = "published";
-      r.publishedAt = new Date();
-      return Promise.resolve({ transitioned: true as const });
-    },
-  );
+  const publishFn = vi.fn((id: string, _userId: string, _expected: PeriodLifecycleExpectation) => {
+    const r = reports.get(id);
+    // Mirror the guarded compare-and-set: only a not-yet-published,
+    // non-archived row transitions. A zero-row match splits into "raced" (now
+    // published) vs "archived" (archived inside the window).
+    if (!r || r.periodStatus === "published" || r.archived) {
+      const reason: "raced" | "archived" = r?.periodStatus === "published" ? "raced" : "archived";
+      return Promise.resolve({ transitioned: false as const, reason });
+    }
+    r.periodStatus = "published";
+    r.publishedAt = new Date();
+    return Promise.resolve({ transitioned: true as const });
+  });
 
-  const reopenFn = vi.fn(
-    (id: string, _expected: PeriodLifecycleExpectation) => {
-      const r = reports.get(id);
-      if (r) {
-        r.periodStatus = "reopened";
-      }
-      return Promise.resolve();
-    },
-  );
+  const reopenFn = vi.fn((id: string, _expected: PeriodLifecycleExpectation) => {
+    const r = reports.get(id);
+    if (r) {
+      r.periodStatus = "reopened";
+    }
+    return Promise.resolve();
+  });
 
   const resolveFirstId = (match: (r: SpyReport) => boolean): string | null =>
     [...reports.values()].find(match)?.id ?? null;
@@ -117,26 +101,18 @@ function createSpyRepository(
   return {
     getReportById(id: string) {
       const r = reports.get(id);
-      return Promise.resolve(
-        r ? { id: r.id, ...toPeriodLifecycleExpectation(r) } : null,
-      );
+      return Promise.resolve(r ? { id: r.id, ...toPeriodLifecycleExpectation(r) } : null);
     },
     getCurrentEditableId: () =>
       Promise.resolve(
         resolveFirstId(
-          (r) =>
-            (r.periodStatus === "open" || r.periodStatus === "reopened") &&
-            !r.archived,
+          (r) => (r.periodStatus === "open" || r.periodStatus === "reopened") && !r.archived,
         ),
       ),
     getLatestPublishedNonArchivedId: () =>
-      Promise.resolve(
-        resolveFirstId((r) => r.periodStatus === "published" && !r.archived),
-      ),
+      Promise.resolve(resolveFirstId((r) => r.periodStatus === "published" && !r.archived)),
     getReopenedNonArchivedId: () =>
-      Promise.resolve(
-        resolveFirstId((r) => r.periodStatus === "reopened" && !r.archived),
-      ),
+      Promise.resolve(resolveFirstId((r) => r.periodStatus === "reopened" && !r.archived)),
     publishPeriod: publishFn,
     reopenPeriod: reopenFn,
   };
@@ -198,9 +174,10 @@ describe("PeriodService — integration (publish lifecycle)", () => {
       createNullLogger(),
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      { success: true, reportId },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
   });
 
   it("reopen resets periodStatus from published to reopened", async () => {
@@ -250,9 +227,9 @@ describe("PeriodService — integration (publish lifecycle)", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodAccessError);
+    await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodAccessError,
+    );
   });
 
   it("publish after reopen succeeds (reopened -> published)", async () => {

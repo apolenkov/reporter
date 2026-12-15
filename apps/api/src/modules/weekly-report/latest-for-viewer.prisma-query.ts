@@ -1,11 +1,11 @@
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import { currentEditableReportWhere } from "../../lib/report-lifecycle.js";
+import { currentEditableReportWhere } from "../../lib/logger/report-lifecycle.js";
 import {
   publishedReportScopeWhere,
   requirePublishedSnapshot,
   requireScopedPublishedSnapshot,
 } from "../report-sections/index.js";
-import type { WeeklyReportScopeSession } from "./weekly-report.service.js";
+import type { WeeklyReportScopeSession } from "./weekly-report/weekly-report.service.js";
 import { historySectionScope } from "./weekly-report-portfolio.js";
 
 // Resolve the exact-id visibility check for the current editable period —
@@ -47,10 +47,7 @@ export async function queryLatestPublishedVisibleId(
   });
 
   if (!report) return null;
-  const snapshot = requirePublishedSnapshot(
-    report.publishedSnapshot,
-    report.id,
-  );
+  const snapshot = requirePublishedSnapshot(report.publishedSnapshot, report.id);
   requireScopedPublishedSnapshot(snapshot, session, "lead-own");
   return report.id;
 }

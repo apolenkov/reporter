@@ -3,10 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const upgrade = readFileSync(
-  new URL(
-    "./20260929120000_section_review_comment/migration.sql",
-    import.meta.url,
-  ),
+  new URL("./20260929120000_section_review_comment/migration.sql", import.meta.url),
   "utf8",
 );
 

@@ -1,10 +1,10 @@
 import type { SubmissionDashboardRow, UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createAppRouter } from "../../../infrastructure/trpc/trpc.router.js";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createAppRouter } from "../../../infrastructure/trpc/trpc/trpc.router.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../../test-utils/stub-app-router-deps.js";
+import { createStubAppRouterDeps } from "../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
 import { type ReviewRepository, ReviewService } from "./review.service";
 
 const reportId = "22222222-2222-4222-8222-222222222222";
@@ -83,14 +83,9 @@ const viewerSessionEmptyAccess: UserSession = {
 
 describe("ReviewService", () => {
   it("returns one typed row per lead for the active report", async () => {
-    const service = new ReviewService(
-      createRepository(unsortedRows),
-      createNullLogger(),
-    );
+    const service = new ReviewService(createRepository(unsortedRows), createNullLogger());
 
-    await expect(
-      service.getSubmissionDashboard(reportId, headSession),
-    ).resolves.toMatchObject([
+    await expect(service.getSubmissionDashboard(reportId, headSession)).resolves.toMatchObject([
       {
         leadName: "Lead 1",
         projectNames: ["Project 1"],
@@ -110,25 +105,19 @@ describe("ReviewService", () => {
   });
 
   it("sorts outstanding draft rows before submitted rows and then by lead name", async () => {
-    const service = new ReviewService(
-      createRepository(unsortedRows),
-      createNullLogger(),
-    );
+    const service = new ReviewService(createRepository(unsortedRows), createNullLogger());
 
     const rows = await service.getSubmissionDashboard(reportId, headSession);
 
-    expect(
-      rows.map(
-        (row: SubmissionDashboardRow) => `${row.status}:${row.leadName}`,
-      ),
-    ).toEqual(["draft:Lead 1", "draft:Lead 3", "submitted:Lead 2"]);
+    expect(rows.map((row: SubmissionDashboardRow) => `${row.status}:${row.leadName}`)).toEqual([
+      "draft:Lead 1",
+      "draft:Lead 3",
+      "submitted:Lead 2",
+    ]);
   });
 
   it("rejects a lead session before returning dashboard data", async () => {
-    const service = new ReviewService(
-      createRepository(unsortedRows),
-      createNullLogger(),
-    );
+    const service = new ReviewService(createRepository(unsortedRows), createNullLogger());
     const caller = buildReviewCaller(service, leadSession);
 
     await expect(caller.review.dashboard()).rejects.toMatchObject({
@@ -161,10 +150,7 @@ describe("ReviewService", () => {
       },
     };
     const service = new ReviewService(spyRepo, createNullLogger());
-    const result = await service.getSubmissionDashboard(
-      reportId,
-      viewerSessionEmptyAccess,
-    );
+    const result = await service.getSubmissionDashboard(reportId, viewerSessionEmptyAccess);
     expect(result).toEqual([]);
     expect(capturedSession).toMatchObject({
       role: "viewer",
@@ -194,10 +180,7 @@ function buildReviewCaller(service: ReviewService, session: UserSession) {
 
 describe("review.dashboard leadership procedure", () => {
   it("allows a head session to read the active report dashboard", async () => {
-    const service = new ReviewService(
-      createRepository(unsortedRows),
-      createNullLogger(),
-    );
+    const service = new ReviewService(createRepository(unsortedRows), createNullLogger());
     const caller = buildReviewCaller(service, headSession);
 
     await expect(caller.review.dashboard()).resolves.toHaveLength(3);

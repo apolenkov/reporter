@@ -13,9 +13,7 @@ type SectionItem = ReportSectionReadModel["items"][number];
 type SectionRisk = ReportSectionReadModel["risks"][number];
 type SectionDecision = ReportSectionReadModel["decisions"][number];
 type SectionActivity = ReportSectionReadModel["activities"][number];
-type OwnedStage = NonNullable<
-  ReportSectionReadModel["projects"][number]["ownedStages"]
->[number];
+type OwnedStage = NonNullable<ReportSectionReadModel["projects"][number]["ownedStages"]>[number];
 type ProductMap = ReadonlyMap<string, ProductAccumulator>;
 
 export interface ProductAccumulator {
@@ -36,10 +34,7 @@ export interface ProductAccumulator {
   readonly latestSubmittedAt: Date | null;
 }
 
-function createAccumulator(
-  projectId: string,
-  projectName: string,
-): ProductAccumulator {
+function createAccumulator(projectId: string, projectName: string): ProductAccumulator {
   return {
     projectId,
     projectName,
@@ -69,8 +64,7 @@ function registerContribution(
   const latestSubmittedAt =
     submitted &&
     section.submittedAt &&
-    (!accumulator.latestSubmittedAt ||
-      section.submittedAt > accumulator.latestSubmittedAt)
+    (!accumulator.latestSubmittedAt || section.submittedAt > accumulator.latestSubmittedAt)
       ? section.submittedAt
       : accumulator.latestSubmittedAt;
   return {
@@ -95,8 +89,7 @@ function updateProduct(
   projectName: string,
   update: (accumulator: ProductAccumulator) => ProductAccumulator,
 ): ProductMap {
-  const current =
-    products.get(projectId) ?? createAccumulator(projectId, projectName);
+  const current = products.get(projectId) ?? createAccumulator(projectId, projectName);
   return new Map([...products, [projectId, update(current)]]);
 }
 
@@ -121,25 +114,15 @@ function addProject(
   project: ReportSectionReadModel["projects"][number],
   section: ReportSectionReadModel,
 ): ProductMap {
-  return updateProduct(
-    products,
-    project.projectId,
-    project.projectName,
-    (accumulator) =>
-      registerContribution(
-        {
-          ...accumulator,
-          trafficLight: aggregateTrafficLight([
-            accumulator.trafficLight,
-            project.trafficLight,
-          ]),
-          ownedStages: mergeOwnedStages(
-            accumulator.ownedStages,
-            project.ownedStages,
-          ),
-        },
-        section,
-      ),
+  return updateProduct(products, project.projectId, project.projectName, (accumulator) =>
+    registerContribution(
+      {
+        ...accumulator,
+        trafficLight: aggregateTrafficLight([accumulator.trafficLight, project.trafficLight]),
+        ownedStages: mergeOwnedStages(accumulator.ownedStages, project.ownedStages),
+      },
+      section,
+    ),
   );
 }
 
@@ -158,10 +141,7 @@ function appendRecord(
   },
 ): ProductMap {
   return updateProduct(products, identity.id, identity.name, (accumulator) =>
-    registerContribution(
-      { ...accumulator, [field]: [...accumulator[field], row] },
-      section,
-    ),
+    registerContribution({ ...accumulator, [field]: [...accumulator[field], row] }, section),
   );
 }
 
@@ -194,10 +174,7 @@ function addSection(
   section: ReportSectionReadModel,
   knownProducts: ReadonlyMap<string, string>,
 ) {
-  const activityHomeById = buildActivityHomeById(
-    section,
-    new Set(knownProducts.keys()),
-  );
+  const activityHomeById = buildActivityHomeById(section, new Set(knownProducts.keys()));
   const identityFor = makeIdentityResolver(knownProducts, activityHomeById);
   const withProjects = section.projects.reduce(
     (result, project) => addProject(result, project, section),
@@ -205,38 +182,27 @@ function addSection(
   );
   const withItems = section.items.reduce(
     (result, item) =>
-      appendRecord(
-        result,
-        identityFor(item.projectId, item.activityId),
-        section,
-        { field: "items", row: item },
-      ),
+      appendRecord(result, identityFor(item.projectId, item.activityId), section, {
+        field: "items",
+        row: item,
+      }),
     withProjects,
   );
   const withRisks = section.risks.reduce(
     (result, risk) =>
-      appendRecord(
-        result,
-        identityFor(risk.projectId, risk.activityId),
-        section,
-        { field: "risks", row: risk },
-      ),
+      appendRecord(result, identityFor(risk.projectId, risk.activityId), section, {
+        field: "risks",
+        row: risk,
+      }),
     withItems,
   );
-  const withActivities = accumulateActivities(
-    withRisks,
-    section,
-    activityHomeById,
-    knownProducts,
-  );
+  const withActivities = accumulateActivities(withRisks, section, activityHomeById, knownProducts);
   return section.decisions.reduce(
     (result, decision) =>
-      appendRecord(
-        result,
-        identityFor(decision.productId, decision.activityId),
-        section,
-        { field: "decisions", row: decision },
-      ),
+      appendRecord(result, identityFor(decision.productId, decision.activityId), section, {
+        field: "decisions",
+        row: decision,
+      }),
     withActivities,
   );
 }
@@ -246,9 +212,7 @@ function buildProductCatalog(
 ): ReadonlyMap<string, string> {
   const owned = new Map(
     sections.flatMap((section) =>
-      section.projects.map(
-        (project) => [project.projectId, project.projectName] as const,
-      ),
+      section.projects.map((project) => [project.projectId, project.projectName] as const),
     ),
   );
   return sections

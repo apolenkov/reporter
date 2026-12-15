@@ -74,9 +74,7 @@ export class TelemetryGauges implements OnModuleInit, OnModuleDestroy {
       // callbacks, 500-ing the whole scrape during a DB outage — exactly
       // when the DB-independent metrics matter most.
       try {
-        const value = await this.repo.onTimeRatioLastNPeriods(
-          ON_TIME_RATIO_WINDOW_PERIODS,
-        );
+        const value = await this.repo.onTimeRatioLastNPeriods(ON_TIME_RATIO_WINDOW_PERIODS);
         if (value === null) {
           // Overwrite the last good sample so a has-data-to-no-data transition
           // cannot leave a stale ratio visible in subsequent scrapes.
@@ -87,10 +85,7 @@ export class TelemetryGauges implements OnModuleInit, OnModuleDestroy {
       } catch (error) {
         // A DB outage must not publish the last good value as current: clear
         // the gauge (NaN) so the scrape reflects the unknown state.
-        this.logger.error(
-          "weeklyreportReportsOnTimeRatio collect failed",
-          error,
-        );
+        this.logger.error("weeklyreportReportsOnTimeRatio collect failed", error);
         weeklyreportReportsOnTimeRatio.set(Number.NaN);
       }
     };

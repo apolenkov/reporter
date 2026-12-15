@@ -1,10 +1,10 @@
 import type { Role } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../test-utils/stub-app-router-deps.js";
-import { createAppRouter } from "./trpc.router.js";
+import { createStubAppRouterDeps } from "../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { createAppRouter } from "./trpc/trpc.router.js";
 
 // A requestedBy PDF token's synthetic session matches the human's own; only
 // ctx.isPdfExport + ctx.pdfReportId discriminate the worker. printGate is

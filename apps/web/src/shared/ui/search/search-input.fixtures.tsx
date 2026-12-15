@@ -1,16 +1,10 @@
 import type { QueryObserverResult } from "@tanstack/react-query";
 
-import {
-  makeQueryState,
-  type QueryStateInput,
-} from "../../../test-utils/query-state";
+import { makeQueryState, type QueryStateInput } from "../../../test-utils/query-state";
 
 // The search response carries hits beside an omission disclosure; tests name
 // the hits and this wraps them in the response shape.
-export const searchState = ({
-  data,
-  ...state
-}: QueryStateInput<readonly unknown[] | undefined>) =>
+export const searchState = ({ data, ...state }: QueryStateInput<readonly unknown[] | undefined>) =>
   makeQueryState({
     ...state,
     data: data && {

@@ -14,7 +14,9 @@ function read(relativePath: string): string {
 describe("Admin responsive navigation contract", () => {
   it("keeps the compact picker below lg and the full strip at lg", () => {
     const pageSource = read("app/(app)/admin/page.tsx");
-    const pickerSource = read("features/admin/ui/admin-tabs-mobile-select.tsx");
+    const pickerSource = read(
+      "features/admin/ui/admin-tabs-mobile-select/admin-tabs-mobile-select.tsx",
+    );
 
     expect(pickerSource).toContain("lg:hidden");
     expect(pickerSource).not.toContain("sm:hidden");
@@ -24,7 +26,9 @@ describe("Admin responsive navigation contract", () => {
 
   it("uses the shared focus ring for both primary presentations", () => {
     const pageSource = read("app/(app)/admin/page.tsx");
-    const pickerSource = read("features/admin/ui/admin-tabs-mobile-select.tsx");
+    const pickerSource = read(
+      "features/admin/ui/admin-tabs-mobile-select/admin-tabs-mobile-select.tsx",
+    );
 
     for (const source of [pageSource, pickerSource]) {
       expect(source).toContain("focus-visible:ring-2");
@@ -34,7 +38,9 @@ describe("Admin responsive navigation contract", () => {
   });
 
   it("renders compact operational alerts with the route picker", () => {
-    const pickerSource = read("features/admin/ui/admin-tabs-mobile-select.tsx");
+    const pickerSource = read(
+      "features/admin/ui/admin-tabs-mobile-select/admin-tabs-mobile-select.tsx",
+    );
 
     expect(pickerSource).toContain("<AdminTabsMobileAlerts />");
   });
@@ -46,7 +52,7 @@ describe("Admin responsive navigation contract", () => {
   });
 
   it("keeps the Settings selector and scrollable Radix list on complementary md sides", () => {
-    const settingsSource = read("features/admin/ui/settings-tab.tsx");
+    const settingsSource = read("features/admin/ui/products-tab/settings-tab.tsx");
 
     expect(settingsSource).toContain("md:hidden");
     expect(settingsSource).toMatch(/className="hidden[^\"]*md:block"/);

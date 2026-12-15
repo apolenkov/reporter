@@ -1,9 +1,8 @@
-import type { ItemCardStageTags } from "../model/stage-tags";
+import type { ItemCardStageTags } from "../model/stage-ownership/stage-tags";
 
 export function ItemCardStageTagsRow(props: ItemCardStageTags) {
   if (props.isActivityItem) return null;
-  const { stageTags, stageTagsLabel, visibleStageTags, hiddenStageCount } =
-    props;
+  const { stageTags, stageTagsLabel, visibleStageTags, hiddenStageCount } = props;
   // Product items always carry at least one stage. An empty value is not a
   // supported product state, so do not expose a synthetic warning in the UI.
   if (stageTags.length === 0) return null;

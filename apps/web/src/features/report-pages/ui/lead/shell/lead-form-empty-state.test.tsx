@@ -10,11 +10,10 @@ describe("LeadFormEmptyState", () => {
         <p>Nothing to fill yet.</p>
       </LeadFormEmptyState>,
     );
-    expect(
-      screen.getByRole("heading", { level: 1, name: "No active period" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /View report history/ }),
-    ).toHaveAttribute("href", "/reports");
+    expect(screen.getByRole("heading", { level: 1, name: "No active period" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /View report history/ })).toHaveAttribute(
+      "href",
+      "/reports",
+    );
   });
 });

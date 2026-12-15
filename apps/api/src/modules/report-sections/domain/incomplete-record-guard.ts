@@ -1,7 +1,4 @@
-import type {
-  DraftSaveValidationError,
-  IncompleteRecordDeletion,
-} from "@weeklyreport/shared";
+import type { DraftSaveValidationError, IncompleteRecordDeletion } from "@weeklyreport/shared";
 
 type RecordKind = IncompleteRecordDeletion["kind"];
 
@@ -22,13 +19,9 @@ export interface ReplacementRecords {
   readonly decisions: readonly IdentifiedRecord[];
 }
 
-const keyOf = (kind: RecordKind, stableId: string): string =>
-  `${kind}:${stableId}`;
+const keyOf = (kind: RecordKind, stableId: string): string => `${kind}:${stableId}`;
 
-const keysOf = (
-  kind: RecordKind,
-  records: readonly IdentifiedRecord[],
-): string[] =>
+const keysOf = (kind: RecordKind, records: readonly IdentifiedRecord[]): string[] =>
   records.flatMap((record) =>
     record.stableId === undefined ? [] : [keyOf(kind, record.stableId)],
   );
@@ -69,17 +62,13 @@ export function findIncompleteRecordViolation(
     ...keysOf("risk", replacement.risks),
     ...keysOf("decision", replacement.decisions),
   ]);
-  const deleted = deletions.map((intent) =>
-    keyOf(intent.kind, intent.stableId),
-  );
+  const deleted = deletions.map((intent) => keyOf(intent.kind, intent.stableId));
   const invalid =
     new Set(deleted).size !== deleted.length ||
     deleted.some((key) => kept.has(key) || !incomplete.has(key));
   if (invalid) return INVALID_DELETION;
 
   const released = new Set(deleted);
-  const omitted = [...incomplete].some(
-    (key) => !kept.has(key) && !released.has(key),
-  );
+  const omitted = [...incomplete].some((key) => !kept.has(key) && !released.has(key));
   return omitted ? OMITTED : null;
 }

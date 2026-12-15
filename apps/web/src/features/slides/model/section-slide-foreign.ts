@@ -1,11 +1,7 @@
 import { aggregateTrafficLight } from "@weeklyreport/shared";
 
 import type { CrossAuthorContentRow } from "../../report-sections";
-import type {
-  SectionSlideModel,
-  SlideProduct,
-  SlideStageStatus,
-} from "./section-slide-contracts";
+import type { SectionSlideModel, SlideProduct, SlideStageStatus } from "./section-slide-contracts";
 import { nonEmpty, statusTone } from "./section-slide-model-helpers";
 
 interface ForeignTextRow {
@@ -93,16 +89,13 @@ function mergeProductContent(
   foreign: SlideForeignContent,
 ): SlideProduct[] {
   const textFor = (rows: readonly ForeignTextRow[], productId: string) =>
-    rows
-      .filter((row) => row.projectId === productId)
-      .map((row) => row.text.trim());
+    rows.filter((row) => row.projectId === productId).map((row) => row.text.trim());
   return products.map((product) => {
     const currentItems = textFor(foreign.currentItems, product.id);
     const nextItems = textFor(foreign.nextItems, product.id);
     const risks = textFor(foreign.risks, product.id);
     const decisions = textFor(foreign.decisions, product.id);
-    const foreignCount =
-      currentItems.length + nextItems.length + risks.length + decisions.length;
+    const foreignCount = currentItems.length + nextItems.length + risks.length + decisions.length;
     return foreignCount === 0
       ? product
       : {
@@ -123,8 +116,7 @@ function foreignCounts(model: SectionSlideModel, foreign: SlideForeignContent) {
     riskCount: model.riskCount + foreign.risks.length,
     priorityCount: model.priorityCount,
     blockedCount: model.blockedCount + blockedAdd,
-    atRiskCount:
-      model.atRiskCount + foreign.risks.filter((row) => !row.blocked).length,
+    atRiskCount: model.atRiskCount + foreign.risks.filter((row) => !row.blocked).length,
   };
 }
 
@@ -140,8 +132,7 @@ export function mergeForeignSlideContent(
     landed.decisions.length;
   if (landedCount === 0) return model;
   const counts = foreignCounts(model, landed);
-  const trimText = (rows: readonly ForeignTextRow[]) =>
-    rows.map((row) => row.text.trim());
+  const trimText = (rows: readonly ForeignTextRow[]) => rows.map((row) => row.text.trim());
   return {
     ...model,
     productSlides: mergeProductContent(model.productSlides, landed),

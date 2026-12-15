@@ -8,7 +8,7 @@ import {
   periodStateSchema,
   periodStatusSchema,
   reportPeriodSchema,
-} from "../report.js";
+} from "../report-assistant-search-plan/report.js";
 describe("periodStatusSchema", () => {
   it('accepts "open"', () => {
     expect(periodStatusSchema.safeParse("open").success).toBe(true);
@@ -82,8 +82,7 @@ describe("periodStateSchema", () => {
 
   it("reportPeriodSchema: periodState is required", () => {
     expect(reportPeriodSchema.safeParse(validReportPeriod).success).toBe(true);
-    const { periodState: _periodState, ...withoutPeriodState } =
-      validReportPeriod;
+    const { periodState: _periodState, ...withoutPeriodState } = validReportPeriod;
     const result = reportPeriodSchema.safeParse(withoutPeriodState);
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -196,13 +195,11 @@ describe("periodListItemSchema", () => {
   });
 
   it('rejects "reopened" on periodState (but accepts on periodStatus)', () => {
-    expect(
-      periodListItemSchema.safeParse({ ...baseRow, periodState: "reopened" })
-        .success,
-    ).toBe(false);
-    expect(
-      periodListItemSchema.safeParse({ ...baseRow, periodStatus: "reopened" })
-        .success,
-    ).toBe(true);
+    expect(periodListItemSchema.safeParse({ ...baseRow, periodState: "reopened" }).success).toBe(
+      false,
+    );
+    expect(periodListItemSchema.safeParse({ ...baseRow, periodStatus: "reopened" }).success).toBe(
+      true,
+    );
   });
 });

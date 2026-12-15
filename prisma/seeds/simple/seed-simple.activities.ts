@@ -161,9 +161,7 @@ async function seedActivityStatuses(prisma: PrismaClient): Promise<void> {
   });
 }
 
-export async function seedProjectActivities(
-  prisma: PrismaClient,
-): Promise<void> {
+export async function seedProjectActivities(prisma: PrismaClient): Promise<void> {
   console.log("[seed-simple] Creating project activities + weekly statuses...");
   await prisma.projectActivity.createMany({
     data: ACTIVITY_ROWS.map((row) => ({

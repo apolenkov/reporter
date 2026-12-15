@@ -68,18 +68,9 @@ export class LeadFormConstraintError extends Error {
 }
 
 export interface LeadFormRepository {
-  resolvePlan(
-    command: ResolvePlanInput,
-    userId: string,
-  ): Promise<ItemOutcomeResult>;
-  restorePlan(
-    command: RestorePlanInput,
-    userId: string,
-  ): Promise<ItemOutcomeResult>;
-  promotePlan(
-    command: PromotePlanInput,
-    userId: string,
-  ): Promise<ItemOutcomeResult>;
+  resolvePlan(command: ResolvePlanInput, userId: string): Promise<ItemOutcomeResult>;
+  restorePlan(command: RestorePlanInput, userId: string): Promise<ItemOutcomeResult>;
+  promotePlan(command: PromotePlanInput, userId: string): Promise<ItemOutcomeResult>;
   getOpenWorkHistoryPage(
     reportId: string,
     authorId: string,
@@ -96,10 +87,7 @@ export interface LeadFormRepository {
   ): Promise<ReportSectionReadModel | null>;
   // Head cross-read bounds requestedAuthorId to the head's single group.
   getUserReportingGroupId(userId: string): Promise<string | null>;
-  getSectionForPeriod(
-    reportId: string,
-    userId: string,
-  ): Promise<SectionForPeriodRead | null>;
+  getSectionForPeriod(reportId: string, userId: string): Promise<SectionForPeriodRead | null>;
   // The actor's own live section with its unfinished risks and decisions;
   // null unless the actor is its author, active and in an authoring role.
   getOwnDraftSection(
@@ -127,9 +115,7 @@ export interface LeadFormRepository {
   // periodStatus (not status) so reopened periods stay fillable.
   getReportPeriodStatusForSection(sectionId: string): Promise<string | null>;
   // Published stableIds for lock marker; empty for never-published drafts.
-  getPublishedLineage(
-    section: AuthorReportSectionReadModel,
-  ): Promise<PublishedLineage>;
+  getPublishedLineage(section: AuthorReportSectionReadModel): Promise<PublishedLineage>;
   revokeSectionSubmission(
     sectionId: string,
     revokedBy: string,
@@ -142,26 +128,15 @@ export interface LeadFormRepository {
     // No intent deletes nothing, so an omitted argument cannot erase a draft.
     deletions?: readonly IncompleteRecordDeletion[],
   ): Promise<number>;
-  createReopenRequest(
-    sectionId: string,
-    userId: string,
-    reason?: string,
-  ): Promise<void>;
+  createReopenRequest(sectionId: string, userId: string, reason?: string): Promise<void>;
   // Shared non-archived products: both gate and content filter (cannot diverge).
-  getSharedNonArchivedProductIds(
-    viewerId: string,
-    authorId: string,
-  ): Promise<string[]>;
+  getSharedNonArchivedProductIds(viewerId: string, authorId: string): Promise<string[]>;
   getSharedNonArchivedProductIdsForReport?(
     reportId: string,
     viewerId: string,
     authorId: string,
   ): Promise<string[]>;
-  getCrossAuthors(
-    reportId: string,
-    userId: string,
-    role?: Role,
-  ): Promise<CrossAuthorStatusRow[]>;
+  getCrossAuthors(reportId: string, userId: string, role?: Role): Promise<CrossAuthorStatusRow[]>;
   // Full-content Everyone read; coOwnsShared distinguishes denied vs empty for metrics.
   getCrossAuthorContent(
     reportId: string,

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { EMPTY_ACTIVITY_FORM, parseJiraAccounts } from "./activity-form";
-import type { AdminGroupView, AdminUserView } from "./admin-types";
-import { emptyForm } from "./user-form";
+import type { AdminGroupView, AdminUserView } from "./admin-types/admin-types";
+import { emptyForm } from "./timezone-options/user-form";
 import {
   filterAdminUsers,
   USER_ROLE_FILTER_OPTIONS,
   userGroupFilterOptions,
-} from "./user-table-filters";
+} from "./timezone-options/user-table-filters";
 
 const GROUP: AdminGroupView = {
   id: "g1",

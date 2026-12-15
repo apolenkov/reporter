@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Product, RiskEntry } from "../types";
+import type { Product, RiskEntry } from "../status-overview-next-step/types";
 import {
   annotateOwnRiskCoverage,
   applyRiskSeverityFloor,
@@ -8,16 +8,12 @@ import {
 } from "./lead-form-risk-coverage";
 
 // Render-time coverage pins; severity-floor grid lives in the sync-bridge char test.
-function makeProduct(
-  ownership: Product["stages"][number]["ownership"] = "mine",
-): Product {
+function makeProduct(ownership: Product["stages"][number]["ownership"] = "mine"): Product {
   return {
     id: "crm",
     name: "CRM Platform",
     overallStatus: "on-track",
-    stages: [
-      { stageName: "Dev", status: "on-track", ownership, assignee: "Lead" },
-    ],
+    stages: [{ stageName: "Dev", status: "on-track", ownership, assignee: "Lead" }],
   } satisfies Product;
 }
 
@@ -37,21 +33,15 @@ function makeRisk(overrides: Partial<RiskEntry> = {}): RiskEntry {
 
 describe("coveringRisksForStage", () => {
   it("excludes empty / whitespace-only text risks", () => {
-    expect(
-      coveringRisksForStage([makeRisk({ text: "" })], "crm", "Dev"),
-    ).toHaveLength(0);
-    expect(
-      coveringRisksForStage([makeRisk({ text: " ".repeat(3) })], "crm", "Dev"),
-    ).toHaveLength(0);
+    expect(coveringRisksForStage([makeRisk({ text: "" })], "crm", "Dev")).toHaveLength(0);
+    expect(coveringRisksForStage([makeRisk({ text: " ".repeat(3) })], "crm", "Dev")).toHaveLength(
+      0,
+    );
   });
 
   it("excludes a risk that does not cover the stage", () => {
     expect(
-      coveringRisksForStage(
-        [makeRisk({ stageNames: ["Testing"] })],
-        "crm",
-        "Dev",
-      ),
+      coveringRisksForStage([makeRisk({ stageNames: ["Testing"] })], "crm", "Dev"),
     ).toHaveLength(0);
   });
 
@@ -63,9 +53,7 @@ describe("coveringRisksForStage", () => {
     ["impact", { impact: "" }],
     ["mitigation", { mitigation: " ".repeat(2) }],
   ])("excludes a risk without %s until it is completed", (_label, missing) => {
-    expect(
-      coveringRisksForStage([makeRisk(missing)], "crm", "Dev"),
-    ).toHaveLength(0);
+    expect(coveringRisksForStage([makeRisk(missing)], "crm", "Dev")).toHaveLength(0);
   });
 });
 
@@ -85,26 +73,17 @@ describe("annotateOwnRiskCoverage", () => {
   });
 
   it("does NOT set the flag for a risk without an explicit stage", () => {
-    const result = annotateOwnRiskCoverage(
-      [makeProduct()],
-      [makeRisk({ stageNames: [] })],
-    );
+    const result = annotateOwnRiskCoverage([makeProduct()], [makeRisk({ stageNames: [] })]);
     expect(result[0]?.stages[0]?.coveredByOwnRisk).toBe(false);
   });
 
   it("does NOT set the flag for a foreign (other productId) risk", () => {
-    const result = annotateOwnRiskCoverage(
-      [makeProduct()],
-      [makeRisk({ productId: "other" })],
-    );
+    const result = annotateOwnRiskCoverage([makeProduct()], [makeRisk({ productId: "other" })]);
     expect(result[0]?.stages[0]?.coveredByOwnRisk).toBe(false);
   });
 
   it("does NOT set the flag for an empty-text risk", () => {
-    const result = annotateOwnRiskCoverage(
-      [makeProduct()],
-      [makeRisk({ text: "" })],
-    );
+    const result = annotateOwnRiskCoverage([makeProduct()], [makeRisk({ text: "" })]);
     expect(result[0]?.stages[0]?.coveredByOwnRisk).toBe(false);
   });
 });

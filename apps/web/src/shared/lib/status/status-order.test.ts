@@ -11,8 +11,12 @@ describe("compareBySeverityThenName", () => {
       { status: "on-track", name: "Альфа" },
       { status: "at-risk", name: "Gamma" },
     ] as const;
-    expect(
-      rows.toSorted(compareBySeverityThenName).map(({ name }) => name),
-    ).toEqual(["Zeta", "Gamma", "Альфа", "Бета", "Alpha"]);
+    expect(rows.toSorted(compareBySeverityThenName).map(({ name }) => name)).toEqual([
+      "Zeta",
+      "Gamma",
+      "Альфа",
+      "Бета",
+      "Alpha",
+    ]);
   });
 });

@@ -1,18 +1,18 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { DEFAULT_REPORTING_GROUP } from "../../organization/default-reporting-group.js";
-import type { AdminSnapshot } from "../admin/report-admin.schema.js";
-import { adminSnapshotSchema } from "../admin/report-admin.schema.js";
+import type { AdminSnapshot } from "../admin/report-admin/report-admin.schema.js";
+import { adminSnapshotSchema } from "../admin/report-admin/report-admin.schema.js";
 import { ROLE_HOME_PATH, ROLE_LABEL } from "../auth/auth.js";
 import type { PaginatedResult } from "../history/report-history.schema.js";
 import { compiledHistoryEntrySchema } from "../history/report-history.schema.js";
 import type { ProjectActivityCreateInput } from "../project-activity/project-activity.schema.js";
-import type { WeeklyReportReadModel } from "../report/report.schema.js";
+import type { WeeklyReportReadModel } from "../report/report/report.schema.js";
 import type {
   ProjectReadModel,
   ReportSectionReadModel,
-} from "../report-sections/section.schema.js";
-import { reportSectionReadModelSchema } from "../report-sections/section.schema.js";
+} from "../report-sections/record-omission-disclosure/section.schema.js";
+import { reportSectionReadModelSchema } from "../report-sections/record-omission-disclosure/section.schema.js";
 import { STAGE, STAGE_NAMES } from "../stages/stage-names.js";
 
 const ID = "00000000-0000-4000-8000-000000000001";
@@ -23,21 +23,17 @@ describe("public contract immutability", () => {
     expectTypeOf<AdminSnapshot["users"]>().toEqualTypeOf<
       readonly AdminSnapshot["users"][number][]
     >();
-    expectTypeOf<PaginatedResult<string>["items"]>().toEqualTypeOf<
+    expectTypeOf<PaginatedResult<string>["items"]>().toEqualTypeOf<readonly string[]>();
+    expectTypeOf<ReportSectionReadModel["projects"]>().toEqualTypeOf<readonly ProjectReadModel[]>();
+    expectTypeOf<ReportSectionReadModel["items"][number]["stageNames"]>().toEqualTypeOf<
       readonly string[]
     >();
-    expectTypeOf<ReportSectionReadModel["projects"]>().toEqualTypeOf<
-      readonly ProjectReadModel[]
-    >();
-    expectTypeOf<
-      ReportSectionReadModel["items"][number]["stageNames"]
-    >().toEqualTypeOf<readonly string[]>();
     expectTypeOf<WeeklyReportReadModel["leadSections"]>().toEqualTypeOf<
       readonly ReportSectionReadModel[]
     >();
-    expectTypeOf<
-      ProjectActivityCreateInput["linkedProductIds"]
-    >().toEqualTypeOf<readonly string[]>();
+    expectTypeOf<ProjectActivityCreateInput["linkedProductIds"]>().toEqualTypeOf<
+      readonly string[]
+    >();
   });
 
   it("freezes parsed package projections and their nested collections", () => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { trafficLightStatusSchema } from "../primitives/report-primitives.schema.js";
-import { recordOmissionSummarySchema } from "../report-sections/record-omission.schema.js";
+import { recordOmissionSummarySchema } from "../report-sections/record-omission-disclosure/record-omission.schema.js";
 
 const isoDateOnly = z.iso.date();
 
@@ -31,9 +31,7 @@ export const trafficLightHistoryInputSchema = z
   })
   .readonly();
 /** Traffic-light history query input. */
-export type TrafficLightHistoryInput = z.infer<
-  typeof trafficLightHistoryInputSchema
->;
+export type TrafficLightHistoryInput = z.infer<typeof trafficLightHistoryInputSchema>;
 
 /** Nullable traffic-light status cell. */
 const trafficLightCellSchema = trafficLightStatusSchema.nullable();
@@ -67,9 +65,7 @@ export const trafficLightHistoryOutputSchema = z
   })
   .readonly();
 /** Traffic-light history response. */
-export type TrafficLightHistoryOutput = z.infer<
-  typeof trafficLightHistoryOutputSchema
->;
+export type TrafficLightHistoryOutput = z.infer<typeof trafficLightHistoryOutputSchema>;
 
 /** Lead submission velocity window input. */
 export const leadVelocityInputSchema = z
@@ -99,9 +95,7 @@ export const leadVelocityRowSchema = analyticsPeriodSchema
   })
   .readonly();
 /** Lead velocity series (one row per period). */
-export const leadVelocityOutputSchema = z
-  .array(leadVelocityRowSchema)
-  .readonly();
+export const leadVelocityOutputSchema = z.array(leadVelocityRowSchema).readonly();
 /** Lead velocity response. */
 export type LeadVelocityOutput = z.infer<typeof leadVelocityOutputSchema>;
 
@@ -136,6 +130,4 @@ export const periodComparisonOutputSchema = z
   })
   .readonly();
 /** Period comparison response. */
-export type PeriodComparisonOutput = z.infer<
-  typeof periodComparisonOutputSchema
->;
+export type PeriodComparisonOutput = z.infer<typeof periodComparisonOutputSchema>;

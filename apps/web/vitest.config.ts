@@ -33,7 +33,7 @@ const webConfig = defineConfig({
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/**/*.test.{ts,tsx}",
-        "src/**/__tests__/**",
+        "src/**/tests/**",
         "src/**/types.ts",
         "src/app/**/layout.tsx",
       ],
@@ -47,21 +47,12 @@ const webConfig = defineConfig({
   },
   resolve: {
     alias: {
-      "@weeklyreport/shared": path.resolve(
-        import.meta.dirname,
-        "../../packages/shared/src",
-      ),
-      "@weeklyreport/api": path.resolve(
-        import.meta.dirname,
-        "../../apps/api/src",
-      ),
+      "@weeklyreport/shared": path.resolve(import.meta.dirname, "../../packages/shared/src"),
+      "@weeklyreport/api": path.resolve(import.meta.dirname, "../api/src"),
       zod: path.dirname(require.resolve("zod/package.json")),
       // Replace the `server-only` guard with an empty stub so RSC helper
       // modules can be imported in jsdom tests without throwing.
-      "server-only": path.resolve(
-        import.meta.dirname,
-        "src/test-utils/server-only-mock.ts",
-      ),
+      "server-only": path.resolve(import.meta.dirname, "src/test-utils/server-only-mock.ts"),
     },
   },
 });

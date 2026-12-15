@@ -28,13 +28,12 @@ export const ROLE_HOME_PATH: Readonly<Record<Role, string>> = Object.freeze({
 });
 
 /** Shared dev-login email roster; api and web must list the same address per role. */
-export const DEV_LOGIN_EMAIL_BY_ROLE: Readonly<Record<DbRole, string>> =
-  Object.freeze({
-    lead: "lead1@weeklyreport.local",
-    head: "head@weeklyreport.local",
-    admin: "admin@weeklyreport.local",
-    viewer: "viewer@weeklyreport.local",
-  });
+export const DEV_LOGIN_EMAIL_BY_ROLE: Readonly<Record<DbRole, string>> = Object.freeze({
+  lead: "lead1@weeklyreport.local",
+  head: "head@weeklyreport.local",
+  admin: "admin@weeklyreport.local",
+  viewer: "viewer@weeklyreport.local",
+});
 
 /**
  * Session JWT/read-model shape: optional name parts, hydrated group/org
@@ -55,11 +54,7 @@ export const userSessionSchema = z
     // Optional: PDF session has no group; undefined means no head/lead group context.
     reportingGroupId: z.uuid().optional(),
     // Hydrated per request so JWTs keep only the group id while renames stay fresh.
-    reportingGroupName: z
-      .string()
-      .min(1)
-      .max(MAX_REPORTING_GROUP_NAME_LENGTH)
-      .optional(),
+    reportingGroupName: z.string().min(1).max(MAX_REPORTING_GROUP_NAME_LENGTH).optional(),
     // Viewer-only; empty array is a deliberate zero-row filter, not "unset".
     viewerGroupAccess: z.array(z.uuid()).readonly().optional(),
     // Hydrated post-verify so JWTs stay small and admin renames do not stale-cache.

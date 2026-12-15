@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  readRetainedDraftCopy,
-  writeRetainedDraftCopy,
-} from "./retained-draft-copy";
+import { readRetainedDraftCopy, writeRetainedDraftCopy } from "./retained-draft-copy";
 
 const source = {
   reportId: "10000000-0000-4000-8000-000000000001",

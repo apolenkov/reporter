@@ -13,9 +13,7 @@ function randomHex(byteLength: number): string {
     crypto.getRandomValues(bytes);
   } while (bytes.every((byte) => byte === 0));
 
-  return [...bytes]
-    .map((byte) => byte.toString(HEX_RADIX).padStart(2, "0"))
-    .join("");
+  return [...bytes].map((byte) => byte.toString(HEX_RADIX).padStart(2, "0")).join("");
 }
 
 function formatTraceparent(traceId: string, parentId: string): string {

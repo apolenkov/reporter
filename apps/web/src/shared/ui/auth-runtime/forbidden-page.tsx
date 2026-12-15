@@ -1,10 +1,6 @@
 import { type Role, ROLE_LABEL } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@weeklyreport/ui/components/ui/card";
+import { Card, CardContent, CardHeader } from "@weeklyreport/ui/components/ui/card";
 import Link from "next/link";
 
 // Only requiredRoles is rendered — the viewer's own role is withheld so
@@ -24,9 +20,7 @@ export function ForbiddenPage({ requiredRoles, homeHref }: ForbiddenPageProps) {
     >
       <Card className="max-w-md">
         <CardHeader>
-          <h1 className="leading-none font-semibold">
-            Page unavailable for your role
-          </h1>
+          <h1 className="leading-none font-semibold">Page unavailable for your role</h1>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">

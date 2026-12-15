@@ -18,13 +18,7 @@ const periods = [
 
 describe("TrafficLightHistoryTable", () => {
   it("renders the empty-state message when no periods", () => {
-    render(
-      <TrafficLightHistoryTable
-        headingId="history-heading"
-        periods={[]}
-        rows={[]}
-      />,
-    );
+    render(<TrafficLightHistoryTable headingId="history-heading" periods={[]} rows={[]} />);
     expect(screen.getByText(/no published periods/i)).toBeInTheDocument();
   });
 
@@ -57,28 +51,17 @@ describe("TrafficLightHistoryTable", () => {
     expect(table).toBeVisible();
     expect(table.closest(".sr-only")).toBeNull();
     for (const range of ["Aug 17\u201323, 2026", "Aug 24\u201330, 2026"])
-      expect(
-        within(table).getByRole("columnheader", { name: range }),
-      ).toHaveAttribute("scope", "col");
-    expect(
-      within(table).getByRole("rowheader", { name: "Alpha" }),
-    ).toHaveAttribute("scope", "row");
-    const alpha = within(table)
-      .getByRole("rowheader", { name: "Alpha" })
-      .closest("tr");
-    expect(
-      within(expectDefined(alpha)).getByRole("cell", { name: "On track" }),
-    ).toBeVisible();
-    expect(
-      within(expectDefined(alpha)).getByRole("cell", { name: "No status" }),
-    ).toBeVisible();
-    expect(
-      within(table).getAllByRole("cell", { name: "No status" }),
-    ).toHaveLength(2);
+      expect(within(table).getByRole("columnheader", { name: range })).toHaveAttribute(
+        "scope",
+        "col",
+      );
+    expect(within(table).getByRole("rowheader", { name: "Alpha" })).toHaveAttribute("scope", "row");
+    const alpha = within(table).getByRole("rowheader", { name: "Alpha" }).closest("tr");
+    expect(within(expectDefined(alpha)).getByRole("cell", { name: "On track" })).toBeVisible();
+    expect(within(expectDefined(alpha)).getByRole("cell", { name: "No status" })).toBeVisible();
+    expect(within(table).getAllByRole("cell", { name: "No status" })).toHaveLength(2);
     expect(within(table).getByRole("cell", { name: "At risk" })).toBeVisible();
-    expect(
-      within(table).getByRole("cell", { name: "Blocked Slipped" }),
-    ).toBeVisible();
+    expect(within(table).getByRole("cell", { name: "Blocked Slipped" })).toBeVisible();
     const region = screen.getByRole("region", {
       name: "Traffic-light history",
     });
@@ -117,16 +100,10 @@ describe("TrafficLightHistoryTable", () => {
     render(
       <>
         <h2 id="history-heading">Traffic-light history</h2>
-        <TrafficLightHistoryTable
-          headingId="history-heading"
-          periods={periods}
-          rows={rows}
-        />
+        <TrafficLightHistoryTable headingId="history-heading" periods={periods} rows={rows} />
       </>,
     );
-    expect(
-      screen.getAllByRole("rowheader").map((header) => header.textContent),
-    ).toEqual([
+    expect(screen.getAllByRole("rowheader").map((header) => header.textContent)).toEqual([
       "Red A",
       "Yellow A",
       "Green A",
@@ -166,21 +143,19 @@ describe("TrafficLightHistoryTable", () => {
       ],
     };
     const original = structuredClone(history);
-    render(
-      <TrafficLightHistoryTable {...history} headingId="history-heading" />,
-    );
+    render(<TrafficLightHistoryTable {...history} headingId="history-heading" />);
 
-    expect(
-      screen.getAllByRole("columnheader").map((header) => header.textContent),
-    ).toEqual([
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
       "Project",
       "Aug 31\u2013Sep 6, 2026",
       "Aug 24\u201330, 2026",
       "Aug 17\u201323, 2026",
     ]);
-    expect(
-      screen.getAllByRole("cell").map((cell) => cell.textContent.trim()),
-    ).toEqual(["On track ↑ Recovered", "Blocked", "At risk"]);
+    expect(screen.getAllByRole("cell").map((cell) => cell.textContent.trim())).toEqual([
+      "On track ↑ Recovered",
+      "Blocked",
+      "At risk",
+    ]);
     expect(screen.getByText(/Period/)).toHaveTextContent(
       "Period Aug 31\u2013Sep 6, 2026: 1 project on track",
     );
@@ -205,17 +180,13 @@ describe("LeadSubmissionsTable", () => {
               periodStart: "2026-08-17",
               periodEnd: "2026-08-23",
               omissions: OMISSIONS,
-              leads: [
-                { leadId: "lead-a", leadName: "Alex", submittedSections: 3 },
-              ],
+              leads: [{ leadId: "lead-a", leadName: "Alex", submittedSections: 3 }],
             },
             {
               periodStart: "2026-08-24",
               periodEnd: "2026-08-30",
               omissions: OMISSIONS,
-              leads: [
-                { leadId: "lead-b", leadName: "Alex", submittedSections: 5 },
-              ],
+              leads: [{ leadId: "lead-b", leadName: "Alex", submittedSections: 5 }],
             },
           ]}
         />
@@ -227,18 +198,13 @@ describe("LeadSubmissionsTable", () => {
     expect(table).toBeVisible();
     expect(table.closest(".sr-only")).toBeNull();
     for (const range of ["Aug 17–23, 2026", "Aug 24–30, 2026"])
-      expect(
-        within(table).getByRole("columnheader", { name: range }),
-      ).toHaveAttribute("scope", "col");
-    expect(
-      within(table).getAllByRole("rowheader", { name: "Alex" }),
-    ).toHaveLength(2);
-    expect(
-      within(table).getAllByRole("cell", { name: "Submitted" }),
-    ).toHaveLength(2);
-    expect(
-      within(table).getAllByRole("cell", { name: "Missing" }),
-    ).toHaveLength(2);
+      expect(within(table).getByRole("columnheader", { name: range })).toHaveAttribute(
+        "scope",
+        "col",
+      );
+    expect(within(table).getAllByRole("rowheader", { name: "Alex" })).toHaveLength(2);
+    expect(within(table).getAllByRole("cell", { name: "Submitted" })).toHaveLength(2);
+    expect(within(table).getAllByRole("cell", { name: "Missing" })).toHaveLength(2);
     for (const cell of within(table).getAllByRole("cell", { name: "Missing" }))
       expect(cell).toHaveClass("text-muted-foreground");
     expect(table.querySelector(".font-mono")).toBeNull();
@@ -273,13 +239,9 @@ describe("LeadSubmissionsTable", () => {
       },
     ];
     const original = structuredClone(rows);
-    render(
-      <LeadSubmissionsTable rows={rows} headingId="submissions-heading" />,
-    );
+    render(<LeadSubmissionsTable rows={rows} headingId="submissions-heading" />);
 
-    expect(
-      screen.getAllByRole("columnheader").map((header) => header.textContent),
-    ).toEqual([
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
       "Reporter",
       "Aug 31–Sep 6, 2026",
       "Aug 24–30, 2026",
@@ -313,9 +275,10 @@ describe("LeadSubmissionsTable", () => {
         ]}
       />,
     );
-    expect(
-      screen.getAllByRole("columnheader").map((header) => header.textContent),
-    ).toEqual(["Reporter", "Aug 17–23, 2026"]);
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Reporter",
+      "Aug 17–23, 2026",
+    ]);
     expect(screen.getByRole("cell", { name: "Submitted" })).toBeVisible();
     expect(screen.queryByText(/Scroll horizontally/)).toBeNull();
   });
@@ -497,24 +460,14 @@ describe("PeriodComparisonTable", () => {
       // raw red utility so theme swaps cannot silently break the assertion.
       const deltaCell = screen.getByText("+3");
       expect(deltaCell.className).toContain("text-[var(--color-destructive)]");
-      expect(screen.getByRole("table")).toHaveAccessibleName(
-        "Period comparison data",
-      );
+      expect(screen.getByRole("table")).toHaveAccessibleName("Period comparison data");
       const explanation = screen.getByText(expectedExplanation);
       expect(explanation.tagName).toBe("P");
       expect(explanation.closest('[role="region"]')).toBeNull();
-      expect(
-        screen.getByRole("columnheader", { name: "Previous status" }),
-      ).toBeVisible();
-      expect(
-        screen.getByRole("columnheader", { name: "Latest status" }),
-      ).toBeVisible();
-      expect(
-        screen.getByRole("columnheader", { name: "Risk change" }),
-      ).toBeVisible();
-      expect(
-        screen.getAllByRole("columnheader").map((header) => header.textContent),
-      ).toEqual([
+      expect(screen.getByRole("columnheader", { name: "Previous status" })).toBeVisible();
+      expect(screen.getByRole("columnheader", { name: "Latest status" })).toBeVisible();
+      expect(screen.getByRole("columnheader", { name: "Risk change" })).toBeVisible();
+      expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
         "Project",
         "Latest status",
         "Previous status",
@@ -522,9 +475,13 @@ describe("PeriodComparisonTable", () => {
         "Previous risks",
         "Risk change",
       ]);
-      expect(
-        screen.getAllByRole("cell").map((cell) => cell.textContent),
-      ).toEqual(["Blocked", "On track", "4", "1", "+3"]);
+      expect(screen.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+        "Blocked",
+        "On track",
+        "4",
+        "1",
+        "+3",
+      ]);
     },
   );
 });

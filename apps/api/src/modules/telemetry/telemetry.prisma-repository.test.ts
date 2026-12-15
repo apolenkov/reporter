@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { TelemetryPrismaRepository } from "./telemetry.prisma-repository.js";
-import { TelemetryService } from "./telemetry.service.js";
+import { TelemetryService } from "./telemetry/telemetry.service.js";
 
 const GROUP_A = "40000000-0000-4000-8000-000000000001";
 const headA: UserSession = {
@@ -51,11 +51,7 @@ const frozenOrLiveVisibility = {
 };
 
 describe("TelemetryPrismaRepository bounded group queries", () => {
-  function publication(
-    id: string,
-    status: "draft" | "submitted",
-    late = false,
-  ) {
+  function publication(id: string, status: "draft" | "submitted", late = false) {
     const section = (
       groupId: string,
       authorId: string,
@@ -69,8 +65,7 @@ describe("TelemetryPrismaRepository bounded group queries", () => {
       authorRole: "lead",
       version: 1,
       status: sectionStatus,
-      submittedAt:
-        sectionStatus === "submitted" ? "2026-04-12T12:00:00.000Z" : null,
+      submittedAt: sectionStatus === "submitted" ? "2026-04-12T12:00:00.000Z" : null,
       late,
       projects: [],
       referencedProjects: [],
@@ -151,8 +146,7 @@ describe("TelemetryPrismaRepository bounded group queries", () => {
       } as unknown as PrismaService);
       const service = new TelemetryService(
         {
-          onTimeRatioPerPeriod: (n, session) =>
-            actualRepository.onTimeRatioPerPeriod(n, session),
+          onTimeRatioPerPeriod: (n, session) => actualRepository.onTimeRatioPerPeriod(n, session),
           reportsThisPeriodCount: () => Promise.resolve(0),
           activeLeadsLastPublishedPeriod: () => Promise.resolve(0),
           lateSectionsLastPublishedPeriod: () => Promise.resolve(0),
@@ -194,7 +188,7 @@ describe("TelemetryPrismaRepository bounded group queries", () => {
       select: { periodStart: true },
     });
     const firstWhere = findFirst.mock.calls[0]?.[0] as {
-      where: { OR: readonly [{}, { periodStart: { lte: Date } }] };
+      where: { OR: readonly [Record<string, never>, { periodStart: { lte: Date } }] };
     };
     expect(firstWhere.where.OR[1].periodStart.lte).toBeInstanceOf(Date);
     expect(count).toHaveBeenCalledOnce();
@@ -233,9 +227,7 @@ describe("TelemetryPrismaRepository bounded group queries", () => {
       report: { findFirst, count },
     } as unknown as PrismaService);
 
-    await expect(
-      repo.reportsThisPeriodCount({ ...headA, role: "admin" }),
-    ).resolves.toBe(1);
+    await expect(repo.reportsThisPeriodCount({ ...headA, role: "admin" })).resolves.toBe(1);
     expect(findFirst.mock.calls[0]?.[0]).toMatchObject({
       where: {
         OR: [

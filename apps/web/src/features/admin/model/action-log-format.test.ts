@@ -41,15 +41,11 @@ describe("formatTimestamp across a day boundary", () => {
   withTimeZone("America/New_York");
 
   it("rolls the local date back when the UTC instant is past midnight", () => {
-    expect(plain(formatTimestamp("2026-12-31T00:00:00.000Z"))).toBe(
-      "Dec 30, 2026, 7:00 PM",
-    );
+    expect(plain(formatTimestamp("2026-12-31T00:00:00.000Z"))).toBe("Dec 30, 2026, 7:00 PM");
   });
 
   it("keeps a two-digit local hour past noon", () => {
-    expect(plain(formatTimestamp("2026-01-02T23:45:00.000Z"))).toBe(
-      "Jan 2, 2026, 6:45 PM",
-    );
+    expect(plain(formatTimestamp("2026-01-02T23:45:00.000Z"))).toBe("Jan 2, 2026, 6:45 PM");
   });
 });
 

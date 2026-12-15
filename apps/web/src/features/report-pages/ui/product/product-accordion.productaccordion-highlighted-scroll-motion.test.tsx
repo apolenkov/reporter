@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { weeklyReportReadModelSchema } from "@weeklyreport/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -13,16 +7,11 @@ import {
   AUTHOR_ID_A,
   makeWeeklyReportData,
   PRODUCT_ID_A,
-} from "../weekly/__tests__/weekly-report-page-harness";
-import { WeeklyReportPage } from "../weekly/weekly-report-page";
-import { renderWeeklyReportPage } from "../weekly/weekly-report-page-test-harness";
-import { ProductAccordion } from "./product-accordion";
-import {
-  makeItem,
-  makeReport,
-  makeRisk,
-  reportWithContent,
-} from "./product-accordion.fixtures.js";
+} from "../weekly/tests/weekly-report-page-harness";
+import { renderWeeklyReportPage } from "../weekly/weekly-report-content/weekly-report-page-test-harness";
+import { WeeklyReportPage } from "../weekly/weekly-report-page/weekly-report-page";
+import { makeItem, makeReport, makeRisk, reportWithContent } from "./product-accordion.fixtures.js";
+import { ProductAccordion } from "./product-accordion/product-accordion";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -101,9 +90,7 @@ describe("ProductAccordion — highlighted scroll motion", () => {
         scrollIntoViewOnHighlight
       />,
     );
-    const root = container.querySelector<HTMLElement>(
-      "#report-product-empty-scroll-target",
-    );
+    const root = container.querySelector<HTMLElement>("#report-product-empty-scroll-target");
     if (!root) throw new Error("Product accordion root was not rendered");
     root.scrollIntoView = scrollIntoView;
 
@@ -114,11 +101,7 @@ describe("ProductAccordion — highlighted scroll motion", () => {
 
   it("keeps a manual collapse until the next explicit navigation", () => {
     const { rerender } = render(
-      <ProductAccordion
-        report={reportWithContent}
-        highlighted
-        navigationEpoch={1}
-      />,
+      <ProductAccordion report={reportWithContent} highlighted navigationEpoch={1} />,
     );
     const toggle = screen.getByRole("button", { name: /Product Alpha/ });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -127,20 +110,12 @@ describe("ProductAccordion — highlighted scroll motion", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     rerender(
-      <ProductAccordion
-        report={{ ...reportWithContent }}
-        highlighted
-        navigationEpoch={1}
-      />,
+      <ProductAccordion report={{ ...reportWithContent }} highlighted navigationEpoch={1} />,
     );
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     rerender(
-      <ProductAccordion
-        report={{ ...reportWithContent }}
-        highlighted
-        navigationEpoch={2}
-      />,
+      <ProductAccordion report={{ ...reportWithContent }} highlighted navigationEpoch={2} />,
     );
     expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
@@ -157,15 +132,11 @@ describe("ProductAccordion — escalation folds into Risks", () => {
         report={makeReport({
           needsAttention: DUP_TEXT,
           needsAttentionSeverity: "blocked",
-          currentWeek: [
-            makeItem({ id: "c1", text: DUP_TEXT, status: "blocked" }),
-          ],
+          currentWeek: [makeItem({ id: "c1", text: DUP_TEXT, status: "blocked" })],
         })}
       />,
     );
-    expect(
-      container.querySelector('[data-accordion-row="escalation"]'),
-    ).not.toBeInTheDocument();
+    expect(container.querySelector('[data-accordion-row="escalation"]')).not.toBeInTheDocument();
     // The text shows once — as the item row, not also as an escalation.
     expect(screen.getAllByText(DUP_TEXT)).toHaveLength(1);
   });
@@ -182,9 +153,7 @@ describe("ProductAccordion — escalation folds into Risks", () => {
         })}
       />,
     );
-    expect(
-      container.querySelector('[data-accordion-row="escalation"]'),
-    ).not.toBeInTheDocument();
+    expect(container.querySelector('[data-accordion-row="escalation"]')).not.toBeInTheDocument();
     // The text shows once — as the risk row, not also as an escalation.
     expect(screen.getAllByText(RISK_TEXT)).toHaveLength(1);
   });
@@ -196,9 +165,7 @@ describe("ProductAccordion — escalation folds into Risks", () => {
         report={makeReport({
           needsAttention: "Blocked · Development · Vasily",
           needsAttentionSeverity: "blocked",
-          currentWeek: [
-            makeItem({ id: "c1", text: DUP_TEXT, status: "blocked" }),
-          ],
+          currentWeek: [makeItem({ id: "c1", text: DUP_TEXT, status: "blocked" })],
         })}
       />,
     );
@@ -206,9 +173,7 @@ describe("ProductAccordion — escalation folds into Risks", () => {
     expect(screen.queryByText("Needs Attention")).not.toBeInTheDocument();
     // The escalation surfaces inside Risks & Blockers as an escalation row.
     expect(screen.getByText("Risks & Blockers")).toBeInTheDocument();
-    const escalationRow = container.querySelector(
-      '[data-accordion-row="escalation"]',
-    );
+    const escalationRow = container.querySelector('[data-accordion-row="escalation"]');
     expect(escalationRow).toBeInTheDocument();
     expect(escalationRow).toHaveTextContent("Blocked · Development · Vasily");
   });
@@ -218,9 +183,7 @@ describe("ProductAccordion public report scope navigation", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("does not replay a product-scope activation in either lead instance", async () => {
-    vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(
-      () => undefined,
-    );
+    vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => undefined);
     const base = makeWeeklyReportData("open");
     const first = expectDefined(base.leadSections[0]);
     const secondAuthorId = "11111111-1111-4111-8111-bbbbbbbbbbbb";
@@ -248,36 +211,38 @@ describe("ProductAccordion public report scope navigation", () => {
     const leadToggles = () =>
       [AUTHOR_ID_A, secondAuthorId].map((authorId) => {
         const root = expectDefined(
-          container.querySelector<HTMLElement>(
-            `#report-lead-${authorId}-product-${PRODUCT_ID_A}`,
-          ),
+          container.querySelector<HTMLElement>(`#report-lead-${authorId}-product-${PRODUCT_ID_A}`),
         );
         return within(root).getByRole("button", { name: /Product Alpha/ });
       });
-    expect(
-      leadToggles().map((toggle) => toggle.getAttribute("aria-expanded")),
-    ).toEqual(["false", "false"]);
+    expect(leadToggles().map((toggle) => toggle.getAttribute("aria-expanded"))).toEqual([
+      "false",
+      "false",
+    ]);
     rerender(<WeeklyReportPage scope="product" />);
     fireEvent.click(await screen.findByTitle("Open Product Alpha details"));
     await waitFor(() => {
       const root = expectDefined(
         container.querySelector<HTMLElement>(`#report-product-${PRODUCT_ID_A}`),
       );
-      expect(
-        within(root).getByRole("button", { name: /Product Alpha/ }),
-      ).toHaveAttribute("aria-expanded", "true");
+      expect(within(root).getByRole("button", { name: /Product Alpha/ })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
     });
 
     // HeadReportShell retains this page while its URL scope changes.
     rerender(<WeeklyReportPage scope="lead" />);
-    expect(
-      leadToggles().map((toggle) => toggle.getAttribute("aria-expanded")),
-    ).toEqual(["false", "false"]);
+    expect(leadToggles().map((toggle) => toggle.getAttribute("aria-expanded"))).toEqual([
+      "false",
+      "false",
+    ]);
 
     fireEvent.click(expectDefined(leadToggles()[1]));
     fireEvent.click(screen.getByTitle("Jump to Alice's section"));
-    expect(
-      leadToggles().map((toggle) => toggle.getAttribute("aria-expanded")),
-    ).toEqual(["false", "true"]);
+    expect(leadToggles().map((toggle) => toggle.getAttribute("aria-expanded"))).toEqual([
+      "false",
+      "true",
+    ]);
   });
 });

@@ -9,7 +9,7 @@ vi.mock("@opentelemetry/api", async (importActual) => {
   const actual = await importActual<typeof import("@opentelemetry/api")>();
   return {
     ...actual,
-    trace: { ...actual.trace, getActiveSpan: () => getActiveSpan() },
+    trace: Object.assign({}, actual.trace, { getActiveSpan: () => getActiveSpan() }),
   };
 });
 

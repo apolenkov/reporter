@@ -36,11 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${fraunces.variable} ${onest.variable}`}
-    >
+    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${onest.variable}`}>
       <body className="min-h-svh bg-background font-sans antialiased tracking-[-0.01em]">
         <a
           href="#main-content"

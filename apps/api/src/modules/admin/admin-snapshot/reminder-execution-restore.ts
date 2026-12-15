@@ -1,20 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { Prisma } from "@prisma/client";
-import {
-  type AdminSnapshot,
-  reminderQueuePayloadSchema,
-} from "@weeklyreport/shared";
+import { type AdminSnapshot, reminderQueuePayloadSchema } from "@weeklyreport/shared";
 
 import { AdminSnapshotConflictError } from "../admin-errors.js";
 
 type SnapshotExecution = AdminSnapshot["reminderExecutions"][number];
 type StoredExecutionStatus = "pending" | "sending" | "sent" | "failed";
 
-const executionStatusToStored: Record<
-  SnapshotExecution["status"],
-  StoredExecutionStatus
-> = {
+const executionStatusToStored: Record<SnapshotExecution["status"], StoredExecutionStatus> = {
   queued: "pending",
   sending: "sending",
   sent: "sent",
@@ -59,16 +53,10 @@ function snapshotLifecycleWins(
     snapshot.sentAt?.getTime() === existing.sentAt?.getTime() &&
     (snapshot.sentAt !== null) === (existing.sentAt !== null);
   const sameOutcome = sameSentAt && snapshot.errorMessage === existing.error;
-  const timestampDelta =
-    snapshot.updatedAt.getTime() - existing.updatedAt.getTime();
+  const timestampDelta = snapshot.updatedAt.getTime() - existing.updatedAt.getTime();
   if (timestampDelta < 0) return false;
   if (timestampDelta === 0) {
-    assertSameTimestampLifecycle(
-      existing.status,
-      snapshotStatus,
-      sameOutcome,
-      snapshot.id,
-    );
+    assertSameTimestampLifecycle(existing.status, snapshotStatus, sameOutcome, snapshot.id);
     return false;
   }
   if (isTerminal(existing.status) && !sameOutcome) {
@@ -81,9 +69,7 @@ function snapshotLifecycleWins(
       isTerminal(existing.status) && isTerminal(snapshotStatus)
         ? "conflicting terminal states"
         : `forbidden ${existing.status} to ${snapshotStatus} recovery transition`;
-    throw new AdminSnapshotConflictError(
-      `Reminder execution ${snapshot.id} has ${conflict}.`,
-    );
+    throw new AdminSnapshotConflictError(`Reminder execution ${snapshot.id} has ${conflict}.`);
   }
   return true;
 }
@@ -99,9 +85,7 @@ function assertExecutionIdentity(
   },
   snapshot: SnapshotExecution,
 ): void {
-  const parsedPayload = reminderQueuePayloadSchema.safeParse(
-    existing.queuePayload,
-  );
+  const parsedPayload = reminderQueuePayloadSchema.safeParse(existing.queuePayload);
   const conflict =
     existing.ruleId !== snapshot.ruleId ||
     existing.recipientEmail !== snapshot.recipientEmail ||
@@ -169,9 +153,7 @@ export async function upsertReminderExecutions(
     },
   });
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
-  const existingByDedupe = new Map(
-    existingRows.map((row) => [row.dedupeKey, row]),
-  );
+  const existingByDedupe = new Map(existingRows.map((row) => [row.dedupeKey, row]));
 
   for (const execution of reminderExecutions) {
     assertDedupeOwnership(existingByDedupe.get(execution.dedupeKey), execution);

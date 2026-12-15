@@ -3,11 +3,11 @@ import type {
   AiProviderCapabilityRuntimeConfig,
   ResolvedProviderProfile,
 } from "../../ai-provider/index.js";
-import type { GroundedAnswerInput } from "../application/report-assistant.ports.js";
-import { ReportAssistantProviderError } from "../application/report-assistant.ports.js";
+import type { GroundedAnswerInput } from "../application/report-assistant/report-assistant.ports.js";
+import { ReportAssistantProviderError } from "../application/report-assistant/report-assistant.ports.js";
 import type { GroundingBundle } from "../domain/context-builder.js";
 import { OpenAiCompatibleAnswerAdapter } from "./openai-compatible.answer-adapter.js";
-import { type OpenAiCompatibleTransport } from "./openai-compatible.transport.js";
+import { type OpenAiCompatibleTransport } from "./openai-compatible/openai-compatible.transport.js";
 
 const MAX_FAILURE_CODE_LENGTH = 80;
 const SYNTHETIC_GROUNDING: GroundingBundle = {
@@ -31,10 +31,7 @@ export const safeFailureCode = (error: unknown): string => {
       : error instanceof Error
         ? error.name
         : null;
-  const normalized = (source ?? "capability_failed").replaceAll(
-    /[^a-zA-Z0-9_.-]/gu,
-    "_",
-  );
+  const normalized = (source ?? "capability_failed").replaceAll(/[^a-zA-Z0-9_.-]/gu, "_");
   return (normalized || "capability_failed").slice(0, MAX_FAILURE_CODE_LENGTH);
 };
 

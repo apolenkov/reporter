@@ -6,9 +6,5 @@ import { RoleGate } from "../../../shared/ui/auth-runtime/role-gate";
 type Props = Readonly<{ children: ReactNode }>;
 
 export default function FeedbackLayout({ children }: Props) {
-  return (
-    <RoleGate allowedRoles={webEnv.productFeedbackInboxRoles()}>
-      {children}
-    </RoleGate>
-  );
+  return <RoleGate allowedRoles={webEnv.productFeedbackInboxRoles()}>{children}</RoleGate>;
 }

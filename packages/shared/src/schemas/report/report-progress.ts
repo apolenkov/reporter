@@ -16,10 +16,7 @@ export function computeReportProgress(
   const expected = new Set(expectedLeadIds);
   const submitted = new Set(
     sections
-      .filter(
-        ({ authorId, status }) =>
-          status === "submitted" && expected.has(authorId),
-      )
+      .filter(({ authorId, status }) => status === "submitted" && expected.has(authorId))
       .map(({ authorId }) => authorId),
   );
   return { submitted: submitted.size, total: expected.size };

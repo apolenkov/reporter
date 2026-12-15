@@ -3,12 +3,12 @@ import { parsePublishedSnapshot } from "@weeklyreport/report-persistence";
 import { z } from "zod";
 
 import { projectSectionCandidates } from "../src/modules/search/domain/candidate-projector.js";
-import type { SelectableReportSource } from "../src/modules/search/domain/period-source-selection.js";
+import type { SelectableReportSource } from "../src/modules/search/domain/period-source-selection/period-source-selection.js";
 import type {
   ReportOccurrence,
   SearchCandidate,
   SectionScope,
-} from "../src/modules/search/domain/report-retrieval.types.js";
+} from "../src/modules/search/domain/period-source-selection/report-retrieval.types.js";
 
 export type AssistantReadinessOptions = Readonly<{
   label: string;
@@ -45,11 +45,7 @@ function fail(
   );
 }
 
-function failSnapshot(
-  options: AssistantReadinessOptions,
-  reportId: string,
-  detail: string,
-): never {
+function failSnapshot(options: AssistantReadinessOptions, reportId: string, detail: string): never {
   return fail(options, "published_snapshot", reportId, detail);
 }
 
@@ -62,10 +58,7 @@ function publishedLifecycleIsValid(row: PublishedSnapshotRow): boolean {
   );
 }
 
-function snapshotIsValid(
-  snapshot: PublishedSnapshot,
-  reportId: string,
-): boolean {
+function snapshotIsValid(snapshot: PublishedSnapshot, reportId: string): boolean {
   return (
     snapshot !== null &&
     snapshot.reportId === reportId &&
@@ -89,11 +82,7 @@ function assertPublishedSnapshotRow(
   try {
     snapshot = parsePublishedSnapshot(row.publishedSnapshot);
   } catch {
-    failSnapshot(
-      options,
-      reportId,
-      "snapshot does not match the published schema",
-    );
+    failSnapshot(options, reportId, "snapshot does not match the published schema");
   }
   if (!snapshotIsValid(snapshot, reportId)) {
     failSnapshot(options, reportId, "snapshot is absent, empty, or mismatched");
@@ -147,20 +136,10 @@ function assertCandidateIdentity(
     identity.occurrenceId !== `${prefix}${identity.recordId}` ||
     !isValidRecordIdentity(candidate)
   ) {
-    fail(
-      options,
-      "identity",
-      occurrence.reportId,
-      "candidate identity is invalid",
-    );
+    fail(options, "identity", occurrence.reportId, "candidate identity is invalid");
   }
   if (seen.has(identity.occurrenceId)) {
-    fail(
-      options,
-      "identity",
-      occurrence.reportId,
-      "candidate occurrence is duplicated",
-    );
+    fail(options, "identity", occurrence.reportId, "candidate occurrence is duplicated");
   }
   seen.add(identity.occurrenceId);
   return { occurrenceId: identity.occurrenceId, kind: candidate.kind };
@@ -195,16 +174,9 @@ export function assertSelectedSources(
     );
   }
   for (const reportId of options.expectedPublishedReportIds) {
-    const source = selected.find(
-      (candidate) => candidate.reportId === reportId,
-    );
+    const source = selected.find((candidate) => candidate.reportId === reportId);
     if (source?.source !== "snapshot") {
-      fail(
-        options,
-        "published_source",
-        reportId,
-        "published source was not selected",
-      );
+      fail(options, "published_source", reportId, "published source was not selected");
     }
   }
 }
@@ -219,11 +191,7 @@ export function assertPrimarySections(
   );
   for (const source of selected) {
     const occurrence = occurrenceByReportId.get(source.reportId);
-    if (
-      occurrence?.sections.some(
-        (section) => section.authorId === options.actorId,
-      ) !== true
-    ) {
+    if (occurrence?.sections.some((section) => section.authorId === options.actorId) !== true) {
       failSource(
         options,
         source,
@@ -247,12 +215,7 @@ function authorizedOccurrenceFor(
   );
   return (
     authorizedOccurrence ??
-    fail(
-      options,
-      "authorization",
-      source.reportId,
-      "primary lead access was not granted",
-    )
+    fail(options, "authorization", source.reportId, "primary lead access was not granted")
   );
 }
 
@@ -269,12 +232,7 @@ function ownScopesFor(
   );
   return ownScopes.length > 0
     ? ownScopes
-    : failSource(
-        options,
-        source,
-        "primary lead section was not authorized",
-        "primary",
-      );
+    : failSource(options, source, "primary lead section was not authorized", "primary");
 }
 
 function projectOwnScopes(
@@ -283,17 +241,10 @@ function projectOwnScopes(
   ownScopes: readonly SectionScope[],
   options: AssistantReadinessOptions,
 ): readonly SearchCandidate[] {
-  const candidates = ownScopes.flatMap((scope) =>
-    projectSectionCandidates(occurrence, scope),
-  );
+  const candidates = ownScopes.flatMap((scope) => projectSectionCandidates(occurrence, scope));
   return candidates.length > 0
     ? candidates
-    : failSource(
-        options,
-        source,
-        "primary lead has no projectable candidates",
-        "candidates",
-      );
+    : failSource(options, source, "primary lead has no projectable candidates", "candidates");
 }
 
 export function digestSource(
@@ -307,14 +258,9 @@ export function digestSource(
   },
 ): readonly AssistantReadinessDigestEntry[] {
   const { authorizedOccurrences, scopes, options, seen } = context;
-  const authorizedOccurrence = authorizedOccurrenceFor(
-    source,
-    authorizedOccurrences,
-    options,
-  );
+  const authorizedOccurrence = authorizedOccurrenceFor(source, authorizedOccurrences, options);
   const ownScopes = ownScopesFor(source, scopes, options);
-  return projectOwnScopes(source, authorizedOccurrence, ownScopes, options).map(
-    (candidate) =>
-      assertCandidateIdentity(options, occurrence, candidate, seen),
+  return projectOwnScopes(source, authorizedOccurrence, ownScopes, options).map((candidate) =>
+    assertCandidateIdentity(options, occurrence, candidate, seen),
   );
 }

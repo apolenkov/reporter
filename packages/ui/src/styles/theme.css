@@ -109,10 +109,8 @@
   --shadow-primary-cta: 0 2px 12px rgba(0, 98, 65, 0.2);
   --shadow-card-resting: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-card-compact: 0 1px 2px rgba(0, 0, 0, 0.03);
-  --shadow-card-elevated:
-    0 0 0.5px 0 rgba(0, 0, 0, 0.14), 0 1px 1px 0 rgba(0, 0, 0, 0.24);
-  --shadow-sidebar-card:
-    0 0 0.5px 0 rgba(0, 0, 0, 0.06), 0 4px 10px -8px rgba(0, 0, 0, 0.18);
+  --shadow-card-elevated: 0 0 0.5px 0 rgba(0, 0, 0, 0.14), 0 1px 1px 0 rgba(0, 0, 0, 0.24);
+  --shadow-sidebar-card: 0 0 0.5px 0 rgba(0, 0, 0, 0.06), 0 4px 10px -8px rgba(0, 0, 0, 0.18);
   --shadow-portfolio-card-hover:
     0 8px 18px -14px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(0, 117, 74, 0.18);
   --shadow-stage-empty-hover: 0 0 0 2px rgba(0, 117, 74, 0.2);

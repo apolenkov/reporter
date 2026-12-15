@@ -1,8 +1,4 @@
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -11,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
-import { ReopenRequestsCard } from "../../dashboard/ui/reopen-requests-card";
+import { ReopenRequestsCard } from "../../dashboard/ui/reopen-requests-card/reopen-requests-card";
 import type { ReopenRequest } from "./reopen-request-card";
 import { ReopenTab } from "./reopen-tab";
 import { ReopenTabLabel } from "./reopen-tab-label";
@@ -22,38 +18,31 @@ const clientErrorReporting = vi.hoisted(() => ({
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock(
-  "../../../shared/lib/errors/client-error-reporting",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../shared/lib/errors/client-error-reporting")
-    >()),
-    logClientError: clientErrorReporting.logClientError,
-  }),
-);
+vi.mock("../../../shared/lib/errors/client-error-reporting", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/errors/client-error-reporting")>()),
+  logClientError: clientErrorReporting.logClientError,
+}));
 
 afterEach(() => {
   vi.unstubAllGlobals();
   clientErrorReporting.logClientError.mockClear();
 });
 
-const requests: readonly ReopenRequest[] = ["Alice", "Bob"].map(
-  (name, index) => ({
-    id: `request-${index}`,
-    status: "pending",
-    reason: `${name} reason`,
-    reviewNote: null,
-    reviewedAt: null,
-    reviewedBy: null,
-    createdAt: "2026-04-06T12:00:00.000Z",
-    requestedBy: { name, email: `${name.toLowerCase()}@example.com` },
-    report: {
-      periodStart: "2026-04-06T00:00:00.000Z",
-      periodEnd: "2026-04-10T00:00:00.000Z",
-      weekLabel: null,
-    },
-  }),
-);
+const requests: readonly ReopenRequest[] = ["Alice", "Bob"].map((name, index) => ({
+  id: `request-${index}`,
+  status: "pending",
+  reason: `${name} reason`,
+  reviewNote: null,
+  reviewedAt: null,
+  reviewedBy: null,
+  createdAt: "2026-04-06T12:00:00.000Z",
+  requestedBy: { name, email: `${name.toLowerCase()}@example.com` },
+  report: {
+    periodStart: "2026-04-06T00:00:00.000Z",
+    periodEnd: "2026-04-10T00:00:00.000Z",
+    weekLabel: null,
+  },
+}));
 
 function mountQueue(Component: typeof ReopenTab | typeof ReopenRequestsCard) {
   const reportInput = { reportId: "a0000000-0000-4000-8000-000000000001" };
@@ -104,9 +93,7 @@ function mountQueue(Component: typeof ReopenTab | typeof ReopenRequestsCard) {
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
@@ -259,9 +246,7 @@ describe("Admin reopen response cache recovery", () => {
     function Wrapper({ children }: { readonly children: ReactNode }) {
       return (
         <QueryClientProvider client={queryClient}>
-          <TRPCProxyContext.Provider value={proxy}>
-            {children}
-          </TRPCProxyContext.Provider>
+          <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
         </QueryClientProvider>
       );
     }
@@ -273,20 +258,12 @@ describe("Admin reopen response cache recovery", () => {
       { wrapper: Wrapper },
     );
 
-    const alice = expectDefined(
-      (await screen.findByText("Alice")).closest("li"),
-    );
-    expect(await screen.findByTestId("reopen-tab-count")).toHaveTextContent(
-      "1",
-    );
-    await userEvent.click(
-      within(alice).getByRole("button", { name: "Respond" }),
-    );
+    const alice = expectDefined((await screen.findByText("Alice")).closest("li"));
+    expect(await screen.findByTestId("reopen-tab-count")).toHaveTextContent("1");
+    await userEvent.click(within(alice).getByRole("button", { name: "Respond" }));
     const note = within(alice).getByRole("textbox");
     await userEvent.type(note, "Keep the race note");
-    await userEvent.click(
-      within(alice).getByRole("button", { name: "Approve" }),
-    );
+    await userEvent.click(within(alice).getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(mutation.calls).toHaveLength(1));
 
     const conflict = Object.assign(new Error("Request already processed"), {
@@ -300,9 +277,9 @@ describe("Admin reopen response cache recovery", () => {
     await waitFor(() => {
       expect(listCalls).toBe(2);
       expect(countCalls).toBe(2);
-      expect(
-        queryClient.getQueryData(proxy.admin.pendingReopenCount.queryKey()),
-      ).toEqual({ count: 0 });
+      expect(queryClient.getQueryData(proxy.admin.pendingReopenCount.queryKey())).toEqual({
+        count: 0,
+      });
     });
     expect(note).toBeEnabled();
     expect(note).toHaveValue("Keep the race note");

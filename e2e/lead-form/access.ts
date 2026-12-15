@@ -1,22 +1,10 @@
 import assert from "node:assert/strict";
 
-import {
-  DEV_LOGIN_EMAIL_BY_ROLE,
-  ROLE_HOME_PATH,
-  ROLE_LABEL,
-} from "@weeklyreport/shared";
+import { DEV_LOGIN_EMAIL_BY_ROLE, ROLE_HOME_PATH, ROLE_LABEL } from "@weeklyreport/shared";
 
 import { E2E_BASE_URL } from "../setup/base-url.js";
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
-import {
-  command,
-  findRole,
-  getAttr,
-  getUrl,
-  headSession,
-  open,
-  refsByRole,
-} from "./browser.js";
+import { command, findRole, getAttr, getUrl, headSession, open, refsByRole } from "./browser.js";
 import { waitScope, waitSnapshot } from "./helpers.js";
 
 const authenticatedLeadSessions = new Set<string | undefined>();
@@ -61,15 +49,10 @@ export async function openLeadReport(
   mode: "overview" | "slides" = "overview",
   session?: string,
 ): Promise<void> {
-  if (
-    !authenticatedLeadSessions.has(session ?? process.env.AGENT_BROWSER_SESSION)
-  ) {
+  if (!authenticatedLeadSessions.has(session ?? process.env.AGENT_BROWSER_SESSION)) {
     await loginAsLead(session);
   }
-  await open(
-    `/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=${mode}`,
-    session,
-  );
+  await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=${mode}`, session);
   await waitScope({ role: "heading", name: "My Report" }, session);
   const scope = {
     role: mode === "overview" ? "region" : "group",

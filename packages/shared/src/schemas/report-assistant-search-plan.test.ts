@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { searchPlanSchema } from "./report-assistant-search-plan.js";
+import { searchPlanSchema } from "./report-assistant-search-plan/report-assistant-search-plan.js";
 import { normalizeEntityReference } from "./report-assistant-search-plan-validation.js";
 
 const validPlan = () => ({
@@ -205,15 +205,11 @@ describe("searchPlanSchema", () => {
   });
 
   it.each(invalidPlans)("rejects %s", (_name, makeInvalid) => {
-    expect(searchPlanSchema.safeParse(makeInvalid(validPlan())).success).toBe(
-      false,
-    );
+    expect(searchPlanSchema.safeParse(makeInvalid(validPlan())).success).toBe(false);
   });
 
   it("rejects strict unknown fields and normalized duplicate references", () => {
-    expect(
-      searchPlanSchema.safeParse({ ...validPlan(), extra: true }).success,
-    ).toBe(false);
+    expect(searchPlanSchema.safeParse({ ...validPlan(), extra: true }).success).toBe(false);
     expect(
       searchPlanSchema.safeParse({
         ...validPlan(),
@@ -239,24 +235,15 @@ describe("searchPlanSchema", () => {
       },
       ["authors", "references"],
     ],
-    [
-      "record kinds",
-      { ...validPlan(), recordKinds: ["item", "item"] },
-      ["recordKinds"],
-    ],
-  ] as const)(
-    "reports duplicate %s on its input field",
-    (_name, plan, path) => {
-      const result = searchPlanSchema.safeParse(plan);
+    ["record kinds", { ...validPlan(), recordKinds: ["item", "item"] }, ["recordKinds"]],
+  ] as const)("reports duplicate %s on its input field", (_name, plan, path) => {
+    const result = searchPlanSchema.safeParse(plan);
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues).toContainEqual(
-          expect.objectContaining({ path: [...path] }),
-        );
-      }
-    },
-  );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(expect.objectContaining({ path: [...path] }));
+    }
+  });
 
   it.each([
     [
@@ -280,10 +267,7 @@ describe("searchPlanSchema", () => {
         },
       }),
     ],
-    [
-      "duplicate record kinds",
-      () => ({ ...validPlan(), recordKinds: ["item", "item"] }),
-    ],
+    ["duplicate record kinds", () => ({ ...validPlan(), recordKinds: ["item", "item"] })],
     [
       "priority ranks when priority is false",
       () => ({
@@ -333,9 +317,7 @@ describe("searchPlanSchema", () => {
 
 describe("normalizeEntityReference", () => {
   it("normalizes NFKC, every supported dash, whitespace, and trim", () => {
-    expect(normalizeEntityReference("\u00A0ＯＰＳ‐‑‒–—―−Team\u2003\n")).toBe(
-      "ops-------team",
-    );
+    expect(normalizeEntityReference("\u00A0ＯＰＳ‐‑‒–—―−Team\u2003\n")).toBe("ops-------team");
   });
 
   it("lowercases with locale-independent Unicode semantics", () => {

@@ -34,16 +34,10 @@ function ComparisonRows({ rows }: { readonly rows: readonly ComparisonRow[] }) {
     <tr key={r.projectId}>
       <StickyRowHeader>{r.projectName}</StickyRowHeader>
       <DataCell className="whitespace-nowrap">
-        <SlideStatusBadge
-          status={trafficLightToCanonical(r.statusB)}
-          labelVariant="screen"
-        />
+        <SlideStatusBadge status={trafficLightToCanonical(r.statusB)} labelVariant="screen" />
       </DataCell>
       <DataCell className="whitespace-nowrap">
-        <SlideStatusBadge
-          status={trafficLightToCanonical(r.statusA)}
-          labelVariant="screen"
-        />
+        <SlideStatusBadge status={trafficLightToCanonical(r.statusA)} labelVariant="screen" />
       </DataCell>
       <DataCell numeric>{r.riskCountB}</DataCell>
       <DataCell numeric>{r.riskCountA}</DataCell>
@@ -96,9 +90,7 @@ export function PeriodComparisonTable({
     }))
     .toSorted(compareBySeverityThenName)
     .map(({ row }) => row);
-  const unchanged = rows.every(
-    (row) => row.statusA === row.statusB && row.riskDelta === 0,
-  );
+  const unchanged = rows.every((row) => row.statusA === row.statusB && row.riskDelta === 0);
 
   const table = (
     <AnalyticsTable
@@ -126,10 +118,8 @@ export function PeriodComparisonTable({
   return (
     <>
       <p className="mb-3 text-sm text-muted-foreground">
-        Latest period{" "}
-        {formatPeriodRangeWithYear(periodB?.periodStart, periodB?.periodEnd)}{" "}
-        compared with previous period{" "}
-        {formatPeriodRangeWithYear(periodA?.periodStart, periodA?.periodEnd)}.
+        Latest period {formatPeriodRangeWithYear(periodB?.periodStart, periodB?.periodEnd)} compared
+        with previous period {formatPeriodRangeWithYear(periodA?.periodStart, periodA?.periodEnd)}.
         Risk change is latest minus previous.
       </p>
       {unchanged ? <UnchangedFold>{table}</UnchangedFold> : table}

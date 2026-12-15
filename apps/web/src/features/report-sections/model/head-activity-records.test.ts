@@ -46,16 +46,13 @@ describe("buildHeadActivityRecords", () => {
     expect(new Set(cards.map(({ key }) => key)).size).toBe(2);
     expect(
       cards.every(
-        ({ activityName, note }) =>
-          activityName === "Weekly title" && note === "Saved note",
+        ({ activityName, note }) => activityName === "Weekly title" && note === "Saved note",
       ),
     ).toBe(true);
-    expect(
-      cards.find(({ authorId }) => authorId === section.authorId)?.nextItems[0],
-    ).toBe(section.items[0]);
-    expect(
-      cards.find(({ authorId }) => authorId === other.authorId)?.canReview,
-    ).toBe(false);
+    expect(cards.find(({ authorId }) => authorId === section.authorId)?.nextItems[0]).toBe(
+      section.items[0],
+    );
+    expect(cards.find(({ authorId }) => authorId === other.authorId)?.canReview).toBe(false);
     expect(cards[0]?.nextItems[0]).toMatchObject({
       comments: [],
       outcomeHistory: [],
@@ -172,9 +169,7 @@ describe("buildHeadActivityRecords", () => {
     expect(new Set(cards.map((card) => card.key)).size).toBe(2);
     expect(
       cards.every(
-        (card) =>
-          card.tone === null &&
-          card.activityName === "Activity details unavailable",
+        (card) => card.tone === null && card.activityName === "Activity details unavailable",
       ),
     ).toBe(true);
     expect(cards[0]?.nextItems[0]?.id).toBe(first.items[0]?.id);

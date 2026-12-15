@@ -73,8 +73,7 @@ const footerText = ({ shortName, fullName }: OrganizationBrand): string =>
   `— ${shortName} (Weekly status reporting for ${fullName})`;
 
 function renderDeadline(props: DeadlineEmailProps): RenderedEmail {
-  const { leadName, reportPeriod, deadlineIso, sectionUrl, organization } =
-    props;
+  const { leadName, reportPeriod, deadlineIso, sectionUrl, organization } = props;
   const deadline = formatDeadline(deadlineIso);
   const html = page(
     "Weekly status report section deadline reminder",
@@ -126,8 +125,7 @@ function renderEscalation(props: EscalationEmailProps): RenderedEmail {
     `The following lead${one ? "" : "s"} ${one ? "has" : "have"} not submitted their section of the ${reportPeriod} weekly report (${cycleDate}):`,
     "",
     ...lateLeads.map(
-      (lead) =>
-        `  - ${lead.leadName} — ${lead.sectionTitle} (deadline ${lead.deadlineIso})`,
+      (lead) => `  - ${lead.leadName} — ${lead.sectionTitle} (deadline ${lead.deadlineIso})`,
     ),
     "",
     footerText(organization),
@@ -139,11 +137,11 @@ function renderEscalation(props: EscalationEmailProps): RenderedEmail {
 export function renderEmail(input: EmailRenderInput): Promise<RenderedEmail> {
   try {
     return Promise.resolve(
-      input.kind === "deadline"
-        ? renderDeadline(input.props)
-        : renderEscalation(input.props),
+      input.kind === "deadline" ? renderDeadline(input.props) : renderEscalation(input.props),
     );
   } catch (error) {
-    return Promise.reject(error);
+    return Promise.reject(
+      error instanceof Error ? error : new Error("Email render failed", { cause: error }),
+    );
   }
 }

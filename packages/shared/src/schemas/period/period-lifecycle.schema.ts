@@ -11,13 +11,7 @@ const lifecycleTupleKey = (value: {
   readonly status: string;
   readonly archived: boolean;
   readonly periodStatus: string;
-}) =>
-  [
-    value.periodState,
-    value.status,
-    String(value.archived),
-    value.periodStatus,
-  ].join("|");
+}) => [value.periodState, value.status, String(value.archived), value.periodStatus].join("|");
 
 const VALID_LIFECYCLE_TUPLES = new Set([
   "scheduled|draft|false|open",
@@ -48,72 +42,39 @@ const lifecycleFieldsSchema = z.object({
 
 type LifecycleFields = z.infer<typeof lifecycleFieldsSchema>;
 
-function addIssue(
-  context: z.RefinementCtx,
-  path: keyof LifecycleFields,
-  message: string,
-): void {
+function addIssue(context: z.RefinementCtx, path: keyof LifecycleFields, message: string): void {
   context.addIssue({ code: "custom", path: [path], message });
 }
 
-function validateDraftMetadata(
-  value: LifecycleFields,
-  context: z.RefinementCtx,
-): void {
+function validateDraftMetadata(value: LifecycleFields, context: z.RefinementCtx): void {
   if (value.status === "published") return;
 
   if (value.publishedAt !== null) {
     addIssue(context, "publishedAt", "Draft periods cannot have publishedAt.");
   }
   if (value.publishedById !== null) {
-    addIssue(
-      context,
-      "publishedById",
-      "Draft periods cannot have a publisher.",
-    );
+    addIssue(context, "publishedById", "Draft periods cannot have a publisher.");
   }
   if (value.reopenedAt !== null) {
     addIssue(context, "reopenedAt", "Draft periods cannot have reopenedAt.");
   }
   if (value.autoPublished) {
-    addIssue(
-      context,
-      "autoPublished",
-      "Draft periods cannot be marked auto-published.",
-    );
+    addIssue(context, "autoPublished", "Draft periods cannot be marked auto-published.");
   }
   if (value.autoArchived) {
-    addIssue(
-      context,
-      "autoArchived",
-      "Draft periods cannot be marked auto-archived.",
-    );
+    addIssue(context, "autoArchived", "Draft periods cannot be marked auto-archived.");
   }
 }
 
-function validatePublishedMetadata(
-  value: LifecycleFields,
-  context: z.RefinementCtx,
-): void {
+function validatePublishedMetadata(value: LifecycleFields, context: z.RefinementCtx): void {
   if (value.status === "published" && value.publishedAt === null) {
-    addIssue(
-      context,
-      "publishedAt",
-      "Published periods require a publication timestamp.",
-    );
+    addIssue(context, "publishedAt", "Published periods require a publication timestamp.");
   }
 }
 
-function validateReopenedTimestamp(
-  value: LifecycleFields,
-  context: z.RefinementCtx,
-): void {
+function validateReopenedTimestamp(value: LifecycleFields, context: z.RefinementCtx): void {
   if (value.periodStatus === "reopened" && value.reopenedAt === null) {
-    addIssue(
-      context,
-      "reopenedAt",
-      "Reopened periods require a reopen timestamp.",
-    );
+    addIssue(context, "reopenedAt", "Reopened periods require a reopen timestamp.");
   }
 }
 
@@ -121,26 +82,16 @@ function validateReopenedTimestamp(
 export const currentPeriodLifecycleSchema = lifecycleFieldsSchema
   .superRefine((value, context) => {
     if (!VALID_LIFECYCLE_TUPLES.has(lifecycleTupleKey(value))) {
-      addIssue(
-        context,
-        "periodState",
-        "The lifecycle fields contradict each other.",
-      );
+      addIssue(context, "periodState", "The lifecycle fields contradict each other.");
     }
     validateDraftMetadata(value, context);
     validatePublishedMetadata(value, context);
     if (value.autoArchived && !value.archived) {
-      addIssue(
-        context,
-        "autoArchived",
-        "Auto-archived periods must be archived.",
-      );
+      addIssue(context, "autoArchived", "Auto-archived periods must be archived.");
     }
     validateReopenedTimestamp(value, context);
   })
   .readonly();
 
 /** Complete lifecycle value accepted at current API and persistence seams. */
-export type CurrentPeriodLifecycle = z.infer<
-  typeof currentPeriodLifecycleSchema
->;
+export type CurrentPeriodLifecycle = z.infer<typeof currentPeriodLifecycleSchema>;

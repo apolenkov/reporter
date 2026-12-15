@@ -58,11 +58,8 @@ function getTooltipPlacement(
 ): "above" | "below" {
   const aboveTop = rect.top - TOOLTIP_VERTICAL_GAP_PX;
   const belowTop = rect.bottom + TOOLTIP_VERTICAL_GAP_PX;
-  const aboveFits =
-    aboveTop - height >= TOOLTIP_VIEWPORT_GAP_PX || height === 0;
-  const belowFits =
-    belowTop + height <= viewportHeight - TOOLTIP_VIEWPORT_GAP_PX ||
-    height === 0;
+  const aboveFits = aboveTop - height >= TOOLTIP_VIEWPORT_GAP_PX || height === 0;
+  const belowFits = belowTop + height <= viewportHeight - TOOLTIP_VIEWPORT_GAP_PX || height === 0;
   if (!aboveFits && belowFits) return "below";
   if (!aboveFits && !belowFits && viewportHeight - rect.bottom > rect.top) {
     return "below";
@@ -78,17 +75,9 @@ function clampTooltipTop(
 ): number {
   if (height === 0 || viewportHeight === 0) return top;
   if (placement === "above") {
-    return clamp(
-      top,
-      TOOLTIP_VIEWPORT_GAP_PX + height,
-      viewportHeight - TOOLTIP_VIEWPORT_GAP_PX,
-    );
+    return clamp(top, TOOLTIP_VIEWPORT_GAP_PX + height, viewportHeight - TOOLTIP_VIEWPORT_GAP_PX);
   }
-  return clamp(
-    top,
-    TOOLTIP_VIEWPORT_GAP_PX,
-    viewportHeight - TOOLTIP_VIEWPORT_GAP_PX - height,
-  );
+  return clamp(top, TOOLTIP_VIEWPORT_GAP_PX, viewportHeight - TOOLTIP_VIEWPORT_GAP_PX - height);
 }
 
 function positionTooltip(rect: DOMRect, size: TooltipSize) {
@@ -131,11 +120,7 @@ export function useSdlcTooltip(): ContextValue {
   return useMemo(() => ({ show, hide }), [show, hide]);
 }
 
-export function SdlcTooltipProvider({
-  children,
-}: {
-  readonly children: ReactNode;
-}) {
+export function SdlcTooltipProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<TooltipState | null>(null);
   const mounted = useHydratedClient();
   const tooltipRef = useRef<HTMLDivElement | null>(null);
@@ -180,15 +165,10 @@ export function SdlcTooltipProvider({
     ) {
       return;
     }
-    setState((current) =>
-      current === state ? { ...current, ...position } : current,
-    );
+    setState((current) => (current === state ? { ...current, ...position } : current));
   }, [state]);
 
-  const value = useMemo<ProviderContextValue>(
-    () => ({ show, hide }),
-    [show, hide],
-  );
+  const value = useMemo<ProviderContextValue>(() => ({ show, hide }), [show, hide]);
 
   return (
     <SdlcTooltipContext.Provider value={value}>

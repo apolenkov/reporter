@@ -1,27 +1,21 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton } from "@weeklyreport/ui/components/ui/skeleton";
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, Suspense, useEffect } from "react";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
-import { REPORTS_ROUTE } from "../../../../shared/ui/navigation/nav-links";
+import { REPORTS_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 
 // Resolve the viewer-specific destination through the existing browser tRPC
 // query, then preserve the recovery marker while replacing this entry route.
 function ReportsLatestShell({ children }: { readonly children: ReactNode }) {
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="min-h-screen bg-[var(--color-background)]"
-    >
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {children}
-      </div>
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--color-background)]">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
     </main>
   );
 }
@@ -48,8 +42,7 @@ function ReportsLatestContent() {
   const trpc = useTRPC();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const recovery =
-    getScalarSearchParam(searchParams, "recovery") === "1" ? "1" : "0";
+  const recovery = getScalarSearchParam(searchParams, "recovery") === "1" ? "1" : "0";
 
   const latestQ = useQuery(trpc.reports.latestForViewer.queryOptions());
   useQueryErrorHandler(latestQ, {
@@ -62,12 +55,9 @@ function ReportsLatestContent() {
 
   useEffect(() => {
     if (reportId) {
-      router.replace(
-        `${REPORTS_ROUTE}/${reportId}?source=status&recovery=${recovery}`,
-        {
-          scroll: false,
-        },
-      );
+      router.replace(`${REPORTS_ROUTE}/${reportId}?source=status&recovery=${recovery}`, {
+        scroll: false,
+      });
     }
   }, [reportId, router, recovery]);
 

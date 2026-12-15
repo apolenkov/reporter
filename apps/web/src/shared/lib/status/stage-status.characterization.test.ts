@@ -14,12 +14,7 @@ const WITHOUT_RISKS: Readonly<Record<Grid, Grid>> = {
 };
 
 describe("deriveEffectiveStageStatus — characterization grid", () => {
-  const explicitStatuses: readonly Grid[] = [
-    "empty",
-    "on-track",
-    "at-risk",
-    "blocked",
-  ];
+  const explicitStatuses: readonly Grid[] = ["empty", "on-track", "at-risk", "blocked"];
   const riskSets: {
     readonly label: string;
     readonly risks: readonly { severity: RiskSeverity }[];
@@ -51,12 +46,9 @@ describe("deriveEffectiveStageStatus — characterization grid", () => {
     })),
   );
 
-  it.each(cases)(
-    "explicit=$explicit risks=$riskLabel",
-    ({ explicit, risks, expected }) => {
-      expect(deriveEffectiveStageStatus(explicit, risks)).toBe(expected);
-    },
-  );
+  it.each(cases)("explicit=$explicit risks=$riskLabel", ({ explicit, risks, expected }) => {
+    expect(deriveEffectiveStageStatus(explicit, risks)).toBe(expected);
+  });
 
   it("collapse-down: manual at-risk/blocked with no backing risk collapses to on-track", () => {
     expect(deriveEffectiveStageStatus("at-risk", [])).toBe("on-track");

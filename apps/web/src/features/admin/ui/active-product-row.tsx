@@ -2,12 +2,9 @@
 
 import { STAGE_NAMES } from "@weeklyreport/shared";
 
-import { RotatingChevron } from "../../../shared/ui/report-shell/rotating-chevron";
-import type { AdminProductView, AdminUserView } from "../model/admin-types";
-import {
-  ProductGroupChips,
-  type ProductGroupsView,
-} from "./product-group-chips";
+import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
+import type { AdminProductView, AdminUserView } from "../model/admin-types/admin-types";
+import { ProductGroupChips, type ProductGroupsView } from "./jobs-tab/product-group-chips";
 import { StageAssignmentEditor } from "./stage-assignments/stage-assignment-editor";
 
 const PRODUCT_ROW_TOUCH_TARGET_CLASS =
@@ -142,9 +139,7 @@ function ProductRowActions({
   return (
     <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        {countsError
-          ? "Stages unavailable"
-          : `${assignedCount}/${STAGE_NAMES.length} stages`}
+        {countsError ? "Stages unavailable" : `${assignedCount}/${STAGE_NAMES.length} stages`}
       </span>
       <button
         type="button"

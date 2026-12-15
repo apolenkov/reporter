@@ -3,10 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(
-  new URL(
-    "./20260904203000_item_next_commitment/migration.sql",
-    import.meta.url,
-  ),
+  new URL("./20260904203000_item_next_commitment/migration.sql", import.meta.url),
   "utf8",
 );
 const initMigration = readFileSync(
@@ -53,9 +50,7 @@ describe("item week-status migration history", () => {
 
   it("limits nonblank commitments to unfinished current work", () => {
     expect(migration).toContain('CONSTRAINT "Item_next_step_check"');
-    expect(migration).toContain(
-      `"type" = 'current' AND "workflowStatus" <> 'done'`,
-    );
+    expect(migration).toContain(`"type" = 'current' AND "workflowStatus" <> 'done'`);
     expect(migration).toContain(`btrim("nextStepText") <> ''`);
   });
 });

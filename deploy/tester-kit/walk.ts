@@ -61,10 +61,7 @@ function parseFlag(options: Options, flag: string, rest: string[]): void {
   else if (flag === "--reset") options.reset = true;
   else if (flag === "--full") options.full = true;
   else if (flag.startsWith("--out=")) {
-    options.out = optionValue(
-      flag.slice("--out=".length),
-      "--out needs a value",
-    );
+    options.out = optionValue(flag.slice("--out=".length), "--out needs a value");
   } else if (flag !== "--quick") options.extra.push(flag);
 }
 
@@ -97,11 +94,10 @@ async function preflight(): Promise<void> {
 }
 
 const crawler = (script: string, ...args: string[]): Promise<number> =>
-  run("node", [
-    "--experimental-strip-types",
-    `scripts/ui-crawl/${script}.ts`,
-    ...args,
-  ]);
+  run("node", ["--experimental-strip-types", `scripts/ui-crawl/${script}.ts`, ...args]);
+
+const crawlScript = "crawl/crawl";
+const mergeScript = "full-probe/merge";
 
 const reset = (...args: string[]): Promise<number> =>
   run("node", [`${HERE}/reset.ts`, "--yes", ...args]);
@@ -109,7 +105,7 @@ const reset = (...args: string[]): Promise<number> =>
 async function quickWalk(options: Options): Promise<void> {
   const out = options.out || `${STATE_DIR}/crawl-${timestamp()}`;
   let result = await crawler(
-    "crawl",
+    crawlScript,
     "--quick",
     "--roles",
     options.roles,
@@ -149,7 +145,7 @@ async function crawl(walk: FullWalk, pass: Pass): Promise<void> {
   // The pass directory exists before the crawler can fail, so the merge reports it as missing.
   mkdirSync(out, { recursive: true });
   const status = await crawler(
-    "crawl",
+    crawlScript,
     "--full",
     "--url",
     APP_URL,
@@ -170,11 +166,7 @@ async function crawl(walk: FullWalk, pass: Pass): Promise<void> {
 const withoutAdmin = (roles: string): string =>
   `,${roles},`.replace(",admin,", ",").replace(/^,/u, "").replace(/,$/u, "");
 
-async function walkState(
-  walk: FullWalk,
-  state: string,
-  first: boolean,
-): Promise<void> {
+async function walkState(walk: FullWalk, state: string, first: boolean): Promise<void> {
   const { roles } = walk.options;
   const manifest = `${walk.out}/fixtures/${state}.json`;
   say(`== state: ${state}`);
@@ -207,7 +199,7 @@ async function walkStates(walk: FullWalk): Promise<void> {
   for (const [index, state] of states.entries()) {
     await walkState(walk, state, index === 0);
   }
-  if ((await crawler("merge", walk.out)) !== 0) walk.failed = true;
+  if ((await crawler(mergeScript, walk.out)) !== 0) walk.failed = true;
   say(`Full walk report: ${walk.out}/report.md`);
   if (walk.failed) exit(1);
 }
@@ -227,10 +219,7 @@ async function fullWalk(options: Options): Promise<void> {
   if (guard !== 0) exit(guard);
   const lock = testerLock();
   if (lock !== 0) exit(lock);
-  await withCleanup(
-    () => walkStates({ options, out, failed: false }),
-    finalReset,
-  );
+  await withCleanup(() => walkStates({ options, out, failed: false }), finalReset);
 }
 
 await main(async () => {

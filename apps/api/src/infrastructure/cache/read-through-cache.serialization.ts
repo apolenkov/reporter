@@ -3,8 +3,7 @@
 // A cache hit is only trusted when the parsed value passes the optional type
 // predicate. Parsing and validation are separate failure modes: a validator
 // that throws is a validation failure, never a parse failure.
-export type ParseOutcome =
-  { readonly ok: true; readonly value: unknown } | { readonly ok: false };
+export type ParseOutcome = { readonly ok: true; readonly value: unknown } | { readonly ok: false };
 
 export function parseJson(cached: string): ParseOutcome {
   try {
@@ -14,8 +13,7 @@ export function parseJson(cached: string): ParseOutcome {
   }
 }
 
-export type Serialized =
-  { readonly ok: true; readonly value: string } | { readonly ok: false };
+export type Serialized = { readonly ok: true; readonly value: string } | { readonly ok: false };
 
 // JSON.stringify throws on BigInt, circular structures and a throwing toJSON, and
 // returns undefined for functions and symbols. A cache write must never turn a
@@ -24,9 +22,7 @@ export type Serialized =
 export function serializeForCache(value: unknown): Serialized {
   try {
     const serialized: unknown = JSON.stringify(value);
-    return typeof serialized === "string"
-      ? { ok: true, value: serialized }
-      : { ok: false };
+    return typeof serialized === "string" ? { ok: true, value: serialized } : { ok: false };
   } catch {
     return { ok: false };
   }

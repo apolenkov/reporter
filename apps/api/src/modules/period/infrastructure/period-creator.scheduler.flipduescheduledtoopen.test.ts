@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  asStub,
-  sqlText,
-  W,
-  W_END,
-} from "./period-creator.scheduler.fixtures.js";
+import { asStub, sqlText, W, W_END } from "./period-creator.scheduler.fixtures.js";
 import { flipDueScheduledToOpen } from "./period-creator.scheduler.js";
 
 interface FlipReportStub {
@@ -13,10 +8,7 @@ interface FlipReportStub {
   updateMany: ReturnType<typeof vi.fn>;
 }
 
-function makeFlipPrisma(
-  report: FlipReportStub,
-  policies: readonly object[] = [],
-) {
+function makeFlipPrisma(report: FlipReportStub, policies: readonly object[] = []) {
   const $queryRaw = vi.fn((query: unknown) =>
     sqlText(query).includes('FROM "ReminderPolicy"')
       ? policies
@@ -46,9 +38,7 @@ function makeFlipPrisma(
     report,
     $queryRaw,
     reminderRule,
-    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    ),
+    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
   };
 }
 
@@ -122,8 +112,7 @@ describe("flipDueScheduledToOpen", () => {
     expect(logger.warn).not.toHaveBeenCalled();
     expect(prisma.$transaction).toHaveBeenCalledOnce();
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
-    const createArgs = prisma.reminderRule.create.mock
-      .calls[0]?.[0] as unknown as {
+    const createArgs = prisma.reminderRule.create.mock.calls[0]?.[0] as unknown as {
       data: Record<string, unknown>;
     };
     expect(createArgs.data).toMatchObject({

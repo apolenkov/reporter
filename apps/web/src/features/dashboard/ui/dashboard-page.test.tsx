@@ -15,7 +15,7 @@ import {
   queryStates,
   setQueryState,
 } from "./dashboard-page.fixtures";
-import { DASHBOARD_LOAD_STALL_MS } from "./use-dashboard-query-recovery";
+import { DASHBOARD_LOAD_STALL_MS } from "./reopen-requests-card/use-dashboard-query-recovery";
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: vi.fn(),
@@ -56,12 +56,12 @@ vi.mock("../model/dashboard", () => ({
     pendingLeads: [],
   }),
 }));
-vi.mock("./kpi-cards", () => ({ KpiCards: () => <div>KPI</div> }));
-vi.mock("./lead-summary-table", () => ({
+vi.mock("./dashboard-source-slot/kpi-cards", () => ({ KpiCards: () => <div>KPI</div> }));
+vi.mock("./dashboard-source-slot/lead-summary-table", () => ({
   LeadSummaryTable: () => <div>Lead summary</div>,
 }));
 vi.mock("./alert-bar", () => ({ AlertBar: () => <div>Alerts</div> }));
-vi.mock("./reopen-requests-card", () => ({
+vi.mock("./reopen-requests-card/reopen-requests-card", () => ({
   ReopenRequestsCard: () => <div>Reopen requests</div>,
 }));
 vi.mock("./blocked-at-risk-table", () => ({
@@ -98,9 +98,7 @@ describe("DashboardPage progressive readiness", () => {
     expect(screen.getByText("Lead summary")).toBeInTheDocument();
     expect(screen.getByText("Reopen requests")).toBeInTheDocument();
     expect(screen.getByText("Blocked")).toBeInTheDocument();
-    expect(
-      document.querySelector("[data-dashboard-loading='true']"),
-    ).not.toBeInTheDocument();
+    expect(document.querySelector("[data-dashboard-loading='true']")).not.toBeInTheDocument();
   });
 
   it("uses the validated session organization when the dashboard is mounted under a session", () => {
@@ -126,9 +124,7 @@ describe("DashboardPage progressive readiness", () => {
         <DashboardPage />
       </SessionContext.Provider>,
     );
-    expect(
-      screen.getByText("Week 20 · Example Software Department"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Week 20 · Example Software Department")).toBeInTheDocument();
   });
 
   it("keeps every weekly-backed panel visible while review remains pending", () => {
@@ -143,18 +139,11 @@ describe("DashboardPage progressive readiness", () => {
     const bulkActions = screen.getByText("Bulk actions");
     expect(bulkActions).toBeInTheDocument();
     fireEvent.click(bulkActions);
-    expect(
-      screen.getByRole("button", { name: "Revoke all (2)" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Revoke all (2)" })).toBeVisible();
     expect(screen.getByText("KPI")).toBeInTheDocument();
     expect(screen.getByText("Blocked")).toBeInTheDocument();
-    expect(screen.getByText("Loading review data…")).toHaveAttribute(
-      "role",
-      "status",
-    );
-    expect(
-      document.querySelector("[data-dashboard-loading='true']"),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText("Loading review data…")).toHaveAttribute("role", "status");
+    expect(document.querySelector("[data-dashboard-loading='true']")).not.toBeInTheDocument();
 
     setQueryState("review.dashboard", { data: [] });
     rerender(<DashboardPage />);
@@ -168,15 +157,11 @@ describe("DashboardPage progressive readiness", () => {
 
     const toggle = screen.getByRole("button", { name: "Bulk actions" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(
-      screen.queryByRole("button", { name: /Revoke all/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Revoke all/ })).not.toBeInTheDocument();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(
-      screen.getByRole("button", { name: "Revoke all (2)" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Revoke all (2)" })).toBeVisible();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -193,9 +178,7 @@ describe("DashboardPage progressive readiness", () => {
     expect(screen.getByTestId("dashboard-kpi-loading")).toBeInTheDocument();
     expect(screen.getByTestId("dashboard-leads-loading")).toBeInTheDocument();
     expect(screen.getByTestId("dashboard-blocked-loading")).toBeInTheDocument();
-    expect(
-      document.querySelector("[data-dashboard-loading='true']"),
-    ).toBeInTheDocument();
+    expect(document.querySelector("[data-dashboard-loading='true']")).toBeInTheDocument();
   });
 
   it("reserves queue row and action-track geometry in the leads skeleton", () => {
@@ -209,9 +192,7 @@ describe("DashboardPage progressive readiness", () => {
     const skeleton = screen.getByTestId("dashboard-leads-loading");
     // Same grid template as loaded rows + full-height action tracks.
     expect(skeleton.querySelectorAll("li").length).toBeGreaterThan(0);
-    expect(
-      skeleton.querySelectorAll('[class*="--dashboard-action-h"]').length,
-    ).toBeGreaterThan(0);
+    expect(skeleton.querySelectorAll('[class*="--dashboard-action-h"]').length).toBeGreaterThan(0);
   });
 
   it("renders the weekly queue while optional activity freshness is pending", () => {
@@ -229,9 +210,7 @@ describe("DashboardPage progressive readiness", () => {
     expect(screen.getByText("Alerts")).toBeInTheDocument();
     expect(screen.getByText("Reopen requests")).toBeInTheDocument();
     expect(screen.getByText("Blocked")).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("dashboard-leads-loading"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("dashboard-leads-loading")).not.toBeInTheDocument();
   });
 
   it("keeps the weekly queue visible and retries only failed activity freshness", () => {
@@ -310,9 +289,7 @@ describe("DashboardPage progressive readiness", () => {
     });
     render(<DashboardPage />);
     expect(screen.getByText("No active reporting period")).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("dashboard-leads-loading"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("dashboard-leads-loading")).not.toBeInTheDocument();
   });
 
   it("marks and refetches only the query that stalls", async () => {

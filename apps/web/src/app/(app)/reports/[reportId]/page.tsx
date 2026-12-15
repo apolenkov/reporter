@@ -12,30 +12,17 @@ interface Props {
 }
 
 // Read-only ViewerReportShell; mutation affordances stay off the viewer.
-export default async function PublishedReportPage({
-  params,
-  searchParams,
-}: Props) {
+export default async function PublishedReportPage({ params, searchParams }: Props) {
   const { reportId } = await params;
   const { authorId, mode: modeParam } = await searchParams;
   const mode = modeParam === "slides" ? "slides" : "form";
   const resolvedAuthorId = typeof authorId === "string" ? authorId : undefined;
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="min-h-screen bg-[var(--color-background)]"
-    >
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--color-background)]">
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
-        <Suspense
-          fallback={<WeeklyReportSkeleton mode={mode} audience="viewer" />}
-        >
-          <ViewerReportShell
-            reportId={reportId}
-            mode={mode}
-            authorId={resolvedAuthorId}
-          />
+        <Suspense fallback={<WeeklyReportSkeleton mode={mode} audience="viewer" />}>
+          <ViewerReportShell reportId={reportId} mode={mode} authorId={resolvedAuthorId} />
         </Suspense>
       </div>
     </main>

@@ -1,11 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import {
-  DecisionRecordContent,
-  ItemRecordContent,
-  RiskRecordContent,
-} from "./report-record-rows";
+import { DecisionRecordContent, ItemRecordContent, RiskRecordContent } from "./report-record-rows";
 
 describe("read-only record rows", () => {
   it("keeps unresolved record text read-only without duplicating wrapper badges", () => {
@@ -86,9 +82,7 @@ describe("read-only record rows", () => {
     expect(screen.getByText("Deliver")).toBeInTheDocument();
     expect(screen.getByText("Next commitment: Follow up")).toBeInTheDocument();
     expect(screen.getByText("Won't do: Superseded")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Marked Won't do by Ada · 2026-10-20 10:15 UTC/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Marked Won't do by Ada · 2026-10-20 10:15 UTC/)).toBeInTheDocument();
     expect(screen.getByText(/Planned next step by Ada/)).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

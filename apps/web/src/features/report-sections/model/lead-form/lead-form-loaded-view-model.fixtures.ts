@@ -1,13 +1,7 @@
-import type {
-  MyHistoryEntry,
-  ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import type { MyHistoryEntry, ReportSectionReadModel } from "@weeklyreport/shared";
 
-import type { CrossAuthorContentRow } from "../lead-cross-author-content";
-import {
-  makeDraftMergeSection,
-  PROJECT_ID,
-} from "./draft/lead-form-draft-merge-test-fixtures";
+import type { CrossAuthorContentRow } from "../item-status/lead-cross-author-content";
+import { makeDraftMergeSection, PROJECT_ID } from "./draft/lead-form-draft-merge-test-fixtures";
 import { type LeadFormLoadedInput } from "./lead-form-loaded-view-model";
 
 export const FOREIGN_AUTHOR_ID = "f0f0f0f0-f0f0-4f0f-8f0f-f0f0f0f0f0f0";
@@ -92,9 +86,7 @@ function makeForeignContent(): CrossAuthorContentRow[] {
   ];
 }
 
-export function makeInput(
-  overrides: Partial<LeadFormLoadedInput> = {},
-): LeadFormLoadedInput {
+export function makeInput(overrides: Partial<LeadFormLoadedInput> = {}): LeadFormLoadedInput {
   const section = makeSection();
   return {
     active: section,

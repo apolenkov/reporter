@@ -37,9 +37,7 @@ describe("reopenRequestListInputSchema", () => {
       search: "Weekly 36",
       direction: "forward",
     });
-    expectTypeOf(input.cursor).toEqualTypeOf<
-      ReopenRequestCursor | null | undefined
-    >();
+    expectTypeOf(input.cursor).toEqualTypeOf<ReopenRequestCursor | null | undefined>();
   });
 
   it.each([
@@ -52,9 +50,7 @@ describe("reopenRequestListInputSchema", () => {
     ["backward traversal", { cursor: CURSOR, direction: "backward" }],
     ["unknown property", { totalCount: true }],
   ])("rejects %s", (_label, candidate) => {
-    expect(reopenRequestListInputSchema.safeParse(candidate).success).toBe(
-      false,
-    );
+    expect(reopenRequestListInputSchema.safeParse(candidate).success).toBe(false);
   });
 });
 

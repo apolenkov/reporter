@@ -1,8 +1,5 @@
 import type { LeadStatus } from "../../report-sections";
-import type {
-  LeadPriority,
-  ReviewPresentation,
-} from "./dashboard-lead-presentation";
+import type { LeadPriority, ReviewPresentation } from "./dashboard-lead-presentation";
 
 interface PrioritizedLead {
   readonly priority: LeadPriority;
@@ -27,12 +24,8 @@ export function queuePriority(
   return status === "submitted" ? "complete" : "active";
 }
 
-export function compareLeadPriority(
-  left: PrioritizedLead,
-  right: PrioritizedLead,
-): number {
+export function compareLeadPriority(left: PrioritizedLead, right: PrioritizedLead): number {
   const priorityDifference =
-    QUEUE_PRIORITY_ORDER.indexOf(left.priority) -
-    QUEUE_PRIORITY_ORDER.indexOf(right.priority);
+    QUEUE_PRIORITY_ORDER.indexOf(left.priority) - QUEUE_PRIORITY_ORDER.indexOf(right.priority);
   return priorityDifference || left.name.localeCompare(right.name, "en");
 }

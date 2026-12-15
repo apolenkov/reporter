@@ -2,15 +2,12 @@ import type { Job } from "bullmq";
 import { describe, expect, it, type Mock, vi } from "vitest";
 
 import type { EnvConfig } from "../../../infrastructure/config/env.schema.js";
-import { type AppLogger, createNullLogger } from "../../../lib/logger.js";
+import { type AppLogger, createNullLogger } from "../../../lib/logger/logger.js";
 import { AiProviderTestProcessor } from "./ai-provider-test.processor.js";
 import type { AiProviderTestJobData } from "./ai-provider-test.queue.js";
 
 interface FailureSeam {
-  onJobFailed(
-    job: Job<AiProviderTestJobData> | undefined,
-    error: Error,
-  ): Promise<void>;
+  onJobFailed(job: Job<AiProviderTestJobData> | undefined, error: Error): Promise<void>;
 }
 
 const STUB_ENV = {
@@ -20,19 +17,15 @@ const STUB_ENV = {
 } as EnvConfig;
 
 type SpyLogger = AppLogger & {
-  readonly error: Mock<
-    (message: string, context?: Record<string, unknown>) => void
-  >;
+  readonly error: Mock<(message: string, context?: Record<string, unknown>) => void>;
 };
 
 function makeSpyLogger(): SpyLogger {
   const logger: SpyLogger = {
-    debug:
-      vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
+    debug: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
     info: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
     warn: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
-    error:
-      vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
+    error: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
     child: () => logger,
   };
   return logger;
@@ -72,27 +65,24 @@ describe("AiProviderTestProcessor.onJobFailed malformed payloads", () => {
     ["null", null],
     ["a primitive", 42],
     ["a non-string execution id", { executionId: 42 }],
-  ])(
-    "logs the failure and writes nothing when job data is %s",
-    async (_label, data) => {
-      const logger = makeSpyLogger();
-      const { processor, repository } = createProcessor(logger);
+  ])("logs the failure and writes nothing when job data is %s", async (_label, data) => {
+    const logger = makeSpyLogger();
+    const { processor, repository } = createProcessor(logger);
 
-      await (processor as unknown as FailureSeam).onJobFailed(
-        failedJob(data),
-        new Error("provider timeout"),
-      );
+    await (processor as unknown as FailureSeam).onJobFailed(
+      failedJob(data),
+      new Error("provider timeout"),
+    );
 
-      expect(logger.error).toHaveBeenCalledWith(
-        "AI provider test job failed",
-        expect.objectContaining({
-          executionId: undefined,
-          failureCode: "ai_provider_test_job_failed",
-        }),
-      );
-      expect(repository.completeExecution).not.toHaveBeenCalled();
-    },
-  );
+    expect(logger.error).toHaveBeenCalledWith(
+      "AI provider test job failed",
+      expect.objectContaining({
+        executionId: undefined,
+        failureCode: "ai_provider_test_job_failed",
+      }),
+    );
+    expect(repository.completeExecution).not.toHaveBeenCalled();
+  });
 
   it("still terminalizes a well-formed exhausted job", async () => {
     const { processor, repository } = createProcessor();

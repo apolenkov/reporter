@@ -1,7 +1,4 @@
-import {
-  type AssembledReport,
-  type CompiledHistoryEntry,
-} from "@weeklyreport/shared";
+import { type AssembledReport, type CompiledHistoryEntry } from "@weeklyreport/shared";
 
 // Display sentinel when publisher is missing from the read model.
 const UNKNOWN_PUBLISHER_NAME = "Unknown";
@@ -14,9 +11,7 @@ export interface CompiledHistoryReportRow {
   readonly snapshot: AssembledReport;
 }
 
-function foldReportEntry(
-  report: CompiledHistoryReportRow,
-): CompiledHistoryEntry {
+function foldReportEntry(report: CompiledHistoryReportRow): CompiledHistoryEntry {
   const { snapshot } = report;
   const items = snapshot.sections.flatMap((section) => section.items);
   const risks = snapshot.sections.flatMap((section) => section.risks);
@@ -24,9 +19,7 @@ function foldReportEntry(
 
   // Activity-parented rows carry a null product FK and contribute no product id.
   const productIds = new Set([
-    ...snapshot.sections.flatMap((section) =>
-      section.projects.map(({ projectId }) => projectId),
-    ),
+    ...snapshot.sections.flatMap((section) => section.projects.map(({ projectId }) => projectId)),
     ...items.flatMap((row) => (row.projectId ? [row.projectId] : [])),
     ...risks.flatMap((row) => (row.projectId ? [row.projectId] : [])),
     ...decisions.flatMap((row) => (row.productId ? [row.productId] : [])),
@@ -53,7 +46,5 @@ function foldReportEntry(
 export function buildCompiledHistoryEntries(
   reports: readonly CompiledHistoryReportRow[],
 ): CompiledHistoryEntry[] {
-  return reports
-    .filter((report) => report.snapshot.sections.length > 0)
-    .map(foldReportEntry);
+  return reports.filter((report) => report.snapshot.sections.length > 0).map(foldReportEntry);
 }

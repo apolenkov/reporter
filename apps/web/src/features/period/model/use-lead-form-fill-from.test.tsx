@@ -1,9 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { LeadFormWriteError } from "../../report-sections/model/lead-form/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../../report-sections/model/lead-form/lead-form-write-port.in-memory";
-import { useLeadFormFillFrom } from "./use-lead-form-fill-from";
+import { LeadFormWriteError } from "../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port";
+import { InMemoryLeadFormWriteAdapter } from "../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import { useLeadFormFillFrom } from "./use-lead-form-fill-from/use-lead-form-fill-from";
 
 describe("useLeadFormFillFrom", () => {
   it("confirms with the latest version after autosave advances it", async () => {
@@ -81,8 +81,7 @@ describe("useLeadFormFillFrom", () => {
     const writePort = new InMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
-      fillFrom: () =>
-        Promise.resolve({ success: true, copiedItems: 2, section }),
+      fillFrom: () => Promise.resolve({ success: true, copiedItems: 2, section }),
     });
     const { result } = renderHook(() =>
       useLeadFormFillFrom({
@@ -132,8 +131,7 @@ describe("useLeadFormFillFrom", () => {
     const writePort = new InMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
-      fillFrom: () =>
-        Promise.reject(new LeadFormWriteError("conflict", "Section changed")),
+      fillFrom: () => Promise.reject(new LeadFormWriteError("conflict", "Section changed")),
     });
     const { result } = renderHook(() =>
       useLeadFormFillFrom({

@@ -1,10 +1,6 @@
-import type { LeadFormEditorHandle } from "./use-lead-form-editor";
+import type { LeadFormEditorHandle } from "./use-lead-form-data/use-lead-form-editor";
 
-export function EditorAvailabilityNotice({
-  editor,
-}: {
-  readonly editor: LeadFormEditorHandle;
-}) {
+export function EditorAvailabilityNotice({ editor }: { readonly editor: LeadFormEditorHandle }) {
   if (editor.status === "ready") return null;
   const failed = editor.status === "error";
   return (

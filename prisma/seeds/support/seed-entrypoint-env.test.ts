@@ -16,6 +16,6 @@ describe("seed entrypoint environment boundary", () => {
   });
 
   it("seed-simple.ts refuses a blank DATABASE_URL", async () => {
-    await expectSeedRefusesBlankUrl("../simple/seed-simple.js");
+    await expectSeedRefusesBlankUrl("../simple/seed-simple-2/seed-simple.js");
   });
 });

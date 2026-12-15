@@ -57,9 +57,7 @@ function renderRejectedRequest(reason: string, domainMessage?: string) {
   const proxy = makeTRPCProxy(client);
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>
-      <TRPCProxyContext.Provider value={proxy}>
-        {children}
-      </TRPCProxyContext.Provider>
+      <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
     </QueryClientProvider>
   );
   const onClose = vi.fn();
@@ -85,12 +83,8 @@ describe("Request changes rejection through the public tRPC client", () => {
     expect(parsed.success).toBe(false);
     const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, reason);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Request changes" }),
-    );
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Enter a reason for the reporter.",
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Request changes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a reason for the reporter.");
     expect(screen.getByRole("alert").textContent).not.toContain('"code"');
     expect(field).toHaveValue(reason);
     expect(fetcher).not.toHaveBeenCalled();
@@ -104,9 +98,7 @@ describe("Request changes rejection through the public tRPC client", () => {
     expect(parsed.success).toBe(true);
     const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, reason);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Request changes" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Request changes" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(field).toHaveValue(reason);
     // A version conflict is not a bad reason value.

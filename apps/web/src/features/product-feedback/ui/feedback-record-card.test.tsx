@@ -1,20 +1,11 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  type FeedbackCardItem,
-  FeedbackRecordCard,
-} from "./feedback-record-card";
+import { type FeedbackCardItem, FeedbackRecordCard } from "./feedback-record-card";
 
 const agentationItem: FeedbackCardItem = {
   id: "agentation_annotation-1",
@@ -140,15 +131,12 @@ describe("FeedbackRecordCard workbench", () => {
     renderCard(agentationItem);
 
     const details = screen.getByRole("button", { name: "Details" });
-    expect(details).toHaveAttribute(
-      "aria-controls",
-      "feedback-details-agentation_annotation-1",
-    );
+    expect(details).toHaveAttribute("aria-controls", "feedback-details-agentation_annotation-1");
     fireEvent.click(details);
 
-    expect(
-      screen.getByRole("region", { name: "Agentation record" }),
-    ).toHaveTextContent("/reporter/report/report-1");
+    expect(screen.getByRole("region", { name: "Agentation record" })).toHaveTextContent(
+      "/reporter/report/report-1",
+    );
     expect(screen.getByText("session-1")).toBeVisible();
     expect(screen.getByText("annotation-1")).toBeVisible();
     expect(screen.getByText("Captured target context")).toBeVisible();
@@ -177,9 +165,9 @@ describe("FeedbackRecordCard workbench", () => {
     expect(screen.queryByText("Agentation")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    expect(
-      screen.getByRole("region", { name: "Feedback record" }),
-    ).toHaveTextContent("/reporter/report/report-1");
+    expect(screen.getByRole("region", { name: "Feedback record" })).toHaveTextContent(
+      "/reporter/report/report-1",
+    );
   });
 
   it("keeps a failed edit open and restores focus after a successful retry", async () => {
@@ -195,22 +183,15 @@ describe("FeedbackRecordCard workbench", () => {
     fireEvent.change(input, { target: { value: "  Clearer wording  " } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not update feedback",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not update feedback");
     expect(input).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
-      expect(onEdit).toHaveBeenLastCalledWith(
-        agentationItem.id,
-        "Clearer wording",
-      ),
+      expect(onEdit).toHaveBeenLastCalledWith(agentationItem.id, "Clearer wording"),
     );
     await waitFor(() => expect(trigger).toHaveFocus());
-    expect(
-      screen.queryByRole("textbox", { name: "Original feedback" }),
-    ).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Original feedback" })).toBeNull();
   });
 
   it("submits a trimmed reply and restores focus to Reply", async () => {
@@ -224,9 +205,7 @@ describe("FeedbackRecordCard workbench", () => {
     fireEvent.change(input, { target: { value: "  Please retest  " } });
     fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
 
-    await waitFor(() =>
-      expect(onReply).toHaveBeenCalledWith(agentationItem.id, "Please retest"),
-    );
+    await waitFor(() => expect(onReply).toHaveBeenCalledWith(agentationItem.id, "Please retest"));
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
@@ -243,9 +222,7 @@ describe("FeedbackRecordCard workbench", () => {
     fireEvent.change(reason, { target: { value: "  Not actionable  " } });
     fireEvent.click(confirm);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not dismiss feedback",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not dismiss feedback");
     expect(onDismiss).toHaveBeenCalledWith(agentationItem.id, "Not actionable");
     expect(reason).toBeVisible();
 
@@ -267,23 +244,13 @@ describe("FeedbackRecordCard workbench", () => {
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveTextContent("Delete this feedback permanently?");
     expect(dialog).toHaveTextContent("This cannot be undone.");
-    expect(
-      screen.queryByRole("region", { name: "Confirm deletion" }),
-    ).toBeNull();
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus(),
-    );
+    expect(screen.queryByRole("region", { name: "Confirm deletion" })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not delete feedback",
-    );
-    expect(
-      screen.getByRole("button", { name: "Delete permanently" }),
-    ).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not delete feedback");
+    expect(screen.getByRole("button", { name: "Delete permanently" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
-    await waitFor(() =>
-      expect(onDelete).toHaveBeenLastCalledWith(agentationItem.id),
-    );
+    await waitFor(() => expect(onDelete).toHaveBeenLastCalledWith(agentationItem.id));
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
@@ -292,15 +259,10 @@ describe("FeedbackRecordCard workbench", () => {
 
     const edit = screen.getByRole("button", { name: "Edit" });
     expect(edit).toHaveAttribute("aria-expanded", "false");
-    expect(edit).toHaveAttribute(
-      "aria-controls",
-      `feedback-edit-${agentationItem.id}`,
-    );
+    expect(edit).toHaveAttribute("aria-controls", `feedback-edit-${agentationItem.id}`);
     fireEvent.click(edit);
     expect(edit).toHaveAttribute("aria-expanded", "true");
-    expect(
-      screen.getByRole("textbox", { name: "Original feedback" }),
-    ).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Original feedback" })).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(edit).toHaveAttribute("aria-expanded", "false");
@@ -350,9 +312,7 @@ describe("FeedbackRecordCard workbench", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    const shot = screen.getByAltText(
-      "Page screenshot captured with this annotation",
-    );
+    const shot = screen.getByAltText("Page screenshot captured with this annotation");
     expect(shot).toHaveAttribute("width", "5120");
     expect(shot).toHaveAttribute("height", "2880");
   });
@@ -360,9 +320,9 @@ describe("FeedbackRecordCard workbench", () => {
   it("remounts the edit form with the newly selected record's message", () => {
     const { rerender } = renderCard(agentationItem);
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    expect(
-      screen.getByRole("textbox", { name: "Original feedback" }),
-    ).toHaveValue(agentationItem.message);
+    expect(screen.getByRole("textbox", { name: "Original feedback" })).toHaveValue(
+      agentationItem.message,
+    );
 
     const next = {
       ...agentationItem,
@@ -382,9 +342,9 @@ describe("FeedbackRecordCard workbench", () => {
 
     // Without a per-record key the form would keep showing the first
     // record's seeded text and could save over the wrong record.
-    expect(
-      screen.getByRole("textbox", { name: "Original feedback" }),
-    ).toHaveValue("A different record's message");
+    expect(screen.getByRole("textbox", { name: "Original feedback" })).toHaveValue(
+      "A different record's message",
+    );
   });
 
   it("fires the edit handler once for two same-tick submits", async () => {
@@ -397,10 +357,9 @@ describe("FeedbackRecordCard workbench", () => {
     );
     renderCard(agentationItem, { onEdit });
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.change(
-      screen.getByRole("textbox", { name: "Original feedback" }),
-      { target: { value: "Clearer wording" } },
-    );
+    fireEvent.change(screen.getByRole("textbox", { name: "Original feedback" }), {
+      target: { value: "Clearer wording" },
+    });
 
     const save = screen.getByRole("button", { name: "Save changes" });
     // Both clicks share one render closure, so a state-only pending flag
@@ -413,9 +372,7 @@ describe("FeedbackRecordCard workbench", () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onEdit).toHaveBeenCalledWith(agentationItem.id, "Clearer wording");
     resolveEdit();
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus(),
-    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
   });
 
   it("fires the delete handler once for two same-tick confirms", async () => {
@@ -440,9 +397,7 @@ describe("FeedbackRecordCard workbench", () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledWith(agentationItem.id);
     resolveDelete();
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus(),
-    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus());
   });
 
   it("falls back to default dimensions for a degenerate viewport", () => {
@@ -453,9 +408,7 @@ describe("FeedbackRecordCard workbench", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    const shot = screen.getByAltText(
-      "Page screenshot captured with this annotation",
-    );
+    const shot = screen.getByAltText("Page screenshot captured with this annotation");
     expect(shot).toHaveAttribute("width", "1280");
     expect(shot).toHaveAttribute("height", "720");
   });
@@ -497,10 +450,7 @@ describe("FeedbackRecordCard wave12 residual clauses", () => {
   // `toEqual` matcher compares DOM nodes with `isEqualNode`, so it would accept
   // a rerender that replaced every row with a fresh but structurally equal
   // node; `toBe` is the identity check the row-preservation claim needs.
-  const expectSameNodeReferences = (
-    actual: readonly Node[],
-    expected: readonly Node[],
-  ): void => {
+  const expectSameNodeReferences = (actual: readonly Node[], expected: readonly Node[]): void => {
     expect(actual).toHaveLength(expected.length);
     expected.forEach((node, index) => {
       expect(actual[index], `row ${index}`).toBe(node);

@@ -13,13 +13,13 @@ import { z } from "zod";
 
 import type { ActionLogService } from "../../../../modules/admin/index.js";
 import type { JobsService } from "../../../../modules/admin/index.js";
-import { withDomainErrorMapping } from "../../trpc.error-mapper.js";
+import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
 import {
   adminProcedure,
   captureMutationAuditInputMiddleware,
   headProcedure,
   router,
-} from "../../trpc.middleware.js";
+} from "../../trpc/trpc.middleware.js";
 
 const MAX_FAILED_JOBS_LIMIT = 200;
 
@@ -30,9 +30,7 @@ export interface AdminOpsDeps {
 
 // Fields are required at the type level; the guards still fail loud on a
 // `{}`-cast fixture (or a broken composition) instead of no-op'ing.
-function requireActionLogService(
-  service: ActionLogService | undefined,
-): ActionLogService {
+function requireActionLogService(service: ActionLogService | undefined): ActionLogService {
   if (!service) {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
@@ -59,9 +57,7 @@ function createActionLogRouter(deps: AdminOpsDeps) {
       .input(paginationInputSchema.optional())
       .output(adminActionLogPageSchema)
       .query(({ input }) =>
-        withDomainErrorMapping(() =>
-          requireActionLogService(deps.actionLogService).list(input),
-        ),
+        withDomainErrorMapping(() => requireActionLogService(deps.actionLogService).list(input)),
       ),
   });
 }
@@ -92,9 +88,7 @@ function createJobsRouter(deps: AdminOpsDeps) {
       .input(listFailedInputSchema)
       .query(({ input }) =>
         withDomainErrorMapping(() =>
-          requireJobsService(deps.jobsService).listFailed(
-            omitUndefinedProperties(input),
-          ),
+          requireJobsService(deps.jobsService).listFailed(omitUndefinedProperties(input)),
         ),
       ),
 
@@ -102,17 +96,13 @@ function createJobsRouter(deps: AdminOpsDeps) {
       .input(retryFailedInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          requireJobsService(deps.jobsService).retryFailed(input),
-        ),
+        withDomainErrorMapping(() => requireJobsService(deps.jobsService).retryFailed(input)),
       ),
     removeFailed: headProcedure
       .input(removeFailedInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          requireJobsService(deps.jobsService).removeFailed(input),
-        ),
+        withDomainErrorMapping(() => requireJobsService(deps.jobsService).removeFailed(input)),
       ),
 
     // DB-backed quarantine list — the generation's queue job may already be
@@ -122,9 +112,7 @@ function createJobsRouter(deps: AdminOpsDeps) {
       .output(pdfRecoveryJobListSchema)
       .query(({ input }) =>
         withDomainErrorMapping(() =>
-          requireJobsService(deps.jobsService).listPdfRecovery(
-            omitUndefinedProperties(input),
-          ),
+          requireJobsService(deps.jobsService).listPdfRecovery(omitUndefinedProperties(input)),
         ),
       ),
 
@@ -133,9 +121,7 @@ function createJobsRouter(deps: AdminOpsDeps) {
       .use(captureMutationAuditInputMiddleware)
       .output(pdfRecoveryRetryResultSchema)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          requireJobsService(deps.jobsService).retryPdfRecovery(input),
-        ),
+        withDomainErrorMapping(() => requireJobsService(deps.jobsService).retryPdfRecovery(input)),
       ),
   });
 }
@@ -143,9 +129,7 @@ function createJobsRouter(deps: AdminOpsDeps) {
 export function createAdminOpsProcedures(deps: AdminOpsDeps) {
   return {
     dlqCount: adminProcedure.query(() =>
-      withDomainErrorMapping(() =>
-        requireJobsService(deps.jobsService).countFailed(),
-      ),
+      withDomainErrorMapping(() => requireJobsService(deps.jobsService).countFailed()),
     ),
     actionLog: createActionLogRouter(deps),
     jobs: createJobsRouter(deps),

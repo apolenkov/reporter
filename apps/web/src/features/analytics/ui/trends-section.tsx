@@ -26,9 +26,7 @@ function TrendsQueryIssue({
       className="flex min-h-32 flex-col items-start justify-center gap-3 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-6"
       role="alert"
     >
-      <p className="text-sm text-[var(--color-muted-foreground)]">
-        Could not load this trend.
-      </p>
+      <p className="text-sm text-[var(--color-muted-foreground)]">Could not load this trend.</p>
       <button
         type="button"
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)] disabled:cursor-wait disabled:opacity-60"
@@ -62,8 +60,7 @@ function TrendsSectionContent({
   onRetry,
 }: TrendsSectionProps) {
   if (isLoading) return <TableSkeleton />;
-  if (isError)
-    return <TrendsQueryIssue isRetrying={isRetrying} onRetry={onRetry} />;
+  if (isError) return <TrendsQueryIssue isRetrying={isRetrying} onRetry={onRetry} />;
   if (emptyMessage !== undefined)
     return <p className="text-sm text-muted-foreground">{emptyMessage}</p>;
   return <div className="contents">{children}</div>;

@@ -6,24 +6,21 @@ import {
   OPEN_WORK_FIXTURE,
 } from "../setup/fixture-data.js";
 import { command, findRole, getAttr, refsByRole, snapshot } from "./browser.js";
-import { waitDialogGeometry, waitRecordGeometry } from "./record-geometry.js";
-import type { BrowserSnapshot } from "./snapshot-scope.js";
-import { scopeCount, scopeSnapshot, scopeSnapshots } from "./snapshot-scope.js";
-import { VISIBILITY_TIMEOUT_MS, waitSnapshot } from "./wait-snapshot.js";
+import { waitDialogGeometry, waitRecordGeometry } from "./overview/record-geometry.js";
+import type { BrowserSnapshot } from "./overview/snapshot-scope.js";
+import { scopeCount, scopeSnapshot, scopeSnapshots } from "./overview/snapshot-scope.js";
+import { VISIBILITY_TIMEOUT_MS, waitSnapshot } from "./overview/wait-snapshot.js";
 
 export { waitSnapshot };
 export { ARCHIVED_FILL_FIXTURE, LEAD_FORM_FIXTURE, OPEN_WORK_FIXTURE };
-export { scopeCount, scopeSnapshot, scopeSnapshots } from "./snapshot-scope.js";
+export { scopeCount, scopeSnapshot, scopeSnapshots } from "./overview/snapshot-scope.js";
 
 export interface Scope {
   readonly role: string;
   readonly name: string | RegExp;
 }
 
-export async function waitNotification(
-  text: string,
-  session?: string,
-): Promise<void> {
+export async function waitNotification(text: string, session?: string): Promise<void> {
   await waitSnapshot(
     (data) =>
       scopeSnapshots(data, "region", "Notifications alt+T").some(
@@ -34,11 +31,7 @@ export async function waitNotification(
   );
 }
 
-export function oneRef(
-  data: BrowserSnapshot,
-  role: string,
-  name: string | RegExp,
-): string {
+export function oneRef(data: BrowserSnapshot, role: string, name: string | RegExp): string {
   const refs = refsByRole(data, role, name);
   assert.equal(refs.length, 1, `Expected one ${role}: ${String(name)}`);
   const ref = refs.at(0);
@@ -52,11 +45,7 @@ export async function scopedRef(
   name: string | RegExp,
   session?: string,
 ): Promise<string> {
-  return oneRef(
-    scopeSnapshot(await waitScope(scope, session), scope.role, scope.name),
-    role,
-    name,
-  );
+  return oneRef(scopeSnapshot(await waitScope(scope, session), scope.role, scope.name), role, name);
 }
 
 /** Page-side expression: true when some `div` matches the scope and is a visible `aria-modal` dialog. */
@@ -81,10 +70,7 @@ function scopePredicate(scope: Scope): string {
   })()`;
 }
 
-export async function waitScope(
-  scope: Scope,
-  session?: string,
-): Promise<BrowserSnapshot> {
+export async function waitScope(scope: Scope, session?: string): Promise<BrowserSnapshot> {
   const observed = await waitSnapshot(
     (data) => scopeCount(data, scope.role, scope.name) === 1,
     `Expected ${scope.role}: ${String(scope.name)}`,
@@ -102,10 +88,7 @@ export async function waitScope(
   return observed;
 }
 
-export async function waitClosed(
-  scope: Scope,
-  session?: string,
-): Promise<void> {
+export async function waitClosed(scope: Scope, session?: string): Promise<void> {
   await waitSnapshot(
     (data) => scopeCount(data, scope.role, scope.name) === 0,
     `Expected closed ${scope.role}: ${String(scope.name)}`,
@@ -137,10 +120,7 @@ export async function waitButton(
       if (options.present === false) return refs.length === 0;
       if (options.busy === undefined) return refs.length > 0;
       for (const ref of refs) {
-        if (
-          (await getAttr(ref, "aria-busy", options.session)) ===
-          String(options.busy)
-        )
+        if ((await getAttr(ref, "aria-busy", options.session)) === String(options.busy))
           return true;
       }
       return false;
@@ -150,10 +130,7 @@ export async function waitButton(
   );
 }
 
-export async function clickBackdrop(
-  name: string,
-  session?: string,
-): Promise<void> {
+export async function clickBackdrop(name: string, session?: string): Promise<void> {
   const data = await command(
     [
       "eval",
@@ -167,32 +144,20 @@ export async function clickBackdrop(
   assert("y" in box && typeof box.y === "number");
   assert("height" in box && typeof box.height === "number" && box.height > 0);
   await command(
-    [
-      "mouse",
-      "move",
-      String(Math.floor(box.x - 1)),
-      String(Math.round(box.y + box.height / 2)),
-    ],
+    ["mouse", "move", String(Math.floor(box.x - 1)), String(Math.round(box.y + box.height / 2))],
     session,
   );
   await command(["mouse", "down", "left"], session);
   await command(["mouse", "up", "left"], session);
 }
 
-export async function roleText(
-  role: string,
-  name: string,
-  session?: string,
-): Promise<string> {
+export async function roleText(role: string, name: string, session?: string): Promise<string> {
   const data = await findRole(role, name, "text", { session });
   assert(typeof data.text === "string", "Invalid browser role text result");
   return data.text;
 }
 
-export async function setOffline(
-  offline: boolean,
-  session?: string,
-): Promise<void> {
+export async function setOffline(offline: boolean, session?: string): Promise<void> {
   await command(["set", "offline", offline ? "on" : "off"], session);
   await command(["wait", "--fn", `navigator.onLine === ${!offline}`], session);
 }
@@ -202,15 +167,10 @@ const AUTOSAVE_STATUS_TEXTS = `Array.from(document.querySelectorAll('[role="stat
 const SAVED_STATUS = `/^(?:All changes saved|Draft saved|Autosaved|Saved .+)$/u`;
 const UNSETTLED_STATUS = `/^(?:Draft changes pending|Saving draft|Draft save failed|Pending…|Saving…|Save failed|Some changes are not saved|\\d+ unsaved changes?|Unsaved update.*|Saving plan outcome…|You’re offline — changes will save when the connection returns)$/u`;
 
-export async function waitAutosaveStatus(
-  text: string,
-  session?: string,
-): Promise<void> {
+export async function waitAutosaveStatus(text: string, session?: string): Promise<void> {
   await waitSnapshot(
     (data) =>
-      scopeSnapshots(data, "status").some(
-        (status) => scopeCount(status, "StaticText", text) > 0,
-      ),
+      scopeSnapshots(data, "status").some((status) => scopeCount(status, "StaticText", text) > 0),
     `Expected autosave status: ${text}`,
     session,
   );
@@ -265,10 +225,7 @@ export async function saveDraft(session?: string): Promise<void> {
 }
 
 /** Accessible name of the in-grid entry line of a Product or Activity unit. */
-export function entryLabel(
-  unitName: string,
-  week: "current" | "next" = "current",
-): string {
+export function entryLabel(unitName: string, week: "current" | "next" = "current"): string {
   return week === "current"
     ? `Add what happened — ${unitName}, This week`
     : `Plan something — ${unitName}, Next week`;

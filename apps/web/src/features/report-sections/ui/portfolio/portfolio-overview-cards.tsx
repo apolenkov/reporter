@@ -8,7 +8,7 @@ import type {
   LeadOverviewRow,
   WeeklyPortfolioProduct,
   WeeklyProductStatus,
-} from "../../model/weekly-report-types";
+} from "../../model/weekly-report-groupers/weekly-report-types";
 
 const CSS_PRIMARY = "var(--color-primary)";
 
@@ -41,23 +41,18 @@ const EMPTY_BADGE_BORDER = "var(--color-border-strong)";
 // Shared class tokens keep the interactive and empty product cards aligned.
 const PRODUCT_CARD_BASE =
   "group grid min-h-[76px] w-full grid-cols-[1.75rem_minmax(0,1fr)_1.5rem] items-center gap-2 overflow-hidden rounded-lg p-2.5 text-left transition-[box-shadow,border-color,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] focus-visible:ring-offset-2";
-const PRODUCT_CARD_EMPTY =
-  "cursor-default text-[var(--color-muted-foreground)]";
-const PRODUCT_CARD_INTERACTIVE =
-  "cursor-pointer hover:shadow-[var(--shadow-portfolio-card-hover)]";
+const PRODUCT_CARD_EMPTY = "cursor-default text-[var(--color-muted-foreground)]";
+const PRODUCT_CARD_INTERACTIVE = "cursor-pointer hover:shadow-[var(--shadow-portfolio-card-hover)]";
 const PRODUCT_CHEVRON_BASE =
   "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-card)_55%,transparent)] text-[13px] font-semibold text-[var(--color-primary)] shadow-sm transition-opacity";
 // R60: keep the jump affordance visible without hover — a reveal-on-hover-only
 // chevron leaves touch/keyboard users guessing that tiles are actionable.
-const PRODUCT_CHEVRON_REVEAL =
-  "opacity-60 group-hover:opacity-100 group-focus-visible:opacity-100";
+const PRODUCT_CHEVRON_REVEAL = "opacity-60 group-hover:opacity-100 group-focus-visible:opacity-100";
 const STATUS_BADGE_CLASS =
   "flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[9px] font-bold";
 
 function countLabel(current: number, next: number, risks: number): string {
-  return `${current} current · ${next} next · ${risks} risk${
-    risks !== 1 ? "s" : ""
-  }`;
+  return `${current} current · ${next} next · ${risks} risk${risks !== 1 ? "s" : ""}`;
 }
 
 function statusBadgeStyle(status: WeeklyProductStatus): CSSProperties {
@@ -100,9 +95,7 @@ export function LeadOverviewCard({
         {STATUS_ICON[lead.worstStatus]}
       </span>
       <span className="block min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">
-          {shortNameFromName(lead.name)}
-        </span>
+        <span className="block truncate text-sm font-medium">{shortNameFromName(lead.name)}</span>
         <span className="block text-xs text-[var(--color-muted-foreground)]">
           {statusLabel(lead.worstStatus, "screen")}
         </span>
@@ -110,10 +103,7 @@ export function LeadOverviewCard({
           {countLabel(lead.currentCount, lead.nextCount, lead.riskCount)}
         </span>
       </span>
-      <span
-        className={`${PRODUCT_CHEVRON_BASE} ${PRODUCT_CHEVRON_REVEAL}`}
-        aria-hidden="true"
-      >
+      <span className={`${PRODUCT_CHEVRON_BASE} ${PRODUCT_CHEVRON_REVEAL}`} aria-hidden="true">
         ↓
       </span>
     </button>
@@ -134,11 +124,7 @@ function ProductCardBody({
         {isEmpty ? "No updates" : product.statusLabel}
       </span>
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        {countLabel(
-          product.currentWeekCount,
-          product.nextWeekCount,
-          product.riskCount,
-        )}
+        {countLabel(product.currentWeekCount, product.nextWeekCount, product.riskCount)}
       </span>
     </span>
   );
@@ -162,9 +148,7 @@ export function ProductOverviewCard({
         background: isEmpty ? EMPTY_CARD_BG : STATUS_BG[product.status],
       }}
       title={isEmpty ? undefined : `Open ${product.name} details`}
-      aria-controls={
-        isEmpty || !controlsDetails ? undefined : `report-product-${product.id}`
-      }
+      aria-controls={isEmpty || !controlsDetails ? undefined : `report-product-${product.id}`}
       disabled={isEmpty}
       aria-disabled={isEmpty}
       onClick={() => {

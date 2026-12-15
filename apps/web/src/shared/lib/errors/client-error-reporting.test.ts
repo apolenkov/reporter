@@ -8,10 +8,7 @@ import {
   logClientError,
 } from "./client-error-reporting";
 
-function makeTRPCError(
-  message: string,
-  data: Record<string, unknown>,
-): TRPCClientError<never> {
+function makeTRPCError(message: string, data: Record<string, unknown>): TRPCClientError<never> {
   const error = new TRPCClientError<never>(message, {
     meta: {
       response: new Response(null, {
@@ -52,11 +49,9 @@ describe("client-error-reporting", () => {
       procedure: "weeklyReport.get",
     });
 
-    expect(spy).toHaveBeenCalledWith(
-      "[weeklyReport.get.load_failed] Unexpected error",
-      error,
-      { procedure: "weeklyReport.get" },
-    );
+    expect(spy).toHaveBeenCalledWith("[weeklyReport.get.load_failed] Unexpected error", error, {
+      procedure: "weeklyReport.get",
+    });
 
     spy.mockRestore();
   });
@@ -94,9 +89,9 @@ describe("client-error-reporting", () => {
       requestId: "req-500",
     });
 
-    expect(
-      formatClientErrorMessage("Failed to load status report", error),
-    ).toBe("Failed to load status report. Reference: req-500.");
+    expect(formatClientErrorMessage("Failed to load status report", error)).toBe(
+      "Failed to load status report. Reference: req-500.",
+    );
   });
 
   // A malformed reportId fails the UUID check and tRPC serializes the Zod
@@ -157,10 +152,7 @@ describe("client-error-reporting", () => {
       requestId: "req-400",
     });
 
-    const message = formatClientErrorMessage(
-      "Failed to load status report",
-      error,
-    );
+    const message = formatClientErrorMessage("Failed to load status report", error);
 
     expect(message).toBe(
       "Failed to load status report: This link is invalid or the report no longer exists. Reference: req-400.",
@@ -198,43 +190,27 @@ describe("client-error-reporting", () => {
     const message = formatClientErrorMessage("Failed to load report", error);
 
     expect(message).not.toContain("Some internal not-found detail");
-    expect(message).toContain(
-      "This link is invalid or the report no longer exists.",
-    );
+    expect(message).toContain("This link is invalid or the report no longer exists.");
   });
 
   it.each([
-    [
-      "Forbidden",
-      "Failed to load report: Forbidden. Reference: req-separator.",
-    ],
-    [
-      "Forbidden.",
-      "Failed to load report: Forbidden. Reference: req-separator.",
-    ],
-    [
-      "Forbidden!",
-      "Failed to load report: Forbidden! Reference: req-separator.",
-    ],
+    ["Forbidden", "Failed to load report: Forbidden. Reference: req-separator."],
+    ["Forbidden.", "Failed to load report: Forbidden. Reference: req-separator."],
+    ["Forbidden!", "Failed to load report: Forbidden! Reference: req-separator."],
     ["", "Failed to load report. Reference: req-separator."],
-  ])(
-    "separates the reference after non-internal message %j",
-    (message, expected) => {
-      const error = makeTRPCError(message, {
-        code: "FORBIDDEN",
-        httpStatus: 403,
-        requestId: "req-separator",
-      });
-      expect(formatClientErrorMessage("Failed to load report", error)).toBe(
-        expected,
-      );
-    },
-  );
+  ])("separates the reference after non-internal message %j", (message, expected) => {
+    const error = makeTRPCError(message, {
+      code: "FORBIDDEN",
+      httpStatus: 403,
+      requestId: "req-separator",
+    });
+    expect(formatClientErrorMessage("Failed to load report", error)).toBe(expected);
+  });
 
   it("preserves existing copy when no reference is present", () => {
-    expect(
-      formatClientErrorMessage("Failed to load report", new Error("Forbidden")),
-    ).toBe("Failed to load report: Forbidden");
+    expect(formatClientErrorMessage("Failed to load report", new Error("Forbidden"))).toBe(
+      "Failed to load report: Forbidden",
+    );
     expect(formatClientErrorMessage("Failed to load report", new Error())).toBe(
       "Failed to load report",
     );

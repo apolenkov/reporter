@@ -2,16 +2,7 @@
 // Build the four stand images on this machine (no registry needed), then start the stand.
 //   build-images.ts [--tag <git-sha>]      default tag = HEAD of this checkout
 // Needs Docker. The first build takes 10-15 minutes and downloads packages, so it needs network.
-import {
-  check,
-  fail,
-  hasTool,
-  main,
-  optionValue,
-  output,
-  run,
-  say,
-} from "../shared/proc.ts";
+import { check, fail, hasTool, main, optionValue, output, run, say } from "../shared/proc.ts";
 import { REPO } from "./env.ts";
 
 const USAGE_STATUS = 2;
@@ -59,12 +50,7 @@ async function buildAll(tag: string): Promise<void> {
     "NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED=false",
     "NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES=admin",
   ].flatMap((setting) => ["--build-arg", setting]);
-  await build(
-    tag,
-    ...["-f", "Dockerfile.web", "-t", `wr/web:${tag}`],
-    ...settings,
-    ".",
-  );
+  await build(tag, ...["-f", "Dockerfile.web", "-t", `wr/web:${tag}`], ...settings, ".");
   await build(
     tag,
     ...["-f", "deploy/postgres/Dockerfile.backup"],
@@ -83,18 +69,14 @@ async function enginePresent(tag: string): Promise<boolean> {
 
 async function ensureEngine(tag: string): Promise<void> {
   if (await enginePresent(tag)) return;
-  say(
-    "Prisma schema engine missing in wr/migrate; rebuilding its dependency layer ...",
-  );
+  say("Prisma schema engine missing in wr/migrate; rebuilding its dependency layer ...");
   await build(
     tag,
     ...["-f", API_DOCKERFILE, "--target", "migrator"],
     ...["--no-cache-filter", "migrator-deps", "-t", `wr/migrate:${tag}`, "."],
   );
   if (!(await enginePresent(tag))) {
-    fail(
-      "Prisma schema engine is still missing: check the network and re-run.",
-    );
+    fail("Prisma schema engine is still missing: check the network and re-run.");
   }
 }
 

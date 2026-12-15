@@ -4,32 +4,29 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import pg from "pg";
 
-import { assertE2eRuntimeDestructive } from "./guards/_destructive-guard.js";
-import { requireEnv } from "./guards/_require-env.js";
-import {
-  seedAiPromptBaseline,
-  seedAiProviderControl,
-} from "./seed-ai-prompts.js";
+import { assertE2eRuntimeDestructive } from "./guards/destructive-guard.js";
+import { requireEnv } from "./guards/require-env.js";
+import { seedAiPromptBaseline, seedAiProviderControl } from "./seed-ai-prompts.js";
 import { seedActiveSections } from "./seeds/advanced/seed-advanced.active-sections.js";
 import { seedAdminExamples } from "./seeds/advanced/seed-advanced.admin-examples.js";
 import { seedCrossAuthorOverlay } from "./seeds/advanced/seed-advanced.cross-author.js";
 import { seedDecisions } from "./seeds/advanced/seed-advanced.decisions.js";
 import { seedHistoryPeriods } from "./seeds/advanced/seed-advanced.history.js";
-import { seedPublishedSections } from "./seeds/advanced/seed-advanced.published-sections.js";
-import { seedReminders } from "./seeds/advanced/seed-advanced.reminders.js";
+import { seedPublishedSections } from "./seeds/advanced/seed-advanced/seed-advanced.published-sections.js";
+import { seedReminders } from "./seeds/advanced/seed-advanced/seed-advanced.reminders.js";
 import {
   seedActiveReport,
   seedPublishedReport,
-} from "./seeds/advanced/seed-advanced.reports.js";
-import { seedRisks } from "./seeds/advanced/seed-advanced.risks.js";
-import { seedSingletons } from "./seeds/advanced/seed-advanced.settings.js";
-import { seedStageAssignments } from "./seeds/advanced/seed-advanced.stage-assignments.js";
+} from "./seeds/advanced/seed-advanced/seed-advanced.reports.js";
+import { seedRisks } from "./seeds/advanced/seed-advanced/seed-advanced.risks.js";
+import { seedSingletons } from "./seeds/advanced/seed-advanced/seed-advanced.settings.js";
+import { seedStageAssignments } from "./seeds/advanced/seed-advanced/seed-advanced.stage-assignments.js";
 import {
   logSeedSummary,
   NO_SECTION_COUNTS,
   sumSectionCounts,
-} from "./seeds/advanced/seed-advanced.summary.js";
-import { seedUxFixtures } from "./seeds/advanced/seed-advanced.ux-fixtures.js";
+} from "./seeds/advanced/seed-advanced-2/seed-advanced.summary.js";
+import { seedUxFixtures } from "./seeds/advanced/seed-advanced-2/seed-advanced.ux-fixtures.js";
 import { finalizePublishedSnapshots } from "./seeds/support/published-snapshot.js";
 import { assertAssistantReadiness } from "./seeds/support/seed-assistant-readiness.js";
 import { SEED_REPORTS } from "./seeds/support/seed-constants.js";
@@ -51,8 +48,7 @@ async function main(): Promise<void> {
   try {
     prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
     const organization = await seedOrganizationBaseline(prisma);
-    const { ownership, count: stageAssignments } =
-      await seedStageAssignments(prisma);
+    const { ownership, count: stageAssignments } = await seedStageAssignments(prisma);
 
     const activeReports = await seedActiveReport(prisma);
     const publishedReports = await seedPublishedReport(prisma);
@@ -79,8 +75,7 @@ async function main(): Promise<void> {
     summary = {
       ...organization,
       stageAssignments,
-      reports:
-        activeReports + publishedReports + history.reports + uxFixtures.reports,
+      reports: activeReports + publishedReports + history.reports + uxFixtures.reports,
       sections: sumSectionCounts([
         active,
         published,
@@ -112,16 +107,13 @@ async function main(): Promise<void> {
   }
   if (primaryFailed) {
     if (cleanupErrors.length > 0) {
-      throw new AggregateError(
-        [primary, ...cleanupErrors],
-        "seed failed during cleanup",
-        { cause: primary },
-      );
+      throw new AggregateError([primary, ...cleanupErrors], "seed failed during cleanup", {
+        cause: primary,
+      });
     }
     throw primary;
   }
-  if (cleanupErrors.length > 0)
-    throw new AggregateError(cleanupErrors, "seed cleanup failed");
+  if (cleanupErrors.length > 0) throw new AggregateError(cleanupErrors, "seed cleanup failed");
   if (summary) logSeedSummary(summary);
 }
 

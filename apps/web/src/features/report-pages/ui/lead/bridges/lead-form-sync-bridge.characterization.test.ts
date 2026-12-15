@@ -24,9 +24,7 @@ function makeProduct(
   };
 }
 
-function makeRisk(
-  overrides: Partial<RiskEntry> & { severity: RiskEntry["severity"] },
-): RiskEntry {
+function makeRisk(overrides: Partial<RiskEntry> & { severity: RiskEntry["severity"] }): RiskEntry {
   return {
     id: "r1",
     productId: "crm",
@@ -67,16 +65,13 @@ describe("applyRiskSeverityFloor — characterization grid", () => {
     },
   );
 
-  it.each(explicitStatuses)(
-    "covering blocked risk floors explicit=%s to blocked",
-    (status) => {
-      const result = applyRiskSeverityFloor(
-        [makeProduct(status)],
-        [makeRisk({ severity: "blocked" })],
-      );
-      expect(result[0]?.stages[0]?.status).toBe("blocked");
-    },
-  );
+  it.each(explicitStatuses)("covering blocked risk floors explicit=%s to blocked", (status) => {
+    const result = applyRiskSeverityFloor(
+      [makeProduct(status)],
+      [makeRisk({ severity: "blocked" })],
+    );
+    expect(result[0]?.stages[0]?.status).toBe("blocked");
+  });
 
   it("a non-covering risk (different stage) does not floor the chip", () => {
     const result = applyRiskSeverityFloor(

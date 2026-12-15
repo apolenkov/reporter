@@ -18,7 +18,7 @@ vi.mock("../telemetry/client-logger", () => ({
   installClientLogger: providerMocks.installClientLogger,
 }));
 
-vi.mock("@weeklyreport/ui/components/ui/sonner", () => ({
+vi.mock("@weeklyreport/ui/components/ui/sheet/sonner", () => ({
   Toaster: (props: Record<string, unknown>) => {
     providerMocks.toasterProps(props);
     return <div data-testid="toaster" />;
@@ -40,9 +40,7 @@ vi.mock("./trpc", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./trpc")>();
   return {
     ...actual,
-    makeTRPCProxy: (
-      queryClient: Parameters<typeof actual.makeTRPCProxy>[0],
-    ) => {
+    makeTRPCProxy: (queryClient: Parameters<typeof actual.makeTRPCProxy>[0]) => {
       const trpc = actual.makeTRPCProxy(queryClient);
       providerMocks.providerValues(queryClient, trpc);
       return trpc;
@@ -56,9 +54,7 @@ function ContextConsumer() {
   const providerValues = providerMocks.providerValues.mock.calls.at(-1);
   return (
     <div data-testid="provider-context">
-      {String(
-        queryClient === providerValues?.[0] && trpc === providerValues[1],
-      )}
+      {String(queryClient === providerValues?.[0] && trpc === providerValues[1])}
     </div>
   );
 }
@@ -83,18 +79,12 @@ describe("superjson Date roundtrip (smoke)", () => {
       </TRPCProvider>,
     );
 
-    const transportOptions = providerMocks.transportOptions.mock.calls.map(
-      ([options]) => options,
-    );
+    const transportOptions = providerMocks.transportOptions.mock.calls.map(([options]) => options);
     expect(transportOptions).toHaveLength(2);
     transportOptions.forEach((options) => {
-      expect(options).toEqual(
-        expect.objectContaining({ transformer: superjson }),
-      );
+      expect(options).toEqual(expect.objectContaining({ transformer: superjson }));
     });
-    const transformer = (
-      transportOptions[0] as { transformer: typeof superjson }
-    ).transformer;
+    const transformer = (transportOptions[0] as { transformer: typeof superjson }).transformer;
     const original = new Date("2026-04-25T10:00:00Z");
     const restored = transformer.deserialize<{ date: Date }>(
       transformer.serialize({ date: original }),

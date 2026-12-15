@@ -49,10 +49,8 @@ export function makeQueryState<TData, TError = Error>(
 ): QueryObserverResult<TData, TError> {
   const error = input.error ?? null;
   const status =
-    input.status ??
-    (input.isLoading ? "pending" : error !== null ? "error" : "success");
-  const fetchStatus =
-    input.fetchStatus ?? (input.isLoading ? "fetching" : "idle");
+    input.status ?? (input.isLoading ? "pending" : error !== null ? "error" : "success");
+  const fetchStatus = input.fetchStatus ?? (input.isLoading ? "fetching" : "idle");
   const isFetching = fetchStatus === "fetching";
   const isPending = status === "pending";
   const isLoading = isPending && isFetching;

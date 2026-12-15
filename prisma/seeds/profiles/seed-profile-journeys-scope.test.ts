@@ -10,9 +10,7 @@ import { PROJECT_ACTIVITY_IDS } from "../simple/seed-simple.activities.js";
 describe("seed journey scope ownership", () => {
   it("full-profile activity ids are non-empty and deterministic", () => {
     expect(PROJECT_ACTIVITY_IDS.length).toBeGreaterThan(0);
-    expect(new Set(PROJECT_ACTIVITY_IDS).size).toBe(
-      PROJECT_ACTIVITY_IDS.length,
-    );
+    expect(new Set(PROJECT_ACTIVITY_IDS).size).toBe(PROJECT_ACTIVITY_IDS.length);
   });
 
   it("full-profile action log and policy ids are unique and non-empty", () => {
@@ -24,12 +22,8 @@ describe("seed journey scope ownership", () => {
 
   it("provides stable, safe, multi-page action-log rows", () => {
     expect(ACTION_LOG_ROWS).toHaveLength(ACTION_LOG_IDS.length);
-    expect(
-      ACTION_LOG_ROWS.map(({ createdAt }) => createdAt.toISOString()),
-    ).toEqual(
-      ACTION_LOG_ROWS.map((_, index) =>
-        new Date(Date.UTC(2026, 7, 14, 12, -index)).toISOString(),
-      ),
+    expect(ACTION_LOG_ROWS.map(({ createdAt }) => createdAt.toISOString())).toEqual(
+      ACTION_LOG_ROWS.map((_, index) => new Date(Date.UTC(2026, 7, 14, 12, -index)).toISOString()),
     );
     for (const row of ACTION_LOG_ROWS) {
       expect(row.reason === null || /^[A-Z_]+$/.test(row.reason)).toBe(true);

@@ -33,7 +33,7 @@ Part of [Lead form regression coverage](COVERAGE.md).
   Open work is rendered. Outcome, restore and week-move assertions compare
   observable historical text/lineage before and after the action.
 - Guarded setup accepts **only `weeklyreport_e2e`**, validates loopback through
-  `prisma/guards/_destructive-guard.ts`, requires
+  `prisma/guards/destructive-guard.ts`, requires
   `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'` on each destructive
   command and explicitly selects **Redis DB 15**. No alternative lane or DB 0
   access is authorized. The suite never starts or stops the application.

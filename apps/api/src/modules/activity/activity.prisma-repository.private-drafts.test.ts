@@ -37,16 +37,12 @@ function buildRepository() {
     user: {
       findMany: vi
         .fn()
-        .mockResolvedValue([
-          { id: LEAD_ID, name: "Lead 1", email: "lead1@example.test" },
-        ]),
+        .mockResolvedValue([{ id: LEAD_ID, name: "Lead 1", email: "lead1@example.test" }]),
     },
     reportSection: { findMany: sectionFindMany },
   };
   const prisma = {
-    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    ),
+    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
   };
   return {
     repo: new ActivityPrismaRepository(prisma as never),
@@ -77,8 +73,6 @@ describe("ActivityPrismaRepository — unfinished risks and decisions", () => {
         }) as unknown,
       }),
     );
-    expect(activity.rows).toEqual([
-      expect.objectContaining({ leadId: LEAD_ID, riskCount: 1 }),
-    ]);
+    expect(activity.rows).toEqual([expect.objectContaining({ leadId: LEAD_ID, riskCount: 1 })]);
   });
 });

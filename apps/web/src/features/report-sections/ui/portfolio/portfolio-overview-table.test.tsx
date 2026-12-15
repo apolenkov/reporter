@@ -8,18 +8,16 @@ import {
   mapWeeklyReport,
   mapWeeklyReportLeadGroups,
   mapWeeklyReportLeadOverview,
-} from "../../model/weekly-report";
+} from "../../model/weekly-report-groupers/weekly-report";
 import type {
   LeadOverviewRow,
   WeeklyPortfolioProduct,
-} from "../../model/weekly-report-types";
+} from "../../model/weekly-report-groupers/weekly-report-types";
 import { PortfolioOverviewTable } from "./portfolio-overview-table";
 
 const NOOP_NAVIGATE = () => undefined;
 
-function makeProduct(
-  overrides?: Partial<WeeklyPortfolioProduct>,
-): WeeklyPortfolioProduct {
+function makeProduct(overrides?: Partial<WeeklyPortfolioProduct>): WeeklyPortfolioProduct {
   return {
     id: "p1",
     initials: "PA",
@@ -43,24 +41,17 @@ function ancestorChain(node: HTMLElement | null): HTMLElement[] {
 
 describe("PortfolioOverviewTable — a11y regression", () => {
   it("exposes the loaded overview geometry landmark", () => {
-    render(
-      <PortfolioOverviewTable
-        products={ONE_PRODUCT}
-        onNavigate={NOOP_NAVIGATE}
-      />,
-    );
+    render(<PortfolioOverviewTable products={ONE_PRODUCT} onNavigate={NOOP_NAVIGATE} />);
 
-    expect(
-      screen.getByText("Portfolio Overview").closest(".card-surface"),
-    ).toHaveAttribute("data-layout-key", "report-overview-band");
+    expect(screen.getByText("Portfolio Overview").closest(".card-surface")).toHaveAttribute(
+      "data-layout-key",
+      "report-overview-band",
+    );
   });
 
   it("GridIcon SVG has aria-hidden='true'", () => {
     const { container } = render(
-      <PortfolioOverviewTable
-        products={ONE_PRODUCT}
-        onNavigate={NOOP_NAVIGATE}
-      />,
+      <PortfolioOverviewTable products={ONE_PRODUCT} onNavigate={NOOP_NAVIGATE} />,
     );
     const svgs = container.querySelectorAll("svg");
     expect(svgs.length).toBeGreaterThan(0);
@@ -69,12 +60,7 @@ describe("PortfolioOverviewTable — a11y regression", () => {
   });
 
   it("'Portfolio Overview' text is readable by screen reader without SVG announcement", () => {
-    render(
-      <PortfolioOverviewTable
-        products={ONE_PRODUCT}
-        onNavigate={NOOP_NAVIGATE}
-      />,
-    );
+    render(<PortfolioOverviewTable products={ONE_PRODUCT} onNavigate={NOOP_NAVIGATE} />);
     const heading = screen.getByText("Portfolio Overview");
     expect(heading).toBeInTheDocument();
     const ariaHiddenUpTheTree = ancestorChain(heading).map((node) =>
@@ -192,12 +178,7 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
   });
 
   it("by-product scope still renders the product heading (unchanged)", () => {
-    render(
-      <PortfolioOverviewTable
-        products={[makeProduct()]}
-        onNavigate={NOOP_NAVIGATE}
-      />,
-    );
+    render(<PortfolioOverviewTable products={[makeProduct()]} onNavigate={NOOP_NAVIGATE} />);
     expect(screen.getByText("Portfolio Overview")).toBeInTheDocument();
     // Singular unit when there is exactly one (scope-adaptive copy).
     expect(screen.getByText("1 product")).toBeInTheDocument();
@@ -358,9 +339,9 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
         ],
       }),
     );
-    expect(
-      projected.products[0]?.decisions.map((decision) => decision.text),
-    ).toEqual(["Approve fallback"]);
+    expect(projected.products[0]?.decisions.map((decision) => decision.text)).toEqual([
+      "Approve fallback",
+    ]);
     const onNavigate = vi.fn();
     render(
       <PortfolioOverviewTable
@@ -373,10 +354,7 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
     const card = screen.getByRole("button", { name: /Payments/u });
     expect(card).toBeEnabled();
     expect(card).not.toHaveTextContent("No updates");
-    expect(card).toHaveAttribute(
-      "aria-controls",
-      `report-product-${projectId}`,
-    );
+    expect(card).toHaveAttribute("aria-controls", `report-product-${projectId}`);
     fireEvent.click(card);
     expect(onNavigate).toHaveBeenCalledWith(projectId);
   });
@@ -399,17 +377,10 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
 
   // R25: the overview must say it is not filtered like the Sections list.
   it("states that product status spans all authors regardless of the Sections filter", () => {
-    render(
-      <PortfolioOverviewTable
-        products={ONE_PRODUCT}
-        onNavigate={NOOP_NAVIGATE}
-      />,
-    );
+    render(<PortfolioOverviewTable products={ONE_PRODUCT} onNavigate={NOOP_NAVIGATE} />);
 
     expect(
-      screen.getByText(
-        /Status across all authors, whatever the Sections filter shows/,
-      ),
+      screen.getByText(/Status across all authors, whatever the Sections filter shows/),
     ).toBeInTheDocument();
   });
 });
@@ -493,9 +464,7 @@ describe("PortfolioOverviewTable — native button content", () => {
         render(
           <PortfolioOverviewTable
             scope="lead"
-            leads={mapWeeklyReportLeadOverview(
-              mapWeeklyReportLeadGroups(report),
-            )}
+            leads={mapWeeklyReportLeadOverview(mapWeeklyReportLeadGroups(report))}
             onNavigate={onNavigate}
           />,
         );
@@ -508,9 +477,7 @@ describe("PortfolioOverviewTable — native button content", () => {
       expect(card.querySelector("div")).toBeNull();
       expect(card).toBeEnabled();
       fireEvent.click(card);
-      expect(onNavigate).toHaveBeenCalledWith(
-        scope === "product" ? projectId : authorId,
-      );
+      expect(onNavigate).toHaveBeenCalledWith(scope === "product" ? projectId : authorId);
     },
   );
 

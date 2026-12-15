@@ -8,14 +8,8 @@ import {
   reconcileCurrentSave,
   settleDropped,
 } from "./autosave-persisted-intent";
-import {
-  captureAutosaveRequest,
-  createSaveRecovery,
-} from "./autosave-recovery";
-import {
-  currentSaveRequest,
-  draftSaveRequest as saveRequest,
-} from "./autosave-request";
+import { captureAutosaveRequest, createSaveRecovery } from "./autosave-recovery";
+import { currentSaveRequest, draftSaveRequest as saveRequest } from "./autosave-request";
 import type {
   AutosaveRequest,
   AutosaveSinks,
@@ -70,8 +64,7 @@ function saveSucceeded(
   }
   if (
     request.generation !== live.generation ||
-    (!live.recovery.owns(request) &&
-      saved.reportSectionId !== live.args.reportSectionId) ||
+    (!live.recovery.owns(request) && saved.reportSectionId !== live.args.reportSectionId) ||
     (!live.recovery.owns(request) && saved.version < live.version)
   ) {
     settleDropped(request, "obsolete");
@@ -80,10 +73,7 @@ function saveSucceeded(
     return;
   }
   if (live.recovery.owns(request)) {
-    if (
-      !persistedResponseMatches(request, saved) ||
-      saved.version < live.version
-    ) {
+    if (!persistedResponseMatches(request, saved) || saved.version < live.version) {
       live.recovery.mismatch(request);
       sinks.setState("error");
       return;
@@ -97,12 +87,7 @@ function saveSucceeded(
   live.version = saved.version;
   live.args.onVersionChange(saved.version);
 
-  const savedKey = reconcileCurrentSave(
-    live.persisted,
-    live.args.onSaved,
-    saved,
-    request,
-  );
+  const savedKey = reconcileCurrentSave(live.persisted, live.args.onSaved, saved, request);
   live.lastSaved = savedKey;
   effects.reportAdoptedBaseline(sinks, savedKey, "write");
   const accepted = live.persisted.accept(request, saved);
@@ -142,8 +127,7 @@ function saveFailed(
     drainQueuedSave(live, sinks);
     return;
   }
-  const queuedSectionId =
-    live.persisted.queued()?.payload.reportSectionId ?? null;
+  const queuedSectionId = live.persisted.queued()?.payload.reportSectionId ?? null;
   live.persisted.replaceQueued(null);
   if (uncertain) {
     live.lastSaved = null;
@@ -168,11 +152,7 @@ function issueSave(
   sinks: AutosaveSinks,
   request: AutosaveRequest,
 ): Promise<unknown> {
-  if (
-    live.inFlight.size > 0 ||
-    live.recovery.blocked() ||
-    live.mutation.isPending
-  ) {
+  if (live.inFlight.size > 0 || live.recovery.blocked() || live.mutation.isPending) {
     live.persisted.replaceQueued(request);
     return Promise.resolve();
   }
@@ -194,22 +174,15 @@ function fireDebouncedSave(
   reportSectionId: string,
 ): void {
   const current = live.args.payload;
-  if (current === null || !live.args.enabled || live.persisted.blocked())
-    return;
-  void issueSave(
-    live,
-    sinks,
-    saveRequest(live, payloadKey, { ...current, reportSectionId }),
-  ).catch(() => undefined);
+  if (current === null || !live.args.enabled || live.persisted.blocked()) return;
+  void issueSave(live, sinks, saveRequest(live, payloadKey, { ...current, reportSectionId })).catch(
+    () => undefined,
+  );
 }
 
-async function forceSaveNow(
-  live: AutosaveLiveState,
-  sinks: AutosaveSinks,
-): Promise<void> {
+async function forceSaveNow(live: AutosaveLiveState, sinks: AutosaveSinks): Promise<void> {
   const request = currentSaveRequest(live.args, live);
-  if (!request || live.persisted.blocked() || request.key === live.lastSaved)
-    return;
+  if (!request || live.persisted.blocked() || request.key === live.lastSaved) return;
   cancelDebounce(live);
   await issueSave(live, sinks, request).catch(() => undefined);
 }
@@ -220,8 +193,7 @@ function savePersistedNow(
   token: string,
 ): Promise<PersistedSaveResult> {
   cancelDebounce(live);
-  if (live.recovery.blocked())
-    return Promise.resolve({ status: "failed", token });
+  if (live.recovery.blocked()) return Promise.resolve({ status: "failed", token });
   const current = currentSaveRequest(live.args, live);
   if (!current) return Promise.resolve({ status: "obsolete", token });
   const { request, promise } = live.persisted.create(current, token);
@@ -237,17 +209,11 @@ function retrySameAttempt(live: AutosaveLiveState, token: string): boolean {
   return request !== null;
 }
 
-export function createAutosaveEngine(
-  args: UseLeadFormAutosaveArgs,
-  sinks: AutosaveSinks,
-) {
+export function createAutosaveEngine(args: UseLeadFormAutosaveArgs, sinks: AutosaveSinks) {
   const live = createInitialAutosaveState(args, sinks);
   return {
     // Re-sync every live value from the latest committed args.
-    stamp: (
-      next: UseLeadFormAutosaveArgs,
-      mutation: AutosaveLiveState["mutation"],
-    ) => {
+    stamp: (next: UseLeadFormAutosaveArgs, mutation: AutosaveLiveState["mutation"]) => {
       if (live.args.reportSectionId !== next.reportSectionId) {
         sinks.setFailureKind?.(undefined);
         live.recovery.clear();
@@ -264,14 +230,9 @@ export function createAutosaveEngine(
     },
     onSaveSuccess: (saved: ReportSectionReadModel, request: AutosaveRequest) =>
       saveSucceeded(live, sinks, saved, request),
-    onSaveError: (err: unknown, request: AutosaveRequest) =>
-      saveFailed(live, sinks, err, request),
+    onSaveError: (err: unknown, request: AutosaveRequest) => saveFailed(live, sinks, err, request),
     // Announces the pending save and arms the debounce; returns its cleanup.
-    armDebounce: (
-      payloadKey: string,
-      reportSectionId: string,
-      debounceMs: number,
-    ) => {
+    armDebounce: (payloadKey: string, reportSectionId: string, debounceMs: number) => {
       sinks.setState("pending");
       const { timer, cancel } = effects.armSaveTimer(
         () => fireDebouncedSave(live, sinks, payloadKey, reportSectionId),
@@ -315,10 +276,7 @@ export function createAutosaveEngine(
   };
 }
 
-function createInitialAutosaveState(
-  args: UseLeadFormAutosaveArgs,
-  sinks: AutosaveSinks,
-) {
+function createInitialAutosaveState(args: UseLeadFormAutosaveArgs, sinks: AutosaveSinks) {
   return {
     persisted: createPersistedIntentOwner(),
     recovery: createSaveRecovery((state) => sinks.setRecovery?.(state)),

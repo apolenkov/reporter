@@ -16,10 +16,7 @@ interface FakeRedisState {
 
 export interface FakeRedisCall {
   readonly call: (...args: (string | number | Buffer)[]) => Promise<unknown>;
-  readonly on: (
-    event: string,
-    listener: (error: unknown) => void,
-  ) => FakeRedisCall;
+  readonly on: (event: string, listener: (error: unknown) => void) => FakeRedisCall;
   readonly emit: (event: string, error: unknown) => void;
 }
 
@@ -48,11 +45,7 @@ function runEvalSha(rest: string[], state: FakeRedisState): unknown {
   return [bucket.count, bucket.resetAt - now];
 }
 
-function runMutate(
-  command: string,
-  rest: string[],
-  state: FakeRedisState,
-): number {
+function runMutate(command: string, rest: string[], state: FakeRedisState): number {
   const key = rest[0] ?? "";
   const bucket = state.buckets.get(key);
   if (command === "DECR" && bucket) {
@@ -82,18 +75,14 @@ export function createFakeRedisCall(): FakeRedisCall {
       }
       if (command === "EVALSHA") {
         if (!state.scripts.has(rest[0] ?? "")) {
-          return Promise.reject(
-            new Error("NOSCRIPT No matching script. Please use EVAL."),
-          );
+          return Promise.reject(new Error("NOSCRIPT No matching script. Please use EVAL."));
         }
         return Promise.resolve(runEvalSha(rest, state));
       }
       if (command === "DECR" || command === "DEL") {
         return Promise.resolve(runMutate(command, rest, state));
       }
-      return Promise.reject(
-        new Error(`Unsupported fake redis command: ${command ?? "unknown"}`),
-      );
+      return Promise.reject(new Error(`Unsupported fake redis command: ${command ?? "unknown"}`));
     },
     on: (event, listener) => {
       if (event === "error") state.errorListeners.push(listener);

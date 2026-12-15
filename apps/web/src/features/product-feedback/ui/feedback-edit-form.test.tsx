@@ -33,9 +33,7 @@ describe("FeedbackEditForm identity and concurrent updates", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Original feedback")).toHaveValue(
-      "My unsaved draft",
-    );
+    expect(screen.getByLabelText("Original feedback")).toHaveValue("My unsaved draft");
   });
 
   it("saves against the mounted record id, never another list row", async () => {

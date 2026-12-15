@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { weeklyreportReportsSubmittedTotal } from "../../../infrastructure/metrics/metrics.registry.js";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
+import {
+  PeriodNotFoundError,
+  type PeriodRepository,
+  PeriodScopeError,
+  PeriodService,
+} from "./period.service";
+import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
 import {
   adminSession,
   archivedReportId,
@@ -17,14 +24,7 @@ import {
   reportId,
   type SpyReport,
   toPeriodLifecycleExpectation,
-} from "./__tests__/period-service-harness.js";
-import {
-  PeriodNotFoundError,
-  type PeriodRepository,
-  PeriodScopeError,
-  PeriodService,
-} from "./period.service";
-import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
+} from "./tests/period-service-harness.js";
 
 describe("PeriodService — publish target scope", () => {
   it("head publishes the active editable period", async () => {
@@ -39,12 +39,10 @@ describe("PeriodService — publish target scope", () => {
       createNullLogger(),
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      {
-        success: true,
-        reportId,
-      },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
     expect(repo.publishPeriod).toHaveBeenCalledWith(
       reportId,
       headSession.userId,
@@ -71,9 +69,9 @@ describe("PeriodService — publish target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(otherReportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.publishPeriod(otherReportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(repo.publishPeriod).not.toHaveBeenCalled();
   });
 
@@ -93,9 +91,10 @@ describe("PeriodService — publish target scope", () => {
     );
 
     // reportId is the resolved active id; an admin still publishes the OTHER one.
-    await expect(
-      service.publishPeriod(otherReportId, adminSession),
-    ).resolves.toEqual({ success: true, reportId: otherReportId });
+    await expect(service.publishPeriod(otherReportId, adminSession)).resolves.toEqual({
+      success: true,
+      reportId: otherReportId,
+    });
     expect(repo.publishPeriod).toHaveBeenCalledWith(
       otherReportId,
       adminSession.userId,
@@ -107,9 +106,7 @@ describe("PeriodService — publish target scope", () => {
 
   it("rejects an archived target for a head", async () => {
     const repo = createSpyRepository(
-      new Map<string, SpyReport>([
-        [archivedReportId, openReport(archivedReportId, true)],
-      ]),
+      new Map<string, SpyReport>([[archivedReportId, openReport(archivedReportId, true)]]),
     );
     const service = new PeriodService(
       repo,
@@ -119,17 +116,15 @@ describe("PeriodService — publish target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(archivedReportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.publishPeriod(archivedReportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(repo.publishPeriod).not.toHaveBeenCalled();
   });
 
   it("rejects an archived target for an admin", async () => {
     const repo = createSpyRepository(
-      new Map<string, SpyReport>([
-        [archivedReportId, openReport(archivedReportId, true)],
-      ]),
+      new Map<string, SpyReport>([[archivedReportId, openReport(archivedReportId, true)]]),
     );
     const service = new PeriodService(
       repo,
@@ -139,9 +134,9 @@ describe("PeriodService — publish target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(archivedReportId, adminSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.publishPeriod(archivedReportId, adminSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(repo.publishPeriod).not.toHaveBeenCalled();
   });
 
@@ -154,9 +149,9 @@ describe("PeriodService — publish target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodNotFoundError);
+    await expect(service.publishPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodNotFoundError,
+    );
   });
 
   it("rejects a head publish when no active editable period exists (no write, no telemetry)", async () => {
@@ -164,9 +159,7 @@ describe("PeriodService — publish target scope", () => {
     // active editable period (e.g. a future scheduled target excluded by
     // periodStart<=now). The mock decouples getReportById from the resolver.
     const target = openReport(reportId);
-    const publishPeriod = vi.fn(() =>
-      Promise.resolve({ transitioned: true as const }),
-    );
+    const publishPeriod = vi.fn(() => Promise.resolve({ transitioned: true as const }));
     const repo: PeriodRepository = {
       getReportById: () =>
         Promise.resolve({
@@ -190,9 +183,9 @@ describe("PeriodService — publish target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.publishPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(publishPeriod).not.toHaveBeenCalled();
     expect(
       await getCounterValue(weeklyreportReportsSubmittedTotal, {
@@ -244,9 +237,9 @@ describe("PeriodService — reopen target scope", () => {
     );
 
     // reportId is the resolved latest published id; otherReportId is stale.
-    await expect(
-      service.reopenPeriod(otherReportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.reopenPeriod(otherReportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(repo.reopenPeriod).not.toHaveBeenCalled();
   });
 
@@ -265,9 +258,10 @@ describe("PeriodService — reopen target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(otherReportId, adminSession),
-    ).resolves.toEqual({ success: true, reportId: otherReportId });
+    await expect(service.reopenPeriod(otherReportId, adminSession)).resolves.toEqual({
+      success: true,
+      reportId: otherReportId,
+    });
     expect(repo.reopenPeriod).toHaveBeenCalledWith(
       otherReportId,
       expect.objectContaining({
@@ -279,9 +273,7 @@ describe("PeriodService — reopen target scope", () => {
 
   it("rejects an archived published target for a head", async () => {
     const repo = createSpyRepository(
-      new Map<string, SpyReport>([
-        [archivedReportId, publishedReport(archivedReportId, true)],
-      ]),
+      new Map<string, SpyReport>([[archivedReportId, publishedReport(archivedReportId, true)]]),
     );
     const service = new PeriodService(
       repo,
@@ -291,17 +283,15 @@ describe("PeriodService — reopen target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(archivedReportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.reopenPeriod(archivedReportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(repo.reopenPeriod).not.toHaveBeenCalled();
   });
 
   it("rejects an archived published target for an admin", async () => {
     const repo = createSpyRepository(
-      new Map<string, SpyReport>([
-        [archivedReportId, publishedReport(archivedReportId, true)],
-      ]),
+      new Map<string, SpyReport>([[archivedReportId, publishedReport(archivedReportId, true)]]),
     );
     const service = new PeriodService(
       repo,
@@ -311,9 +301,9 @@ describe("PeriodService — reopen target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(archivedReportId, adminSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.reopenPeriod(archivedReportId, adminSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(repo.reopenPeriod).not.toHaveBeenCalled();
   });
 
@@ -335,9 +325,10 @@ describe("PeriodService — reopen target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(otherReportId, headSession),
-    ).resolves.toEqual({ success: true, reportId: otherReportId });
+    await expect(service.reopenPeriod(otherReportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId: otherReportId,
+    });
     expect(repo.reopenPeriod).toHaveBeenCalledWith(
       otherReportId,
       expect.objectContaining({
@@ -347,9 +338,9 @@ describe("PeriodService — reopen target scope", () => {
     );
 
     // The archived newest is itself rejected by the archived guard.
-    await expect(
-      service.reopenPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
   });
 
   it("maps a missing report to PeriodNotFoundError", async () => {
@@ -361,9 +352,9 @@ describe("PeriodService — reopen target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodNotFoundError);
+    await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodNotFoundError,
+    );
   });
 
   it("rejects a head reopen when no latest published target exists (no write, no cache invalidation)", async () => {
@@ -381,9 +372,7 @@ describe("PeriodService — reopen target scope", () => {
       getCurrentEditableId: () => Promise.resolve(null),
       getLatestPublishedNonArchivedId: () => Promise.resolve(null),
       getReopenedNonArchivedId: () => Promise.resolve(null),
-      publishPeriod: vi.fn(() =>
-        Promise.resolve({ transitioned: true as const }),
-      ),
+      publishPeriod: vi.fn(() => Promise.resolve({ transitioned: true as const })),
       reopenPeriod,
     };
     const service = new PeriodService(
@@ -394,9 +383,9 @@ describe("PeriodService — reopen target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(reopenPeriod).not.toHaveBeenCalled();
     expect(invalidate).not.toHaveBeenCalled();
   });
@@ -429,12 +418,10 @@ describe("PeriodService — reopen → republish & single-active-reopen guard", 
       { enforceSingleReopen: true },
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      {
-        success: true,
-        reportId,
-      },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
     expect(repo.publishPeriod).toHaveBeenCalledWith(
       reportId,
       headSession.userId,
@@ -461,9 +448,9 @@ describe("PeriodService — reopen → republish & single-active-reopen guard", 
       createNullLogger(),
     );
 
-    await expect(
-      service.reopenPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(repo.reopenPeriod).not.toHaveBeenCalled();
   });
 
@@ -481,9 +468,10 @@ describe("PeriodService — reopen → republish & single-active-reopen guard", 
       createNullLogger(),
     );
 
-    await expect(service.reopenPeriod(reportId, adminSession)).resolves.toEqual(
-      { success: true, reportId },
-    );
+    await expect(service.reopenPeriod(reportId, adminSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
     expect(repo.reopenPeriod).toHaveBeenCalledWith(
       reportId,
       expect.objectContaining({

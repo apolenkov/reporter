@@ -1,13 +1,13 @@
 import type { OrganizationPublic, UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import type { ActivityService } from "../../../modules/activity/index.js";
 import type { OrganizationService } from "../../../modules/organization/index.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../../test-utils/stub-app-router-deps.js";
+import { createStubAppRouterDeps } from "../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
 import { createActivityRouter } from "./activity.router.js";
-import { createOrganizationRouter } from "./organization.router.js";
+import { createOrganizationRouter } from "./lead-form-retained-records/organization.router.js";
 
 const headSession: UserSession = {
   userId: "00000000-0000-4000-8000-000000000001",
@@ -41,9 +41,9 @@ describe("activity router", () => {
     const activityService = {
       getLiveActivity: vi.fn().mockResolvedValue(live),
     } satisfies Pick<ActivityService, "getLiveActivity">;
-    const caller = createActivityRouter(
-      createStubAppRouterDeps({ activityService }),
-    ).createCaller(makeCaller(headSession));
+    const caller = createActivityRouter(createStubAppRouterDeps({ activityService })).createCaller(
+      makeCaller(headSession),
+    );
 
     await expect(caller.live()).resolves.toEqual(live);
     expect(activityService.getLiveActivity).toHaveBeenCalledWith(headSession);
@@ -53,9 +53,9 @@ describe("activity router", () => {
     const activityService = {
       getLiveActivity: vi.fn().mockRejectedValue(new Error("boom")),
     } satisfies Pick<ActivityService, "getLiveActivity">;
-    const caller = createActivityRouter(
-      createStubAppRouterDeps({ activityService }),
-    ).createCaller(makeCaller(headSession));
+    const caller = createActivityRouter(createStubAppRouterDeps({ activityService })).createCaller(
+      makeCaller(headSession),
+    );
 
     await expect(caller.live()).rejects.toMatchObject({
       code: "INTERNAL_SERVER_ERROR",

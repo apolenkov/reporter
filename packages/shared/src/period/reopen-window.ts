@@ -13,8 +13,5 @@ export function isWithinReopenWindow(
   publishedAt: Date,
   now: number,
 ): boolean {
-  return (
-    reopenWindowHours === 0 ||
-    now <= publishedAt.getTime() + reopenWindowHours * MS_PER_HOUR
-  );
+  return reopenWindowHours === 0 || now <= publishedAt.getTime() + reopenWindowHours * MS_PER_HOUR;
 }

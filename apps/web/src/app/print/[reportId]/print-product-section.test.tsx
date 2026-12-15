@@ -4,9 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { WeeklyProductReport } from "../../../features/report-sections";
 import { PrintProductSection } from "./print-product-section";
 
-function makeReport(
-  status: WeeklyProductReport["status"],
-): WeeklyProductReport {
+function makeReport(status: WeeklyProductReport["status"]): WeeklyProductReport {
   return {
     id: `report-${status}`,
     authorIds: ["author-1"],
@@ -28,16 +26,13 @@ describe("PrintProductSection — status label/color pins", () => {
     { status: "on-track", label: "On Track", color: "#006241" },
     { status: "at-risk", label: "At Risk", color: "#856800" },
     { status: "blocked", label: "Blocked", color: "#c82014" },
-  ] as const)(
-    "renders '$label' with $color for status '$status'",
-    ({ status, label, color }) => {
-      render(<PrintProductSection report={makeReport(status)} />);
+  ] as const)("renders '$label' with $color for status '$status'", ({ status, label, color }) => {
+    render(<PrintProductSection report={makeReport(status)} />);
 
-      const badge = screen.getByText(label);
-      expect(badge).toBeInTheDocument();
-      expect(badge).toHaveStyle({ backgroundColor: color });
-    },
-  );
+    const badge = screen.getByText(label);
+    expect(badge).toBeInTheDocument();
+    expect(badge).toHaveStyle({ backgroundColor: color });
+  });
 });
 
 describe("PrintProductSection — needs-attention severity is not invented", () => {
@@ -127,12 +122,8 @@ describe("PrintProductSection — item outcome context", () => {
 
     render(<PrintProductSection report={report} />);
 
-    expect(
-      screen.getByText("Next commitment: Validate production metrics"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Won't do: The dependency was retired"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Next commitment: Validate production metrics")).toBeInTheDocument();
+    expect(screen.getByText("Won't do: The dependency was retired")).toBeInTheDocument();
     expect(screen.queryByText("Planned")).toBeNull();
     expect(
       screen.getByText(/Marked Won't do by Alex Lead.*2026-09-05 08:30 UTC/),

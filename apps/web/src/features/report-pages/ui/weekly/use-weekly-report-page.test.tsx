@@ -8,11 +8,7 @@ vi.mock("next/navigation", () => ({
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import {
-  AUTHOR_ID,
-  expectReady,
-  renderPageHook,
-} from "./use-weekly-report-page.test-support";
+import { AUTHOR_ID, expectReady, renderPageHook } from "./use-weekly-report-page.test-support";
 
 describe("useWeeklyReportPage — memoized mapper chain — 1", () => {
   it.each(["published", "archived"] as const)(
@@ -36,9 +32,7 @@ describe("useWeeklyReportPage — memoized mapper chain — 2", () => {
     const { result, rerender } = renderPageHook("head", true, AUTHOR_ID, {
       canReview: true,
     });
-    await waitFor(() =>
-      expect(expectReady(result.current).reviewMode).toBe("review"),
-    );
+    await waitFor(() => expect(expectReady(result.current).reviewMode).toBe("review"));
     rerender(false);
     expect(expectReady(result.current).reviewMode).toBe("read");
     rerender(true);

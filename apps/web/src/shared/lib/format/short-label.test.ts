@@ -15,15 +15,12 @@ describe("shortItemLabel", () => {
     { text: "short 😀 e\u0301 👨‍👩‍👧", expected: "short 😀 e\u0301 👨‍👩‍👧" },
     { text: "x".repeat(60), expected: "x".repeat(60) },
     { text: "x".repeat(61), expected: `${"x".repeat(59)}…` },
-  ])(
-    "keeps whole graphemes within the existing budget: $text",
-    ({ text, expected }) => {
-      const label = shortItemLabel(text);
-      expect(label).toBe(expected);
-      expect(label.isWellFormed()).toBe(true);
-      expect(label.length).toBeLessThanOrEqual(60);
-    },
-  );
+  ])("keeps whole graphemes within the existing budget: $text", ({ text, expected }) => {
+    const label = shortItemLabel(text);
+    expect(label).toBe(expected);
+    expect(label.isWellFormed()).toBe(true);
+    expect(label.length).toBeLessThanOrEqual(60);
+  });
 
   it("truncates long text to a short reference", () => {
     const label = shortItemLabel("word ".repeat(200));

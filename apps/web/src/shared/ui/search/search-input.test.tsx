@@ -8,8 +8,7 @@ const queryOptionsMock = vi.fn((args: unknown) => ({
 const pushMock = vi.fn();
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: (opts: { queryKey?: readonly unknown[]; enabled?: boolean }) =>
-    useQueryMock(opts),
+  useQuery: (opts: { queryKey?: readonly unknown[]; enabled?: boolean }) => useQueryMock(opts),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -62,9 +61,7 @@ describe("SearchInput", () => {
 
   it("renders the input with the supplied placeholder", () => {
     render(<SearchInput scope="mine" placeholder="Найти в моих отчётах" />);
-    expect(
-      screen.getByPlaceholderText("Найти в моих отчётах"),
-    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Найти в моих отчётах")).toBeInTheDocument();
   });
 
   it("gives the search control a meaningful form name", () => {
@@ -81,16 +78,11 @@ describe("SearchInput", () => {
     expect(input).toHaveAttribute("placeholder", "Any product or report…");
   });
 
-  it.each(["mine", "published"] as const)(
-    "names the %s scope for reports",
-    (scope) => {
-      render(<SearchInput scope={scope} />);
+  it.each(["mine", "published"] as const)("names the %s scope for reports", (scope) => {
+    render(<SearchInput scope={scope} />);
 
-      expect(screen.getByRole("combobox")).toHaveAccessibleName(
-        "Search reports",
-      );
-    },
-  );
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Search reports");
+  });
 
   it("references only a mounted popup across collapsed, expanded, and escaped states", () => {
     render(<SearchInput scope="all" />);
@@ -100,8 +92,7 @@ describe("SearchInput", () => {
       const controls = input.getAttribute("aria-controls");
       relationships.push({
         controls,
-        mounted:
-          controls !== null && document.getElementById(controls) !== null,
+        mounted: controls !== null && document.getElementById(controls) !== null,
       });
     };
     recordRelationship();
@@ -110,18 +101,14 @@ describe("SearchInput", () => {
       vi.advanceTimersByTime(400);
     });
     expect(input).toHaveAttribute("aria-expanded", "true");
-    expect(input.getAttribute("aria-controls")).toBe(
-      screen.getByRole("listbox").id,
-    );
+    expect(input.getAttribute("aria-controls")).toBe(screen.getByRole("listbox").id);
     recordRelationship();
     fireEvent.keyDown(input, { key: "Escape" });
     expect(input).toHaveAttribute("aria-expanded", "false");
     recordRelationship();
-    expect(
-      relationships.filter(
-        ({ controls, mounted }) => controls !== null && !mounted,
-      ),
-    ).toEqual([]);
+    expect(relationships.filter(({ controls, mounted }) => controls !== null && !mounted)).toEqual(
+      [],
+    );
   });
 
   it("passes enabled:false to useQuery while q is below the 2-char floor", () => {
@@ -156,14 +143,12 @@ describe("SearchInput", () => {
 
     // After debounce, queryOptions is invoked with the new q AND enabled=true.
     const calls = queryOptionsMock.mock.calls;
-    const lastQueryOptionsArg = calls.at(-1)?.[0] as
-      { q?: string; scope?: string } | undefined;
+    const lastQueryOptionsArg = calls.at(-1)?.[0] as { q?: string; scope?: string } | undefined;
     expect(lastQueryOptionsArg?.q).toBe("PR");
     expect(lastQueryOptionsArg?.scope).toBe("mine");
 
     const lastUseQueryArg = useQueryMock.mock.calls.at(-1);
-    const useQueryOpts = lastUseQueryArg?.[0] as
-      { enabled?: boolean } | undefined;
+    const useQueryOpts = lastUseQueryArg?.[0] as { enabled?: boolean } | undefined;
     expect(useQueryOpts?.enabled).toBe(true);
   });
 
@@ -272,9 +257,7 @@ describe("SearchInput", () => {
 
     // Lead form has no `id="section-<id>"` target — omit the dead fragment.
     expect(pushMock).toHaveBeenCalledWith(`/reporter/report/${REPORT_ID}`);
-    expect(pushMock).not.toHaveBeenCalledWith(
-      expect.stringContaining("#section-"),
-    );
+    expect(pushMock).not.toHaveBeenCalledWith(expect.stringContaining("#section-"));
   });
 
   it("prevents result mousedown from blurring search before navigation", () => {
@@ -402,10 +385,7 @@ describe("SearchInput", () => {
       .mockImplementation(() => undefined);
     useQueryMock.mockReturnValue(
       searchState({
-        data: [
-          itemHit(ITEM_ID, "Release blocked"),
-          itemHit(REPORT_ID, "Release plan"),
-        ],
+        data: [itemHit(ITEM_ID, "Release blocked"), itemHit(REPORT_ID, "Release plan")],
       }),
     );
 
@@ -479,9 +459,7 @@ describe("SearchInput", () => {
       fireEvent.keyDown(input, { key: "Enter" });
     });
 
-    expect(pushMock).toHaveBeenCalledWith(
-      `/admin?tab=products&filter=${PROJECT_ID}`,
-    );
+    expect(pushMock).toHaveBeenCalledWith(`/admin?tab=products&filter=${PROJECT_ID}`);
   });
 
   // Viewer item/risk/decision hits route to the read-only published report.
@@ -519,9 +497,7 @@ describe("SearchInput", () => {
     });
 
     expect(pushMock).toHaveBeenCalledWith(`/reports/${REPORT_ID}`);
-    expect(pushMock).not.toHaveBeenCalledWith(
-      expect.stringContaining("/reporter/report"),
-    );
+    expect(pushMock).not.toHaveBeenCalledWith(expect.stringContaining("/reporter/report"));
   });
 
   // Even if the server leaks a project hit, the viewer never sees it.

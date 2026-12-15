@@ -20,11 +20,7 @@ describe("queryVisibleReportId", () => {
     } as unknown as PrismaService;
 
     await expect(
-      queryVisibleReportId(
-        prisma,
-        "c0000000-0000-4000-8000-000000000001",
-        viewer,
-      ),
+      queryVisibleReportId(prisma, "c0000000-0000-4000-8000-000000000001", viewer),
     ).resolves.toBeNull();
 
     const call = findFirst.mock.calls[0]?.[0] as {

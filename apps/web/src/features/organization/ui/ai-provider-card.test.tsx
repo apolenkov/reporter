@@ -1,18 +1,15 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import {
-  type AiProviderConfigurationRead,
-  type AiProviderDraft,
-} from "@weeklyreport/shared";
+import { type AiProviderConfigurationRead, type AiProviderDraft } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { AiProviderCardContent } from "./ai-provider-card";
 import { control, revision } from "./ai-provider-card.fixtures";
-import { providerTestExecutionMessage } from "./ai-provider-mutations";
-import { AiProviderRevisionDetails } from "./ai-provider-revision-details";
+import { providerTestExecutionMessage } from "./ai-provider-form-actions/ai-provider-mutations";
+import { AiProviderRevisionDetails } from "./ai-provider-form-actions/ai-provider-revision-details";
 import {
   savedRevisionIsStale,
   selectObservedRevision,
-} from "./ai-provider-revision-selection";
+} from "./ai-provider-form-actions/ai-provider-revision-selection";
 
 describe("selectObservedRevision", () => {
   it("keeps an in-progress activation ahead of a newer failed draft", () => {
@@ -26,10 +23,7 @@ describe("selectObservedRevision", () => {
     };
 
     expect(
-      selectObservedRevision(
-        { ...control(null), revisions: [failed, preparing] },
-        failed,
-      ),
+      selectObservedRevision({ ...control(null), revisions: [failed, preparing] }, failed),
     ).toMatchObject({ id: preparing.id, lifecycle: "preparing" });
   });
 });
@@ -38,36 +32,19 @@ describe("savedRevisionIsStale", () => {
   const saved = revision("draft", "22222222-2222-4222-8222-222222222222");
 
   it("keeps the pin while no post-save fetch has landed", () => {
-    expect(
-      savedRevisionIsStale(
-        { ...control(null), revisions: [] },
-        saved,
-        1000,
-        2000,
-      ),
-    ).toBe(false);
+    expect(savedRevisionIsStale({ ...control(null), revisions: [] }, saved, 1000, 2000)).toBe(
+      false,
+    );
   });
 
   it("keeps the pin when a post-save fetch returns the revision", () => {
-    expect(
-      savedRevisionIsStale(
-        { ...control(null), revisions: [saved] },
-        saved,
-        3000,
-        2000,
-      ),
-    ).toBe(false);
+    expect(savedRevisionIsStale({ ...control(null), revisions: [saved] }, saved, 3000, 2000)).toBe(
+      false,
+    );
   });
 
   it("retires the pin once a post-save fetch still lacks the revision", () => {
-    expect(
-      savedRevisionIsStale(
-        { ...control(null), revisions: [] },
-        saved,
-        3000,
-        2000,
-      ),
-    ).toBe(true);
+    expect(savedRevisionIsStale({ ...control(null), revisions: [] }, saved, 3000, 2000)).toBe(true);
   });
 });
 
@@ -207,9 +184,7 @@ describe("AiProviderCardContent", () => {
 
     expect(screen.getByTestId("ai-provider-active-summary")).toBeVisible();
     expect(screen.getByText("Active")).toBeVisible();
-    expect(
-      screen.getByText("This provider is available to report AI."),
-    ).toBeVisible();
+    expect(screen.getByText("This provider is available to report AI.")).toBeVisible();
     expect(screen.getByText("Already active")).toBeVisible();
     expect(screen.getByRole("button", { name: "Disable" })).toBeVisible();
     expect(screen.queryByLabelText("Generation provider profile")).toBeNull();
@@ -264,16 +239,10 @@ describe("AiProviderCardContent", () => {
 
     expect(screen.getByText("Disabled")).toBeVisible();
     expect(
-      screen.getByText(
-        "This retained provider configuration is not available to report AI.",
-      ),
+      screen.getByText("This retained provider configuration is not available to report AI."),
     ).toBeVisible();
-    expect(
-      screen.getByText(/Edit the retained configuration to create a new draft/),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Edit configuration" }),
-    ).toBeVisible();
+    expect(screen.getByText(/Edit the retained configuration to create a new draft/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Edit configuration" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Disable" })).toBeNull();
     expect(screen.queryByText("Already active")).toBeNull();
     expect(screen.getByText("Unavailable while disabled")).toBeVisible();
@@ -299,9 +268,7 @@ describe("AiProviderCardContent", () => {
 
     expect(screen.getByText("Disabled")).toBeVisible();
     expect(screen.getByLabelText("Generation provider profile")).toBeEnabled();
-    expect(
-      screen.getByText("Test this configuration or save a new draft."),
-    ).toBeVisible();
+    expect(screen.getByText("Test this configuration or save a new draft.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Disable" })).toBeNull();
     expect(screen.queryByText("Already active")).toBeNull();
   });
@@ -338,9 +305,7 @@ describe("AiProviderCardContent", () => {
       />,
     );
 
-    expect(screen.getByTestId("integration-ai-credential")).toHaveTextContent(
-      "••••",
-    );
+    expect(screen.getByTestId("integration-ai-credential")).toHaveTextContent("••••");
   });
 
   it("sends exact revision payloads for test, activation, and disable", () => {
@@ -371,18 +336,12 @@ describe("AiProviderCardContent", () => {
         onSave={vi.fn()}
       />,
     );
-    const activationButton = screen
-      .getAllByRole("button", { name: "Activate" })
-      .at(-1);
-    if (!activationButton)
-      throw new Error("Activation button was not rendered");
+    const activationButton = screen.getAllByRole("button", { name: "Activate" }).at(-1);
+    if (!activationButton) throw new Error("Activation button was not rendered");
     fireEvent.click(activationButton);
     const activationDialog = screen.getAllByRole("alertdialog").at(-1);
-    if (!activationDialog)
-      throw new Error("Activation dialog was not rendered");
-    fireEvent.click(
-      within(activationDialog).getByRole("button", { name: "Activate" }),
-    );
+    if (!activationDialog) throw new Error("Activation dialog was not rendered");
+    fireEvent.click(within(activationDialog).getByRole("button", { name: "Activate" }));
     expect(activationMutations.activate.mutate).toHaveBeenCalledWith({
       revisionId: validated.id,
     });
@@ -398,16 +357,12 @@ describe("AiProviderCardContent", () => {
         onSave={vi.fn()}
       />,
     );
-    const disableButton = screen
-      .getAllByRole("button", { name: "Disable" })
-      .at(-1);
+    const disableButton = screen.getAllByRole("button", { name: "Disable" }).at(-1);
     if (!disableButton) throw new Error("Disable button was not rendered");
     fireEvent.click(disableButton);
     const disableDialog = screen.getAllByRole("alertdialog").at(-1);
     if (!disableDialog) throw new Error("Disable dialog was not rendered");
-    fireEvent.click(
-      within(disableDialog).getByRole("button", { name: "Disable" }),
-    );
+    fireEvent.click(within(disableDialog).getByRole("button", { name: "Disable" }));
     expect(disableMutations.disable.mutate).toHaveBeenCalledWith();
   });
 
@@ -428,15 +383,8 @@ describe("AiProviderCardContent", () => {
     expect(card).not.toHaveClass("bg-[var(--color-surface)]");
     expect(card).not.toHaveClass("shadow-xs");
 
-    const configuration = screen.getByTestId(
-      "ai-provider-configuration-layout",
-    );
-    expect(configuration).toHaveClass(
-      "grid",
-      "gap-4",
-      "lg:grid-cols-2",
-      "lg:items-stretch",
-    );
+    const configuration = screen.getByTestId("ai-provider-configuration-layout");
+    expect(configuration).toHaveClass("grid", "gap-4", "lg:grid-cols-2", "lg:items-stretch");
     for (const section of [
       screen.getByTestId("ai-provider-generation-section"),
       screen.getByTestId("ai-provider-embeddings-section"),
@@ -453,19 +401,11 @@ describe("AiProviderCardContent", () => {
     expect(screen.getByRole("heading", { name: "Embeddings" })).toBeVisible();
     expect(screen.getByText("Planner and answer models.")).toBeVisible();
     expect(screen.getByText("Model used for semantic search.")).toBeVisible();
-    expect(screen.getByLabelText("Planner model")).toHaveValue(
-      "mistral-large-latest",
-    );
-    expect(screen.getByLabelText("Answer model")).toHaveValue(
-      "mistral-large-latest",
-    );
-    expect(screen.getByLabelText("Embedding model")).toHaveValue(
-      "mistral-embed",
-    );
+    expect(screen.getByLabelText("Planner model")).toHaveValue("mistral-large-latest");
+    expect(screen.getByLabelText("Answer model")).toHaveValue("mistral-large-latest");
+    expect(screen.getByLabelText("Embedding model")).toHaveValue("mistral-embed");
     expect(screen.queryByLabelText("Generation endpoint")).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Test capabilities" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Test capabilities" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Activate" })).toBeDisabled();
   });
 
@@ -485,9 +425,7 @@ describe("AiProviderCardContent", () => {
     });
 
     expect(screen.getByLabelText("Generation endpoint")).toBeEnabled();
-    expect(
-      screen.queryByText("Use an approved OpenAI-compatible endpoint."),
-    ).toBeNull();
+    expect(screen.queryByText("Use an approved OpenAI-compatible endpoint.")).toBeNull();
   });
 
   it("offers activation recovery while preventing a competing draft", () => {
@@ -505,9 +443,7 @@ describe("AiProviderCardContent", () => {
     );
 
     expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Test capabilities" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Test capabilities" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Resume activation" }));
     fireEvent.click(screen.getByRole("button", { name: "Activate" }));
 
@@ -531,8 +467,6 @@ describe("AiProviderCardContent", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
-    expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ baseRevisionId: failed.id }),
-    );
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ baseRevisionId: failed.id }));
   });
 });

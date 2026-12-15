@@ -9,25 +9,17 @@ import {
   registerMockRedisTeardown,
   settlePromptly,
   startMockRedisServer,
-} from "../guards/_mock-redis-server.js";
+} from "../guards/mock-redis-server.js";
 
 // Loads the reset script without depending on a developer database setting.
 async function loadResetHard(): Promise<typeof import("./reset-hard.js")> {
-  vi.stubEnv(
-    "DATABASE_URL",
-    "postgresql://test:test@127.0.0.1:5432/weeklyreport_e2e",
-  );
+  vi.stubEnv("DATABASE_URL", "postgresql://test:test@127.0.0.1:5432/weeklyreport_e2e");
   vi.stubEnv("NODE_ENV", "test");
-  vi.stubEnv(
-    "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION",
-    "e2e test database only",
-  );
+  vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "e2e test database only");
   return import("./reset-hard.js");
 }
 
-async function loadFlushRedis(): Promise<
-  typeof import("./reset-hard.js").flushRedis
-> {
+async function loadFlushRedis(): Promise<typeof import("./reset-hard.js").flushRedis> {
   const { flushRedis } = await loadResetHard();
   return flushRedis;
 }
@@ -52,9 +44,7 @@ describe("flushRedis", () => {
     const server = net.createServer(() => {
       connections += 1;
     });
-    await new Promise<void>((resolve) =>
-      server.listen(0, "127.0.0.1", resolve),
-    );
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     if (address === null || typeof address === "string") {
       server.close();
@@ -62,10 +52,7 @@ describe("flushRedis", () => {
     }
     configureRedis(address.port);
     const flushRedis = await loadFlushRedis();
-    vi.stubEnv(
-      "DATABASE_URL",
-      "postgresql://test:test@127.0.0.1:5432/weeklyreport_dev",
-    );
+    vi.stubEnv("DATABASE_URL", "postgresql://test:test@127.0.0.1:5432/weeklyreport_dev");
     try {
       await expect(flushRedis()).rejects.toThrow(/not one of/u);
       expect(connections).toBe(0);
@@ -80,19 +67,12 @@ describe("flushRedis", () => {
     const { runResetHard } = await loadResetHard();
     const originalProfile = process.argv[2];
     process.argv[2] = "full";
-    vi.stubEnv(
-      "DATABASE_URL",
-      "postgresql://test:test@127.0.0.1:5432/weeklyreport_dev",
-    );
+    vi.stubEnv("DATABASE_URL", "postgresql://test:test@127.0.0.1:5432/weeklyreport_dev");
     try {
       await expect(runResetHard()).rejects.toThrow(/not one of/u);
       expect(pgMock.Pool).not.toHaveBeenCalled();
     } finally {
-      process.argv.splice(
-        2,
-        1,
-        ...(originalProfile === undefined ? [] : [originalProfile]),
-      );
+      process.argv.splice(2, 1, ...(originalProfile === undefined ? [] : [originalProfile]));
     }
   });
 
@@ -170,9 +150,7 @@ describe("quotePgIdentifier", () => {
 
   it("escapes hostile catalog names", async () => {
     const { quotePgIdentifier } = await loadResetHard();
-    expect(quotePgIdentifier('x"); DROP TABLE users; --')).toBe(
-      '"x""); DROP TABLE users; --"',
-    );
+    expect(quotePgIdentifier('x"); DROP TABLE users; --')).toBe('"x""); DROP TABLE users; --"');
   });
 });
 

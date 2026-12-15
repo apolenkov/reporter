@@ -1,4 +1,4 @@
-import type { LeadFormRequiredReadState } from "../use-lead-form-required-reads";
+import type { LeadFormRequiredReadState } from "../use-lead-form-data/use-lead-form-required-reads";
 
 interface ReportSectionCarrier {
   readonly section: { readonly reportSectionId: string };
@@ -32,21 +32,13 @@ export function buildLeadFormReportsView<
   TCrossAuthors extends readonly unknown[] | undefined,
   TRefetch,
 >(
-  input: LeadFormReportsViewInput<
-    TActive,
-    TByPeriod,
-    THistory,
-    TSettings,
-    TCrossAuthors,
-    TRefetch
-  >,
+  input: LeadFormReportsViewInput<TActive, TByPeriod, THistory, TSettings, TCrossAuthors, TRefetch>,
 ) {
   return {
     activeData: input.activeData,
     activeReportId: input.activeReportId,
     targetReportId: input.targetReportId,
-    sectionIdForActions:
-      input.byPeriodData?.section.reportSectionId ?? input.activeSectionId,
+    sectionIdForActions: input.byPeriodData?.section.reportSectionId ?? input.activeSectionId,
     byPeriodData: input.byPeriodData,
     readState: input.readState,
     refetchSection: input.refetchSection,

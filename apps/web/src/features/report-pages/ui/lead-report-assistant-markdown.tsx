@@ -44,11 +44,7 @@ const inlineNodes = (value: string): ReactNode[] => {
     const isEmphasized = isOddSegment && position < parts.length - 1;
     const text = isOddSegment && !isEmphasized ? `**${part}` : part;
     const key = `${isEmphasized ? "strong" : "plain"}-${part}-${occurrence}`;
-    return isEmphasized ? (
-      <strong key={key}>{part}</strong>
-    ) : (
-      <span key={key}>{text}</span>
-    );
+    return isEmphasized ? <strong key={key}>{part}</strong> : <span key={key}>{text}</span>;
   });
 };
 
@@ -107,33 +103,44 @@ const lineContent = (line: string): MarkdownLine => {
 
 const parseBlocks = (markdown: string): MarkdownBlock[] => {
   const lines = markdown.split("\n");
-  const blocks: MarkdownBlock[] = [];
-
-  // eslint-disable-next-line no-restricted-syntax -- The cursor advances over each grouped list exactly once.
-  for (let position = 0; position < lines.length; position += 1) {
-    const content = lineContent(lines[position] ?? "");
+  const parseFrom = (position: number, blocks: readonly MarkdownBlock[]): MarkdownBlock[] => {
+    const line = lines[position];
+    if (line === undefined) return [...blocks];
+    const content = lineContent(line);
     if (content.kind !== "list") {
-      blocks.push({ ...content, key: `line-${position}` });
-      continue;
+      return parseFrom(position + 1, [...blocks, { ...content, key: `line-${position}` }]);
     }
 
-    const start = position;
-    const items = [{ key: `line-${position}`, text: content.text }];
-    while (position + 1 < lines.length) {
-      const next = lineContent(lines[position + 1] ?? "");
-      if (next.kind !== "list") break;
-      items.push({ key: `line-${position + 1}`, text: next.text });
-      position += 1;
-    }
-    blocks.push({ key: `list-${start}`, kind: "list", items });
-  }
+    const collectList = (
+      nextPosition: number,
+      items: readonly { readonly key: string; readonly text: string }[],
+    ): {
+      readonly position: number;
+      readonly items: readonly {
+        readonly key: string;
+        readonly text: string;
+      }[];
+    } => {
+      const nextLine = lines[nextPosition];
+      if (nextLine === undefined) return { position: nextPosition, items };
+      const next = lineContent(nextLine);
+      if (next.kind !== "list") return { position: nextPosition, items };
+      return collectList(nextPosition + 1, [
+        ...items,
+        { key: `line-${nextPosition}`, text: next.text },
+      ]);
+    };
+    const list = collectList(position + 1, [{ key: `line-${position}`, text: content.text }]);
+    return parseFrom(list.position, [
+      ...blocks,
+      { key: `list-${position}`, kind: "list", items: list.items },
+    ]);
+  };
 
-  return blocks;
+  return parseFrom(0, []);
 };
 
-const renderHeading = (
-  content: Extract<MarkdownBlock, { kind: "heading" }>,
-): ReactElement => {
+const renderHeading = (content: Extract<MarkdownBlock, { kind: "heading" }>): ReactElement => {
   if (content.tag === "h1") {
     return (
       <h1
@@ -169,10 +176,7 @@ const renderBlock = (content: MarkdownBlock): ReactElement => {
   if (content.kind === "heading") return renderHeading(content);
   if (content.kind === "list") {
     return (
-      <ul
-        key={content.key}
-        className="list-disc space-y-1 pl-5 marker:text-[var(--color-primary)]"
-      >
+      <ul key={content.key} className="list-disc space-y-1 pl-5 marker:text-[var(--color-primary)]">
         {content.items.map((item) => (
           <li key={item.key} className="pl-1 leading-6">
             {inlineNodes(item.text)}
@@ -191,11 +195,7 @@ const renderBlock = (content: MarkdownBlock): ReactElement => {
   );
 };
 
-export function LeadReportAssistantMarkdown({
-  markdown,
-}: {
-  readonly markdown: string;
-}) {
+export function LeadReportAssistantMarkdown({ markdown }: { readonly markdown: string }) {
   return (
     <div className="space-y-1 text-sm text-[var(--color-foreground)]">
       {parseBlocks(markdown).map(renderBlock)}

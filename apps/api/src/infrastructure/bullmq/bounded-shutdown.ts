@@ -46,9 +46,7 @@ export async function closeBullMqResource(
     await raceWithDeadline(
       graceful,
       BULLMQ_GRACEFUL_CLOSE_TIMEOUT_MS,
-      new Error(
-        `BullMQ ${label} close exceeded ${BULLMQ_GRACEFUL_CLOSE_TIMEOUT_MS}ms`,
-      ),
+      new Error(`BullMQ ${label} close exceeded ${BULLMQ_GRACEFUL_CLOSE_TIMEOUT_MS}ms`),
     );
   } catch (error: unknown) {
     const forced = Promise.resolve().then(forceClose);
@@ -57,15 +55,10 @@ export async function closeBullMqResource(
       await raceWithDeadline(
         forced,
         BULLMQ_FORCE_CLOSE_TIMEOUT_MS,
-        new Error(
-          `BullMQ ${label} force close exceeded ${BULLMQ_FORCE_CLOSE_TIMEOUT_MS}ms`,
-        ),
+        new Error(`BullMQ ${label} force close exceeded ${BULLMQ_FORCE_CLOSE_TIMEOUT_MS}ms`),
       );
     } catch (forceError: unknown) {
-      throw new AggregateError(
-        [error, forceError],
-        `BullMQ ${label} force close failed`,
-      );
+      throw new AggregateError([error, forceError], `BullMQ ${label} force close failed`);
     }
   }
 }

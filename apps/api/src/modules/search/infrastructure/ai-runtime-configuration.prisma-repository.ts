@@ -39,8 +39,7 @@ export type AiRuntimeConfigurationSnapshot = Readonly<{
   prompts: AiComposedPromptSet;
 }>;
 
-const storedProvider = (value: ProviderRecord): StoredAiProviderRevision =>
-  value;
+const storedProvider = (value: ProviderRecord): StoredAiProviderRevision => value;
 
 const snapshotObject = (value: Prisma.JsonValue): Record<string, unknown> => {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -49,9 +48,7 @@ const snapshotObject = (value: Prisma.JsonValue): Record<string, unknown> => {
   return value;
 };
 
-const lockedCore = (
-  value: Prisma.JsonValue,
-): Readonly<Record<AiPromptSlot, string>> => {
+const lockedCore = (value: Prisma.JsonValue): Readonly<Record<AiPromptSlot, string>> => {
   const object = snapshotObject(value);
   return Object.fromEntries(
     AI_PROMPT_SLOT_KEYS.map((slot) => {
@@ -67,17 +64,11 @@ const lockedCore = (
 
 const resolvePrompt = (value: PromptRecord): AiComposedPromptSet => {
   const entry = aiFeaturePromptCatalog.require(REPORT_ASSISTANT_FEATURE_KEY);
-  if (
-    value.servingContractVersion !== REPORT_ASSISTANT_SERVING_CONTRACT_VERSION
-  ) {
+  if (value.servingContractVersion !== REPORT_ASSISTANT_SERVING_CONTRACT_VERSION) {
     throw new Error("Stored AI prompt has an unsupported serving contract");
   }
   const editable = aiPromptContentsSchema.parse(value.promptContents);
-  const composed = composePromptSet(
-    entry,
-    editable,
-    lockedCore(value.lockedCoreSnapshot),
-  );
+  const composed = composePromptSet(entry, editable, lockedCore(value.lockedCoreSnapshot));
   if (
     value.lifecycle !== AiPromptBundleLifecycle.active ||
     composed.contentHash !== value.effectiveContentHash ||
@@ -112,8 +103,7 @@ export class AiRuntimeConfigurationRepository {
           providerControl?.enabled !== true ||
           provider?.lifecycle !== "active" ||
           prompt?.featureKey !== REPORT_ASSISTANT_FEATURE_KEY ||
-          prompt.servingContractVersion !==
-            REPORT_ASSISTANT_SERVING_CONTRACT_VERSION
+          prompt.servingContractVersion !== REPORT_ASSISTANT_SERVING_CONTRACT_VERSION
         ) {
           return null;
         }

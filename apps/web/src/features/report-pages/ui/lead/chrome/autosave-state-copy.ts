@@ -31,10 +31,7 @@ const AUTOSAVE_COPY: Record<AutosaveState, AutosaveCopy> = {
 export const OFFLINE_SAVING_STATUS =
   "You’re offline — changes will save when the connection returns";
 
-export function autosaveStatusCopy(
-  state: AutosaveState,
-  online = true,
-): string {
+export function autosaveStatusCopy(state: AutosaveState, online = true): string {
   if (state === "saving" && !online) return OFFLINE_SAVING_STATUS;
   return AUTOSAVE_COPY[state].status;
 }
@@ -42,10 +39,7 @@ export function autosaveStatusCopy(
 const OFFLINE_SAVING_READINESS =
   "Saving is paused while you’re offline — changes will save when the connection returns.";
 
-export function autosaveReadinessCopy(
-  state: AutosaveState,
-  online = true,
-): string {
+export function autosaveReadinessCopy(state: AutosaveState, online = true): string {
   if (state === "saving" && !online) return OFFLINE_SAVING_READINESS;
   return AUTOSAVE_COPY[state].readiness;
 }
@@ -71,9 +65,7 @@ export function overviewSaveStatus({
   if (autosaveState === "saving") return "Saving…";
   if (autosaveState === "error") return "Some changes are not saved";
   if (unsavedCount)
-    return unsavedCount === 1
-      ? "1 unsaved change"
-      : `${unsavedCount} unsaved changes`;
+    return unsavedCount === 1 ? "1 unsaved change" : `${unsavedCount} unsaved changes`;
   if (autosaveState === "pending") return "1 unsaved change";
   return autosaveState === null ? undefined : "All changes saved";
 }

@@ -5,7 +5,7 @@ import type {
   AiProviderCapabilityRuntimeConfig,
   ResolvedCompositeProviderProfile,
 } from "../../ai-provider/index.js";
-import type { PlannerInput } from "../application/report-assistant.ports.js";
+import type { PlannerInput } from "../application/report-assistant/report-assistant.ports.js";
 import { OpenAiCompatiblePlannerAdapter } from "./openai-compatible.adapters.js";
 import { runAnswer } from "./openai-compatible.answer-probe.js";
 import {
@@ -19,8 +19,8 @@ import {
   isConnectionFailure,
   statusOf,
 } from "./openai-compatible.capability-probes.support.js";
-import type { OpenAiCompatibleTransport } from "./openai-compatible.transport.js";
-import { OpenAiCompatibleProtocolError } from "./openai-compatible.transport.js";
+import type { OpenAiCompatibleTransport } from "./openai-compatible/openai-compatible.transport.js";
+import { OpenAiCompatibleProtocolError } from "./openai-compatible/openai-compatible.transport.js";
 
 const operationInput: PlannerInput = {
   question: "Synthetic capability probe. Return the empty safe search plan.",
@@ -36,9 +36,7 @@ const probePlanner = async (
     const rawPlan = await planner.plan(operationInput);
     const parsedPlan = searchPlanSchema.safeParse(rawPlan);
     if (!parsedPlan.success) {
-      throw new OpenAiCompatibleProtocolError(
-        "Planner returned incompatible tool arguments",
-      );
+      throw new OpenAiCompatibleProtocolError("Planner returned incompatible tool arguments");
     }
     return null;
   } catch (error) {
@@ -46,10 +44,7 @@ const probePlanner = async (
     return {
       status: failureStatus(error),
       capabilities: [
-        failureResult(
-          authenticationFailure ? "authentication" : "structured_planner",
-          error,
-        ),
+        failureResult(authenticationFailure ? "authentication" : "structured_planner", error),
       ],
       connectionFailed: isConnectionFailure(error),
     };
@@ -112,9 +107,7 @@ export const generationLane = async (
       {
         capability: "token_usage",
         status: answer.result.status,
-        ...(answer.result.failureCode
-          ? { failureCode: answer.result.failureCode }
-          : {}),
+        ...(answer.result.failureCode ? { failureCode: answer.result.failureCode } : {}),
       },
     ];
     return {
@@ -125,11 +118,7 @@ export const generationLane = async (
   } catch (error) {
     return {
       status: failureStatus(error),
-      capabilities: [
-        authentication,
-        structuredPlanner,
-        failureResult("structured_answer", error),
-      ],
+      capabilities: [authentication, structuredPlanner, failureResult("structured_answer", error)],
       connectionFailed: isConnectionFailure(error),
     };
   }
@@ -156,8 +145,7 @@ export const embeddingLane = async (
     const connectionFailure = isConnectionFailure(error);
     const capability = connectionFailure
       ? ("authentication" as const)
-      : error instanceof OpenAiCompatibleProtocolError &&
-          error.reason === "usage"
+      : error instanceof OpenAiCompatibleProtocolError && error.reason === "usage"
         ? ("token_usage" as const)
         : ("batch_embeddings" as const);
     return {

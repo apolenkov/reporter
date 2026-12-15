@@ -28,29 +28,24 @@ const validCoreTuples = [
   ["archived", "published", true, "published"],
 ] as const;
 
-const allCoreTuples = ["scheduled", "open", "published", "archived"].flatMap(
-  (periodState) =>
-    ["draft", "published"].flatMap((status) =>
-      [false, true].flatMap((archived) =>
-        ["open", "published", "reopened"].map((periodStatus) => ({
-          periodState,
-          status,
-          archived,
-          periodStatus,
-        })),
-      ),
+const allCoreTuples = ["scheduled", "open", "published", "archived"].flatMap((periodState) =>
+  ["draft", "published"].flatMap((status) =>
+    [false, true].flatMap((archived) =>
+      ["open", "published", "reopened"].map((periodStatus) => ({
+        periodState,
+        status,
+        archived,
+        periodStatus,
+      })),
     ),
+  ),
 );
 
-const validTupleKeys = new Set(
-  validCoreTuples.map((tuple) => tuple.map(String).join("|")),
-);
+const validTupleKeys = new Set(validCoreTuples.map((tuple) => tuple.map(String).join("|")));
 
 const contradictoryCoreTuples = allCoreTuples.filter(
   ({ periodState, status, archived, periodStatus }) =>
-    !validTupleKeys.has(
-      [periodState, status, archived, periodStatus].map(String).join("|"),
-    ),
+    !validTupleKeys.has([periodState, status, archived, periodStatus].map(String).join("|")),
 );
 
 function lifecycleForTuple(
@@ -128,9 +123,7 @@ describe("currentPeriodLifecycleSchema", () => {
       autoArchived: true,
     });
     expect(result.success).toBe(false);
-    expect(result.error?.issues).toEqual([
-      expect.objectContaining({ path: ["autoArchived"] }),
-    ]);
+    expect(result.error?.issues).toEqual([expect.objectContaining({ path: ["autoArchived"] })]);
   });
 
   it("retains an autoarchived publication and rejects autoarchived drafts", () => {

@@ -1,15 +1,13 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
-import { buildAccessibleEntityCatalog } from "../domain/entity-resolver.catalog.js";
+import { buildAccessibleEntityCatalog } from "../domain/decision-classification/entity-resolver.catalog.js";
 import type {
   AccessibleEntity,
   AccessibleEntityCatalog,
-} from "../domain/entity-resolver.types.js";
+} from "../domain/decision-classification/entity-resolver.types.js";
 import type { AuthorizedReportRetrieval } from "./authorized-report-retrieval.js";
 
-const productEntities = (
-  section: ReportSectionReadModel,
-): readonly AccessibleEntity[] => [
+const productEntities = (section: ReportSectionReadModel): readonly AccessibleEntity[] => [
   ...section.projects.map((project) => ({
     kind: "product" as const,
     id: project.projectId,
@@ -24,12 +22,9 @@ const productEntities = (
   })),
 ];
 
-const activityEntities = (
-  section: ReportSectionReadModel,
-): readonly AccessibleEntity[] =>
+const activityEntities = (section: ReportSectionReadModel): readonly AccessibleEntity[] =>
   section.activities.map((activity) => {
-    const effectiveTitle =
-      activity.titleOverride?.trim() || activity.activityName;
+    const effectiveTitle = activity.titleOverride?.trim() || activity.activityName;
     return {
       kind: "activity" as const,
       id: activity.activityId,
@@ -38,9 +33,7 @@ const activityEntities = (
     };
   });
 
-const sectionEntities = (
-  retrieval: AuthorizedReportRetrieval,
-): readonly AccessibleEntity[] =>
+const sectionEntities = (retrieval: AuthorizedReportRetrieval): readonly AccessibleEntity[] =>
   retrieval.sectionScopes.flatMap(({ section }) => [
     {
       kind: "author" as const,
@@ -52,9 +45,7 @@ const sectionEntities = (
     ...activityEntities(section),
   ]);
 
-const periodEntities = (
-  retrieval: AuthorizedReportRetrieval,
-): readonly AccessibleEntity[] =>
+const periodEntities = (retrieval: AuthorizedReportRetrieval): readonly AccessibleEntity[] =>
   retrieval.occurrences.map((occurrence) => ({
     kind: "period" as const,
     id: occurrence.periodId,
@@ -65,7 +56,4 @@ const periodEntities = (
 export const buildReportAssistantEntityCatalog = (
   retrieval: AuthorizedReportRetrieval,
 ): AccessibleEntityCatalog =>
-  buildAccessibleEntityCatalog([
-    ...sectionEntities(retrieval),
-    ...periodEntities(retrieval),
-  ]);
+  buildAccessibleEntityCatalog([...sectionEntities(retrieval), ...periodEntities(retrieval)]);

@@ -1,10 +1,5 @@
 import type { CanonicalStatus } from "@weeklyreport/shared";
-import {
-  AlertTriangle,
-  CircleCheck,
-  OctagonX,
-  TriangleAlert,
-} from "lucide-react";
+import { AlertTriangle, CircleCheck, OctagonX, TriangleAlert } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -15,10 +10,7 @@ import {
 } from "./status-presentation";
 
 // Canonical vocabulary parity — a value drift fails here.
-const LABELS: Record<
-  CanonicalStatus,
-  { screen: string; print: string; worstPill: string }
-> = {
+const LABELS: Record<CanonicalStatus, { screen: string; print: string; worstPill: string }> = {
   blocked: { screen: "Blocked", print: "Blocked", worstPill: "Blockers" },
   "at-risk": { screen: "At risk", print: "At Risk", worstPill: "At risk" },
   "on-track": { screen: "On track", print: "On Track", worstPill: "On track" },
@@ -52,13 +44,9 @@ describe("statusDotClassName", () => {
 
 describe("statusToneClassName", () => {
   it("keeps the blocked pill text on --color-destructive (not chip-blocked-text)", () => {
-    expect(statusToneClassName("blocked")).toContain(
-      "text-[var(--color-destructive)]",
-    );
+    expect(statusToneClassName("blocked")).toContain("text-[var(--color-destructive)]");
     expect(statusToneClassName("blocked")).not.toContain("chip-blocked-text");
-    expect(statusToneClassName("blocked")).toContain(
-      "bg-[var(--color-status-blocked-bg)]",
-    );
+    expect(statusToneClassName("blocked")).toContain("bg-[var(--color-status-blocked-bg)]");
     expect(statusToneClassName("blocked")).not.toContain("chip-blocked-bg");
   });
 });

@@ -5,12 +5,8 @@
 import { isCompleteDecision, isCompleteRisk } from "@weeklyreport/shared";
 
 // Fill From maps copied next-period suggestions into current work.
-export function remapNextToCurrentStatus<WF extends string>(
-  status: WF,
-): WF | "in_progress" {
-  return status === "planned" || status === "postponed"
-    ? "in_progress"
-    : status;
+export function remapNextToCurrentStatus<WF extends string>(status: WF): WF | "in_progress" {
+  return status === "planned" || status === "postponed" ? "in_progress" : status;
 }
 
 // Carry only if product-parented or activity still on target (XOR CHECK).
@@ -30,17 +26,14 @@ export function carryableRisks<
     mitigation: string | null;
   },
 >(rows: readonly T[], targetActivityIds: ReadonlySet<string>) {
-  return rows
-    .filter(isCompleteRisk)
-    .filter((row) => isCarryable(row, targetActivityIds));
+  return rows.filter(isCompleteRisk).filter((row) => isCarryable(row, targetActivityIds));
 }
 
-export function carryableDecisions<
-  T extends { activityId: string | null; impact: string | null },
->(rows: readonly T[], targetActivityIds: ReadonlySet<string>) {
-  return rows
-    .filter(isCompleteDecision)
-    .filter((row) => isCarryable(row, targetActivityIds));
+export function carryableDecisions<T extends { activityId: string | null; impact: string | null }>(
+  rows: readonly T[],
+  targetActivityIds: ReadonlySet<string>,
+) {
+  return rows.filter(isCompleteDecision).filter((row) => isCarryable(row, targetActivityIds));
 }
 
 interface SourceItem<WF extends string> {
@@ -81,10 +74,7 @@ interface SourceRisk {
   readonly stageNames: string[];
 }
 
-export function toFilledRiskRows(
-  sourceRows: readonly SourceRisk[],
-  targetSectionId: string,
-) {
+export function toFilledRiskRows(sourceRows: readonly SourceRisk[], targetSectionId: string) {
   return sourceRows.map((r) => ({
     reportSectionId: targetSectionId,
     projectId: r.projectId,

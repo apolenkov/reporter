@@ -113,9 +113,8 @@ function createRepository(
       }),
     },
   };
-  const transactionRunner = vi.fn(
-    (callback: (value: typeof transaction) => unknown) =>
-      Promise.resolve(callback(transaction)),
+  const transactionRunner = vi.fn((callback: (value: typeof transaction) => unknown) =>
+    Promise.resolve(callback(transaction)),
   );
   const prisma = {
     $transaction: transactionRunner,
@@ -128,12 +127,9 @@ function createRepository(
 
 describe("AiRuntimeConfigurationRepository", () => {
   it("declares PrismaService for Nest runtime injection", () => {
-    expect(
-      Reflect.getMetadata(
-        "design:paramtypes",
-        AiRuntimeConfigurationRepository,
-      ),
-    ).toEqual([PrismaService]);
+    expect(Reflect.getMetadata("design:paramtypes", AiRuntimeConfigurationRepository)).toEqual([
+      PrismaService,
+    ]);
   });
 
   it("resolves one prompt/provider pair without evaluation or source-state reads under repeatable read", async () => {
@@ -149,10 +145,9 @@ describe("AiRuntimeConfigurationRepository", () => {
       prompts: { contentHash: prompts.contentHash },
     });
     expect(result?.provider).toEqual(provider);
-    expect(harness.transactionRunner).toHaveBeenCalledWith(
-      expect.any(Function),
-      { isolationLevel: "RepeatableRead" },
-    );
+    expect(harness.transactionRunner).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: "RepeatableRead",
+    });
   });
 
   it("fails closed when the active revision belongs to a non-current serving contract", async () => {
@@ -160,17 +155,13 @@ describe("AiRuntimeConfigurationRepository", () => {
       promptOverride: { servingContractVersion: null },
     });
 
-    await expect(
-      harness.repository.resolveReportAssistant(),
-    ).resolves.toBeNull();
+    await expect(harness.repository.resolveReportAssistant()).resolves.toBeNull();
   });
 
   it("fails closed when the durable prompt snapshot no longer composes", async () => {
     const harness = createRepository({
       promptOverride: { lockedCoreSnapshot: { planner: "only one slot" } },
     });
-    await expect(
-      harness.repository.resolveReportAssistant(),
-    ).resolves.toBeNull();
+    await expect(harness.repository.resolveReportAssistant()).resolves.toBeNull();
   });
 });

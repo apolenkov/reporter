@@ -13,11 +13,7 @@ function Harness({
   readonly isPending?: boolean;
   readonly onDiscard: () => void;
 }) {
-  const { requestClose, discardDialog } = useDiscardGuard(
-    isDirty,
-    onDiscard,
-    isPending,
-  );
+  const { requestClose, discardDialog } = useDiscardGuard(isDirty, onDiscard, isPending);
   return (
     <>
       <button type="button" onClick={requestClose}>
@@ -59,9 +55,7 @@ describe("useDiscardGuard", () => {
 
   it("disables discard confirmation buttons when isPending becomes true while open", () => {
     const onDiscard = vi.fn();
-    const { rerender } = render(
-      <Harness isDirty isPending={false} onDiscard={onDiscard} />,
-    );
+    const { rerender } = render(<Harness isDirty isPending={false} onDiscard={onDiscard} />);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     // Discard confirmation dialog is open

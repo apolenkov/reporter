@@ -126,9 +126,7 @@ describe("AlertBar — role gating", () => {
 
     render(<AlertBar {...baseProps} />);
 
-    expect(
-      screen.getByRole("link", { name: /configure reminders/i }),
-    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /configure reminders/i })).toBeVisible();
   });
 
   it("hides the Configure reminders link for head when ruleId is absent", () => {
@@ -136,9 +134,7 @@ describe("AlertBar — role gating", () => {
 
     render(<AlertBar {...baseProps} />);
 
-    expect(
-      screen.queryByRole("link", { name: /configure reminders/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /configure reminders/i })).not.toBeInTheDocument();
   });
 
   it("hides the Configure reminders link for lead", () => {
@@ -146,9 +142,7 @@ describe("AlertBar — role gating", () => {
 
     render(<AlertBar {...baseProps} />);
 
-    expect(
-      screen.queryByRole("link", { name: /configure reminders/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /configure reminders/i })).not.toBeInTheDocument();
   });
 
   it("hides the Configure reminders link for admin when ruleId is present", () => {
@@ -156,9 +150,7 @@ describe("AlertBar — role gating", () => {
 
     render(<AlertBar {...baseProps} ruleId={RULE_ID} />);
 
-    expect(
-      screen.queryByRole("link", { name: /configure reminders/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /configure reminders/i })).not.toBeInTheDocument();
   });
 
   it("uses the policy-aware tooltip on the disabled Send Reminder button", () => {
@@ -168,10 +160,7 @@ describe("AlertBar — role gating", () => {
 
     const button = screen.getByRole("button", { name: /send reminder/i });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute(
-      "title",
-      "Active deadline reminder required.",
-    );
+    expect(button).toHaveAttribute("title", "Active deadline reminder required.");
   });
 
   it.each([
@@ -219,8 +208,7 @@ describe("AlertBar — role gating", () => {
         skipped: 3,
       },
       toastKind: "success",
-      message:
-        "Reminder queued for 1 reporter (2 already requested this cycle, 3 skipped).",
+      message: "Reminder queued for 1 reporter (2 already requested this cycle, 3 skipped).",
     },
     {
       name: "reports a successful dispatch",
@@ -271,15 +259,13 @@ describe("AlertBar — role gating", () => {
   it("surfaces dispatch failures as an error toast", () => {
     mockRole("head");
     const mutate = vi.fn();
-    useMutationMock.mockImplementation(
-      (opts: { onError: (err: Error) => void }) => ({
-        mutate: (input: unknown) => {
-          mutate(input);
-          opts.onError(new Error("SMTP transport unavailable"));
-        },
-        isPending: false,
-      }),
-    );
+    useMutationMock.mockImplementation((opts: { onError: (err: Error) => void }) => ({
+      mutate: (input: unknown) => {
+        mutate(input);
+        opts.onError(new Error("SMTP transport unavailable"));
+      },
+      isPending: false,
+    }));
 
     render(<AlertBar {...baseProps} ruleId={RULE_ID} />);
     fireEvent.click(screen.getByRole("button", { name: /send reminder/i }));
@@ -313,9 +299,7 @@ describe("AlertBar — auth.me loading placeholder", () => {
     render(<AlertBar {...baseProps} />);
 
     expect(screen.getByRole("status")).toHaveTextContent(PLACEHOLDER);
-    expect(
-      screen.queryByRole("link", { name: /configure reminders/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /configure reminders/i })).not.toBeInTheDocument();
   });
 
   it("replaces the placeholder with the link once admin is loaded", () => {
@@ -323,9 +307,7 @@ describe("AlertBar — auth.me loading placeholder", () => {
 
     render(<AlertBar {...baseProps} />);
 
-    expect(
-      screen.getByRole("link", { name: /configure reminders/i }),
-    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /configure reminders/i })).toBeVisible();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.queryByText(PLACEHOLDER)).not.toBeInTheDocument();
   });
@@ -337,9 +319,7 @@ describe("AlertBar — auth.me loading placeholder", () => {
 
       render(<AlertBar {...baseProps} />);
 
-      expect(
-        screen.queryByRole("link", { name: /configure reminders/i }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /configure reminders/i })).not.toBeInTheDocument();
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
       expect(screen.queryByText(PLACEHOLDER)).not.toBeInTheDocument();
     },
@@ -377,9 +357,7 @@ describe("AlertBar — no reopen surface", () => {
   it("renders nothing when there are no missing leads, regardless of reopen state", () => {
     mockRole(null);
 
-    const { container } = render(
-      <AlertBar {...baseProps} pendingLeads={[]} ruleId={RULE_ID} />,
-    );
+    const { container } = render(<AlertBar {...baseProps} pendingLeads={[]} ruleId={RULE_ID} />);
 
     expect(container).toBeEmptyDOMElement();
   });
@@ -387,9 +365,7 @@ describe("AlertBar — no reopen surface", () => {
   it("never renders a reopen-count line even with missing leads present", () => {
     mockRole(null);
 
-    render(
-      <AlertBar {...baseProps} pendingLeads={["Alice"]} ruleId={RULE_ID} />,
-    );
+    render(<AlertBar {...baseProps} pendingLeads={["Alice"]} ruleId={RULE_ID} />);
 
     expect(screen.getByText(/hasn't started/i)).toBeInTheDocument();
     expect(screen.queryByText(/reopen request/i)).not.toBeInTheDocument();
@@ -400,15 +376,11 @@ it.each(["Failed to fetch", "Load failed", '[{"code":"invalid_type"}]'])(
   "explains reminder dispatch failure %s using the action copy",
   (message) => {
     mockRole("head");
-    useMutationMock.mockImplementation(
-      (options: { onError: (error: Error) => void }) => ({
-        mutate: () => options.onError(new Error(message)),
-        isPending: false,
-      }),
-    );
+    useMutationMock.mockImplementation((options: { onError: (error: Error) => void }) => ({
+      mutate: () => options.onError(new Error(message)),
+      isPending: false,
+    }));
     sendReminder();
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-      "Failed to send reminder",
-    );
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Failed to send reminder");
   },
 );

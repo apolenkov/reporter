@@ -43,32 +43,18 @@ const STATUS_LABEL: Record<ReopenRequest["status"], string> = {
 };
 
 const STATUS_PALETTE: Record<ReopenRequest["status"], string> = {
-  pending:
-    "bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk-fg)]",
+  pending: "bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk-fg)]",
   approved: "bg-[var(--color-success)] text-[var(--color-brand-accent)]",
-  rejected:
-    "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]",
+  rejected: "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]",
 };
 
-const NEUTRAL_PALETTE =
-  "bg-[var(--color-surface-hover)] text-[var(--color-muted-foreground)]";
+const NEUTRAL_PALETTE = "bg-[var(--color-surface-hover)] text-[var(--color-muted-foreground)]";
 
-function formatPeriod(
-  periodStart: string,
-  periodEnd: string,
-  label: string | null,
-): string {
-  return joinPeriodLabel(
-    label,
-    formatPeriodRangeWithYear(periodStart, periodEnd),
-  );
+function formatPeriod(periodStart: string, periodEnd: string, label: string | null): string {
+  return joinPeriodLabel(label, formatPeriodRangeWithYear(periodStart, periodEnd));
 }
 
-function ReopenRequestMeta({
-  request: r,
-}: {
-  readonly request: ReopenRequest;
-}) {
+function ReopenRequestMeta({ request: r }: { readonly request: ReopenRequest }) {
   const systemClosed = isSystemClosed(r);
   return (
     <div className="space-y-1">
@@ -76,9 +62,7 @@ function ReopenRequestMeta({
         <span className="font-[family-name:var(--font-sans)] text-base font-semibold text-[var(--color-foreground)]">
           {r.requestedBy.name}
         </span>
-        <span className="text-xs text-[var(--color-muted-foreground)]">
-          {r.requestedBy.email}
-        </span>
+        <span className="text-xs text-[var(--color-muted-foreground)]">{r.requestedBy.email}</span>
         <span
           className={`rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${systemClosed ? NEUTRAL_PALETTE : STATUS_PALETTE[r.status]}`}
         >
@@ -86,11 +70,7 @@ function ReopenRequestMeta({
         </span>
       </div>
       <div className="text-xs text-[var(--color-muted-foreground)]">
-        {formatPeriod(
-          r.report.periodStart,
-          r.report.periodEnd,
-          r.report.weekLabel,
-        )}
+        {formatPeriod(r.report.periodStart, r.report.periodEnd, r.report.weekLabel)}
         {" · requested "}
         {formatDateTime(r.createdAt)}
       </div>
@@ -98,11 +78,7 @@ function ReopenRequestMeta({
   );
 }
 
-function ReopenRequestNotes({
-  request: r,
-}: {
-  readonly request: ReopenRequest;
-}) {
+function ReopenRequestNotes({ request: r }: { readonly request: ReopenRequest }) {
   return (
     <>
       {r.reason && (

@@ -10,23 +10,21 @@ import {
   limitCandidates,
   sortCandidates,
 } from "../domain/candidate-filter.js";
-import type { ClarificationTokenCodec } from "../domain/entity-resolver.types.js";
-import type { SearchCandidate } from "../domain/report-retrieval.types.js";
+import type { ClarificationTokenCodec } from "../domain/decision-classification/entity-resolver.types.js";
+import type { SearchCandidate } from "../domain/period-source-selection/report-retrieval.types.js";
 import {
   semanticCandidates,
   semanticQuery,
-} from "./report-assistant.orchestration.js";
-import { resolveReportAssistantCandidates } from "./report-assistant.retrieval.js";
-import type { ReportAssistantTrace } from "./report-assistant.telemetry.js";
-import type { ReportSearchRepository } from "./report-search.repository.js";
-import type { SemanticRetrievalService } from "./semantic-retrieval.service.js";
+} from "./report-assistant/report-assistant.orchestration.js";
+import { resolveReportAssistantCandidates } from "./report-assistant/report-assistant.retrieval.js";
+import type { ReportAssistantTrace } from "./report-assistant-2/report-assistant.telemetry.js";
+import type { ReportSearchRepository } from "./report-assistant-2/report-search.repository.js";
+import type { SemanticRetrievalService } from "./semantic-preparation/semantic-retrieval.service.js";
 
 // Coverage describes the authorized corpus before text or semantic matching,
 // so an empty answer carries it too and never hints that a hidden record
 // matched (openspec: search-contract-precision).
-const noResults = (
-  coverage: RecordOmissionSummary,
-): ReportAssistantOutcome => ({
+const noResults = (coverage: RecordOmissionSummary): ReportAssistantOutcome => ({
   kind: "no_results",
   coverage,
 });
@@ -121,23 +119,13 @@ const rankCandidates = async ({
     return {
       kind: "terminal",
       outcome:
-        semantic.kind === "no_results"
-          ? noResults(resolved.coverage)
-          : { kind: semantic.kind },
+        semantic.kind === "no_results" ? noResults(resolved.coverage) : { kind: semantic.kind },
       trace: cacheTrace,
     };
   }
 
-  const sorted = sortCandidates(
-    semantic.candidates,
-    plan.retrieval.mode,
-    semantic.scores,
-  );
-  const limited = limitCandidates(
-    sorted,
-    resolved.plan,
-    dependencies.candidateLimits,
-  );
+  const sorted = sortCandidates(semantic.candidates, plan.retrieval.mode, semantic.scores);
+  const limited = limitCandidates(sorted, resolved.plan, dependencies.candidateLimits);
   if (limited.kind !== "ok") {
     return {
       kind: "terminal",
@@ -164,17 +152,13 @@ export const prepareReportAssistantCandidates = async ({
   dependencies,
 }: CandidatePreparationInput): Promise<CandidatePreparation> => {
   signal.throwIfAborted();
-  const resolved = await resolveReportAssistantCandidates(
-    dependencies.repository,
-    plan,
-    {
-      actorId,
-      resolutionTokens,
-      tokenCodec: dependencies.tokenCodec,
-      clock: dependencies.clock,
-      timeZone: dependencies.timeZone,
-    },
-  );
+  const resolved = await resolveReportAssistantCandidates(dependencies.repository, plan, {
+    actorId,
+    resolutionTokens,
+    tokenCodec: dependencies.tokenCodec,
+    clock: dependencies.clock,
+    timeZone: dependencies.timeZone,
+  });
   signal.throwIfAborted();
   if (resolved.kind !== "resolved") {
     return {

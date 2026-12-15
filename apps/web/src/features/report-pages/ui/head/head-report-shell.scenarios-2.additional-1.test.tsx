@@ -9,12 +9,10 @@ vi.mock("../../../period", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../period")>();
   return {
     ...actual,
-    HeadPublishLockAction: () => (
-      <div data-testid="head-publish-lock-action-stub" />
-    ),
+    HeadPublishLockAction: () => <div data-testid="head-publish-lock-action-stub" />,
   };
 });
-vi.mock("../weekly/weekly-report-page", () => ({
+vi.mock("../weekly/weekly-report-page/weekly-report-page", () => ({
   // Synthesize header + Document/Context toolbar groups so routing is pinable.
   WeeklyReportPage: ({
     documentActionsLeading,
@@ -74,9 +72,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname(),
 }));
 vi.mock("@tanstack/react-query", async () => {
-  const actual = await vi.importActual<typeof import("@tanstack/react-query")>(
-    "@tanstack/react-query",
-  );
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
   return {
     ...actual,
     useQuery: vi.fn((opts: { queryKey?: unknown[] }) => {
@@ -116,15 +113,12 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
     },
   }),
 }));
-vi.mock(
-  "../../../../shared/lib/errors/client-error-reporting",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../../shared/lib/errors/client-error-reporting")
-    >()),
-    logClientError: vi.fn(),
-  }),
-);
+vi.mock("../../../../shared/lib/errors/client-error-reporting", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../../shared/lib/errors/client-error-reporting")
+  >()),
+  logClientError: vi.fn(),
+}));
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -212,16 +206,9 @@ describe("HeadReportShell â€” view-mode toggle reflects mode + URL view state â€
     mockReplace.mockReset();
   });
   it("threads current URL review intent and author, including history back to Read", () => {
-    mockSearchParams.mockReturnValue(
-      new URLSearchParams("scope=lead&review=1&authorId=alice"),
-    );
+    mockSearchParams.mockReturnValue(new URLSearchParams("scope=lead&review=1&authorId=alice"));
     const view = render(
-      <HeadReportShell
-        reportId={TEST_REPORT_ID}
-        mode="form"
-        authorId="alice"
-        reviewIntent
-      />,
+      <HeadReportShell reportId={TEST_REPORT_ID} mode="form" authorId="alice" reviewIntent />,
     );
     expect(screen.getByTestId("weekly-report-page-stub")).toHaveAttribute(
       "data-review-intent",
@@ -237,16 +224,9 @@ describe("HeadReportShell â€” view-mode toggle reflects mode + URL view state â€
     );
     expect(slides.searchParams.get("review")).toBe("1");
     expect(slides.searchParams.get("authorId")).toBe("alice");
-    mockSearchParams.mockReturnValue(
-      new URLSearchParams("scope=lead&authorId=alice"),
-    );
+    mockSearchParams.mockReturnValue(new URLSearchParams("scope=lead&authorId=alice"));
     view.rerender(
-      <HeadReportShell
-        reportId={TEST_REPORT_ID}
-        mode="form"
-        authorId="alice"
-        reviewIntent
-      />,
+      <HeadReportShell reportId={TEST_REPORT_ID} mode="form" authorId="alice" reviewIntent />,
     );
     expect(screen.getByTestId("weekly-report-page-stub")).toHaveAttribute(
       "data-review-intent",
@@ -261,15 +241,9 @@ describe("HeadReportShell â€” view-mode toggle reflects mode + URL view state â€
     mockReplace.mockReset();
   });
   it("preserves review intent in Slides links without mounting review content", () => {
-    mockSearchParams.mockReturnValue(
-      new URLSearchParams("review=1&scope=lead"),
-    );
-    render(
-      <HeadReportShell reportId={TEST_REPORT_ID} mode="slides" reviewIntent />,
-    );
-    expect(
-      screen.queryByTestId("weekly-report-page-stub"),
-    ).not.toBeInTheDocument();
+    mockSearchParams.mockReturnValue(new URLSearchParams("review=1&scope=lead"));
+    render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" reviewIntent />);
+    expect(screen.queryByTestId("weekly-report-page-stub")).not.toBeInTheDocument();
     expect(screen.getByTestId("head-slides-client-stub")).toBeInTheDocument();
     const report = screen.getByRole("link", { name: /^report$/i });
     expect(report).toHaveAttribute("href", expect.stringContaining("review=1"));

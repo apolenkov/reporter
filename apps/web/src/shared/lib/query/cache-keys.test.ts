@@ -1,8 +1,4 @@
-import {
-  QueryClient,
-  type QueryKey,
-  QueryObserver,
-} from "@tanstack/react-query";
+import { QueryClient, type QueryKey, QueryObserver } from "@tanstack/react-query";
 import { waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -43,11 +39,7 @@ const cases = [
       "admin.pendingReopenCount",
     ],
   ],
-  [
-    "submission",
-    invalidateSubmissionDashboard,
-    [...routes.dashboard, "activity.live"],
-  ],
+  ["submission", invalidateSubmissionDashboard, [...routes.dashboard, "activity.live"]],
   [
     "admin",
     invalidateAdmin,
@@ -74,18 +66,15 @@ const cases = [
 ] as const;
 
 describe("cache-keys helpers with the real tRPC proxy", () => {
-  it.each(cases)(
-    "%s invalidates exactly its query families",
-    (_name, invalidate, paths) => {
-      const client = new QueryClient();
-      const spy = vi.spyOn(client, "invalidateQueries").mockResolvedValue();
-      invalidate(client, makeTRPCProxy(client));
-      expect(spy.mock.calls.map(([filter]) => filter)).toEqual(
-        paths.map((path) => ({ queryKey: [path.split(".")] })),
-      );
-      client.clear();
-    },
-  );
+  it.each(cases)("%s invalidates exactly its query families", (_name, invalidate, paths) => {
+    const client = new QueryClient();
+    const spy = vi.spyOn(client, "invalidateQueries").mockResolvedValue();
+    invalidate(client, makeTRPCProxy(client));
+    expect(spy.mock.calls.map(([filter]) => filter)).toEqual(
+      paths.map((path) => ({ queryKey: [path.split(".")] })),
+    );
+    client.clear();
+  });
 
   it("marks every history and period-list variant stale without touching settings or organization", () => {
     const client = new QueryClient({
@@ -96,9 +85,7 @@ describe("cache-keys helpers with the real tRPC proxy", () => {
       ...[false, true].map((includeArchive) =>
         trpc.reports.compiledHistory.queryKey({ includeArchive }),
       ),
-      ...[25, 50].map((limit) =>
-        trpc.reports.myHistory.infiniteQueryKey({ limit }),
-      ),
+      ...[25, 50].map((limit) => trpc.reports.myHistory.infiniteQueryKey({ limit })),
       ...(["active", "archive"] as const).map((bucket) =>
         trpc.admin.listPeriodsByState.queryKey({ bucket }),
       ),
@@ -119,15 +106,14 @@ describe("cache-keys helpers with the real tRPC proxy", () => {
       trpc.admin.getOrganization.queryKey(),
       trpc.org.getPublic.queryKey(),
     ];
-    for (const key of [...keys, ...unrelated])
-      client.setQueryData(key, "cached");
+    for (const key of [...keys, ...unrelated]) client.setQueryData(key, "cached");
     invalidatePeriodLifecycle(client, trpc);
     expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual(
       keys.map(() => true),
     );
-    expect(
-      unrelated.map((key) => client.getQueryState(key)?.isInvalidated),
-    ).toEqual(unrelated.map(() => false));
+    expect(unrelated.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual(
+      unrelated.map(() => false),
+    );
     client.clear();
   });
 
@@ -158,9 +144,7 @@ describe("cache-keys helpers with the real tRPC proxy", () => {
       try {
         expect(queryFn).not.toHaveBeenCalled();
         invalidatePeriodLifecycle(client, trpc);
-        await waitFor(() =>
-          expect(client.getQueryData(queryKey)).toBe("after mutation"),
-        );
+        await waitFor(() => expect(client.getQueryData(queryKey)).toBe("after mutation"));
         expect(queryFn).toHaveBeenCalledTimes(1);
       } finally {
         unsubscribe();
@@ -171,12 +155,8 @@ describe("cache-keys helpers with the real tRPC proxy", () => {
 
   it("handles rejected invalidations without an unhandled rejection", async () => {
     const client = new QueryClient();
-    const errorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
-    vi.spyOn(client, "invalidateQueries").mockRejectedValue(
-      new Error("invalidate failed"),
-    );
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(client, "invalidateQueries").mockRejectedValue(new Error("invalidate failed"));
     const unhandledRejection = vi.fn();
     window.addEventListener("unhandledrejection", unhandledRejection);
     try {

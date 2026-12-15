@@ -2,7 +2,7 @@ import { QUEUE_NAMES, type QueueName } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { createAdminJobHandle } from "./admin-jobs-queue.adapter";
-import type { ObservedTerminalJob } from "./terminal-job-removal.js";
+import type { ObservedTerminalJob } from "./terminal-job-removal/terminal-job-removal.js";
 
 function failedJobRecord() {
   return {
@@ -15,9 +15,7 @@ function failedJobRecord() {
     data: { executionId: "execution-1" },
     getState: vi.fn<() => Promise<"failed">>().mockResolvedValue("failed"),
     retry: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
-    removeIfTerminal: vi
-      .fn<ObservedTerminalJob["removeIfTerminal"]>()
-      .mockResolvedValue("removed"),
+    removeIfTerminal: vi.fn<ObservedTerminalJob["removeIfTerminal"]>().mockResolvedValue("removed"),
   };
 }
 
@@ -99,22 +97,10 @@ describe("createAdminJobHandle", () => {
 
   it.each([
     ["missing", { reportId: "report-1", requestedBy: "user-1", generation: 1 }],
-    [
-      "non-string jobId",
-      { jobId: 42, reportId: "report-1", requestedBy: "user-1", generation: 1 },
-    ],
-    [
-      "empty reportId",
-      { jobId: "job-1", reportId: "", requestedBy: "user-1", generation: 1 },
-    ],
-    [
-      "missing requestedBy",
-      { jobId: "job-1", reportId: "report-1", generation: 1 },
-    ],
-    [
-      "missing generation",
-      { jobId: "job-1", reportId: "report-1", requestedBy: "user-1" },
-    ],
+    ["non-string jobId", { jobId: 42, reportId: "report-1", requestedBy: "user-1", generation: 1 }],
+    ["empty reportId", { jobId: "job-1", reportId: "", requestedBy: "user-1", generation: 1 }],
+    ["missing requestedBy", { jobId: "job-1", reportId: "report-1", generation: 1 }],
+    ["missing generation", { jobId: "job-1", reportId: "report-1", requestedBy: "user-1" }],
     [
       "non-integer generation",
       {
@@ -216,30 +202,25 @@ describe("createAdminJobHandle", () => {
     expect(handle.failedJob).not.toHaveProperty("data");
   });
 
-  it.each(QUEUE_NAMES)(
-    "tags the handle with its canonical %s queue domain",
-    (queue) => {
-      const handle = makeHandle(queue, failedJobRecord());
+  it.each(QUEUE_NAMES)("tags the handle with its canonical %s queue domain", (queue) => {
+    const handle = makeHandle(queue, failedJobRecord());
 
-      expect(handle.domainReference.queue).toBe(queue);
-      if (queue === "email-reminder") {
-        expect(handle.domainReference).toEqual({
-          queue,
-          reminderExecutionId: "execution-1",
-        });
-      } else if (queue === "pdf-export") {
-        // The reminder-shaped payload carries no pdf identity triple.
-        expect(handle.domainReference).toEqual({
-          queue,
-          pdfExportIdentity: null,
-        });
-      } else {
-        expect(handle.domainReference).toEqual({ queue });
-        expect(handle.domainReference).not.toHaveProperty(
-          "reminderExecutionId",
-        );
-        expect(handle.domainReference).not.toHaveProperty("pdfExportIdentity");
-      }
-    },
-  );
+    expect(handle.domainReference.queue).toBe(queue);
+    if (queue === "email-reminder") {
+      expect(handle.domainReference).toEqual({
+        queue,
+        reminderExecutionId: "execution-1",
+      });
+    } else if (queue === "pdf-export") {
+      // The reminder-shaped payload carries no pdf identity triple.
+      expect(handle.domainReference).toEqual({
+        queue,
+        pdfExportIdentity: null,
+      });
+    } else {
+      expect(handle.domainReference).toEqual({ queue });
+      expect(handle.domainReference).not.toHaveProperty("reminderExecutionId");
+      expect(handle.domainReference).not.toHaveProperty("pdfExportIdentity");
+    }
+  });
 });

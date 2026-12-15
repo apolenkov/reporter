@@ -38,7 +38,7 @@ state and MUST NOT silently fall back to the active report.
 
 The status deck MUST render every slide, including lead sections and the head's
 own section, through the single `SlideArticle` path under
-`apps/web/src/features/slides/ui/status-slide-deck.tsx` on head present mode,
+`apps/web/src/features/slides/ui/slide-layout/status-slide-deck.tsx` on head present mode,
 viewer present mode, and the lead slides surface. The deck MUST NOT keep a
 separate head-slide, quadrant, or product-grid article.
 
@@ -237,7 +237,7 @@ density and all rows/pages remain present exactly once in Presentation density.
 Item rows at product level MUST show their SDLC stages as persistent low-opacity
 icons in the row's bottom-right metadata rail, one icon per stage, reusing
 `STAGE_ICONS` from
-`apps/web/src/features/report-sections/model/stage-chip-config.ts` with the
+`apps/web/src/features/report-sections/model/lead-submit-readiness/stage-chip-config.ts` with the
 stage name in a `title` tooltip; rows inside project subsections render without
 stage icons. Rows within a cell MUST sort by the item's first stage index in
 `STAGE_NAMES` (`packages/shared/src/schemas/stages/stage-names.ts`), then by author with

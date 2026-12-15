@@ -1,21 +1,19 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper";
-import {
-  CarryOverPrismaRepository,
-  CarryOverService,
-} from "../../carry-over/index.js";
-import { LeadFormService } from "../application/lead-form.service";
-import { ReportSectionsService } from "../application/report-sections.service";
-import { NOOP_REPORT_SECTIONS_TELEMETRY } from "../application/report-sections-telemetry.port.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper";
+import { CarryOverPrismaRepository, CarryOverService } from "../../carry-over/index.js";
+import { LeadFormService } from "../application/lead-form/lead-form.service";
+import { NOOP_REPORT_SECTIONS_TELEMETRY } from "../application/lead-form/report-sections-telemetry.port.js";
+import { ReportSectionsService } from "../application/report-sections/report-sections.service";
+import { resolvePlanTx } from "./item-outcome/item-outcome.transaction";
 import {
   assignOutcomeStage,
   createOutcomePeriod,
@@ -23,10 +21,9 @@ import {
   publishReportFixture,
   seedOutcomeItem,
   unchangedDraftPayload,
-} from "./item-outcome.integration.fixtures.js";
-import { resolvePlanTx } from "./item-outcome.transaction";
-import { LeadFormPrismaRepository } from "./lead-form.prisma-repository";
-import { ReportSectionsPrismaRepository } from "./report-sections.prisma-repository";
+} from "./item-outcome-source-freshness/item-outcome.integration.fixtures.js";
+import { LeadFormPrismaRepository } from "./lead-form/lead-form.prisma-repository";
+import { ReportSectionsPrismaRepository } from "./report-sections/report-sections.prisma-repository";
 
 describe("item outcome history across reporting gaps (real database)", () => {
   const prisma = createTestPrisma();
@@ -62,10 +59,7 @@ describe("item outcome history across reporting gaps (real database)", () => {
     "keeps one lineage discoverable through a %s two-period gap, then resumes and completes it",
     async (gapStatus) => {
       const snapshots = new Map<string, unknown>();
-      const publish = async (period: {
-        report: { id: string };
-        section: { id: string };
-      }) => {
+      const publish = async (period: { report: { id: string }; section: { id: string } }) => {
         const snapshot = await publishReportFixture(prisma, {
           reportId: period.report.id,
           sectionId: period.section.id,
@@ -89,10 +83,7 @@ describe("item outcome history across reporting gaps (real database)", () => {
       await publish(period0);
 
       const period1 = await createOutcomePeriod(prisma, testData, 1);
-      const carried1 = await carry.executeCarryOver(
-        period0.report.id,
-        period1.report.id,
-      );
+      const carried1 = await carry.executeCarryOver(period0.report.id, period1.report.id);
       const period1Item = expectDefined(carried1.targetSection.items[0]);
       const partial = await resolvePlanTx(
         prismaService,
@@ -117,10 +108,7 @@ describe("item outcome history across reporting gaps (real database)", () => {
       await publish(period1);
 
       const period2 = await createOutcomePeriod(prisma, testData, 2);
-      const carried2 = await carry.executeCarryOver(
-        period1.report.id,
-        period2.report.id,
-      );
+      const carried2 = await carry.executeCarryOver(period1.report.id, period2.report.id);
       const period2Item = expectDefined(carried2.targetSection.items[0]);
       const gap = await ordinarySave.saveDraft(
         {
@@ -130,8 +118,7 @@ describe("item outcome history across reporting gaps (real database)", () => {
               ...period2Item,
               type: gapStatus === "paused" ? "current" : "next",
               workflowStatus: gapStatus,
-              pausedReason:
-                gapStatus === "paused" ? "Waiting for approval" : null,
+              pausedReason: gapStatus === "paused" ? "Waiting for approval" : null,
               nextStepText: null,
             },
           ],
@@ -145,19 +132,13 @@ describe("item outcome history across reporting gaps (real database)", () => {
       await publish(period2);
 
       const period3 = await createOutcomePeriod(prisma, testData, 3);
-      const blockedCarry = await carry.executeCarryOver(
-        period2.report.id,
-        period3.report.id,
-      );
+      const blockedCarry = await carry.executeCarryOver(period2.report.id, period3.report.id);
       expect(blockedCarry.execution.carriedItemCount).toBe(0);
       expect(blockedCarry.targetSection.items).toEqual([]);
       await publish(period3);
 
       const period4 = await createOutcomePeriod(prisma, testData, 4);
-      const emptyCarry = await carry.executeCarryOver(
-        period3.report.id,
-        period4.report.id,
-      );
+      const emptyCarry = await carry.executeCarryOver(period3.report.id, period4.report.id);
       expect(emptyCarry.targetSection.items).toEqual([]);
       await publish(period4);
 
@@ -174,9 +155,11 @@ describe("item outcome history across reporting gaps (real database)", () => {
         period1.report.id,
         period0.report.id,
       ]);
-      expect(
-        lineageBeforeResume.map((entry) => entry.item.workflowStatus),
-      ).toEqual([gapStatus, "in_progress", "planned"]);
+      expect(lineageBeforeResume.map((entry) => entry.item.workflowStatus)).toEqual([
+        gapStatus,
+        "in_progress",
+        "planned",
+      ]);
 
       const gapOccurrence = expectDefined(lineageBeforeResume[0]);
       const resumed = await resolvePlanTx(
@@ -211,10 +194,7 @@ describe("item outcome history across reporting gaps (real database)", () => {
       await publish(period5);
 
       const period6 = await createOutcomePeriod(prisma, testData, 6);
-      const terminalCarry = await carry.executeCarryOver(
-        period5.report.id,
-        period6.report.id,
-      );
+      const terminalCarry = await carry.executeCarryOver(period5.report.id, period6.report.id);
       expect(terminalCarry.execution.carriedItemCount).toBe(0);
       const finalHistory = await leadForm.getOpenWork(
         { reportId: period6.report.id, limit: 10 },

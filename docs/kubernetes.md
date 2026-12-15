@@ -166,7 +166,7 @@ assertion, NameID = e-mail, attributes `email` and `displayName`) and the users
 
 **Roles after SAML.** The assertion carries no role: `verifySamlProfile` always
 yields `viewer`, and an existing `User` row is the source of truth and is never
-re-synced from the IdP (`apps/api/src/modules/auth/user-session.ts`). Roles are
+re-synced from the IdP (`apps/api/src/modules/auth/saml/user-session.ts`). Roles are
 therefore assigned in the database before or after the first login. For the
 stand, `deploy/local-prod/provision-users.sql` is the reproducible way: it
 creates a reporting group and the four users with `samlId` equal to the NameID

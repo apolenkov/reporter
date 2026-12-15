@@ -27,10 +27,7 @@ function toQueryKey(path: string[]): [[...string[]]] {
   return [[...path]];
 }
 
-function ensureLeaf(
-  root: Record<string, unknown>,
-  path: string[],
-): Record<string, unknown> {
+function ensureLeaf(root: Record<string, unknown>, path: string[]): Record<string, unknown> {
   let node = root;
   for (const segment of path) {
     if (!(segment in node)) {
@@ -55,9 +52,7 @@ export function createMockTRPC(descriptors: ProcedureDescriptor[]): {
     const qk = toQueryKey(path);
 
     if (query !== undefined && queryByInput !== undefined) {
-      throw new Error(
-        `Procedure "${dotted}" cannot define both query and queryByInput.`,
-      );
+      throw new Error(`Procedure "${dotted}" cannot define both query and queryByInput.`);
     }
 
     const leaf = ensureLeaf(root, path);
@@ -65,10 +60,10 @@ export function createMockTRPC(descriptors: ProcedureDescriptor[]): {
     leaf.pathFilter = () => ({ queryKey: qk });
     leaf.queryKey = () => qk;
     leaf.infiniteQueryKey = (input: unknown) => infiniteQueryKey(qk, input);
-    leaf.infiniteQueryFilter = (
-      input: unknown,
-      filters: Record<string, unknown> = {},
-    ) => ({ ...filters, queryKey: infiniteQueryKey(qk, input) });
+    leaf.infiniteQueryFilter = (input: unknown, filters: Record<string, unknown> = {}) => ({
+      ...filters,
+      queryKey: infiniteQueryKey(qk, input),
+    });
 
     if (query !== undefined) {
       buildQuery(leaf, qk, query);
@@ -113,11 +108,7 @@ function resolveQueryFn(query: unknown): () => Promise<unknown> {
   return () => Promise.resolve(query);
 }
 
-function buildQuery(
-  leaf: Record<string, unknown>,
-  qk: [[...string[]]],
-  query: unknown,
-): void {
+function buildQuery(leaf: Record<string, unknown>, qk: [[...string[]]], query: unknown): void {
   const queryFn = resolveQueryFn(query);
   leaf.queryOptions = () => ({ queryKey: qk, queryFn });
   // Cursor-paginated procedures receive cursor and direction from tRPC's
@@ -149,16 +140,12 @@ function buildQuery(
     },
     // Mirrors tRPC: the first page param defaults to the input's own `cursor`
     // (undefined here), not a forced null.
-    initialPageParam:
-      opts.initialPageParam ?? (input as Record<string, unknown>).cursor,
+    initialPageParam: opts.initialPageParam ?? (input as Record<string, unknown>).cursor,
     getNextPageParam: opts.getNextPageParam,
   });
 }
 
-function infiniteQueryKey(
-  qk: [[...string[]]],
-  input: unknown,
-): readonly unknown[] {
+function infiniteQueryKey(qk: [[...string[]]], input: unknown): readonly unknown[] {
   if (input === undefined) return [...qk, { type: "infinite" }];
   const keyInput = Object.fromEntries(
     Object.entries(input as Record<string, unknown>).filter(

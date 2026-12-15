@@ -8,7 +8,7 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   publishedSnapshotFixture,
-} from "../../test-utils/prisma-test-helper";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
 import { ActivityPrismaRepository } from "./activity.prisma-repository";
 
 describe("ActivityPrismaRepository (integration)", () => {
@@ -260,8 +260,7 @@ describe("ActivityPrismaRepository (integration)", () => {
     const gate = createPauseGate();
     const pausedPrisma = new Proxy(prisma, {
       get(target, property, receiver): unknown {
-        if (property !== "$transaction")
-          return Reflect.get(target, property, receiver);
+        if (property !== "$transaction") return Reflect.get(target, property, receiver);
         return async (
           callback: (tx: Prisma.TransactionClient) => Promise<unknown>,
           options?: Parameters<typeof prisma.$transaction>[1],
@@ -275,30 +274,15 @@ describe("ActivityPrismaRepository (integration)", () => {
                     if (txProperty !== "report")
                       return Reflect.get(txTarget, txProperty, txReceiver);
                     return new Proxy(txTarget.report, {
-                      get(
-                        reportTarget,
-                        reportProperty,
-                        reportReceiver,
-                      ): unknown {
+                      get(reportTarget, reportProperty, reportReceiver): unknown {
                         return reportProperty === "findUnique"
-                          ? async (
-                              ...args: Parameters<
-                                typeof txTarget.report.findUnique
-                              >
-                            ) => {
-                              const findUnique =
-                                txTarget.report.findUnique.bind(
-                                  txTarget.report,
-                                );
+                          ? async (...args: Parameters<typeof txTarget.report.findUnique>) => {
+                              const findUnique = txTarget.report.findUnique.bind(txTarget.report);
                               const result = await findUnique(...args);
                               await gate.pause();
                               return result;
                             }
-                          : Reflect.get(
-                              reportTarget,
-                              reportProperty,
-                              reportReceiver,
-                            );
+                          : Reflect.get(reportTarget, reportProperty, reportReceiver);
                       },
                     });
                   },
@@ -310,9 +294,10 @@ describe("ActivityPrismaRepository (integration)", () => {
       },
     });
 
-    const read = new ActivityPrismaRepository(
-      pausedPrisma as never,
-    ).getLiveActivity(reportId, headSession);
+    const read = new ActivityPrismaRepository(pausedPrisma as never).getLiveActivity(
+      reportId,
+      headSession,
+    );
     await gate.paused;
     await prisma.$transaction(async (tx) => {
       await tx.report.update({
@@ -378,9 +363,7 @@ describe("ActivityPrismaRepository (integration)", () => {
     const result = await repo.getLiveActivity(reportId, headSession);
 
     const draftIndex = result.rows.findIndex((r) => r.leadId === leadA);
-    const submittedIndex = result.rows.findIndex(
-      (r) => r.leadId === leadSubmitted,
-    );
+    const submittedIndex = result.rows.findIndex((r) => r.leadId === leadSubmitted);
     expect(draftIndex).toBeGreaterThanOrEqual(0);
     expect(submittedIndex).toBeGreaterThan(draftIndex);
     expect(result.rows[draftIndex]?.status).toBe("draft");
@@ -478,9 +461,7 @@ describe("ActivityPrismaRepository (integration)", () => {
     // excluded from the recency signal by design.
     expect(row?.lastEditAt?.getTime()).toBe(decisionUpdatedAt.getTime());
     expect(row?.lastEditAt?.getTime()).toBeLessThan(commentAt.getTime());
-    expect(row?.lastEditAt?.getTime()).toBeGreaterThan(
-      sectionUpdatedAt.getTime(),
-    );
+    expect(row?.lastEditAt?.getTime()).toBeGreaterThan(sectionUpdatedAt.getTime());
     expect(row?.itemCount).toBe(1);
     expect(row?.riskCount).toBe(1);
     expect(row?.decisionCount).toBe(1);

@@ -1,6 +1,6 @@
 import type { ReportSectionStatus } from "@weeklyreport/shared";
 
-import type { ReopenRequestRow } from "../admin-shared.js";
+import type { ReopenRequestRow } from "../admin-reopen-request-lifecycle/admin-shared.js";
 
 export interface ReopenRequestListItem {
   id: string;
@@ -21,9 +21,7 @@ export interface ReopenRequestListItem {
   };
 }
 
-export function toReopenRequestListItem(
-  row: ReopenRequestRow,
-): ReopenRequestListItem {
+export function toReopenRequestListItem(row: ReopenRequestRow): ReopenRequestListItem {
   return {
     id: row.id,
     reportSectionId: row.reportSectionId,

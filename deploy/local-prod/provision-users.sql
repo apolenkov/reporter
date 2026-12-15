@@ -1,6 +1,6 @@
 -- LOCAL STAND-IN role assignment. SAML never carries a role: a first login
 -- creates a viewer, and an existing User row is never re-synced from the IdP
--- (apps/api/src/modules/auth/user-session.ts). Pre-provisioning the rows makes
+-- (apps/api/src/modules/auth/saml/user-session.ts). Pre-provisioning the rows makes
 -- roles reproducible: `samlId` must equal the SAML NameID, which the realm
 -- template sets to the e-mail. Non-viewers must own a ReportingGroup.
 -- Idempotent; run after the first successful `helm install` (schema exists):

@@ -1,12 +1,4 @@
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
@@ -15,11 +7,8 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper.js";
-import {
-  ReviewAccessError,
-  ReviewNotFoundError,
-} from "../application/review.service.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import { ReviewAccessError, ReviewNotFoundError } from "../application/review.service.js";
 import { ReviewActionsService } from "../application/review-actions.service.js";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository.js";
 
@@ -32,25 +21,20 @@ describe.each([
   { kind: "decision", missing: "impact" },
 ] as const)("review prechecks: $kind without $missing", ({ kind, missing }) => {
   const prisma = createTestPrisma();
-  const repo = new ReviewActionsPrismaRepository(
-    prisma as unknown as PrismaService,
-  );
+  const repo = new ReviewActionsPrismaRepository(prisma as unknown as PrismaService);
   const service = new ReviewActionsService(repo);
   let data: Awaited<ReturnType<typeof seedTestData>>;
   let recordId: string;
 
-  const anchor = () =>
-    kind === "risk" ? { riskId: recordId } : { decisionId: recordId };
-  const comments = () =>
-    prisma.recordComment.findMany({ orderBy: { id: "asc" } });
+  const anchor = () => (kind === "risk" ? { riskId: recordId } : { decisionId: recordId });
+  const comments = () => prisma.recordComment.findMany({ orderBy: { id: "asc" } });
   const setComplete = (complete: boolean) =>
     kind === "risk"
       ? prisma.risk.update({
           where: { id: recordId },
           data: {
             impact: complete || missing !== "impact" ? "Date slips" : null,
-            mitigation:
-              complete || missing !== "mitigation" ? "Second vendor" : null,
+            mitigation: complete || missing !== "mitigation" ? "Second vendor" : null,
           },
         })
       : prisma.decision.update({
@@ -129,16 +113,12 @@ describe.each([
         message: "Record not found.",
       });
       expect(insert).not.toHaveBeenCalled();
-      await expect(
-        service.deleteComment(actor, { commentId: existing.id }),
-      ).rejects.toMatchObject({
+      await expect(service.deleteComment(actor, { commentId: existing.id })).rejects.toMatchObject({
         constructor: ReviewNotFoundError,
         message: "Comment not found.",
       });
       expect(remove).not.toHaveBeenCalled();
-      expect({ comments: await comments(), record: await record() }).toEqual(
-        before,
-      );
+      expect({ comments: await comments(), record: await record() }).toEqual(before);
 
       await setComplete(true);
       expect(await comments()).toEqual(before.comments);
@@ -146,9 +126,9 @@ describe.each([
         ...anchor(),
         text: "Allowed after re-completion",
       });
-      await expect(
-        service.deleteComment(actor, { commentId: existing.id }),
-      ).resolves.toEqual({ success: true });
+      await expect(service.deleteComment(actor, { commentId: existing.id })).resolves.toEqual({
+        success: true,
+      });
       expect(await comments()).toMatchObject([{ id: next.id }]);
     },
   );
@@ -172,15 +152,11 @@ describe.each([
     const insert = vi.spyOn(repo, "insertComment");
     const remove = vi.spyOn(repo, "deleteComment");
 
-    await expect(
-      service.comment(foreign, { ...anchor(), text: "Denied" }),
-    ).rejects.toMatchObject({
+    await expect(service.comment(foreign, { ...anchor(), text: "Denied" })).rejects.toMatchObject({
       constructor: ReviewNotFoundError,
       message: "Record not found.",
     });
-    await expect(
-      service.deleteComment(foreign, { commentId: existing.id }),
-    ).rejects.toMatchObject({
+    await expect(service.deleteComment(foreign, { commentId: existing.id })).rejects.toMatchObject({
       constructor: ReviewNotFoundError,
       message: "Comment not found.",
     });
@@ -212,9 +188,9 @@ describe.each([
       ...anchor(),
       text: "Own draft with normal reviewer permission",
     });
-    await expect(
-      service.deleteComment(authorHead, { commentId: created.id }),
-    ).resolves.toEqual({ success: true });
+    await expect(service.deleteComment(authorHead, { commentId: created.id })).resolves.toEqual({
+      success: true,
+    });
     expect(await comments()).toEqual([]);
   });
 });

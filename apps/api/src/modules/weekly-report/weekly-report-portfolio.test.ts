@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   makeProjectReadModel,
   makeReportSectionReadModel,
-} from "../../test-utils/report-section-fixtures.js";
+} from "../../test-utils/prisma-test-helper/report-section-fixtures.js";
 import { buildPortfolioOverview } from "./weekly-report-portfolio";
 
 const PROJECT_ID = "44444444-4444-4444-8444-444444444444";
@@ -95,8 +95,7 @@ describe("buildPortfolioOverview — raw traffic-light parsing", () => {
 
   it("matches the published portfolio stage count for the same assignments", () => {
     const sections = makeCoOwnedSnapshotSections();
-    const publishedProducts =
-      buildPortfolioProductsFromSnapshotSections(sections);
+    const publishedProducts = buildPortfolioProductsFromSnapshotSections(sections);
     const liveProducts = buildPortfolioOverview(
       [
         {

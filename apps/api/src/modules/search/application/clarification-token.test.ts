@@ -68,17 +68,15 @@ describe("clarification token codec", () => {
     const sessionSigner = createJwtSigner(env);
 
     expect(codec.decode(wrongKind, actorId)).toBeNull();
-    expect(() =>
-      sessionSigner.verifySession(codec.encode(tokenInput)),
-    ).toThrow();
+    expect(() => sessionSigner.verifySession(codec.encode(tokenInput))).toThrow();
   });
 
   it("requires the existing session secret and its strength floor", () => {
     expect(() => createClarificationTokenCodec({})).toThrow(
       "Missing required environment variable: AUTH_JWT_SECRET",
     );
-    expect(() =>
-      createClarificationTokenCodec({ AUTH_JWT_SECRET: "short" }),
-    ).toThrow(/>= 32 characters/);
+    expect(() => createClarificationTokenCodec({ AUTH_JWT_SECRET: "short" })).toThrow(
+      />= 32 characters/,
+    );
   });
 });

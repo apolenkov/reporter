@@ -23,9 +23,7 @@ function makeError(message = "Test error"): Error & { digest?: string } {
 
 describe("GlobalError — global-error.tsx", () => {
   it("renders a lang=en document with the failure announcement and recovery button", () => {
-    const html = renderToStaticMarkup(
-      <GlobalError error={makeError()} reset={vi.fn()} />,
-    );
+    const html = renderToStaticMarkup(<GlobalError error={makeError()} reset={vi.fn()} />);
     const doc = new DOMParser().parseFromString(html, "text/html");
 
     expect(doc.documentElement.getAttribute("lang")).toBe("en");

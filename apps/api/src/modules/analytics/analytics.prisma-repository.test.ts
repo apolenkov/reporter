@@ -120,9 +120,7 @@ function publishedRow(args: {
         status: "green",
         totals: { green: 0, yellow: 0, red: 0 },
       },
-      sections: args.sections.map((section) =>
-        snapshotSection(args.reportId, section),
-      ),
+      sections: args.sections.map((section) => snapshotSection(args.reportId, section)),
     },
   };
 }
@@ -186,10 +184,7 @@ describe("AnalyticsPrismaRepository frozen snapshot scoping", () => {
   it("filters a lead's frozen sections after group-scoped report admission", async () => {
     const { repo, findMany } = repositoryForRows(groupRows);
 
-    const result = await repo.trafficLightHistory(
-      { ...HISTORY_INPUT, leadId: LEAD_A },
-      headA,
-    );
+    const result = await repo.trafficLightHistory({ ...HISTORY_INPUT, leadId: LEAD_A }, headA);
 
     expect(result.rows.map((row) => row.projectId)).toEqual([PROJECT_A]);
     expect(findMany.mock.calls[0]?.[0]).toMatchObject({
@@ -211,18 +206,16 @@ describe("AnalyticsPrismaRepository frozen snapshot scoping", () => {
 
     const result = await repo.trafficLightHistory(HISTORY_INPUT, adminSession);
 
-    expect(result.rows.map((row) => row.projectId)).toEqual([
-      PROJECT_A,
-      PROJECT_B,
-    ]);
+    expect(result.rows.map((row) => row.projectId)).toEqual([PROJECT_A, PROJECT_B]);
   });
 
   it("collapses an empty-access viewer to no analytics facts", async () => {
     const { repo, findMany } = repositoryForRows([]);
 
-    await expect(
-      repo.trafficLightHistory(HISTORY_INPUT, emptyViewer),
-    ).resolves.toEqual({ periods: [], rows: [] });
+    await expect(repo.trafficLightHistory(HISTORY_INPUT, emptyViewer)).resolves.toEqual({
+      periods: [],
+      rows: [],
+    });
     expect(findMany.mock.calls[0]?.[0]).toMatchObject({
       where: {
         publishedSectionScopes: {
@@ -233,26 +226,21 @@ describe("AnalyticsPrismaRepository frozen snapshot scoping", () => {
   });
 
   it("fails closed when a settled row has a malformed snapshot", async () => {
-    const findMany = vi
-      .fn()
-      .mockResolvedValue([{ ...groupRows[0], publishedSnapshot: {} }]);
+    const findMany = vi.fn().mockResolvedValue([{ ...groupRows[0], publishedSnapshot: {} }]);
     const repo = new AnalyticsPrismaRepository({
       report: { findMany },
     } as unknown as PrismaService);
 
-    await expect(
-      repo.trafficLightHistory(HISTORY_INPUT, headA),
-    ).rejects.toThrow("Published snapshot integrity failure");
+    await expect(repo.trafficLightHistory(HISTORY_INPUT, headA)).rejects.toThrow(
+      "Published snapshot integrity failure",
+    );
   });
 
   it("throws before querying when the session is missing", async () => {
     const { repo, findMany } = repositoryForRows(groupRows);
 
     await expect(
-      repo.trafficLightHistory(
-        HISTORY_INPUT,
-        undefined as unknown as UserSession,
-      ),
+      repo.trafficLightHistory(HISTORY_INPUT, undefined as unknown as UserSession),
     ).rejects.toThrow();
     expect(findMany).not.toHaveBeenCalled();
   });
@@ -263,17 +251,11 @@ async function comparisonFor(
   rowsB: readonly ReturnType<typeof publishedRow>[] = [],
   periodA = "2026-04-21",
 ) {
-  const findMany = vi
-    .fn()
-    .mockResolvedValueOnce(rowsA)
-    .mockResolvedValueOnce(rowsB);
+  const findMany = vi.fn().mockResolvedValueOnce(rowsA).mockResolvedValueOnce(rowsB);
   const repo = new AnalyticsPrismaRepository({
     report: { findMany },
   } as unknown as PrismaService);
-  return repo.periodComparison(
-    { periodA, periodB: "2026-04-28" },
-    adminSession,
-  );
+  return repo.periodComparison({ periodA, periodB: "2026-04-28" }, adminSession);
 }
 
 async function statusAFor(
@@ -374,9 +356,7 @@ describe("AnalyticsPrismaRepository lead velocity", () => {
     });
     const { repo } = repositoryForRows([older, newer]);
 
-    await expect(
-      repo.leadVelocity(HISTORY_INPUT, adminSession),
-    ).resolves.toEqual([
+    await expect(repo.leadVelocity(HISTORY_INPUT, adminSession)).resolves.toEqual([
       {
         ...PERIOD,
         leads: [
@@ -408,27 +388,20 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
         periodEnd: "2026-04-21T08:00:00.000Z",
         createdAt: "2026-04-20T12:00:00.000Z",
         publishedAt: "2026-04-23T12:00:00.000Z",
-        sections: [
-          { ...sectionB, projectId: PROJECT_A, projectName: "Latest" },
-        ],
+        sections: [{ ...sectionB, projectId: PROJECT_A, projectName: "Latest" }],
       });
       const rows = reverse
         ? [laterPublication, earlierPublication]
         : [earlierPublication, laterPublication];
       const { repo } = repositoryForRows(rows);
 
-      const history = await repo.trafficLightHistory(
-        HISTORY_INPUT,
-        adminSession,
-      );
+      const history = await repo.trafficLightHistory(HISTORY_INPUT, adminSession);
       const comparison = await comparisonFor(rows);
       const velocity = await repo.leadVelocity(HISTORY_INPUT, adminSession);
 
       expect.soft(history).toEqual({
         periods: [PERIOD],
-        rows: [
-          { projectId: PROJECT_A, projectName: "Latest", statuses: ["red"] },
-        ],
+        rows: [{ projectId: PROJECT_A, projectName: "Latest", statuses: ["red"] }],
       });
       expect.soft(comparison.rows[0]).toMatchObject({
         projectId: PROJECT_A,
@@ -459,9 +432,7 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
 
     expect
       .soft(history.rows)
-      .toEqual([
-        { projectId: PROJECT_A, projectName: "Latest null", statuses: [null] },
-      ]);
+      .toEqual([{ projectId: PROJECT_A, projectName: "Latest null", statuses: [null] }]);
     expect(comparison.rows[0]).toMatchObject({
       projectId: PROJECT_A,
       projectName: "Latest null",
@@ -478,13 +449,9 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
     });
     const { repo } = repositoryForRows([older, newer]);
 
-    await expect(
-      repo.trafficLightHistory(HISTORY_INPUT, adminSession),
-    ).resolves.toEqual({
+    await expect(repo.trafficLightHistory(HISTORY_INPUT, adminSession)).resolves.toEqual({
       periods: [PERIOD],
-      rows: [
-        { projectId: PROJECT_B, projectName: "Project B", statuses: ["red"] },
-      ],
+      rows: [{ projectId: PROJECT_B, projectName: "Project B", statuses: ["red"] }],
     });
   });
 
@@ -506,16 +473,12 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
     const history = await repo.trafficLightHistory(HISTORY_INPUT, adminSession);
     const comparison = await comparisonFor([older, newer], [nextPeriod]);
 
-    expect
-      .soft(history.rows.find((row) => row.projectId === PROJECT_A))
-      .toEqual({
-        projectId: PROJECT_A,
-        projectName: "Next name",
-        statuses: [null, "yellow"],
-      });
-    expect(
-      comparison.rows.find((row) => row.projectId === PROJECT_A),
-    ).toMatchObject({
+    expect.soft(history.rows.find((row) => row.projectId === PROJECT_A)).toEqual({
+      projectId: PROJECT_A,
+      projectName: "Next name",
+      statuses: [null, "yellow"],
+    });
+    expect(comparison.rows.find((row) => row.projectId === PROJECT_A)).toMatchObject({
       statusA: null,
       statusB: "yellow",
     });
@@ -531,17 +494,13 @@ describe("AnalyticsPrismaRepository authoritative publication", () => {
       }),
     ];
     const findMany = vi.fn(
-      (query: {
-        where: { publishedSectionScopes?: { some?: { authorId?: string } } };
-      }) => {
+      (query: { where: { publishedSectionScopes?: { some?: { authorId?: string } } } }) => {
         const leadId = query.where.publishedSectionScopes?.some?.authorId;
         return Promise.resolve(
           rows.filter(
             (row) =>
               leadId === undefined ||
-              row.publishedSnapshot.sections.some(
-                (section) => section.authorId === leadId,
-              ),
+              row.publishedSnapshot.sections.some((section) => section.authorId === leadId),
           ),
         );
       },
@@ -587,14 +546,9 @@ describe("AnalyticsPrismaRepository frozen period metadata", () => {
       };
       const drifted = { ...winner, ...liveDates };
       const admittedOlder = { ...older, ...liveDates };
-      const rows = reverse
-        ? [drifted, admittedOlder]
-        : [admittedOlder, drifted];
+      const rows = reverse ? [drifted, admittedOlder] : [admittedOlder, drifted];
       const { repo } = repositoryForRows(rows);
-      const history = await repo.trafficLightHistory(
-        HISTORY_INPUT,
-        adminSession,
-      );
+      const history = await repo.trafficLightHistory(HISTORY_INPUT, adminSession);
       const submissions = await repo.leadVelocity(HISTORY_INPUT, adminSession);
       const comparison = await comparisonFor(rows, [], "2026-04-23");
       expect(history.periods).toEqual([DRIFTED_PERIOD]);
@@ -621,12 +575,8 @@ describe("AnalyticsPrismaRepository frozen period metadata", () => {
         sections: [sectionB],
       });
       const rows = reverse ? [second, first] : [first, second];
-      await expect(comparisonFor(rows)).rejects.toThrow(
-        PublishedSnapshotIntegrityError,
-      );
-      await expect(comparisonFor([], rows)).rejects.toThrow(
-        PublishedSnapshotIntegrityError,
-      );
+      await expect(comparisonFor(rows)).rejects.toThrow(PublishedSnapshotIntegrityError);
+      await expect(comparisonFor([], rows)).rejects.toThrow(PublishedSnapshotIntegrityError);
     },
   );
   it("returns null metadata and empty cells for missing comparison sides", async () => {

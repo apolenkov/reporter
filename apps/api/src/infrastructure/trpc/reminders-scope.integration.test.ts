@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import type { OrganizationService } from "../../modules/organization/index.js";
 import { RemindersPrismaRepository } from "../../modules/reminders/index.js";
 import { RemindersService } from "../../modules/reminders/index.js";
@@ -14,9 +14,9 @@ import {
   disconnectTestPrisma,
   seedTestData,
   TEST_IDS,
-} from "../../test-utils/prisma-test-helper.js";
-import { createStubAppRouterDeps } from "../../test-utils/stub-app-router-deps.js";
-import { createAppRouter } from "./trpc.router.js";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import { createStubAppRouterDeps } from "../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { createAppRouter } from "./trpc/trpc.router.js";
 
 // Per-group authorization for the three reminder procedures (real DB): a
 // group-A head must not execute/list/dispatch reminders against another group
@@ -77,15 +77,9 @@ function makeSession(role: Role, activeReportId: string | null) {
 
 const prisma = createTestPrisma();
 
-type ReminderQueue = NonNullable<
-  ConstructorParameters<typeof RemindersService>[2]
->;
+type ReminderQueue = NonNullable<ConstructorParameters<typeof RemindersService>[2]>;
 
-function buildCaller(
-  role: Role,
-  activeReportId: string | null,
-  queue?: ReminderQueue,
-) {
+function buildCaller(role: Role, activeReportId: string | null, queue?: ReminderQueue) {
   const repo = new RemindersPrismaRepository(prisma as never);
   const remindersService = new RemindersService(
     repo,
@@ -263,9 +257,9 @@ describe("reminders namespace — per-group scope (integration)", () => {
   describe("cross-group rejection (group-A head → group-B targets)", () => {
     it("listExecutions on a group-B rule is FORBIDDEN", async () => {
       const caller = buildCaller("head", TEST_IDS.report);
-      await expect(
-        caller.reminders.listExecutions({ ruleId: RULE_B }),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(caller.reminders.listExecutions({ ruleId: RULE_B })).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
     });
 
     it("dispatchPending for a group-B lead is FORBIDDEN", async () => {
@@ -307,18 +301,14 @@ describe("reminders namespace — per-group scope (integration)", () => {
       // No group-B recipientEmail / dedupeKey leaks through.
       expect(
         result.items.some(
-          (e) =>
-            e.recipientEmail === LEAD_B_EMAIL ||
-            e.dedupeKey.includes(LEAD_B_EMAIL),
+          (e) => e.recipientEmail === LEAD_B_EMAIL || e.dedupeKey.includes(LEAD_B_EMAIL),
         ),
       ).toBe(false);
     });
   });
 
   it("dispatches one reminder for the head's in-scope draft lead and active rule", async () => {
-    const enqueue = vi
-      .fn<ReminderQueue["enqueue"]>()
-      .mockResolvedValue(undefined);
+    const enqueue = vi.fn<ReminderQueue["enqueue"]>().mockResolvedValue(undefined);
     const queue: ReminderQueue = { enqueue };
     const caller = buildCaller("head", TEST_IDS.report, queue);
 
@@ -422,8 +412,8 @@ describe("reminders namespace — per-group scope (integration)", () => {
 
   it("a thrown cross-group rejection is a TRPCError", async () => {
     const caller = buildCaller("head", TEST_IDS.report);
-    await expect(
-      caller.reminders.listExecutions({ ruleId: RULE_B }),
-    ).rejects.toBeInstanceOf(TRPCError);
+    await expect(caller.reminders.listExecutions({ ruleId: RULE_B })).rejects.toBeInstanceOf(
+      TRPCError,
+    );
   });
 });

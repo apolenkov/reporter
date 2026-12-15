@@ -9,7 +9,7 @@ import {
   JobsTabLabel,
 } from "../../../features/admin";
 import { ReopenTabLabel } from "../../../features/review";
-import { ADMIN_ROUTE } from "../../../shared/ui/navigation/nav-links";
+import { ADMIN_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 
 interface Props {
   searchParams: Promise<{
@@ -25,11 +25,7 @@ export default async function AdminPage({ searchParams }: Props) {
   const productFilter = typeof filter === "string" ? filter : null;
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="operational-paper-shell min-h-screen"
-    >
+    <main id="main-content" tabIndex={-1} className="operational-paper-shell min-h-screen">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-3">

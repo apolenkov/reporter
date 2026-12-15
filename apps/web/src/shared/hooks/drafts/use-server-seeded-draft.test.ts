@@ -11,10 +11,10 @@ interface Settings {
 
 describe("useServerSeededDraft", () => {
   it("keeps a dirty draft across a server prop change", () => {
-    const { result, rerender } = renderHook(
-      (server: Settings) => useServerSeededDraft(server),
-      { wrapper: StrictMode, initialProps: { timezone: "UTC" } },
-    );
+    const { result, rerender } = renderHook((server: Settings) => useServerSeededDraft(server), {
+      wrapper: StrictMode,
+      initialProps: { timezone: "UTC" },
+    });
 
     act(() => result.current.setDraft({ timezone: "Europe/Berlin" }));
     rerender({ timezone: "America/New_York" });
@@ -23,10 +23,10 @@ describe("useServerSeededDraft", () => {
   });
 
   it("reseeds a clean draft when a distinct server value arrives", () => {
-    const { result, rerender } = renderHook(
-      (server: Settings) => useServerSeededDraft(server),
-      { wrapper: StrictMode, initialProps: { timezone: "UTC" } },
-    );
+    const { result, rerender } = renderHook((server: Settings) => useServerSeededDraft(server), {
+      wrapper: StrictMode,
+      initialProps: { timezone: "UTC" },
+    });
 
     rerender({ timezone: "America/New_York" });
 
@@ -35,10 +35,10 @@ describe("useServerSeededDraft", () => {
 
   it("keeps a dirty draft when the same server reference is passed again", () => {
     const server = { timezone: "UTC" };
-    const { result, rerender } = renderHook(
-      (s: Settings) => useServerSeededDraft(s),
-      { wrapper: StrictMode, initialProps: server },
-    );
+    const { result, rerender } = renderHook((s: Settings) => useServerSeededDraft(s), {
+      wrapper: StrictMode,
+      initialProps: server,
+    });
 
     act(() => result.current.setDraft({ timezone: "Europe/Berlin" }));
     rerender(server);
@@ -48,10 +48,10 @@ describe("useServerSeededDraft", () => {
 
   it("does not reseed a clean draft when the same server reference is passed again", () => {
     const server = { timezone: "UTC" };
-    const { result, rerender } = renderHook(
-      (s: Settings) => useServerSeededDraft(s),
-      { wrapper: StrictMode, initialProps: server },
-    );
+    const { result, rerender } = renderHook((s: Settings) => useServerSeededDraft(s), {
+      wrapper: StrictMode,
+      initialProps: server,
+    });
 
     // Draft is clean (no setDraft call) — passing the identical reference
     // must not trigger a reseed render that would replace `draft` with a
@@ -63,10 +63,10 @@ describe("useServerSeededDraft", () => {
   });
 
   it("reseeds the next distinct server value after markClean", () => {
-    const { result, rerender } = renderHook(
-      (server: Settings) => useServerSeededDraft(server),
-      { wrapper: StrictMode, initialProps: { timezone: "UTC" } },
-    );
+    const { result, rerender } = renderHook((server: Settings) => useServerSeededDraft(server), {
+      wrapper: StrictMode,
+      initialProps: { timezone: "UTC" },
+    });
 
     act(() => result.current.setDraft({ timezone: "Europe/Berlin" }));
     act(() => result.current.markClean());

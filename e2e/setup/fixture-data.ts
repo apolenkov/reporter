@@ -5,18 +5,16 @@ import {
   REPORT_ACTIVE,
   REPORT_PUBLISHED,
 } from "../../prisma/seeds/simple/seed-simple.ids.js";
-import { EXTRA_REPORTS } from "../../prisma/seeds/simple/seed-simple.period.js";
+import { EXTRA_REPORTS } from "../../prisma/seeds/simple/seed-simple/seed-simple.period.js";
 import { HISTORY_REPORT_2_ID } from "../../prisma/seeds/support/seed-identifiers.js";
-import { SEED_REPORTS } from "../../prisma/seeds/support/seed-periods.js";
+import { SEED_REPORTS } from "../../prisma/seeds/support/seed-periods/seed-periods.js";
 
 const futureReport = EXTRA_REPORTS.find((report) => report.status === "draft");
 if (!futureReport) {
   throw new Error("E2E fixture-data: missing draft future report in seed");
 }
 
-const oldestArchive = EXTRA_REPORTS.filter(
-  (report) => report.status === "published",
-)
+const oldestArchive = EXTRA_REPORTS.filter((report) => report.status === "published")
   .toSorted((left, right) => left.monday.getTime() - right.monday.getTime())
   .at(0);
 if (!oldestArchive) {
@@ -38,8 +36,7 @@ export const LEAD_FORM_FIXTURE = {
   headEmail: "head@weeklyreport.local",
   productName: "Маркетинговый портал",
   activityName: "Поддержка и сопровождение",
-  currentText:
-    "Завершил рефакторинг модуля авторизации в Маркетинговом портале",
+  currentText: "Завершил рефакторинг модуля авторизации в Маркетинговом портале",
   nextText: "Запланировал ревью архитектуры с платформенной командой",
   carriedText: "Перенёс A/B тесты на новую инфраструктуру",
   carriedProductName: "Личный кабинет",

@@ -35,20 +35,14 @@ describe("searchQueryInputSchema — safeText guard on `q`", () => {
   });
 
   it.each([1, 50])("accepts limit boundary %i", (limit) => {
-    expect(searchQueryInputSchema.safeParse({ q: "PR", limit }).success).toBe(
-      true,
-    );
+    expect(searchQueryInputSchema.safeParse({ q: "PR", limit }).success).toBe(true);
   });
 
   it.each([0, 51])("rejects out-of-range limit %i", (limit) => {
-    expect(searchQueryInputSchema.safeParse({ q: "PR", limit }).success).toBe(
-      false,
-    );
+    expect(searchQueryInputSchema.safeParse({ q: "PR", limit }).success).toBe(false);
   });
 
   it("rejects an unknown scope", () => {
-    expect(
-      searchQueryInputSchema.safeParse({ q: "PR", scope: "team" }).success,
-    ).toBe(false);
+    expect(searchQueryInputSchema.safeParse({ q: "PR", scope: "team" }).success).toBe(false);
   });
 });

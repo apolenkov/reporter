@@ -17,11 +17,7 @@ import {
   PROD_CRM,
   REPORT_ACTIVE,
 } from "./seed-simple.ids.js";
-import {
-  ACTIVE_MONDAY,
-  plusDaysUTC,
-  SUBMIT_DAY_OFFSET,
-} from "./seed-simple.period.js";
+import { ACTIVE_MONDAY, plusDaysUTC, SUBMIT_DAY_OFFSET } from "./seed-simple/seed-simple.period.js";
 
 // Maria's first activity ("Дежурство по инцидентам") already carries a lead
 // link, a status and a product label; these records make it render POPULATED
@@ -31,9 +27,7 @@ const POPULATED_ACTIVITY_SECTION_ID = "a0000000-0000-4000-8000-000000000402";
 
 // XOR parent shape: the product FK is null, `activityId` is set, and
 // `stageNames` is [] because an activity carries no SDLC stage.
-export async function seedActivityParentedRecords(
-  prisma: PrismaClient,
-): Promise<void> {
+export async function seedActivityParentedRecords(prisma: PrismaClient): Promise<void> {
   console.log(
     "[seed-simple] Creating activity-parented item/risk/decision (populated activity)...",
   );
@@ -157,9 +151,7 @@ async function seedActivityOnlyRecords(prisma: PrismaClient): Promise<void> {
 // The activity-only lead owns no product, so his ACTIVE section carries
 // activity content only — this exercises the activity-only-submit relaxation
 // end to end instead of leaving it dead code.
-export async function seedActivityOnlyLead(
-  prisma: PrismaClient,
-): Promise<void> {
+export async function seedActivityOnlyLead(prisma: PrismaClient): Promise<void> {
   console.log("[seed-simple] Creating activity-only lead + section...");
   await seedActivityOnlySection(prisma);
   await seedActivityOnlyRecords(prisma);

@@ -1,15 +1,8 @@
-import type {
-  PeriodState,
-  PeriodStatus,
-  ReportStatus,
-} from "@weeklyreport/shared";
+import type { PeriodState, PeriodStatus, ReportStatus } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../test-utils/expect-defined.js";
-import {
-  ensureCurrentPeriod,
-  type PeriodFactorySettings,
-} from "./period-factory.js";
+import { ensureCurrentPeriod, type PeriodFactorySettings } from "./period-factory.js";
 import { readBoundaryPeriod } from "./period-factory-lookup.js";
 
 // ---------------------------------------------------------------------------
@@ -75,9 +68,7 @@ type FactoryPrisma = Parameters<typeof ensureCurrentPeriod>[0];
 
 // The real `create` payload type, kept in lock-step with the delegate so a
 // Prisma-schema change breaks the test at compile time.
-type ReportCreateData = Parameters<
-  FactoryPrisma["report"]["create"]
->[0]["data"];
+type ReportCreateData = Parameters<FactoryPrisma["report"]["create"]>[0]["data"];
 
 function makePrisma(opts: {
   existing?: PeriodRow | null;
@@ -86,18 +77,16 @@ function makePrisma(opts: {
   createThrows?: unknown;
   createdId?: string;
 }) {
-  const create = vi
-    .fn()
-    .mockImplementation(({ data }: { data: ReportCreateData }) => {
-      if (opts.createThrows) throw opts.createThrows;
-      return {
-        id: opts.createdId ?? "period-new",
-        periodStart: data.periodStart,
-        periodEnd: data.periodEnd,
-        deadline: data.deadline,
-        periodState: data.periodState,
-      };
-    });
+  const create = vi.fn().mockImplementation(({ data }: { data: ReportCreateData }) => {
+    if (opts.createThrows) throw opts.createThrows as Error;
+    return {
+      id: opts.createdId ?? "period-new",
+      periodStart: data.periodStart,
+      periodEnd: data.periodEnd,
+      deadline: data.deadline,
+      periodState: data.periodState,
+    };
+  });
 
   const findMany = vi
     .fn()
@@ -127,12 +116,8 @@ const P2039_PERIOD_OVERLAP = {
 
 function makeApplicator() {
   return {
-    applyToPeriod: vi
-      .fn()
-      .mockResolvedValue({ created: 0, updated: 0, skipped: 0 }),
-    repairToPeriod: vi
-      .fn()
-      .mockResolvedValue({ created: 0, updated: 0, skipped: 0 }),
+    applyToPeriod: vi.fn().mockResolvedValue({ created: 0, updated: 0, skipped: 0 }),
+    repairToPeriod: vi.fn().mockResolvedValue({ created: 0, updated: 0, skipped: 0 }),
   };
 }
 
@@ -155,9 +140,7 @@ describe("ensureCurrentPeriod", () => {
     });
     expect(result.periodStart.toISOString()).toBe(EXPECTED_PERIOD_START);
     expect(result.periodEnd.toISOString()).toBe(EXPECTED_PERIOD_END);
-    expect(expectDefined(result.deadline).toISOString()).toBe(
-      EXPECTED_DEADLINE,
-    );
+    expect(expectDefined(result.deadline).toISOString()).toBe(EXPECTED_DEADLINE);
 
     // The create data carries the full governed lifecycle field set from
     // buildTransition (periodState plus the companion draft/false fields), not a
@@ -184,9 +167,7 @@ describe("ensureCurrentPeriod", () => {
       { now: ANCHOR_MONDAY },
     );
 
-    expect(expectDefined(result.deadline).toISOString()).toBe(
-      "2026-05-15T00:30:00.000Z",
-    );
+    expect(expectDefined(result.deadline).toISOString()).toBe("2026-05-15T00:30:00.000Z");
   });
 
   it("is idempotent: returns the existing draft without creating", async () => {
@@ -263,19 +244,16 @@ describe("ensureCurrentPeriod", () => {
       label: "archived",
       row: makePeriodRow({ periodState: "archived", archived: true }),
     },
-  ])(
-    "excludes a valid $label row and creates the live period",
-    async ({ row }) => {
-      const { client, create } = makePrisma({ existing: row });
+  ])("excludes a valid $label row and creates the live period", async ({ row }) => {
+    const { client, create } = makePrisma({ existing: row });
 
-      await expect(
-        ensureCurrentPeriod(client, ANCHOR_MONDAY, SETTINGS, {
-          now: ANCHOR_MONDAY,
-        }),
-      ).resolves.toMatchObject({ created: true, reportId: "period-new" });
-      expect(create).toHaveBeenCalledOnce();
-    },
-  );
+    await expect(
+      ensureCurrentPeriod(client, ANCHOR_MONDAY, SETTINGS, {
+        now: ANCHOR_MONDAY,
+      }),
+    ).resolves.toMatchObject({ created: true, reportId: "period-new" });
+    expect(create).toHaveBeenCalledOnce();
+  });
 
   it.each([
     {
@@ -315,9 +293,7 @@ describe("ensureCurrentPeriod", () => {
         reopenedAt: ANCHOR_MONDAY,
       });
       const { client, create } = makePrisma({
-        ...(lookup === "exact"
-          ? { existing: reopened }
-          : { containing: reopened }),
+        ...(lookup === "exact" ? { existing: reopened } : { containing: reopened }),
         raced: reopened,
         createThrows: P2039_PERIOD_OVERLAP,
       });
@@ -356,11 +332,7 @@ describe("ensureCurrentPeriod", () => {
   ])("validates every returned row: $label", async ({ extra, fails }) => {
     const { client, findMany } = makePrisma({});
     findMany.mockReset().mockResolvedValue([makePeriodRow(), extra]);
-    const read = readBoundaryPeriod(
-      client.report,
-      ANCHOR_MONDAY,
-      ANCHOR_MONDAY,
-    );
+    const read = readBoundaryPeriod(client.report, ANCHOR_MONDAY, ANCHOR_MONDAY);
     if (fails)
       await expect(read).rejects.toMatchObject({
         name: "PeriodLifecycleIntegrityError",
@@ -471,10 +443,7 @@ describe("ensureCurrentPeriod", () => {
     // The factory delegates the elapsed-fireAt decision to the applicator by
     // handing it `now` — it does not blunt-skip the whole call when the deadline
     // has passed (that would drop still-future instants like a T+2h escalation).
-    expect(policyApplicator.applyToPeriod).toHaveBeenCalledWith(
-      "period-fut",
-      now,
-    );
+    expect(policyApplicator.applyToPeriod).toHaveBeenCalledWith("period-fut", now);
   });
 
   it("still calls applyToPeriod (with now) when the period is created after its deadline", async () => {
@@ -490,10 +459,7 @@ describe("ensureCurrentPeriod", () => {
     expect(create).toHaveBeenCalledTimes(1);
     // The applicator is still invoked — it (not the factory) decides per rule
     // which instants are elapsed, so a still-future escalation is not lost.
-    expect(policyApplicator.applyToPeriod).toHaveBeenCalledWith(
-      "period-late",
-      lateNow,
-    );
+    expect(policyApplicator.applyToPeriod).toHaveBeenCalledWith("period-late", lateNow);
   });
 
   it("best-effort: a failing applyToPeriod does NOT fail period creation", async () => {
@@ -531,8 +497,6 @@ describe("ensureCurrentPeriod", () => {
       policyApplicator,
     });
 
-    expect(policyApplicator.repairToPeriod).toHaveBeenCalledWith(
-      "period-existing",
-    );
+    expect(policyApplicator.repairToPeriod).toHaveBeenCalledWith("period-existing");
   });
 });

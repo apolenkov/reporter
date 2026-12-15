@@ -2,20 +2,18 @@ import { act, renderHook } from "@testing-library/react";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { LeadFormWriteError } from "../lead-form/lead-form-write-port";
-import { sectionToDraftPayload } from "../lead-section-draft-payload";
-import { useLeadFormAutosave } from "./use-lead-form-autosave";
+import { LeadFormWriteError } from "../lead-form/lead-form-write-port/lead-form-write-port";
+import { sectionToDraftPayload } from "../lead-form-2/lead-section-draft-payload";
 import {
   AUTOSAVE_SECTION_ID,
   buildAutosaveHarness,
   makeAutosavePayload,
   makeAutosaveResponse,
-} from "./use-lead-form-autosave-harness";
+} from "./conflict-retained-edits/use-lead-form-autosave-harness";
+import { useLeadFormAutosave } from "./use-lead-form-autosave/use-lead-form-autosave";
 
 function setup() {
-  const transports: ReturnType<
-    typeof Promise.withResolvers<ReportSectionReadModel>
-  >[] = [];
+  const transports: ReturnType<typeof Promise.withResolvers<ReportSectionReadModel>>[] = [];
   const harness = buildAutosaveHarness({
     mutationFn: () => {
       const transport = Promise.withResolvers<ReportSectionReadModel>();
@@ -39,9 +37,7 @@ function setup() {
     {
       wrapper: harness.wrapper,
       initialProps: {
-        payload: sectionToDraftPayload(
-          makeAutosaveResponse(makeAutosavePayload()),
-        ),
+        payload: sectionToDraftPayload(makeAutosaveResponse(makeAutosavePayload())),
         version: 1,
         sectionId: AUTOSAVE_SECTION_ID,
       },
@@ -197,29 +193,26 @@ describe("immutable persisted recovery", () => {
     expect(h.calls).toHaveLength(1);
   });
 
-  it.each([0, 1])(
-    "ignores loser errors after competitor %i succeeds",
-    async (winner) => {
-      const h = setup();
-      await act(async () => {
-        void h.result.current.savePersisted("attempt");
-        h.result.current.retrySameAttempt("attempt");
-        await Promise.resolve();
-      });
-      h.rerender({
-        payload: makeAutosavePayload("newer local edit"),
-        version: 1,
-        sectionId: AUTOSAVE_SECTION_ID,
-      });
-      await h.finish(winner);
-      expect(h.result.current.dirty).toBe(true);
-      expect(h.onSaved).toHaveBeenCalledTimes(1);
-      await h.finish(1 - winner, new LeadFormWriteError("conflict", "loser"));
-      expect(h.onSaved).toHaveBeenCalledTimes(1);
-      expect(h.calls).toHaveLength(2);
-      expect(h.result.current.recovery).toBeNull();
-    },
-  );
+  it.each([0, 1])("ignores loser errors after competitor %i succeeds", async (winner) => {
+    const h = setup();
+    await act(async () => {
+      void h.result.current.savePersisted("attempt");
+      h.result.current.retrySameAttempt("attempt");
+      await Promise.resolve();
+    });
+    h.rerender({
+      payload: makeAutosavePayload("newer local edit"),
+      version: 1,
+      sectionId: AUTOSAVE_SECTION_ID,
+    });
+    await h.finish(winner);
+    expect(h.result.current.dirty).toBe(true);
+    expect(h.onSaved).toHaveBeenCalledTimes(1);
+    await h.finish(1 - winner, new LeadFormWriteError("conflict", "loser"));
+    expect(h.onSaved).toHaveBeenCalledTimes(1);
+    expect(h.calls).toHaveLength(2);
+    expect(h.result.current.recovery).toBeNull();
+  });
 
   it("does not report success for a mismatching whole-section response", async () => {
     const h = setup();
@@ -328,10 +321,7 @@ describe("immutable persisted recovery", () => {
         await Promise.resolve();
         void h.result.current.savePersisted("attempt");
       });
-      await h.finish(
-        0,
-        new LeadFormWriteError(kind, "other writer won or restriction"),
-      );
+      await h.finish(0, new LeadFormWriteError(kind, "other writer won or restriction"));
       await act(async () => {
         await Promise.resolve();
         h.result.current.retrySameAttempt("attempt");

@@ -61,9 +61,7 @@ describe("useRecordVisibility", () => {
   it("persists the choice under the per-user, per-report key", () => {
     const { result } = renderHook(() => useRecordVisibility(USER_1, REPORT_A));
     act(() => result.current.setVisibility("everyone"));
-    expect(window.localStorage.getItem(keyFor(USER_1, REPORT_A))).toBe(
-      "everyone",
-    );
+    expect(window.localStorage.getItem(keyFor(USER_1, REPORT_A))).toBe("everyone");
   });
 
   it("does not bleed one user's everyone into another user on the same report", () => {
@@ -91,8 +89,7 @@ describe("useRecordVisibility", () => {
 
   it("stays unhydrated until the user id is known", () => {
     const { result, rerender } = renderHook(
-      ({ userId }: { userId: string | null }) =>
-        useRecordVisibility(userId, REPORT_A),
+      ({ userId }: { userId: string | null }) => useRecordVisibility(userId, REPORT_A),
       { initialProps: { userId: null as string | null } },
     );
     expect(result.current.hydrated).toBe(false);

@@ -73,9 +73,7 @@ export const featureFromCatalog = (
 
 const asObject = (value: unknown): Record<string, unknown> => {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new AiPromptConfigurationError(
-      "Stored AI prompt snapshot is invalid",
-    );
+    throw new AiPromptConfigurationError("Stored AI prompt snapshot is invalid");
   }
   return value as Record<string, unknown>;
 };
@@ -88,9 +86,7 @@ export const lockedCoreFrom = (
     const parsedSlot = aiPromptSlotSchema.parse(slot);
     const text = object[parsedSlot];
     if (typeof text !== "string" || text.trim().length === 0) {
-      throw new AiPromptConfigurationError(
-        "Stored AI prompt core is incomplete",
-      );
+      throw new AiPromptConfigurationError("Stored AI prompt core is incomplete");
     }
     return [parsedSlot, text] as const;
   });
@@ -102,9 +98,7 @@ export const lockedCoreFrom = (
 const editableFrom = (value: unknown): AiPromptContents => {
   const parsed = aiPromptContentsSchema.safeParse(value);
   if (!parsed.success) {
-    throw new AiPromptConfigurationError(
-      "Stored AI prompt instructions are invalid",
-    );
+    throw new AiPromptConfigurationError("Stored AI prompt instructions are invalid");
   }
   return parsed.data;
 };
@@ -130,8 +124,7 @@ export const bundleRead = (
     entry.slots.map((slot) => {
       const lockedCore = lockedCoreSnapshot[slot];
       const contents = promptContents[slot];
-      const effectivePrompt =
-        lockedCore + AI_PROMPT_EDITABLE_TAIL_SEPARATOR + contents;
+      const effectivePrompt = lockedCore + AI_PROMPT_EDITABLE_TAIL_SEPARATOR + contents;
       return { slot, lockedCore, promptContents: contents, effectivePrompt };
     });
   return aiPromptBundleReadSchema.parse({
@@ -160,9 +153,7 @@ export const composedFromRevision = (
   revision: StoredAiPromptBundleRevision,
 ): AiComposedPromptSet => {
   if (revision.servingContractVersion !== entry.servingContractVersion) {
-    throw new AiPromptConfigurationError(
-      "Stored AI prompt belongs to a retired serving contract",
-    );
+    throw new AiPromptConfigurationError("Stored AI prompt belongs to a retired serving contract");
   }
   const composed = composePromptSet(
     entry,
@@ -174,9 +165,7 @@ export const composedFromRevision = (
     composed.coreContractVersion !== revision.coreContractVersion ||
     composed.composerVersion !== revision.composerVersion
   ) {
-    throw new AiPromptConfigurationError(
-      "Stored AI prompt hash or contract is invalid",
-    );
+    throw new AiPromptConfigurationError("Stored AI prompt hash or contract is invalid");
   }
   return composed;
 };
@@ -188,10 +177,7 @@ export const promptAvailability = (
 ): AiPromptFeatureRead["control"]["availability"] => {
   if (!control?.activeRevision || !provider) return "not_configured";
   if (provider.lifecycle !== "active") return "provider_incompatible";
-  if (
-    control.activeRevision.servingContractVersion !==
-    entry.servingContractVersion
-  ) {
+  if (control.activeRevision.servingContractVersion !== entry.servingContractVersion) {
     return "not_configured";
   }
   try {

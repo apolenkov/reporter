@@ -1,28 +1,19 @@
 import "dotenv/config";
 
 import { PrismaPg } from "@prisma/adapter-pg";
-import {
-  ItemType,
-  ItemWorkflowStatus,
-  PrismaClient,
-  TrafficLightStatus,
-} from "@prisma/client";
+import { ItemType, ItemWorkflowStatus, PrismaClient, TrafficLightStatus } from "@prisma/client";
 import pg from "pg";
 
-import { assertE2eRuntimeDestructive } from "../../guards/_destructive-guard.js";
-import { isEntrypoint } from "../../guards/_entrypoint.js";
-import { requireEnv } from "../../guards/_require-env.js";
+import { assertE2eRuntimeDestructive } from "../../guards/destructive-guard.js";
+import { isEntrypoint } from "../../guards/entrypoint.js";
+import { requireEnv } from "../../guards/require-env.js";
 import {
   ACTIVE_REPORT_ID,
   DEFAULT_REPORTING_GROUP_ID,
   LEAD_1_ID,
   SEED_STAGES,
 } from "../support/seed-constants.js";
-import {
-  STRESS_ID_KIND,
-  STRESS_PROJECT_IDS,
-  stressId,
-} from "./seed-stress-ids.js";
+import { STRESS_ID_KIND, STRESS_PROJECT_IDS, stressId } from "./seed-stress-ids.js";
 
 const ITEMS_PER_STRESS_PROJECT = 3;
 
@@ -42,8 +33,7 @@ async function seedStressItems(
     { length: ITEMS_PER_STRESS_PROJECT },
     (_, offset) => offset + 1,
   )) {
-    const itemIndex =
-      (projectIndex - 1) * ITEMS_PER_STRESS_PROJECT + itemOffset;
+    const itemIndex = (projectIndex - 1) * ITEMS_PER_STRESS_PROJECT + itemOffset;
     const itemId = stressId(STRESS_ID_KIND.item, itemIndex);
     const text = `Stress product ${projectIndex}, deterministic row ${itemOffset}`;
     const isNext = itemOffset === ITEMS_PER_STRESS_PROJECT;
@@ -63,9 +53,7 @@ async function seedStressItems(
         type: isNext ? ItemType.next : ItemType.current,
         text,
         tag: "stress",
-        workflowStatus: isNext
-          ? ItemWorkflowStatus.planned
-          : ItemWorkflowStatus.in_progress,
+        workflowStatus: isNext ? ItemWorkflowStatus.planned : ItemWorkflowStatus.in_progress,
         stageNames: [stageName],
       },
     });
@@ -135,12 +123,7 @@ async function seedStressProject(
       status: TrafficLightStatus.green,
     },
   });
-  await seedStressItems(
-    prisma,
-    sectionId,
-    { projectId, projectIndex: index },
-    stage.name,
-  );
+  await seedStressItems(prisma, sectionId, { projectId, projectIndex: index }, stage.name);
 }
 
 export async function seedStressOverlay(prisma: PrismaClient): Promise<void> {

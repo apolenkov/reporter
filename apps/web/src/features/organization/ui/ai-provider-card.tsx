@@ -11,33 +11,25 @@ import { useEffect, useState } from "react";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
 import { AiProviderCardFeedback } from "./ai-provider-card-feedback";
-import {
-  AiProviderDiagnostics,
-  AiProviderLoadError,
-} from "./ai-provider-diagnostics";
-import { AiProviderForm, toAiProviderForm } from "./ai-provider-form";
+import { AiProviderDiagnostics, AiProviderLoadError } from "./ai-provider-diagnostics";
+import { AiProviderForm, toAiProviderForm } from "./ai-provider-form-actions/ai-provider-form";
 import {
   AI_PROVIDER_TEST_QUEUED_MESSAGE,
   providerTestExecutionMessage,
   useAiProviderMutations,
-} from "./ai-provider-mutations";
+} from "./ai-provider-form-actions/ai-provider-mutations";
 import {
   selectObservedRevision,
   useSavedRevisionPin,
-} from "./ai-provider-revision-selection";
-import { AiProviderStateSummary } from "./ai-provider-state-summary";
+} from "./ai-provider-form-actions/ai-provider-revision-selection";
+import { AiProviderStateSummary } from "./ai-provider-form-actions/ai-provider-state-summary";
 
 type AiProviderMutations = ReturnType<typeof useAiProviderMutations>;
 type ActivationOperation = "activate" | "restore";
 
-const getAiProviderView = (
-  revision: AiProviderConfigurationRead | null,
-  editing: boolean,
-) => ({
+const getAiProviderView = (revision: AiProviderConfigurationRead | null, editing: boolean) => ({
   lifecycle: revision ? revision.lifecycle : ("none" as const),
-  activeReadOnly: revision
-    ? revision.lifecycle === "active" && !editing
-    : false,
+  activeReadOnly: revision ? revision.lifecycle === "active" && !editing : false,
 });
 
 type AiProviderCardContentProps = Readonly<{
@@ -57,17 +49,14 @@ const preparationIsPending = (revision: AiProviderConfigurationRead): boolean =>
 
 function useRevisionEditing(revision: AiProviderConfigurationRead | null) {
   const revisionId = revision?.id ?? null;
-  const [editingActiveRevisionId, setEditingActiveRevisionId] = useState<
-    string | null
-  >(null);
+  const [editingActiveRevisionId, setEditingActiveRevisionId] = useState<string | null>(null);
   const [disableRequested, setDisableRequested] = useState(false);
   useEffect(() => {
     if (revision?.lifecycle !== "active" && editingActiveRevisionId !== null) {
       queueMicrotask(() => setEditingActiveRevisionId(null));
     }
   }, [editingActiveRevisionId, revision?.lifecycle]);
-  const editing =
-    revision?.lifecycle === "active" && editingActiveRevisionId === revisionId;
+  const editing = revision?.lifecycle === "active" && editingActiveRevisionId === revisionId;
   return {
     editing,
     startEditing: () => setEditingActiveRevisionId(revisionId),
@@ -81,9 +70,7 @@ function observeMessage(
   revision: AiProviderConfigurationRead | null,
   message: string | null,
 ): string | null {
-  const executionMessage = revision
-    ? providerTestExecutionMessage(revision)
-    : null;
+  const executionMessage = revision ? providerTestExecutionMessage(revision) : null;
   return message === AI_PROVIDER_TEST_QUEUED_MESSAGE
     ? (executionMessage ?? message)
     : (message ?? executionMessage);
@@ -101,13 +88,8 @@ export function AiProviderCardContent({
   const revisionId = revision?.id ?? null;
   const observedMessage = observeMessage(revision, message);
   const allBusy = mutationsAreBusy(mutations);
-  const {
-    editing,
-    startEditing,
-    stopEditing,
-    disableRequested,
-    setDisableRequested,
-  } = useRevisionEditing(revision);
+  const { editing, startEditing, stopEditing, disableRequested, setDisableRequested } =
+    useRevisionEditing(revision);
   const { lifecycle, activeReadOnly } = getAiProviderView(revision, editing);
 
   return (
@@ -182,14 +164,9 @@ export function AiProviderCard({
     activate: false,
     restore: false,
   });
-  const onActivationPendingChange = (
-    operation: ActivationOperation,
-    pending: boolean,
-  ) => {
+  const onActivationPendingChange = (operation: ActivationOperation, pending: boolean) => {
     setActivationPending((current) =>
-      current[operation] === pending
-        ? current
-        : { ...current, [operation]: pending },
+      current[operation] === pending ? current : { ...current, [operation]: pending },
     );
   };
   const trpc = useTRPC();
@@ -210,10 +187,7 @@ export function AiProviderCard({
   // The pin records when the revision was saved so a post-save refetch that
   // still lacks it (external discard / history window) can retire it instead
   // of displaying a phantom revision forever.
-  const { savedRevision, setSavedRevision } = useSavedRevisionPin(
-    aiQ.data,
-    aiQ.dataUpdatedAt,
-  );
+  const { savedRevision, setSavedRevision } = useSavedRevisionPin(aiQ.data, aiQ.dataUpdatedAt);
   const [message, setMessage] = useState<string | null>(null);
   const [operationFailed, setOperationFailed] = useState(false);
   const mutations = useAiProviderMutations({
@@ -230,18 +204,11 @@ export function AiProviderCard({
 
   if (aiQ.isLoading) {
     return (
-      <p className="text-sm text-[var(--color-muted-foreground)]">
-        Loading AI configuration…
-      </p>
+      <p className="text-sm text-[var(--color-muted-foreground)]">Loading AI configuration…</p>
     );
   }
   if (aiQ.isError || !aiQ.data) {
-    return (
-      <AiProviderLoadError
-        isFetching={aiQ.isFetching}
-        onRetry={() => void aiQ.refetch()}
-      />
-    );
+    return <AiProviderLoadError isFetching={aiQ.isFetching} onRetry={() => void aiQ.refetch()} />;
   }
   return (
     <AiProviderCardContent

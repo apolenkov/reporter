@@ -12,11 +12,8 @@ import {
 } from "@weeklyreport/shared";
 
 import type { AiPromptService } from "../../../../modules/ai-prompts/index.js";
-import { withDomainErrorMapping } from "../../trpc.error-mapper.js";
-import {
-  adminProcedure,
-  captureMutationAuditInputMiddleware,
-} from "../../trpc.middleware.js";
+import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
+import { adminProcedure, captureMutationAuditInputMiddleware } from "../../trpc/trpc.middleware.js";
 
 export interface AdminAiPromptDeps {
   aiPromptService: AiPromptService;
@@ -31,45 +28,35 @@ export function createAdminAiPromptProcedures(deps: AdminAiPromptDeps) {
       .input(aiPromptFeatureInputSchema)
       .output(aiPromptFeatureReadSchema)
       .query(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.aiPromptService.read(input.featureKey),
-        ),
+        withDomainErrorMapping(() => deps.aiPromptService.read(input.featureKey)),
       ),
     draft: adminProcedure
       .input(aiPromptDraftInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .output(aiPromptBundleReadSchema)
       .mutation(({ input, ctx }) =>
-        withDomainErrorMapping(() =>
-          deps.aiPromptService.draft(input, ctx.session.userId),
-        ),
+        withDomainErrorMapping(() => deps.aiPromptService.draft(input, ctx.session.userId)),
       ),
     activate: adminProcedure
       .input(aiPromptActivationInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .output(aiPromptOperationResultSchema)
       .mutation(({ input, ctx }) =>
-        withDomainErrorMapping(() =>
-          deps.aiPromptService.activate(input, ctx.session.userId),
-        ),
+        withDomainErrorMapping(() => deps.aiPromptService.activate(input, ctx.session.userId)),
       ),
     restore: adminProcedure
       .input(aiPromptRestoreInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .output(aiPromptOperationResultSchema)
       .mutation(({ input, ctx }) =>
-        withDomainErrorMapping(() =>
-          deps.aiPromptService.restore(input, ctx.session.userId),
-        ),
+        withDomainErrorMapping(() => deps.aiPromptService.restore(input, ctx.session.userId)),
       ),
     discard: adminProcedure
       .input(aiPromptDiscardInputSchema)
       .use(captureMutationAuditInputMiddleware)
       .output(aiPromptDiscardResultSchema)
       .mutation(({ input, ctx }) =>
-        withDomainErrorMapping(() =>
-          deps.aiPromptService.discard(input, ctx.session.userId),
-        ),
+        withDomainErrorMapping(() => deps.aiPromptService.discard(input, ctx.session.userId)),
       ),
   };
 }

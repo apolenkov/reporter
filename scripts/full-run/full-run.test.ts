@@ -10,8 +10,8 @@ import {
   repeats,
 } from "./logs.ts";
 import { mergeSnapshots, top } from "./pg.ts";
-import { procedureRows } from "./procedures.ts";
-import { PROCEDURE_REASONS } from "./reasons.ts";
+import { procedureRows } from "./procedures/procedures.ts";
+import { PROCEDURE_REASONS } from "./procedures/reasons.ts";
 
 const MIN_REASON_CHARS = 40;
 
@@ -45,15 +45,13 @@ describe("api log parsing", () => {
       message:
         'trpc request start {"phase":"trpc.request","stage":"start","procedure":"x.y","role":"admin"}',
     });
-    expect(procedureCalls([line]).get("x.y")?.roles).toEqual(
-      new Set(["admin"]),
-    );
+    expect(procedureCalls([line]).get("x.y")?.roles).toEqual(new Set(["admin"]));
   });
 
   it("lists Nest routes and prometheus http counters", () => {
-    expect(
-      mappedRoutes(['{"message":"Mapped {/health/live, GET} route"}']),
-    ).toEqual(["GET /health/live"]);
+    expect(mappedRoutes(['{"message":"Mapped {/health/live, GET} route"}'])).toEqual([
+      "GET /health/live",
+    ]);
     const text =
       'http_request_duration_seconds_count{method="GET",route="/a",status_code="200"} 2\nhttp_request_duration_seconds_count{method="GET",route="/a",status_code="500"} 1';
     expect(metricsCalls(text).get("GET /a")).toBe(3);
@@ -135,9 +133,7 @@ describe("jev second-judge signals", () => {
   it("is quiet for a read-only visit with only prefetch aborts", () => {
     const raw = doc({
       steps: [{ executed_action: "scroll_down", stuck: 0.2 }],
-      console_events: [
-        { type: "request_failed", text: "GET /a?_rsc=1 net::ERR_ABORTED" },
-      ],
+      console_events: [{ type: "request_failed", text: "GET /a?_rsc=1 net::ERR_ABORTED" }],
     });
     expect(jevSignals(raw, "/reports")).toEqual([]);
   });
@@ -166,10 +162,7 @@ describe("reasons for procedures nobody exercises", () => {
   });
 
   it("marks a procedure without a reason as unclassified instead of guessing", () => {
-    const rows = procedureRows(
-      [{ path: "x.unknown", type: "query" }],
-      new Map(),
-    );
+    const rows = procedureRows([{ path: "x.unknown", type: "query" }], new Map());
     expect(rows[0]?.reason).toMatch(/^unclassified/);
     expect(rows[0]?.exercised).toBe(false);
   });

@@ -2,12 +2,12 @@ import { TRPCError } from "@trpc/server";
 import type { Role } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import { LeadFormService } from "../../modules/report-sections/index.js";
 import { LeadFormPrismaRepository } from "../../modules/report-sections/index.js";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../test-utils/stub-app-router-deps.js";
-import { createAppRouter } from "./trpc.router.js";
+import { createStubAppRouterDeps } from "../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { createAppRouter } from "./trpc/trpc.router.js";
 
 // Revoke procedures are headProcedures whose object authz binds to the
 // caller's reporting group; exercise router scope threading end to end.
@@ -30,10 +30,7 @@ function makeSession(role: Role) {
   };
 }
 
-function buildCaller(
-  role: Role,
-  prismaOverrides: Record<string, unknown> = {},
-) {
+function buildCaller(role: Role, prismaOverrides: Record<string, unknown> = {}) {
   const reportSection = {
     // Default: scoped read finds nothing (out-of-group / missing).
     findFirst: vi.fn().mockResolvedValue(null),
@@ -92,9 +89,9 @@ describe("leadForm.revoke / revokeAllSubmitted — role gate", () => {
     "a %s is forbidden on both revoke procedures",
     async (role) => {
       const { caller } = buildCaller(role);
-      await expect(
-        caller.leadForm.revoke({ reportSectionId: SECTION_ID }),
-      ).rejects.toBeInstanceOf(TRPCError);
+      await expect(caller.leadForm.revoke({ reportSectionId: SECTION_ID })).rejects.toBeInstanceOf(
+        TRPCError,
+      );
       await expect(
         caller.leadForm.revokeAllSubmitted({ reportId: REPORT_ID }),
       ).rejects.toBeInstanceOf(TRPCError);
@@ -106,9 +103,9 @@ describe("leadForm.revoke — single-section group scope", () => {
   it("a head's scoped read carries the group-scope author filter; an out-of-group id is not-found", async () => {
     const { caller, reportSection } = buildCaller("head");
 
-    await expect(
-      caller.leadForm.revoke({ reportSectionId: SECTION_ID }),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(caller.leadForm.revoke({ reportSectionId: SECTION_ID })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
 
     expect(firstCallWhere(reportSection.findFirst)).toEqual({
       id: SECTION_ID,
@@ -121,9 +118,9 @@ describe("leadForm.revoke — single-section group scope", () => {
   it("an admin's scoped read is global (no author filter)", async () => {
     const { caller, reportSection } = buildCaller("admin");
 
-    await expect(
-      caller.leadForm.revoke({ reportSectionId: SECTION_ID }),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(caller.leadForm.revoke({ reportSectionId: SECTION_ID })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
 
     expect(firstCallWhere(reportSection.findFirst)).toEqual({ id: SECTION_ID });
   });

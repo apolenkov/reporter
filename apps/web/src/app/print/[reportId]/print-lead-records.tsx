@@ -1,16 +1,13 @@
 import type { CSSProperties } from "react";
 
-import {
-  STATUS_BADGE,
-  type WeeklyProductReport,
-} from "../../../features/report-sections";
+import { STATUS_BADGE, type WeeklyProductReport } from "../../../features/report-sections";
 import {
   ATTENTION_BG,
   DECISION_ACCENT,
   printStatusColor,
   TEXT_PRIMARY,
   TEXT_SECONDARY,
-} from "./print-report-theme";
+} from "./print-report-sections/print-report-theme";
 
 interface PrintRecordCollections {
   readonly currentWeek: readonly WeeklyProductReport["currentWeek"][number][];
@@ -73,16 +70,11 @@ function auditTimestamp(occurredAt: string): string {
 
 function PrintItemOutcome({ item }: { readonly item: PrintItem }) {
   const events = item.outcomeHistory ?? [];
-  if (!item.nextStepText && item.resolution == null && events.length === 0)
-    return null;
+  if (!item.nextStepText && item.resolution == null && events.length === 0) return null;
   return (
     <div style={{ marginTop: "2px", color: TEXT_SECONDARY, fontSize: "10px" }}>
-      {item.nextStepText ? (
-        <div>Next commitment: {item.nextStepText}</div>
-      ) : null}
-      {item.resolution ? (
-        <div>Won&apos;t do: {item.resolution.reason}</div>
-      ) : null}
+      {item.nextStepText ? <div>Next commitment: {item.nextStepText}</div> : null}
+      {item.resolution ? <div>Won&apos;t do: {item.resolution.reason}</div> : null}
       {events.length > 0 ? (
         <ul style={{ margin: "2px 0 0", paddingLeft: "14px" }}>
           {events.map((event) => (
@@ -163,9 +155,7 @@ export function CurrentWeekRecords({ report }: RecordListProps) {
       <ul style={RECORD_LIST_STYLE}>
         {report.currentWeek.map((item) => (
           <li key={item.id}>
-            <span style={{ color: TEXT_SECONDARY, fontSize: "10px" }}>
-              [{item.stageLead}]
-            </span>{" "}
+            <span style={{ color: TEXT_SECONDARY, fontSize: "10px" }}>[{item.stageLead}]</span>{" "}
             {item.text} <PrintPriorityRank item={item} />{" "}
             {item.resolution ? null : (
               <span style={workflowStatusBadgeStyle(item.status)}>
@@ -188,9 +178,7 @@ export function NextWeekRecords({ report }: RecordListProps) {
       <ul style={RECORD_LIST_STYLE}>
         {report.nextWeek.map((item) => (
           <li key={item.id}>
-            <span style={{ color: TEXT_SECONDARY, fontSize: "10px" }}>
-              [{item.stageLead}]
-            </span>{" "}
+            <span style={{ color: TEXT_SECONDARY, fontSize: "10px" }}>[{item.stageLead}]</span>{" "}
             {item.text} <PrintPriorityRank item={item} />{" "}
             <span style={workflowStatusBadgeStyle(item.status)}>
               {STATUS_BADGE[item.status].label}
@@ -213,8 +201,7 @@ export function RiskRecords({ report }: RecordListProps) {
       <ul style={RECORD_LIST_STYLE}>
         {report.risks.map((risk) => (
           <li key={risk.id}>
-            <span style={severityBadgeStyle(risk.severity)}>{risk.badge}</span>{" "}
-            {risk.text}
+            <span style={severityBadgeStyle(risk.severity)}>{risk.badge}</span> {risk.text}
           </li>
         ))}
       </ul>
@@ -230,8 +217,7 @@ export function DecisionRecords({ report }: RecordListProps) {
       <ul style={RECORD_LIST_STYLE}>
         {report.decisions.map((decision) => (
           <li key={decision.id}>
-            <span style={DECISION_BADGE_STYLE}>{decision.badge}</span>{" "}
-            {decision.text}
+            <span style={DECISION_BADGE_STYLE}>{decision.badge}</span> {decision.text}
           </li>
         ))}
       </ul>

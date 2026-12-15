@@ -36,11 +36,7 @@ export const productState = (kind: string) =>
 
 export function renderAssistant(
   availability:
-    | "available"
-    | "not_configured"
-    | "pending"
-    | "error"
-    | "error_then_available" = "available",
+    "available" | "not_configured" | "pending" | "error" | "error_then_available" = "available",
   navigable = false,
 ) {
   let availabilityAttempts = 0;
@@ -51,10 +47,7 @@ export function renderAssistant(
       query:
         availability === "error" || availability === "error_then_available"
           ? () => {
-              if (
-                availability === "error_then_available" &&
-                availabilityAttempts++ > 0
-              ) {
+              if (availability === "error_then_available" && availabilityAttempts++ > 0) {
                 return { availability: "available" };
               }
               throw new Error("availability failed");
@@ -91,11 +84,7 @@ export function renderAssistant(
       </QueryClientProvider>
     );
   }
-  render(
-    <Wrapper>
-      {navigable ? <NavigableAssistant /> : <LeadReportAssistant />}
-    </Wrapper>,
-  );
+  render(<Wrapper>{navigable ? <NavigableAssistant /> : <LeadReportAssistant />}</Wrapper>);
   const mutation = captured["leadForm.assistant"];
   if (!mutation) throw new Error("Assistant mutation was not registered");
   return mutation;

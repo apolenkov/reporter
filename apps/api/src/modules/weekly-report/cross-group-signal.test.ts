@@ -4,7 +4,7 @@ import {
   computeCrossGroupSignal,
   computeCrossGroupSignalFromSnapshotProjects,
 } from "./cross-group-signal";
-import type { WeeklyReportScopeSession } from "./weekly-report.service";
+import type { WeeklyReportScopeSession } from "./weekly-report/weekly-report.service";
 
 const GROUP_A = "a0000000-0000-4000-a000-00000000000a";
 const GROUP_B = "a0000000-0000-4000-a000-00000000000b";
@@ -23,9 +23,7 @@ function project(id: string, ownerGroupId: string | null) {
 
 describe("computeCrossGroupSignal", () => {
   it("flags a surfaced product whose owner lead lives in another group", () => {
-    const signal = computeCrossGroupSignal(headA, [
-      project(PRODUCT_1, GROUP_B),
-    ]);
+    const signal = computeCrossGroupSignal(headA, [project(PRODUCT_1, GROUP_B)]);
 
     expect(signal).toEqual({ productIds: [PRODUCT_1], groupIds: [GROUP_B] });
   });
@@ -45,9 +43,7 @@ describe("computeCrossGroupSignal", () => {
   it("does NOT count a caller-group product that surfaces elsewhere", () => {
     // The product's single owner group matches the caller's group, so it is not
     // a cross-group signal regardless of where the product surfaces.
-    const signal = computeCrossGroupSignal(headA, [
-      project(PRODUCT_1, GROUP_A),
-    ]);
+    const signal = computeCrossGroupSignal(headA, [project(PRODUCT_1, GROUP_A)]);
 
     expect(signal).toBeNull();
   });
@@ -58,17 +54,13 @@ describe("computeCrossGroupSignal", () => {
       role: "admin",
     };
 
-    const signal = computeCrossGroupSignal(admin, [
-      project(PRODUCT_1, GROUP_B),
-    ]);
+    const signal = computeCrossGroupSignal(admin, [project(PRODUCT_1, GROUP_B)]);
 
     expect(signal).toBeNull();
   });
 
   it("returns null without a session (unauthenticated paths are not audited)", () => {
-    const signal = computeCrossGroupSignal(undefined, [
-      project(PRODUCT_1, GROUP_B),
-    ]);
+    const signal = computeCrossGroupSignal(undefined, [project(PRODUCT_1, GROUP_B)]);
 
     expect(signal).toBeNull();
   });
@@ -89,12 +81,11 @@ describe("computeCrossGroupSignal", () => {
       viewerGroupAccess: [GROUP_A],
     };
 
-    expect(
-      computeCrossGroupSignal(viewer, [project(PRODUCT_1, GROUP_A)]),
-    ).toBeNull();
-    expect(
-      computeCrossGroupSignal(viewer, [project(PRODUCT_1, GROUP_B)]),
-    ).toEqual({ productIds: [PRODUCT_1], groupIds: [GROUP_B] });
+    expect(computeCrossGroupSignal(viewer, [project(PRODUCT_1, GROUP_A)])).toBeNull();
+    expect(computeCrossGroupSignal(viewer, [project(PRODUCT_1, GROUP_B)])).toEqual({
+      productIds: [PRODUCT_1],
+      groupIds: [GROUP_B],
+    });
   });
 
   it("returns null when the session carries no allowed groups at all", () => {
@@ -103,9 +94,7 @@ describe("computeCrossGroupSignal", () => {
       role: "head",
     };
 
-    expect(
-      computeCrossGroupSignal(groupless, [project(PRODUCT_1, GROUP_B)]),
-    ).toBeNull();
+    expect(computeCrossGroupSignal(groupless, [project(PRODUCT_1, GROUP_B)])).toBeNull();
   });
 });
 
@@ -159,9 +148,7 @@ describe("computeCrossGroupSignalFromSnapshotProjects", () => {
     };
 
     expect(
-      computeCrossGroupSignalFromSnapshotProjects(admin, [
-        snapshotProject(PRODUCT_1, GROUP_B),
-      ]),
+      computeCrossGroupSignalFromSnapshotProjects(admin, [snapshotProject(PRODUCT_1, GROUP_B)]),
     ).toBeNull();
   });
 
@@ -172,9 +159,7 @@ describe("computeCrossGroupSignalFromSnapshotProjects", () => {
     };
 
     expect(
-      computeCrossGroupSignalFromSnapshotProjects(groupless, [
-        snapshotProject(PRODUCT_1, GROUP_B),
-      ]),
+      computeCrossGroupSignalFromSnapshotProjects(groupless, [snapshotProject(PRODUCT_1, GROUP_B)]),
     ).toBeNull();
   });
 

@@ -6,10 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { LeadCompletionLayout } from "./lead-completion-layout";
 
-const appCss = readFileSync(
-  resolve(import.meta.dirname, "../../../../../styles/app.css"),
-  "utf8",
-);
+const appCss = readFileSync(resolve(import.meta.dirname, "../../../../../styles/app.css"), "utf8");
 
 function cssBlockAt(source: string, marker: string): string {
   const start = source.indexOf(marker);
@@ -26,9 +23,7 @@ describe("completion layout", () => {
     );
     const layout = screen.getByTestId("lead-completion-layout");
     const scrollport = screen.getByTestId("lead-completion-scrollport");
-    expect(scrollport).toContainElement(
-      screen.getByRole("button", { name: "Report content" }),
-    );
+    expect(scrollport).toContainElement(screen.getByRole("button", { name: "Report content" }));
     expect(layout.children).toHaveLength(1);
     expect(screen.queryByRole("complementary")).toBeNull();
   });
@@ -46,12 +41,10 @@ describe("completion layout", () => {
     );
     expect(fillRule).toContain("flex: 1 1 0;");
     // Absolute sr-only labels inside rows must be contained by the scrollport.
-    expect(cssBlockAt(appCss, ".lead-completion-scrollport {")).toContain(
-      "position: relative;",
+    expect(cssBlockAt(appCss, ".lead-completion-scrollport {")).toContain("position: relative;");
+    expect(cssBlockAt(appCss, ".app-viewport:has(.lead-completion-layout) {")).toContain(
+      "height: 100dvh;",
     );
-    expect(
-      cssBlockAt(appCss, ".app-viewport:has(.lead-completion-layout) {"),
-    ).toContain("height: 100dvh;");
   });
 
   it("keeps focus clear of the period toolbar and falls back to document flow below 32rem", () => {

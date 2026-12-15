@@ -10,10 +10,9 @@ const functionalPlugin = functional as unknown as ESLint.Plugin;
 export const immutabilityConfig: Linter.Config[] = [
   // ── Immutability regime: `let` ban for production source. ──
   // A load-bearing mutable binding — a loop counter, a lazy singleton, a running
-  // accumulator a functional rewrite would only obscure — keeps its `let` behind
-  // an inline
-  // `// eslint-disable-next-line no-restricted-syntax -- <why>`. Tests, seeds and
-  // test scenarios stay imperative and are excluded.
+  // accumulator a functional rewrite would only obscure — must be rewritten as
+  // a const binding; inline suppressions are forbidden by noInlineConfig.
+  // Tests, seeds and test scenarios stay imperative and are excluded.
   {
     files: [
       "apps/api/src/**/*.{ts,tsx}",
@@ -29,7 +28,11 @@ export const immutabilityConfig: Linter.Config[] = [
         {
           selector: "VariableDeclaration[kind='let']",
           message:
-            "Immutability regime: prefer const. A load-bearing mutable binding may keep `let` behind an inline `eslint-disable-next-line no-restricted-syntax -- <why>`.",
+            "Immutability regime: prefer const; restructure the binding instead of using let.",
+        },
+        {
+          selector: "ExportDefaultDeclaration",
+          message: "Use a named export.",
         },
       ],
     },
@@ -47,13 +50,16 @@ export const immutabilityConfig: Linter.Config[] = [
         {
           selector: "VariableDeclaration[kind='let']",
           message:
-            "Immutability regime: prefer const. A load-bearing mutable binding may keep `let` behind an inline `eslint-disable-next-line no-restricted-syntax -- <why>`.",
+            "Immutability regime: prefer const; restructure the binding instead of using let.",
         },
         {
-          selector:
-            "TSTypeReference[typeName.name='ReturnType'] TSTypeQuery[exprName.name=/^use/]",
+          selector: "TSTypeReference[typeName.name='ReturnType'] TSTypeQuery[exprName.name=/^use/]",
           message:
             "Prop-seam guard: declare the data slice this component needs instead of `ReturnType<typeof useX>`.",
+        },
+        {
+          selector: "ExportDefaultDeclaration",
+          message: "Use a named export.",
         },
       ],
     },
@@ -62,7 +68,7 @@ export const immutabilityConfig: Linter.Config[] = [
   // chokepoint is stricter because mutating a caller-owned UserSession can leak
   // authz scope across the request pipeline.
   {
-    files: ["apps/api/src/infrastructure/trpc/trpc.session-hydration.ts"],
+    files: ["apps/api/src/infrastructure/trpc/trpc-2/trpc.session-hydration.ts"],
     rules: {
       "no-param-reassign": ["error", { props: true }],
     },
@@ -70,10 +76,7 @@ export const immutabilityConfig: Linter.Config[] = [
   // Functional immutability applies to pure source layers. Infrastructure,
   // UI, Prisma builders and React refs keep their local mutation idioms.
   {
-    files: [
-      "apps/api/src/modules/**/domain/**/*.ts",
-      "packages/shared/src/**/*.ts",
-    ],
+    files: ["apps/api/src/modules/**/domain/**/*.ts", "packages/shared/src/**/*.ts"],
     ignores: [...TEST_CONTOUR_IGNORES],
     plugins: { functional: functionalPlugin },
     rules: {

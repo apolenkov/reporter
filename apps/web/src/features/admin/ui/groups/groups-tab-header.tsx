@@ -1,9 +1,5 @@
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
-import {
-  TabFilter,
-  TabHeader,
-  TabSearch,
-} from "../../../../shared/ui/tabs/tab-header";
+import { TabFilter, TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 
 const ARCHIVE_OPTIONS = [
   { value: "active", label: "Active" },
@@ -43,9 +39,7 @@ export function GroupsTabHeader({
         <>
           <TabFilter
             value={archiveFilter}
-            onChange={(value) =>
-              onArchiveFilterChange(value as ArchiveFilterValue)
-            }
+            onChange={(value) => onArchiveFilterChange(value as ArchiveFilterValue)}
             options={ARCHIVE_OPTIONS}
             testId="groups-archive-filter"
             ariaLabel="Filter by archive status"

@@ -1,12 +1,9 @@
 import type { Prisma } from "@prisma/client";
-import {
-  type PublishedReportSnapshot,
-  publishedReportSnapshotSchema,
-} from "@weeklyreport/shared";
+import { type PublishedReportSnapshot, publishedReportSnapshotSchema } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import { makeReportSectionReadModel } from "../../test-utils/report-section-fixtures.js";
+import { makeReportSectionReadModel } from "../../test-utils/prisma-test-helper/report-section-fixtures.js";
 import { ArchivePrismaRepository } from "./archive.prisma-repository.js";
 import type { ArchiveScopeSession } from "./archive.service.js";
 
@@ -115,11 +112,7 @@ describe("ArchivePrismaRepository published floor", () => {
   it("keeps the published floor when a list filter requests drafts", async () => {
     const { repository, findMany } = createRepository();
 
-    await repository.listArchiveReports(
-      undefined,
-      { status: "draft" },
-      adminSession,
-    );
+    await repository.listArchiveReports(undefined, { status: "draft" }, adminSession);
 
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -132,11 +125,7 @@ describe("ArchivePrismaRepository published floor", () => {
     const { repository, findFirst } = createRepository();
     const reportId = "6f68a008-9914-48ac-8f96-26e3ca3ab5e2";
 
-    await repository.getArchiveReport(
-      reportId,
-      { status: "draft" },
-      adminSession,
-    );
+    await repository.getArchiveReport(reportId, { status: "draft" }, adminSession);
 
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -160,8 +149,7 @@ describe("ArchivePrismaRepository published floor", () => {
     await expect(
       repository.listArchiveReports(undefined, undefined, viewerSession),
     ).rejects.toThrow(/Published snapshot integrity failure/);
-    const query = findMany.mock.calls[0]?.[0] as
-      Prisma.ReportFindManyArgs | undefined;
+    const query = findMany.mock.calls[0]?.[0] as Prisma.ReportFindManyArgs | undefined;
     expect(query?.where).toEqual({
       status: "published",
       archived: true,
@@ -177,11 +165,10 @@ describe("ArchivePrismaRepository published floor", () => {
       detail: archiveRow(),
     });
 
-    await expect(
-      repository.getArchiveReport(REPORT_ID, undefined, viewerSession),
-    ).rejects.toThrow(/Published snapshot integrity failure/);
-    const query = findFirst.mock.calls[0]?.[0] as
-      Prisma.ReportFindFirstArgs | undefined;
+    await expect(repository.getArchiveReport(REPORT_ID, undefined, viewerSession)).rejects.toThrow(
+      /Published snapshot integrity failure/,
+    );
+    const query = findFirst.mock.calls[0]?.[0] as Prisma.ReportFindFirstArgs | undefined;
     expect(query?.where).toEqual({
       id: REPORT_ID,
       status: "published",
@@ -195,15 +182,14 @@ describe("ArchivePrismaRepository published floor", () => {
   it("keeps a genuinely unauthorized detail query as no-row/null", async () => {
     const { repository } = createRepository();
 
-    await expect(
-      repository.getArchiveReport(REPORT_ID, undefined, viewerSession),
-    ).resolves.toEqual({ detail: null, totalSectionCount: 0 });
+    await expect(repository.getArchiveReport(REPORT_ID, undefined, viewerSession)).resolves.toEqual(
+      { detail: null, totalSectionCount: 0 },
+    );
   });
 
   it("rejects an archived snapshot record without frozen stableId", async () => {
     const row = archiveRow();
-    const snapshot =
-      row.publishedSnapshot as unknown as PublishedReportSnapshot;
+    const snapshot = row.publishedSnapshot as unknown as PublishedReportSnapshot;
     const malformedSnapshot = {
       ...snapshot,
       sections: snapshot.sections.map((section) => ({
@@ -218,8 +204,8 @@ describe("ArchivePrismaRepository published floor", () => {
       detail: { ...row, publishedSnapshot: malformedSnapshot },
     });
 
-    await expect(
-      repository.getArchiveReport(REPORT_ID, undefined, adminSession),
-    ).rejects.toThrow(/Published snapshot integrity failure/);
+    await expect(repository.getArchiveReport(REPORT_ID, undefined, adminSession)).rejects.toThrow(
+      /Published snapshot integrity failure/,
+    );
   });
 });

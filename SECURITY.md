@@ -24,7 +24,7 @@ and the work required to verify the fix.
 
 - Leave `AUTH_DEV_MODE` disabled in production. API startup rejects
   `AUTH_DEV_MODE=true` with `NODE_ENV=production`.
-- Use `prisma/guards/_destructive-guard.ts` for destructive development and
+- Use `prisma/guards/destructive-guard.ts` for destructive development and
   test operations. The guard requires a disposable database on loopback,
   a non-production environment, and explicit consent per run. Follow the
   [operations runbook](docs/operations.md) for production recovery.

@@ -1,14 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
+import type { FeedbackAccess } from "./agentation/product-feedback.repository";
 import { AgentationInboxRepository } from "./agentation-inbox.repository";
 import { AgentationInboxActions } from "./agentation-inbox-actions";
-import {
-  agentationInboxId,
-  projectAgentation,
-} from "./agentation-inbox-projection";
+import { agentationInboxId, projectAgentation } from "./agentation-inbox-projection";
 import { makeAgentationInboxRow } from "./agentation-inbox-test-fixtures";
-import type { FeedbackAccess } from "./product-feedback.repository";
 
 const access: FeedbackAccess = {
   userId: "u-head",
@@ -87,9 +84,7 @@ describe("AgentationInboxRepository", () => {
       agentationEvent: { create: vi.fn().mockResolvedValue({}) },
     };
     const prisma = {
-      $transaction: vi.fn((callback: (value: typeof tx) => unknown) =>
-        callback(tx),
-      ),
+      $transaction: vi.fn((callback: (value: typeof tx) => unknown) => callback(tx)),
     } as unknown as PrismaService;
     const result = await new AgentationInboxActions(prisma).updateStatus(
       access,
@@ -97,16 +92,14 @@ describe("AgentationInboxRepository", () => {
       "resolved",
     );
     expect(result.status).toBe("resolved");
-    const findArgument = tx.agentationAnnotation.findFirst.mock
-      .calls[0]?.[0] as unknown as {
+    const findArgument = tx.agentationAnnotation.findFirst.mock.calls[0]?.[0] as unknown as {
       where: { id: string; session: { projectId: string } };
     };
     expect(findArgument.where).toMatchObject({
       id: "a-1",
       session: { projectId: "weekly-report" },
     });
-    const updateArgument = tx.agentationAnnotation.update.mock
-      .calls[0]?.[0] as unknown as {
+    const updateArgument = tx.agentationAnnotation.update.mock.calls[0]?.[0] as unknown as {
       where: { id: string };
       data: { status: string; resolvedAt: unknown; resolvedBy: string };
     };
@@ -114,8 +107,7 @@ describe("AgentationInboxRepository", () => {
     expect(updateArgument.data.status).toBe("resolved");
     expect(updateArgument.data.resolvedBy).toBe("human");
     expect(updateArgument.data.resolvedAt).toBeInstanceOf(Date);
-    const eventArgument = tx.agentationEvent.create.mock
-      .calls[0]?.[0] as unknown as {
+    const eventArgument = tx.agentationEvent.create.mock.calls[0]?.[0] as unknown as {
       data: { type: string; authorUserId: string };
     };
     expect(eventArgument.data.type).toBe("annotation.updated");
@@ -136,9 +128,7 @@ describe("AgentationInboxRepository", () => {
       agentationEvent: { create: vi.fn() },
     };
     const prisma = {
-      $transaction: vi.fn((callback: (value: typeof tx) => unknown) =>
-        callback(tx),
-      ),
+      $transaction: vi.fn((callback: (value: typeof tx) => unknown) => callback(tx)),
     } as unknown as PrismaService;
 
     const result = await new AgentationInboxActions(prisma).updateStatus(

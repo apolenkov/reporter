@@ -1,9 +1,4 @@
-import type {
-  IncomingMessage,
-  RequestListener,
-  RequestOptions,
-  Server,
-} from "node:http";
+import type { IncomingMessage, RequestListener, RequestOptions, Server } from "node:http";
 import { createRequire } from "node:module";
 
 import {
@@ -21,21 +16,9 @@ import {
 import { ExpressInstrumentation } from "@opentelemetry/instrumentation-express";
 import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
 import type { InMemoryLogRecordExporter } from "@opentelemetry/sdk-logs";
-import type {
-  InMemorySpanExporter,
-  ReadableSpan,
-} from "@opentelemetry/sdk-trace";
+import type { InMemorySpanExporter, ReadableSpan } from "@opentelemetry/sdk-trace";
 import { PrismaInstrumentation } from "@prisma/instrumentation";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { shutdownOtel, startOtel } from "./otel.bootstrap.js";
 
@@ -89,10 +72,7 @@ beforeAll(() => {
   ]) {
     instrumentationCalls.push(vi.spyOn(prototype, "enable").mock.contexts);
   }
-  if (
-    !startOtel({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector.invalid" })
-      .started
-  ) {
+  if (!startOtel({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector.invalid" }).started) {
     throw new Error("Expected tracing to start");
   }
 });
@@ -154,14 +134,11 @@ async function request(
 ) {
   const http = require("node:http") as typeof import("node:http");
   return new Promise<number | undefined>((resolve, reject) => {
-    const outgoing = http.get(
-      { ...destination, port, path, agent: false },
-      (response) => {
-        response.resume();
-        response.on("end", () => resolve(response.statusCode));
-        response.on("error", reject);
-      },
-    );
+    const outgoing = http.get({ ...destination, port, path, agent: false }, (response) => {
+      response.resume();
+      response.on("end", () => resolve(response.statusCode));
+      response.on("error", reject);
+    });
     outgoing.on("error", reject);
   });
 }
@@ -200,9 +177,7 @@ describe("HTTP span query privacy through startOtel", () => {
     const server = spans.find((span) => span.kind === SpanKind.SERVER);
     if (!client || !server) throw new Error("Expected client and server spans");
     expect(incoming?.url).toBe(queryPath);
-    expect(client.attributes["url.full"]).toBe(
-      `http://127.0.0.1:${port}/trpc/report%3Fquery`,
-    );
+    expect(client.attributes["url.full"]).toBe(`http://127.0.0.1:${port}/trpc/report%3Fquery`);
     expect(server.attributes["url.path"]).toBe("/trpc/report%3Fquery");
     for (const span of spans) {
       expect(span.attributes["http.request.method"]).toBe("GET");
@@ -220,14 +195,12 @@ describe("HTTP span query privacy through startOtel", () => {
     const port = await listen((_req, res) => res.writeHead(200).end());
     expect(await request(port, "/health/live")).toBe(200);
     const spans = await finishedSpans(2);
-    expect(
-      spans.find((span) => span.kind === SpanKind.CLIENT)?.attributes[
-        "url.full"
-      ],
-    ).toBe(`http://127.0.0.1:${port}/health/live`);
-    expect(
-      spans.find((span) => span.kind === SpanKind.SERVER)?.attributes,
-    ).not.toHaveProperty("url.query");
+    expect(spans.find((span) => span.kind === SpanKind.CLIENT)?.attributes["url.full"]).toBe(
+      `http://127.0.0.1:${port}/health/live`,
+    );
+    expect(spans.find((span) => span.kind === SpanKind.SERVER)?.attributes).not.toHaveProperty(
+      "url.query",
+    );
     expectPrivateQueryRemoved(spans);
   });
 
@@ -244,9 +217,7 @@ describe("HTTP span query privacy through startOtel", () => {
       const spans = await finishedSpans(2);
       const client = spans.find((span) => span.kind === SpanKind.CLIENT);
       expect(receivedPath).toBe(path);
-      expect(client?.attributes["url.full"]).toBe(
-        `http://127.0.0.1:${port}//reports/current`,
-      );
+      expect(client?.attributes["url.full"]).toBe(`http://127.0.0.1:${port}//reports/current`);
       expect(client?.attributes["http.request.method"]).toBe("GET");
       expect(client?.attributes["http.response.status_code"]).toBe(204);
       expectPrivateQueryRemoved(spans);
@@ -257,28 +228,23 @@ describe("HTTP span query privacy through startOtel", () => {
     { host: "127.0.0.1" },
     { host: "127.0.0.2", hostname: "127.0.0.1" },
     { host: "127.0.0.1", hostname: "" },
-  ])(
-    "preserves the host destination and explicit port for %j",
-    async (destination) => {
-      let incoming: IncomingMessage | undefined;
-      const port = await listen((req, res) => {
-        incoming = req;
-        res.writeHead(200).end();
-      });
+  ])("preserves the host destination and explicit port for %j", async (destination) => {
+    let incoming: IncomingMessage | undefined;
+    const port = await listen((req, res) => {
+      incoming = req;
+      res.writeHead(200).end();
+    });
 
-      expect(await request(port, queryPath, destination)).toBe(200);
-      const spans = await finishedSpans(2);
-      const client = spans.find((span) => span.kind === SpanKind.CLIENT);
-      expect(incoming?.url).toBe(queryPath);
-      expect(incoming?.headers.host).toBe(`127.0.0.1:${port}`);
-      expect(client?.attributes["server.address"]).toBe("127.0.0.1");
-      expect(client?.attributes["server.port"]).toBe(port);
-      expect(client?.attributes["url.full"]).toBe(
-        `http://127.0.0.1:${port}/trpc/report%3Fquery`,
-      );
-      expectPrivateQueryRemoved(spans);
-    },
-  );
+    expect(await request(port, queryPath, destination)).toBe(200);
+    const spans = await finishedSpans(2);
+    const client = spans.find((span) => span.kind === SpanKind.CLIENT);
+    expect(incoming?.url).toBe(queryPath);
+    expect(incoming?.headers.host).toBe(`127.0.0.1:${port}`);
+    expect(client?.attributes["server.address"]).toBe("127.0.0.1");
+    expect(client?.attributes["server.port"]).toBe(port);
+    expect(client?.attributes["url.full"]).toBe(`http://127.0.0.1:${port}/trpc/report%3Fquery`);
+    expectPrivateQueryRemoved(spans);
+  });
 
   it.each([
     {
@@ -289,28 +255,21 @@ describe("HTTP span query privacy through startOtel", () => {
       path: "http://user:fixture-password@target.example:65536/report?arbitrary=private-marker",
       expectedPath: "/",
     },
-  ])(
-    "omits userinfo from an absolute-form request path %j",
-    async ({ path, expectedPath }) => {
-      let receivedPath: string | undefined;
-      const port = await listen((req, res) => {
-        receivedPath = req.url;
-        res.writeHead(200).end();
-      });
+  ])("omits userinfo from an absolute-form request path %j", async ({ path, expectedPath }) => {
+    let receivedPath: string | undefined;
+    const port = await listen((req, res) => {
+      receivedPath = req.url;
+      res.writeHead(200).end();
+    });
 
-      expect(await request(port, path)).toBe(200);
-      const spans = await finishedSpans(2);
-      const client = spans.find((span) => span.kind === SpanKind.CLIENT);
-      expect(receivedPath).toBe(path);
-      expect(client?.attributes["url.full"]).toBe(
-        `http://127.0.0.1:${port}${expectedPath}`,
-      );
-      expect(
-        JSON.stringify(spans.map((span) => span.attributes)),
-      ).not.toContain("fixture-password");
-      expectPrivateQueryRemoved(spans);
-    },
-  );
+    expect(await request(port, path)).toBe(200);
+    const spans = await finishedSpans(2);
+    const client = spans.find((span) => span.kind === SpanKind.CLIENT);
+    expect(receivedPath).toBe(path);
+    expect(client?.attributes["url.full"]).toBe(`http://127.0.0.1:${port}${expectedPath}`);
+    expect(JSON.stringify(spans.map((span) => span.attributes))).not.toContain("fixture-password");
+    expectPrivateQueryRemoved(spans);
+  });
 
   it("strips queries when the server response emits an error and the client aborts", async () => {
     let receivedPath: string | undefined;
@@ -334,29 +293,24 @@ describe("HTTP span query privacy through startOtel", () => {
   it.each([
     { protocol: "ftp:", port: 80 },
     { protocol: "http:", port: 65_536 },
-  ])(
-    "strips queries on synchronous native request rejection %j",
-    async (option) => {
-      const http = require("node:http") as typeof import("node:http");
-      const options = { ...option, hostname: "127.0.0.1", path: queryPath };
-      expect(() => http.get(options)).toThrow();
-      expect(options.path).toBe(queryPath);
-      const spans = await finishedSpans(1);
-      expect(spans[0]?.kind).toBe(SpanKind.CLIENT);
-      expect(spans[0]?.status.code).toBe(SpanStatusCode.ERROR);
-      expectPrivateQueryRemoved(spans);
-    },
-  );
+  ])("strips queries on synchronous native request rejection %j", async (option) => {
+    const http = require("node:http") as typeof import("node:http");
+    const options = { ...option, hostname: "127.0.0.1", path: queryPath };
+    expect(() => http.get(options)).toThrow();
+    expect(options.path).toBe(queryPath);
+    const spans = await finishedSpans(1);
+    expect(spans[0]?.kind).toBe(SpanKind.CLIENT);
+    expect(spans[0]?.status.code).toBe(SpanStatusCode.ERROR);
+    expectPrivateQueryRemoved(spans);
+  });
 
   it("keeps the IPv6 destination and path while stripping outgoing queries", async () => {
     const port = await listen((_req, res) => res.writeHead(200).end(), "::1");
     expect(await request(port, queryPath, { hostname: "::1" })).toBe(200);
     const spans = await finishedSpans(2);
-    expect(
-      spans.find((span) => span.kind === SpanKind.CLIENT)?.attributes[
-        "url.full"
-      ],
-    ).toBe(`http://[::1]:${port}/trpc/report%3Fquery`);
+    expect(spans.find((span) => span.kind === SpanKind.CLIENT)?.attributes["url.full"]).toBe(
+      `http://[::1]:${port}/trpc/report%3Fquery`,
+    );
     expectPrivateQueryRemoved(spans);
   });
 });
@@ -403,9 +357,9 @@ describe("third-party telemetry through the bootstrap SDK", () => {
     // processors explicitly instead of registering a second provider.
     await vi.waitFor(
       () => {
-        expect(
-          logExporter.getFinishedLogRecords().map((record) => record.body),
-        ).toContain("bootstrap-log-exporter-marker");
+        expect(logExporter.getFinishedLogRecords().map((record) => record.body)).toContain(
+          "bootstrap-log-exporter-marker",
+        );
       },
       { timeout: 5000 },
     );
@@ -414,9 +368,7 @@ describe("third-party telemetry through the bootstrap SDK", () => {
   it("drops nested third-party span attributes before export", async () => {
     const helper = prismaTracingHelper();
     if (!helper) {
-      throw new Error(
-        "Expected the Prisma instrumentation helper registered by the started SDK",
-      );
+      throw new Error("Expected the Prisma instrumentation helper registered by the started SDK");
     }
     const startSeconds = Math.floor(Date.now() / 1000);
     helper.dispatchEngineSpans(
@@ -449,9 +401,7 @@ describe("third-party telemetry through the bootstrap SDK", () => {
     expect(span?.attributes["db.query.batch"]).toEqual([1, 2]);
     expect(span?.attributes["db.query.parameters"]).toBeUndefined();
     expect(span?.attributes["db.query.unset"]).toBeUndefined();
-    expect(JSON.stringify(span?.attributes)).not.toContain(
-      "nested-private-marker",
-    );
+    expect(JSON.stringify(span?.attributes)).not.toContain("nested-private-marker");
   });
 });
 
@@ -478,9 +428,7 @@ function linkAttributesFixture(): Attributes {
   };
 }
 
-function expectOnlyExportableLinkAttributes(
-  attributes: Attributes | undefined,
-): void {
+function expectOnlyExportableLinkAttributes(attributes: Attributes | undefined): void {
   expect(attributes?.["link.primitive.string"]).toBe("kept");
   expect(attributes?.["link.primitive.number"]).toBe(7);
   expect(attributes?.["link.primitive.boolean"]).toBe(true);
@@ -495,9 +443,7 @@ describe("span link attribute privacy through startOtel", () => {
   it("drops nested attributes from a link supplied at span start", async () => {
     const tracer = trace.getTracer("otel-link-privacy");
     const span = tracer.startSpan("link-at-start", {
-      links: [
-        { context: linkSpanContext, attributes: linkAttributesFixture() },
-      ],
+      links: [{ context: linkSpanContext, attributes: linkAttributesFixture() }],
     });
     span.end();
 

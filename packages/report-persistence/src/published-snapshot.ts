@@ -1,8 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import {
-  type PublishedReportSnapshot,
-  publishedReportSnapshotSchema,
-} from "@weeklyreport/shared";
+import { type PublishedReportSnapshot, publishedReportSnapshotSchema } from "@weeklyreport/shared";
 
 /** Raised when immutable publication content cannot be safely consumed. */
 export class PublishedSnapshotIntegrityError extends Error {
@@ -72,10 +69,7 @@ function validateSnapshotSections(
       );
     }
     if (sectionIds.has(section.reportSectionId)) {
-      throw publishedSnapshotFailure(
-        reportId,
-        `section ${section.reportSectionId} is duplicated.`,
-      );
+      throw publishedSnapshotFailure(reportId, `section ${section.reportSectionId} is duplicated.`);
     }
     sectionIds.add(section.reportSectionId);
     validateSectionStageOwners(section, stageOwners, reportId);
@@ -96,10 +90,7 @@ export function requirePublishedSnapshot(
       throw publishedSnapshotFailure(reportId, "snapshot is absent.");
     }
     if (reportId && snapshot.reportId !== reportId) {
-      throw publishedSnapshotFailure(
-        reportId,
-        `snapshot identifies report ${snapshot.reportId}.`,
-      );
+      throw publishedSnapshotFailure(reportId, `snapshot identifies report ${snapshot.reportId}.`);
     }
     validateSnapshotSections(snapshot, reportId);
     return snapshot;

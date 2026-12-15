@@ -8,10 +8,7 @@ void test("defaults to the local source run", () => {
 });
 
 void test("accepts a stand origin", () => {
-  assert.equal(
-    parseE2eBaseUrl("http://localhost:8080"),
-    "http://localhost:8080",
-  );
+  assert.equal(parseE2eBaseUrl("http://localhost:8080"), "http://localhost:8080");
 });
 
 void test("rejects paths, other schemes and garbage", () => {

@@ -1,26 +1,20 @@
 "use client";
 
-import type {
-  ReportSectionReadModel,
-  TrafficLightStatus,
-} from "@weeklyreport/shared";
+import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
 
 import {
   type AccordionOpenSignal,
   AccordionSection,
 } from "../../../../../shared/ui/report-shell/accordion-section";
 import { ActivityStatusSection } from "../../../../period";
-import type {
-  LeadActivityCard,
-  LeadFormLoadedViewModel,
-} from "../../../../report-sections";
+import type { LeadActivityCard, LeadFormLoadedViewModel } from "../../../../report-sections";
 import { LeadFormAddButton } from "../chrome/lead-form-add-button";
 import { NO_RECORD_PARENTS_MESSAGE } from "../chrome/lead-form-add-item-button";
-import { AlertIcon, GridIcon } from "../chrome/lead-form-icons";
+import { AlertIcon, GridIcon } from "../chrome/lead-form-dialogs/lead-form-icons";
 import {
   LeadFormItemSections,
   type LeadFormItemSectionsActions,
-} from "../chrome/lead-form-item-sections";
+} from "../chrome/lead-form-dialogs/lead-form-item-sections";
 import {
   LeadFormSyncBridge,
   type RiskPrefillRequest,
@@ -28,18 +22,9 @@ import {
 } from "./lead-form-sync-bridge";
 
 export interface LeadFormBridgeAccordionsActions extends LeadFormItemSectionsActions {
-  readonly onActivityStatusChange: (
-    activityId: string,
-    status: TrafficLightStatus,
-  ) => void;
-  readonly onActivityTitleChange: (
-    activityId: string,
-    titleOverride: string | null,
-  ) => void;
-  readonly onActivityDescriptionChange: (
-    activityId: string,
-    note: string | null,
-  ) => void;
+  readonly onActivityStatusChange: (activityId: string, status: TrafficLightStatus) => void;
+  readonly onActivityTitleChange: (activityId: string, titleOverride: string | null) => void;
+  readonly onActivityDescriptionChange: (activityId: string, note: string | null) => void;
   readonly onActivityRaiseRequiresRisk: (
     activityId: string,
     severity: "at-risk" | "blocked",
@@ -94,22 +79,10 @@ function ProjectActivitiesAccordion({
   readonly activities: LeadActivityCard[];
   readonly attachedCount: number;
   readonly readOnly: boolean;
-  readonly onStatusChange: (
-    activityId: string,
-    status: TrafficLightStatus,
-  ) => void;
-  readonly onRaiseRequiresRisk: (
-    activityId: string,
-    severity: "at-risk" | "blocked",
-  ) => void;
-  readonly onTitleChange: (
-    activityId: string,
-    titleOverride: string | null,
-  ) => void;
-  readonly onDescriptionChange: (
-    activityId: string,
-    note: string | null,
-  ) => void;
+  readonly onStatusChange: (activityId: string, status: TrafficLightStatus) => void;
+  readonly onRaiseRequiresRisk: (activityId: string, severity: "at-risk" | "blocked") => void;
+  readonly onTitleChange: (activityId: string, titleOverride: string | null) => void;
+  readonly onDescriptionChange: (activityId: string, note: string | null) => void;
 }) {
   return (
     <AccordionSection
@@ -174,11 +147,7 @@ export function RisksAccordion({
           <LeadFormAddButton
             onClick={onAddRisk}
             disabled={productCount + activityCount === 0}
-            title={
-              productCount + activityCount > 0
-                ? undefined
-                : NO_RECORD_PARENTS_MESSAGE
-            }
+            title={productCount + activityCount > 0 ? undefined : NO_RECORD_PARENTS_MESSAGE}
           >
             + Add risk
           </LeadFormAddButton>
@@ -212,10 +181,7 @@ export function LeadFormBridgeAccordions({
   const { activityCards, isReadOnly, products, risks } = viewModel;
   return (
     <>
-      <ProductStatusAccordion
-        groupExpanded={groupExpanded}
-        productCount={products.length}
-      />
+      <ProductStatusAccordion groupExpanded={groupExpanded} productCount={products.length} />
       {draftSection.activities.length > 0 && (
         <ProjectActivitiesAccordion
           groupExpanded={groupExpanded}

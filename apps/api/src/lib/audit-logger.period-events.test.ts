@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createNullAuditLogger } from "../test-utils/audit-logger.js";
 import { expectDefined } from "../test-utils/expect-defined.js";
 import { createAuditLogger } from "./audit-logger.js";
-import type { AppLogger } from "./logger.js";
+import type { AppLogger } from "./logger/logger.js";
 
 interface Captured {
   level: "info" | "warn" | "error" | "debug";
@@ -23,8 +23,7 @@ const sensitiveFields = {
 function makeCapturingLogger(): { logger: AppLogger; entries: Captured[] } {
   const entries: Captured[] = [];
   const push =
-    (level: Captured["level"]) =>
-    (message: string, context?: Record<string, unknown>) => {
+    (level: Captured["level"]) => (message: string, context?: Record<string, unknown>) => {
       entries.push({
         level,
         message,
@@ -420,10 +419,7 @@ describe("createAuditLogger — scopeAccessed", () => {
       role: "head",
       ip: "10.0.0.10",
       accessedScope: "weeklyReport.project",
-      productIds: [
-        "11111111-1111-4111-8111-111111111111",
-        "22222222-2222-4222-8222-222222222222",
-      ],
+      productIds: ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"],
       groupIds: ["33333333-3333-4333-8333-333333333333"],
       resourceId: "44444444-4444-4444-8444-444444444444",
     });
@@ -438,10 +434,7 @@ describe("createAuditLogger — scopeAccessed", () => {
       role: "head",
       ip: "10.0.0.10",
       accessedScope: "weeklyReport.project",
-      productIds: [
-        "11111111-1111-4111-8111-111111111111",
-        "22222222-2222-4222-8222-222222222222",
-      ],
+      productIds: ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"],
       groupIds: ["33333333-3333-4333-8333-333333333333"],
       resourceId: "44444444-4444-4444-8444-444444444444",
     });

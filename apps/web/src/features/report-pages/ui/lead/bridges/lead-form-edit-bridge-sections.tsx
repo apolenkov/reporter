@@ -7,19 +7,14 @@ import type { CrossAuthorEntry } from "../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../report-sections";
 import type { RecordVisibility } from "../../../../report-sections/client";
 import type { LeadFormBridgeAccordionsActions } from "./lead-form-bridge-accordions";
-import {
-  LeadFormBridgeAccordions,
-  risksOpenSignal,
-} from "./lead-form-bridge-accordions";
+import { LeadFormBridgeAccordions, risksOpenSignal } from "./lead-form-bridge-accordions";
 import {
   LeadFormSyncBridge,
   type RiskPrefillRequest,
   type StagesForProduct,
 } from "./lead-form-sync-bridge";
 
-type SyncBridgeProviderProps = ComponentProps<
-  typeof LeadFormSyncBridge.Provider
->;
+type SyncBridgeProviderProps = ComponentProps<typeof LeadFormSyncBridge.Provider>;
 
 export interface LeadFormEditBridgeSectionsActions extends LeadFormBridgeAccordionsActions {
   readonly onProductsChange: SyncBridgeProviderProps["onProductsChange"];
@@ -63,9 +58,7 @@ export function LeadFormEditBridgeSections({
       onRisksChange={actions.onRisksChange}
       readOnly={isReadOnly}
       stagesForProduct={stagesForProduct}
-      {...(draftSection.authorName
-        ? { sectionAuthorName: draftSection.authorName }
-        : {})}
+      {...(draftSection.authorName ? { sectionAuthorName: draftSection.authorName } : {})}
       risksAddSignal={actions.risksAddSignal}
       crossAuthors={crossAuthorEntries}
       // Pre-hydration: full grid avoids a flash that hides foreign chips.

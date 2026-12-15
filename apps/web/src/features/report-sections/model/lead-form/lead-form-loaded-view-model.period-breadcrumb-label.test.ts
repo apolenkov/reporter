@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { buildLeadFormLoadedViewModel } from "./lead-form-loaded-view-model";
-import {
-  makeHistoryEntry,
-  makeInput,
-} from "./lead-form-loaded-view-model.fixtures";
-import { leadPeriodLabel } from "./lead-period-label";
+import { makeHistoryEntry, makeInput } from "./lead-form-loaded-view-model.fixtures";
+import { leadPeriodLabel } from "./lead-form-write-port/lead-period-label";
 
 describe("period breadcrumb label", () => {
   const history = [

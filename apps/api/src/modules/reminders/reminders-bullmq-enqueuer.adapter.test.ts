@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { JobEnqueuer } from "../../infrastructure/bullmq/job-enqueuer.js";
-import type { TerminalJobRemoval } from "../../infrastructure/bullmq/terminal-job-removal.js";
+import type { JobEnqueuer } from "../../infrastructure/bullmq/email-reminder/job-enqueuer.js";
+import type { TerminalJobRemoval } from "../../infrastructure/bullmq/terminal-job-removal/terminal-job-removal.js";
 import { RemindersBullmqEnqueuer } from "./reminders-bullmq-enqueuer.adapter.js";
-import type { ReminderQueueJobData } from "./reminders-queue-payload.js";
+import type { ReminderQueueJobData } from "./reminders-editable-report/reminders-queue-payload.js";
 
 const queueData: ReminderQueueJobData = {
   contractVersion: 1,
@@ -27,9 +27,7 @@ describe("RemindersBullmqEnqueuer", () => {
       add: vi.fn().mockResolvedValue({ id: queueData.executionId }),
     } satisfies JobEnqueuer;
     const enqueuer = new RemindersBullmqEnqueuer(queue, {
-      getJob: vi
-        .fn<TerminalJobRemoval["getJob"]>()
-        .mockResolvedValue(undefined),
+      getJob: vi.fn<TerminalJobRemoval["getJob"]>().mockResolvedValue(undefined),
     });
 
     await enqueuer.enqueue(queueData.executionId, queueData, {
@@ -62,12 +60,7 @@ describe("RemindersBullmqEnqueuer", () => {
     } satisfies JobEnqueuer;
     const enqueuer = new RemindersBullmqEnqueuer(queue, { getJob });
 
-    await enqueuer.enqueue(
-      queueData.executionId,
-      queueData,
-      {},
-      { replaceTerminal: true },
-    );
+    await enqueuer.enqueue(queueData.executionId, queueData, {}, { replaceTerminal: true });
 
     expect(getJob).toHaveBeenCalledWith(queueData.executionId);
     expect(getState).toHaveBeenCalledOnce();
@@ -88,15 +81,8 @@ describe("RemindersBullmqEnqueuer", () => {
     });
 
     await expect(
-      enqueuer.enqueue(
-        queueData.executionId,
-        queueData,
-        {},
-        { replaceTerminal: true },
-      ),
-    ).rejects.toThrow(
-      "Cannot replace non-terminal reminder job execution-1 in active state.",
-    );
+      enqueuer.enqueue(queueData.executionId, queueData, {}, { replaceTerminal: true }),
+    ).rejects.toThrow("Cannot replace non-terminal reminder job execution-1 in active state.");
     expect(queue.add).not.toHaveBeenCalled();
   });
 });

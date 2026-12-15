@@ -57,10 +57,7 @@ function section(args: {
   };
 }
 
-function publishedRow(
-  reportId: string,
-  sections: readonly ReturnType<typeof section>[],
-) {
+function publishedRow(reportId: string, sections: readonly ReturnType<typeof section>[]) {
   return {
     id: reportId,
     publishedSnapshot: {
@@ -104,9 +101,7 @@ describe("querySettledPeriodSnapshots", () => {
     ]);
     const prisma = { report: { findMany } } as unknown as PrismaService;
 
-    await expect(querySettledPeriodSnapshots(prisma, 1)).resolves.toHaveLength(
-      1,
-    );
+    await expect(querySettledPeriodSnapshots(prisma, 1)).resolves.toHaveLength(1);
     const call = findMany.mock.calls[0]?.[0] as {
       where: { periodState: { in: readonly string[] } };
     };
@@ -205,9 +200,7 @@ describe("querySettledPeriodSnapshots", () => {
   it("fails closed on a malformed settled snapshot", async () => {
     const prisma = {
       report: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([{ id: REPORT_A, publishedSnapshot: {} }]),
+        findMany: vi.fn().mockResolvedValue([{ id: REPORT_A, publishedSnapshot: {} }]),
       },
     } as unknown as PrismaService;
 
@@ -240,9 +233,7 @@ describe("queryActiveLeadsLastPublishedPeriod", () => {
       },
     } as unknown as PrismaService;
 
-    await expect(
-      queryActiveLeadsLastPublishedPeriod(prisma, headA),
-    ).resolves.toBe(1);
+    await expect(queryActiveLeadsLastPublishedPeriod(prisma, headA)).resolves.toBe(1);
   });
 
   it("returns zero when no settled snapshot is visible", async () => {
@@ -250,8 +241,6 @@ describe("queryActiveLeadsLastPublishedPeriod", () => {
       report: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
-    await expect(
-      queryActiveLeadsLastPublishedPeriod(prisma, headA),
-    ).resolves.toBe(0);
+    await expect(queryActiveLeadsLastPublishedPeriod(prisma, headA)).resolves.toBe(0);
   });
 });

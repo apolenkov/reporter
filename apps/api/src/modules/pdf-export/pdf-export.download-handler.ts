@@ -8,11 +8,10 @@ import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import {
   type HumanSessionDeps,
   resolveHumanSession,
-} from "../../lib/human-session.js";
-import type { AppLogger } from "../../lib/logger.js";
+} from "../../lib/dev-auth-fence/human-session.js";
+import type { AppLogger } from "../../lib/logger/logger.js";
 
-const JOB_ID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const JOB_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const HTTP = {
   unauthorized: 401,
@@ -35,9 +34,7 @@ export interface PdfDownloadDeps {
 // Same-origin URL (`/pdfs/{jobId}.pdf`) so the attachment request carries the
 // session cookie. Streams only to callers with a valid human session and
 // the immutable job owner.
-export function createPdfDownloadHandler(
-  deps: PdfDownloadDeps,
-): RequestHandler {
+export function createPdfDownloadHandler(deps: PdfDownloadDeps): RequestHandler {
   return (req: Request, res: Response) => handlePdfDownload(req, res, deps);
 }
 
@@ -53,10 +50,7 @@ function sessionTokenFromCookies(
 
 // Single human-session chokepoint: rejects a missing, invalid, revoked, or
 // deactivated token. The cookie-less short-circuit stays ahead of the resolver.
-function resolveDownloadSession(
-  req: Request,
-  deps: PdfDownloadDeps,
-): Promise<UserSession | null> {
+function resolveDownloadSession(req: Request, deps: PdfDownloadDeps): Promise<UserSession | null> {
   const token = sessionTokenFromCookies(req.cookies, deps.sessionCookieName);
   if (!token) {
     return Promise.resolve(null);
@@ -99,25 +93,19 @@ async function resolveArtifactPath(
   return typeof opened === "number" ? { filePath, fd: opened } : opened;
 }
 
-function openReadOnlyNoFollow(
-  filePath: string,
-): Promise<number | "ENOENT" | "ELOOP"> {
+function openReadOnlyNoFollow(filePath: string): Promise<number | "ENOENT" | "ELOOP"> {
   return new Promise((resolveOpen, rejectOpen) => {
-    openFile(
-      filePath,
-      constants.O_RDONLY | constants.O_NOFOLLOW,
-      (error, fd) => {
-        if (!error) {
-          resolveOpen(fd);
-          return;
-        }
-        if (error.code === "ENOENT" || error.code === "ELOOP") {
-          resolveOpen(error.code);
-          return;
-        }
-        rejectOpen(error);
-      },
-    );
+    openFile(filePath, constants.O_RDONLY | constants.O_NOFOLLOW, (error, fd) => {
+      if (!error) {
+        resolveOpen(fd);
+        return;
+      }
+      if (error.code === "ENOENT" || error.code === "ELOOP") {
+        resolveOpen(error.code);
+        return;
+      }
+      rejectOpen(error);
+    });
   });
 }
 
@@ -162,9 +150,7 @@ function streamArtifact(
 }
 
 function errorCode(error: unknown): string {
-  return error instanceof Error &&
-    "code" in error &&
-    typeof error.code === "string"
+  return error instanceof Error && "code" in error && typeof error.code === "string"
     ? error.code
     : "UNKNOWN";
 }
@@ -212,11 +198,7 @@ export async function handlePdfDownload(
   }
 
   try {
-    const artifact = await resolveArtifactPath(
-      deps.pdfDir,
-      jobId,
-      job.generation,
-    );
+    const artifact = await resolveArtifactPath(deps.pdfDir, jobId, job.generation);
     if (artifact === null || typeof artifact === "string") {
       // Same 404 as a missing file so the response does not reveal tampering; the log tells them apart.
       if (artifact === "ELOOP") {

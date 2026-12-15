@@ -21,12 +21,7 @@ function DropdownMenu({
 function DropdownMenuTrigger({
   ...props
 }: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>>) {
-  return (
-    <DropdownMenuPrimitive.Trigger
-      data-slot="dropdown-menu-trigger"
-      {...props}
-    />
-  );
+  return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 }
 
 /** Positioned dropdown panel with a small trigger-edge offset. */
@@ -54,8 +49,4 @@ function DropdownMenuContent({
 
 export { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger };
 
-export {
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-} from "./dropdown-menu-items";
+export { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "./dropdown-menu-items";

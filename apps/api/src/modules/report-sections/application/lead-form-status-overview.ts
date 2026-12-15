@@ -7,10 +7,7 @@ import {
 } from "@weeklyreport/shared";
 
 import type { ByPeriodRequest } from "../domain/lead-form-cross-author-scope.js";
-import {
-  LeadFormDomainError,
-  type LeadFormRepository,
-} from "../domain/lead-form-shared.js";
+import { LeadFormDomainError, type LeadFormRepository } from "../domain/lead-form-shared.js";
 import { readCompleteByPeriod } from "./lead-form-by-period.js";
 
 /**
@@ -35,9 +32,7 @@ export async function readStatusOverview(
   }
 
   const usesSharedLeadLens =
-    role === "lead" &&
-    requestedAuthorId !== undefined &&
-    requestedAuthorId !== viewerId;
+    role === "lead" && requestedAuthorId !== undefined && requestedAuthorId !== viewerId;
   const currentSection = usesSharedLeadLens
     ? sharedReportSectionReadModelSchema.parse(selected.section)
     : reportSectionReadModelSchema.parse(selected.section);

@@ -3,6 +3,9 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "experimentalDecorators": true,
+    // Exception: the web tRPC client imports API router types whose modules use
+    // NestJS parameter properties; Next.js also bundles this project.
+    "erasableSyntaxOnly": false,
     "jsx": "preserve",
     "incremental": true,
     "plugins": [

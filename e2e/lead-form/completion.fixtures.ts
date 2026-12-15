@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { type ReportAssistantOutcome, ROLE_LABEL } from "@weeklyreport/shared";
 
 import { PROD_CRM_360 } from "../../prisma/seeds/simple/seed-simple.ids.js";
-import { DEMO_STAGE_ASSIGNMENTS } from "../../prisma/seeds/simple/seed-simple.stages.js";
+import { DEMO_STAGE_ASSIGNMENTS } from "../../prisma/seeds/simple/seed-simple/seed-simple.stages.js";
 import { E2E_BASE_URL } from "../setup/base-url.js";
 import { openLeadReport } from "./access.js";
 import {
@@ -36,8 +36,7 @@ import {
   waitSnapshot,
 } from "./helpers.js";
 
-const RETRY_REPORT_CHAT_AVAILABILITY_CHECK =
-  "Retry report chat availability check";
+const RETRY_REPORT_CHAT_AVAILABILITY_CHECK = "Retry report chat availability check";
 const RETRY_OPEN_WORK = "Retry open work";
 const REPORT_CHAT_UNAVAILABLE = "Report chat unavailable";
 const OPEN_REPORT_CHAT = "Open report chat";
@@ -112,10 +111,7 @@ export function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-export async function refFor(
-  role: string,
-  name: string | RegExp,
-): Promise<string> {
+export async function refFor(role: string, name: string | RegExp): Promise<string> {
   const data = await snapshot();
   const refs = refsByRole(data, role, name);
   const observedNames = Object.values(data.refs)
@@ -153,22 +149,16 @@ export async function assertStatusFocused(text: string): Promise<void> {
 async function openEarlierWork(): Promise<void> {
   // <summary> exposes no snapshot ref, so the summary is found by role and name.
   const data = await waitSnapshot(
-    (observed) =>
-      scopeCount(observed, "DisclosureTriangle", EARLIER_OPEN_WORK) === 1,
+    (observed) => scopeCount(observed, "DisclosureTriangle", EARLIER_OPEN_WORK) === 1,
     "Expected the collapsed earlier open work disclosure",
   );
-  const name = /DisclosureTriangle "(\d+ earlier open items?)"/u.exec(
-    data.snapshot,
-  )?.[1];
+  const name = /DisclosureTriangle "(\d+ earlier open items?)"/u.exec(data.snapshot)?.[1];
   assert(name, "Missing earlier open work summary name");
   await findRole("DisclosureTriangle", name, "click");
   await waitText("E2E paused work");
 }
 
-export async function valueOf(
-  role: string,
-  name: string | RegExp,
-): Promise<string> {
+export async function valueOf(role: string, name: string | RegExp): Promise<string> {
   const data = await command(["get", "value", await refFor(role, name)]);
   assert.equal(typeof data.value, "string");
   return String(data.value);
@@ -197,9 +187,7 @@ export async function clearRequests(): Promise<void> {
 export async function assertNoReportWrites(): Promise<void> {
   const writes = (await requests()).filter(
     (request) =>
-      request.method === "POST" &&
-      typeof request.url === "string" &&
-      WRITE_ROUTE.test(request.url),
+      request.method === "POST" && typeof request.url === "string" && WRITE_ROUTE.test(request.url),
   );
   assert.deepEqual(writes, [], "Read-only controls must not write the report");
 }
@@ -213,23 +201,16 @@ export async function assistantRequests(): Promise<Record<string, unknown>[]> {
   );
 }
 
-export async function assertSingletonAssistantCalls(
-  count: number,
-): Promise<void> {
+export async function assertSingletonAssistantCalls(count: number): Promise<void> {
   const calls = await assistantRequests();
   assert.equal(calls.length, count);
   for (const request of calls) {
     assert.equal(typeof request.url, "string");
-    assert.equal(
-      new URL(String(request.url)).pathname,
-      "/trpc/leadForm.assistant",
-    );
+    assert.equal(new URL(String(request.url)).pathname, "/trpc/leadForm.assistant");
   }
 }
 
-export async function stubAssistant(
-  outcome: ReportAssistantOutcome,
-): Promise<void> {
+export async function stubAssistant(outcome: ReportAssistantOutcome): Promise<void> {
   // POST batches are separate from GET report reads. Every assistant URL is
   // fulfilled, so an unexpected mixed mutation batch also cannot reach a provider.
   await command(["network", "unroute", ASSISTANT_ROUTE]);
@@ -313,18 +294,14 @@ export async function stubAvailability(
       "!Array.from(document.getElementsByTagName('button')).some(button => button.getAttribute('aria-label') === 'Retry report chat availability check')",
     ]);
   }
-  await waitButton(
-    availability === "available" ? OPEN_REPORT_CHAT : REPORT_CHAT_UNAVAILABLE,
-  );
+  await waitButton(availability === "available" ? OPEN_REPORT_CHAT : REPORT_CHAT_UNAVAILABLE);
   await findRole(
     "button",
     availability === "available" ? OPEN_REPORT_CHAT : REPORT_CHAT_UNAVAILABLE,
     "text",
   );
   const calls = (await requests()).filter(
-    (request) =>
-      typeof request.url === "string" &&
-      request.url.includes("ai.availability"),
+    (request) => typeof request.url === "string" && request.url.includes("ai.availability"),
   );
   const last = calls.at(-1);
   assert(last && typeof last.url === "string");
@@ -362,11 +339,7 @@ export async function addMarker(text: string): Promise<void> {
   };
   await command([
     "fill",
-    oneRef(
-      await snapshot(),
-      "textbox",
-      entryLabel(LEAD_FORM_FIXTURE.activityName),
-    ),
+    oneRef(await snapshot(), "textbox", entryLabel(LEAD_FORM_FIXTURE.activityName)),
     text,
   ]);
   await waitScope(form);
@@ -455,11 +428,7 @@ export async function requestOverwrite(): Promise<void> {
 
 export async function focusMissingCurrent(): Promise<void> {
   const expectedHref = `#add:product:${PROD_CRM_360}`;
-  const readiness = scopeSnapshot(
-    await snapshot(),
-    "region",
-    "Before you submit",
-  );
+  const readiness = scopeSnapshot(await snapshot(), "region", "Before you submit");
   const matchingLinks: string[] = [];
   for (const ref of refsByRole(readiness, "link")) {
     if ((await getAttr(ref, "href")) === expectedHref) matchingLinks.push(ref);
@@ -482,11 +451,7 @@ export async function focusMissingCurrent(): Promise<void> {
   assert.equal(new URL(await getUrl()).hash, expectedHref);
   assert.equal(
     await isVisible(
-      await scopedRef(
-        { role: "article", name: "Product Каталог товаров" },
-        "textbox",
-        entryName,
-      ),
+      await scopedRef({ role: "article", name: "Product Каталог товаров" }, "textbox", entryName),
     ),
     true,
   );

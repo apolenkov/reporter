@@ -5,8 +5,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import type { ItemColumn } from "../model/next-week-columns";
-import type { KanbanItem } from "../model/types";
+import type { ItemColumn } from "../model/lead-submit-readiness/next-week-columns";
+import type { KanbanItem } from "../model/status-overview-next-step/types";
 import { ActivityLanesBlock } from "./activity-lanes-block";
 
 function laneItem(id: string): KanbanItem {
@@ -46,16 +46,12 @@ describe("ActivityLanesBlock", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("heading", { name: "Project activities" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Project activities" })).toBeInTheDocument();
     expect(screen.getByText("Jira triage duty")).toBeInTheDocument();
     expect(screen.getByText("row a1")).toBeInTheDocument();
     expect(screen.getByText("row a2")).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole("button", { name: "Add item to Jira triage duty" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add item to Jira triage duty" }));
     expect(onAdd).toHaveBeenCalledWith({ activityId: "act-a" });
   });
 
@@ -81,20 +77,13 @@ describe("ActivityLanesBlock", () => {
 
     expect(screen.getByText("Ops rotation")).toBeInTheDocument();
     expect(screen.getByText("No items yet")).toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: "Add item to Ops rotation" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add item to Ops rotation" }));
     expect(onAdd).toHaveBeenCalledWith({ activityId: "act-b" });
   });
 
   it("self-suppresses when there are no lanes", () => {
     const { container } = render(
-      <ActivityLanesBlock
-        lanes={[]}
-        readOnly={false}
-        onAdd={vi.fn()}
-        renderItem={() => null}
-      />,
+      <ActivityLanesBlock lanes={[]} readOnly={false} onAdd={vi.fn()} renderItem={() => null} />,
     );
     expect(container).toBeEmptyDOMElement();
   });

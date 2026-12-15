@@ -47,8 +47,7 @@ export function shortName(parts: UserNameParts): string {
 export function initialsFromName(name: string): string {
   const [first, second] = name.trim().split(/\s+/).filter(Boolean);
   if (first === undefined) return "";
-  if (second === undefined)
-    return Array.from(first).slice(0, 2).join("").toUpperCase();
+  if (second === undefined) return Array.from(first).slice(0, 2).join("").toUpperCase();
   return `${firstLetter(first)}${firstLetter(second)}`.toUpperCase();
 }
 
@@ -79,8 +78,7 @@ export function initials(input: {
   readonly firstName?: string | null | undefined;
   readonly name?: string | null | undefined;
 }): string {
-  const fromParts =
-    `${firstLetter(input.lastName)}${firstLetter(input.firstName)}`.toUpperCase();
+  const fromParts = `${firstLetter(input.lastName)}${firstLetter(input.firstName)}`.toUpperCase();
   if (fromParts) return fromParts;
   return initialsFromName(input.name ?? "");
 }

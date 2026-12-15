@@ -9,9 +9,7 @@ const asNever = (value: unknown): never => value as never;
 
 describe("due-rule recipient activity filter", () => {
   it("requires active draft authors for deadline recipients", async () => {
-    const findMany = vi
-      .fn<(args: unknown) => Promise<never[]>>()
-      .mockResolvedValue([]);
+    const findMany = vi.fn<(args: unknown) => Promise<never[]>>().mockResolvedValue([]);
     const prisma = {
       reminderRule: { findMany },
     };
@@ -37,9 +35,7 @@ describe("due-rule recipient activity filter", () => {
   });
 
   it("requires active draft authors before escalation routing", async () => {
-    const findMany = vi
-      .fn<(args: unknown) => Promise<never[]>>()
-      .mockResolvedValue([]);
+    const findMany = vi.fn<(args: unknown) => Promise<never[]>>().mockResolvedValue([]);
     const prisma = {
       reminderRule: { findMany },
     };
@@ -120,10 +116,7 @@ describe("due-rule recipient activity filter", () => {
     };
 
     await expect(
-      queryDueDeadlineRules(
-        asNever(prisma),
-        new Date("2026-04-14T00:00:00.000Z"),
-      ),
+      queryDueDeadlineRules(asNever(prisma), new Date("2026-04-14T00:00:00.000Z")),
     ).resolves.toEqual([]);
   });
 });

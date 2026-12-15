@@ -16,20 +16,15 @@ function importDefinition(
   scope: Scope.Scope,
   identifier: Scope.Reference["identifier"],
 ): Extract<Scope.Definition, { type: "ImportBinding" }> | undefined {
-  const reference = scope.references.find(
-    (entry) => entry.identifier === identifier,
-  );
+  const reference = scope.references.find((entry) => entry.identifier === identifier);
   if (!reference) {
     return scope.upper ? importDefinition(scope.upper, identifier) : undefined;
   }
-  const definition = reference.resolved?.defs.find(
-    ({ type }) => type === "ImportBinding",
-  );
+  const definition = reference.resolved?.defs.find(({ type }) => type === "ImportBinding");
   if (
     definition?.type !== "ImportBinding" ||
     definition.parent.source.value !== "@nestjs/common" ||
-    ("importKind" in definition.parent &&
-      definition.parent.importKind === "type") ||
+    ("importKind" in definition.parent && definition.parent.importKind === "type") ||
     ("importKind" in definition.node && definition.node.importKind === "type")
   ) {
     return undefined;
@@ -46,11 +41,7 @@ function memberName(
   computed: boolean,
 ) {
   if (!computed && property.type === "Identifier") return property.name;
-  if (
-    computed &&
-    property.type === "Literal" &&
-    typeof property.value === "string"
-  ) {
+  if (computed && property.type === "Literal" && typeof property.value === "string") {
     return property.value;
   }
   return undefined;
@@ -69,18 +60,11 @@ function isNestMarker(
     const definition = importDefinition(sourceCode.getScope(target), target);
     if (definition?.node.type !== "ImportSpecifier") return false;
     const imported = definition.node.imported;
-    const name =
-      imported.type === "Identifier" ? imported.name : imported.value;
+    const name = imported.type === "Identifier" ? imported.name : imported.value;
     return typeof name === "string" && markers.includes(name);
   }
-  if (
-    target.type === "MemberExpression" &&
-    target.object.type === "Identifier"
-  ) {
-    const definition = importDefinition(
-      sourceCode.getScope(target.object),
-      target.object,
-    );
+  if (target.type === "MemberExpression" && target.object.type === "Identifier") {
+    const definition = importDefinition(sourceCode.getScope(target.object), target.object);
     const name = memberName(target.property, target.computed);
     return (
       definition?.node.type === "ImportNamespaceSpecifier" &&
@@ -102,11 +86,7 @@ function isNestDiConstructor(node: Rule.Node, sourceCode: SourceCode) {
   const owner = node.parent.parent.parent as DecoratedNode;
   return (
     (owner.decorators ?? []).some((decorator) =>
-      isNestMarker(
-        decorator,
-        ["Injectable", "Controller", "Catch", "Module"],
-        sourceCode,
-      ),
+      isNestMarker(decorator, ["Injectable", "Controller", "Catch", "Module"], sourceCode),
     ) ||
     node.params.some((parameter) =>
       ((parameter as DecoratedNode).decorators ?? []).some((decorator) =>
@@ -125,8 +105,7 @@ export const maxParamsRule: Rule.RuleModule = {
     schema: [{ type: "integer", minimum: 0 }],
     defaultOptions: [4],
     messages: {
-      exceed:
-        "Function has too many parameters ({{count}}). Maximum allowed is {{max}}.",
+      exceed: "Function has too many parameters ({{count}}). Maximum allowed is {{max}}.",
     },
   },
   create(context) {

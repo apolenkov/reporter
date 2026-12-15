@@ -59,9 +59,7 @@ describe("ReportAssistantResourceGuard", () => {
       expect.any(String),
     );
     expect(
-      evalMock.mock.calls.filter(
-        ([script]) => script === REPORT_ASSISTANT_RELEASE_SCRIPT,
-      ),
+      evalMock.mock.calls.filter(([script]) => script === REPORT_ASSISTANT_RELEASE_SCRIPT),
     ).toHaveLength(1);
     await guard.onModuleDestroy();
   });
@@ -86,9 +84,7 @@ describe("ReportAssistantResourceGuard", () => {
 
   it("cancels an acquire with an unknown Redis outcome before denying it", async () => {
     evalMock.mockReset();
-    evalMock
-      .mockRejectedValueOnce(new Error("command timed out"))
-      .mockResolvedValueOnce(1);
+    evalMock.mockRejectedValueOnce(new Error("command timed out")).mockResolvedValueOnce(1);
     const guard = new ReportAssistantResourceGuard(env, logger);
 
     await expect(guard.acquire("actor")).resolves.toEqual({
@@ -128,11 +124,8 @@ describe("ReportAssistantResourceGuard", () => {
       expect.stringContaining("leases:actor"),
       evalMock.mock.calls[0]?.at(-1),
     ]);
-    const releaseOrder =
-      evalMock.mock.invocationCallOrder[releases[0]?.index ?? -1];
-    expect(releaseOrder).toBeLessThan(
-      disconnectMock.mock.invocationCallOrder[0] ?? 0,
-    );
+    const releaseOrder = evalMock.mock.invocationCallOrder[releases[0]?.index ?? -1];
+    expect(releaseOrder).toBeLessThan(disconnectMock.mock.invocationCallOrder[0] ?? 0);
   });
 
   it("disconnects within its shutdown budget when a release never settles", async () => {

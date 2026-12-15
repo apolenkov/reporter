@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 
-import type { AppLogger } from "../../lib/logger";
+import type { AppLogger } from "../../lib/logger/logger";
 import {
   ensureLeadSection,
   ReportSectionDomainError,
@@ -11,7 +11,7 @@ import {
   CarryOverDomainError,
   type CarryOverRepository,
   type CarryOverService,
-} from "./carry-over.service";
+} from "./carry-over-2/carry-over.service";
 
 // Best-effort OPEN-period carry only (never scheduled — would burn dedupe early).
 // Never rejects: carry failure must not abort login, scheduler tick, or period create.
@@ -22,14 +22,9 @@ export interface AutoCarryOverDeps {
   >;
   readonly carryOverService: Pick<CarryOverService, "executeCarryOver">;
   // Distinct prior-period section authors who are still active users.
-  readonly listActiveSourceAuthorIds: (
-    sourceReportId: string,
-  ) => Promise<readonly string[]>;
+  readonly listActiveSourceAuthorIds: (sourceReportId: string) => Promise<readonly string[]>;
   // Materialize one author's target section (idempotent).
-  readonly ensureSection: (
-    targetReportId: string,
-    authorId: string,
-  ) => Promise<void>;
+  readonly ensureSection: (targetReportId: string, authorId: string) => Promise<void>;
   readonly logger: Pick<AppLogger, "info" | "warn">;
 }
 
@@ -44,8 +39,7 @@ export type AutoCarryOverOutcome =
   | {
       readonly status: "skipped";
       readonly targetReportId: string;
-      readonly reason:
-        "no-prior-period" | "execution-exists" | "no-active-authors";
+      readonly reason: "no-prior-period" | "execution-exists" | "no-active-authors";
     }
   | {
       readonly status: "failed";
@@ -55,9 +49,7 @@ export type AutoCarryOverOutcome =
       readonly reason: string;
     };
 
-export type AutoCarryOver = (
-  targetReportId: string,
-) => Promise<AutoCarryOverOutcome>;
+export type AutoCarryOver = (targetReportId: string) => Promise<AutoCarryOverOutcome>;
 
 export async function runAutoCarryOverWithRetry(
   autoCarryOver: AutoCarryOver,
@@ -98,8 +90,7 @@ async function attemptCarryOver(
   deps: AutoCarryOverDeps,
   targetReportId: string,
 ): Promise<AutoCarryOverOutcome> {
-  const sourceReportId =
-    await deps.repository.findPreviousReportId(targetReportId);
+  const sourceReportId = await deps.repository.findPreviousReportId(targetReportId);
   if (!sourceReportId) {
     // no prior period carries nothing
     return { status: "skipped", targetReportId, reason: "no-prior-period" };
@@ -170,10 +161,9 @@ export function buildAutoCarryOverDeps(input: {
       if (source?.periodStatus === "published") {
         const frozenAuthorIds = [
           ...new Set(
-            requirePublishedSnapshot(
-              source.publishedSnapshot,
-              sourceReportId,
-            ).sections.map((section) => section.authorId),
+            requirePublishedSnapshot(source.publishedSnapshot, sourceReportId).sections.map(
+              (section) => section.authorId,
+            ),
           ),
         ];
         if (frozenAuthorIds.length === 0) return [];
@@ -181,12 +171,8 @@ export function buildAutoCarryOverDeps(input: {
           where: { id: { in: frozenAuthorIds }, isActive: true },
           select: { id: true },
         });
-        const activeAuthorIds = new Set(
-          activeAuthors.map((author) => author.id),
-        );
-        return frozenAuthorIds.filter((authorId) =>
-          activeAuthorIds.has(authorId),
-        );
+        const activeAuthorIds = new Set(activeAuthors.map((author) => author.id));
+        return frozenAuthorIds.filter((authorId) => activeAuthorIds.has(authorId));
       }
       const sections = await input.prisma.reportSection.findMany({
         where: { reportId: sourceReportId, author: { isActive: true } },

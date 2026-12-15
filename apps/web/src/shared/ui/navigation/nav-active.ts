@@ -7,7 +7,7 @@ import {
   HEAD_REPORT_ROUTE,
   REPORTS_LATEST_ROUTE,
   REPORTS_ROUTE,
-} from "./nav-links";
+} from "./nav-links/nav-links";
 
 function isReportDetailPath(pathname: string): boolean {
   return /^\/reports\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(
@@ -27,11 +27,7 @@ function viewerActiveLink(pathname: string, href: string): boolean | undefined {
   return undefined;
 }
 
-export function isActiveLink(
-  pathname: string,
-  href: string,
-  role: Role | null,
-): boolean {
+export function isActiveLink(pathname: string, href: string, role: Role | null): boolean {
   if (href === ADMIN_ROUTE) return pathname.startsWith(ADMIN_ROUTE);
   if (href === HEAD_REPORT_ROUTE) return pathname.startsWith(HEAD_REPORT_ROUTE);
   if (href === HEAD_DASHBOARD_ROUTE) return pathname === HEAD_DASHBOARD_ROUTE;

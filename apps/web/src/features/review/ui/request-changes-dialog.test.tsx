@@ -4,37 +4,27 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  REVIEW_COMMENT_MAX_LENGTH,
-  reviewVerdictInputSchema,
-} from "@weeklyreport/shared";
+import { REVIEW_COMMENT_MAX_LENGTH, reviewVerdictInputSchema } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
-import {
-  OVER_LIMIT_REASON_ERROR,
-  RequestChangesDialog,
-} from "./request-changes-dialog";
+import { OVER_LIMIT_REASON_ERROR, RequestChangesDialog } from "./request-changes-dialog";
 
 const SECTION = "11111111-1111-4111-8111-111111111111";
 
 function setup() {
   const onClose = vi.fn<() => void>();
   const onRequested = vi.fn<(result: unknown) => void>();
-  const { proxy, captured } = createMockTRPC([
-    { path: ["review", "verdict"], mutation: true },
-  ]);
+  const { proxy, captured } = createMockTRPC([{ path: ["review", "verdict"], mutation: true }]);
   const client = new QueryClient({
     defaultOptions: { mutations: { retry: false } },
   });
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>
-      <TRPCProxyContext.Provider value={proxy}>
-        {children}
-      </TRPCProxyContext.Provider>
+      <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
     </QueryClientProvider>
   );
   render(
@@ -51,17 +41,14 @@ function setup() {
   return { onClose, onRequested, mutationFn };
 }
 
-const submitButton = () =>
-  screen.getByRole("button", { name: /Request changes|Requesting/u });
+const submitButton = () => screen.getByRole("button", { name: /Request changes|Requesting/u });
 
 describe("RequestChangesDialog", () => {
   it("keeps its form in a viewport-bounded scroll surface", () => {
     setup();
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
-    expect(dialog).toContainElement(
-      screen.getByLabelText("Reason for the reporter"),
-    );
+    expect(dialog).toContainElement(screen.getByLabelText("Reason for the reporter"));
     expect(dialog).toContainElement(submitButton());
   });
 
@@ -75,14 +62,10 @@ describe("RequestChangesDialog", () => {
     const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, " ".repeat(3));
     await userEvent.click(submitButton());
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Enter a reason for the reporter.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a reason for the reporter.");
     expect(field).toBeInvalid();
     // The explanatory hint persists next to the error.
-    expect(
-      screen.getByText("The reporter sees this note on the returned section."),
-    ).toBeVisible();
+    expect(screen.getByText("The reporter sees this note on the returned section.")).toBeVisible();
     expect(field).toHaveAccessibleDescription(
       "The reporter sees this note on the returned section. Enter a reason for the reporter. 0 / 2000",
     );
@@ -97,10 +80,7 @@ describe("RequestChangesDialog", () => {
       unsubmitted: true,
     };
     mutationFn.mockResolvedValue(result);
-    await userEvent.type(
-      screen.getByLabelText("Reason for the reporter"),
-      "  Add a risk owner.  ",
-    );
+    await userEvent.type(screen.getByLabelText("Reason for the reporter"), "  Add a risk owner.  ");
     await userEvent.click(submitButton());
     await waitFor(() => {
       expect(onRequested).toHaveBeenCalledWith(result);
@@ -120,16 +100,12 @@ describe("RequestChangesDialog", () => {
     const field = screen.getByLabelText("Reason for the reporter");
     await userEvent.type(field, "Fix X");
     await userEvent.click(submitButton());
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The section changed.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("The section changed.");
     expect(field).toHaveValue("Fix X");
     // A request/version rejection is not a bad field value, so the reason
     // stays valid and the hint keeps its context.
     expect(field).toBeValid();
-    expect(
-      screen.getByText("The reporter sees this note on the returned section."),
-    ).toBeVisible();
+    expect(screen.getByText("The reporter sees this note on the returned section.")).toBeVisible();
     expect(field).toHaveAccessibleDescription(
       "The reporter sees this note on the returned section. The section changed. 5 / 2000",
     );
@@ -146,10 +122,7 @@ describe("RequestChangesDialog", () => {
   it("disables submit while pending and ignores a second submit", async () => {
     const { mutationFn } = setup();
     mutationFn.mockReturnValue(new Promise(() => undefined));
-    await userEvent.type(
-      screen.getByLabelText("Reason for the reporter"),
-      "Fix X",
-    );
+    await userEvent.type(screen.getByLabelText("Reason for the reporter"), "Fix X");
     await userEvent.click(submitButton());
     await waitFor(() => {
       expect(submitButton()).toBeDisabled();
@@ -171,40 +144,34 @@ describe("RequestChangesDialog", () => {
     ["ordinary boundary", "a".repeat(REVIEW_COMMENT_MAX_LENGTH)],
     ["padded boundary", `  ${"a".repeat(REVIEW_COMMENT_MAX_LENGTH - 2)}  `],
     ["non-BMP boundary", "😀".repeat(REVIEW_COMMENT_MAX_LENGTH)],
-  ])(
-    "accepts the canonical %s without a raw input cap",
-    async (_name, reason) => {
-      const user = userEvent.setup();
-      const { mutationFn, onClose } = setup();
-      const command = reviewVerdictInputSchema.parse({
-        reportSectionId: SECTION,
-        verdict: "changes_requested",
-        version: 3,
-        comment: reason,
-      });
-      mutationFn.mockResolvedValue({
-        verdict: "changes_requested",
-        judgedVersion: 3,
-        unsubmitted: true,
-      });
-      const field = screen.getByLabelText("Reason for the reporter");
-      expect(field).not.toHaveAttribute("maxlength");
-      await user.click(field);
-      await user.paste(reason);
-      expect(field).toHaveValue(reason);
-      expect(field).toHaveAccessibleDescription(
-        `The reporter sees this note on the returned section. ${Array.from(reason.trim()).length} / ${REVIEW_COMMENT_MAX_LENGTH}`,
-      );
-      await user.click(submitButton());
-      await waitFor(() => {
-        expect(onClose).toHaveBeenCalledTimes(1);
-      });
-      expect(mutationFn).toHaveBeenCalledExactlyOnceWith(
-        command,
-        expect.anything(),
-      );
-    },
-  );
+  ])("accepts the canonical %s without a raw input cap", async (_name, reason) => {
+    const user = userEvent.setup();
+    const { mutationFn, onClose } = setup();
+    const command = reviewVerdictInputSchema.parse({
+      reportSectionId: SECTION,
+      verdict: "changes_requested",
+      version: 3,
+      comment: reason,
+    });
+    mutationFn.mockResolvedValue({
+      verdict: "changes_requested",
+      judgedVersion: 3,
+      unsubmitted: true,
+    });
+    const field = screen.getByLabelText("Reason for the reporter");
+    expect(field).not.toHaveAttribute("maxlength");
+    await user.click(field);
+    await user.paste(reason);
+    expect(field).toHaveValue(reason);
+    expect(field).toHaveAccessibleDescription(
+      `The reporter sees this note on the returned section. ${Array.from(reason.trim()).length} / ${REVIEW_COMMENT_MAX_LENGTH}`,
+    );
+    await user.click(submitButton());
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+    expect(mutationFn).toHaveBeenCalledExactlyOnceWith(command, expect.anything());
+  });
 
   it.each(["a", "😀"])(
     "retains over-limit %s input with an actionable error until correction",
@@ -286,9 +253,6 @@ describe("RequestChangesDialog", () => {
     await waitFor(() => {
       expect(onRequested).toHaveBeenCalledExactlyOnceWith(result);
     });
-    expect(mutationFn).toHaveBeenCalledExactlyOnceWith(
-      command,
-      expect.anything(),
-    );
+    expect(mutationFn).toHaveBeenCalledExactlyOnceWith(command, expect.anything());
   });
 });

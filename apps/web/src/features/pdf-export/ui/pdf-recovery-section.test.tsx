@@ -14,10 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { logClientError } from "../../../shared/lib/errors/client-error-reporting";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
-import {
-  createMockTRPC,
-  type ProcedureDescriptor,
-} from "../../../test-utils/mock-trpc";
+import { createMockTRPC, type ProcedureDescriptor } from "../../../test-utils/mock-trpc";
 
 const toastSuccess = vi.fn<(...args: unknown[]) => void>();
 const toastError = vi.fn<(...args: unknown[]) => void>();
@@ -71,9 +68,7 @@ function renderSection(recoveryQuery: ProcedureDescriptor["query"]) {
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
@@ -87,18 +82,12 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
   });
 
   it("lists a quarantined export row even though its queue job is gone", async () => {
-    const recoveryQuery = vi.fn(() =>
-      Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }),
-    );
+    const recoveryQuery = vi.fn(() => Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }));
     renderSection(recoveryQuery);
 
-    const row = await screen.findByTestId(
-      `pdf-recovery-row-${RECOVERY_JOB.jobId}`,
-    );
+    const row = await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
     expect(within(row).getByText(RECOVERY_JOB.jobId)).toBeInTheDocument();
-    expect(
-      within(row).getByText(String(RECOVERY_JOB.generation)),
-    ).toBeInTheDocument();
+    expect(within(row).getByText(String(RECOVERY_JOB.generation))).toBeInTheDocument();
     expect(recoveryQuery).toHaveBeenCalledTimes(1);
   });
 
@@ -106,24 +95,16 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     const { captured } = renderSection(() =>
       Promise.resolve({ jobs: [RECOVERY_JOB, FAILED_JOB], nextCursor: null }),
     );
-    const retryFn = expectDefined(
-      captured["admin.jobs.retryPdfRecovery"],
-    ).mutationFn;
+    const retryFn = expectDefined(captured["admin.jobs.retryPdfRecovery"]).mutationFn;
     retryFn.mockResolvedValue({
       jobId: FAILED_JOB.jobId,
       outcome: "retried",
     });
 
-    const quarantinedRow = await screen.findByTestId(
-      `pdf-recovery-row-${RECOVERY_JOB.jobId}`,
-    );
-    const failedRow = await screen.findByTestId(
-      `pdf-recovery-row-${FAILED_JOB.jobId}`,
-    );
+    const quarantinedRow = await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
+    const failedRow = await screen.findByTestId(`pdf-recovery-row-${FAILED_JOB.jobId}`);
     expect(within(failedRow).getByText("Failed")).toBeInTheDocument();
-    expect(
-      within(quarantinedRow).getByText("Recovery required"),
-    ).toBeInTheDocument();
+    expect(within(quarantinedRow).getByText("Recovery required")).toBeInTheDocument();
 
     await userEvent.click(
       screen.getByRole("button", {
@@ -142,9 +123,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     renderSection(() => Promise.resolve({ jobs: [], nextCursor: null }));
 
     expect(
-      await screen.findByText(
-        "No failed exports. Every PDF export has finished.",
-      ),
+      await screen.findByText("No failed exports. Every PDF export has finished."),
     ).toBeInTheDocument();
   });
 
@@ -162,9 +141,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     const { captured } = renderSection(() =>
       Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }),
     );
-    const retryFn = expectDefined(
-      captured["admin.jobs.retryPdfRecovery"],
-    ).mutationFn;
+    const retryFn = expectDefined(captured["admin.jobs.retryPdfRecovery"]).mutationFn;
     retryFn.mockResolvedValue({
       jobId: RECOVERY_JOB.jobId,
       outcome: "retried",
@@ -190,9 +167,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
       Promise.resolve({ jobs: listed ? [RECOVERY_JOB] : [], nextCursor: null }),
     );
     const { captured } = renderSection(recoveryQuery);
-    expectDefined(
-      captured["admin.jobs.retryPdfRecovery"],
-    ).mutationFn.mockResolvedValue({
+    expectDefined(captured["admin.jobs.retryPdfRecovery"]).mutationFn.mockResolvedValue({
       jobId: RECOVERY_JOB.jobId,
       outcome: "retried",
     });
@@ -207,9 +182,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
 
     await waitFor(() => expect(recoveryQuery).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect(
-        screen.queryByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`),
-      ).toBeNull(),
+      expect(screen.queryByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeNull(),
     );
     expect(toastSuccess).toHaveBeenCalledWith(
       `Export ${RECOVERY_JOB.jobId} advanced to a fresh generation.`,
@@ -222,9 +195,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
       const { captured } = renderSection(() =>
         Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }),
       );
-      expectDefined(
-        captured["admin.jobs.retryPdfRecovery"],
-      ).mutationFn.mockResolvedValue({
+      expectDefined(captured["admin.jobs.retryPdfRecovery"]).mutationFn.mockResolvedValue({
         jobId: RECOVERY_JOB.jobId,
         outcome,
       });
@@ -257,23 +228,15 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
 
     await screen.findByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`);
     expect(screen.getByText("1 loaded · more available")).toBeInTheDocument();
-    expect(
-      screen.queryByTestId(`pdf-recovery-row-${FAILED_JOB.jobId}`),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`pdf-recovery-row-${FAILED_JOB.jobId}`)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
 
     await screen.findByTestId(`pdf-recovery-row-${FAILED_JOB.jobId}`);
-    expect(recoveryQuery).toHaveBeenLastCalledWith(
-      expect.objectContaining({ cursor }),
-    );
-    expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+    expect(recoveryQuery).toHaveBeenLastCalledWith(expect.objectContaining({ cursor }));
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
     const heading = screen.getByRole("heading", { name: "Failed exports" });
-    expect(
-      within(expectDefined(heading.parentElement)).getByText("2"),
-    ).toBeInTheDocument();
+    expect(within(expectDefined(heading.parentElement)).getByText("2")).toBeInTheDocument();
   });
 
   it("keeps loaded rows when the next page fails and retries from Load more", async () => {
@@ -299,15 +262,11 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Failed to refresh or load more exports: page unavailable",
     );
-    expect(
-      screen.getByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
     await screen.findByTestId(`pdf-recovery-row-${FAILED_JOB.jobId}`);
-    expect(
-      screen.getByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeInTheDocument();
   });
 
   it("keeps loaded rows and alerts when the post-retry refresh fails", async () => {
@@ -318,9 +277,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
         : Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }),
     );
     const { captured } = renderSection(recoveryQuery);
-    expectDefined(
-      captured["admin.jobs.retryPdfRecovery"],
-    ).mutationFn.mockResolvedValue({
+    expectDefined(captured["admin.jobs.retryPdfRecovery"]).mutationFn.mockResolvedValue({
       jobId: RECOVERY_JOB.jobId,
       outcome: "retried",
     });
@@ -336,9 +293,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Failed to refresh or load more exports: refresh unavailable",
     );
-    expect(
-      screen.getByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeInTheDocument();
   });
 
   it("lets a post-retry refresh finish when Load more is pressed during it", async () => {
@@ -357,9 +312,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
         : Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: cursor });
     });
     const { captured } = renderSection(recoveryQuery);
-    expectDefined(
-      captured["admin.jobs.retryPdfRecovery"],
-    ).mutationFn.mockResolvedValue({
+    expectDefined(captured["admin.jobs.retryPdfRecovery"]).mutationFn.mockResolvedValue({
       jobId: RECOVERY_JOB.jobId,
       outcome: "retried",
     });
@@ -377,13 +330,9 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
 
     // A cancelled refresh would keep the retried row from the stale first page.
     await waitFor(() =>
-      expect(
-        screen.queryByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`),
-      ).toBeNull(),
+      expect(screen.queryByTestId(`pdf-recovery-row-${RECOVERY_JOB.jobId}`)).toBeNull(),
     );
-    expect(
-      screen.getByTestId(`pdf-recovery-row-${FAILED_JOB.jobId}`),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId(`pdf-recovery-row-${FAILED_JOB.jobId}`)).toBeInTheDocument();
   });
 
   it("surfaces an accessible loading state while the recovery list loads", async () => {
@@ -392,10 +341,7 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
     const status = await screen.findByTestId("pdf-recovery-loading");
     expect(status).toHaveAttribute("role", "status");
     expect(status).toHaveAttribute("aria-live", "polite");
-    expect(status).toHaveAttribute(
-      "aria-label",
-      "Loading PDF export recovery list",
-    );
+    expect(status).toHaveAttribute("aria-label", "Loading PDF export recovery list");
   });
 
   it("shows an alert and reports once when the recovery list fails", async () => {

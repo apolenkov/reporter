@@ -8,10 +8,7 @@ import { createPauseGate } from "./paused-prisma.js";
 const LOCK_WAIT_TIMEOUT_MS = 3000;
 
 /** Real transactions with their backend PID exposed and an optional pre-commit pause. */
-export function observeTransaction(
-  prisma: PrismaClient,
-  pauseAtCommit = false,
-) {
+export function observeTransaction(prisma: PrismaClient, pauseAtCommit = false) {
   const gate = createPauseGate();
   const backend = { pid: 0 };
   const transaction = prisma.$transaction.bind(prisma);
@@ -24,9 +21,7 @@ export function observeTransaction(
         ) =>
           transaction(
             async (tx) => {
-              const rows = await tx.$queryRaw<
-                { pid: number }[]
-              >`SELECT pg_backend_pid() AS pid`;
+              const rows = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
               backend.pid = expectDefined(rows[0]).pid;
               const result = await callback(tx);
               if (pauseAtCommit) await gate.pause();

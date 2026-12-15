@@ -1,4 +1,4 @@
-import { RotatingChevron } from "../../../../shared/ui/report-shell/rotating-chevron";
+import { RotatingChevron } from "../../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { WeeklyProductReport } from "../../../report-sections";
 import {
   CSS,
@@ -76,12 +76,8 @@ export function AccordionHeader({
 }) {
   const config = hasContent ? STATUS_CONFIG[report.status] : EMPTY_CONFIG;
   const statusLabel = hasContent ? report.statusLabel : "No updates";
-  const statusTone = hasContent
-    ? HEADER_STATUS_TONE[report.status]
-    : CSS.mutedForeground;
-  const statusDot = hasContent
-    ? HEADER_STATUS_DOT[report.status]
-    : CSS.mutedForeground;
+  const statusTone = hasContent ? HEADER_STATUS_TONE[report.status] : CSS.mutedForeground;
+  const statusDot = hasContent ? HEADER_STATUS_DOT[report.status] : CSS.mutedForeground;
   return (
     <button
       type="button"

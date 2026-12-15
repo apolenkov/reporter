@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined";
-import { committedRisks } from "../lead-submit-readiness";
-import type { Product, RiskEntry } from "../types";
+import { committedRisks } from "../lead-submit-readiness/lead-submit-readiness";
+import type { Product, RiskEntry } from "../status-overview-next-step/types";
 import { computeCoupling, validateCoupling } from "./coupling";
 
 function makeProduct(
@@ -14,11 +14,7 @@ function makeProduct(
   return { id, name, overallStatus: status, stages };
 }
 
-function makeRisk(
-  id: string,
-  productId: string,
-  stageNames: string[],
-): RiskEntry {
+function makeRisk(id: string, productId: string, stageNames: string[]): RiskEntry {
   return {
     id,
     productId,
@@ -33,10 +29,7 @@ function makeRisk(
 
 describe("computeCoupling", () => {
   it("returns empty when all products are green", () => {
-    const products = [
-      makeProduct("p1", "on-track"),
-      makeProduct("p2", "empty"),
-    ];
+    const products = [makeProduct("p1", "on-track"), makeProduct("p2", "empty")];
     const risks = [makeRisk("r1", "p1", ["Planning"])];
     expect(computeCoupling(products, risks)).toEqual([]);
   });
@@ -71,10 +64,7 @@ describe("computeCoupling", () => {
   });
 
   it("ignores risk rows for green products", () => {
-    const products = [
-      makeProduct("p1", "on-track"),
-      makeProduct("p2", "at-risk"),
-    ];
+    const products = [makeProduct("p1", "on-track"), makeProduct("p2", "at-risk")];
     const risks = [
       makeRisk("r1", "p1", ["Planning"]), // green product — not counted
       makeRisk("r2", "p2", []), // red product — counted

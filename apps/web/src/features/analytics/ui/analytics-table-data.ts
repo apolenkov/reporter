@@ -12,13 +12,9 @@ export function buildLeadSubmissionsTableData(rows: LeadVelocityOutput): {
   readonly data: readonly TableData[];
   readonly series: readonly TableSeries[];
 } {
-  const leadIds = Array.from(
-    new Set(rows.flatMap((row) => row.leads.map((lead) => lead.leadId))),
-  );
+  const leadIds = Array.from(new Set(rows.flatMap((row) => row.leads.map((lead) => lead.leadId))));
   const leadNameById = new Map(
-    rows.flatMap((row) =>
-      row.leads.map((lead) => [lead.leadId, lead.leadName] as const),
-    ),
+    rows.flatMap((row) => row.leads.map((lead) => [lead.leadId, lead.leadName] as const)),
   );
   const series = leadIds.map((id) => ({
     dataKey: id,
@@ -31,9 +27,7 @@ export function buildLeadSubmissionsTableData(rows: LeadVelocityOutput): {
     return {
       periodStart: row.periodStart,
       periodEnd: row.periodEnd,
-      ...Object.fromEntries(
-        leadIds.map((id) => [id, submissionsByLead.get(id) ?? 0]),
-      ),
+      ...Object.fromEntries(leadIds.map((id) => [id, submissionsByLead.get(id) ?? 0])),
     };
   });
 

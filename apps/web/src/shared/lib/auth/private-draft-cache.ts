@@ -29,19 +29,12 @@ function privateFilters(trpc: TRPCProxy) {
  * True when a draft is cached or on its way. A disabled observer leaves an idle
  * query without data, which holds nothing.
  */
-export function hasPrivateDraftQueries(
-  client: QueryClient,
-  trpc: TRPCProxy,
-): boolean {
-  return [...privateFilters(trpc), trpc.reports.myHistory.pathFilter()].some(
-    (filter) =>
-      client
-        .getQueryCache()
-        .findAll(filter)
-        .some(
-          ({ state }) =>
-            state.data !== undefined || state.fetchStatus !== "idle",
-        ),
+export function hasPrivateDraftQueries(client: QueryClient, trpc: TRPCProxy): boolean {
+  return [...privateFilters(trpc), trpc.reports.myHistory.pathFilter()].some((filter) =>
+    client
+      .getQueryCache()
+      .findAll(filter)
+      .some(({ state }) => state.data !== undefined || state.fetchStatus !== "idle"),
   );
 }
 
@@ -53,9 +46,7 @@ export async function clearPrivateDraftCache(
 ): Promise<void> {
   const privateQueries = privateFilters(trpc);
   const history = trpc.reports.myHistory.pathFilter();
-  await Promise.all(
-    [...privateQueries, history].map((filter) => client.cancelQueries(filter)),
-  );
+  await Promise.all([...privateQueries, history].map((filter) => client.cancelQueries(filter)));
   for (const filter of privateQueries) client.removeQueries(filter);
   if (!preserveCompleteHistory) {
     client.removeQueries(history);

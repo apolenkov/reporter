@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { validateCitationIds } from "./citation-validator.js";
-import {
-  buildGroundingBundle,
-  groundingPromptData,
-} from "./context-builder.js";
+import { buildGroundingBundle, groundingPromptData } from "./context-builder.js";
 import type {
   ResolvedSearchPlan,
   SearchCandidate,
-} from "./report-retrieval.types.js";
+} from "./period-source-selection/report-retrieval.types.js";
 
 const basePlan: ResolvedSearchPlan = {
   plan: {
@@ -134,10 +131,7 @@ describe("GroundingBundle", () => {
       { key: "item", count: 2 },
       { key: "product_status", count: 1 },
     ]);
-    expect(bundle.evidence.map(({ source }) => source.sourceId)).toEqual([
-      "S1",
-      "S2",
-    ]);
+    expect(bundle.evidence.map(({ source }) => source.sourceId)).toEqual(["S1", "S2"]);
     expect(bundle.truncated).toBe(true);
     expect(bundle.aggregates.supportingStatusFacts).toHaveLength(0);
   });
@@ -188,10 +182,7 @@ describe("GroundingBundle", () => {
       context: {
         ...item("one", "Short evidence").context,
         sectionId: "internal-section".repeat(1000),
-        linkedProductIds: Array.from(
-          { length: 200 },
-          (_, index) => `internal-product-${index}`,
-        ),
+        linkedProductIds: Array.from({ length: 200 }, (_, index) => `internal-product-${index}`),
       },
     };
 

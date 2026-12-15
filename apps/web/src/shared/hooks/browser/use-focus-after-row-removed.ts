@@ -5,9 +5,7 @@ import { useEffect, useRef } from "react";
 // gone too. Acts only when focus was inside the container before the removal
 // and is now lost, so a refetch that drops a foreign row never pulls focus to
 // the container for a user who is elsewhere on the page.
-export function useFocusAfterRowRemoved<T extends HTMLElement>(
-  rowCount: number,
-) {
+export function useFocusAfterRowRemoved<T extends HTMLElement>(rowCount: number) {
   const containerRef = useRef<T>(null);
   const previousCount = useRef(rowCount);
   const focusWasInside = useRef(false);
@@ -16,8 +14,7 @@ export function useFocusAfterRowRemoved<T extends HTMLElement>(
     // pointer also says where the user is; the removal itself fires neither.
     const track = (event: Event) => {
       focusWasInside.current =
-        event.target instanceof Node &&
-        containerRef.current?.contains(event.target) === true;
+        event.target instanceof Node && containerRef.current?.contains(event.target) === true;
     };
     document.addEventListener("focusin", track);
     document.addEventListener("pointerdown", track);
@@ -29,14 +26,8 @@ export function useFocusAfterRowRemoved<T extends HTMLElement>(
   useEffect(() => {
     const active = document.activeElement;
     const focusLost = !active || active === document.body;
-    if (
-      rowCount < previousCount.current &&
-      focusLost &&
-      focusWasInside.current
-    ) {
-      (
-        containerRef.current ?? document.getElementById("main-content")
-      )?.focus();
+    if (rowCount < previousCount.current && focusLost && focusWasInside.current) {
+      (containerRef.current ?? document.getElementById("main-content"))?.focus();
     }
     previousCount.current = rowCount;
   }, [rowCount]);

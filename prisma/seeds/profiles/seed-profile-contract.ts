@@ -30,8 +30,7 @@ export type SeedCapability =
   | "stress-volume"
   | "submission-contrast";
 
-export type SeedCountDimension =
-  "users" | "projects" | "reports" | "sections" | "items";
+export type SeedCountDimension = "users" | "projects" | "reports" | "sections" | "items";
 
 export interface SeedCountBound {
   readonly min: number;
@@ -142,16 +141,11 @@ export const SEED_PROFILE_MANIFESTS = {
 } as const satisfies Record<SeedProfile, SeedProfileManifest>;
 
 export function parseSeedProfile(value: string | undefined): SeedProfile {
-  if (
-    value !== undefined &&
-    (SEED_PROFILES as readonly string[]).includes(value)
-  ) {
+  if (value !== undefined && (SEED_PROFILES as readonly string[]).includes(value)) {
     return value as SeedProfile;
   }
   const rendered = value === undefined ? "missing" : `"${value}"`;
-  throw new Error(
-    `Seed profile is ${rendered}. Use exactly one of: ${SEED_PROFILES.join(", ")}.`,
-  );
+  throw new Error(`Seed profile is ${rendered}. Use exactly one of: ${SEED_PROFILES.join(", ")}.`);
 }
 
 export function assertManifestLadder(): void {
@@ -163,17 +157,11 @@ export function assertManifestLadder(): void {
 
   const problems = pairs.flatMap(([lower, upper]) => {
     const lowerCapabilities = SEED_PROFILE_MANIFESTS[lower].capabilities;
-    const upperCapabilities = new Set(
-      SEED_PROFILE_MANIFESTS[upper].capabilities,
-    );
-    const missing = lowerCapabilities.filter(
-      (capability) => !upperCapabilities.has(capability),
-    );
+    const upperCapabilities = new Set(SEED_PROFILE_MANIFESTS[upper].capabilities);
+    const missing = lowerCapabilities.filter((capability) => !upperCapabilities.has(capability));
     const isStrict = upperCapabilities.size > lowerCapabilities.length;
     return [
-      ...missing.map(
-        (capability) => `${upper} drops ${lower} capability ${capability}`,
-      ),
+      ...missing.map((capability) => `${upper} drops ${lower} capability ${capability}`),
       ...(isStrict ? [] : [`${upper} is not a strict extension of ${lower}`]),
     ];
   });

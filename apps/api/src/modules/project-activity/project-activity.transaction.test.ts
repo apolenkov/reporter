@@ -3,10 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { ProjectActivityConflictError } from "./project-activity.errors.js";
-import { runProjectActivityTransaction } from "./project-activity.transaction.js";
+import { runProjectActivityTransaction } from "./project-activity/project-activity.transaction.js";
 
-const serializationConflict = () =>
-  Object.assign(new Error("write conflict"), { code: "P2034" });
+const serializationConflict = () => Object.assign(new Error("write conflict"), { code: "P2034" });
 
 const adapterSerializationConflict = () =>
   Object.assign(new Error("write conflict"), {
@@ -20,14 +19,12 @@ function fakePrisma(transaction: ReturnType<typeof vi.fn>): PrismaService {
 
 describe("runProjectActivityTransaction", () => {
   it("runs once at Serializable isolation", async () => {
-    const transaction = vi.fn((operation: (tx: unknown) => unknown) =>
-      operation({ id: "tx" }),
-    );
+    const transaction = vi.fn((operation: (tx: unknown) => unknown) => operation({ id: "tx" }));
     const operation = vi.fn(() => Promise.resolve("committed"));
 
-    await expect(
-      runProjectActivityTransaction(fakePrisma(transaction), operation),
-    ).resolves.toBe("committed");
+    await expect(runProjectActivityTransaction(fakePrisma(transaction), operation)).resolves.toBe(
+      "committed",
+    );
     expect(transaction).toHaveBeenCalledWith(operation, {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
     });
@@ -40,9 +37,9 @@ describe("runProjectActivityTransaction", () => {
       .mockRejectedValueOnce(serializationConflict())
       .mockResolvedValueOnce("committed");
 
-    await expect(
-      runProjectActivityTransaction(fakePrisma(transaction), vi.fn()),
-    ).resolves.toBe("committed");
+    await expect(runProjectActivityTransaction(fakePrisma(transaction), vi.fn())).resolves.toBe(
+      "committed",
+    );
     expect(transaction).toHaveBeenCalledTimes(3);
   });
 
@@ -61,9 +58,9 @@ describe("runProjectActivityTransaction", () => {
       .mockRejectedValueOnce(adapterSerializationConflict())
       .mockResolvedValueOnce("committed");
 
-    await expect(
-      runProjectActivityTransaction(fakePrisma(transaction), vi.fn()),
-    ).resolves.toBe("committed");
+    await expect(runProjectActivityTransaction(fakePrisma(transaction), vi.fn())).resolves.toBe(
+      "committed",
+    );
     expect(transaction).toHaveBeenCalledTimes(2);
   });
 
@@ -82,9 +79,9 @@ describe("runProjectActivityTransaction", () => {
       .mockRejectedValueOnce(rawQueryConflict)
       .mockResolvedValueOnce("committed");
 
-    await expect(
-      runProjectActivityTransaction(fakePrisma(transaction), vi.fn()),
-    ).resolves.toBe("committed");
+    await expect(runProjectActivityTransaction(fakePrisma(transaction), vi.fn())).resolves.toBe(
+      "committed",
+    );
     expect(transaction).toHaveBeenCalledTimes(2);
   });
 
@@ -92,9 +89,9 @@ describe("runProjectActivityTransaction", () => {
     const failure = new Error("connection lost");
     const transaction = vi.fn(() => Promise.reject(failure));
 
-    await expect(
-      runProjectActivityTransaction(fakePrisma(transaction), vi.fn()),
-    ).rejects.toBe(failure);
+    await expect(runProjectActivityTransaction(fakePrisma(transaction), vi.fn())).rejects.toBe(
+      failure,
+    );
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 });

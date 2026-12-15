@@ -44,12 +44,9 @@ describe("roleSchema", () => {
     expect(roleSchema.safeParse("").success).toBe(false);
   });
 
-  it.each(["LEAD", "Lead", "director", null, undefined, 1])(
-    "rejects %j",
-    (role) => {
-      expect(roleSchema.safeParse(role).success).toBe(false);
-    },
-  );
+  it.each(["LEAD", "Lead", "director", null, undefined, 1])("rejects %j", (role) => {
+    expect(roleSchema.safeParse(role).success).toBe(false);
+  });
 });
 
 describe("role enum option order", () => {
@@ -58,12 +55,7 @@ describe("role enum option order", () => {
   });
 
   it("exposes the session axis in the same order", () => {
-    expect(sessionRoleSchema.options).toEqual([
-      "lead",
-      "head",
-      "admin",
-      "viewer",
-    ]);
+    expect(sessionRoleSchema.options).toEqual(["lead", "head", "admin", "viewer"]);
   });
 });
 

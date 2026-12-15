@@ -9,16 +9,11 @@ import type { EnvConfig } from "../config/env.schema.js";
 
 const SLOW_QUERY_MS = 100;
 
-function prismaEventDiagnostic(
-  level: "warn" | "error",
-  event: Prisma.LogEvent,
-): string {
+function prismaEventDiagnostic(level: "warn" | "error", event: Prisma.LogEvent): string {
   // LogEvent has no structured error code. Neither message nor arbitrary
   // target strings are safe: retain only recognized engine classifications.
   const target =
-    event.target === "ClientEngine" || event.target === "RemoteExecutor"
-      ? event.target
-      : "unknown";
+    event.target === "ClientEngine" || event.target === "RemoteExecutor" ? event.target : "unknown";
   const phase = `prisma.${level}`;
   return `prisma: ${JSON.stringify({ phase, target })}`;
 }

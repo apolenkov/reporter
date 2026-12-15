@@ -8,7 +8,7 @@ import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
 import { crossAuthorContentFetchEnabled } from "../../../../../report-sections";
 import type { RecordVisibility } from "../../../../../report-sections/client";
 import { useRecordVisibility } from "../../../../../report-sections/client";
-import { deriveDeckVisibility } from "../use-lead-form-data-helpers";
+import { deriveDeckVisibility } from "../retained-record-copy-form/use-lead-form-data-helpers";
 
 export function useDeckVisibility({
   currentUserId,

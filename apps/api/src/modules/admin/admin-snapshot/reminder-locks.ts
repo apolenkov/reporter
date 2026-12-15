@@ -18,9 +18,7 @@ async function lockPolicies(
   tx: Prisma.TransactionClient,
   policyIds: readonly string[],
 ): Promise<void> {
-  const orderedIds = [...policyIds].sort((left, right) =>
-    left.localeCompare(right),
-  );
+  const orderedIds = [...policyIds].sort((left, right) => left.localeCompare(right));
   if (orderedIds.length === 0) return;
   await tx.$queryRaw(Prisma.sql`
     SELECT "id" FROM "ReminderPolicy"
@@ -35,25 +33,14 @@ async function lockAndReadRules(
   policyIds: readonly string[],
   reportIds: readonly string[],
 ): Promise<LockedReminderRule[]> {
-  const orderedIds = [...ruleIds].sort((left, right) =>
-    left.localeCompare(right),
-  );
-  const orderedPolicyIds = [...policyIds].sort((left, right) =>
-    left.localeCompare(right),
-  );
-  const orderedReportIds = [...reportIds].sort((left, right) =>
-    left.localeCompare(right),
-  );
-  if (
-    orderedIds.length + orderedPolicyIds.length + orderedReportIds.length ===
-    0
-  ) {
+  const orderedIds = [...ruleIds].sort((left, right) => left.localeCompare(right));
+  const orderedPolicyIds = [...policyIds].sort((left, right) => left.localeCompare(right));
+  const orderedReportIds = [...reportIds].sort((left, right) => left.localeCompare(right));
+  if (orderedIds.length + orderedPolicyIds.length + orderedReportIds.length === 0) {
     return [];
   }
   const lockConditions = [
-    ...(orderedIds.length > 0
-      ? [Prisma.sql`"id" IN (${Prisma.join(orderedIds)})`]
-      : []),
+    ...(orderedIds.length > 0 ? [Prisma.sql`"id" IN (${Prisma.join(orderedIds)})`] : []),
     ...(orderedPolicyIds.length > 0
       ? [Prisma.sql`"policyId" IN (${Prisma.join(orderedPolicyIds)})`]
       : []),
@@ -70,12 +57,8 @@ async function lockAndReadRules(
     where: {
       OR: [
         ...(orderedIds.length > 0 ? [{ id: { in: orderedIds } }] : []),
-        ...(orderedPolicyIds.length > 0
-          ? [{ policyId: { in: orderedPolicyIds } }]
-          : []),
-        ...(orderedReportIds.length > 0
-          ? [{ reportId: { in: orderedReportIds } }]
-          : []),
+        ...(orderedPolicyIds.length > 0 ? [{ policyId: { in: orderedPolicyIds } }] : []),
+        ...(orderedReportIds.length > 0 ? [{ reportId: { in: orderedReportIds } }] : []),
       ],
     },
     select: {
@@ -106,26 +89,16 @@ export async function lockReminderRestoreGraph(
           where: {
             OR: [
               ...(ruleIds.length > 0 ? [{ id: { in: [...ruleIds] } }] : []),
-              ...(reportIds.length > 0
-                ? [{ reportId: { in: [...reportIds] } }]
-                : []),
+              ...(reportIds.length > 0 ? [{ reportId: { in: [...reportIds] } }] : []),
             ],
           },
           select: { policyId: true },
         });
   const policyIds = [
-    ...new Set([
-      ...targetPolicyIds,
-      ...currentOwners.map((owner) => owner.policyId),
-    ]),
+    ...new Set([...targetPolicyIds, ...currentOwners.map((owner) => owner.policyId)]),
   ].sort((left, right) => left.localeCompare(right));
   await lockPolicies(tx, policyIds);
-  const currentRules = await lockAndReadRules(
-    tx,
-    ruleIds,
-    policyIds,
-    reportIds,
-  );
+  const currentRules = await lockAndReadRules(tx, ruleIds, policyIds, reportIds);
   const lockedPolicyIds = new Set(policyIds);
   const movedRule = currentRules.find(
     (rule) => ruleIds.includes(rule.id) && !lockedPolicyIds.has(rule.policyId),

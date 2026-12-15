@@ -53,7 +53,7 @@ vi.mock("../../../../../shared/ui/dialogs/confirm-delete-dialog", () => ({
 vi.mock("../../../../../shared/ui/dialogs/confirmation-dialog", () => ({
   ConfirmationDialog: () => null,
 }));
-vi.mock("./submit-confirm-dialog", () => ({
+vi.mock("./overview-completion-focus/submit-confirm-dialog", () => ({
   SubmitConfirmDialogHost: () => null,
 }));
 
@@ -66,7 +66,7 @@ import {
 import {
   LeadFormDialogs,
   type LeadFormDialogsWriteActions,
-} from "./lead-form-dialogs";
+} from "./lead-form-dialogs/lead-form-dialogs";
 
 const writeActions: LeadFormDialogsWriteActions = {
   showSubmitConfirm: false,
@@ -116,19 +116,14 @@ function Harness({
   const section = makeDraftMergeSection();
   const [readOnly, setReadOnly] = useState(startReadOnly);
   const [risksAddSignal, setRisksAddSignal] = useState(0);
-  const [riskPrefill, setRiskPrefill] = useState<RiskPrefillRequest | null>(
-    null,
-  );
+  const [riskPrefill, setRiskPrefill] = useState<RiskPrefillRequest | null>(null);
   const viewModel = viewModelFor(section, readOnly);
   return (
     <>
       <button type="button" onClick={() => setReadOnly(false)}>
         Become editable
       </button>
-      <button
-        type="button"
-        onClick={() => setRisksAddSignal((signal) => signal + 1)}
-      >
+      <button type="button" onClick={() => setRisksAddSignal((signal) => signal + 1)}>
         Add risk manually
       </button>
       <button
@@ -178,9 +173,7 @@ describe("Slides risk quick add — a prefill refused while read-only", () => {
       const user = userEvent.setup();
       render(<Harness startReadOnly={false} prefillParent={prefillParent} />);
 
-      await user.click(
-        screen.getByRole("button", { name: "Add blocker prefill" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Add blocker prefill" }));
 
       const dialog = screen.getByRole("dialog", { name: "Risk quick add" });
       expect(dialog).toHaveAttribute("data-severity", "blocked");
@@ -211,9 +204,7 @@ describe("Slides risk quick add — a prefill refused while read-only", () => {
     const user = userEvent.setup();
     render(<Harness startReadOnly />);
 
-    await user.click(
-      screen.getByRole("button", { name: "Add blocker prefill" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add blocker prefill" }));
     expect(screen.queryByRole("dialog", { name: "Risk quick add" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Become editable" }));
     expect(screen.queryByRole("dialog", { name: "Risk quick add" })).toBeNull();

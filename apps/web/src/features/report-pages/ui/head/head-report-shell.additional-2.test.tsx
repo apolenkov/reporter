@@ -1,7 +1,4 @@
-import {
-  mockReplace,
-  mockSearchParams,
-} from "./head-report-shell.test-support";
+import { mockReplace, mockSearchParams } from "./head-report-shell.test-support";
 vi.mock("../../../slides", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../slides")>();
   return {
@@ -13,12 +10,10 @@ vi.mock("../../../period", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../period")>();
   return {
     ...actual,
-    HeadPublishLockAction: () => (
-      <div data-testid="head-publish-lock-action-stub" />
-    ),
+    HeadPublishLockAction: () => <div data-testid="head-publish-lock-action-stub" />,
   };
 });
-vi.mock("../weekly/weekly-report-page", () => ({
+vi.mock("../weekly/weekly-report-page/weekly-report-page", () => ({
   // Synthesize header + Document/Context toolbar groups so routing is pinable.
   WeeklyReportPage: ({
     documentActionsLeading,
@@ -78,9 +73,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname(),
 }));
 vi.mock("@tanstack/react-query", async () => {
-  const actual = await vi.importActual<typeof import("@tanstack/react-query")>(
-    "@tanstack/react-query",
-  );
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
   return {
     ...actual,
     useQuery: vi.fn((opts: { queryKey?: unknown[] }) => {
@@ -120,15 +114,12 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
     },
   }),
 }));
-vi.mock(
-  "../../../../shared/lib/errors/client-error-reporting",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../../shared/lib/errors/client-error-reporting")
-    >()),
-    logClientError: vi.fn(),
-  }),
-);
+vi.mock("../../../../shared/lib/errors/client-error-reporting", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../../shared/lib/errors/client-error-reporting")
+  >()),
+  logClientError: vi.fn(),
+}));
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";

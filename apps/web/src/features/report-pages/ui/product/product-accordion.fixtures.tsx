@@ -5,9 +5,7 @@ import type {
   WeeklyReportRisk,
 } from "../../../report-sections";
 
-export function makeReport(
-  overrides?: Partial<WeeklyProductReport>,
-): WeeklyProductReport {
+export function makeReport(overrides?: Partial<WeeklyProductReport>): WeeklyProductReport {
   return {
     id: "p1",
     authorIds: ["author-1"],
@@ -25,9 +23,7 @@ export function makeReport(
   };
 }
 
-export function makeItem(
-  overrides: Partial<WeeklyReportItem> & { id: string },
-): WeeklyReportItem {
+export function makeItem(overrides: Partial<WeeklyReportItem> & { id: string }): WeeklyReportItem {
   return {
     stageLead: "Dev · AL",
     stage: "Development",
@@ -38,9 +34,7 @@ export function makeItem(
   };
 }
 
-export function makeRisk(
-  overrides: Partial<WeeklyReportRisk> & { id: string },
-): WeeklyReportRisk {
+export function makeRisk(overrides: Partial<WeeklyReportRisk> & { id: string }): WeeklyReportRisk {
   return {
     badge: "Product Alpha · Development",
     stage: "Development",

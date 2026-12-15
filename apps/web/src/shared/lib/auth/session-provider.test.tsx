@@ -4,14 +4,7 @@ import {
   QueryClientProvider,
   type QueryObserverOptions,
 } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { type UserSession, userSessionSchema } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,8 +29,7 @@ const session = userSessionSchema.parse({
 const clients: QueryClient[] = [];
 
 function buildHarness(
-  queryFn: () => UserSession | null | Promise<UserSession | null> = () =>
-    session,
+  queryFn: () => UserSession | null | Promise<UserSession | null> = () => session,
   queryOptions: Pick<QueryObserverOptions, "retry" | "retryDelay"> = {
     retry: false,
   },
@@ -81,9 +73,7 @@ afterEach(() => {
 
 describe("SessionProvider + useSession", () => {
   it("returns loading state while auth.me is in flight", () => {
-    const { Wrapper } = buildHarness(
-      () => new Promise<UserSession>(() => undefined),
-    );
+    const { Wrapper } = buildHarness(() => new Promise<UserSession>(() => undefined));
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
     expect(result.current).toEqual({
       user: null,
@@ -148,13 +138,9 @@ describe("SessionProvider + useSession", () => {
       shortName: "SYN",
       fullName: "Synthetic Organization",
     };
-    const { Wrapper } = buildHarness(() =>
-      userSessionSchema.parse({ ...session, organization }),
-    );
+    const { Wrapper } = buildHarness(() => userSessionSchema.parse({ ...session, organization }));
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
-    await waitFor(() =>
-      expect(result.current.organization).toEqual(organization),
-    );
+    await waitFor(() => expect(result.current.organization).toEqual(organization));
   });
 
   it("returns unauthenticated state when auth.me resolves with null", async () => {
@@ -172,15 +158,11 @@ describe("SessionProvider + useSession", () => {
   it("blocks protected content and retries when auth.me fails", async () => {
     let attempts = 0;
     const { Wrapper } = buildHarness(() =>
-      ++attempts === 1
-        ? Promise.reject(new Error("Synthetic network failure"))
-        : session,
+      ++attempts === 1 ? Promise.reject(new Error("Synthetic network failure")) : session,
     );
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(<p>Protected report</p>, { wrapper: Wrapper });
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not verify your session.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not verify your session.");
     expect(screen.queryByText("Protected report")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Protected report")).toBeInTheDocument();
@@ -244,9 +226,7 @@ describe("SessionProvider first resolution for a non-authoring role", () => {
         me.resolve(viewer);
       });
       await waitFor(() =>
-        expect(
-          queryClient.getQueryCache().find({ queryKey: key }),
-        ).toBeUndefined(),
+        expect(queryClient.getQueryCache().find({ queryKey: key })).toBeUndefined(),
       );
       expect(await screen.findByText("Viewer page")).not.toBe(mounted);
     },

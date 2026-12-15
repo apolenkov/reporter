@@ -198,15 +198,12 @@ describe("frozen analytics period contracts", () => {
         rows: [],
       }).success,
     ).toBe(false);
-    expect(
-      leadVelocityRowSchema.safeParse({ periodLabel: "2026-06-19", leads: [] })
-        .success,
-    ).toBe(false);
-  });
-  it("requires comparison metadata even when no projects exist", () => {
-    expect(periodComparisonOutputSchema.safeParse({ rows: [] }).success).toBe(
+    expect(leadVelocityRowSchema.safeParse({ periodLabel: "2026-06-19", leads: [] }).success).toBe(
       false,
     );
+  });
+  it("requires comparison metadata even when no projects exist", () => {
+    expect(periodComparisonOutputSchema.safeParse({ rows: [] }).success).toBe(false);
     expect(
       periodComparisonOutputSchema.safeParse({
         periodA: null,
@@ -222,26 +219,21 @@ describe("frozen analytics period contracts", () => {
     { periodStart: "2026-06-17", periodEnd: "2026-07-17" },
     { periodStart: "2026-12-20", periodEnd: "2027-01-19" },
     { periodStart: "2026-06-17", periodEnd: "2027-06-17" },
-  ])(
-    "accepts a manual frozen range $periodStart through $periodEnd",
-    (dates) => {
-      const period = { ...dates, omissions: OMISSIONS };
-      expect(
-        trafficLightHistoryOutputSchema.safeParse({
-          periods: [period],
-          rows: [],
-        }).success,
-      ).toBe(true);
-      expect(
-        leadVelocityRowSchema.safeParse({ ...period, leads: [] }).success,
-      ).toBe(true);
-      expect(
-        periodComparisonOutputSchema.safeParse({
-          periodA: period,
-          periodB: null,
-          rows: [],
-        }).success,
-      ).toBe(true);
-    },
-  );
+  ])("accepts a manual frozen range $periodStart through $periodEnd", (dates) => {
+    const period = { ...dates, omissions: OMISSIONS };
+    expect(
+      trafficLightHistoryOutputSchema.safeParse({
+        periods: [period],
+        rows: [],
+      }).success,
+    ).toBe(true);
+    expect(leadVelocityRowSchema.safeParse({ ...period, leads: [] }).success).toBe(true);
+    expect(
+      periodComparisonOutputSchema.safeParse({
+        periodA: period,
+        periodB: null,
+        rows: [],
+      }).success,
+    ).toBe(true);
+  });
 });

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { REPORTS_ROUTE } from "../../../../../shared/ui/navigation/nav-links";
+import { REPORTS_ROUTE } from "../../../../../shared/ui/navigation/nav-links/nav-links";
 
 export function LeadFormEmptyState({
   titleId,

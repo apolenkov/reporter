@@ -76,9 +76,7 @@ describe("createAuthRedirectHandler — 401 interceptor logic", () => {
   it("preserves query string in the next= parameter", () => {
     stubLocation("/reporter/report", "?mode=slides");
     createAuthRedirectHandler()(makeUnauthorizedError());
-    expect(assignSpy).toHaveBeenCalledWith(
-      "/?next=%2Freporter%2Freport%3Fmode%3Dslides",
-    );
+    expect(assignSpy).toHaveBeenCalledWith("/?next=%2Freporter%2Freport%3Fmode%3Dslides");
   });
 
   it("does not redirect when already on / (login page)", () => {
@@ -284,9 +282,7 @@ describe("isConflictError", () => {
   });
 
   it("is false for other tRPC error codes", () => {
-    expect(isConflictError(makeConflictError({ code: "BAD_REQUEST" }))).toBe(
-      false,
-    );
+    expect(isConflictError(makeConflictError({ code: "BAD_REQUEST" }))).toBe(false);
   });
 
   it("is false for plain Errors and non-error values", () => {

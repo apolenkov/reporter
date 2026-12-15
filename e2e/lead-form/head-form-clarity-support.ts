@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import pg from "pg";
 import superjson from "superjson";
 
-import { validateE2eRuntimeTarget } from "../setup/runtime-target.js";
+import { validateE2eRuntimeTarget } from "../setup/running-app-target/runtime-target.js";
 import { command, headSession } from "./browser.js";
 import { waitSnapshot } from "./helpers.js";
 
@@ -21,11 +21,7 @@ export async function assertMutation(procedure: string, expected: object) {
           !request.url.includes(procedure)
         )
           return false;
-        if (
-          !("method" in request) ||
-          request.method !== "POST" ||
-          !("postData" in request)
-        )
+        if (!("method" in request) || request.method !== "POST" || !("postData" in request))
           return false;
         assert(typeof request.postData === "string");
         const paths = decodeURIComponent(new URL(request.url).pathname)
@@ -49,10 +45,7 @@ export async function assertMutation(procedure: string, expected: object) {
   );
 }
 
-export async function assertPersistedVerdict(
-  sectionId: string,
-  version: number,
-): Promise<void> {
+export async function assertPersistedVerdict(sectionId: string, version: number): Promise<void> {
   const session = headSession();
   const target = validateE2eRuntimeTarget("e2e-verdict-check");
   const pool = new pg.Pool({ connectionString: target.e2eDatabaseUrl });
@@ -62,10 +55,9 @@ export async function assertPersistedVerdict(
         const result = await pool.query<{
           verdict: string;
           judgedVersion: number;
-        }>(
-          'SELECT verdict, "judgedVersion" FROM "SectionReview" WHERE "reportSectionId" = $1',
-          [sectionId],
-        );
+        }>('SELECT verdict, "judgedVersion" FROM "SectionReview" WHERE "reportSectionId" = $1', [
+          sectionId,
+        ]);
         return (
           result.rows.length === 1 &&
           result.rows[0]?.verdict === "approved" &&

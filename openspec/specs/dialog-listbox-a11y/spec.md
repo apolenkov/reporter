@@ -20,10 +20,10 @@ Remaining hand-rolled feature dialogs SHALL integrate with the shared
 (`apps/web/src/shared/hooks/dialogs/use-dialog-focus.ts`) instead of
 re-implementing Escape handling, Tab trapping, or focus restore per component.
 This governs the inline delete-confirmation modal in `UsersTab`
-(`apps/web/src/features/admin/ui/users-tab.tsx`), `FillFromConfirmDialog`
-(`apps/web/src/features/period/ui/fill-from-confirmation.tsx`), and
+(`apps/web/src/features/admin/ui/use-products-tab-state/users-tab.tsx`), `FillFromConfirmDialog`
+(`apps/web/src/features/period/ui/fill-from-button/fill-from-confirmation.tsx`), and
 `PauseReasonDialog`
-(`apps/web/src/features/period/ui/pause-reason-dialog.tsx`). Each remaining
+(`apps/web/src/features/period/ui/lead-history-skeleton/pause-reason-dialog.tsx`). Each remaining
 hand-rolled dialog keeps its own backdrop-click handler wired to the same
 `onClose`/`onCancel` callback the primitive uses for Escape, so Escape,
 backdrop click, and the Cancel button all converge on one close path.
@@ -87,7 +87,7 @@ dismissal, and close returns focus to the trigger.
 
 ### Requirement: The period listbox MUST adopt the shared primitive's close lifecycle and keep the active option visible
 
-The period listbox (`apps/web/src/features/period/model/use-period-listbox-nav.ts`) MUST adopt `useDialogFocus` for its Escape-to-close and focus-restore-to-trigger lifecycle, and MUST scroll the currently active option into view whenever `activeIdx` changes via keyboard navigation.
+The period listbox (`apps/web/src/features/period/model/use-lead-form-fill-from/use-period-listbox-nav.ts`) MUST adopt `useDialogFocus` for its Escape-to-close and focus-restore-to-trigger lifecycle, and MUST scroll the currently active option into view whenever `activeIdx` changes via keyboard navigation.
 
 The listbox is a combobox pattern — focus stays on the trigger button and
 the active option is tracked via `aria-activedescendant`, not real DOM
@@ -124,7 +124,7 @@ expanded content is a labelled `group`, not one of the popup roles accepted by
 that attribute. `AccordionSection`'s toggle controls MUST each carry an
 `aria-controls` attribute referencing the panel they expand.
 
-`QuickAddButton` (`apps/web/src/features/report-pages/ui/lead/chrome/quick-add-button.tsx`)
+`QuickAddButton` (`apps/web/src/features/report-pages/ui/lead/chrome/overview-completion-focus/quick-add-button.tsx`)
 MUST expose the expanded state through `aria-expanded` and the labelled group
 relationship. `AccordionSection`
 (`apps/web/src/shared/ui/report-shell/accordion-section.tsx`) must wire the

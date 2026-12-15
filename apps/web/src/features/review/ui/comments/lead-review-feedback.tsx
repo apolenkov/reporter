@@ -16,11 +16,7 @@ const KIND_LABEL: Record<LeadReviewFeedbackRecord["kind"], string> = {
   decision: "Decision",
 };
 
-function FeedbackRecord({
-  record,
-}: {
-  readonly record: LeadReviewFeedbackRecord;
-}) {
+function FeedbackRecord({ record }: { readonly record: LeadReviewFeedbackRecord }) {
   const anchor = reviewRecordAnchor(record.kind, record.id);
   return (
     <li className="flex flex-col gap-1.5">
@@ -55,16 +51,10 @@ export function LeadReviewFeedback({
 }) {
   // Reasons recorded with a current changes request; legacy verdicts have none.
   const reasons = reviews.filter(
-    (review) =>
-      review.isCurrent &&
-      review.verdict === "changes_requested" &&
-      review.comment,
+    (review) => review.isCurrent && review.verdict === "changes_requested" && review.comment,
   );
   if (records.length === 0 && reasons.length === 0) return null;
-  const total = records.reduce(
-    (sum, record) => sum + record.comments.length,
-    0,
-  );
+  const total = records.reduce((sum, record) => sum + record.comments.length, 0);
   const noun = total === 1 ? "note" : "notes";
   const hasRecords = records.length > 0;
 

@@ -1,7 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { CROSS_PRODUCT_ID } from "./section-slide-model-helpers";
-import { activityHomeProduct } from "./slide-grid-cells";
+import { activityHomeProduct } from "./slide-grid-authors/slide-grid-cells";
 
 export const SHARED_PRODUCT_ID = CROSS_PRODUCT_ID;
 export const CROSS_PRODUCT_LABEL = "Shared context";
@@ -15,11 +15,7 @@ export function buildActivityHomeById(
   return new Map(
     section.activities.map((activity) => [
       activity.activityId,
-      activityHomeProduct(
-        activity.linkedProducts,
-        knownProductIds,
-        SHARED_PRODUCT_ID,
-      ),
+      activityHomeProduct(activity.linkedProducts, knownProductIds, SHARED_PRODUCT_ID),
     ]),
   );
 }

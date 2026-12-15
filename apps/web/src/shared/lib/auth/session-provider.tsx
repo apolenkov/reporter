@@ -2,19 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { Role, UserSession } from "@weeklyreport/shared";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@weeklyreport/ui/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-} from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo } from "react";
 
 import { useQueryErrorHandler } from "../../hooks/query/use-query-error-handler";
 import { webEnv } from "../runtime/web-env";
@@ -167,9 +157,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  return (
-    <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
-  );
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
 export function useSession(): SessionState {

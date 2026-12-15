@@ -47,9 +47,7 @@ function stableIdSet(
     readonly stableId?: string | null | undefined;
   }[],
 ): ReadonlySet<string> {
-  return new Set(
-    records.flatMap((record) => (record.stableId ? [record.stableId] : [])),
-  );
+  return new Set(records.flatMap((record) => (record.stableId ? [record.stableId] : [])));
 }
 
 // An explicit next-period commitment: a Next plan not already carried, or a
@@ -81,12 +79,7 @@ function isCarryableItem(
     item.workflowStatus !== "postponed" &&
     item.workflowStatus !== "paused" &&
     item.resolution == null &&
-    isParentCarryable(
-      item.projectId,
-      item.activityId,
-      targetProjectIds,
-      targetActivityIds,
-    ) &&
+    isParentCarryable(item.projectId, item.activityId, targetProjectIds, targetActivityIds) &&
     !(item.stableId !== undefined && targetItemLineage.has(item.stableId))
   );
 }
@@ -102,14 +95,7 @@ function selectRolloverItems(
 ): SourceItem[] {
   const lineages = new Map<string | SourceItem, SourceItem[]>();
   for (const item of items) {
-    if (
-      !isCarryableItem(
-        item,
-        targetProjectIds,
-        targetActivityIds,
-        targetItemLineage,
-      )
-    ) {
+    if (!isCarryableItem(item, targetProjectIds, targetActivityIds, targetItemLineage)) {
       continue;
     }
     const key = item.stableId ?? item;
@@ -122,8 +108,7 @@ function selectRolloverItems(
   }
   const selected: SourceItem[] = [];
   for (const lineage of lineages.values()) {
-    const winner =
-      lineage.find(isExplicitCommitment) ?? lineage.find(isContinuation);
+    const winner = lineage.find(isExplicitCommitment) ?? lineage.find(isContinuation);
     if (winner !== undefined) {
       selected.push(winner);
     }
@@ -145,10 +130,7 @@ function isCarryableDecision(
       targetProjectIds,
       targetActivityIds,
     ) &&
-    !(
-      decision.stableId !== undefined &&
-      targetDecisionLineage.has(decision.stableId)
-    )
+    !(decision.stableId !== undefined && targetDecisionLineage.has(decision.stableId))
   );
 }
 
@@ -158,9 +140,7 @@ function carryEntryForAuthor(
   { sourceReportId, targetReportId, carriedAt }: CarryOverContext,
 ): CarriedAuthorEntry {
   // Records can only carry into parents attached to this target section.
-  const targetProjectIds = new Set(
-    targetSection.projects.map((project) => project.projectId),
-  );
+  const targetProjectIds = new Set(targetSection.projects.map((project) => project.projectId));
   const targetActivityIds = new Set(
     targetSection.activities.map((activity) => activity.activityId),
   );
@@ -174,25 +154,13 @@ function carryEntryForAuthor(
       targetProjectIds,
       targetActivityIds,
       targetItemLineage,
-    ).map((item) =>
-      cloneCarriedItem(sourceReportId, targetReportId, item, carriedAt),
-    ),
+    ).map((item) => cloneCarriedItem(sourceReportId, targetReportId, item, carriedAt)),
     decisions: sourceSection.decisions
       .filter((decision) =>
-        isCarryableDecision(
-          decision,
-          targetProjectIds,
-          targetActivityIds,
-          targetDecisionLineage,
-        ),
+        isCarryableDecision(decision, targetProjectIds, targetActivityIds, targetDecisionLineage),
       )
       .map((decision) =>
-        cloneUnresolvedDecision(
-          sourceReportId,
-          targetReportId,
-          decision,
-          carriedAt,
-        ),
+        cloneUnresolvedDecision(sourceReportId, targetReportId, decision, carriedAt),
       ),
   };
 }
@@ -208,9 +176,7 @@ export function planCarriedEntries(
   );
   return sourceSections.flatMap((sourceSection) => {
     const targetSection = targetByAuthor.get(sourceSection.authorId);
-    return targetSection
-      ? [carryEntryForAuthor(sourceSection, targetSection, context)]
-      : [];
+    return targetSection ? [carryEntryForAuthor(sourceSection, targetSection, context)] : [];
   });
 }
 
@@ -221,22 +187,14 @@ export function mergeCarriedIntoTargets(
   carriedByAuthor: readonly CarriedAuthorEntry[],
 ): ReportSectionReadModel[] {
   return targetSections.map((targetSection) => {
-    const carried = carriedByAuthor.find(
-      (entry) => entry.authorId === targetSection.authorId,
-    );
+    const carried = carriedByAuthor.find((entry) => entry.authorId === targetSection.authorId);
     if (!carried) {
       return targetSection;
     }
     return reportSectionReadModelSchema.parse({
       ...targetSection,
-      items: [
-        ...targetSection.items,
-        ...carried.items.map((entry) => entry.item),
-      ],
-      decisions: [
-        ...targetSection.decisions,
-        ...carried.decisions.map((entry) => entry.decision),
-      ],
+      items: [...targetSection.items, ...carried.items.map((entry) => entry.item)],
+      decisions: [...targetSection.decisions, ...carried.decisions.map((entry) => entry.decision)],
     });
   });
 }
@@ -247,21 +205,14 @@ export function carriedCounts(entries: readonly CarriedAuthorEntry[]): {
 } {
   return {
     items: entries.reduce((total, entry) => total + entry.items.length, 0),
-    decisions: entries.reduce(
-      (total, entry) => total + entry.decisions.length,
-      0,
-    ),
+    decisions: entries.reduce((total, entry) => total + entry.decisions.length, 0),
   };
 }
 
-export function collectCarryOverRecords(
-  entries: readonly CarriedAuthorEntry[],
-): CarryOverRecord[] {
+export function collectCarryOverRecords(entries: readonly CarriedAuthorEntry[]): CarryOverRecord[] {
   return [
     ...entries.flatMap((entry) => entry.items.map((carried) => carried.record)),
-    ...entries.flatMap((entry) =>
-      entry.decisions.map((carried) => carried.record),
-    ),
+    ...entries.flatMap((entry) => entry.decisions.map((carried) => carried.record)),
   ];
 }
 

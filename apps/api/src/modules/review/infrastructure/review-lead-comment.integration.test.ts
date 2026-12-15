@@ -10,7 +10,7 @@ import {
   disconnectTestPrisma,
   publishedSnapshotFixture,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { ReportSectionsPrismaRepository } from "../../report-sections/test-seams/index.js";
 import { ReviewNotFoundError } from "../application/review.service.js";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository.js";
@@ -19,10 +19,7 @@ const STABLE_ID = "83600000-0000-4000-8000-000000000001";
 const EQUAL_TIME = new Date("2026-04-08T10:00:00.000Z");
 
 /** Pause after real SQL, inside the real transaction; never substitute results. */
-function pauseAfterLineageRead(
-  prisma: PrismaClient,
-  pause: () => Promise<void>,
-): PrismaClient {
+function pauseAfterLineageRead(prisma: PrismaClient, pause: () => Promise<void>): PrismaClient {
   const transaction = prisma.$transaction.bind(prisma);
   return new Proxy(prisma, {
     get(target, property): unknown {
@@ -53,9 +50,7 @@ function pauseAfterLineageRead(
           return callback(
             new Proxy(tx, {
               get(client, key): unknown {
-                return key === "item"
-                  ? item
-                  : (Reflect.get(client, key, client) as unknown);
+                return key === "item" ? item : (Reflect.get(client, key, client) as unknown);
               },
             }),
           );
@@ -68,12 +63,8 @@ describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
   // Uses the existing exact-target guard and destructive integration fixture.
   // Run only in the coordinated, reset + seeded, serial integration phase.
   const prisma = createTestPrisma();
-  const repo = new ReviewActionsPrismaRepository(
-    prisma as unknown as PrismaService,
-  );
-  const sections = new ReportSectionsPrismaRepository(
-    prisma as unknown as PrismaService,
-  );
+  const repo = new ReviewActionsPrismaRepository(prisma as unknown as PrismaService);
+  const sections = new ReportSectionsPrismaRepository(prisma as unknown as PrismaService);
   let data: Awaited<ReturnType<typeof seedTestData>>;
 
   beforeEach(async () => {
@@ -90,8 +81,7 @@ describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
   });
 
   const actor = () => ({ userId: data.lead.id, role: "lead" as const });
-  const model = async () =>
-    expectDefined(await sections.getSectionById(data.section.id));
+  const model = async () => expectDefined(await sections.getSectionById(data.section.id));
   const seedItem = () =>
     prisma.item.create({
       data: {
@@ -123,26 +113,18 @@ describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
   // The gate is after initial lineage SQL and before User/Report locks. The
   // competing writer commits before release: deterministic transaction overlap,
   // not a claim that PostgreSQL observed a blocked lock waiter.
-  async function replyAfterCompetingCommit(
-    itemId: string,
-    competingWrite: () => Promise<unknown>,
-  ) {
+  async function replyAfterCompetingCommit(itemId: string, competingWrite: () => Promise<unknown>) {
     const gate = createPauseGate();
     const pausedRepo = new ReviewActionsPrismaRepository(
       pauseAfterLineageRead(prisma, gate.pause) as unknown as PrismaService,
     );
-    const pending = pausedRepo
-      .insertLeadItemComment(actor(), itemId, "Interleaved reply")
-      .then(
-        (value) => ({ kind: "success" as const, value }),
-        (error: unknown) => ({ kind: "error" as const, error }),
-      );
+    const pending = pausedRepo.insertLeadItemComment(actor(), itemId, "Interleaved reply").then(
+      (value) => ({ kind: "success" as const, value }),
+      (error: unknown) => ({ kind: "error" as const, error }),
+    );
     try {
       // If the candidate rejects before reaching the seam, do not hang forever.
-      const reached = await Promise.race([
-        gate.paused.then(() => true),
-        pending.then(() => false),
-      ]);
+      const reached = await Promise.race([gate.paused.then(() => true), pending.then(() => false)]);
       expect(reached).toBe(true);
       await competingWrite();
     } finally {
@@ -253,15 +235,10 @@ describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
     const item = await seedItem();
     const confirmed = await reply(item.id);
     const draft = await model();
-    const empty = await sections.saveSection(
-      { ...draft, items: [] },
-      draft.version,
-    );
+    const empty = await sections.saveSection({ ...draft, items: [] }, draft.version);
     await sections.saveSection(empty, empty.version);
     expect(await liveRows()).toEqual([]);
-    expect(
-      await prisma.recordComment.findUnique({ where: { id: confirmed.id } }),
-    ).toBeNull();
+    expect(await prisma.recordComment.findUnique({ where: { id: confirmed.id } })).toBeNull();
   });
 
   it("keeps distinct same-text messages ordered by timestamp then stable ID across saves and reviewer deletion", async () => {
@@ -282,24 +259,20 @@ describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
       const draft = await model();
       expect(draft.version).toBe(pass);
       const saved = await sections.saveSection(draft, draft.version);
-      expect(
-        expectDefined(expectDefined(saved.items[0]).comments).map((c) => c.id),
-      ).toEqual(expectedIds);
+      expect(expectDefined(expectDefined(saved.items[0]).comments).map((c) => c.id)).toEqual(
+        expectedIds,
+      );
       const reread = await model();
-      expect(
-        expectDefined(expectDefined(reread.items[0]).comments).map((c) => c.id),
-      ).toEqual(expectedIds);
+      expect(expectDefined(expectDefined(reread.items[0]).comments).map((c) => c.id)).toEqual(
+        expectedIds,
+      );
       expect((await liveRows()).map((c) => c.id)).toEqual(expectedIds);
       for (const row of await liveRows()) {
         expect(row.reviewerId).toBe(data.lead.id);
         expect(row.createdAt).toEqual(
-          row.id === third.id
-            ? new Date(EQUAL_TIME.getTime() - 1000)
-            : EQUAL_TIME,
+          row.id === third.id ? new Date(EQUAL_TIME.getTime() - 1000) : EQUAL_TIME,
         );
-        expect(row.text).toBe(
-          row.id === third.id ? "Earlier timestamp" : "Identical text",
-        );
+        expect(row.text).toBe(row.id === third.id ? "Earlier timestamp" : "Identical text");
       }
     }
     const staleDraft = await model();
@@ -327,23 +300,20 @@ describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
   it.each([
     ["demoted", { role: "viewer" }],
     ["inactive", { isActive: false }],
-  ] as const)(
-    "rechecks the %s actor after initial lookup",
-    async (_label, change) => {
-      const item = await seedItem();
-      const outcome = await replyAfterCompetingCommit(item.id, () =>
-        prisma.user.update({ where: { id: data.lead.id }, data: change }),
-      );
-      expect(outcome).toMatchObject({
-        kind: "error",
-        error: {
-          constructor: ReviewNotFoundError,
-          message: "Record not found.",
-        },
-      });
-      expect(await liveRows()).toEqual([]);
-    },
-  );
+  ] as const)("rechecks the %s actor after initial lookup", async (_label, change) => {
+    const item = await seedItem();
+    const outcome = await replyAfterCompetingCommit(item.id, () =>
+      prisma.user.update({ where: { id: data.lead.id }, data: change }),
+    );
+    expect(outcome).toMatchObject({
+      kind: "error",
+      error: {
+        constructor: ReviewNotFoundError,
+        message: "Record not found.",
+      },
+    });
+    expect(await liveRows()).toEqual([]);
+  });
 
   it("rechecks section ownership after initial lookup", async () => {
     const item = await seedItem();

@@ -37,12 +37,7 @@ export const adminSnapshotReminderRuleSchema = adminReminderRuleSchema
   .readonly();
 
 /** Delivery lifecycle recorded for one reminder execution. */
-const adminReminderExecutionStatusSchema = z.enum([
-  "queued",
-  "sending",
-  "sent",
-  "failed",
-]);
+const adminReminderExecutionStatusSchema = z.enum(["queued", "sending", "sent", "failed"]);
 
 /** Renderer data persisted with a deadline reminder execution. */
 export const reminderDeadlinePayloadSchema = z
@@ -81,12 +76,8 @@ export const reminderEscalationPayloadSchema = z
 
 /** Exact current renderer snapshot stored in ReminderExecution.queuePayload. */
 export const reminderQueuePayloadSchema = z.discriminatedUnion("kind", [
-  reminderDeadlinePayloadSchema
-    .extend({ contractVersion: z.literal(1) })
-    .strict(),
-  reminderEscalationPayloadSchema
-    .extend({ contractVersion: z.literal(1) })
-    .strict(),
+  reminderDeadlinePayloadSchema.extend({ contractVersion: z.literal(1) }).strict(),
+  reminderEscalationPayloadSchema.extend({ contractVersion: z.literal(1) }).strict(),
 ]);
 
 const adminReminderExecutionFields = {
@@ -153,16 +144,10 @@ export const adminSnapshotReminderExecutionSchema = z
 /** Scheduler rule with lifecycle state and required report and policy owners. */
 export type AdminReminderRule = z.infer<typeof adminReminderRuleSchema>;
 /** Rule version with the immutable deadline required for exact recovery. */
-export type AdminSnapshotReminderRule = z.infer<
-  typeof adminSnapshotReminderRuleSchema
->;
+export type AdminSnapshotReminderRule = z.infer<typeof adminSnapshotReminderRuleSchema>;
 /** One reminder delivery attempt and its observable outcome. */
-export type AdminReminderExecution = z.infer<
-  typeof adminReminderExecutionSchema
->;
+export type AdminReminderExecution = z.infer<typeof adminReminderExecutionSchema>;
 /** Reminder delivery row with renderer payload and persistence timestamps. */
-export type AdminSnapshotReminderExecution = z.infer<
-  typeof adminSnapshotReminderExecutionSchema
->;
+export type AdminSnapshotReminderExecution = z.infer<typeof adminSnapshotReminderExecutionSchema>;
 /** Immutable renderer payload stored with one reminder execution. */
 export type ReminderQueuePayload = z.infer<typeof reminderQueuePayloadSchema>;

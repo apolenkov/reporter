@@ -14,11 +14,7 @@ export function useDiscardGuard(
 ): { readonly requestClose: () => void; readonly discardDialog: ReactNode } {
   const [isAsking, setIsAsking] = useState(false);
   return {
-    requestClose: isPending
-      ? () => undefined
-      : isDirty
-        ? () => setIsAsking(true)
-        : onDiscard,
+    requestClose: isPending ? () => undefined : isDirty ? () => setIsAsking(true) : onDiscard,
     discardDialog: (
       <ConfirmationDialog
         open={isAsking}

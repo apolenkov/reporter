@@ -72,17 +72,13 @@ function freezeSectionOwnership(
   });
 }
 
-export function buildAssembledReportFromPrismaRow(
-  row: SnapshotReportRow,
-): AssembledReport {
+export function buildAssembledReportFromPrismaRow(row: SnapshotReportRow): AssembledReport {
   // Same comparator the live preview applies (PublicationService.compareSections):
   // sorting the mapped sections here makes the frozen order identical to what
   // the head previewed regardless of the database collation behind orderBy.
   const sections = row.sections
     .map(freezeSectionOwnership)
-    .sort((left, right) =>
-      left.authorName.localeCompare(right.authorName, "ru"),
-    );
+    .sort((left, right) => left.authorName.localeCompare(right.authorName, "ru"));
   // The mapper floors each product's traffic light by the author's covering
   // risks. Deriving totals from those mapped sections keeps product cards and
   // top-line totals consistent within the snapshot.
@@ -110,12 +106,8 @@ export type SectionRecordOmissions = ReadonlyMap<string, RecordOmission>;
  * same row passed to `buildAssembledReportFromPrismaRow`, so the frozen
  * content and its omission counts describe one database read.
  */
-export function toSectionRecordOmissions(
-  row: SnapshotReportRow,
-): SectionRecordOmissions {
-  return new Map(
-    row.sections.map((section) => [section.id, toRecordOmission(section)]),
-  );
+export function toSectionRecordOmissions(row: SnapshotReportRow): SectionRecordOmissions {
+  return new Map(row.sections.map((section) => [section.id, toRecordOmission(section)]));
 }
 
 /**

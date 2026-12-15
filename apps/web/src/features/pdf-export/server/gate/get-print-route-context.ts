@@ -9,10 +9,7 @@ import {
   shouldUseDevAuthFallback,
   TRPC_BATCH_EMPTY_INPUT,
 } from "../../../../shared/server/transport/api-url";
-import {
-  decodePrintGateResponse,
-  type PrintRouteContext,
-} from "./decode-print-gate";
+import { decodePrintGateResponse, type PrintRouteContext } from "./decode-print-gate";
 
 export type { PrintRouteContext };
 

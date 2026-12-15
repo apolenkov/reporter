@@ -8,20 +8,13 @@ import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-erro
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { TabHeader, TabSearch } from "../../../shared/ui/tabs/tab-header";
 import { matchesActionLogSearch } from "../model/action-log-model";
-import type { AdminUserView } from "../model/admin-types";
+import type { AdminUserView } from "../model/admin-types/admin-types";
 import { ActionLogRow } from "./action-log-row";
 import { ActionLogSkeleton } from "./action-log-skeleton";
 
 const PAGE_SIZE = 20;
 
-const COLUMN_HEADERS = [
-  "Time",
-  "User",
-  "Procedure",
-  "Status",
-  "Reference",
-  "Details",
-] as const;
+const COLUMN_HEADERS = ["Time", "User", "Procedure", "Status", "Reference", "Details"] as const;
 
 function ActionLogTable({
   rows,
@@ -33,10 +26,7 @@ function ActionLogTable({
   const scrollHintId = useId();
   return (
     <div className="space-y-2">
-      <p
-        id={scrollHintId}
-        className="text-xs text-[var(--color-muted-foreground)] sm:hidden"
-      >
+      <p id={scrollHintId} className="text-xs text-[var(--color-muted-foreground)] sm:hidden">
         Scroll horizontally to see status and details.
       </p>
       <div
@@ -61,11 +51,7 @@ function ActionLogTable({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <ActionLogRow
-                key={row.id}
-                row={row}
-                userName={userNames.get(row.userId)}
-              />
+              <ActionLogRow key={row.id} row={row} userName={userNames.get(row.userId)} />
             ))}
           </tbody>
         </table>
@@ -80,23 +66,16 @@ function ActionLogLoadFailed({ error }: { readonly error: unknown }) {
       role="alert"
       className="rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-destructive)] p-4 text-sm text-[var(--color-destructive-foreground)]"
     >
-      Failed to load action log:{" "}
-      {error instanceof Error ? error.message : "Unknown error"}
+      Failed to load action log: {error instanceof Error ? error.message : "Unknown error"}
     </div>
   );
 }
 
 // An empty log and a search that matched nothing read differently to the admin.
-function ActionLogEmpty({
-  hasLoadedRows,
-}: {
-  readonly hasLoadedRows: boolean;
-}) {
+function ActionLogEmpty({ hasLoadedRows }: { readonly hasLoadedRows: boolean }) {
   return (
     <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-      {hasLoadedRows
-        ? "No loaded actions match the search."
-        : "No actions recorded yet."}
+      {hasLoadedRows ? "No loaded actions match the search." : "No actions recorded yet."}
     </div>
   );
 }
@@ -176,16 +155,11 @@ export function ActionLogTab({
   readonly users?: readonly Pick<AdminUserView, "id" | "name">[] | undefined;
 }) {
   const [search, setSearch] = useState("");
-  const userNames = useMemo(
-    () => new Map(users?.map((user) => [user.id, user.name])),
-    [users],
-  );
+  const userNames = useMemo(() => new Map(users?.map((user) => [user.id, user.name])), [users]);
   const pagination = useActionLogPagination();
   const visibleRows = useActionLogRows(pagination.items, search, userNames);
   const loadedCount = `${pagination.items.length} loaded${pagination.hasNextPage ? " · more available" : ""}`;
-  const count = search.trim()
-    ? `${visibleRows.length} matches · ${loadedCount}`
-    : loadedCount;
+  const count = search.trim() ? `${visibleRows.length} matches · ${loadedCount}` : loadedCount;
 
   return (
     <div className="space-y-4" data-testid="action-log-tab">
@@ -208,15 +182,11 @@ export function ActionLogTab({
 
       {pagination.isError && <ActionLogLoadFailed error={pagination.error} />}
 
-      {!pagination.isLoading &&
-        !pagination.isError &&
-        visibleRows.length === 0 && (
-          <ActionLogEmpty hasLoadedRows={pagination.items.length > 0} />
-        )}
-
-      {visibleRows.length > 0 && (
-        <ActionLogTable rows={visibleRows} userNames={userNames} />
+      {!pagination.isLoading && !pagination.isError && visibleRows.length === 0 && (
+        <ActionLogEmpty hasLoadedRows={pagination.items.length > 0} />
       )}
+
+      {visibleRows.length > 0 && <ActionLogTable rows={visibleRows} userNames={userNames} />}
 
       {pagination.hasNextPage && (
         <LoadMoreButton

@@ -18,11 +18,11 @@ import {
 import {
   resolveTerminalNotice,
   type TerminalNotice,
-} from "./weekly-report-page-helpers";
+} from "./weekly-report-content/weekly-report-page-helpers";
 import {
   buildWeeklyReportPageView,
   type WeeklyReportPageView,
-} from "./weekly-report-page-view";
+} from "./weekly-report-page-view/weekly-report-page-view";
 
 interface UseWeeklyReportPageParams {
   readonly reportId?: string | undefined;
@@ -66,10 +66,7 @@ export type WeeklyReportPageState =
     } & WeeklyReportPageView);
 
 // Scope to reportId when given; otherwise the session's active period.
-function useWeeklyReportQuery(
-  reportId: string | undefined,
-  focusedAuthorId: string | null,
-) {
+function useWeeklyReportQuery(reportId: string | undefined, focusedAuthorId: string | null) {
   const trpc = useTRPC();
   const weeklyQ = useQuery({
     ...trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {}),
@@ -85,16 +82,12 @@ function useWeeklyReportQuery(
   });
   // `reportData` narrows off `no-period` / undefined so every downstream
   // consumer sees only loaded, active report data.
-  const reportData =
-    weeklyQ.data && weeklyQ.data.status !== "no-period"
-      ? weeklyQ.data
-      : undefined;
+  const reportData = weeklyQ.data && weeklyQ.data.status !== "no-period" ? weeklyQ.data : undefined;
   return { weeklyQ, reportData };
 }
 
 interface WeeklyReportPageViewArgs {
-  readonly reportData:
-    Parameters<typeof buildWeeklyReportPageView>[0] | undefined;
+  readonly reportData: Parameters<typeof buildWeeklyReportPageView>[0] | undefined;
   readonly scope: "product" | "lead";
   readonly focusedAuthorId: string | null;
   readonly submissionFilter: SubmissionFilter;
@@ -124,24 +117,14 @@ function useWeeklyReportPageView({
       submissionFilter,
       onReviewMutated: () => invalidateReview(qc, trpc),
     });
-  }, [
-    reportData,
-    scope,
-    currentRole,
-    currentUserId,
-    focusedAuthorId,
-    submissionFilter,
-    qc,
-    trpc,
-  ]);
+  }, [reportData, scope, currentRole, currentUserId, focusedAuthorId, submissionFilter, qc, trpc]);
 }
 
 // Client-only display preferences. `submitted` is effective only when review
 // is enabled; `read` lands access-holders on the assembled report, and
 // reviewers opt into per-record comments and section verdicts via the toggle.
 function useReportViewPreferences() {
-  const [submissionFilter, setSubmissionFilter] =
-    useState<SubmissionFilter>("submitted");
+  const [submissionFilter, setSubmissionFilter] = useState<SubmissionFilter>("submitted");
   const [reviewMode, setReviewMode] = useState<ReviewMode>("read");
   return { submissionFilter, setSubmissionFilter, reviewMode, setReviewMode };
 }
@@ -194,9 +177,7 @@ function resolveReviewPreference(
   sections: NonNullable<WeeklyReportPageViewArgs["reportData"]>["leadSections"],
   localMode: ReviewMode,
 ) {
-  const targetedSection = sections.find(
-    (section) => section.authorId === params.authorId,
-  );
+  const targetedSection = sections.find((section) => section.authorId === params.authorId);
   const targetEligible = params.authorId
     ? targetedSection !== undefined &&
       isSubmittedReviewableSection({
@@ -223,18 +204,13 @@ function resolveReviewPreference(
 
 // Discriminated-union return keeps early-return shell semantics: hooks always
 // run; only the final derivation is gated on loaded, non-terminal data.
-export function useWeeklyReportPage(
-  params: UseWeeklyReportPageParams,
-): WeeklyReportPageState {
+export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyReportPageState {
   const { reportId, redirectToCanonical, canonicalBasePath, scope } = params;
   const focusedAuthorId = params.authorId ?? null;
   const mutations = useWeeklyReportMutations();
   const preferences = useReportViewPreferences();
 
-  const { weeklyQ, reportData } = useWeeklyReportQuery(
-    reportId,
-    focusedAuthorId,
-  );
+  const { weeklyQ, reportData } = useWeeklyReportQuery(reportId, focusedAuthorId);
   useCanonicalReportRedirect({
     enabled: redirectToCanonical,
     reportId,

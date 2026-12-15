@@ -12,9 +12,7 @@ it("leaves the existing-row update empty for an enabled provider", async () => {
     updatedAt: new Date("2026-07-06T00:00:00Z"),
   };
   const upsert = vi
-    .fn<
-      (args: Prisma.AiProviderControlUpsertArgs) => Promise<AiProviderControl>
-    >()
+    .fn<(args: Prisma.AiProviderControlUpsertArgs) => Promise<AiProviderControl>>()
     .mockResolvedValue(existingControl);
   const prisma = { aiProviderControl: { upsert } } as unknown as PrismaClient;
 

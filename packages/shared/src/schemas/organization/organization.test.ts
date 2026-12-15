@@ -19,10 +19,9 @@ describe("organizationUpdateSchema character guard", () => {
   });
 
   it("rejects a shortName containing an angle bracket", () => {
-    expect(
-      organizationUpdateSchema.safeParse({ shortName: "a<b", fullName: "ok" })
-        .success,
-    ).toBe(false);
+    expect(organizationUpdateSchema.safeParse({ shortName: "a<b", fullName: "ok" }).success).toBe(
+      false,
+    );
   });
 
   it("accepts a normal brand name with spaces, punctuation, and ampersand", () => {
@@ -101,9 +100,7 @@ describe.each([
         updatedAt: new Date(),
       };
       expect(schema.safeParse(identity).success).toBe(true);
-      expect(schema.safeParse({ ...identity, [field]: " \t\n " }).success).toBe(
-        false,
-      );
+      expect(schema.safeParse({ ...identity, [field]: " \t\n " }).success).toBe(false);
     },
   );
 });

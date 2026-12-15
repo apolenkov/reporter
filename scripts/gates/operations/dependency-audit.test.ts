@@ -94,13 +94,10 @@ const advisory = (severity: string): unknown => ({
   ],
 });
 
-test.each(["high", "critical"])(
-  "a %s advisory fails the audit",
-  async (severity) => {
-    answer = advisory(severity);
-    assert.notEqual(await audit(registry), 0);
-  },
-);
+test.each(["high", "critical"])("a %s advisory fails the audit", async (severity) => {
+  answer = advisory(severity);
+  assert.notEqual(await audit(registry), 0);
+});
 
 test("an unreachable audit endpoint fails the audit", async () => {
   assert.notEqual(await audit("http://127.0.0.1:9"), 0);

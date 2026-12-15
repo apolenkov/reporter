@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { PageRecord, RoleResult } from "./types.ts";
+import type { PageRecord, RoleResult } from "./states/types.ts";
 
 type Report = Readonly<{ results: readonly RoleResult[] }>;
 
@@ -30,9 +30,7 @@ export function countRuns(report: Report): ReadonlyMap<string, RunCounts> {
         pressed: steps.filter((step) => step.action === "pressed").length,
         skipped: steps.filter((step) => step.action !== "pressed").length,
         gone: steps.filter((step) => isGone(step.reason)).length,
-        pages: Object.fromEntries(
-          run.pages.map((page) => [page.key, pressedOn(page)]),
-        ),
+        pages: Object.fromEntries(run.pages.map((page) => [page.key, pressedOn(page)])),
       });
     }
   return counts;
@@ -52,25 +50,16 @@ export function differences(
       continue;
     }
     if (a.pressed !== b.pressed || a.gone !== b.gone)
-      lines.push(
-        `${key}: pressed ${a.pressed} vs ${b.pressed}, gone ${a.gone} vs ${b.gone}`,
-      );
-    for (const page of new Set([
-      ...Object.keys(a.pages),
-      ...Object.keys(b.pages),
-    ]))
+      lines.push(`${key}: pressed ${a.pressed} vs ${b.pressed}, gone ${a.gone} vs ${b.gone}`);
+    for (const page of new Set([...Object.keys(a.pages), ...Object.keys(b.pages)]))
       if (a.pages[page] !== b.pages[page])
-        lines.push(
-          `  ${page}: ${String(a.pages[page])} vs ${String(b.pages[page])}`,
-        );
+        lines.push(`  ${page}: ${String(a.pages[page])} vs ${String(b.pages[page])}`);
   }
   return lines;
 }
 
 function load(directory: string): Report {
-  return JSON.parse(
-    readFileSync(join(directory, "report.json"), "utf8"),
-  ) as Report;
+  return JSON.parse(readFileSync(join(directory, "report.json"), "utf8")) as Report;
 }
 
 if (import.meta.main) {
@@ -78,9 +67,7 @@ if (import.meta.main) {
   if (!one || !two) throw new Error("Usage: compare.ts <run-dir> <run-dir>");
   const first = countRuns(load(one));
   const second = countRuns(load(two));
-  for (const [key, a] of [...first].toSorted((x, y) =>
-    x[0].localeCompare(y[0]),
-  )) {
+  for (const [key, a] of [...first].toSorted((x, y) => x[0].localeCompare(y[0]))) {
     const b = second.get(key);
     console.log(
       `${key}: pressed ${a.pressed} / ${String(b?.pressed)}, skipped ${a.skipped} / ${String(b?.skipped)}, gone ${a.gone} / ${String(b?.gone)}`,

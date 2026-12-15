@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { MS_PER_SECOND, SLOW_LIST } from "./constants.ts";
 import { text } from "./logs.ts";
-import type { RunDir } from "./run-dir.ts";
+import type { RunDir } from "./procedures/run-dir.ts";
 
 interface Context {
   role: string;
@@ -25,8 +25,7 @@ function contextOf(o: Record<string, unknown>, ctx: Context): Context {
 
 function timings(o: Record<string, unknown>, where: string): Slow[] {
   const found: Slow[] = [];
-  if (typeof o.loadMs === "number")
-    found.push({ ms: o.loadMs, label: `load ${where}` });
+  if (typeof o.loadMs === "number") found.push({ ms: o.loadMs, label: `load ${where}` });
   if (typeof o.responseMs === "number" && typeof o.name === "string")
     found.push({ ms: o.responseMs, label: `press "${o.name}" ${where}` });
   return found;
@@ -45,15 +44,12 @@ function visit(value: unknown, ctx: Context, slow: Slow[]): void {
 }
 
 /** Wall time of one crawler report and its slowest page loads and presses. */
-export function crawlSummary(
-  run: RunDir,
-  dir: string,
-): { line: string; slow: string[] } {
-  if (!run.exists(`${dir}/report.json`))
-    return { line: `_${dir}: no report.json_`, slow: [] };
-  const rep = JSON.parse(
-    readFileSync(join(run.path, dir, "report.json"), "utf8"),
-  ) as { wallMs?: number; results?: unknown };
+export function crawlSummary(run: RunDir, dir: string): { line: string; slow: string[] } {
+  if (!run.exists(`${dir}/report.json`)) return { line: `_${dir}: no report.json_`, slow: [] };
+  const rep = JSON.parse(readFileSync(join(run.path, dir, "report.json"), "utf8")) as {
+    wallMs?: number;
+    results?: unknown;
+  };
   const slow: Slow[] = [];
   visit(rep.results, { role: "", width: "", page: "" }, slow);
   const seconds = Math.round((rep.wallMs ?? 0) / MS_PER_SECOND);

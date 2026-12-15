@@ -8,9 +8,7 @@ import {
 const BASELINE_REVISION_ID = "a0000000-0000-4000-8000-00000000a001";
 
 /** Create disabled control only when absent; preserve existing operator state. */
-export async function seedAiProviderControl(
-  prisma: PrismaClient,
-): Promise<void> {
+export async function seedAiProviderControl(prisma: PrismaClient): Promise<void> {
   await prisma.aiProviderControl.upsert({
     where: { id: "singleton" },
     update: {},
@@ -24,9 +22,7 @@ export async function seedAiProviderControl(
  * converge on the same feature-local revision without replacing an operator
  * or rollout-created control row.
  */
-export async function seedAiPromptBaseline(
-  prisma: PrismaClient,
-): Promise<void> {
+export async function seedAiPromptBaseline(prisma: PrismaClient): Promise<void> {
   const entry = aiFeaturePromptCatalog.require(REPORT_ASSISTANT_FEATURE_KEY);
   const composed = entry.compose(entry.defaultEditableInstructions);
   const lockedCoreSnapshot = Object.fromEntries(

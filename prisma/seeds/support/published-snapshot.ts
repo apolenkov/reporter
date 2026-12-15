@@ -14,8 +14,7 @@ async function replaceSeedPublishedProjections(
   snapshot: Prisma.JsonValue | Prisma.InputJsonValue,
 ): Promise<void> {
   const parsed = parsePublishedSnapshot(snapshot);
-  const projections =
-    parsed === null ? null : buildPublishedProjections(parsed);
+  const projections = parsed === null ? null : buildPublishedProjections(parsed);
   await tx.publishedSearchDocument.deleteMany({ where: { reportId } });
   await tx.publishedSectionScope.deleteMany({ where: { reportId } });
   if (projections === null) return;
@@ -61,9 +60,7 @@ export function provisionalPublishedSnapshot(input: {
   });
 }
 
-export async function finalizePublishedSnapshots(
-  prisma: PrismaClient,
-): Promise<void> {
+export async function finalizePublishedSnapshots(prisma: PrismaClient): Promise<void> {
   const reportIds = await prisma.report.findMany({
     where: { status: "published" },
     select: { id: true },
@@ -76,10 +73,7 @@ export async function finalizePublishedSnapshots(
         include: reportFullIncludeForSnapshot,
       });
       const snapshot = buildAssembledReportFromPrismaRow(report);
-      const snapshotJson = toPublishedSnapshotJson(
-        snapshot,
-        toSectionRecordOmissions(report),
-      );
+      const snapshotJson = toPublishedSnapshotJson(snapshot, toSectionRecordOmissions(report));
       await tx.report.update({
         where: { id },
         data: { publishedSnapshot: snapshotJson },

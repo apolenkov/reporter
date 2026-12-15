@@ -30,14 +30,10 @@ describe("published record identity", () => {
     };
 
     expect(publishedItemReadModelSchema.safeParse(item).success).toBe(true);
-    expect(
-      publishedItemReadModelSchema.safeParse({ ...item, id: undefined })
-        .success,
-    ).toBe(false);
-    expect(
-      publishedItemReadModelSchema.safeParse({ ...item, stableId: undefined })
-        .success,
-    ).toBe(false);
+    expect(publishedItemReadModelSchema.safeParse({ ...item, id: undefined }).success).toBe(false);
+    expect(publishedItemReadModelSchema.safeParse({ ...item, stableId: undefined }).success).toBe(
+      false,
+    );
   });
 
   it("applies the identity requirement to risks and decisions", () => {

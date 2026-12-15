@@ -1,9 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import {
-  ItemType,
-  ItemWorkflowStatus,
-  TrafficLightStatus,
-} from "@prisma/client";
+import { ItemType, ItemWorkflowStatus, TrafficLightStatus } from "@prisma/client";
 
 import { LEAD_OLGA_ID } from "../support/seed-constants.js";
 import {
@@ -15,11 +11,11 @@ import {
   STAGE_SUPPORT,
 } from "./seed-advanced.anchors.js";
 import { ACTIVE_SUFFIX, itemId, sectionId } from "./seed-advanced.ids.js";
-import { upsertItem } from "./seed-advanced.rows.js";
+import { upsertItem } from "./seed-advanced/seed-advanced.rows.js";
 import {
   ownedStageName,
   type StageOwnership,
-} from "./seed-advanced.stage-names.js";
+} from "./seed-advanced-2/seed-advanced.stage-names.js";
 
 const OLGA_DEVOPS_ITEM_SEQ = 6;
 
@@ -75,12 +71,7 @@ export async function seedCrossAuthorOverlay(
     tag: "infra",
     workflowStatus: ItemWorkflowStatus.in_progress,
     stageNames: [
-      ownedStageName(
-        LEAD_OLGA_ID,
-        PRODUCT_PAYMENT_GATEWAY,
-        STAGE_NAME_DEVOPS,
-        ownership,
-      ),
+      ownedStageName(LEAD_OLGA_ID, PRODUCT_PAYMENT_GATEWAY, STAGE_NAME_DEVOPS, ownership),
     ],
   });
 }

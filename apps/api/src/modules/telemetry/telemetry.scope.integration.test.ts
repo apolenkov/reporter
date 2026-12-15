@@ -9,9 +9,9 @@ import {
   disconnectTestPrisma,
   seedTestData,
   TEST_IDS,
-} from "../../test-utils/prisma-test-helper.js";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { TelemetryPrismaRepository } from "./telemetry.prisma-repository.js";
-import { TelemetryService } from "./telemetry.service.js";
+import { TelemetryService } from "./telemetry/telemetry.service.js";
 
 const GROUP_B = "b0000000-0000-4000-8000-00000000000b";
 const LEAD_B = "b0000000-0000-4000-8000-0000000000b1";
@@ -91,9 +91,7 @@ const headA: UserSession = {
 
 describe("Telemetry group scoping (integration)", () => {
   const prisma = createTestPrisma();
-  const repository = new TelemetryPrismaRepository(
-    prisma as unknown as PrismaService,
-  );
+  const repository = new TelemetryPrismaRepository(prisma as unknown as PrismaService);
   const service = new TelemetryService(repository, {
     getOrCompute: (_key, compute) => compute(),
   });
@@ -438,15 +436,9 @@ describe("Telemetry group scoping (integration)", () => {
         reportingGroupId: TEST_IDS.group,
       },
     });
-    const reopenedPeriodStart = new Date(
-      settled.periodStart.getTime() + 7 * 86_400_000,
-    );
-    const reopenedPeriodEnd = new Date(
-      settled.periodEnd.getTime() + 7 * 86_400_000,
-    );
-    const reopenedDeadline = new Date(
-      settled.deadline.getTime() + 7 * 86_400_000,
-    );
+    const reopenedPeriodStart = new Date(settled.periodStart.getTime() + 7 * 86_400_000);
+    const reopenedPeriodEnd = new Date(settled.periodEnd.getTime() + 7 * 86_400_000);
+    const reopenedDeadline = new Date(settled.deadline.getTime() + 7 * 86_400_000);
     await prisma.report.create({
       data: {
         id: REOPENED_REPORT,
@@ -495,12 +487,8 @@ describe("Telemetry group scoping (integration)", () => {
       },
     });
 
-    await expect(
-      repository.activeLeadsLastPublishedPeriod(headA),
-    ).resolves.toBe(1);
-    await expect(
-      repository.lateSectionsLastPublishedPeriod(headA),
-    ).resolves.toBe(1);
+    await expect(repository.activeLeadsLastPublishedPeriod(headA)).resolves.toBe(1);
+    await expect(repository.lateSectionsLastPublishedPeriod(headA)).resolves.toBe(1);
     await expect(repository.onTimeRatioPerPeriod(1, headA)).resolves.toEqual({
       latestPeriodRatio: 0,
       ratios: [0],
@@ -511,12 +499,8 @@ describe("Telemetry group scoping (integration)", () => {
       data: { periodStatus: "published", periodState: "published" },
     });
 
-    await expect(
-      repository.activeLeadsLastPublishedPeriod(headA),
-    ).resolves.toBe(1);
-    await expect(
-      repository.lateSectionsLastPublishedPeriod(headA),
-    ).resolves.toBe(0);
+    await expect(repository.activeLeadsLastPublishedPeriod(headA)).resolves.toBe(1);
+    await expect(repository.lateSectionsLastPublishedPeriod(headA)).resolves.toBe(0);
     await expect(repository.onTimeRatioPerPeriod(1, headA)).resolves.toEqual({
       latestPeriodRatio: 1,
       ratios: [1],

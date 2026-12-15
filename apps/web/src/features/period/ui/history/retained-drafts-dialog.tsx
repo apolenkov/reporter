@@ -17,7 +17,7 @@ import {
   writeRetainedDraftCopy,
 } from "../../../../shared/lib/navigation/retained-draft-copy";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
-import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links";
+import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { retainedDraftSourceReason } from "../../model/retained-draft-source";
 
 /** The history entry whose kept drafts the dialog reads. */
@@ -32,10 +32,7 @@ interface RetainedDraftsDialogProps {
   readonly onClose: () => void;
 }
 
-type AvailableDrafts = Extract<
-  RetainedIncompleteRecordsOutput,
-  { status: "available" }
->;
+type AvailableDrafts = Extract<RetainedIncompleteRecordsOutput, { status: "available" }>;
 
 const BUTTON_CLASS =
   "btn-press inline-flex min-h-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-3 py-1.5 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] sm:min-h-0";
@@ -91,9 +88,7 @@ function toDraftTexts(drafts: AvailableDrafts): readonly DraftText[] {
 }
 
 const clipboardText = (draft: DraftText): string =>
-  [draft.text, ...draft.details.map(([label, value]) => `${label}: ${value}`)]
-    .join("\n")
-    .trim();
+  [draft.text, ...draft.details.map(([label, value]) => `${label}: ${value}`)].join("\n").trim();
 
 async function copyDraft(draft: DraftText): Promise<void> {
   try {
@@ -110,12 +105,8 @@ function DraftRow({ draft }: { readonly draft: DraftText }) {
   return (
     <li className="grid gap-3 border-t border-[var(--color-border-subtle)] py-3 first:border-t-0 first:pt-0">
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {draft.kind}
-        </p>
-        <p className="mt-0.5 text-sm break-words text-[var(--color-foreground)]">
-          {draft.text}
-        </p>
+        <p className="text-xs font-semibold text-[var(--color-muted-foreground)]">{draft.kind}</p>
+        <p className="mt-0.5 text-sm break-words text-[var(--color-foreground)]">{draft.text}</p>
         {draft.details.length > 0 && (
           <dl className="mt-1.5 space-y-0.5 text-[13px] text-[var(--color-muted-foreground)]">
             {draft.details.map(([label, value]) => (
@@ -160,9 +151,9 @@ function AvailableBody({ drafts }: { readonly drafts: AvailableDrafts }) {
         ))}
       </ul>
       <p className="text-[13px] text-[var(--color-muted-foreground)]">
-        Copy to your current report to choose an eligible context and review the
-        details. Nothing is added until you save. These source drafts stay
-        unchanged and are available only as long as the report keeps them.
+        Copy to your current report to choose an eligible context and review the details. Nothing is
+        added until you save. These source drafts stay unchanged and are available only as long as
+        the report keeps them.
       </p>
     </>
   );
@@ -220,17 +211,12 @@ function DialogBody({ source }: { readonly source: RetainedDraftsSource }) {
  * author's own past sections still keeps. Copying is explicit and goes through
  * a separate create composer: opening the view never creates or changes a record.
  */
-export function RetainedDraftsDialog({
-  source,
-  onClose,
-}: RetainedDraftsDialogProps) {
+export function RetainedDraftsDialog({ source, onClose }: RetainedDraftsDialogProps) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent restoreFocusToPrevious>
         <DialogTitle>Unfinished drafts</DialogTitle>
-        <DialogDescription>
-          {source.periodLabel}. Only you can see them.
-        </DialogDescription>
+        <DialogDescription>{source.periodLabel}. Only you can see them.</DialogDescription>
         <DialogBody source={source} />
         <div className="flex justify-end">
           <Link href={LEAD_REPORT_ROUTE} className={BUTTON_CLASS}>

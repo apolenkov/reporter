@@ -127,9 +127,7 @@ interface ActiveSelectionControls {
 
 // Selection is stored PAIRED with the hit list it was made in; a new result
 // set naturally resets it to 0 without a reset effect.
-function useActiveSelection(
-  hits: readonly SearchHit[],
-): ActiveSelectionControls {
+function useActiveSelection(hits: readonly SearchHit[]): ActiveSelectionControls {
   const [active, setActive] = useState<ActiveSelection | null>(null);
 
   return {
@@ -153,8 +151,11 @@ export function useSearchController(scope: SearchScope): SearchController {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
 
-  const { enabled, hits, omissions, isError, isFetching, retry } =
-    useSearchHits(q, scope, isViewer);
+  const { enabled, hits, omissions, isError, isFetching, retry } = useSearchHits(
+    q,
+    scope,
+    isViewer,
+  );
   const containerRef = useRef<HTMLDivElement | null>(null);
   useDismissOnOutsidePointer({
     open,

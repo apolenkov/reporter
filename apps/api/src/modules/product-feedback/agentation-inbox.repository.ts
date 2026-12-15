@@ -2,14 +2,14 @@ import type { Prisma } from "@prisma/client";
 import { normalizeFeedbackPath } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import { THREAD_MESSAGES_INCLUDE } from "./agentation.repository.helpers.js";
-import { projectAgentation } from "./agentation-inbox-projection.js";
-import { annotationScope } from "./agentation-scope.js";
 import {
   type FeedbackAccess,
   type FeedbackPage,
   type FeedbackQuery,
-} from "./product-feedback.repository.js";
+} from "./agentation/product-feedback.repository.js";
+import { projectAgentation } from "./agentation-inbox-projection.js";
+import { THREAD_MESSAGES_INCLUDE } from "./agentation-reads/agentation.repository.helpers.js";
+import { annotationScope } from "./agentation-reads/agentation-scope.js";
 export { annotationIdFromInboxId } from "./agentation-inbox-projection.js";
 const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 50;
@@ -39,15 +39,9 @@ function whereFor(
 export class AgentationInboxRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(
-    access: FeedbackAccess,
-    query: FeedbackQuery = {},
-  ): Promise<FeedbackPage> {
+  async list(access: FeedbackAccess, query: FeedbackQuery = {}): Promise<FeedbackPage> {
     const where = whereFor(access, query);
-    const limit = Math.min(
-      MAX_PAGE_SIZE,
-      Math.max(1, query.limit ?? DEFAULT_PAGE_SIZE),
-    );
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, query.limit ?? DEFAULT_PAGE_SIZE));
     const page = Math.max(1, query.page ?? 1);
     const [rows, total] = await Promise.all([
       this.prisma.agentationAnnotation.findMany({

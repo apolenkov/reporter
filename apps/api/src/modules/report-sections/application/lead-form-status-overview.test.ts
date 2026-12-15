@@ -1,6 +1,8 @@
 import { leadStatusOverviewOutputSchema } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { LeadFormAccessError, LeadFormService } from "./lead-form/lead-form.service.js";
+import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./lead-form/report-sections-telemetry.port.js";
 import {
   AUTHOR_ID,
   createMockRepository,
@@ -9,9 +11,7 @@ import {
   OTHER_USER_ID,
   PROJECT_ID,
   REPORT_ID,
-} from "./__tests__/lead-form-contract-harness.js";
-import { LeadFormAccessError, LeadFormService } from "./lead-form.service.js";
-import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./report-sections-telemetry.port.js";
+} from "./tests/lead-form-contract-harness.js";
 
 const PERIOD = {
   reportId: REPORT_ID,
@@ -47,9 +47,7 @@ describe("LeadFormService — getStatusOverview", () => {
       },
     });
     const repo = createMockRepository({
-      getSectionForPeriod: vi
-        .fn()
-        .mockResolvedValue(forPeriod(ownerSection, false)),
+      getSectionForPeriod: vi.fn().mockResolvedValue(forPeriod(ownerSection, false)),
       getStatusOverviewPeriods,
     });
 
@@ -67,12 +65,7 @@ describe("LeadFormService — getStatusOverview", () => {
       availability: "unavailable",
       reason: "no_predecessor",
     });
-    expect(getStatusOverviewPeriods).toHaveBeenCalledWith(
-      REPORT_ID,
-      AUTHOR_ID,
-      AUTHOR_ID,
-      "lead",
-    );
+    expect(getStatusOverviewPeriods).toHaveBeenCalledWith(REPORT_ID, AUTHOR_ID, AUTHOR_ID, "lead");
     // The overview shows finished records only, to the author as well.
     expect(repo.getOwnDraftSection).not.toHaveBeenCalled();
   });
@@ -88,10 +81,12 @@ describe("LeadFormService — getStatusOverview", () => {
     });
 
     await expect(
-      new LeadFormService(
-        repo,
-        NOOP_REPORT_SECTIONS_TELEMETRY,
-      ).getStatusOverview(REPORT_ID, AUTHOR_ID, "lead", OTHER_USER_ID),
+      new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY).getStatusOverview(
+        REPORT_ID,
+        AUTHOR_ID,
+        "lead",
+        OTHER_USER_ID,
+      ),
     ).rejects.toBeInstanceOf(LeadFormAccessError);
     expect(getStatusOverviewPeriods).not.toHaveBeenCalled();
   });
@@ -124,12 +119,7 @@ describe("LeadFormService — getStatusOverview", () => {
         .fn()
         .mockImplementation((_reportId: string, authorId: string) =>
           Promise.resolve(
-            forPeriod(
-              authorId === OTHER_USER_ID
-                ? foreign
-                : structuredClone(draftSection),
-              false,
-            ),
+            forPeriod(authorId === OTHER_USER_ID ? foreign : structuredClone(draftSection), false),
           ),
         ),
       getSharedNonArchivedProductIds: vi.fn().mockResolvedValue([PROJECT_ID]),

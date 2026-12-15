@@ -10,9 +10,7 @@ import {
 // Contract under test: resolveDevLoginIdentity switches among EXISTING seeded
 // users and NEVER fabricates a phantom user — an unknown email resolves to null
 // so the handler can fail clearly (404).
-function fakePrisma(
-  row: { name: string; samlId: string } | null,
-): PrismaClient {
+function fakePrisma(row: { name: string; samlId: string } | null): PrismaClient {
   return {
     user: {
       findFirst: vi.fn(() => Promise.resolve(row)),
@@ -75,11 +73,7 @@ describe("resolveDevLoginIdentity", () => {
     // role or name default.
     const prisma = fakePrisma({ name: "Renamed Head", samlId: "head-1" });
 
-    const identity = await resolveDevLoginIdentity(
-      prisma,
-      "head" satisfies Role,
-      emptyQuery,
-    );
+    const identity = await resolveDevLoginIdentity(prisma, "head" satisfies Role, emptyQuery);
 
     expect(identity?.displayName).toBe("Renamed Head");
   });
@@ -109,42 +103,30 @@ describe("safeRedirectPath — same-origin redirect validation", () => {
 
 describe("resolveDevLoginRedirectUrl — validate and construct with one parse", () => {
   it("resolves a same-origin path against the app origin", () => {
-    expect(
-      resolveDevLoginRedirectUrl("/admin", ROLE_DEFAULT, FRONTEND_URL),
-    ).toBe("http://localhost:3000/admin");
+    expect(resolveDevLoginRedirectUrl("/admin", ROLE_DEFAULT, FRONTEND_URL)).toBe(
+      "http://localhost:3000/admin",
+    );
   });
 
   it("neutralises userinfo injection (@evil.com) to an on-origin path", () => {
-    const url = new URL(
-      resolveDevLoginRedirectUrl("@evil.com", ROLE_DEFAULT, FRONTEND_URL),
-    );
+    const url = new URL(resolveDevLoginRedirectUrl("@evil.com", ROLE_DEFAULT, FRONTEND_URL));
     expect(url.host).toBe("localhost:3000");
   });
 
   it("falls back to the role default for off-origin / backslash targets", () => {
     const fallbackUrl = `http://localhost:3000${ROLE_DEFAULT}`;
-    expect(
-      resolveDevLoginRedirectUrl(
-        String.raw`/\evil.com`,
-        ROLE_DEFAULT,
-        FRONTEND_URL,
-      ),
-    ).toBe(fallbackUrl);
-    expect(
-      resolveDevLoginRedirectUrl("//evil.com", ROLE_DEFAULT, FRONTEND_URL),
-    ).toBe(fallbackUrl);
-    expect(
-      resolveDevLoginRedirectUrl(
-        "https://evil.com",
-        ROLE_DEFAULT,
-        FRONTEND_URL,
-      ),
-    ).toBe(fallbackUrl);
+    expect(resolveDevLoginRedirectUrl(String.raw`/\evil.com`, ROLE_DEFAULT, FRONTEND_URL)).toBe(
+      fallbackUrl,
+    );
+    expect(resolveDevLoginRedirectUrl("//evil.com", ROLE_DEFAULT, FRONTEND_URL)).toBe(fallbackUrl);
+    expect(resolveDevLoginRedirectUrl("https://evil.com", ROLE_DEFAULT, FRONTEND_URL)).toBe(
+      fallbackUrl,
+    );
   });
 
   it("falls back to the role default when no redirect is supplied", () => {
-    expect(
-      resolveDevLoginRedirectUrl(undefined, ROLE_DEFAULT, FRONTEND_URL),
-    ).toBe("http://localhost:3000/head/dashboard");
+    expect(resolveDevLoginRedirectUrl(undefined, ROLE_DEFAULT, FRONTEND_URL)).toBe(
+      "http://localhost:3000/head/dashboard",
+    );
   });
 });

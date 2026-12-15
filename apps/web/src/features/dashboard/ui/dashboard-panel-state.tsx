@@ -1,4 +1,4 @@
-import { Skeleton } from "@weeklyreport/ui/components/ui/skeleton";
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 
 import {
@@ -6,7 +6,7 @@ import {
   QUEUE_ACTIONS_CLASS,
   QUEUE_META_CLASS,
   QUEUE_ROW_GRID_CLASS,
-} from "./lead-row-format";
+} from "./dashboard-source-slot/lead-row-format";
 
 const PANEL_HEIGHT_CLASS = {
   kpi: "h-24",
@@ -51,11 +51,7 @@ function LeadsQueueSkeleton() {
   );
 }
 
-export function DashboardPanelLoading({
-  kind,
-}: {
-  readonly kind: DashboardPanelKind;
-}) {
+export function DashboardPanelLoading({ kind }: { readonly kind: DashboardPanelKind }) {
   return (
     <div
       data-testid={`dashboard-${kind}-loading`}
@@ -94,17 +90,10 @@ export function DashboardPanelIssue({
       role="alert"
     >
       <div className="flex items-start gap-3">
-        <AlertTriangle
-          aria-hidden="true"
-          className="mt-0.5 h-5 w-5 text-[var(--color-warning)]"
-        />
+        <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 text-[var(--color-warning)]" />
         <div>
-          <h2 className="font-semibold text-[var(--color-foreground)]">
-            {title}
-          </h2>
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            {description}
-          </p>
+          <h2 className="font-semibold text-[var(--color-foreground)]">{title}</h2>
+          <p className="text-sm text-[var(--color-muted-foreground)]">{description}</p>
         </div>
       </div>
       <button

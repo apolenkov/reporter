@@ -77,9 +77,7 @@ describe("buildProductScopedSlides", () => {
     if (product === undefined) throw new Error("expected a product slide");
     expect(product.ownerName).toBe("Portal");
     expect(
-      product.grid?.products[0]?.subsections.flatMap(
-        (subsection) => subsection.columns.current,
-      ),
+      product.grid?.products[0]?.subsections.flatMap((subsection) => subsection.columns.current),
     ).toEqual([expect.objectContaining({ id: "item-1", text: "Triage item" })]);
   });
 
@@ -91,9 +89,7 @@ describe("buildProductScopedSlides", () => {
         authorId: "lead-2",
         authorName: "Alex Morgan",
         projects: [],
-        referencedProjects: [
-          { projectId: "p1", projectName: "Stale portal name" },
-        ],
+        referencedProjects: [{ projectId: "p1", projectName: "Stale portal name" }],
         decisions: [
           {
             id: "decision-1",
@@ -114,9 +110,7 @@ describe("buildProductScopedSlides", () => {
       products: ["Ivan P.", "Alex M."],
     });
     expect(slides[0]?.grid?.products).toHaveLength(1);
-    expect(
-      slides[0]?.grid?.products[0]?.subsections[0]?.columns.decisions,
-    ).toEqual([
+    expect(slides[0]?.grid?.products[0]?.subsections[0]?.columns.decisions).toEqual([
       expect.objectContaining({
         id: "decision-1",
         authorId: "lead-2",
@@ -225,10 +219,7 @@ describe("buildProductScopedSlides", () => {
       { id: "item-lead-1", authorId: "lead-1" },
       { id: "item-lead-2", authorId: "lead-2" },
     ]);
-    expect(columns?.risks.map(({ authorId }) => authorId)).toEqual([
-      "lead-1",
-      "lead-2",
-    ]);
+    expect(columns?.risks.map(({ authorId }) => authorId)).toEqual(["lead-1", "lead-2"]);
     expect(
       grid?.priorityStrip.map(({ id, authorId, rank }) => ({
         id,

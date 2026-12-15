@@ -78,11 +78,9 @@ describe("installClientLogger", () => {
 describe("window capture", () => {
   async function captureListeners() {
     const listeners = new Map<string, EventListener>();
-    vi.spyOn(window, "addEventListener").mockImplementation(
-      (type, listener) => {
-        listeners.set(type, listener as EventListener);
-      },
-    );
+    vi.spyOn(window, "addEventListener").mockImplementation((type, listener) => {
+      listeners.set(type, listener as EventListener);
+    });
     const fetchMock = vi.fn().mockResolvedValue(new Response());
     vi.stubGlobal("fetch", fetchMock);
     const { installClientLogger } = await import("./client-logger");
@@ -95,52 +93,49 @@ describe("window capture", () => {
     ["console-warn", "console", "warn"],
     ["window-error", "window-error", "error"],
     ["unhandled-rejection", "unhandled-rejection", "error"],
-  ] as const)(
-    "keeps private %s data out of the forwarded batch",
-    async (kind, source, level) => {
-      const eventTime = 1_785_608_000_000;
-      vi.setSystemTime(eventTime);
-      const secret = "CLIENT_PRIVATE_MARKER";
-      const privateUrl = `https://person:${secret}@weeklyreport.test/lead/report?token=${secret}#${secret}`;
-      vi.stubGlobal("window", {
-        location: { href: privateUrl },
-        addEventListener: vi.fn(),
-      });
-      const { listeners, fetchMock } = await captureListeners();
-      const error = new Error(`Request failed: ${secret}`);
-      error.stack = `Error: ${secret}\n at ${privateUrl}`;
+  ] as const)("keeps private %s data out of the forwarded batch", async (kind, source, level) => {
+    const eventTime = 1_785_608_000_000;
+    vi.setSystemTime(eventTime);
+    const secret = "CLIENT_PRIVATE_MARKER";
+    const privateUrl = `https://person:${secret}@weeklyreport.test/lead/report?token=${secret}#${secret}`;
+    vi.stubGlobal("window", {
+      location: { href: privateUrl },
+      addEventListener: vi.fn(),
+    });
+    const { listeners, fetchMock } = await captureListeners();
+    const error = new Error(`Request failed: ${secret}`);
+    error.stack = `Error: ${secret}\n at ${privateUrl}`;
 
-      if (kind === "console-error") console.error(error, { token: secret });
-      if (kind === "console-warn") console.warn(secret, { password: secret });
-      if (kind === "window-error") {
-        listeners.get("error")?.(
-          new ErrorEvent("error", {
-            message: secret,
-            filename: privateUrl,
-            error,
-          }),
-        );
-      }
-      if (kind === "unhandled-rejection") {
-        listeners.get("unhandledrejection")?.(
-          Object.assign(new Event("unhandledrejection"), { reason: error }),
-        );
-      }
-      await vi.advanceTimersByTimeAsync(2000);
+    if (kind === "console-error") console.error(error, { token: secret });
+    if (kind === "console-warn") console.warn(secret, { password: secret });
+    if (kind === "window-error") {
+      listeners.get("error")?.(
+        new ErrorEvent("error", {
+          message: secret,
+          filename: privateUrl,
+          error,
+        }),
+      );
+    }
+    if (kind === "unhandled-rejection") {
+      listeners.get("unhandledrejection")?.(
+        Object.assign(new Event("unhandledrejection"), { reason: error }),
+      );
+    }
+    await vi.advanceTimersByTimeAsync(2000);
 
-      const entries = postedEntries(fetchMock);
-      expect(JSON.stringify(entries)).not.toContain(secret);
-      expect(entries).toMatchObject([
-        {
-          source,
-          level,
-          url: "https://weeklyreport.test/lead/report",
-          ts: eventTime,
-        },
-      ]);
-      expect(entries[0]).not.toHaveProperty("stack");
-    },
-  );
+    const entries = postedEntries(fetchMock);
+    expect(JSON.stringify(entries)).not.toContain(secret);
+    expect(entries).toMatchObject([
+      {
+        source,
+        level,
+        url: "https://weeklyreport.test/lead/report",
+        ts: eventTime,
+      },
+    ]);
+    expect(entries[0]).not.toHaveProperty("stack");
+  });
 
   it("captures window errors and unhandled rejections", async () => {
     const { listeners, fetchMock } = await captureListeners();

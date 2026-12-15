@@ -1,18 +1,12 @@
-import type {
-  ReportSectionReadModel,
-  TrafficLightStatus,
-} from "@weeklyreport/shared";
+import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
 
-import { persistableItemStatusToWorkflow } from "../../item-status";
+import { persistableItemStatusToWorkflow } from "../../item-status/item-status";
 import { isUnconfirmedCarried } from "../../lead-actions/lead-item-actions";
-import type { DecisionEntry, KanbanItem, RiskEntry } from "../../types";
+import type { DecisionEntry, KanbanItem, RiskEntry } from "../../status-overview-next-step/types";
 export { mergeProductDraft } from "./lead-form-draft-product-merge";
 
 type DraftSection = ReportSectionReadModel;
-type ResolvedKanbanItem = Exclude<
-  KanbanItem,
-  { readonly parent: { readonly kind: "unresolved" } }
->;
+type ResolvedKanbanItem = Exclude<KanbanItem, { readonly parent: { readonly kind: "unresolved" } }>;
 
 export function mergeActivityStatusDraft(
   section: DraftSection,
@@ -26,9 +20,7 @@ export function mergeActivityStatusDraft(
   return {
     ...section,
     activities: section.activities.map((activity) =>
-      activity.activityId === activityId
-        ? { ...activity, ...fields }
-        : activity,
+      activity.activityId === activityId ? { ...activity, ...fields } : activity,
     ),
   };
 }
@@ -38,11 +30,7 @@ interface Identity {
   readonly stableId?: string | undefined;
 }
 
-function addUniqueIdentity(
-  value: string | undefined,
-  seen: Set<string>,
-  error: string,
-) {
+function addUniqueIdentity(value: string | undefined, seen: Set<string>, error: string) {
   if (value && seen.has(value)) throw new Error(error);
   if (value) seen.add(value);
 }
@@ -56,10 +44,7 @@ function validateIdentities(rows: readonly Identity[]) {
   }
 }
 
-function identityMatcher<T extends Identity>(
-  existing: readonly T[],
-  next: readonly Identity[],
-) {
+function identityMatcher<T extends Identity>(existing: readonly T[], next: readonly Identity[]) {
   const byId = new Map<string, T>();
   const byStable = new Map<string, T>();
   validateIdentities(existing);
@@ -72,18 +57,12 @@ function identityMatcher<T extends Identity>(
   return (row: Identity): T | undefined => {
     const byPhysical = row.id ? byId.get(row.id) : undefined;
     const byLineage = row.stableId ? byStable.get(row.stableId) : undefined;
-    if (
-      byPhysical &&
-      row.stableId &&
-      byPhysical.stableId &&
-      row.stableId !== byPhysical.stableId
-    )
+    if (byPhysical && row.stableId && byPhysical.stableId && row.stableId !== byPhysical.stableId)
       throw new Error("Record id and lineage mismatch");
     if (byLineage && byPhysical && byLineage !== byPhysical)
       throw new Error("Record id and lineage mismatch");
     const match = byLineage ?? byPhysical;
-    if (match && claimed.has(match))
-      throw new Error("Duplicate record lineage");
+    if (match && claimed.has(match)) throw new Error("Duplicate record lineage");
     if (match) claimed.add(match);
     return match;
   };
@@ -134,10 +113,7 @@ export function mergeDecisionDraft(
   return { ...section, decisions };
 }
 
-export function mergeRiskDraft(
-  section: DraftSection,
-  next: readonly RiskEntry[],
-): DraftSection {
+export function mergeRiskDraft(section: DraftSection, next: readonly RiskEntry[]): DraftSection {
   const editableRisks = next.filter((risk) => !risk.foreign);
   const match = identityMatcher(section.risks, editableRisks);
   const risks = editableRisks.map((risk) => {
@@ -195,17 +171,14 @@ function mergeItemRow(
           activityId: null,
           stageNames: item.stageNames,
         };
-  const pausedReason =
-    workflowStatus === "paused" ? (item.pausedReason ?? null) : null;
+  const pausedReason = workflowStatus === "paused" ? (item.pausedReason ?? null) : null;
   if (existing) {
     return {
       ...existing,
       ...parentFields,
       text: item.text,
       nextStepText:
-        item.nextStepText === undefined
-          ? (existing.nextStepText ?? null)
-          : item.nextStepText,
+        item.nextStepText === undefined ? (existing.nextStepText ?? null) : item.nextStepText,
       workflowStatus,
       priorityRank: item.priorityRank ?? null,
       pausedReason,
@@ -232,8 +205,7 @@ export function mergeItemsDraft(
   next: readonly KanbanItem[],
 ): DraftSection {
   const editableItems = next.filter(
-    (item): item is ResolvedKanbanItem =>
-      !item.foreign && item.parent.kind !== "unresolved",
+    (item): item is ResolvedKanbanItem => !item.foreign && item.parent.kind !== "unresolved",
   );
   const existingById = new Map(
     section.items.flatMap((item) =>
@@ -263,8 +235,6 @@ export function patchDraftItem(
 ): DraftSection {
   return {
     ...section,
-    items: section.items.map((item) =>
-      item.id === itemId ? { ...item, ...patch } : item,
-    ),
+    items: section.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
   };
 }

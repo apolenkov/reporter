@@ -7,13 +7,7 @@ import {
 } from "./reminder-recovery.validation.js";
 
 type SnapshotCollectionName =
-  | "groups"
-  | "periods"
-  | "policies"
-  | "projects"
-  | "reminderExecutions"
-  | "reminderRules"
-  | "users";
+  "groups" | "periods" | "policies" | "projects" | "reminderExecutions" | "reminderRules" | "users";
 
 interface AdminSnapshotIntegrityInput extends ReminderRecoverySnapshot {
   readonly users: readonly {
@@ -47,9 +41,7 @@ function validateUniqueKey<Row>(
   keyOf: (row: Row) => string,
   context: z.RefinementCtx,
 ): void {
-  const firstIndexes = new Map(
-    rows.map((row, index) => [keyOf(row), index] as const).toReversed(),
-  );
+  const firstIndexes = new Map(rows.map((row, index) => [keyOf(row), index] as const).toReversed());
   rows.forEach((row, index) => {
     const key = keyOf(row);
     const firstIndex = firstIndexes.get(key);
@@ -68,8 +60,7 @@ function validateUniqueKey<Row>(
  * comparator, live write boundaries, and case-insensitive lookups all share
  * this one function so two persisted users can never differ only by case.
  */
-export const normalizeEmail = (email: string): string =>
-  email.trim().toLowerCase();
+export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
 function validateIds(
   rows: readonly { readonly id: string }[],
@@ -123,26 +114,21 @@ function validateUniqueIdentities(
   );
 }
 
-function validateUserGroups(
-  snapshot: AdminSnapshotIntegrityInput,
-  context: z.RefinementCtx,
-): void {
+function validateUserGroups(snapshot: AdminSnapshotIntegrityInput, context: z.RefinementCtx): void {
   const groupIds = new Set(snapshot.groups.map((group) => group.id));
   snapshot.users.forEach((user, index) => {
     if (user.role !== "viewer" && user.reportingGroupId == null) {
       context.addIssue({
         code: "custom",
         path: ["users", index, "reportingGroupId"],
-        message:
-          "Snapshot users with lead, head, or admin roles require reportingGroupId.",
+        message: "Snapshot users with lead, head, or admin roles require reportingGroupId.",
       });
     }
     if (user.reportingGroupId != null && !groupIds.has(user.reportingGroupId)) {
       context.addIssue({
         code: "custom",
         path: ["users", index, "reportingGroupId"],
-        message:
-          "User reportingGroupId must reference a snapshot reporting group.",
+        message: "User reportingGroupId must reference a snapshot reporting group.",
       });
     }
   });

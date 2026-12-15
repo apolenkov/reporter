@@ -2,23 +2,17 @@ import type { UserSession } from "@weeklyreport/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
-import { createNullLogger } from "../../../lib/logger";
+import { createNullLogger } from "../../../lib/logger/logger";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
-import {
-  createPauseGate,
-  pauseBeforeTransaction,
-} from "../../../test-utils/paused-prisma.js";
+import { createPauseGate, pauseBeforeTransaction } from "../../../test-utils/paused-prisma.js";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
   TEST_IDS,
-} from "../../../test-utils/prisma-test-helper";
-import {
-  CarryOverPrismaRepository,
-  CarryOverService,
-} from "../../carry-over/index.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper";
+import { CarryOverPrismaRepository, CarryOverService } from "../../carry-over/index.js";
 import { applyRevokeTransition } from "../../report-sections/index.js";
 import { ReportSectionsPrismaRepository } from "../../report-sections/test-seams/index.js";
 import { ReviewAccessError } from "../application/review.service.js";
@@ -37,12 +31,8 @@ describe("review-actions (integration)", () => {
   let admin: { id: string };
 
   beforeAll(() => {
-    repo = new ReviewActionsPrismaRepository(
-      prisma as unknown as PrismaService,
-    );
-    sectionsRepo = new ReportSectionsPrismaRepository(
-      prisma as unknown as PrismaService,
-    );
+    repo = new ReviewActionsPrismaRepository(prisma as unknown as PrismaService);
+    sectionsRepo = new ReportSectionsPrismaRepository(prisma as unknown as PrismaService);
     service = new ReviewActionsService(repo);
   });
 
@@ -99,11 +89,7 @@ describe("review-actions (integration)", () => {
       const pausedRepo = new ReviewActionsPrismaRepository(
         pauseBeforeTransaction(prisma, gate.pause) as never,
       );
-      const pending = pausedRepo.acknowledge(
-        actor,
-        testData.report.id,
-        TEST_IDS.group,
-      );
+      const pending = pausedRepo.acknowledge(actor, testData.report.id, TEST_IDS.group);
       await gate.paused;
       await prisma.user.update({
         where: { id: testData.head.id },
@@ -162,11 +148,7 @@ describe("review-actions (integration)", () => {
       const pausedRepo = new ReviewActionsPrismaRepository(
         pauseBeforeTransaction(prisma, gate.pause) as never,
       );
-      const pending = pausedRepo.insertComment(
-        actor,
-        { itemId: item.id },
-        "must not write",
-      );
+      const pending = pausedRepo.insertComment(actor, { itemId: item.id }, "must not write");
       await gate.paused;
       await prisma.user.update({
         where: { id: testData.lead.id },
@@ -174,9 +156,7 @@ describe("review-actions (integration)", () => {
       });
       gate.release();
       await expect(pending).rejects.toBeInstanceOf(ReviewAccessError);
-      await expect(
-        prisma.recordComment.count({ where: { itemId: item.id } }),
-      ).resolves.toBe(0);
+      await expect(prisma.recordComment.count({ where: { itemId: item.id } })).resolves.toBe(0);
     });
   });
 
@@ -263,17 +243,13 @@ describe("review-actions (integration)", () => {
         expectedVersion: 1,
       });
 
-      const returned = expectDefined(
-        await sectionsRepo.getSectionById(testData.section.id),
-      );
+      const returned = expectDefined(await sectionsRepo.getSectionById(testData.section.id));
       expect(returned.version).toBe(1);
       expect(expectDefined(returned.reviews[0]).isCurrent).toBe(true);
 
       // A save bumps the version → the prior verdict auto-stales.
       await sectionsRepo.saveSection(returned, returned.version);
-      const afterEdit = expectDefined(
-        await sectionsRepo.getSectionById(testData.section.id),
-      );
+      const afterEdit = expectDefined(await sectionsRepo.getSectionById(testData.section.id));
       expect(afterEdit.version).toBe(2);
       expect(expectDefined(afterEdit.reviews[0]).isCurrent).toBe(false);
     });
@@ -290,10 +266,7 @@ describe("review-actions (integration)", () => {
           expectedVersion: 1,
         });
       // head + admin are two distinct reviewers → two SectionReview rows.
-      const [a, b] = await Promise.all([
-        post(testData.head.id),
-        post(admin.id),
-      ]);
+      const [a, b] = await Promise.all([post(testData.head.id), post(admin.id)]);
       const transitions = [a, b].filter((r) => r.unsubmitted).length;
       expect(transitions).toBe(1);
 

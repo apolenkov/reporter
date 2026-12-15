@@ -66,11 +66,9 @@ const validResponse = {
 
 describe("normalizeFeedbackPath", () => {
   it("drops origin, query, and fragment", () => {
-    expect(
-      normalizeFeedbackPath(
-        "https://reports.example.test/reports/123?token=secret#row",
-      ),
-    ).toBe("/reports/123");
+    expect(normalizeFeedbackPath("https://reports.example.test/reports/123?token=secret#row")).toBe(
+      "/reports/123",
+    );
   });
 
   it("keeps normalized pathnames within the persistence bound", () => {
@@ -92,19 +90,13 @@ describe("feedbackResponseSchema", () => {
     expect(
       feedbackResponseSchema.safeParse({
         ...validResponse,
-        annotations: Array.from(
-          { length: MAX_FEEDBACK_ANNOTATIONS },
-          () => responseAnnotation,
-        ),
+        annotations: Array.from({ length: MAX_FEEDBACK_ANNOTATIONS }, () => responseAnnotation),
       }).success,
     ).toBe(true);
     expect(
       feedbackResponseSchema.safeParse({
         ...validResponse,
-        annotations: Array.from(
-          { length: MAX_FEEDBACK_ANNOTATIONS + 1 },
-          () => responseAnnotation,
-        ),
+        annotations: Array.from({ length: MAX_FEEDBACK_ANNOTATIONS + 1 }, () => responseAnnotation),
       }).success,
     ).toBe(false);
   });

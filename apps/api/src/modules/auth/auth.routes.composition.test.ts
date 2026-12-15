@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
 import type { createAuthController } from "./auth.controller.js";
 import { mountAuthRoutes } from "./auth.routes";
-import type { ProvisionLeadWorkspace } from "./user-session.js";
+import type { ProvisionLeadWorkspace } from "./saml/user-session.js";
 
 // Composition contract under test: mountAuthRoutes wires dev-login, SAML, and
 // logout routes per posture. Invalid-role and successful-login HTTP paths use
@@ -46,29 +46,22 @@ function close(server: Server): Promise<void> {
   });
 }
 
-function send(
-  port: number,
-  method: "GET" | "POST",
-  path: string,
-): Promise<HttpResponse> {
+function send(port: number, method: "GET" | "POST", path: string): Promise<HttpResponse> {
   return new Promise<HttpResponse>((resolve, reject) => {
-    const clientReq = request(
-      { host: "127.0.0.1", port, path, method },
-      (res) => {
-        const chunks: Buffer[] = [];
-        res.on("data", (chunk: Buffer) => {
-          chunks.push(chunk);
+    const clientReq = request({ host: "127.0.0.1", port, path, method }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => {
+        chunks.push(chunk);
+      });
+      res.on("end", () => {
+        resolve({
+          status: res.statusCode ?? 0,
+          headers: res.headers,
+          body: Buffer.concat(chunks).toString(),
         });
-        res.on("end", () => {
-          resolve({
-            status: res.statusCode ?? 0,
-            headers: res.headers,
-            body: Buffer.concat(chunks).toString(),
-          });
-        });
-        res.on("error", reject);
-      },
-    );
+      });
+      res.on("error", reject);
+    });
     clientReq.setTimeout(REQUEST_TIMEOUT_MS, () => {
       clientReq.destroy(new Error("request timeout"));
     });
@@ -114,10 +107,7 @@ function createStubSamlStrategy() {
   return { strategy, authenticateCalls: () => authenticateCalls };
 }
 
-function mountAuthSurface(
-  samlStrategy: SamlStrategy | undefined,
-  envValue: NodeJS.ProcessEnv,
-) {
+function mountAuthSurface(samlStrategy: SamlStrategy | undefined, envValue: NodeJS.ProcessEnv) {
   const app = express();
   const deps = makeDeps();
   mountAuthRoutes(app, samlStrategy, {
@@ -149,9 +139,7 @@ describe("mountAuthRoutes composition", () => {
         provisionLeadWorkspace: deps.provisionLeadWorkspace,
         auditLogger: createNullAuditLogger(),
       }),
-    ).toThrow(
-      "mountAuthRoutes: a SAML strategy is required when AUTH_DEV_MODE is off",
-    );
+    ).toThrow("mountAuthRoutes: a SAML strategy is required when AUTH_DEV_MODE is off");
 
     // The throw aborts composition — nothing, including /auth/logout (mounted
     // after mountSamlRoutes), may remain reachable on the app.
@@ -173,10 +161,7 @@ describe("mountAuthRoutes composition", () => {
   });
 
   it("mounts the dev-login shortcut and an explicit 503 callback in dev-only posture", async () => {
-    const { app, deps } = mountAuthSurface(
-      undefined,
-      env({ AUTH_DEV_MODE: "true" }),
-    );
+    const { app, deps } = mountAuthSurface(undefined, env({ AUTH_DEV_MODE: "true" }));
     const server = await listen(app);
     try {
       const { port } = server.address() as AddressInfo;
@@ -209,24 +194,16 @@ describe("mountAuthRoutes composition", () => {
   });
 
   it("rejects an invalid dev-login role before touching persistence", async () => {
-    const { app, deps } = mountAuthSurface(
-      undefined,
-      env({ AUTH_DEV_MODE: "true" }),
-    );
+    const { app, deps } = mountAuthSurface(undefined, env({ AUTH_DEV_MODE: "true" }));
     const server = await listen(app);
     try {
       const { port } = server.address() as AddressInfo;
 
-      const response = await send(
-        port,
-        "GET",
-        "/auth/dev-login?role=not-a-role",
-      );
+      const response = await send(port, "GET", "/auth/dev-login?role=not-a-role");
 
       expect(response.status).toBe(400);
       expect(JSON.parse(response.body)).toEqual({
-        error:
-          "Invalid role: not-a-role. Must be one of: lead, head, admin, viewer",
+        error: "Invalid role: not-a-role. Must be one of: lead, head, admin, viewer",
       });
       expect(deps.prisma.user.findFirst).not.toHaveBeenCalled();
       expect(deps.authController.issueSessionCookie).not.toHaveBeenCalled();
@@ -304,10 +281,7 @@ describe("mountAuthRoutes composition", () => {
 
   it("mounts the passport SAML login and no dev shortcut with a strategy when dev mode is off", async () => {
     const stub = createStubSamlStrategy();
-    const { app } = mountAuthSurface(
-      stub.strategy,
-      env({ AUTH_DEV_MODE: "false" }),
-    );
+    const { app } = mountAuthSurface(stub.strategy, env({ AUTH_DEV_MODE: "false" }));
     const server = await listen(app);
     try {
       const { port } = server.address() as AddressInfo;
@@ -327,10 +301,7 @@ describe("mountAuthRoutes composition", () => {
 
   it("keeps the dev shortcut on /auth/saml/login while the production callback stays live in dev mode", async () => {
     const stub = createStubSamlStrategy();
-    const { app } = mountAuthSurface(
-      stub.strategy,
-      env({ AUTH_DEV_MODE: "true" }),
-    );
+    const { app } = mountAuthSurface(stub.strategy, env({ AUTH_DEV_MODE: "true" }));
     const server = await listen(app);
     try {
       const { port } = server.address() as AddressInfo;
@@ -344,9 +315,7 @@ describe("mountAuthRoutes composition", () => {
       // assertion, which the callback maps to the audited error redirect.
       const callback = await send(port, "POST", "/auth/saml/callback");
       expect(callback.status).toBe(302);
-      expect(callback.headers.location).toBe(
-        `${FRONTEND_URL}/auth/error?reason=invalid_assertion`,
-      );
+      expect(callback.headers.location).toBe(`${FRONTEND_URL}/auth/error?reason=invalid_assertion`);
       expect(stub.authenticateCalls()).toBe(1);
     } finally {
       await close(server);

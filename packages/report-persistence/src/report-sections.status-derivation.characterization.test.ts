@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   deriveActivityStatus,
   deriveEffectiveProductStatus,
-} from "./report-sections.status-derivation";
+} from "./report-sections/report-sections.status-derivation";
 
 // Grid of the status-derivation rules: a diff in these assertions means a
 // behavior change, not a test that needs updating.
@@ -13,18 +13,8 @@ const PROJECT_ID = "44444444-4444-4444-8444-444444444444";
 const DETAILS = { impact: "Delivery slips", mitigation: "Escalate" } as const;
 
 describe("deriveEffectiveProductStatus — characterization grid", () => {
-  const trafficLights: readonly (TrafficLightStatus | null)[] = [
-    "green",
-    "yellow",
-    "red",
-    null,
-  ];
-  const stageStatuses: readonly (string | null)[] = [
-    "green",
-    "yellow",
-    "red",
-    null,
-  ];
+  const trafficLights: readonly (TrafficLightStatus | null)[] = ["green", "yellow", "red", null];
+  const stageStatuses: readonly (string | null)[] = ["green", "yellow", "red", null];
   const riskSets: {
     readonly label: string;
     readonly risks: readonly {
@@ -132,12 +122,7 @@ describe("deriveEffectiveProductStatus — characterization grid", () => {
 });
 
 describe("deriveActivityStatus — characterization grid", () => {
-  const storedStatuses: readonly (TrafficLightStatus | null)[] = [
-    "green",
-    "yellow",
-    "red",
-    null,
-  ];
+  const storedStatuses: readonly (TrafficLightStatus | null)[] = ["green", "yellow", "red", null];
   const riskSets: {
     readonly label: string;
     readonly risks: readonly { severity: RiskSeverity }[];
@@ -207,14 +192,16 @@ describe("deriveActivityStatus — characterization grid", () => {
     ["impact", { impact: null, mitigation: "Escalate" }],
     ["mitigation", { impact: "Delivery slips", mitigation: null }],
   ])("a blocked risk without %s floors nothing", (_detail, details) => {
-    expect(
-      deriveActivityStatus("green", [{ severity: "blocked", ...details }]),
-    ).toEqual({ derivedStatus: "green", alarmFloor: null });
+    expect(deriveActivityStatus("green", [{ severity: "blocked", ...details }])).toEqual({
+      derivedStatus: "green",
+      alarmFloor: null,
+    });
   });
 
   it("the same risk floors the Activity once both details are present", () => {
-    expect(
-      deriveActivityStatus("green", [{ severity: "blocked", ...DETAILS }]),
-    ).toEqual({ derivedStatus: "red", alarmFloor: "red" });
+    expect(deriveActivityStatus("green", [{ severity: "blocked", ...DETAILS }])).toEqual({
+      derivedStatus: "red",
+      alarmFloor: "red",
+    });
   });
 });

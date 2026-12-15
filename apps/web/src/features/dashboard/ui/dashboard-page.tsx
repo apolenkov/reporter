@@ -5,7 +5,7 @@ import { useContext } from "react";
 
 import { SessionContext } from "../../../shared/lib/auth/session-provider";
 import { DashboardContent } from "./dashboard-content";
-import { useDashboardData } from "./use-dashboard-data";
+import { useDashboardData } from "./reopen-requests-card/use-dashboard-data";
 
 function DashboardNoPeriod() {
   return (
@@ -36,10 +36,7 @@ export function DashboardPage() {
 
   return (
     <DashboardContent
-      organizationName={
-        session?.organization?.fullName ??
-        DEFAULT_ORGANIZATION_IDENTITY.fullName
-      }
+      organizationName={session?.organization?.fullName ?? DEFAULT_ORGANIZATION_IDENTITY.fullName}
       review={data.reviewQ.data}
       reviewState={{
         error: data.reviewQ.error,

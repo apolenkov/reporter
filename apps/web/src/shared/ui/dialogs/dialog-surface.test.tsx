@@ -33,10 +33,7 @@ describe("DialogSurface", () => {
   it("owns the modal role and accessible label", () => {
     renderSurface();
 
-    expect(screen.getByRole("dialog", { name: "Editor" })).toHaveAttribute(
-      "aria-modal",
-      "true",
-    );
+    expect(screen.getByRole("dialog", { name: "Editor" })).toHaveAttribute("aria-modal", "true");
   });
 
   it("locks page scroll while mounted and restores it once the last dialog unmounts", () => {

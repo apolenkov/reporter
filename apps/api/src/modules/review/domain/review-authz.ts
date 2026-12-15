@@ -1,6 +1,6 @@
 import type { PeriodStatus, UserSession } from "@weeklyreport/shared";
 
-import { computeAllowedGroupIds } from "../../../lib/group-scope.js";
+import { computeAllowedGroupIds } from "../../../lib/dev-auth-fence/group-scope.js";
 
 // Session fields the review authz decisions read. Narrowed so callers (and
 // tests) can pass a partial session.
@@ -11,10 +11,7 @@ export type ReviewSession = Pick<
 
 // Scope must COVER the target group. Admin short-circuits (matches groupScopeFilter);
 // non-admin uses computeAllowedGroupIds. Access only — never reviewer designation.
-export function scopeCoversGroup(
-  session: ReviewSession,
-  groupId: string,
-): boolean {
+export function scopeCoversGroup(session: ReviewSession, groupId: string): boolean {
   if (session.role === "admin") return true;
   return computeAllowedGroupIds(session).includes(groupId);
 }

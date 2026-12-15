@@ -5,12 +5,15 @@ import {
   type GroundingAggregates,
   type GroundingClassificationContext,
   type SupportingStatusFact,
-} from "./grounding-aggregates.js";
-import { type GroundingRecord, groundingRecord } from "./grounding-record.js";
+} from "./decision-classification/grounding-aggregates.js";
+import {
+  type GroundingRecord,
+  groundingRecord,
+} from "./decision-classification/grounding-record.js";
 import type {
   ResolvedSearchPlan,
   SearchCandidate,
-} from "./report-retrieval.types.js";
+} from "./period-source-selection/report-retrieval.types.js";
 
 const CHARS_PER_ESTIMATED_TOKEN = 4;
 const FIRST_SOURCE_NUMBER = 1;
@@ -50,9 +53,8 @@ export type GroundingPromptData = Readonly<{
 
 type StatusCandidate = SearchCandidate & Readonly<{ status: CanonicalStatus }>;
 
-const isStatusCandidate = (
-  candidate: SearchCandidate,
-): candidate is StatusCandidate => candidate.kind.endsWith("_status");
+const isStatusCandidate = (candidate: SearchCandidate): candidate is StatusCandidate =>
+  candidate.kind.endsWith("_status");
 
 const isPrimaryCandidate = (candidate: SearchCandidate): boolean =>
   candidate.kind === "item" ||
@@ -67,10 +69,7 @@ const statusFact = (candidate: SearchCandidate): SupportingStatusFact => ({
   stages: candidate.context.stageIds,
 });
 
-const sourceCitation = (
-  sourceId: string,
-  candidate: SearchCandidate,
-): SourceCitation => ({
+const sourceCitation = (sourceId: string, candidate: SearchCandidate): SourceCitation => ({
   sourceId,
   reportId: candidate.context.reportId,
   periodLabel: candidate.context.periodLabel,
@@ -79,10 +78,7 @@ const sourceCitation = (
   recordKind: candidate.kind,
 });
 
-const supportsSubject = (
-  record: SearchCandidate,
-  status: SearchCandidate,
-): boolean => {
+const supportsSubject = (record: SearchCandidate, status: SearchCandidate): boolean => {
   if (!isStatusCandidate(status)) return false;
   if (
     record.context.subject.kind !== status.context.subject.kind ||
@@ -91,9 +87,7 @@ const supportsSubject = (
     return false;
   }
   if (status.kind !== "stage_status") return true;
-  return status.context.stageIds.some((stage) =>
-    record.context.stageIds.includes(stage),
-  );
+  return status.context.stageIds.some((stage) => record.context.stageIds.includes(stage));
 };
 
 type EvidenceBudget = Readonly<{
@@ -102,8 +96,7 @@ type EvidenceBudget = Readonly<{
   omittedCount: number;
 }>;
 
-const promptSource = ({ reportId: _reportId, ...source }: SourceCitation) =>
-  source;
+const promptSource = ({ reportId: _reportId, ...source }: SourceCitation) => source;
 
 export const groundingPromptData = (
   bundle: Omit<GroundingBundle, "estimatedTokens">,
@@ -117,15 +110,10 @@ export const groundingPromptData = (
   truncated: bundle.truncated,
 });
 
-const estimatedPromptTokens = (
-  bundle: Omit<GroundingBundle, "estimatedTokens">,
-): number =>
+const estimatedPromptTokens = (bundle: Omit<GroundingBundle, "estimatedTokens">): number =>
   Math.max(
     1,
-    Math.ceil(
-      JSON.stringify(groundingPromptData(bundle)).length /
-        CHARS_PER_ESTIMATED_TOKEN,
-    ),
+    Math.ceil(JSON.stringify(groundingPromptData(bundle)).length / CHARS_PER_ESTIMATED_TOKEN),
   );
 
 const uniqueStatusFacts = (
@@ -136,9 +124,8 @@ const uniqueStatusFacts = (
     .map(statusFact)
     .filter(
       (fact, index, facts) =>
-        facts.findIndex(
-          (candidate) => JSON.stringify(candidate) === JSON.stringify(fact),
-        ) === index,
+        facts.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(fact)) ===
+        index,
     );
 
 const bundleShape = (
@@ -151,9 +138,7 @@ const bundleShape = (
     ...aggregates,
     supportingStatusFacts: uniqueStatusFacts(
       acceptedCandidates.flatMap((candidate) =>
-        acceptedCandidates.filter((status) =>
-          supportsSubject(candidate, status),
-        ),
+        acceptedCandidates.filter((status) => supportsSubject(candidate, status)),
       ),
     ),
   },
@@ -180,12 +165,7 @@ const budgetEvidence = (
         },
       ];
       const acceptedCandidates = [...budget.acceptedCandidates, candidate];
-      const tentative = bundleShape(
-        aggregates,
-        evidence,
-        acceptedCandidates,
-        false,
-      );
+      const tentative = bundleShape(aggregates, evidence, acceptedCandidates, false);
       return estimatedPromptTokens(tentative) <= tokenBudget
         ? {
             evidence,
@@ -206,21 +186,9 @@ export function buildGroundingBundle(
     evidenceCandidates?: readonly SearchCandidate[];
   }>,
 ): GroundingBundle {
-  const {
-    contextTokenBudget,
-    classificationContext,
-    evidenceCandidates = candidates,
-  } = options;
-  const aggregates = buildGroundingAggregates(
-    candidates,
-    plan,
-    classificationContext,
-  );
-  const budget = budgetEvidence(
-    evidenceCandidates,
-    aggregates,
-    contextTokenBudget,
-  );
+  const { contextTokenBudget, classificationContext, evidenceCandidates = candidates } = options;
+  const aggregates = buildGroundingAggregates(candidates, plan, classificationContext);
+  const budget = budgetEvidence(evidenceCandidates, aggregates, contextTokenBudget);
   const shape = bundleShape(
     aggregates,
     budget.evidence,

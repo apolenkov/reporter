@@ -12,9 +12,7 @@ import {
 import { aggregateTrafficLight } from "./traffic-light-aggregation.js";
 
 /** Returns an admitted traffic light or null without coercing unknown values. */
-export function asTrafficLight(
-  status: string | null | undefined,
-): TrafficLightStatus | null {
+export function asTrafficLight(status: string | null | undefined): TrafficLightStatus | null {
   // The canonical schema owns the admitted vocabulary; anything else,
   // null/undefined included, reads as "not rated".
   const parsed = trafficLightStatusSchema.safeParse(status);
@@ -53,14 +51,9 @@ export function deriveEffectiveProductStatus(project: {
     const coveringSeverity = aggregateTrafficLight(
       scopedRisks
         .filter((risk) => riskCoversStage(risk, stage.stageName))
-        .map((risk) =>
-          canonicalToTrafficLight(riskSeverityToCanonicalFloor(risk.severity)),
-        ),
+        .map((risk) => canonicalToTrafficLight(riskSeverityToCanonicalFloor(risk.severity))),
     );
-    return aggregateTrafficLight([
-      asTrafficLight(stage.status),
-      coveringSeverity,
-    ]);
+    return aggregateTrafficLight([asTrafficLight(stage.status), coveringSeverity]);
   });
 
   return aggregateTrafficLight([project.trafficLight, ...stageStatuses]);

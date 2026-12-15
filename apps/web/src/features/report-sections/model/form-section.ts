@@ -11,9 +11,7 @@ import {
  * risk or decision is an ordinary row with blanks; the draft payload turns the
  * blanks back into null when it saves.
  */
-export function formSectionOf(
-  section: AuthorReportSectionReadModel,
-): ReportSectionReadModel {
+export function formSectionOf(section: AuthorReportSectionReadModel): ReportSectionReadModel {
   return {
     ...section,
     risks: section.risks.map((risk) => ({
@@ -32,9 +30,7 @@ export function formSectionOf(
  * The same section without its unfinished risks and decisions: what a slide
  * or any other finished view of the report may show.
  */
-export function finishedSectionOf(
-  section: AuthorReportSectionReadModel,
-): ReportSectionReadModel {
+export function finishedSectionOf(section: AuthorReportSectionReadModel): ReportSectionReadModel {
   return {
     ...section,
     risks: section.risks.filter(isCompleteRisk),
@@ -43,9 +39,9 @@ export function finishedSectionOf(
 }
 
 /** A by-period read with its section in the shape the form edits. */
-export function withFormSection<
-  T extends { readonly section: AuthorReportSectionReadModel },
->(read: T): Omit<T, "section"> & { readonly section: ReportSectionReadModel } {
+export function withFormSection<T extends { readonly section: AuthorReportSectionReadModel }>(
+  read: T,
+): Omit<T, "section"> & { readonly section: ReportSectionReadModel } {
   return { ...read, section: formSectionOf(read.section) };
 }
 
@@ -54,9 +50,7 @@ export function withFormSection<
  * `editableSection` keeps the unfinished records so an inline save sends
  * them back unchanged.
  */
-export function withSlideSections<
-  T extends { readonly section: AuthorReportSectionReadModel },
->(
+export function withSlideSections<T extends { readonly section: AuthorReportSectionReadModel }>(
   read: T,
 ): Omit<T, "section"> & {
   readonly section: ReportSectionReadModel;

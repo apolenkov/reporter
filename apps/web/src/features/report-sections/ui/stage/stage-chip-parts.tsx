@@ -1,8 +1,8 @@
 import { Lock } from "lucide-react";
 
-import { STAGE_ICONS, STATUS_CONFIG } from "../../model/stage-chip-config";
-import { stageShortLabel } from "../../model/stage-tags";
-import type { StageAssignment } from "../../model/types";
+import { STAGE_ICONS, STATUS_CONFIG } from "../../model/lead-submit-readiness/stage-chip-config";
+import { stageShortLabel } from "../../model/stage-ownership/stage-tags";
+import type { StageAssignment } from "../../model/status-overview-next-step/types";
 
 const ASSIGNEE_FONT_WEIGHT_MINE = 600;
 const ASSIGNEE_FONT_WEIGHT_OTHER = 400;
@@ -10,12 +10,7 @@ const ASSIGNEE_FONT_WEIGHT_OTHER = 400;
 function StageIconGlyph({ stageName }: { readonly stageName: string }) {
   const StageIcon = STAGE_ICONS[stageName];
   if (!StageIcon) return null;
-  return (
-    <StageIcon
-      className="inline-block h-[12px] w-[12px] shrink-0"
-      aria-hidden="true"
-    />
-  );
+  return <StageIcon className="inline-block h-[12px] w-[12px] shrink-0" aria-hidden="true" />;
 }
 
 function LockBadge() {
@@ -40,12 +35,8 @@ export function StageChipContent({
     <>
       <span className="flex min-w-0 items-center gap-2 truncate lg:gap-1.5">
         <StageIconGlyph stageName={stage.stageName} />
-        <span className="min-w-0 truncate xl:hidden">
-          {stageShortLabel(stage.stageName)}
-        </span>
-        <span className="hidden whitespace-nowrap xl:inline">
-          {stage.stageName}
-        </span>
+        <span className="min-w-0 truncate xl:hidden">{stageShortLabel(stage.stageName)}</span>
+        <span className="hidden whitespace-nowrap xl:inline">{stage.stageName}</span>
       </span>
       <span
         aria-hidden="true"
@@ -67,12 +58,8 @@ export function AssigneeLabel({ stage }: { readonly stage: StageAssignment }) {
       className="block max-w-full truncate text-xs"
       title={stage.assignee ?? "Unassigned"}
       style={{
-        color: isMine
-          ? "var(--color-brand-accent)"
-          : "var(--color-muted-foreground)",
-        fontWeight: isMine
-          ? ASSIGNEE_FONT_WEIGHT_MINE
-          : ASSIGNEE_FONT_WEIGHT_OTHER,
+        color: isMine ? "var(--color-brand-accent)" : "var(--color-muted-foreground)",
+        fontWeight: isMine ? ASSIGNEE_FONT_WEIGHT_MINE : ASSIGNEE_FONT_WEIGHT_OTHER,
       }}
     >
       {stage.assignee ?? "—"}

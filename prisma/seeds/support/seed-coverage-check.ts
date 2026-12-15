@@ -5,13 +5,7 @@ export async function assertSeedCoverage(
   label: string,
   reportId: string,
 ): Promise<void> {
-  const REQUIRED_STATUSES = [
-    "planned",
-    "in_progress",
-    "paused",
-    "postponed",
-    "done",
-  ] as const;
+  const REQUIRED_STATUSES = ["planned", "in_progress", "paused", "postponed", "done"] as const;
 
   const statusGroups = await prisma.item.groupBy({
     by: ["workflowStatus"],
@@ -27,9 +21,7 @@ export async function assertSeedCoverage(
     where: { reportSection: { reportId } },
   });
   const severities = new Set(severityGroups.map((g) => g.severity));
-  const missingSeverities = (["at-risk", "blocked"] as const).filter(
-    (s) => !severities.has(s),
-  );
+  const missingSeverities = (["at-risk", "blocked"] as const).filter((s) => !severities.has(s));
 
   const spreadRanks = await prisma.item.count({
     where: { priorityRank: { gt: 1 }, reportSection: { reportId } },

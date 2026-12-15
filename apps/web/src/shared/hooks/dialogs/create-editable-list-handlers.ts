@@ -22,12 +22,9 @@ export function createEditableListHandlers<T extends { readonly id: string }>(
 
   function handleDialogSave(next: T): void {
     if (readOnly) return;
-    const isCreate =
-      dialog.dialogState.open && dialog.dialogState.mode === "create";
+    const isCreate = dialog.dialogState.open && dialog.dialogState.mode === "create";
     onItemsChange?.(
-      isCreate
-        ? [...items, next]
-        : items.map((item) => (item.id === next.id ? next : item)),
+      isCreate ? [...items, next] : items.map((item) => (item.id === next.id ? next : item)),
     );
     dialog.close();
   }

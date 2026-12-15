@@ -4,14 +4,8 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@weeklyreport/ui/components/ui/tooltip";
-import {
-  cloneElement,
-  type MouseEvent,
-  type ReactElement,
-  useId,
-  useState,
-} from "react";
+} from "@weeklyreport/ui/components/ui/sheet/tooltip";
+import { cloneElement, type MouseEvent, type ReactElement, useId, useState } from "react";
 
 interface ReasonTooltipProps {
   readonly reason: string | undefined;

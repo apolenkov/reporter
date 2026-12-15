@@ -11,9 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // records the allowedRoles the page delegates with and renders children as the
 // allowed path does.
 const roleGateSpy = vi.hoisted(() =>
-  vi.fn<
-    (props: { allowedRoles: readonly Role[]; children: ReactNode }) => void
-  >(),
+  vi.fn<(props: { allowedRoles: readonly Role[]; children: ReactNode }) => void>(),
 );
 
 vi.mock("../../../../../../shared/ui/auth-runtime/role-gate", () => ({
@@ -34,9 +32,7 @@ import LeadReportPreviewPage from "./page";
 const REPORT_ID = "a0000000-0000-4000-8000-000000000001";
 
 async function renderPage(reportId: string = REPORT_ID) {
-  render(
-    await LeadReportPreviewPage({ params: Promise.resolve({ reportId }) }),
-  );
+  render(await LeadReportPreviewPage({ params: Promise.resolve({ reportId }) }));
 }
 
 describe("LeadReportPreviewPage — lead-only preview shell", () => {
@@ -60,10 +56,7 @@ describe("LeadReportPreviewPage — lead-only preview shell", () => {
     const main = screen.getByRole("main");
     expect(main).toHaveAttribute("id", "main-content");
     expect(main).toHaveAttribute("tabindex", "-1");
-    expect(screen.getByTestId("lead-section-preview")).toHaveAttribute(
-      "data-report-id",
-      REPORT_ID,
-    );
+    expect(screen.getByTestId("lead-section-preview")).toHaveAttribute("data-report-id", REPORT_ID);
   });
 
   it("links back to the lead form for the same report", async () => {

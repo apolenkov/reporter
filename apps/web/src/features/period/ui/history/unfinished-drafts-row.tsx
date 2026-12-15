@@ -5,10 +5,7 @@ import { useState } from "react";
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import { countLabel } from "../../../../shared/lib/format/pluralize";
 import type { HistoryEntry } from "../../../report-sections";
-import {
-  RetainedDraftsDialog,
-  type RetainedDraftsSource,
-} from "./retained-drafts-dialog";
+import { RetainedDraftsDialog, type RetainedDraftsSource } from "./retained-drafts-dialog";
 
 // Under the card, never inside its link: what the author's own section still
 // keeps unfinished, or, once those drafts are gone, what the publication left
@@ -41,13 +38,11 @@ export function UnfinishedDraftsRow({
     );
   }
   const omitted =
-    (entry.publishedOmissions?.risks ?? 0) +
-    (entry.publishedOmissions?.decisions ?? 0);
+    (entry.publishedOmissions?.risks ?? 0) + (entry.publishedOmissions?.decisions ?? 0);
   if (omitted === 0) return null;
   return (
     <p className="mt-1.5 px-2 text-[13px] text-[var(--color-muted-foreground)]">
-      Published without{" "}
-      {countLabel(omitted, "unfinished record", "unfinished records")}; the{" "}
+      Published without {countLabel(omitted, "unfinished record", "unfinished records")}; the{" "}
       {omitted === 1 ? "draft is" : "drafts are"} no longer available.
     </p>
   );
@@ -58,17 +53,13 @@ export function UnfinishedDraftsRow({
 export function RetainedDraftsHost({
   children,
 }: {
-  readonly children: (
-    onView: (source: RetainedDraftsSource) => void,
-  ) => React.ReactNode;
+  readonly children: (onView: (source: RetainedDraftsSource) => void) => React.ReactNode;
 }) {
   const [source, setSource] = useState<RetainedDraftsSource | null>(null);
   return (
     <>
       {children(setSource)}
-      {source && (
-        <RetainedDraftsDialog source={source} onClose={() => setSource(null)} />
-      )}
+      {source && <RetainedDraftsDialog source={source} onClose={() => setSource(null)} />}
     </>
   );
 }

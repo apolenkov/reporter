@@ -37,11 +37,7 @@ describe("Mailpit polling deadline", () => {
         }
         const body = new ReadableStream({
           start(controller) {
-            signal.addEventListener(
-              "abort",
-              () => controller.error(signal.reason),
-              { once: true },
-            );
+            signal.addEventListener("abort", () => controller.error(signal.reason), { once: true });
           },
         });
         return Promise.resolve(new Response(body));
@@ -94,14 +90,10 @@ describe("Mailpit polling deadline", () => {
   it("preserves HTTP failures before the deadline and cancels its timer", async () => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn<typeof globalThis.fetch>()
-        .mockResolvedValue(new Response(null, { status: 503 })),
+      vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 503 })),
     );
 
-    await expect(pollForMessage(recipient)).rejects.toThrow(
-      "Mailpit GET failed: 503",
-    );
+    await expect(pollForMessage(recipient)).rejects.toThrow("Mailpit GET failed: 503");
     expect(vi.getTimerCount()).toBe(0);
   });
 });
@@ -121,17 +113,14 @@ describe("Mailpit API base URL", () => {
       override: undefined,
       expectedUrl: "http://localhost:8025/api/v1/messages",
     },
-  ])(
-    "polls $expectedUrl when MAILPIT_API_URL is $override",
-    async ({ override, expectedUrl }) => {
-      vi.stubEnv("MAILPIT_API_URL", override);
-      const fetch = vi
-        .fn<typeof globalThis.fetch>()
-        .mockResolvedValue(Response.json({ messages: [message] }));
-      vi.stubGlobal("fetch", fetch);
+  ])("polls $expectedUrl when MAILPIT_API_URL is $override", async ({ override, expectedUrl }) => {
+    vi.stubEnv("MAILPIT_API_URL", override);
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(Response.json({ messages: [message] }));
+    vi.stubGlobal("fetch", fetch);
 
-      await expect(pollForMessage(recipient)).resolves.toEqual(message);
-      expect(fetch.mock.calls[0]?.[0]).toBe(expectedUrl);
-    },
-  );
+    await expect(pollForMessage(recipient)).resolves.toEqual(message);
+    expect(fetch.mock.calls[0]?.[0]).toBe(expectedUrl);
+  });
 });

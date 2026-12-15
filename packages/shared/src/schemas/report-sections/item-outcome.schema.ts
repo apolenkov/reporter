@@ -11,8 +11,7 @@ import {
 import { storedText } from "../primitives/stored-text.schema.js";
 
 /** Public refusal when undoing the answer would delete review comments. */
-export const UNDO_REVIEW_COMMENTS_MESSAGE =
-  "Can’t undo: the record has review comments.";
+export const UNDO_REVIEW_COMMENTS_MESSAGE = "Can’t undo: the record has review comments.";
 
 const itemOutcomeSchema = z.enum(["done", "continue", "plan_next", "wont_do"]);
 
@@ -165,11 +164,7 @@ export const itemOutcomeEventSchema = z
   .object({
     id: z.uuid(),
     stableId: z.uuid(),
-    outcome: z.union([
-      itemOutcomeSchema,
-      z.literal("restore"),
-      z.literal("promote"),
-    ]),
+    outcome: z.union([itemOutcomeSchema, z.literal("restore"), z.literal("promote")]),
     reason: storedText().nullable(),
     actorId: z.uuid(),
     actorName: z.string().trim().min(1),

@@ -1,9 +1,6 @@
 import { Suspense } from "react";
 
-import {
-  HeadReportShell,
-  WeeklyReportSkeleton,
-} from "../../../../../features/report-pages";
+import { HeadReportShell, WeeklyReportSkeleton } from "../../../../../features/report-pages";
 
 interface Props {
   params: Promise<{ reportId: string }>;
@@ -14,25 +11,16 @@ interface Props {
   }>;
 }
 
-export default async function HeadReportByIdPage({
-  params,
-  searchParams,
-}: Props) {
+export default async function HeadReportByIdPage({ params, searchParams }: Props) {
   const { reportId } = await params;
   const { authorId, mode: modeParam, review } = await searchParams;
   const mode = modeParam === "slides" ? "slides" : "form";
   const resolvedAuthorId = typeof authorId === "string" ? authorId : undefined;
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="min-h-screen bg-[var(--color-background)]"
-    >
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--color-background)]">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <Suspense
-          fallback={<WeeklyReportSkeleton mode={mode} audience="head" />}
-        >
+        <Suspense fallback={<WeeklyReportSkeleton mode={mode} audience="head" />}>
           <HeadReportShell
             reportId={reportId}
             mode={mode}

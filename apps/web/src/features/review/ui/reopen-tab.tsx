@@ -4,15 +4,12 @@ import { useFocusAfterRowRemoved } from "../../../shared/hooks/browser/use-focus
 import { formatClientErrorMessage } from "../../../shared/lib/errors/client-error-reporting";
 import type { ReopenDecision } from "../../../shared/ui/forms/reopen-respond-form";
 import { TabHeader, TabSearch } from "../../../shared/ui/tabs/tab-header";
-import {
-  LoadMoreRequestsButton,
-  ReopenNextPageIssue,
-} from "./reopen-pagination-controls";
+import { LoadMoreRequestsButton, ReopenNextPageIssue } from "./reopen-pagination-controls";
 import { type ReopenRequest, ReopenRequestCard } from "./reopen-request-card";
 import {
   type ReopenFilterStatus,
   useReopenTabState,
-} from "./use-reopen-tab-state";
+} from "./section-verdict-control/use-reopen-tab-state";
 
 const FILTERS: readonly { value: ReopenFilterStatus; label: string }[] = [
   { value: "pending", label: "Pending" },
@@ -126,11 +123,7 @@ function ReopenTabHeader({
   );
 }
 
-function reopenCountLabel(
-  isPending: boolean,
-  hasNextPage: boolean,
-  count: number,
-): string {
+function reopenCountLabel(isPending: boolean, hasNextPage: boolean, count: number): string {
   if (isPending) return "Loading…";
   if (hasNextPage) return `${count} loaded`;
   return `${count} ${count === 1 ? "request" : "requests"}`;
@@ -146,10 +139,7 @@ function ReopenPagination({
   return listQuery.isError && hasRequests ? (
     <ReopenNextPageIssue
       focusOnMount={listQuery.isFetchNextPageError}
-      errorMessage={formatClientErrorMessage(
-        "Some requests could not be loaded",
-        listQuery.error,
-      )}
+      errorMessage={formatClientErrorMessage("Some requests could not be loaded", listQuery.error)}
       isRetrying={listQuery.isFetching}
       onRetry={() => {
         if (listQuery.isFetchNextPageError) {
@@ -197,11 +187,7 @@ export function ReopenTab() {
   return (
     <div className="space-y-4">
       <ReopenTabHeader
-        countLabel={reopenCountLabel(
-          listQuery.isPending,
-          listQuery.hasNextPage,
-          requests.length,
-        )}
+        countLabel={reopenCountLabel(listQuery.isPending, listQuery.hasNextPage, requests.length)}
         filter={filter}
         setFilter={setFilter}
         search={search}
@@ -219,10 +205,7 @@ export function ReopenTab() {
           isPending={listQuery.isPending}
           errorMessage={
             listQuery.isError && requests.length === 0
-              ? formatClientErrorMessage(
-                  "Failed to load requests",
-                  listQuery.error,
-                )
+              ? formatClientErrorMessage("Failed to load requests", listQuery.error)
               : null
           }
           isEmpty={requests.length === 0}
@@ -246,10 +229,7 @@ export function ReopenTab() {
         />
       </div>
 
-      <ReopenPagination
-        listQuery={listQuery}
-        hasRequests={requests.length > 0}
-      />
+      <ReopenPagination listQuery={listQuery} hasRequests={requests.length > 0} />
     </div>
   );
 }
@@ -308,12 +288,7 @@ function ReopenListStatus({
   );
 }
 
-function emptyStateMessage(
-  hasSearch: boolean,
-  filter: ReopenFilterStatus,
-): string {
+function emptyStateMessage(hasSearch: boolean, filter: ReopenFilterStatus): string {
   if (hasSearch) return "No requests match the search.";
-  return filter === "pending"
-    ? "No pending reopen requests."
-    : "Nothing here yet.";
+  return filter === "pending" ? "No pending reopen requests." : "Nothing here yet.";
 }

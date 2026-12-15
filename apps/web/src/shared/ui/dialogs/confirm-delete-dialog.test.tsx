@@ -19,9 +19,7 @@ const defaultProps = {
   onCancel: vi.fn(),
 };
 
-function renderDialog(
-  props?: Partial<React.ComponentProps<typeof ConfirmDeleteDialog>>,
-) {
+function renderDialog(props?: Partial<React.ComponentProps<typeof ConfirmDeleteDialog>>) {
   return render(<ConfirmDeleteDialog {...defaultProps} {...props} />);
 }
 
@@ -103,9 +101,7 @@ describe("ConfirmDeleteDialog — a11y regression", () => {
       </>,
     );
 
-    const dialogs = [
-      ...document.querySelectorAll<HTMLElement>('[role="alertdialog"]'),
-    ];
+    const dialogs = [...document.querySelectorAll<HTMLElement>('[role="alertdialog"]')];
     expect(dialogs).toHaveLength(2);
     const labelIds = dialogs.flatMap((dialog) =>
       (dialog.getAttribute("aria-labelledby") ?? "").trim().split(/\s+/u),
@@ -161,18 +157,10 @@ describe("ConfirmDeleteDialog — a11y regression", () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <button
-            type="button"
-            data-testid="trigger"
-            onClick={() => setOpen(true)}
-          >
+          <button type="button" data-testid="trigger" onClick={() => setOpen(true)}>
             Open
           </button>
-          <ConfirmDeleteDialog
-            {...defaultProps}
-            open={open}
-            onCancel={() => setOpen(false)}
-          />
+          <ConfirmDeleteDialog {...defaultProps} open={open} onCancel={() => setOpen(false)} />
         </>
       );
     }
@@ -298,9 +286,7 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
     it("control: confirm works again after the host's pending phase ended with the dialog still open", () => {
       const onConfirm = vi.fn();
       const props = { ...defaultProps, onConfirm, confirmLabel: "Delete" };
-      const { rerender } = render(
-        <ConfirmDeleteDialog {...props} isPending={false} />,
-      );
+      const { rerender } = render(<ConfirmDeleteDialog {...props} isPending={false} />);
       fireEvent.click(deleteButton());
 
       rerender(<ConfirmDeleteDialog {...props} isPending={true} />);
@@ -323,14 +309,10 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
     it("control: confirm works again after the dialog was closed and reopened", async () => {
       const onConfirm = vi.fn();
       const props = { ...defaultProps, onConfirm, confirmLabel: "Delete" };
-      const { rerender } = render(
-        <ConfirmDeleteDialog {...props} isPending={false} />,
-      );
+      const { rerender } = render(<ConfirmDeleteDialog {...props} isPending={false} />);
       fireEvent.click(deleteButton());
 
-      rerender(
-        <ConfirmDeleteDialog {...props} open={false} isPending={false} />,
-      );
+      rerender(<ConfirmDeleteDialog {...props} open={false} isPending={false} />);
       await waitFor(() => {
         expect(screen.queryByRole("alertdialog")).toBeNull();
       });
@@ -427,10 +409,8 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
         </>,
       );
 
-      const ids = [
-        ...document.querySelectorAll<HTMLElement>('[role="alertdialog"]'),
-      ].flatMap((dialog) =>
-        (dialog.getAttribute("aria-describedby") ?? "").trim().split(/\s+/u),
+      const ids = [...document.querySelectorAll<HTMLElement>('[role="alertdialog"]')].flatMap(
+        (dialog) => (dialog.getAttribute("aria-describedby") ?? "").trim().split(/\s+/u),
       );
       expect(ids.length).toBeGreaterThan(0);
       expect(new Set(ids).size).toBe(ids.length);
@@ -447,11 +427,7 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <button
-            type="button"
-            data-testid="opener"
-            onClick={() => setOpen(true)}
-          >
+          <button type="button" data-testid="opener" onClick={() => setOpen(true)}>
             Open
           </button>
           <button type="button" data-testid="other">
@@ -521,11 +497,7 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
         return (
           <div ref={containerRef} tabIndex={-1} data-testid="deck">
             {rowPresent && (
-              <button
-                type="button"
-                data-testid="opener"
-                onClick={() => setOpen(true)}
-              >
+              <button type="button" data-testid="opener" onClick={() => setOpen(true)}>
                 Open
               </button>
             )}

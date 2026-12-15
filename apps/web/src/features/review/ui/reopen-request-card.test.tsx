@@ -48,9 +48,7 @@ describe("ReopenRequestCard", () => {
     expect(screen.getByText("Vasily Ivanov")).toBeInTheDocument();
     expect(screen.getByText("vasily@example.com")).toBeInTheDocument();
     expect(screen.getByText("Pending")).toBeInTheDocument();
-    expect(
-      screen.getByText("The submitted numbers need correction."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("The submitted numbers need correction.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Respond" }));
     expect(props.onStartRespond).toHaveBeenCalledOnce();
@@ -68,9 +66,7 @@ describe("ReopenRequestCard", () => {
 
     expect(onNoteChange).toHaveBeenCalledWith("Approved after review.");
     expect(onApprove).toHaveBeenCalledOnce();
-    expect(
-      screen.queryByRole("button", { name: "Respond" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Respond" })).not.toBeInTheDocument();
   });
 
   it("presents the reviewer and review note for a decided request", () => {
@@ -85,9 +81,7 @@ describe("ReopenRequestCard", () => {
     expect(screen.getByText("Approved")).toBeInTheDocument();
     expect(screen.getByText("Correction window reopened.")).toBeInTheDocument();
     expect(screen.getByText(/Head User/)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Respond" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Respond" })).not.toBeInTheDocument();
   });
 
   it("labels a request closed by the period reopen as a system action", () => {
@@ -103,9 +97,7 @@ describe("ReopenRequestCard", () => {
     expect(screen.queryByText("Rejected")).not.toBeInTheDocument();
     expect(screen.getByText("System Note")).toBeInTheDocument();
     expect(screen.queryByText("Head Comment")).not.toBeInTheDocument();
-    expect(
-      screen.getByText(REOPEN_AUTO_CLOSE_NOTES.periodReopened),
-    ).toBeInTheDocument();
+    expect(screen.getByText(REOPEN_AUTO_CLOSE_NOTES.periodReopened)).toBeInTheDocument();
   });
 
   it("keeps a head rejection labelled Rejected with the head comment", () => {

@@ -7,22 +7,17 @@ import {
   computeAllowedGroupIds,
   groupScopeFilter,
   guardGroupScope,
-} from "../../lib/group-scope.js";
-import { currentEditableReportWhere } from "../../lib/report-lifecycle.js";
+} from "../../lib/dev-auth-fence/group-scope.js";
+import { currentEditableReportWhere } from "../../lib/logger/report-lifecycle.js";
 import { publishedReportScopeWhere } from "../report-sections/index.js";
-import type {
-  TelemetryOnTimeWindow,
-  TelemetryRepository,
-} from "./telemetry.ports.js";
+import type { TelemetryOnTimeWindow, TelemetryRepository } from "./telemetry.ports.js";
 import {
   queryActiveLeadsLastPublishedPeriod,
   querySettledPeriodSnapshots,
   settledPublicationWhere,
 } from "./telemetry.queries.js";
 
-function reportVisibilityWhere(
-  session: UserSession,
-): PrismaTypes.ReportWhereInput {
+function reportVisibilityWhere(session: UserSession): PrismaTypes.ReportWhereInput {
   const scoped = session.role !== "admin";
   const liveScope = scoped ? groupScopeFilter(session, "reportSection") : {};
   return {
@@ -43,9 +38,7 @@ function reportVisibilityWhere(
 export class TelemetryPrismaRepository implements TelemetryRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  readonly reportsThisPeriodCount = async (
-    session: UserSession,
-  ): Promise<number> => {
+  readonly reportsThisPeriodCount = async (session: UserSession): Promise<number> => {
     guardGroupScope(session);
     const visibility = reportVisibilityWhere(session);
     // Current/reopened periods use live ownership; settled publications use
@@ -62,31 +55,20 @@ export class TelemetryPrismaRepository implements TelemetryRepository {
     });
   };
 
-  readonly activeLeadsLastPublishedPeriod = (
-    session: UserSession,
-  ): Promise<number> => {
+  readonly activeLeadsLastPublishedPeriod = (session: UserSession): Promise<number> => {
     guardGroupScope(session);
     return queryActiveLeadsLastPublishedPeriod(this.prisma, session);
   };
 
-  readonly lateSectionsLastPublishedPeriod = async (
-    session: UserSession,
-  ): Promise<number> => {
+  readonly lateSectionsLastPublishedPeriod = async (session: UserSession): Promise<number> => {
     guardGroupScope(session);
-    const [snapshot] = await querySettledPeriodSnapshots(
-      this.prisma,
-      1,
-      session,
-    );
+    const [snapshot] = await querySettledPeriodSnapshots(this.prisma, 1, session);
     if (!snapshot) return 0;
-    return snapshot.sections.filter(
-      (section) => section.status === "submitted" && section.late,
-    ).length;
+    return snapshot.sections.filter((section) => section.status === "submitted" && section.late)
+      .length;
   };
 
-  readonly pendingReopenCount = async (
-    session: UserSession,
-  ): Promise<number> => {
+  readonly pendingReopenCount = async (session: UserSession): Promise<number> => {
     guardGroupScope(session);
     const scope = groupScopeFilter(session, "reportSection");
     const scoped = Object.keys(scope).length > 0;
@@ -117,20 +99,13 @@ export class TelemetryPrismaRepository implements TelemetryRepository {
     session: UserSession,
   ): Promise<TelemetryOnTimeWindow> => {
     guardGroupScope(session);
-    const snapshots = await querySettledPeriodSnapshots(
-      this.prisma,
-      n,
-      session,
-    );
+    const snapshots = await querySettledPeriodSnapshots(this.prisma, n, session);
 
     const ratio = (snapshot: (typeof snapshots)[number]): number | null => {
-      const submitted = snapshot.sections.filter(
-        (section) => section.status === "submitted",
-      );
+      const submitted = snapshot.sections.filter((section) => section.status === "submitted");
       return submitted.length === 0
         ? null
-        : submitted.filter((section) => !section.late).length /
-            submitted.length;
+        : submitted.filter((section) => !section.late).length / submitted.length;
     };
     return {
       latestPeriodRatio: snapshots[0] ? ratio(snapshots[0]) : null,

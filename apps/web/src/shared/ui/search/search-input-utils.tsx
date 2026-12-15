@@ -1,7 +1,7 @@
 import type { SearchHit } from "@weeklyreport/shared";
 import { useEffect, useState } from "react";
 
-import { ADMIN_ROUTE } from "../navigation/nav-links";
+import { ADMIN_ROUTE } from "../navigation/nav-links/nav-links";
 
 export type SearchScope = "mine" | "all" | "published";
 
@@ -34,8 +34,7 @@ export function useDebouncedValue<T>(value: T, delayMs: number): T {
 // An unavailable hit has no real destination — never a "#" placeholder that
 // would jump the page as if it were a link.
 export type SearchTarget =
-  | { readonly kind: "navigable"; readonly url: string }
-  | { readonly kind: "unavailable" };
+  { readonly kind: "navigable"; readonly url: string } | { readonly kind: "unavailable" };
 
 export function targetUrlFor(hit: SearchHit, isViewer: boolean): SearchTarget {
   if (hit.type === "project") {
@@ -52,18 +51,13 @@ export function targetUrlFor(hit: SearchHit, isViewer: boolean): SearchTarget {
     // not the lead form.
     return {
       kind: "navigable",
-      url: isViewer
-        ? `/reports/${hit.reportId}`
-        : `/reporter/report/${hit.reportId}`,
+      url: isViewer ? `/reports/${hit.reportId}` : `/reporter/report/${hit.reportId}`,
     };
   }
   return { kind: "unavailable" };
 }
 
-export const TYPE_BADGE: Record<
-  SearchHit["type"],
-  { label: string; aria: string }
-> = {
+export const TYPE_BADGE: Record<SearchHit["type"], { label: string; aria: string }> = {
   item: { label: "Task", aria: "Task match" },
   risk: { label: "Risk", aria: "Risk match" },
   decision: { label: "Decision", aria: "Decision match" },

@@ -8,11 +8,8 @@ import {
 } from "@weeklyreport/shared";
 
 import type { AiProviderConfigurationService } from "../../../../modules/ai-provider/index.js";
-import { withDomainErrorMapping } from "../../trpc.error-mapper.js";
-import {
-  adminProcedure,
-  captureMutationAuditInputMiddleware,
-} from "../../trpc.middleware.js";
+import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
+import { adminProcedure, captureMutationAuditInputMiddleware } from "../../trpc/trpc.middleware.js";
 
 export interface AdminAiProviderDeps {
   aiProviderService: AiProviderConfigurationService;
@@ -28,9 +25,7 @@ export function createAdminAiProviderProcedures(deps: AdminAiProviderDeps) {
       .use(captureMutationAuditInputMiddleware)
       .output(aiProviderConfigurationReadSchema)
       .mutation(({ input, ctx }) =>
-        withDomainErrorMapping(() =>
-          deps.aiProviderService.save(input, ctx.session.userId),
-        ),
+        withDomainErrorMapping(() => deps.aiProviderService.save(input, ctx.session.userId)),
       ),
     test: adminProcedure
       .input(aiProviderRevisionInputSchema)
@@ -53,9 +48,7 @@ export function createAdminAiProviderProcedures(deps: AdminAiProviderDeps) {
     disable: adminProcedure
       .output(aiProviderControlReadSchema)
       .mutation(({ ctx }) =>
-        withDomainErrorMapping(() =>
-          deps.aiProviderService.disable(ctx.session.userId),
-        ),
+        withDomainErrorMapping(() => deps.aiProviderService.disable(ctx.session.userId)),
       ),
     restore: adminProcedure
       .input(aiProviderRevisionInputSchema)
@@ -79,9 +72,7 @@ export function createAdminAiProviderProcedures(deps: AdminAiProviderDeps) {
       .input(aiProviderRevisionInputSchema)
       .output(aiProviderPreparationProgressSchema)
       .query(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.aiProviderService.progress(input.revisionId),
-        ),
+        withDomainErrorMapping(() => deps.aiProviderService.progress(input.revisionId)),
       ),
   };
 }

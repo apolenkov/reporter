@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import { archiveHistoryRowIds, historyRowId } from "./seed-simple.history.js";
 import { LEADS } from "./seed-simple.leads.js";
-import { EXTRA_REPORTS } from "./seed-simple.period.js";
+import { EXTRA_REPORTS } from "./seed-simple/seed-simple.period.js";
 import {
   deterministicSeedRecordId,
   seedActiveSections,
-} from "./seed-simple.sections.js";
+} from "./seed-simple/seed-simple.sections.js";
 
 interface SeedRecordIdentity {
   readonly id: string;
@@ -66,9 +66,7 @@ describe("simple active record identity", () => {
       "a0000000-0000-4000-8000-000000701001",
     ]);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(
-      ids.every((id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)),
-    ).toBe(true);
+    expect(ids.every((id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))).toBe(true);
   });
 
   it("emits identical primary and durable identities on equivalent rebuilds", async () => {
@@ -78,12 +76,8 @@ describe("simple active record identity", () => {
     expect(second).toEqual(first);
     for (const collection of [first.items, first.risks, first.decisions]) {
       expect(collection.length).toBeGreaterThan(0);
-      expect(collection.every((record) => record.id && record.stableId)).toBe(
-        true,
-      );
-      expect(new Set(collection.map((record) => record.stableId)).size).toBe(
-        collection.length,
-      );
+      expect(collection.every((record) => record.id && record.stableId)).toBe(true);
+      expect(new Set(collection.map((record) => record.stableId)).size).toBe(collection.length);
     }
   });
 });
@@ -112,15 +106,10 @@ describe("seed-simple history row identity", () => {
   });
 
   it("keeps every generated archive row id unique across all shapes", () => {
-    const archivedPeriods = EXTRA_REPORTS.filter(
-      ({ status }) => status === ReportStatus.published,
-    );
+    const archivedPeriods = EXTRA_REPORTS.filter(({ status }) => status === ReportStatus.published);
     const ids = archivedPeriods.flatMap((_, periodIdx) =>
       LEADS.flatMap((_, leadIdx) => {
-        const { currentItemId, nextItemId, statusId } = archiveHistoryRowIds(
-          periodIdx,
-          leadIdx,
-        );
+        const { currentItemId, nextItemId, statusId } = archiveHistoryRowIds(periodIdx, leadIdx);
         return [currentItemId, nextItemId, statusId];
       }),
     );
@@ -131,8 +120,6 @@ describe("seed-simple history row identity", () => {
 
   it("produces a well-formed uuid-shaped id", () => {
     const id = historyRowId(0x7_00);
-    expect(id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-    );
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   });
 });

@@ -88,9 +88,7 @@ export type ControlRecord = Prisma.AiFeaturePromptControlGetPayload<{
   include: { activeRevision: { select: typeof revisionSelect } };
 }>;
 
-export const toRevision = (
-  value: RevisionRecord,
-): StoredAiPromptBundleRevision => ({
+export const toRevision = (value: RevisionRecord): StoredAiPromptBundleRevision => ({
   id: value.id,
   featureKey: value.featureKey,
   revision: value.revision,
@@ -109,17 +107,13 @@ export const toRevision = (
   supersededAt: value.supersededAt,
 });
 
-export const toControl = (
-  value: ControlRecord,
-): StoredAiFeaturePromptControl => ({
+export const toControl = (value: ControlRecord): StoredAiFeaturePromptControl => ({
   id: value.id,
   featureKey: value.featureKey,
   activeRevisionId: value.activeRevisionId,
   createdAt: value.createdAt,
   updatedAt: value.updatedAt,
-  activeRevision: value.activeRevision
-    ? toRevision(value.activeRevision)
-    : null,
+  activeRevision: value.activeRevision ? toRevision(value.activeRevision) : null,
   latestRevision: null,
   history: [],
 });

@@ -9,7 +9,7 @@ import { DesktopNav } from "./desktop-nav";
 import { MobileNav } from "./mobile-nav";
 import { buildNavBarModel } from "./nav-bar-model";
 import { NavBrand } from "./nav-brand";
-import { NavRightRail } from "./nav-right-rail";
+import { NavRightRail } from "./nav-links/nav-right-rail";
 
 export function NavBar() {
   const pathname = usePathname();
@@ -23,9 +23,7 @@ export function NavBar() {
     sessionLoading,
     hydrated,
     productFeedbackInboxEnabled:
-      webEnv.productFeedback() &&
-      user !== null &&
-      feedbackInboxRoles.includes(user.role),
+      webEnv.productFeedback() && user !== null && feedbackInboxRoles.includes(user.role),
   });
 
   return (
@@ -40,22 +38,12 @@ export function NavBar() {
           sessionLoading={model.sessionLoading}
         />
 
-        <DesktopNav
-          links={model.visibleLinks}
-          pathname={pathname}
-          role={model.role}
-        />
+        <DesktopNav links={model.visibleLinks} pathname={pathname} role={model.role} />
 
         <NavRightRail
           sessionLoading={model.sessionLoading}
           hasUser={model.userName !== null}
-          menu={
-            <MobileNav
-              links={model.visibleLinks}
-              pathname={pathname}
-              role={model.role}
-            />
-          }
+          menu={<MobileNav links={model.visibleLinks} pathname={pathname} role={model.role} />}
         />
       </div>
 

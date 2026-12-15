@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import type { KanbanItem } from "../types";
+import type { KanbanItem } from "../status-overview-next-step/types";
 import type { UnifiedActivityEntry } from "./unified-activity-entry";
 
 export interface UnifiedActivityEditState {
@@ -15,9 +15,7 @@ function weekItems(
   entries: readonly UnifiedActivityEntry[],
   week: "current" | "next",
 ): KanbanItem[] {
-  return entries
-    .filter((entry) => entry.week === week)
-    .map((entry) => entry.item);
+  return entries.filter((entry) => entry.week === week).map((entry) => entry.item);
 }
 
 function replaceWeekItem(
@@ -25,9 +23,7 @@ function replaceWeekItem(
   week: "current" | "next",
   next: KanbanItem,
 ): KanbanItem[] {
-  return weekItems(entries, week).map((item) =>
-    item.id === next.id ? next : item,
-  );
+  return weekItems(entries, week).map((item) => (item.id === next.id ? next : item));
 }
 
 // Every save remints physical item ids, so a captured entry can outlive its
@@ -72,11 +68,8 @@ export function useUnifiedActivityEditing({
   readOnly,
   onWeekItemsChange,
 }: UnifiedActivityEditingArgs) {
-  const [editState, setEditState] = useState<UnifiedActivityEditState | null>(
-    null,
-  );
-  const [pendingDelete, setPendingDelete] =
-    useState<UnifiedActivityEntry | null>(null);
+  const [editState, setEditState] = useState<UnifiedActivityEditState | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<UnifiedActivityEntry | null>(null);
 
   function requestEdit(entry: UnifiedActivityEntry) {
     if (readOnly || entry.item.foreign === true) return;

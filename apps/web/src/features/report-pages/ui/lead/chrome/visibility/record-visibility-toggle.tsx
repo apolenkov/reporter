@@ -5,7 +5,7 @@ import { User, Users } from "lucide-react";
 import {
   segmentClassName,
   SegmentedToggle,
-} from "../../../../../../shared/ui/report-shell/segmented-toggle";
+} from "../../../../../../shared/ui/report-shell/segmented-toggle/segmented-toggle";
 import type { RecordVisibility } from "../../../../../report-sections/client";
 
 const RECORD_VISIBILITY_OPTIONS = [

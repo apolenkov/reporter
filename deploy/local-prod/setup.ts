@@ -27,12 +27,7 @@ import {
   sourceEnv,
   withCleanup,
 } from "../shared/proc.ts";
-import {
-  env,
-  requireSecrets,
-  requireSecretShapes,
-  SECRET_SPECS,
-} from "../shared/secrets.ts";
+import { env, requireSecrets, requireSecretShapes, SECRET_SPECS } from "../shared/secrets.ts";
 
 const PRIVATE_DIRECTORY = 0o700;
 const PRIVATE_FILE = 0o600;
@@ -55,19 +50,12 @@ async function ensureIdentity(): Promise<void> {
     await check("openssl", request.split(" "));
   }
   if (!isFile("idp.key") || !isFile("idp.crt")) {
-    fail(
-      "Incomplete IdP identity: restore both idp.key and idp.crt before retrying.",
-    );
+    fail("Incomplete IdP identity: restore both idp.key and idp.crt before retrying.");
   }
-  const certificate = await publicKey(
-    "x509 -in idp.crt -pubkey -noout",
-    "idp.crt",
-  );
+  const certificate = await publicKey("x509 -in idp.crt -pubkey -noout", "idp.crt");
   const key = await publicKey("pkey -in idp.key -pubout", "idp.key");
   if (certificate !== key) {
-    fail(
-      "Mismatched idp.crt and idp.key: restore a matching IdP pair before retrying.",
-    );
+    fail("Mismatched idp.crt and idp.key: restore a matching IdP pair before retrying.");
   }
 }
 
@@ -130,18 +118,10 @@ async function createResources(): Promise<void> {
   await apply([...scoped, ...application, ...literals], scoped);
   const realm = ["create", "secret", "generic", "keycloak-realm"];
   const password = `--from-literal=ADMIN_PASSWORD=${env("KC_ADMIN_PASSWORD")}`;
-  await apply(
-    [...scoped, ...realm, "--from-file=realm.json", password],
-    scoped,
-  );
+  await apply([...scoped, ...realm, "--from-file=realm.json", password], scoped);
   const manifests = [`${HERE}/keycloak.yaml`, `${HERE}/mailpit.yaml`];
-  await check("kubectl", [
-    ...scoped,
-    "apply",
-    ...manifests.flatMap((file) => ["-f", file]),
-  ]);
-  const rollout =
-    "rollout status deploy/keycloak deploy/mailpit --timeout=300s";
+  await check("kubectl", [...scoped, "apply", ...manifests.flatMap((file) => ["-f", file])]);
+  const rollout = "rollout status deploy/keycloak deploy/mailpit --timeout=300s";
   await check("kubectl", [...scoped, ...rollout.split(" ")]);
 }
 
@@ -162,9 +142,7 @@ await main(async () => {
   requireSecretShapes();
 
   process.env.IDP_CERT_B64 = await der("x509 -in idp.crt -outform der");
-  process.env.IDP_KEY_B64 = await der(
-    "pkcs8 -topk8 -nocrypt -in idp.key -outform der",
-  );
+  process.env.IDP_KEY_B64 = await der("pkcs8 -topk8 -nocrypt -in idp.key -outform der");
   const template = openSync(`${HERE}/realm.template.json`, "r");
   const realm = openSync("realm.json", "w");
   await check("envsubst", [], { stdin: template, stdout: realm });
@@ -174,7 +152,5 @@ await main(async () => {
   writeFileSync("idp-cert.b64", env("IDP_CERT_B64"));
 
   await createResources();
-  say(
-    `IdP cert: ${stateDir}/idp-cert.b64 ; passwords: ${stateDir}/secrets.env`,
-  );
+  say(`IdP cert: ${stateDir}/idp-cert.b64 ; passwords: ${stateDir}/secrets.env`);
 });

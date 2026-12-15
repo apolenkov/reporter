@@ -6,8 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   assertE2eRuntimeDestructiveTarget,
   assertRedisDbMatchesDatabase,
-} from "../../../../../prisma/guards/_destructive-guard.js";
-import { requireEnv } from "../../lib/env.js";
+} from "../../../../../prisma/guards/destructive-guard.js";
+import { requireEnv } from "../../lib/dev-auth-fence/env.js";
 import {
   REPORT_ASSISTANT_ACQUIRE_SCRIPT,
   REPORT_ASSISTANT_CANCEL_SCRIPT,
@@ -81,9 +81,7 @@ async function acquire(
     options.maxInFlight ?? 2,
     leaseMs,
     token,
-    ...(options.ignoredClientClock === undefined
-      ? []
-      : [options.ignoredClientClock]),
+    ...(options.ignoredClientClock === undefined ? [] : [options.ignoredClientClock]),
   );
   if (
     !Array.isArray(result) ||
@@ -107,10 +105,7 @@ async function cancel(token: string): Promise<void> {
   );
 }
 
-async function release(
-  token: string,
-  keys: ResourceKeys = primaryKeys,
-): Promise<void> {
+async function release(token: string, keys: ResourceKeys = primaryKeys): Promise<void> {
   await redis.eval(REPORT_ASSISTANT_RELEASE_SCRIPT, 1, keys.leases, token);
 }
 
@@ -214,15 +209,9 @@ describe("report assistant resource guard Lua scripts (integration)", () => {
     } as const;
     expect(await acquire(budgetFirst, budgetOptions)).toEqual([1, 0, LEASE_MS]);
     await release(budgetFirst, budgetLimitKeys);
-    expect(await acquire(budgetSecond, budgetOptions)).toEqual([
-      1,
-      0,
-      LEASE_MS,
-    ]);
+    expect(await acquire(budgetSecond, budgetOptions)).toEqual([1, 0, LEASE_MS]);
     await release(budgetSecond, budgetLimitKeys);
-    expect((await acquire(budgetDenied, budgetOptions)).slice(0, 2)).toEqual([
-      0, 1,
-    ]);
+    expect((await acquire(budgetDenied, budgetOptions)).slice(0, 2)).toEqual([0, 1]);
 
     const renewed = randomUUID();
     const renewalChallenger = randomUUID();
@@ -231,25 +220,13 @@ describe("report assistant resource guard Lua scripts (integration)", () => {
       leaseMs: RENEWABLE_LEASE_MS,
       maxInFlight: 1,
     } as const;
-    expect(await acquire(renewed, renewalOptions)).toEqual([
-      1,
-      0,
-      RENEWABLE_LEASE_MS,
-    ]);
+    expect(await acquire(renewed, renewalOptions)).toEqual([1, 0, RENEWABLE_LEASE_MS]);
     await new Promise((resolve) => setTimeout(resolve, RENEWAL_WAIT_MS));
     await expect(
-      redis.eval(
-        REPORT_ASSISTANT_RENEW_SCRIPT,
-        1,
-        renewalKeys.leases,
-        renewed,
-        RENEWABLE_LEASE_MS,
-      ),
+      redis.eval(REPORT_ASSISTANT_RENEW_SCRIPT, 1, renewalKeys.leases, renewed, RENEWABLE_LEASE_MS),
     ).resolves.toBe(1);
     await new Promise((resolve) => setTimeout(resolve, RENEWAL_WAIT_MS));
-    expect(
-      (await acquire(renewalChallenger, renewalOptions)).slice(0, 2),
-    ).toEqual([0, 2]);
+    expect((await acquire(renewalChallenger, renewalOptions)).slice(0, 2)).toEqual([0, 2]);
     await release(renewed, renewalKeys);
   });
 });

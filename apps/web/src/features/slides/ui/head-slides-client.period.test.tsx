@@ -4,10 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
-import type {
-  ActivityLiveResponse,
-  WeeklyReportReadModel,
-} from "@weeklyreport/shared";
+import type { ActivityLiveResponse, WeeklyReportReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { makeQueryClient } from "../../../shared/lib/query/query-client";
@@ -23,7 +20,7 @@ import { HeadSlidesClient } from "./head-slides-client";
 vi.mock("../../../shared/hooks/query/use-query-error-handler", () => ({
   useQueryErrorHandler: () => undefined,
 }));
-vi.mock("./status-slide-deck", () => ({
+vi.mock("./slide-layout/status-slide-deck", () => ({
   StatusSlideDeck: ({ slides }: { slides: readonly SectionSlideModel[] }) => (
     <div data-testid="deck" data-count={slides.length}>
       {slides.map((slide) => slide.ownerName).join(", ")}
@@ -69,19 +66,14 @@ function renderDeck(
   const { proxy } = createMockTRPC([
     {
       path: ["weeklyReport", "get"],
-      query: report
-        ? { status: "active", ...report }
-        : { status: "no-period", report: null },
+      query: report ? { status: "active", ...report } : { status: "no-period", report: null },
     },
     { path: ["activity", "live"], query: live },
   ]);
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <TRPCProxyContext.Provider value={proxy}>
-        <HeadSlidesClient
-          reportId={SELECTED_REPORT}
-          enableActivity={enableActivity}
-        />
+        <HeadSlidesClient reportId={SELECTED_REPORT} enableActivity={enableActivity} />
       </TRPCProxyContext.Provider>
     </QueryClientProvider>,
   );
@@ -115,13 +107,9 @@ describe("head slide period identity with real query enablement", () => {
       { path: ["activity", "live"], query: live },
     ]);
     const client = makeQueryClient();
-    client.setQueryData(
-      proxy.activity.live.queryKey(),
-      activity(OTHER_REPORT),
-      {
-        updatedAt: 0,
-      },
-    );
+    client.setQueryData(proxy.activity.live.queryKey(), activity(OTHER_REPORT), {
+      updatedAt: 0,
+    });
     render(
       <QueryClientProvider client={client}>
         <TRPCProxyContext.Provider value={proxy}>
@@ -138,9 +126,7 @@ describe("head slide period identity with real query enablement", () => {
   it.each(["open", "reopened"] as const)(
     "retains matching activity for an empty %s report",
     async (periodStatus) => {
-      const live = renderDeck(
-        makeWeeklyReportFixture({ ...emptyReport(), periodStatus }),
-      );
+      const live = renderDeck(makeWeeklyReportFixture({ ...emptyReport(), periodStatus }));
       const deck = await screen.findByTestId("deck");
       expect(live).toHaveBeenCalledOnce();
       expect(deck).toHaveAttribute("data-count", "1");
@@ -160,8 +146,7 @@ describe("head slide period identity with real query enablement", () => {
     },
     {
       name: "archived",
-      report: () =>
-        makeWeeklyReportFixture({ ...emptyReport(), archived: true }),
+      report: () => makeWeeklyReportFixture({ ...emptyReport(), archived: true }),
       enableActivity: true,
     },
     {
@@ -169,21 +154,16 @@ describe("head slide period identity with real query enablement", () => {
       report: () =>
         makeWeeklyReportFixture({
           ...emptyReport(),
-          leadSections: [
-            makeReportSectionFixture({ reportId: SELECTED_REPORT }),
-          ],
+          leadSections: [makeReportSectionFixture({ reportId: SELECTED_REPORT })],
         }),
       enableActivity: true,
     },
     { name: "host-disabled", report: emptyReport, enableActivity: false },
-  ])(
-    "does not request unused activity for a $name deck",
-    async ({ report, enableActivity }) => {
-      const live = renderDeck(report(), OTHER_REPORT, enableActivity);
-      await screen.findByTestId("deck");
-      expect(live).not.toHaveBeenCalled();
-    },
-  );
+  ])("does not request unused activity for a $name deck", async ({ report, enableActivity }) => {
+    const live = renderDeck(report(), OTHER_REPORT, enableActivity);
+    await screen.findByTestId("deck");
+    expect(live).not.toHaveBeenCalled();
+  });
 
   it("does not request activity when no period exists", async () => {
     const live = renderDeck(null);

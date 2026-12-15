@@ -50,12 +50,8 @@ function removeStoredActiveJob(reportId: string): void {
   }
 }
 
-export function pdfExportRefetchInterval(
-  status: string | undefined,
-): number | false {
-  return status === "completed" ||
-    status === "failed" ||
-    status === "recovery_required"
+export function pdfExportRefetchInterval(status: string | undefined): number | false {
+  return status === "completed" || status === "failed" || status === "recovery_required"
     ? false
     : STATUS_POLL_INTERVAL_MS;
 }
@@ -86,10 +82,7 @@ export function usePdfExportJob({
   periodStatus,
 }: UsePdfExportJobArgs): UsePdfExportJobResult {
   const trpc = useTRPC();
-  const [activeJob, setActiveJob] = useReducer(
-    replaceState<ActivePdfExportJob>,
-    null,
-  );
+  const [activeJob, setActiveJob] = useReducer(replaceState<ActivePdfExportJob>, null);
   const jobId = activeJob?.reportId === reportId ? activeJob.jobId : null;
   // Held so the fallback link stays visible after jobId is cleared; keyed by
   // reportId so a report switch never offers the previous report's artifact.
@@ -123,9 +116,7 @@ export function usePdfExportJob({
     // derived from reportId, so the previous report's link cannot leak.
     lastDownloadedJobIdRef.current = null;
     const storedJobId = readStoredActiveJob(reportId);
-    setActiveJob(
-      storedJobId === null ? null : { reportId, jobId: storedJobId },
-    );
+    setActiveJob(storedJobId === null ? null : { reportId, jobId: storedJobId });
   }, [reportId]);
 
   useEffect(() => {
@@ -149,9 +140,7 @@ export function usePdfExportJob({
 
     if (lastDownloadedJobIdRef.current === outcome.jobId) return;
     lastDownloadedJobIdRef.current = outcome.jobId;
-    deliverArtifact(outcome.artifactUrl, (url) =>
-      setFallback({ reportId, url }),
-    );
+    deliverArtifact(outcome.artifactUrl, (url) => setFallback({ reportId, url }));
     removeStoredActiveJob(reportId);
     setActiveJob(null);
   }, [statusQ.data, statusQ.error, jobId, reportId]);
@@ -227,10 +216,7 @@ type JobOutcome =
 // last check hit a transient transport failure — none of those is a terminal
 // observation of the durable job. Only an observed terminal status or a
 // deterministic client error (a stale stored job reads NOT_FOUND) ends it.
-function readJobOutcome(
-  error: unknown,
-  data: JobStatusData | undefined,
-): JobOutcome | null {
+function readJobOutcome(error: unknown, data: JobStatusData | undefined): JobOutcome | null {
   if (error !== null) {
     const errorDetails = getClientErrorDetails(error);
     if (!errorDetails.isDeterministicClientError) {
@@ -260,10 +246,7 @@ function readJobOutcome(
   return null;
 }
 
-function deliverArtifact(
-  artifactUrl: string,
-  setFallbackUrl: (url: string) => void,
-): void {
+function deliverArtifact(artifactUrl: string, setFallbackUrl: (url: string) => void): void {
   const download = document.createElement("a");
   download.href = artifactUrl;
   download.download = "";

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { toastMutationError } from "../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { IfRole } from "../../../shared/ui/auth-runtime/if-role";
-import { ADMIN_ROUTE } from "../../../shared/ui/navigation/nav-links";
+import { ADMIN_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 
 interface AlertBarProps {
   readonly pendingLeads: readonly string[];
@@ -40,14 +40,9 @@ function pluralSuffix(count: number): string {
   return count === 1 ? "" : "s";
 }
 
-function formatDispatchExtras(
-  alreadyRequested: number,
-  skipped: number,
-): string {
+function formatDispatchExtras(alreadyRequested: number, skipped: number): string {
   const extras = [
-    alreadyRequested > 0
-      ? `${alreadyRequested} already requested this cycle`
-      : null,
+    alreadyRequested > 0 ? `${alreadyRequested} already requested this cycle` : null,
     skipped > 0 ? `${skipped} skipped` : null,
   ].filter((extra) => extra !== null);
   return extras.length > 0 ? ` (${extras.join(", ")})` : "";
@@ -83,9 +78,7 @@ function toastDispatchOutcome({
     return;
   }
   if (queued === 0) {
-    toast.info(
-      `${skipped} reporter${pluralSuffix(skipped)} skipped; no reminders queued.`,
-    );
+    toast.info(`${skipped} reporter${pluralSuffix(skipped)} skipped; no reminders queued.`);
     return;
   }
   toast.success(
@@ -98,10 +91,7 @@ function ConfigureRemindersLink() {
     <IfRole
       forRole="admin"
       loadingFallback={
-        <span
-          role="status"
-          className="text-xs text-[var(--color-muted-foreground)]"
-        >
+        <span role="status" className="text-xs text-[var(--color-muted-foreground)]">
           Checking reminder settings…
         </span>
       }
@@ -139,9 +129,7 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps) {
       <div className="flex flex-1 flex-col gap-1 text-sm">
         <span>
           <strong>{pendingLeads.length}</strong>{" "}
-          {pendingLeads.length === 1
-            ? "reporter hasn't started"
-            : "reporters haven't started"}
+          {pendingLeads.length === 1 ? "reporter hasn't started" : "reporters haven't started"}
         </span>
       </div>
       <button

@@ -14,8 +14,7 @@ function randomIndex(): number {
   return value % LANDING_TAGLINES.length;
 }
 
-const nextTaglineIndex = (i: number): number =>
-  (i + 1) % LANDING_TAGLINES.length;
+const nextTaglineIndex = (i: number): number => (i + 1) % LANDING_TAGLINES.length;
 
 // setTimeout chain instead of setInterval: each tick re-arms itself, so at
 // any instant exactly one timer is live and cleanup is a single clearTimeout.

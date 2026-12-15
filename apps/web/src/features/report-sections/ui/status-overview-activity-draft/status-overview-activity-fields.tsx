@@ -1,0 +1,295 @@
+import {
+  hasVisibleText,
+  INVISIBLE_TEXT_MESSAGE,
+  MAX_ACTIVITY_NAME_LENGTH,
+  SAFE_TEXT_MAX_LENGTH,
+} from "@weeklyreport/shared";
+import { Pencil } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { useInlineEditUnloadGuard } from "../status-overview/use-inline-edit-unload-guard";
+import { activityDraftDirty, normalize } from "./status-overview-activity-draft";
+
+export interface StatusOverviewActivityFieldsValue {
+  readonly titleOverride: string | null;
+  readonly description: string | null;
+  readonly catalogueName: string;
+}
+
+export interface StatusOverviewActivityFieldsChange {
+  readonly titleOverride: string | null;
+  readonly description: string | null;
+}
+
+// Lengths are checked on the trimmed value, as the save schema trims it. Blank
+// clears the field; invisible-only text is refused, as the save schema does.
+function limitError(label: string, value: string, limit: number): string | undefined {
+  const trimmed = value.trim();
+  if (trimmed !== "" && !hasVisibleText(trimmed)) return INVISIBLE_TEXT_MESSAGE;
+  return trimmed.length > limit
+    ? `${label} must be ${String(limit)} characters or fewer.`
+    : undefined;
+}
+
+export function activityFieldErrors(title: string, description: string) {
+  const titleError = limitError("Weekly title", title, MAX_ACTIVITY_NAME_LENGTH);
+  const descriptionError = limitError("Description", description, SAFE_TEXT_MAX_LENGTH);
+  return {
+    titleError,
+    descriptionError,
+    invalid: titleError !== undefined || descriptionError !== undefined,
+  };
+}
+
+function FieldError({
+  id,
+  message,
+}: {
+  readonly id: string;
+  readonly message: string | undefined;
+}) {
+  return message === undefined ? null : (
+    <span
+      id={id}
+      role="alert"
+      className="mt-1 block text-xs font-normal text-[var(--color-destructive)]"
+    >
+      {message}
+    </span>
+  );
+}
+
+export function useActivityFieldsDraft(
+  activityId: string,
+  values: StatusOverviewActivityFieldsValue,
+  onPendingChange: ((activityId: string, pending: boolean) => void) | undefined,
+) {
+  const [title, setTitle] = useState(values.titleOverride ?? "");
+  const [description, setDescription] = useState(values.description ?? "");
+  const [dirty, setDirty] = useState(false);
+  const [authoritativeValues, setAuthoritativeValues] = useState({
+    titleOverride: normalize(values.titleOverride ?? ""),
+    description: normalize(values.description ?? ""),
+  });
+  const authoritativeTitle = normalize(values.titleOverride ?? "");
+  const authoritativeDescription = normalize(values.description ?? "");
+  const changed =
+    authoritativeValues.titleOverride !== authoritativeTitle ||
+    authoritativeValues.description !== authoritativeDescription;
+  useInlineEditUnloadGuard(dirty);
+  // A pending edit belongs to its original pair, even after a server reseed.
+  if (!dirty && changed) {
+    setAuthoritativeValues({
+      titleOverride: authoritativeTitle,
+      description: authoritativeDescription,
+    });
+    setTitle(values.titleOverride ?? "");
+    setDescription(values.description ?? "");
+  }
+  useEffect(() => () => onPendingChange?.(activityId, false), [activityId, onPendingChange]);
+
+  const setDraftDirty = (next: boolean): void => {
+    setDirty(next);
+    onPendingChange?.(activityId, next);
+  };
+
+  const reset = (): void => {
+    // An already-empty title is unchanged: Reset must not arm a pending edit.
+    if (title === "") return;
+    setTitle("");
+    setDraftDirty(true);
+  };
+
+  const cancel = (): void => {
+    setTitle(values.titleOverride ?? "");
+    setDescription(values.description ?? "");
+    setDraftDirty(false);
+  };
+
+  return {
+    title,
+    description,
+    dirty,
+    stale: dirty && changed,
+    editTitle: (next: string) => {
+      setTitle(next);
+      setDraftDirty(activityDraftDirty(authoritativeValues, next, description));
+    },
+    editDescription: (next: string) => {
+      setDescription(next);
+      setDraftDirty(activityDraftDirty(authoritativeValues, title, next));
+    },
+    markClean: () => setDraftDirty(false),
+    reset,
+    cancel,
+  };
+}
+
+export function ActivityTitleField({
+  activityId,
+  value,
+  placeholder,
+  error,
+  onChange,
+}: {
+  readonly activityId: string;
+  readonly value: string;
+  readonly placeholder: string;
+  readonly error: string | undefined;
+  readonly onChange: (next: string) => void;
+}) {
+  return (
+    <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
+      Weekly title
+      <input
+        type="text"
+        name={`activity-title-${activityId}`}
+        autoComplete="off"
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        aria-invalid={error !== undefined}
+        aria-describedby={error === undefined ? undefined : `activity-title-error-${activityId}`}
+        data-testid={`activity-title-${activityId}`}
+        className="mt-1 block min-h-[var(--touch-target-min)] w-full rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-card)] px-2 py-1 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      />
+      <FieldError id={`activity-title-error-${activityId}`} message={error} />
+    </label>
+  );
+}
+
+export function ActivityDescriptionField({
+  activityId,
+  value,
+  error,
+  onChange,
+}: {
+  readonly activityId: string;
+  readonly value: string;
+  readonly error: string | undefined;
+  readonly onChange: (next: string) => void;
+}) {
+  return (
+    <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
+      Description
+      <textarea
+        name={`activity-description-${activityId}`}
+        autoComplete="off"
+        value={value}
+        rows={2}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        aria-invalid={error !== undefined}
+        aria-describedby={
+          error === undefined ? undefined : `activity-description-error-${activityId}`
+        }
+        data-testid={`activity-description-${activityId}`}
+        className="mt-1 block min-h-[var(--touch-target-min)] w-full resize-none rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-card)] px-2 py-1 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      />
+      <FieldError id={`activity-description-error-${activityId}`} message={error} />
+    </label>
+  );
+}
+
+export function ActivityFieldActions({
+  activityId,
+  dirty,
+  invalid,
+  descriptionId,
+  onCancel,
+  onReset,
+}: {
+  readonly activityId: string;
+  readonly dirty: boolean;
+  readonly invalid: boolean;
+  readonly descriptionId?: string | undefined;
+  readonly onCancel: () => void;
+  readonly onReset: () => void;
+}) {
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1">
+      <button
+        type="submit"
+        disabled={!dirty || invalid}
+        aria-describedby={descriptionId}
+        data-testid={`activity-fields-save-${activityId}`}
+        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
+      >
+        Save weekly fields
+      </button>
+      <button
+        type="button"
+        onClick={onCancel}
+        data-testid={`activity-fields-cancel-${activityId}`}
+        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-xs text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        onClick={onReset}
+        data-testid={`activity-fields-reset-${activityId}`}
+        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-xs text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      >
+        Reset to catalogue name
+      </button>
+    </div>
+  );
+}
+
+/** Which Activities have their weekly fields open, plus focus return to the edit control. */
+export function useActivityFieldsDisclosure() {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const returnFocusTo = useRef<string | null>(null);
+  useEffect(() => {
+    if (returnFocusTo.current === null) return;
+    buttons.current.get(returnFocusTo.current)?.focus();
+    returnFocusTo.current = null;
+  }, [open]);
+  return {
+    isOpen: (id: string): boolean => open.has(id),
+    setOpen: (id: string, next: boolean): void => {
+      if (!next) returnFocusTo.current = id;
+      setOpen((current) => {
+        const updated = new Set(current);
+        if (next) updated.add(id);
+        else updated.delete(id);
+        return updated;
+      });
+    },
+    buttonRef: (id: string) => (element: HTMLButtonElement | null) => {
+      if (element) buttons.current.set(id, element);
+      else buttons.current.delete(id);
+    },
+  };
+}
+
+export type ActivityFieldsDisclosure = ReturnType<typeof useActivityFieldsDisclosure>;
+
+export function ActivityFieldsEditButton({
+  activityId,
+  name,
+  disclosure,
+}: {
+  readonly activityId: string;
+  readonly name: string;
+  readonly disclosure: ActivityFieldsDisclosure;
+}) {
+  if (disclosure.isOpen(activityId)) return null;
+  return (
+    <button
+      ref={disclosure.buttonRef(activityId)}
+      type="button"
+      aria-label={`Edit weekly fields for ${name}`}
+      data-testid={`activity-fields-edit-${activityId}`}
+      onClick={() => disclosure.setOpen(activityId, true)}
+      className="inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+    >
+      <Pencil aria-hidden="true" className="size-4" />
+    </button>
+  );
+}

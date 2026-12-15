@@ -18,7 +18,7 @@ import { computeCrossGroupSignal } from "./cross-group-signal.js";
 import type {
   WeeklyReportRepositoryResult,
   WeeklyReportScopeSession,
-} from "./weekly-report.service.js";
+} from "./weekly-report/weekly-report.service.js";
 import {
   buildLiveResult,
   deriveScopeFilters,
@@ -27,7 +27,7 @@ import {
   type WeeklyReportLiveSection,
   type WeeklyReportProjectRow,
   type WeeklyReportRow,
-} from "./weekly-report-read-model.js";
+} from "./weekly-report-read-model/weekly-report-read-model.js";
 
 type WeeklyReportDb = PrismaService | Prisma.TransactionClient;
 
@@ -80,8 +80,7 @@ async function countPublicationOmissions(
   ]);
   return {
     risks: risks.filter((risk) => !isCompleteRisk(risk)).length,
-    decisions: decisions.filter((decision) => !isCompleteDecision(decision))
-      .length,
+    decisions: decisions.filter((decision) => !isCompleteDecision(decision)).length,
     unknown: false,
   };
 }
@@ -97,41 +96,40 @@ async function fetchReportDependencies(
   readonly projects: WeeklyReportProjectRow[];
   readonly activeDeadlineRuleId: string | null;
 }> {
-  const [progressLeads, progressSections, projects, activeDeadlineRule] =
-    await Promise.all([
-      db.user.findMany({
-        where: { role: "lead", isActive: true, ...progressScope },
-        select: { id: true },
-      }),
-      db.reportSection.findMany({
-        where: {
-          reportId: report.id,
-          ...(progressScope ? { author: progressScope } : {}),
-        },
-        select: { authorId: true, status: true },
-      }),
-      db.project.findMany({
-        where: { archived: false, ...projectScope },
-        include: {
-          lead: { select: { reportingGroupId: true } },
-          stageAssignments: true,
-        },
-      }),
-      report.deadline === null
-        ? Promise.resolve(null)
-        : db.reminderRule.findFirst({
-            where: {
-              reportId: report.id,
-              kind: "deadline",
-              status: "active",
-              deadline: report.deadline,
-              policy: { active: true },
-              report: editableReminderReportWhere,
-            },
-            orderBy: { version: "desc" },
-            select: { id: true, fireAt: true, timezone: true, policy: true },
-          }),
-    ]);
+  const [progressLeads, progressSections, projects, activeDeadlineRule] = await Promise.all([
+    db.user.findMany({
+      where: { role: "lead", isActive: true, ...progressScope },
+      select: { id: true },
+    }),
+    db.reportSection.findMany({
+      where: {
+        reportId: report.id,
+        ...(progressScope ? { author: progressScope } : {}),
+      },
+      select: { authorId: true, status: true },
+    }),
+    db.project.findMany({
+      where: { archived: false, ...projectScope },
+      include: {
+        lead: { select: { reportingGroupId: true } },
+        stageAssignments: true,
+      },
+    }),
+    report.deadline === null
+      ? Promise.resolve(null)
+      : db.reminderRule.findFirst({
+          where: {
+            reportId: report.id,
+            kind: "deadline",
+            status: "active",
+            deadline: report.deadline,
+            policy: { active: true },
+            report: editableReminderReportWhere,
+          },
+          orderBy: { version: "desc" },
+          select: { id: true, fireAt: true, timezone: true, policy: true },
+        }),
+  ]);
 
   return {
     progressLeads,
@@ -144,10 +142,7 @@ async function fetchReportDependencies(
       activeDeadlineRule.timezone === activeDeadlineRule.policy.timezone &&
       reminderPolicyAppliesTo(activeDeadlineRule.policy, report.deadline) &&
       activeDeadlineRule.fireAt.getTime() ===
-        computeReminderFireAt(
-          report.deadline,
-          activeDeadlineRule.policy.offsetMinutes,
-        ).getTime()
+        computeReminderFireAt(report.deadline, activeDeadlineRule.policy.offsetMinutes).getTime()
         ? activeDeadlineRule.id
         : null,
   };
@@ -159,25 +154,18 @@ async function buildLiveSections(
   session: UserSession,
 ): Promise<WeeklyReportLiveSection[]> {
   const sectionGroupIds = new Map<string, string | null>(
-    report.sections.map((section) => [
-      section.id,
-      section.author.reportingGroupId ?? null,
-    ]),
+    report.sections.map((section) => [section.id, section.author.reportingGroupId ?? null]),
   );
   const distinctGroupIds = [
     ...new Set(
-      [...sectionGroupIds.values()].filter(
-        (groupId): groupId is string => groupId !== null,
-      ),
+      [...sectionGroupIds.values()].filter((groupId): groupId is string => groupId !== null),
     ),
   ];
   const [viewerReviewGroupIds, namesByGroupId] = await Promise.all([
     resolveViewerReviewGroupIds(db, session, distinctGroupIds),
     resolveGroupNames(db, distinctGroupIds),
   ]);
-  const mappedSections: ReportSectionReadModel[] = report.sections.map(
-    mapPrismaToReportSection,
-  );
+  const mappedSections: ReportSectionReadModel[] = report.sections.map(mapPrismaToReportSection);
 
   return mappedSections.map((section) => {
     const groupId = sectionGroupIds.get(section.reportSectionId) ?? null;
@@ -187,11 +175,7 @@ async function buildLiveSections(
       groupName: requireLiveGroupName(groupId, namesByGroupId),
       canReview:
         groupId !== null &&
-        isDesignatedReviewer(
-          session,
-          groupId,
-          viewerReviewGroupIds.has(groupId),
-        ),
+        isDesignatedReviewer(session, groupId, viewerReviewGroupIds.has(groupId)),
     };
   });
 }

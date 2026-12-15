@@ -1,0 +1,56 @@
+# File and directory naming: kebab-case (workspace TS standard, TASK-1389).
+# Tests are named *.test.ts / *.test.tsx. Wildcard sub-extension keys cover every
+# number of dot-separated suffix segments used in the tree; the checked part is the
+# kebab-case base before the first dot. Next.js route groups (group) and dynamic
+# segments [param] are framework-defined and allowed by the .dir regex; Prisma
+# migration directories keep their immutable timestamped names and are ignored below.
+ls:
+  .dir: kebab-case | regex:^\([a-z-]+\)$ | regex:^\[[a-z][a-zA-Z0-9]*\]$
+  .ts: kebab-case
+  .tsx: kebab-case
+  .test.ts: kebab-case
+  .test.tsx: kebab-case
+  .*.ts: kebab-case
+  .*.*.ts: kebab-case
+  .*.*.*.ts: kebab-case
+  .*.*.*.*.ts: kebab-case
+  .*.tsx: kebab-case
+  .*.*.tsx: kebab-case
+  .*.*.*.tsx: kebab-case
+  .*.*.*.*.tsx: kebab-case
+
+ignore:
+  # VCS, dependencies, generated and local tooling state.
+  - ".git"
+  - "**/.git"
+  - ".github"
+  - ".gitlab"
+  - "**/node_modules"
+  - "**/dist"
+  - "**/coverage"
+  - "**/.turbo"
+  - ".worktrees"
+  - ".pnpm-store"
+  - ".logs"
+  - "ci-reports"
+  - "output"
+  - "apps/api/storage"
+  - "**/.next"
+  - "**/.next-*"
+  - ".agents"
+  - ".claude"
+  - ".pi"
+  - ".opencode"
+  - ".abide"
+  - ".codegraph"
+  - ".kilo"
+  - ".superpowers"
+  - ".playwright-cli"
+  - ".playwright-mcp"
+  - ".devin"
+  - ".devin-artifacts"
+  - ".idea"
+  # Prisma migration directories are fixed timestamped history names (not source folders).
+  - "prisma/migrations/20*"
+  # Helm templates use chart-defined generated partial names (_helpers.tpl).
+  - "deploy/helm/weeklyreport/templates"

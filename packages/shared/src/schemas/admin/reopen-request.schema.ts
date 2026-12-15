@@ -9,10 +9,7 @@ export const MAX_REOPEN_NOTE_LENGTH = 500;
 
 /** Why a lead cannot request a section reopen; the read model ships it to the UI. */
 export type ReopenBlockedReason =
-  | "not_submitted"
-  | "period_archived"
-  | "period_closed"
-  | "pending_request_exists";
+  "not_submitted" | "period_archived" | "period_closed" | "pending_request_exists";
 
 const REOPEN_AUTO_CLOSE_PREFIX = "Auto-closed:";
 
@@ -28,24 +25,14 @@ export const REOPEN_AUTO_CLOSE_NOTES = {
 
 /** True when a review note was written by a system auto-close. */
 export function isReopenAutoCloseNote(note: string | null): boolean {
-  return (
-    note !== null &&
-    (Object.values(REOPEN_AUTO_CLOSE_NOTES) as string[]).includes(note)
-  );
+  return note !== null && (Object.values(REOPEN_AUTO_CLOSE_NOTES) as string[]).includes(note);
 }
 
 /** Filters supported by the admin reopen-request list endpoint. */
-export const reopenRequestStatusFilterSchema = z.enum([
-  "pending",
-  "approved",
-  "rejected",
-  "all",
-]);
+export const reopenRequestStatusFilterSchema = z.enum(["pending", "approved", "rejected", "all"]);
 
 /** Status filter accepted by the admin reopen-request list endpoint. */
-export type ReopenRequestStatusFilter = z.infer<
-  typeof reopenRequestStatusFilterSchema
->;
+export type ReopenRequestStatusFilter = z.infer<typeof reopenRequestStatusFilterSchema>;
 
 /** Stable compound position in the newest-first reopen-request history. */
 export const reopenRequestCursorSchema = z
@@ -76,6 +63,4 @@ export const reopenRequestListInputSchema = z
 export type ReopenRequestCursor = z.infer<typeof reopenRequestCursorSchema>;
 
 /** Normalized server query for one scoped page of reopen requests. */
-export type ReopenRequestListInput = z.infer<
-  typeof reopenRequestListInputSchema
->;
+export type ReopenRequestListInput = z.infer<typeof reopenRequestListInputSchema>;

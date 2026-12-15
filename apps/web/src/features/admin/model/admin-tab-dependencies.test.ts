@@ -20,15 +20,12 @@ describe("admin tab query dependencies", () => {
     ["actions", true, false],
     ["ai", false, false],
     ["settings", false, true],
-  ] as const)(
-    "%s enables snapshot=%s and settings=%s",
-    (tab, snapshot, settings) => {
-      expect(ADMIN_TAB_QUERY_DEPENDENCIES[tab]).toEqual({
-        snapshot,
-        settings,
-      });
-    },
-  );
+  ] as const)("%s enables snapshot=%s and settings=%s", (tab, snapshot, settings) => {
+    expect(ADMIN_TAB_QUERY_DEPENDENCIES[tab]).toEqual({
+      snapshot,
+      settings,
+    });
+  });
 
   it("keeps the dependency table exhaustive", () => {
     expect(Object.keys(ADMIN_TAB_QUERY_DEPENDENCIES)).toEqual(ADMIN_TABS);

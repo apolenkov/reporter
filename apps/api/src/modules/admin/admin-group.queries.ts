@@ -1,15 +1,12 @@
 import type { Prisma } from "@prisma/client";
-import {
-  type ReportingGroup,
-  reportingGroupSchema,
-} from "@weeklyreport/shared";
+import { type ReportingGroup, reportingGroupSchema } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
-import { lockAndAssertGroupHead } from "../../lib/user-activity-assignment.js";
+import { lockAndAssertGroupHead } from "../../lib/saml-env-keys/user-activity-assignment.js";
 import {
   AdminLastActiveGroupError,
   AdminReportingGroupNotFoundError,
-} from "./admin-shared.js";
+} from "./admin-reopen-request-lifecycle/admin-shared.js";
 
 // Both catalog archiving paths lock the active set in stable order. Re-read
 // after the lock wait so a competing commit cannot leave a stale count.
@@ -84,9 +81,7 @@ export async function archiveReportingGroup(
     .catch((error: unknown) => {
       const prismaError = error as { code?: string } | null;
       if (prismaError?.code === "P2025") {
-        throw new AdminReportingGroupNotFoundError(
-          `Reporting group ${groupId} was not found.`,
-        );
+        throw new AdminReportingGroupNotFoundError(`Reporting group ${groupId} was not found.`);
       }
       throw error;
     });

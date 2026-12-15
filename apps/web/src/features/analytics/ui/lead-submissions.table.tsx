@@ -20,11 +20,7 @@ export function LeadSubmissionsTable({
   readonly headingId: string;
 }) {
   if (rows.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No submissions data in range.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">No submissions data in range.</p>;
   }
 
   const { data, series } = buildLeadSubmissionsTableData(rows);

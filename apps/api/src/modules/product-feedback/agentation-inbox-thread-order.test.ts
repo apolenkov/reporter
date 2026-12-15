@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
-import { THREAD_MESSAGES_INCLUDE } from "./agentation.repository.helpers";
+import type { FeedbackAccess } from "./agentation/product-feedback.repository";
 import { AgentationInboxRepository } from "./agentation-inbox.repository";
 import { AgentationInboxActions } from "./agentation-inbox-actions";
 import { makeAgentationInboxRow } from "./agentation-inbox-test-fixtures";
-import type { FeedbackAccess } from "./product-feedback.repository";
+import { THREAD_MESSAGES_INCLUDE } from "./agentation-reads/agentation.repository.helpers";
 
 const access: FeedbackAccess = {
   userId: "u-head",
@@ -58,9 +58,7 @@ describe("Agentation inbox thread order", () => {
       search: "move",
     });
 
-    expect(requestedThreadOrder(firstQuery(findMany))).toEqual(
-      SNAPSHOT_THREAD_ORDER,
-    );
+    expect(requestedThreadOrder(firstQuery(findMany))).toEqual(SNAPSHOT_THREAD_ORDER);
   });
 
   it("asks the status change for the snapshot thread order", async () => {
@@ -76,12 +74,12 @@ describe("Agentation inbox thread order", () => {
 
     await actionsWith(tx).updateStatus(access, "agentation_a-1", "resolved");
 
-    expect(
-      requestedThreadOrder(firstQuery(tx.agentationAnnotation.findFirst)),
-    ).toEqual(SNAPSHOT_THREAD_ORDER);
-    expect(
-      requestedThreadOrder(firstQuery(tx.agentationAnnotation.update)),
-    ).toEqual(SNAPSHOT_THREAD_ORDER);
+    expect(requestedThreadOrder(firstQuery(tx.agentationAnnotation.findFirst))).toEqual(
+      SNAPSHOT_THREAD_ORDER,
+    );
+    expect(requestedThreadOrder(firstQuery(tx.agentationAnnotation.update))).toEqual(
+      SNAPSHOT_THREAD_ORDER,
+    );
   });
 
   it("asks the original edit for the snapshot thread order", async () => {
@@ -97,12 +95,12 @@ describe("Agentation inbox thread order", () => {
 
     await actionsWith(tx).editOriginal(access, "agentation_a-1", "Edited");
 
-    expect(
-      requestedThreadOrder(firstQuery(tx.agentationAnnotation.findFirst)),
-    ).toEqual(SNAPSHOT_THREAD_ORDER);
-    expect(
-      requestedThreadOrder(firstQuery(tx.agentationAnnotation.update)),
-    ).toEqual(SNAPSHOT_THREAD_ORDER);
+    expect(requestedThreadOrder(firstQuery(tx.agentationAnnotation.findFirst))).toEqual(
+      SNAPSHOT_THREAD_ORDER,
+    );
+    expect(requestedThreadOrder(firstQuery(tx.agentationAnnotation.update))).toEqual(
+      SNAPSHOT_THREAD_ORDER,
+    );
   });
 
   it("asks the dismissal for the snapshot thread order", async () => {
@@ -127,13 +125,11 @@ describe("Agentation inbox thread order", () => {
 
     await actionsWith(tx).dismiss(access, "agentation_a-1", "Not actionable");
 
-    expect(
-      requestedThreadOrder(firstQuery(tx.agentationAnnotation.findFirst)),
-    ).toEqual(SNAPSHOT_THREAD_ORDER);
-    expect(
-      requestedThreadOrder(
-        firstQuery(tx.agentationAnnotation.findUniqueOrThrow),
-      ),
-    ).toEqual(SNAPSHOT_THREAD_ORDER);
+    expect(requestedThreadOrder(firstQuery(tx.agentationAnnotation.findFirst))).toEqual(
+      SNAPSHOT_THREAD_ORDER,
+    );
+    expect(requestedThreadOrder(firstQuery(tx.agentationAnnotation.findUniqueOrThrow))).toEqual(
+      SNAPSHOT_THREAD_ORDER,
+    );
   });
 });

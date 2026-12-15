@@ -1,11 +1,11 @@
 import { type Role, type UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../../lib/logger.js";
+import { createNullLogger } from "../../../../lib/logger/logger.js";
 import type { ReopenRequestAdminService } from "../../../../modules/admin/index.js";
 import { createNullAuditLogger } from "../../../../test-utils/audit-logger.js";
-import { router } from "../../trpc.middleware.js";
-import { createReopenRequestsProcedures } from "./reopen-requests.procedures.js";
+import { router } from "../../trpc/trpc.middleware.js";
+import { createReopenRequestsProcedures } from "./reopen-requests/reopen-requests.procedures.js";
 
 const REQUEST_ID = "10000000-0000-4000-8000-000000000010";
 
@@ -20,25 +20,20 @@ function buildCaller(role: Role = "head") {
     reportingGroupId: "10000000-0000-4000-8000-000000000012",
     reportingGroupName: "Fixture group",
   };
-  const respond = vi
-    .fn<ReopenRequestAdminService["respondReopenRequest"]>()
-    .mockResolvedValue({
-      success: true,
-      decision: "approved",
-      staleAutoClosed: false,
-    });
+  const respond = vi.fn<ReopenRequestAdminService["respondReopenRequest"]>().mockResolvedValue({
+    success: true,
+    decision: "approved",
+    staleAutoClosed: false,
+  });
   const service = {
     respondReopenRequest: respond,
-    listReopenRequests:
-      vi.fn<ReopenRequestAdminService["listReopenRequests"]>(),
-    pendingReopenCount:
-      vi.fn<ReopenRequestAdminService["pendingReopenCount"]>(),
+    listReopenRequests: vi.fn<ReopenRequestAdminService["listReopenRequests"]>(),
+    pendingReopenCount: vi.fn<ReopenRequestAdminService["pendingReopenCount"]>(),
   };
   // Only the public service port is used; private constructor dependencies are not exercised.
   const routes = router(
     createReopenRequestsProcedures({
-      reopenRequestAdminService:
-        service as unknown as ReopenRequestAdminService,
+      reopenRequestAdminService: service as unknown as ReopenRequestAdminService,
     }),
   );
   const caller = routes.createCaller({
@@ -97,18 +92,15 @@ describe("canonical Head reopen responder-note admission", () => {
     });
     expect(respond.mock.calls[1]?.[0].note).toBe("  accepted  ");
   });
-  it.each(["lead", "viewer"] as const)(
-    "preserves canonical Head denial for %s",
-    async (role) => {
-      const { caller, respond } = buildCaller(role);
-      await expect(
-        caller.respondReopenRequest({
-          id: REQUEST_ID,
-          decision: "approved",
-          note: "accepted",
-        }),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
-      expect(respond).not.toHaveBeenCalled();
-    },
-  );
+  it.each(["lead", "viewer"] as const)("preserves canonical Head denial for %s", async (role) => {
+    const { caller, respond } = buildCaller(role);
+    await expect(
+      caller.respondReopenRequest({
+        id: REQUEST_ID,
+        decision: "approved",
+        note: "accepted",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(respond).not.toHaveBeenCalled();
+  });
 });

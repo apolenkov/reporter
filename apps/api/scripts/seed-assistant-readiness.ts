@@ -5,9 +5,9 @@ import { authorizeReportOccurrences } from "../src/modules/search/application/au
 import {
   type SelectableReportSource,
   selectPeriodSources,
-} from "../src/modules/search/domain/period-source-selection.js";
-import type { ReportOccurrence } from "../src/modules/search/domain/report-retrieval.types.js";
-import { ReportSearchPrismaRepository } from "../src/modules/search/infrastructure/report-search.prisma-repository.js";
+} from "../src/modules/search/domain/period-source-selection/period-source-selection.js";
+import type { ReportOccurrence } from "../src/modules/search/domain/period-source-selection/report-retrieval.types.js";
+import { ReportSearchPrismaRepository } from "../src/modules/search/infrastructure/report-search/report-search.prisma-repository.js";
 import {
   assertPrimarySections,
   assertPublishedSnapshots,
@@ -66,24 +66,9 @@ export async function assertAssistantReadiness(
   const selected = selectPeriodSources(sources, PERIOD_INTENT, options.now);
   assertSelectedSources(selected, options);
   const occurrences = await repository.loadOccurrences(selected);
-  const occurrenceByReportId = assertPrimarySections(
-    selected,
-    occurrences,
-    options,
-  );
-  const authorized = await authorizeReportOccurrences(
-    repository,
-    options.actorId,
-    occurrences,
-  );
-  return digestSelectedSources(
-    selected,
-    occurrenceByReportId,
-    authorized,
-    options,
-  ).toSorted(
-    (a, b) =>
-      a.occurrenceId.localeCompare(b.occurrenceId) ||
-      a.kind.localeCompare(b.kind),
+  const occurrenceByReportId = assertPrimarySections(selected, occurrences, options);
+  const authorized = await authorizeReportOccurrences(repository, options.actorId, occurrences);
+  return digestSelectedSources(selected, occurrenceByReportId, authorized, options).toSorted(
+    (a, b) => a.occurrenceId.localeCompare(b.occurrenceId) || a.kind.localeCompare(b.kind),
   );
 }

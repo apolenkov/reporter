@@ -32,10 +32,7 @@ const ALLOWED_IGNORED_PATHS = [
   /^(?:\.agents|\.claude)\/skills\/(?:openspec-[^/]+\/|\.openspec-target$)/u,
   /^\.claude\/commands\/opsx\//u,
 ];
-const ALLOWED_EMPTY_DIRECTORIES = new Set([
-  "openspec/changes/archive",
-  ".claude/worktrees",
-]);
+const ALLOWED_EMPTY_DIRECTORIES = new Set(["openspec/changes/archive", ".claude/worktrees"]);
 const IGNORED_DIRECTORY_NAMES = new Set([
   ".git",
   ".abide",
@@ -65,8 +62,7 @@ const FORBIDDEN_PATHS = [
   /(?:^|\/)[^/]*\.patch$/i,
   /(?:^|\/)[^/]*\.diff$/i,
 ];
-const DEPENDENCY_MANIFEST_PATH =
-  /(?:^|\/)package\.json$|(?:^|\/)pnpm-workspace\.yaml$/;
+const DEPENDENCY_MANIFEST_PATH = /(?:^|\/)package\.json$|(?:^|\/)pnpm-workspace\.yaml$/;
 const PATCHED_DEPENDENCIES_PATTERNS = [
   /^patchedDependencies\s*:/mu,
   /["']patchedDependencies["']\s*:/u,
@@ -110,11 +106,7 @@ async function findEmptyDirectories(root: string): Promise<string[]> {
     const entries = await readdir(directory, { withFileTypes: true });
     if (entries.length === 0) findings.push(relative(root, directory) || ".");
     for (const entry of entries) {
-      if (
-        !entry.isDirectory() ||
-        entry.isSymbolicLink() ||
-        IGNORED_DIRECTORY_NAMES.has(entry.name)
-      )
+      if (!entry.isDirectory() || entry.isSymbolicLink() || IGNORED_DIRECTORY_NAMES.has(entry.name))
         continue;
       await visit(join(directory, entry.name));
     }
@@ -123,20 +115,12 @@ async function findEmptyDirectories(root: string): Promise<string[]> {
   return findings.sort((left, right) => left.localeCompare(right));
 }
 
-export async function inventoryRepository(
-  rootInput: string,
-): Promise<RepositoryInventory> {
+export async function inventoryRepository(rootInput: string): Promise<RepositoryInventory> {
   const root = resolve(rootInput);
   const [tracked, untracked, ignored, emptyDirectories] = await Promise.all([
     gitPaths(root, ["ls-files", "-z"]),
     gitPaths(root, ["ls-files", "--others", "--exclude-standard", "-z"]),
-    gitPaths(root, [
-      "ls-files",
-      "--others",
-      "--ignored",
-      "--exclude-standard",
-      "-z",
-    ]),
+    gitPaths(root, ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"]),
     findEmptyDirectories(root),
   ]);
   return { tracked, untracked, ignored, emptyDirectories };
@@ -183,9 +167,9 @@ export async function validateOpenSpecIndex(
       .map((path) => readFile(resolve(rootInput, path), "utf8")),
   );
   const index = parts.join("\n");
-  const indexedNames = [
-    ...index.matchAll(/\]\(\.\/([^/]+)\/spec\.md\)/gu),
-  ].flatMap((match) => (match[1] ? [match[1]] : []));
+  const indexedNames = [...index.matchAll(/\]\(\.\/([^/]+)\/spec\.md\)/gu)].flatMap((match) =>
+    match[1] ? [match[1]] : [],
+  );
   const indexed = new Set(indexedNames);
   const specs = new Set(specNames);
   const duplicates = indexedNames.filter(
@@ -209,23 +193,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function manifestDeclaresPatchedDependencies(
-  path: string,
-  manifest: string,
-): boolean {
+function manifestDeclaresPatchedDependencies(path: string, manifest: string): boolean {
   try {
-    const parsed: unknown = path.endsWith(".json")
-      ? JSON.parse(manifest)
-      : parse(manifest);
+    const parsed: unknown = path.endsWith(".json") ? JSON.parse(manifest) : parse(manifest);
     return (
       isRecord(parsed) &&
       ("patchedDependencies" in parsed ||
         (isRecord(parsed.pnpm) && "patchedDependencies" in parsed.pnpm))
     );
   } catch {
-    return PATCHED_DEPENDENCIES_PATTERNS.some((pattern) =>
-      pattern.test(manifest),
-    );
+    return PATCHED_DEPENDENCIES_PATTERNS.some((pattern) => pattern.test(manifest));
   }
 }
 
@@ -252,14 +229,9 @@ export async function assertRepositoryClean(root: string): Promise<void> {
     ...(await validateDependencyIntegrity(root, inventory.tracked)),
   ].sort((left, right) => left.localeCompare(right));
   if (findings.length > 0)
-    throw new Error(
-      `Repository contains forbidden residue:\n${findings.join("\n")}`,
-    );
+    throw new Error(`Repository contains forbidden residue:\n${findings.join("\n")}`);
 }
 
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === resolve(import.meta.filename)
-) {
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   await assertRepositoryClean(process.cwd());
 }

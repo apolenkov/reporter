@@ -42,9 +42,7 @@ export class ActionLogService {
     const limit = pagination?.limit ?? DEFAULT_ACTION_LOG_LIMIT;
     const rows = await this.repository.listActionLog({
       limit: limit + 1,
-      ...(pagination?.cursor === undefined
-        ? {}
-        : { cursor: pagination.cursor }),
+      ...(pagination?.cursor === undefined ? {} : { cursor: pagination.cursor }),
     });
     const hasMore = rows.length > limit;
     const items = rows.slice(0, limit);

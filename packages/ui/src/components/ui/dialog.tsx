@@ -8,31 +8,21 @@ import * as React from "react";
 import { useDialogFocus } from "./dialog-focus";
 
 /** Owns open state shared by a dialog trigger and content panel. */
-function Dialog({
-  ...props
-}: Readonly<React.ComponentProps<typeof DialogPrimitive.Root>>) {
+function Dialog({ ...props }: Readonly<React.ComponentProps<typeof DialogPrimitive.Root>>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
 }
 
 /** Mounts dialog surfaces outside ancestor stacking and overflow contexts. */
-function DialogPortal({
-  ...props
-}: Readonly<React.ComponentProps<typeof DialogPrimitive.Portal>>) {
+function DialogPortal({ ...props }: Readonly<React.ComponentProps<typeof DialogPrimitive.Portal>>) {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
 }
 
-type DialogOverlayProps = React.ComponentProps<
-  typeof DialogPrimitive.Overlay
-> & {
+type DialogOverlayProps = React.ComponentProps<typeof DialogPrimitive.Overlay> & {
   readonly testId?: string | undefined;
 };
 
 /** Full-screen dimming overlay behind dialog content. */
-function DialogOverlay({
-  className,
-  testId,
-  ...props
-}: Readonly<DialogOverlayProps>) {
+function DialogOverlay({ className, testId, ...props }: Readonly<DialogOverlayProps>) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
@@ -46,17 +36,14 @@ function DialogOverlay({
   );
 }
 
-type DialogContentProps = React.ComponentProps<
-  typeof DialogPrimitive.Content
-> & {
+type DialogContentProps = React.ComponentProps<typeof DialogPrimitive.Content> & {
   readonly showCloseButton?: boolean | undefined;
   readonly overlayClassName?: string | undefined;
   readonly overlayTestId?: string | undefined;
   readonly initialFocusRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly restoreFocusRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly restoreFocusToPrevious?: boolean | undefined;
-  readonly restoreFocusFallbackRef?:
-    React.RefObject<HTMLElement | null> | undefined;
+  readonly restoreFocusFallbackRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly portalContainer?: HTMLElement | null | undefined;
 };
 

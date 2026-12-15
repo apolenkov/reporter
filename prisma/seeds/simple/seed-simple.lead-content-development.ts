@@ -1,13 +1,8 @@
 import { ItemWorkflowStatus } from "@prisma/client";
 
-import {
-  LEAD_1,
-  LEAD_DMITRY,
-  LEAD_IGOR,
-  LEAD_MARIA,
-} from "./seed-simple.ids.js";
+import { LEAD_1, LEAD_DMITRY, LEAD_IGOR, LEAD_MARIA } from "./seed-simple.ids.js";
 import type { LeadContent } from "./seed-simple.leads.js";
-import { ACTIVE_MONDAY, plusDaysUTC } from "./seed-simple.period.js";
+import { ACTIVE_MONDAY, plusDaysUTC } from "./seed-simple/seed-simple.period.js";
 
 // Demo decision deadlines, as day offsets from the active Monday.
 const HIRING_DECISION_DAYS = 14;
@@ -58,8 +53,7 @@ export const DEVELOPMENT_LEAD_CONTENT: Record<string, LeadContent> = {
     risk: {
       risk: "Риск: внешний API контрагента нестабилен на пике трафика",
       impact: "Влияние: задержка релиза Q2 на одну неделю",
-      mitigation:
-        "Митигация: фолбэк через очередь повтора + эскалация партнёру",
+      mitigation: "Митигация: фолбэк через очередь повтора + эскалация партнёру",
       // The demo's blocked pill derives from THIS risk (no stored blocked
       // item status exists) — keep the severity explicit.
       severity: "blocked",

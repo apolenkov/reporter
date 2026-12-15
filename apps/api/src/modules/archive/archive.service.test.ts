@@ -99,9 +99,7 @@ const latestDetail: ArchiveReportDetail = {
   },
 };
 
-function createRepository(
-  overrides: Partial<ArchiveRepository> = {},
-): ArchiveRepository {
+function createRepository(overrides: Partial<ArchiveRepository> = {}): ArchiveRepository {
   return {
     getArchiveReport(reportIdInput: string) {
       return Promise.resolve(
@@ -112,10 +110,7 @@ function createRepository(
     },
     listArchiveReports() {
       return Promise.resolve({
-        items: [
-          structuredClone(olderSummary),
-          structuredClone(latestDetail.summary),
-        ],
+        items: [structuredClone(olderSummary), structuredClone(latestDetail.summary)],
         nextCursor: null,
       });
     },
@@ -128,10 +123,7 @@ describe("ArchiveService", () => {
     const service = new ArchiveService(createRepository());
     const result = await service.listArchiveReports(undefined, adminSession);
 
-    expect(result.items.map((item) => item.reportId)).toEqual([
-      olderSummary.reportId,
-      reportId,
-    ]);
+    expect(result.items.map((item) => item.reportId)).toEqual([olderSummary.reportId, reportId]);
     expect(result.nextCursor).toBeNull();
   });
 
@@ -149,19 +141,17 @@ describe("ArchiveService", () => {
       "Alpha Lead",
       "Zulu Lead",
     ]);
-    expect(
-      latestDetail.report.sections.map(({ authorName }) => authorName),
-    ).toEqual(["Zulu Lead", "Alpha Lead"]);
+    expect(latestDetail.report.sections.map(({ authorName }) => authorName)).toEqual([
+      "Zulu Lead",
+      "Alpha Lead",
+    ]);
   });
 
   it("rejects missing archive detail lookups", async () => {
     const service = new ArchiveService(createRepository());
 
     await expect(
-      service.getArchiveReport(
-        "99999999-9999-4999-8999-999999999999",
-        adminSession,
-      ),
+      service.getArchiveReport("99999999-9999-4999-8999-999999999999", adminSession),
     ).rejects.toBeInstanceOf(ArchiveDomainError);
   });
 
@@ -172,28 +162,17 @@ describe("ArchiveService", () => {
     {
       method: "list",
       call: (s: ArchiveService) =>
-        s.listArchiveReports(
-          undefined,
-          undefined as unknown as ArchiveScopeSession,
-        ),
+        s.listArchiveReports(undefined, undefined as unknown as ArchiveScopeSession),
     },
     {
       method: "detail",
       call: (s: ArchiveService) =>
-        s.getArchiveReport(
-          reportId,
-          undefined as unknown as ArchiveScopeSession,
-        ),
+        s.getArchiveReport(reportId, undefined as unknown as ArchiveScopeSession),
     },
-  ] as const)(
-    "$method rejects an absent authorization session",
-    async ({ call }) => {
-      const service = new ArchiveService(createRepository());
-      await expect(call(service)).rejects.toThrow(
-        "group isolation not enforced",
-      );
-    },
-  );
+  ] as const)("$method rejects an absent authorization session", async ({ call }) => {
+    const service = new ArchiveService(createRepository());
+    await expect(call(service)).rejects.toThrow("group isolation not enforced");
+  });
 });
 
 // Service must pass status:published for viewers even if a router mis-wires.
@@ -229,11 +208,7 @@ describe("viewer scoping", () => {
     await service.listArchiveReports(undefined, viewerSession);
 
     expect(listSpy).toHaveBeenCalledOnce();
-    expect(listSpy).toHaveBeenCalledWith(
-      undefined,
-      { status: "published" },
-      viewerSession,
-    );
+    expect(listSpy).toHaveBeenCalledWith(undefined, { status: "published" }, viewerSession);
   });
 
   it("viewer session injects status:published into getArchiveReport filter", async () => {
@@ -243,29 +218,18 @@ describe("viewer scoping", () => {
     await service.getArchiveReport(reportId, viewerSession);
 
     expect(getSpy).toHaveBeenCalledOnce();
-    expect(getSpy).toHaveBeenCalledWith(
-      reportId,
-      { status: "published" },
-      viewerSession,
-    );
+    expect(getSpy).toHaveBeenCalledWith(reportId, { status: "published" }, viewerSession);
   });
 
   it("viewer requesting a non-published row through repository null receives ArchiveDomainError", async () => {
     const repo: ArchiveRepository = {
-      listArchiveReports: vi.fn(() =>
-        Promise.resolve({ items: [], nextCursor: null }),
-      ),
-      getArchiveReport: vi.fn(() =>
-        Promise.resolve({ detail: null, totalSectionCount: 0 }),
-      ),
+      listArchiveReports: vi.fn(() => Promise.resolve({ items: [], nextCursor: null })),
+      getArchiveReport: vi.fn(() => Promise.resolve({ detail: null, totalSectionCount: 0 })),
     };
     const service = new ArchiveService(repo);
 
     await expect(
-      service.getArchiveReport(
-        "99999999-9999-4999-8999-999999999999",
-        viewerSession,
-      ),
+      service.getArchiveReport("99999999-9999-4999-8999-999999999999", viewerSession),
     ).rejects.toBeInstanceOf(ArchiveDomainError);
   });
 

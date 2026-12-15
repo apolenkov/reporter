@@ -129,18 +129,13 @@ function renderButton(options: {
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
 
   const rendered = render(
-    <ExportPdfButton
-      reportId={REPORT_ID}
-      periodStatus={options.periodStatus ?? "published"}
-    />,
+    <ExportPdfButton reportId={REPORT_ID} periodStatus={options.periodStatus ?? "published"} />,
     { wrapper: Wrapper },
   );
 
@@ -157,9 +152,7 @@ describe("ExportPdfButton", () => {
     toastSuccess.mockClear();
     toastError.mockClear();
     anchorClick.mockClear();
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-      anchorClick,
-    );
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(anchorClick);
     vi.unstubAllGlobals();
     window.sessionStorage.clear();
   });
@@ -167,8 +160,7 @@ describe("ExportPdfButton", () => {
   it.each([
     {
       name: "a deterministic status query error",
-      expectedMessage:
-        "PDF export status is no longer available. Please try again.",
+      expectedMessage: "PDF export status is no longer available. Please try again.",
       statusQuery: () => {
         throw makeNotFoundStatusError();
       },
@@ -189,9 +181,7 @@ describe("ExportPdfButton", () => {
       const { captured, queryClient } = renderButton({
         statusQuery: statusQueryFactory,
       });
-      const requestMutation = expectDefined(
-        captured["pdfExport.request"],
-      ).mutationFn;
+      const requestMutation = expectDefined(captured["pdfExport.request"]).mutationFn;
       const button = screen.getByRole("button", { name: "Export PDF" });
 
       await waitFor(() => {
@@ -215,9 +205,7 @@ describe("ExportPdfButton", () => {
       await new Promise<void>((resolve) => {
         setTimeout(resolve, STATUS_POLL_INTERVAL_MS + 50);
       });
-      expect(statusQueryFactory.mock.calls).toHaveLength(
-        statusQueryCallsAfterCleanup,
-      );
+      expect(statusQueryFactory.mock.calls).toHaveLength(statusQueryCallsAfterCleanup);
     },
   );
 
@@ -228,9 +216,7 @@ describe("ExportPdfButton", () => {
     const { captured, queryClient } = renderButton({
       statusQuery: statusQueryFactory,
     });
-    const requestMutation = expectDefined(
-      captured["pdfExport.request"],
-    ).mutationFn;
+    const requestMutation = expectDefined(captured["pdfExport.request"]).mutationFn;
     requestMutation.mockResolvedValue({ jobId: JOB_ID });
 
     const button = screen.getByRole("button", { name: "Export PDF" });
@@ -264,9 +250,7 @@ describe("ExportPdfButton", () => {
     await waitFor(() => {
       expect(requestMutation).toHaveBeenCalledTimes(1);
     });
-    expect(expectDefined(captured["pdfExport.request"]).calls).toEqual([
-      { reportId: REPORT_ID },
-    ]);
+    expect(expectDefined(captured["pdfExport.request"]).calls).toEqual([{ reportId: REPORT_ID }]);
   });
 
   it("retains the quarantine notice through pending and failed replacement until a new job is acknowledged", async () => {
@@ -285,9 +269,7 @@ describe("ExportPdfButton", () => {
       );
     window.sessionStorage.setItem(ACTIVE_JOB_STORAGE_KEY, JOB_ID);
     const { captured } = renderButton({ statusQueryByInput: statusQuery });
-    const requestMutation = expectDefined(
-      captured["pdfExport.request"],
-    ).mutationFn;
+    const requestMutation = expectDefined(captured["pdfExport.request"]).mutationFn;
     requestMutation
       .mockImplementationOnce(() => replacement.promise)
       .mockImplementationOnce(() => retry.promise);
@@ -325,9 +307,7 @@ describe("ExportPdfButton", () => {
     });
     await waitFor(() => {
       expect(screen.queryByText(RECOVERY_MESSAGE)).not.toBeInTheDocument();
-      expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(
-        replacementJobId,
-      );
+      expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(replacementJobId);
     });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-busy", "true");
@@ -372,9 +352,7 @@ describe("ExportPdfButton", () => {
     const { captured, queryClient } = renderButton({
       statusQuery: statusQueryFactory,
     });
-    const requestMutation = expectDefined(
-      captured["pdfExport.request"],
-    ).mutationFn;
+    const requestMutation = expectDefined(captured["pdfExport.request"]).mutationFn;
     requestMutation.mockResolvedValue({ jobId: JOB_ID });
 
     const button = screen.getByRole("button", { name: "Export PDF" });

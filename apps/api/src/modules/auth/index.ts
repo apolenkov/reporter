@@ -5,6 +5,6 @@ export {
   createSamlStrategyOptions,
   hasSamlEnv,
   verifySamlProfile,
-} from "./saml.strategy.js";
-export { isUserAccessBarred, readLiveAccess } from "./session-deactivation.js";
-export type { ProvisionLeadWorkspace } from "./user-session.js";
+} from "./saml/saml.strategy.js";
+export { isUserAccessBarred, readLiveAccess } from "./saml/session-deactivation.js";
+export type { ProvisionLeadWorkspace } from "./saml/user-session.js";

@@ -9,9 +9,9 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   assertE2eRuntimeDestructiveTarget,
   assertRedisDbMatchesDatabase,
-} from "../../../../../prisma/guards/_destructive-guard.js";
-import { requireEnv } from "../../lib/env";
-import { createNullLogger } from "../../lib/logger";
+} from "../../../../../prisma/guards/destructive-guard.js";
+import { requireEnv } from "../../lib/dev-auth-fence/env";
+import { createNullLogger } from "../../lib/logger/logger";
 import type { EnvConfig } from "../config/env.schema";
 import { createRateLimits } from "./rate-limit.middleware";
 

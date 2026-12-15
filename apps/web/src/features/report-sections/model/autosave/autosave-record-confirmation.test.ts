@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { makeDraftMergeSection } from "../lead-form/draft/lead-form-draft-merge-test-fixtures";
-import { sectionToDraftPayload } from "../lead-section-draft-payload";
-import {
-  confirmSavedRecord,
-  confirmSavedRecordRemoval,
-} from "./autosave-record-confirmation";
+import { sectionToDraftPayload } from "../lead-form-2/lead-section-draft-payload";
+import { confirmSavedRecord, confirmSavedRecordRemoval } from "./autosave-record-confirmation";
 import type { AutosaveSaveReceipt } from "./autosave-types";
 
 const section = makeDraftMergeSection();
@@ -35,115 +32,93 @@ const target = {
   attemptToken: "attempt",
 };
 
-describe.each(["risk", "decision"] as const)(
-  "%s removal confirmation",
-  (kind) => {
-    const absent: AutosaveSaveReceipt = {
-      ...receipt,
-      submittedPayload: sectionToDraftPayload({
-        ...section,
-        risks: [],
-        decisions: [],
-      }),
-      persistedRisks: [],
-      persistedDecisions: [],
+describe.each(["risk", "decision"] as const)("%s removal confirmation", (kind) => {
+  const absent: AutosaveSaveReceipt = {
+    ...receipt,
+    submittedPayload: sectionToDraftPayload({
+      ...section,
+      risks: [],
+      decisions: [],
+    }),
+    persistedRisks: [],
+    persistedDecisions: [],
+  };
+  const removal = { ...target, kind };
+  it("requires both captured payload and persisted response to omit the exact lineage", () => {
+    expect(confirmSavedRecordRemoval(absent, removal)).toBe(true);
+    const firstDecision = section.decisions[0];
+    if (!firstDecision) throw new Error("Missing decision fixture");
+    const present = {
+      ...section,
+      risks: [risk],
+      decisions: [{ ...firstDecision, stableId: removal.stableId }],
     };
-    const removal = { ...target, kind };
-    it("requires both captured payload and persisted response to omit the exact lineage", () => {
-      expect(confirmSavedRecordRemoval(absent, removal)).toBe(true);
-      const firstDecision = section.decisions[0];
-      if (!firstDecision) throw new Error("Missing decision fixture");
-      const present = {
-        ...section,
-        risks: [risk],
-        decisions: [{ ...firstDecision, stableId: removal.stableId }],
-      };
-      expect(
-        confirmSavedRecordRemoval(
-          { ...absent, submittedPayload: sectionToDraftPayload(present) },
-          removal,
-        ),
-      ).toBe(false);
-      expect(
-        confirmSavedRecordRemoval(
-          {
-            ...absent,
-            persistedRisks: present.risks,
-            persistedDecisions: present.decisions,
+    expect(
+      confirmSavedRecordRemoval(
+        { ...absent, submittedPayload: sectionToDraftPayload(present) },
+        removal,
+      ),
+    ).toBe(false);
+    expect(
+      confirmSavedRecordRemoval(
+        {
+          ...absent,
+          persistedRisks: present.risks,
+          persistedDecisions: present.decisions,
+        },
+        removal,
+      ),
+    ).toBe(false);
+    expect(
+      confirmSavedRecordRemoval(
+        {
+          ...absent,
+          persistedRisks: undefined,
+          persistedDecisions: undefined,
+        },
+        removal,
+      ),
+    ).toBe(false);
+    expect(confirmSavedRecordRemoval({ ...absent, submittedPayload: undefined }, removal)).toBe(
+      false,
+    );
+  });
+  it.each([
+    { scope: "other" },
+    { attemptToken: "old" },
+    { attemptToken: "" },
+    { stableId: "" },
+    { generation: `old:${section.reportSectionId}` as const },
+    { reportSectionId: "other" },
+  ])("rejects a mismatched or absent scope/identity: %o", (change) => {
+    expect(confirmSavedRecordRemoval(absent, { ...removal, ...change })).toBe(false);
+  });
+  it("rejects a non-advancing receipt or a payload from a different section", () => {
+    expect(confirmSavedRecordRemoval({ ...absent, version: section.version }, removal)).toBe(false);
+    expect(confirmSavedRecordRemoval({ ...absent, expectedVersion: undefined }, removal)).toBe(
+      false,
+    );
+    expect(
+      confirmSavedRecordRemoval(
+        {
+          ...absent,
+          submittedPayload: {
+            ...sectionToDraftPayload(section),
+            reportSectionId: "other",
           },
-          removal,
-        ),
-      ).toBe(false);
-      expect(
-        confirmSavedRecordRemoval(
-          {
-            ...absent,
-            persistedRisks: undefined,
-            persistedDecisions: undefined,
-          },
-          removal,
-        ),
-      ).toBe(false);
-      expect(
-        confirmSavedRecordRemoval(
-          { ...absent, submittedPayload: undefined },
-          removal,
-        ),
-      ).toBe(false);
-    });
-    it.each([
-      { scope: "other" },
-      { attemptToken: "old" },
-      { attemptToken: "" },
-      { stableId: "" },
-      { generation: `old:${section.reportSectionId}` as const },
-      { reportSectionId: "other" },
-    ])("rejects a mismatched or absent scope/identity: %o", (change) => {
-      expect(confirmSavedRecordRemoval(absent, { ...removal, ...change })).toBe(
-        false,
-      );
-    });
-    it("rejects a non-advancing receipt or a payload from a different section", () => {
-      expect(
-        confirmSavedRecordRemoval(
-          { ...absent, version: section.version },
-          removal,
-        ),
-      ).toBe(false);
-      expect(
-        confirmSavedRecordRemoval(
-          { ...absent, expectedVersion: undefined },
-          removal,
-        ),
-      ).toBe(false);
-      expect(
-        confirmSavedRecordRemoval(
-          {
-            ...absent,
-            submittedPayload: {
-              ...sectionToDraftPayload(section),
-              reportSectionId: "other",
-            },
-          },
-          removal,
-        ),
-      ).toBe(false);
-    });
-  },
-);
+        },
+        removal,
+      ),
+    ).toBe(false);
+  });
+});
 
 describe("record confirmation", () => {
   it("confirms reminted physical ID only for the exact scoped dispatched lineage", () => {
     expect(confirmSavedRecord(receipt, target)).toBe(true);
-    expect(confirmSavedRecord(receipt, { ...target, scope: "stale" })).toBe(
-      false,
-    );
-    expect(
-      confirmSavedRecord(receipt, { ...target, attemptToken: "old" }),
-    ).toBe(false);
-    expect(confirmSavedRecord(receipt, { ...target, stableId: "other" })).toBe(
-      false,
-    );
+    expect(confirmSavedRecord(receipt, { ...target, scope: "stale" })).toBe(false);
+    expect(confirmSavedRecord(receipt, { ...target, attemptToken: "old" })).toBe(false);
+    expect(confirmSavedRecord(receipt, { ...target, stableId: "other" })).toBe(false);
   });
   it("confirms an unfinished record whose missing detail the form shows blank", () => {
     const unfinished = { ...risk, impact: "" };
@@ -163,14 +138,9 @@ describe("record confirmation", () => {
   });
   it("rejects changed fields, duplicate identities and locally filtered records", () => {
     expect(
-      confirmSavedRecord(
-        { ...receipt, persistedRisks: [{ ...risk, impact: "changed" }] },
-        target,
-      ),
+      confirmSavedRecord({ ...receipt, persistedRisks: [{ ...risk, impact: "changed" }] }, target),
     ).toBe(false);
-    expect(
-      confirmSavedRecord({ ...receipt, persistedRisks: [risk, risk] }, target),
-    ).toBe(false);
+    expect(confirmSavedRecord({ ...receipt, persistedRisks: [risk, risk] }, target)).toBe(false);
     expect(
       confirmSavedRecord(
         {
@@ -181,10 +151,7 @@ describe("record confirmation", () => {
       ),
     ).toBe(false);
     expect(
-      confirmSavedRecord(
-        { ...receipt, persistedRisks: [{ ...risk, projectId: "other" }] },
-        target,
-      ),
+      confirmSavedRecord({ ...receipt, persistedRisks: [{ ...risk, projectId: "other" }] }, target),
     ).toBe(false);
   });
 });

@@ -1,3 +1,5 @@
+import { basename, dirname, join } from "node:path";
+
 import { configDefaults, defineConfig } from "vitest/config";
 
 // Date formatting in tests must not depend on the host time zone; workers
@@ -8,10 +10,7 @@ type VitestReportingEnvironment = Readonly<Record<string, string | undefined>>;
 
 type VitestReporter =
   | "default"
-  | [
-      "github-actions",
-      { displayAnnotations: boolean; jobSummary: { enabled: boolean } },
-    ]
+  | ["github-actions", { displayAnnotations: boolean; jobSummary: { enabled: boolean } }]
   | ["json", { outputFile: string }];
 
 export const getVitestReporters = (
@@ -52,13 +51,11 @@ export const getVitestReporters = (
 // suite still writes its own `<project>/coverage`.
 export default defineConfig({
   test: {
-    exclude: [
-      ...configDefaults.exclude,
-      ".worktrees/**",
-      ".claude/worktrees/**",
-      "**/.next/**",
-    ],
+    exclude: [...configDefaults.exclude, ".worktrees/**", ".claude/worktrees/**", "**/.next/**"],
     maxWorkers: 2,
+    // Snapshot folders use the kebab-case name "snapshots" (TASK-1389 naming standard).
+    resolveSnapshotPath: (testPath, extension) =>
+      join(dirname(testPath), "snapshots", `${basename(testPath)}${extension}`),
     // Keep GitHub annotations without letting every Vitest invocation append
     // its own generic "Vitest Test Report" to the job summary. CI owns the
     // single labelled summary; JSON is opt-in so local runs stay artifact-free.

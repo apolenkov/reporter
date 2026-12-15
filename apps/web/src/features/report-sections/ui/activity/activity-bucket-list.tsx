@@ -6,8 +6,8 @@ import {
   type ActivityBucket,
 } from "../../model/activity/activity-buckets";
 import type { UnifiedActivityEntry } from "../../model/activity/unified-activity-entry";
-import type { RiskEntry } from "../../model/types";
-import { ItemCard } from "../item-card";
+import type { RiskEntry } from "../../model/status-overview-next-step/types";
+import { ItemCard } from "../item-card-status-icons/item-card";
 
 interface BucketCardProps {
   readonly risks?: readonly RiskEntry[] | undefined;
@@ -19,11 +19,7 @@ interface BucketCardProps {
   readonly onMoveToNextWeek?: ((id: string) => void) | undefined;
 }
 
-export function EmptyActivityPlaceholder({
-  readOnly = false,
-}: {
-  readonly readOnly?: boolean;
-}) {
+export function EmptyActivityPlaceholder({ readOnly = false }: { readonly readOnly?: boolean }) {
   return (
     <div className="rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
       {readOnly
@@ -87,12 +83,8 @@ function ActivityBucketGroup({
             publishedLocked={publishedLockedIds?.has(entry.item.id)}
             onEdit={() => onEdit(entry)}
             onDelete={() => onDelete(entry)}
-            onMarkComplete={
-              hasLifecycleShortcuts(entry) ? onMarkComplete : undefined
-            }
-            onMoveToNextWeek={
-              hasLifecycleShortcuts(entry) ? onMoveToNextWeek : undefined
-            }
+            onMarkComplete={hasLifecycleShortcuts(entry) ? onMarkComplete : undefined}
+            onMoveToNextWeek={hasLifecycleShortcuts(entry) ? onMoveToNextWeek : undefined}
           />
         ))}
       </div>

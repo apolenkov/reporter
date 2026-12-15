@@ -2,14 +2,14 @@ import { TRPCError } from "@trpc/server";
 import type { Role } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import type { AdminTelemetry } from "../../modules/admin/index.js";
 import { AdminPrismaRepository } from "../../modules/admin/index.js";
 import { ReopenRequestAdminService } from "../../modules/admin/index.js";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../test-utils/stub-app-router-deps.js";
+import { createStubAppRouterDeps } from "../../test-utils/prisma-test-helper/stub-app-router-deps.js";
 import { weeklyreportReopenRequestsTotal } from "../metrics/metrics.registry.js";
-import { createAppRouter } from "./trpc.router.js";
+import { createAppRouter } from "./trpc/trpc.router.js";
 
 // Reopen list/respond/count: headProcedure, group-scoped, race-safe decision.
 // Router→service→repo against mock Prisma; DB guarantees in the integration suite.
@@ -84,15 +84,11 @@ function makeTx(counts: TxCounts, role: Role) {
             }
           : counts.findFirstResult,
       ),
-      updateMany: vi
-        .fn()
-        .mockResolvedValue({ count: counts.reopenUpdateCount ?? 1 }),
+      updateMany: vi.fn().mockResolvedValue({ count: counts.reopenUpdateCount ?? 1 }),
       update: vi.fn().mockResolvedValue({}),
     },
     reportSection: {
-      updateMany: vi
-        .fn()
-        .mockResolvedValue({ count: counts.sectionUpdateCount ?? 1 }),
+      updateMany: vi.fn().mockResolvedValue({ count: counts.sectionUpdateCount ?? 1 }),
     },
   };
 }
@@ -107,14 +103,10 @@ function buildCaller(
     reopenRequest: {
       findMany: vi.fn().mockResolvedValue([]),
       count: vi.fn().mockResolvedValue(0),
-      findFirst: vi
-        .fn()
-        .mockResolvedValue({ id: REQUEST_ID, reportSectionId: SECTION_ID }),
+      findFirst: vi.fn().mockResolvedValue({ id: REQUEST_ID, reportSectionId: SECTION_ID }),
       ...prismaOverrides,
     },
-    $transaction: vi.fn((cb: (t: typeof tx) => unknown) =>
-      Promise.resolve(cb(tx)),
-    ),
+    $transaction: vi.fn((cb: (t: typeof tx) => unknown) => Promise.resolve(cb(tx))),
   };
   // Keep the service and repository in the test path so assertions cover the
   // same where clauses, transaction branches, and metrics as production.
@@ -174,12 +166,8 @@ describe("reopen procedures — group-scoped gate", () => {
     "a %s is forbidden on all three procedures",
     async (role) => {
       const { caller } = buildCaller(role);
-      await expect(caller.admin.listReopenRequests({})).rejects.toBeInstanceOf(
-        TRPCError,
-      );
-      await expect(caller.admin.pendingReopenCount()).rejects.toBeInstanceOf(
-        TRPCError,
-      );
+      await expect(caller.admin.listReopenRequests({})).rejects.toBeInstanceOf(TRPCError);
+      await expect(caller.admin.pendingReopenCount()).rejects.toBeInstanceOf(TRPCError);
       await expect(
         caller.admin.respondReopenRequest({
           id: REQUEST_ID,
@@ -317,11 +305,7 @@ describe("reopen procedures — group scope (D8)", () => {
 describe("respondReopenRequest — race-safe decision (D6)", () => {
   it("a winning approve flips the section and increments the funnel once", async () => {
     const before = await counterValue("approved");
-    const { caller, tx } = buildCaller(
-      "head",
-      {},
-      { reopenUpdateCount: 1, sectionUpdateCount: 1 },
-    );
+    const { caller, tx } = buildCaller("head", {}, { reopenUpdateCount: 1, sectionUpdateCount: 1 });
 
     const result = await caller.admin.respondReopenRequest({
       id: REQUEST_ID,
@@ -376,11 +360,7 @@ describe("respondReopenRequest — race-safe decision (D6)", () => {
 
   it("approving a request whose section was already revoked auto-closes it without a metric", async () => {
     const before = await counterValue("approved");
-    const { caller, tx } = buildCaller(
-      "head",
-      {},
-      { reopenUpdateCount: 1, sectionUpdateCount: 0 },
-    );
+    const { caller, tx } = buildCaller("head", {}, { reopenUpdateCount: 1, sectionUpdateCount: 0 });
 
     const result = await caller.admin.respondReopenRequest({
       id: REQUEST_ID,

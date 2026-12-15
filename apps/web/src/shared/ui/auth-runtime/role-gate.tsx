@@ -11,10 +11,7 @@ interface RoleGateProps {
   readonly children: ReactNode;
 }
 
-export async function RoleGate({
-  allowedRoles,
-  children,
-}: RoleGateProps): Promise<ReactNode> {
+export async function RoleGate({ allowedRoles, children }: RoleGateProps): Promise<ReactNode> {
   const session = await getServerSession();
   if (session && allowedRoles.includes(session.role)) {
     return children;

@@ -1,4 +1,4 @@
-import type { RoleResult, StepRecord } from "./types.ts";
+import type { RoleResult, StepRecord } from "./states/types.ts";
 
 type PageCoverage = Readonly<{
   found: number;

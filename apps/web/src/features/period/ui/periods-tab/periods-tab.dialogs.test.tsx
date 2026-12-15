@@ -1,0 +1,339 @@
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { expectDefined } from "../../../../test-utils/expect-defined.js";
+
+// ----- mocks ---------------------------------------------------------
+
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
+
+vi.mock("sonner", () => ({
+  toast: {
+    success: (...args: unknown[]): void => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]): void => {
+      toastError(...args);
+    },
+    info: () => undefined,
+  },
+}));
+
+import { openRow, publishedFresh, publishedStale, renderTab } from "./periods-tab.test-harness";
+
+// ----- tests ---------------------------------------------------------
+
+// ---------------------------------------------------------------------
+// «Edit period» dialog (mode='edit') + inline-icon Edit action
+// ---------------------------------------------------------------------
+
+describe("PeriodsTab — «Edit period» dialog", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("marks period end as required in edit mode in label, native, and ARIA semantics", async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    await user.click(await screen.findByTestId(`action-edit-${openRow.id}`));
+
+    const endInput = screen.getByTestId<HTMLInputElement>("periods-create-end");
+    const endLabel = document.querySelector('label[for="period-end"]');
+    expect(endLabel).toHaveTextContent(/Period end\s*\*/);
+    expect(endLabel).not.toHaveTextContent("(optional)");
+    expect(endInput).toBeRequired();
+    expect(endInput).toHaveAttribute("aria-required", "true");
+  });
+
+  it("every row state exposes an Edit icon (unconditional)", async () => {
+    renderTab();
+    await waitFor(() => {
+      expect(screen.getByTestId(`action-edit-${openRow.id}`)).toBeInTheDocument();
+    });
+    expect(screen.getByTestId(`action-edit-${publishedFresh.id}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`action-edit-${publishedStale.id}`)).toBeInTheDocument();
+  });
+
+  it("clicking Edit opens the dialog in edit-mode prefilled from the row", async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    await user.click(await screen.findByTestId(`action-edit-${publishedFresh.id}`));
+
+    const dialog = screen.getByTestId("periods-create-dialog");
+    expect(dialog).toHaveAttribute("data-dialog-mode", "edit");
+    // Header should read «Edit period».
+    expect(dialog).toHaveTextContent(/edit period/i);
+    // Start input prefilled from the row's periodStart (2026-05-04 UTC).
+    const startInput = screen.getByTestId<HTMLInputElement>("periods-create-start");
+    expect(startInput.value).toBe("2026-05-04");
+    // End input prefilled from the row's periodEnd (2026-05-10 UTC).
+    const endInput = screen.getByTestId<HTMLInputElement>("periods-create-end");
+    expect(endInput.value).toBe("2026-05-10");
+  });
+
+  it("submitting the edit dialog calls updatePeriodManual with reportId + changed fields", async () => {
+    const user = userEvent.setup();
+    const { captured } = renderTab();
+
+    await user.click(await screen.findByTestId(`action-edit-${publishedFresh.id}`));
+
+    // Change the label only and keep the edited row identity in the payload.
+    const labelInput = screen.getByTestId("periods-create-label");
+    await user.type(labelInput, "Q2 close");
+
+    await user.click(screen.getByTestId("periods-create-submit"));
+
+    const updatePeriodManualEntry = expectDefined(captured["admin.updatePeriodManual"]);
+    await waitFor(() => {
+      expect(updatePeriodManualEntry.mutationFn).toHaveBeenCalledTimes(1);
+    });
+    const payload = updatePeriodManualEntry.mutationFn.mock.calls[0]?.[0] as {
+      reportId: string;
+      weekLabel?: string | null;
+    };
+    expect(payload.reportId).toBe(publishedFresh.id);
+    expect(payload.weekLabel).toBe("Q2 close");
+  });
+
+  it("clearing the end date in edit mode is a loud error, never a silent keep-old", async () => {
+    // Unlike the deadline (ruling F16), a period must end: an emptied
+    // periodEnd blocks submit instead of silently omitting the field.
+    const user = userEvent.setup();
+    const { captured } = renderTab();
+
+    await user.click(await screen.findByTestId(`action-edit-${openRow.id}`));
+    await user.clear(screen.getByTestId("periods-create-end"));
+
+    expect(screen.getByTestId("periods-end-error")).toHaveTextContent(
+      "End date is required when editing a period.",
+    );
+    expect(screen.getByTestId("periods-create-submit")).toBeDisabled();
+    expect(expectDefined(captured["admin.updatePeriodManual"]).mutationFn).not.toHaveBeenCalled();
+  });
+
+  it("clearing the deadline in edit mode is an explicit clear: hint shown, payload carries null", async () => {
+    // Ruling F16 (allow-deadline-explicit-clear): an emptied deadline field
+    // is a legal deletion, not a validation error.
+    const user = userEvent.setup();
+    const { captured } = renderTab();
+
+    await user.click(await screen.findByTestId(`action-edit-${openRow.id}`));
+    await user.clear(screen.getByTestId("periods-create-deadline"));
+
+    expect(screen.getByTestId("periods-deadline-hint")).toHaveTextContent(
+      "No deadline: reminders and auto-publish will not run for this period.",
+    );
+    expect(screen.queryByTestId("periods-deadline-error")).toBeNull();
+    const submit = screen.getByTestId("periods-create-submit");
+    expect(submit).toBeEnabled();
+
+    await user.click(submit);
+
+    const updatePeriodManualEntry = expectDefined(captured["admin.updatePeriodManual"]);
+    await waitFor(() => {
+      expect(updatePeriodManualEntry.mutationFn).toHaveBeenCalledTimes(1);
+    });
+    const payload = updatePeriodManualEntry.mutationFn.mock.calls[0]?.[0] as {
+      reportId: string;
+      deadline?: Date | null;
+    };
+    expect(payload.reportId).toBe(openRow.id);
+    expect(payload.deadline).toBeNull();
+  });
+
+  it("edit dialog submit button reads «Save» (not «Create») in edit-mode", async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    await user.click(await screen.findByTestId(`action-edit-${publishedFresh.id}`));
+
+    expect(screen.getByTestId("periods-create-submit")).toHaveTextContent(/save/i);
+    expect(screen.getByTestId("periods-create-submit")).not.toHaveTextContent(/create/i);
+  });
+});
+
+describe("PeriodsTab — «New period» dialog period-end semantics", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("keeps period end optional in create mode in label, native, and ARIA semantics", async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    await user.click(await screen.findByTestId("periods-new-button"));
+
+    const endInput = screen.getByTestId<HTMLInputElement>("periods-create-end");
+    const endLabel = document.querySelector('label[for="period-end"]');
+    expect(endLabel).toHaveTextContent(/Period end\s*\(optional\)/);
+    expect(endInput).not.toBeRequired();
+    expect(endInput).toHaveAttribute("aria-required", "false");
+  });
+});
+
+describe.each([
+  {
+    mode: "create",
+    mutation: "admin.createPeriodManual",
+    triggerTestId: "periods-new-button",
+    pendingLabel: "Creating…",
+  },
+  {
+    mode: "edit",
+    mutation: "admin.updatePeriodManual",
+    triggerTestId: `action-edit-${openRow.id}`,
+    pendingLabel: "Saving…",
+  },
+] as const)("PeriodsTab — $mode pending draft", (scenario) => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("blocks a reversed range and submits an ordered same-day range after correction", async () => {
+    const user = userEvent.setup();
+    const { captured } = renderTab();
+    const mutation = expectDefined(captured[scenario.mutation]);
+    await user.click(await screen.findByTestId(scenario.triggerTestId));
+    const start = screen.getByTestId<HTMLInputElement>("periods-create-start");
+    const end = screen.getByTestId<HTMLInputElement>("periods-create-end");
+    const submit = screen.getByTestId("periods-create-submit");
+
+    fireEvent.change(start, { target: { value: "2026-05-12" } });
+    fireEvent.change(end, { target: { value: "2026-05-11" } });
+    await user.clear(screen.getByTestId("periods-create-deadline"));
+
+    expect(start.value).toBe("2026-05-12");
+    expect(end.value).toBe("2026-05-11");
+    expect(submit).toBeDisabled();
+    expect(screen.getByTestId("periods-end-error")).toHaveTextContent(
+      "End date cannot be before period start.",
+    );
+    expect(end).toHaveAttribute("aria-invalid", "true");
+    expect(end).toHaveAttribute("aria-describedby", "period-end-error");
+    await user.click(submit);
+    expect(mutation.mutationFn).not.toHaveBeenCalled();
+
+    fireEvent.change(end, { target: { value: "2026-05-12" } });
+    expect(screen.queryByTestId("periods-end-error")).not.toBeInTheDocument();
+    expect(submit).toBeEnabled();
+    await user.click(submit);
+    await waitFor(() => expect(mutation.mutationFn).toHaveBeenCalledOnce());
+    expect(mutation.mutationFn.mock.calls[0]?.[0]).toMatchObject({
+      periodStart: new Date("2026-05-12T00:00:00.000Z"),
+      periodEnd: new Date("2026-05-12T23:59:59.999Z"),
+      ...(scenario.mode === "edit" ? { deadline: null } : {}),
+    });
+  });
+
+  it.each([
+    {
+      field: "periods-create-start",
+      error: "periods-start-error",
+      message: "Enter a valid period start.",
+    },
+    {
+      field: "periods-create-end",
+      error: "periods-end-error",
+      message: "Enter a valid period end.",
+    },
+  ])("blocks an unparseable $field until corrected", async (field) => {
+    const user = userEvent.setup();
+    const { captured } = renderTab();
+    const mutation = expectDefined(captured[scenario.mutation]);
+    await user.click(await screen.findByTestId(scenario.triggerTestId));
+    fireEvent.change(screen.getByTestId("periods-create-start"), {
+      target: { value: "2026-05-12" },
+    });
+    fireEvent.change(screen.getByTestId("periods-create-end"), {
+      target: { value: "2026-05-12" },
+    });
+    await user.clear(screen.getByTestId("periods-create-deadline"));
+    const input = screen.getByTestId(field.field);
+    const submit = screen.getByTestId("periods-create-submit");
+
+    fireEvent.change(input, { target: { value: "999999-12-31" } });
+    expect(input).toHaveValue("999999-12-31");
+    expect(submit).toBeDisabled();
+    expect(screen.getByTestId(field.error)).toHaveTextContent(field.message);
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(field.message);
+    await user.click(submit);
+    expect(mutation.mutationFn).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "2026-05-12" } });
+    expect(screen.queryByTestId(field.error)).not.toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(submit).toBeEnabled();
+    await user.click(submit);
+    await waitFor(() => expect(mutation.mutationFn).toHaveBeenCalledOnce());
+    expect(mutation.mutationFn.mock.calls[0]?.[0]).toMatchObject({
+      periodStart: new Date("2026-05-12T00:00:00.000Z"),
+      periodEnd: new Date("2026-05-12T23:59:59.999Z"),
+      ...(scenario.mode === "edit" ? { deadline: null } : {}),
+    });
+  });
+
+  it.each(["success", "failure"] as const)(
+    "locks the submitted draft until %s settles",
+    async (outcome) => {
+      const user = userEvent.setup();
+      const { captured } = renderTab();
+      const mutation = expectDefined(captured[scenario.mutation]);
+      const pending = Promise.withResolvers<unknown>();
+      mutation.mutationFn.mockReturnValueOnce(pending.promise);
+
+      await user.click(await screen.findByTestId(scenario.triggerTestId));
+      const labelInput = screen.getByTestId("periods-create-label");
+      await user.type(labelInput, "Submitted label");
+      await user.click(screen.getByTestId("periods-create-submit"));
+
+      await waitFor(() => {
+        expect(mutation.mutationFn).toHaveBeenCalledTimes(1);
+      });
+      expect(mutation.mutationFn.mock.calls[0]?.[0]).toMatchObject({
+        weekLabel: "Submitted label",
+      });
+
+      for (const testId of [
+        "periods-create-start",
+        "periods-create-end",
+        "periods-create-deadline",
+        "periods-create-label",
+      ]) {
+        expect(screen.getByTestId(testId)).toBeDisabled();
+      }
+      expect(screen.getByTestId("periods-create-cancel")).toBeDisabled();
+      expect(screen.getByRole("button", { name: scenario.pendingLabel })).toBeDisabled();
+
+      await user.type(labelInput, " ignored");
+      await user.click(screen.getByRole("button", { name: scenario.pendingLabel }));
+      expect(labelInput).toHaveValue("Submitted label");
+      expect(mutation.mutationFn).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        if (outcome === "success") pending.resolve(undefined);
+        else pending.reject(new Error("Save failed"));
+        await pending.promise.catch(() => undefined);
+      });
+
+      if (outcome === "success") {
+        await waitFor(() => {
+          expect(screen.queryByTestId("periods-create-dialog")).not.toBeInTheDocument();
+        });
+        return;
+      }
+
+      await waitFor(() => {
+        expect(labelInput).toBeEnabled();
+      });
+      expect(screen.getByTestId("periods-create-dialog")).toBeInTheDocument();
+      expect(labelInput).toHaveValue("Submitted label");
+      await user.type(labelInput, " retry");
+      expect(labelInput).toHaveValue("Submitted label retry");
+    },
+  );
+});

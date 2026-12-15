@@ -2,7 +2,7 @@
 
 import { Archive } from "lucide-react";
 
-import { ToolbarIconButton } from "./toolbar-icon-button";
+import { ToolbarIconButton } from "./segmented-toggle/toolbar-icon-button";
 
 const ARCHIVE_TOGGLE_LABEL = "Show closed (archived) report periods";
 

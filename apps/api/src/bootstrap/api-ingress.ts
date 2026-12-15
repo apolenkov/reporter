@@ -15,10 +15,10 @@ import {
   WEB_VITALS_JSON_LIMIT,
 } from "../infrastructure/http/ingress-limits";
 import type { PrismaService } from "../infrastructure/prisma/prisma.service";
-import { createContextFactory } from "../infrastructure/trpc/trpc.context";
-import type { AppRouter } from "../infrastructure/trpc/trpc.router";
+import { createContextFactory } from "../infrastructure/trpc/trpc/trpc.context";
+import type { AppRouter } from "../infrastructure/trpc/trpc/trpc.router";
 import { NO_CORRELATION_ID, UNKNOWN_CLIENT_IP } from "../lib/actor-sentinels";
-import type { AppLogger } from "../lib/logger";
+import type { AppLogger } from "../lib/logger/logger";
 import { SessionRevocationService } from "../modules/admin/index.js";
 import { createAuthController } from "../modules/auth/index.js";
 import { createPdfDownloadHandler } from "../modules/pdf-export/index.js";
@@ -26,12 +26,10 @@ import {
   createAuthenticatedFeedbackHandler,
   ProductFeedbackPrismaRepository,
 } from "../modules/product-feedback/index.js";
-import { PDF_DOWNLOAD_ROUTE } from "./http-access-log";
+import { PDF_DOWNLOAD_ROUTE } from "./auto-carry-over/http-access-log";
 
 // tRPC procedures whose private live answers must never be cached.
-const NO_STORE_TRPC_PATHS: ReadonlySet<string> = new Set([
-  "review.leadItemDiscussion",
-]);
+const NO_STORE_TRPC_PATHS: ReadonlySet<string> = new Set(["review.leadItemDiscussion"]);
 
 interface ApiIngressDeps {
   app: INestApplication;
@@ -54,14 +52,11 @@ function mountProductFeedback(
     const feedbackHandler = createAuthenticatedFeedbackHandler({
       prisma,
       repository: new ProductFeedbackPrismaRepository(prisma),
-      verifySessionToken: (token) =>
-        pdfAuthController.verifySessionToken(token),
+      verifySessionToken: (token) => pdfAuthController.verifySessionToken(token),
       sessionRevocation: app.get(SessionRevocationService),
       frontendOrigin: env.FRONTEND_URL,
       logger,
-      ...(env.AGENTATION_API_KEY
-        ? { agentationApiKey: env.AGENTATION_API_KEY }
-        : {}),
+      ...(env.AGENTATION_API_KEY ? { agentationApiKey: env.AGENTATION_API_KEY } : {}),
       agentationEnabled: true,
     });
     expressApp.use(
@@ -78,16 +73,7 @@ function mountProductFeedback(
 }
 
 export function mountApiIngress(deps: ApiIngressDeps): void {
-  const {
-    app,
-    expressApp,
-    env,
-    logger,
-    prisma,
-    appRouter,
-    trpcLimiter,
-    vitalsLimiter,
-  } = deps;
+  const { app, expressApp, env, logger, prisma, appRouter, trpcLimiter, vitalsLimiter } = deps;
 
   // Same-origin /pdfs/{jobId}.pdf so the session cookie rides; handler authorizes
   // against the bound report — no unauthenticated path to the bytes.
@@ -102,8 +88,7 @@ export function mountApiIngress(deps: ApiIngressDeps): void {
       prisma,
       pdfDir,
       sessionCookieName: AUTH_COOKIE_NAME,
-      verifySessionToken: (token) =>
-        pdfAuthController.verifySessionToken(token),
+      verifySessionToken: (token) => pdfAuthController.verifySessionToken(token),
       sessionRevocation: app.get(SessionRevocationService),
       logger,
     }),
@@ -133,10 +118,7 @@ export function mountApiIngress(deps: ApiIngressDeps): void {
             // CorrelationIdMiddleware normalizes this before the raw ingress.
             correlationId: opts.req.get("x-request-id") ?? NO_CORRELATION_ID,
             ip: opts.req.ip ?? UNKNOWN_CLIENT_IP,
-            path:
-              path && Object.hasOwn(appRouter._def.procedures, path)
-                ? path
-                : "unknown",
+            path: path && Object.hasOwn(appRouter._def.procedures, path) ? path : "unknown",
             code: getTRPCErrorFromUnknown(error).code,
           });
           throw error;
@@ -153,9 +135,5 @@ export function mountApiIngress(deps: ApiIngressDeps): void {
 
   // Bound the public, unauthenticated web-vitals beacon. Registered before
   // app.listen so it runs ahead of the Nest controller handling the beacon.
-  expressApp.use(
-    "/api/web-vitals",
-    vitalsLimiter,
-    express.json({ limit: WEB_VITALS_JSON_LIMIT }),
-  );
+  expressApp.use("/api/web-vitals", vitalsLimiter, express.json({ limit: WEB_VITALS_JSON_LIMIT }));
 }

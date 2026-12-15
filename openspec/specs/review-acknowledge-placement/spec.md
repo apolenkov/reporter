@@ -59,8 +59,8 @@ report body — so "review → acknowledge → publish & lock" reads as one
 sequence. A leadership viewer has no publish cluster to host the control, so for
 a viewer the same per-group control renders as a band inside the report body.
 The control is
-`apps/web/src/features/review/ui/review-acknowledge-bar.tsx`, rendered by
-`apps/web/src/features/report-pages/ui/weekly/weekly-report-page-content.tsx` via
+`apps/web/src/features/review/ui/review-acknowledge-bar/review-acknowledge-bar.tsx`, rendered by
+`apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-content.tsx` via
 `AcknowledgeSurface`. Placement MUST NOT turn
 acknowledgement into a publish precondition: Publish & lock MUST remain available
 regardless of whether the reviewer has acknowledged. The acknowledge action stays a

@@ -38,18 +38,12 @@ describe("AiProviderCardContent", () => {
       />,
     );
 
-    expect(
-      screen.queryByRole("heading", { name: "AI provider" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Connect the models used by report AI."),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "AI provider" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Connect the models used by report AI.")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Toggle AI provider settings" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("integration-ai-status"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("integration-ai-status")).not.toBeInTheDocument();
 
     const diagnostics = screen.getByTestId("ai-provider-diagnostics");
     const summary = within(diagnostics)
@@ -76,13 +70,9 @@ describe("AiProviderCardContent", () => {
     expect(screen.getByTestId("ai-provider-active-summary")).toHaveTextContent(
       "Credentials are saved securely and remain masked.",
     );
-    expect(
-      screen.queryByLabelText("Generation credential"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Generation credential")).not.toBeInTheDocument();
     expect(screen.queryByText("••••test")).not.toBeInTheDocument();
-    fireEvent.click(
-      within(diagnostics).getByText("Diagnostics", { exact: true }),
-    );
+    fireEvent.click(within(diagnostics).getByText("Diagnostics", { exact: true }));
     expect(diagnostics).toHaveAttribute("open");
     expect(summary).toHaveAttribute("aria-expanded", "true");
     expect(panel).toHaveAttribute("aria-hidden", "false");
@@ -105,9 +95,7 @@ describe("AiProviderCardContent", () => {
       />,
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "The attempt could not be discarded.",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("The attempt could not be discarded.");
   });
 
   it("shows the current save error instead of an inconsistent historical result", () => {
@@ -140,9 +128,7 @@ describe("AiProviderCardContent", () => {
       />,
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Provider endpoint is not allowlisted",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Provider endpoint is not allowlisted");
   });
 
   it("shows current successful operation feedback over a historical result", () => {
@@ -172,9 +158,7 @@ describe("AiProviderCardContent", () => {
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Draft saved. Test it before activation.",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent("Draft saved. Test it before activation.");
   });
 
   it("does not render a stale mutation error as an alert after a later success", () => {
@@ -191,9 +175,7 @@ describe("AiProviderCardContent", () => {
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Draft saved. Test it before activation.",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent("Draft saved. Test it before activation.");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -327,18 +309,14 @@ describe("AiProviderCardContent", () => {
       />,
     );
 
-    expect(screen.getByTestId("ai-capability-results")).toHaveTextContent(
-      "Generation: Passed",
-    );
+    expect(screen.getByTestId("ai-capability-results")).toHaveTextContent("Generation: Passed");
     expect(screen.getByTestId("ai-capability-results")).toHaveTextContent(
       "Embeddings: Same connection as Generation · Passed",
     );
     expect(screen.getByRole("status")).toHaveTextContent(
       "The provider test could not be completed because the provider is temporarily unavailable. Retry the test.",
     );
-    expect(
-      screen.queryByText("The provider capability test failed."),
-    ).toBeNull();
+    expect(screen.queryByText("The provider capability test failed.")).toBeNull();
   });
 
   it("attributes tool generation failure to the planner instead of authentication", () => {
@@ -429,9 +407,7 @@ describe("AiProviderCardContent", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Enter a custom reasoning value.",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a custom reasoning value.");
   });
 
   it("reveals a separate embedding connection with role-filtered profiles", () => {
@@ -449,12 +425,10 @@ describe("AiProviderCardContent", () => {
     fireEvent.change(screen.getByLabelText("Embedding connection mode"), {
       target: { value: "separate" },
     });
-    const embeddingProfile = screen.getByLabelText(
-      "Embeddings provider profile",
+    const embeddingProfile = screen.getByLabelText("Embeddings provider profile");
+    const embeddingProfiles = Array.from(embeddingProfile.querySelectorAll("option")).map(
+      ({ value }) => value,
     );
-    const embeddingProfiles = Array.from(
-      embeddingProfile.querySelectorAll("option"),
-    ).map(({ value }) => value);
     expect(embeddingProfiles).not.toContain("groq");
     expect(embeddingProfiles).toContain("jina");
     fireEvent.change(screen.getByLabelText("Embedding model"), {

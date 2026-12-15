@@ -86,9 +86,7 @@ describe("envSchema — production fences", () => {
     "rejects whitespace-only or meaningfully short %s",
     (key) => {
       for (const secret of [" ".repeat(32), ` ${"a".repeat(31)} `]) {
-        expect(
-          envSchema.safeParse({ ...COMPLETE, [key]: secret }).success,
-        ).toBe(false);
+        expect(envSchema.safeParse({ ...COMPLETE, [key]: secret }).success).toBe(false);
       }
     },
   );
@@ -102,8 +100,7 @@ describe("envSchema — production fences", () => {
       });
       expect(result.success).toBe(true);
       // The accepted value is preserved byte-for-byte for the JWT signer.
-      if (result.success)
-        expect(result.data[key]).toBe(`  ${"k".repeat(32)}  `);
+      if (result.success) expect(result.data[key]).toBe(`  ${"k".repeat(32)}  `);
     },
   );
 
@@ -112,9 +109,7 @@ describe("envSchema — production fences", () => {
     ["CLIENT_LOG_FORWARDING", "TRUE"],
     ["AUTH_DEV_MODE_ALLOW_TEST", "yes"],
   ])("rejects malformed boolean flag %s=%s", (key, value) => {
-    expect(envSchema.safeParse({ ...COMPLETE, [key]: value }).success).toBe(
-      false,
-    );
+    expect(envSchema.safeParse({ ...COMPLETE, [key]: value }).success).toBe(false);
   });
 
   it("forbids AUTH_DEV_MODE=true in production", () => {
@@ -134,9 +129,7 @@ describe("envSchema — production fences", () => {
   it.each(["TRUE", "ture", "1", ""] as const)(
     "rejects invalid AUTH_DEV_MODE value %j",
     (AUTH_DEV_MODE) => {
-      expect(envSchema.safeParse({ ...COMPLETE, AUTH_DEV_MODE }).success).toBe(
-        false,
-      );
+      expect(envSchema.safeParse({ ...COMPLETE, AUTH_DEV_MODE }).success).toBe(false);
     },
   );
 
@@ -170,21 +163,16 @@ describe("envSchema — production fences", () => {
     [{ SMTP_USER: "mailer" }, "SMTP_PASS"],
     [{ SMTP_PASS: "s3cret" }, "SMTP_USER"],
     [{ SMTP_USER: "mailer", SMTP_PASS: " ".repeat(3) }, "SMTP_PASS"],
-  ])(
-    "rejects a half-configured SMTP auth pair %o (issue on %s)",
-    (extra, issuePath) => {
-      const result = envSchema.safeParse({ ...COMPLETE, ...extra });
-      expect(result.success).toBe(false);
-      if (result.success) return;
-      expect(
-        result.error.issues.some(
-          (issue) =>
-            issue.path[0] === issuePath &&
-            issue.message.includes("SMTP_USER and SMTP_PASS"),
-        ),
-      ).toBe(true);
-    },
-  );
+  ])("rejects a half-configured SMTP auth pair %o (issue on %s)", (extra, issuePath) => {
+    const result = envSchema.safeParse({ ...COMPLETE, ...extra });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(
+      result.error.issues.some(
+        (issue) => issue.path[0] === issuePath && issue.message.includes("SMTP_USER and SMTP_PASS"),
+      ),
+    ).toBe(true);
+  });
 
   it.each([
     {},
@@ -208,12 +196,7 @@ describe("envSchema — production fences", () => {
   });
 
   it("allows absent SMTP_HOST/SMTP_PORT/SMTP_FROM outside production", () => {
-    const {
-      SMTP_HOST: _host,
-      SMTP_PORT: _port,
-      SMTP_FROM: _from,
-      ...without
-    } = COMPLETE;
+    const { SMTP_HOST: _host, SMTP_PORT: _port, SMTP_FROM: _from, ...without } = COMPLETE;
     const result = envSchema.safeParse({
       ...without,
       NODE_ENV: "development",
@@ -234,9 +217,7 @@ describe("envSchema — production fences", () => {
 
   it("allows the release version to be absent outside production", () => {
     const { OTEL_SERVICE_VERSION: _omit, ...without } = COMPLETE;
-    expect(
-      envSchema.safeParse({ ...without, NODE_ENV: "development" }).success,
-    ).toBe(true);
+    expect(envSchema.safeParse({ ...without, NODE_ENV: "development" }).success).toBe(true);
   });
 
   // SAML config is required in production once dev-login is off, mirroring the

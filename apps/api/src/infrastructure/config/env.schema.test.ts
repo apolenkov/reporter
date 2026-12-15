@@ -69,8 +69,7 @@ describe("envSchema — no defaults, every product var required", () => {
     const absent = envSchema.parse(COMPLETE);
     expect(absent.PRODUCT_FEEDBACK_ENABLED).toBeUndefined();
     expect(
-      envSchema.parse({ ...COMPLETE, PRODUCT_FEEDBACK_ENABLED: "true" })
-        .PRODUCT_FEEDBACK_ENABLED,
+      envSchema.parse({ ...COMPLETE, PRODUCT_FEEDBACK_ENABLED: "true" }).PRODUCT_FEEDBACK_ENABLED,
     ).toBe(true);
     expect(
       envSchema.safeParse({
@@ -83,13 +82,8 @@ describe("envSchema — no defaults, every product var required", () => {
   it("accepts an optional non-blank Agentation MCP key", () => {
     expect(envSchema.parse(COMPLETE).AGENTATION_API_KEY).toBeUndefined();
     const key = "local-agentation-key-at-least-32-characters";
-    expect(
-      envSchema.parse({ ...COMPLETE, AGENTATION_API_KEY: key })
-        .AGENTATION_API_KEY,
-    ).toBe(key);
-    expect(
-      envSchema.safeParse({ ...COMPLETE, AGENTATION_API_KEY: " " }).success,
-    ).toBe(false);
+    expect(envSchema.parse({ ...COMPLETE, AGENTATION_API_KEY: key }).AGENTATION_API_KEY).toBe(key);
+    expect(envSchema.safeParse({ ...COMPLETE, AGENTATION_API_KEY: " " }).success).toBe(false);
   });
 
   // Each required key, omitted in turn, must fail the parse — proving the
@@ -124,9 +118,7 @@ describe("envSchema — no defaults, every product var required", () => {
   it.each(["-1", "16", "1.5", "not-a-number"] as const)(
     "rejects an invalid REDIS_DB (%s)",
     (value) => {
-      expect(
-        envSchema.safeParse({ ...COMPLETE, REDIS_DB: value }).success,
-      ).toBe(false);
+      expect(envSchema.safeParse({ ...COMPLETE, REDIS_DB: value }).success).toBe(false);
     },
   );
 
@@ -159,8 +151,7 @@ describe("envSchema — no defaults, every product var required", () => {
     }
   });
 
-  const BASE64_KEY =
-    COMPLETE[REPORT_ASSISTANT_ENV_KEYS.providerConfigEncryptionKey];
+  const BASE64_KEY = COMPLETE[REPORT_ASSISTANT_ENV_KEYS.providerConfigEncryptionKey];
 
   it.each([
     ["64-char lowercase hex", "a".repeat(64)],
@@ -178,34 +169,26 @@ describe("envSchema — no defaults, every product var required", () => {
 
   it.each([
     ["invalid character", `!${BASE64_KEY.slice(1)}`],
-    [
-      "interior whitespace",
-      `${BASE64_KEY.slice(0, 20)} ${BASE64_KEY.slice(21)}`,
-    ],
+    ["interior whitespace", `${BASE64_KEY.slice(0, 20)} ${BASE64_KEY.slice(21)}`],
     ["missing padding", BASE64_KEY.slice(0, -1)],
     ["excess padding", `${BASE64_KEY}=`],
     ["base64 of 31 bytes", Buffer.alloc(31, 1).toString("base64")],
-  ])(
-    "rejects malformed encryption key material: %s without echoing it",
-    (_label, value) => {
-      const result = envSchema.safeParse({
-        ...COMPLETE,
-        [REPORT_ASSISTANT_ENV_KEYS.providerConfigEncryptionKey]: value,
-      });
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        const issues = result.error.issues.filter((issue) =>
-          issue.path.includes(
-            REPORT_ASSISTANT_ENV_KEYS.providerConfigEncryptionKey,
-          ),
-        );
-        expect(issues.length).toBeGreaterThan(0);
-        for (const issue of issues) {
-          expect(issue.message).not.toContain(value.trim());
-        }
+  ])("rejects malformed encryption key material: %s without echoing it", (_label, value) => {
+    const result = envSchema.safeParse({
+      ...COMPLETE,
+      [REPORT_ASSISTANT_ENV_KEYS.providerConfigEncryptionKey]: value,
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issues = result.error.issues.filter((issue) =>
+        issue.path.includes(REPORT_ASSISTANT_ENV_KEYS.providerConfigEncryptionKey),
+      );
+      expect(issues.length).toBeGreaterThan(0);
+      for (const issue of issues) {
+        expect(issue.message).not.toContain(value.trim());
       }
-    },
-  );
+    }
+  });
 
   describe.each([
     ["REDIS_DB", "15"],
@@ -217,93 +200,63 @@ describe("envSchema — no defaults, every product var required", () => {
       const result = envSchema.safeParse({ ...COMPLETE, [key]: value });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues.map((issue) => issue.path)).toContainEqual([
-          key,
-        ]);
+        expect(result.error.issues.map((issue) => issue.path)).toContainEqual([key]);
       }
     });
 
     it.each(["0", validValue])("accepts explicit value %s", (value) => {
-      expect(envSchema.parse({ ...COMPLETE, [key]: value })[key]).toBe(
-        Number(value),
-      );
+      expect(envSchema.parse({ ...COMPLETE, [key]: value })[key]).toBe(Number(value));
     });
   });
 
-  describe.each(["PORT", "REDIS_PORT", "SMTP_PORT"] as const)(
-    "TCP port range for %s",
-    (key) => {
-      it.each(["1", "65535"])("accepts boundary port %s", (value) => {
-        expect(envSchema.parse({ ...COMPLETE, [key]: value })[key]).toBe(
-          Number(value),
-        );
-      });
+  describe.each(["PORT", "REDIS_PORT", "SMTP_PORT"] as const)("TCP port range for %s", (key) => {
+    it.each(["1", "65535"])("accepts boundary port %s", (value) => {
+      expect(envSchema.parse({ ...COMPLETE, [key]: value })[key]).toBe(Number(value));
+    });
 
-      it.each(["0", "65536", "999999", "1.5", "not-a-number", ""])(
-        "rejects an out-of-range port %j",
-        (value) => {
-          const result = envSchema.safeParse({ ...COMPLETE, [key]: value });
-          expect(result.success).toBe(false);
-          if (!result.success) {
-            expect(
-              result.error.issues.map((issue) => issue.path),
-            ).toContainEqual([key]);
-          }
-        },
-      );
-    },
-  );
+    it.each(["0", "65536", "999999", "1.5", "not-a-number", ""])(
+      "rejects an out-of-range port %j",
+      (value) => {
+        const result = envSchema.safeParse({ ...COMPLETE, [key]: value });
+        expect(result.success).toBe(false);
+        if (!result.success) {
+          expect(result.error.issues.map((issue) => issue.path)).toContainEqual([key]);
+        }
+      },
+    );
+  });
 
-  it.each(["", " ".repeat(3), "\t\n"])(
-    "rejects blank REDIS_HOST %j",
-    (REDIS_HOST) => {
-      expect(envSchema.safeParse({ ...COMPLETE, REDIS_HOST }).success).toBe(
-        false,
-      );
-    },
-  );
+  it.each(["", " ".repeat(3), "\t\n"])("rejects blank REDIS_HOST %j", (REDIS_HOST) => {
+    expect(envSchema.safeParse({ ...COMPLETE, REDIS_HOST }).success).toBe(false);
+  });
 
   it.each(["localhost", "redis", "127.0.0.1", "::1"])(
     "preserves nonblank REDIS_HOST %j",
     (REDIS_HOST) => {
-      expect(envSchema.parse({ ...COMPLETE, REDIS_HOST }).REDIS_HOST).toBe(
-        REDIS_HOST,
-      );
+      expect(envSchema.parse({ ...COMPLETE, REDIS_HOST }).REDIS_HOST).toBe(REDIS_HOST);
     },
   );
 
-  it.each(["", " ".repeat(3), "\t\n"])(
-    "rejects blank PDF_OUTPUT_DIR %j",
-    (PDF_OUTPUT_DIR) => {
-      expect(envSchema.safeParse({ ...COMPLETE, PDF_OUTPUT_DIR }).success).toBe(
-        false,
-      );
-    },
-  );
+  it.each(["", " ".repeat(3), "\t\n"])("rejects blank PDF_OUTPUT_DIR %j", (PDF_OUTPUT_DIR) => {
+    expect(envSchema.safeParse({ ...COMPLETE, PDF_OUTPUT_DIR }).success).toBe(false);
+  });
 
   it.each(["./storage/pdfs", "/var/lib/weeklyreport/pdfs", " ./pdfs "])(
     "preserves nonblank PDF_OUTPUT_DIR %j",
     (PDF_OUTPUT_DIR) => {
-      expect(
-        envSchema.parse({ ...COMPLETE, PDF_OUTPUT_DIR }).PDF_OUTPUT_DIR,
-      ).toBe(PDF_OUTPUT_DIR);
+      expect(envSchema.parse({ ...COMPLETE, PDF_OUTPUT_DIR }).PDF_OUTPUT_DIR).toBe(PDF_OUTPUT_DIR);
     },
   );
 
   it.each(["localhost", "::", "", "api.example.com"] as const)(
     "rejects an unsupported API_HOST (%j)",
     (API_HOST) => {
-      expect(envSchema.safeParse({ ...COMPLETE, API_HOST }).success).toBe(
-        false,
-      );
+      expect(envSchema.safeParse({ ...COMPLETE, API_HOST }).success).toBe(false);
     },
   );
 
   it("rejects an AUTH_JWT_SECRET shorter than 32 chars", () => {
-    expect(
-      envSchema.safeParse({ ...COMPLETE, AUTH_JWT_SECRET: "too-short" })
-        .success,
-    ).toBe(false);
+    expect(envSchema.safeParse({ ...COMPLETE, AUTH_JWT_SECRET: "too-short" }).success).toBe(false);
   });
 
   it("rejects a PDF_EXPORT_JWT_SECRET shorter than 32 chars", () => {
@@ -316,15 +269,11 @@ describe("envSchema — no defaults, every product var required", () => {
     ).toBe(false);
   });
 
-  it.each(["", " ".repeat(3)] as const)(
-    "rejects a blank OTEL_TRACES_SAMPLER_ARG (%j)",
-    (value) => {
-      expect(
-        envSchema.safeParse({ ...COMPLETE, OTEL_TRACES_SAMPLER_ARG: value })
-          .success,
-      ).toBe(false);
-    },
-  );
+  it.each(["", " ".repeat(3)] as const)("rejects a blank OTEL_TRACES_SAMPLER_ARG (%j)", (value) => {
+    expect(envSchema.safeParse({ ...COMPLETE, OTEL_TRACES_SAMPLER_ARG: value }).success).toBe(
+      false,
+    );
+  });
 
   it.each(["", " ".repeat(3)] as const)(
     "treats a blank optional OTEL endpoint as absent (%j)",
@@ -369,12 +318,12 @@ describe("envSchema — no defaults, every product var required", () => {
     },
   );
 
-  it.each([
-    "https://key@o123.ingest.sentry.io/456",
-    "http://key@selfhosted.local:9000/7",
-  ] as const)("accepts the valid SENTRY_DSN %j", (SENTRY_DSN) => {
-    expect(envSchema.safeParse({ ...COMPLETE, SENTRY_DSN }).success).toBe(true);
-  });
+  it.each(["https://key@o123.ingest.sentry.io/456", "http://key@selfhosted.local:9000/7"] as const)(
+    "accepts the valid SENTRY_DSN %j",
+    (SENTRY_DSN) => {
+      expect(envSchema.safeParse({ ...COMPLETE, SENTRY_DSN }).success).toBe(true);
+    },
+  );
 
   it.each([
     " ".repeat(4),
@@ -382,14 +331,9 @@ describe("envSchema — no defaults, every product var required", () => {
     "ftp://key@sentry.example.com/42",
     "https://sentry.example.com/42",
     "https://key@sentry.example.com/abc",
-  ] as const)(
-    "rejects the malformed configured SENTRY_DSN %j",
-    (SENTRY_DSN) => {
-      expect(envSchema.safeParse({ ...COMPLETE, SENTRY_DSN }).success).toBe(
-        false,
-      );
-    },
-  );
+  ] as const)("rejects the malformed configured SENTRY_DSN %j", (SENTRY_DSN) => {
+    expect(envSchema.safeParse({ ...COMPLETE, SENTRY_DSN }).success).toBe(false);
+  });
 
   it.each(["0", "-1", "1.5", "not-a-number"] as const)(
     "rejects a non-positive-integer HEAP_HEALTH_THRESHOLD_BYTES (%s)",
@@ -422,10 +366,7 @@ describe("envSchema — no defaults, every product var required", () => {
   it.each(["0", "-1", "1.5", "not-a-number"] as const)(
     "rejects a malformed DLQ_ALERT_THRESHOLD (%s)",
     (value) => {
-      expect(
-        envSchema.safeParse({ ...COMPLETE, DLQ_ALERT_THRESHOLD: value })
-          .success,
-      ).toBe(false);
+      expect(envSchema.safeParse({ ...COMPLETE, DLQ_ALERT_THRESHOLD: value }).success).toBe(false);
     },
   );
 
@@ -442,22 +383,18 @@ describe("envSchema — no defaults, every product var required", () => {
   it.each(["10junk", "1.5", "0", "-1", ""] as const)(
     "rejects a malformed DB_POOL_MAX (%s)",
     (value) => {
-      expect(
-        envSchema.safeParse({ ...COMPLETE, DB_POOL_MAX: value }).success,
-      ).toBe(false);
+      expect(envSchema.safeParse({ ...COMPLETE, DB_POOL_MAX: value }).success).toBe(false);
     },
   );
 
-  describe.each([
-    "DB_POOL_IDLE_TIMEOUT_MS",
-    "DB_POOL_CONNECTION_TIMEOUT_MS",
-  ] as const)("integer constraint for %s", (key) => {
-    it.each(["1.5", "-1", "notnum"])("rejects malformed value %s", (value) => {
-      expect(envSchema.safeParse({ ...COMPLETE, [key]: value }).success).toBe(
-        false,
-      );
-    });
-  });
+  describe.each(["DB_POOL_IDLE_TIMEOUT_MS", "DB_POOL_CONNECTION_TIMEOUT_MS"] as const)(
+    "integer constraint for %s",
+    (key) => {
+      it.each(["1.5", "-1", "notnum"])("rejects malformed value %s", (value) => {
+        expect(envSchema.safeParse({ ...COMPLETE, [key]: value }).success).toBe(false);
+      });
+    },
+  );
 
   it("accepts a zero timeout but rejects a zero DB_POOL_MAX", () => {
     expect(
@@ -466,36 +403,24 @@ describe("envSchema — no defaults, every product var required", () => {
         DB_POOL_CONNECTION_TIMEOUT_MS: "0",
       }).success,
     ).toBe(true);
-    expect(envSchema.safeParse({ ...COMPLETE, DB_POOL_MAX: "0" }).success).toBe(
-      false,
-    );
+    expect(envSchema.safeParse({ ...COMPLETE, DB_POOL_MAX: "0" }).success).toBe(false);
   });
 
   it("rejects a non-URL FRONTEND_URL / APP_BASE_URL", () => {
-    expect(
-      envSchema.safeParse({ ...COMPLETE, APP_BASE_URL: "not-a-url" }).success,
-    ).toBe(false);
+    expect(envSchema.safeParse({ ...COMPLETE, APP_BASE_URL: "not-a-url" }).success).toBe(false);
   });
 
   it.each(["https://App.example.com/", "https://app.example.com:443"])(
     "accepts FRONTEND_URL %j canonicalizing to the configured origin",
     (FRONTEND_URL) => {
-      expect(envSchema.safeParse({ ...COMPLETE, FRONTEND_URL }).success).toBe(
-        true,
-      );
+      expect(envSchema.safeParse({ ...COMPLETE, FRONTEND_URL }).success).toBe(true);
     },
   );
 
-  it.each([
-    "ftp://app.example.com",
-    "file:///etc/hostname",
-    "https://user:pass@app.example.com",
-  ])(
+  it.each(["ftp://app.example.com", "file:///etc/hostname", "https://user:pass@app.example.com"])(
     "rejects a non-HTTP(S) or credentialed FRONTEND_URL %j",
     (FRONTEND_URL) => {
-      expect(envSchema.safeParse({ ...COMPLETE, FRONTEND_URL }).success).toBe(
-        false,
-      );
+      expect(envSchema.safeParse({ ...COMPLETE, FRONTEND_URL }).success).toBe(false);
     },
   );
 
@@ -506,25 +431,21 @@ describe("envSchema — no defaults, every product var required", () => {
     "https://a.example.com,*",
     "https://*.example.com",
     "https://app.example.com,not-a-url",
-  ])(
-    "rejects malformed FRONTEND_URLS entry %j in every environment",
-    (FRONTEND_URLS) => {
-      expect(
-        envSchema.safeParse({
-          ...COMPLETE,
-          NODE_ENV: "development",
-          FRONTEND_URLS,
-        }).success,
-      ).toBe(false);
-    },
-  );
+  ])("rejects malformed FRONTEND_URLS entry %j in every environment", (FRONTEND_URLS) => {
+    expect(
+      envSchema.safeParse({
+        ...COMPLETE,
+        NODE_ENV: "development",
+        FRONTEND_URLS,
+      }).success,
+    ).toBe(false);
+  });
 
   it("accepts FRONTEND_URLS entries that canonicalize to HTTP(S) origins", () => {
     expect(
       envSchema.safeParse({
         ...COMPLETE,
-        FRONTEND_URLS:
-          " https://Admin.example.com/ , https://app.example.com:443 ",
+        FRONTEND_URLS: " https://Admin.example.com/ , https://app.example.com:443 ",
       }).success,
     ).toBe(true);
   });

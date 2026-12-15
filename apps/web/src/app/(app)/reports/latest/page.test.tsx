@@ -48,62 +48,45 @@ afterEach(() => {
 
 describe("ReportsLatestPage — redirect / empty / error wiring", () => {
   it("redirects to the resolved report with source=status&recovery=0 and shows resolving copy", () => {
-    vi.mocked(useQuery).mockReturnValue(
-      makeQueryState({ data: { reportId: REPORT_ID } }),
-    );
+    vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: { reportId: REPORT_ID } }));
 
     render(<ReportsLatestPage />);
 
-    expect(mockReplace).toHaveBeenCalledWith(
-      `/reports/${REPORT_ID}?source=status&recovery=0`,
-      { scroll: false },
-    );
-    expect(screen.getByRole("status")).toHaveTextContent(
-      /opening the status report/i,
-    );
+    expect(mockReplace).toHaveBeenCalledWith(`/reports/${REPORT_ID}?source=status&recovery=0`, {
+      scroll: false,
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(/opening the status report/i);
     expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
   });
 
   it("PROPAGATES an incoming recovery=1 onto the resolved URL (loop guard)", () => {
     searchParamsValue = new URLSearchParams({ recovery: "1" });
-    vi.mocked(useQuery).mockReturnValue(
-      makeQueryState({ data: { reportId: REPORT_ID } }),
-    );
+    vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: { reportId: REPORT_ID } }));
 
     render(<ReportsLatestPage />);
 
-    expect(mockReplace).toHaveBeenCalledWith(
-      `/reports/${REPORT_ID}?source=status&recovery=1`,
-      { scroll: false },
-    );
+    expect(mockReplace).toHaveBeenCalledWith(`/reports/${REPORT_ID}?source=status&recovery=1`, {
+      scroll: false,
+    });
   });
 
   it("ignores a repeated recovery marker when resolving the destination", () => {
     searchParamsValue = new URLSearchParams("recovery=1&recovery=0");
-    vi.mocked(useQuery).mockReturnValue(
-      makeQueryState({ data: { reportId: REPORT_ID } }),
-    );
+    vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: { reportId: REPORT_ID } }));
     render(<ReportsLatestPage />);
-    expect(mockReplace).toHaveBeenCalledWith(
-      `/reports/${REPORT_ID}?source=status&recovery=0`,
-      { scroll: false },
-    );
+    expect(mockReplace).toHaveBeenCalledWith(`/reports/${REPORT_ID}?source=status&recovery=0`, {
+      scroll: false,
+    });
   });
 
   it("shows the empty state and does not redirect when no report qualifies", () => {
-    vi.mocked(useQuery).mockReturnValue(
-      makeQueryState({ data: { reportId: null } }),
-    );
+    vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: { reportId: null } }));
 
     render(<ReportsLatestPage />);
 
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(
-      screen.getByText(/there is no report to show yet/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "No status report yet" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/there is no report to show yet/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No status report yet" })).toBeInTheDocument();
   });
 
   it("shows the error copy when the query errors", () => {
@@ -114,12 +97,8 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
     render(<ReportsLatestPage />);
 
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(
-      screen.getByText(/could not load the status report/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Status report unavailable" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/could not load the status report/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Status report unavailable" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
@@ -141,23 +120,17 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
   });
 
   it("shows the resolving copy while the query is loading", () => {
-    vi.mocked(useQuery).mockReturnValue(
-      makeQueryState({ data: undefined, isLoading: true }),
-    );
+    vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: undefined, isLoading: true }));
 
     render(<ReportsLatestPage />);
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      /opening the status report/i,
-    );
+    expect(screen.getByRole("status")).toHaveTextContent(/opening the status report/i);
   });
 });
 
 it("reports a query error transition once through the actual error-policy hook", () => {
   const error = new Error("unavailable");
-  vi.mocked(useQuery).mockReturnValue(
-    makeQueryState({ data: undefined, error }),
-  );
+  vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: undefined, error }));
   const { rerender } = render(<ReportsLatestPage />);
   expect(logClientError).toHaveBeenCalledExactlyOnceWith(
     "reports.latest_for_viewer.load_failed",
@@ -166,9 +139,7 @@ it("reports a query error transition once through the actual error-policy hook",
   );
   rerender(<ReportsLatestPage />);
   expect(logClientError).toHaveBeenCalledTimes(1);
-  vi.mocked(useQuery).mockReturnValue(
-    makeQueryState({ data: { reportId: null } }),
-  );
+  vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: { reportId: null } }));
   rerender(<ReportsLatestPage />);
   vi.mocked(useQuery).mockReturnValue(
     makeQueryState({ data: undefined, error: new Error("second failure") }),

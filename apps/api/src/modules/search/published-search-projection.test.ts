@@ -172,16 +172,12 @@ describe("published projections", () => {
       sections: [
         {
           ...section,
-          decisions: [
-            ...section.decisions,
-            expectDefined(section.decisions[0]),
-          ],
+          decisions: [...section.decisions, expectDefined(section.decisions[0])],
         },
       ],
     };
 
-    const duplicateAuthorResult =
-      publishedReportSnapshotSchema.safeParse(duplicateAuthor);
+    const duplicateAuthorResult = publishedReportSnapshotSchema.safeParse(duplicateAuthor);
     expect(duplicateAuthorResult.success).toBe(false);
     if (!duplicateAuthorResult.success) {
       expect(
@@ -190,8 +186,7 @@ describe("published projections", () => {
         ),
       ).toBe(true);
     }
-    const duplicateRecordResult =
-      publishedReportSnapshotSchema.safeParse(duplicateRecord);
+    const duplicateRecordResult = publishedReportSnapshotSchema.safeParse(duplicateRecord);
     expect(duplicateRecordResult.success).toBe(false);
     if (!duplicateRecordResult.success) {
       expect(
@@ -207,9 +202,7 @@ describe("published projections", () => {
       const result = publishedReportSnapshotSchema.safeParse(duplicate);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(
-          result.error.issues.some((issue) => issue.path.join(".") === path),
-        ).toBe(true);
+        expect(result.error.issues.some((issue) => issue.path.join(".") === path)).toBe(true);
       }
     }
   });
@@ -228,9 +221,7 @@ describe("published projections", () => {
       ],
     } as PublishedReportSnapshot;
 
-    expect(() => buildPublishedProjections(malformed)).toThrow(
-      /Record identity/,
-    );
+    expect(() => buildPublishedProjections(malformed)).toThrow(/Record identity/);
   });
 
   it("derives frozen section admission and searchable records", () => {

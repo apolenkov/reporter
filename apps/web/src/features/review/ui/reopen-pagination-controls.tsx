@@ -5,10 +5,7 @@ interface LoadMoreRequestsButtonProps {
   readonly onLoadMore: () => void;
 }
 
-export function LoadMoreRequestsButton({
-  isLoading,
-  onLoadMore,
-}: LoadMoreRequestsButtonProps) {
+export function LoadMoreRequestsButton({ isLoading, onLoadMore }: LoadMoreRequestsButtonProps) {
   return (
     <div className="flex justify-center">
       <button
@@ -36,10 +33,7 @@ export function ReopenNextPageIssue({
   isRetrying,
   onRetry,
 }: ReopenNextPageIssueProps) {
-  const focusRetry = useCallback(
-    (element: HTMLButtonElement | null) => element?.focus(),
-    [],
-  );
+  const focusRetry = useCallback((element: HTMLButtonElement | null) => element?.focus(), []);
 
   return (
     <div

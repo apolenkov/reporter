@@ -9,9 +9,9 @@ import {
   disconnectTestPrisma,
   publishedSnapshotFixture,
   seedTestData,
-} from "../../test-utils/prisma-test-helper";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
 import { PeriodPrismaRepository } from "../period/test-seams/index.js";
-import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report.prisma-repository.js";
+import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report/weekly-report.prisma-repository.js";
 import { ArchivePrismaRepository } from "./archive.prisma-repository";
 import type { ArchiveScopeSession } from "./archive.service.js";
 import { encodeArchiveCursor } from "./archive-cursor.js";
@@ -47,11 +47,7 @@ describe("ArchivePrismaRepository (integration)", () => {
 
   it("listArchiveReports returns only published reports", async () => {
     // The seeded report is draft, so archive should be empty
-    const emptyList = await repo.listArchiveReports(
-      undefined,
-      undefined,
-      adminSession,
-    );
+    const emptyList = await repo.listArchiveReports(undefined, undefined, adminSession);
     expect(emptyList.items).toHaveLength(0);
 
     // Archive visibility requires both published state and explicit archival.
@@ -88,9 +84,7 @@ describe("ArchivePrismaRepository (integration)", () => {
       },
     });
 
-    const list = (
-      await repo.listArchiveReports(undefined, undefined, adminSession)
-    ).items;
+    const list = (await repo.listArchiveReports(undefined, undefined, adminSession)).items;
     expect(list).toHaveLength(1);
     expect(expectDefined(list[0]).reportId).toBe(testData.report.id);
     expect(expectDefined(list[0]).publishedByName).toBe("Test Head");
@@ -105,11 +99,7 @@ describe("ArchivePrismaRepository (integration)", () => {
     const filter = { status: "draft" } as const;
 
     const list = await repo.listArchiveReports(undefined, filter, adminSession);
-    const detail = await repo.getArchiveReport(
-      testData.report.id,
-      filter,
-      adminSession,
-    );
+    const detail = await repo.getArchiveReport(testData.report.id, filter, adminSession);
 
     expect(list.items).toEqual([]);
     expect(detail.detail).toBeNull();
@@ -151,9 +141,7 @@ describe("ArchivePrismaRepository (integration)", () => {
     });
 
     // Published alone is insufficient; archival is an explicit transition.
-    const list = (
-      await repo.listArchiveReports(undefined, undefined, adminSession)
-    ).items;
+    const list = (await repo.listArchiveReports(undefined, undefined, adminSession)).items;
     expect(list).toHaveLength(0);
   });
 
@@ -191,9 +179,7 @@ describe("ArchivePrismaRepository (integration)", () => {
       },
     });
 
-    const list = (
-      await repo.listArchiveReports(undefined, undefined, adminSession)
-    ).items;
+    const list = (await repo.listArchiveReports(undefined, undefined, adminSession)).items;
     expect(list).toHaveLength(1);
     expect(expectDefined(list[0]).reportId).toBe(testData.report.id);
   });
@@ -244,37 +230,22 @@ describe("ArchivePrismaRepository (integration)", () => {
       data: { status: "submitted" },
     });
     const expected = await periodRepo.getReportById(testData.report.id);
-    if (!expected)
-      throw new Error(`fixture report ${testData.report.id} was not found`);
-    await periodRepo.publishPeriod(
-      testData.report.id,
-      testData.head.id,
-      expected,
-    );
+    if (!expected) throw new Error(`fixture report ${testData.report.id} was not found`);
+    await periodRepo.publishPeriod(testData.report.id, testData.head.id, expected);
     await prisma.report.update({
       where: { id: testData.report.id },
       data: { archived: true, periodState: "archived" },
     });
 
-    const detail = await repo.getArchiveReport(
-      testData.report.id,
-      undefined,
-      adminSession,
-    );
+    const detail = await repo.getArchiveReport(testData.report.id, undefined, adminSession);
 
     expect(detail.detail).not.toBeNull();
-    expect(expectDefined(detail.detail).summary.reportId).toBe(
-      testData.report.id,
-    );
+    expect(expectDefined(detail.detail).summary.reportId).toBe(testData.report.id);
     expect(expectDefined(detail.detail).summary.portfolioStatus).toBe("yellow");
     expect(expectDefined(detail.detail).report.sections).toHaveLength(1);
+    expect(expectDefined(expectDefined(detail.detail).report.sections[0]).items).toHaveLength(1);
     expect(
-      expectDefined(expectDefined(detail.detail).report.sections[0]).items,
-    ).toHaveLength(1);
-    expect(
-      expectDefined(
-        expectDefined(expectDefined(detail.detail).report.sections[0]).items[0],
-      ).text,
+      expectDefined(expectDefined(expectDefined(detail.detail).report.sections[0]).items[0]).text,
     ).toBe("Archive item");
   });
 
@@ -316,9 +287,7 @@ describe("ArchivePrismaRepository (integration)", () => {
           }),
         },
       }),
-    ).rejects.toThrow(
-      /Report_(?:published_requires_snapshot|lifecycle_tuple_check)/,
-    );
+    ).rejects.toThrow(/Report_(?:published_requires_snapshot|lifecycle_tuple_check)/);
     await expect(
       prisma.report.findUnique({ where: { id: testData.report.id } }),
     ).resolves.toMatchObject({ status: "draft", publishedAt: null });
@@ -360,18 +329,13 @@ describe("ArchivePrismaRepository (integration)", () => {
     });
 
     const expected = await periodRepo.getReportById(testData.report.id);
-    if (!expected)
-      throw new Error(`fixture report ${testData.report.id} was not found`);
+    if (!expected) throw new Error(`fixture report ${testData.report.id} was not found`);
     // Publishing requires a submitted section; the shared fixture seeds a draft.
     await prisma.reportSection.update({
       where: { id: testData.section.id },
       data: { status: "submitted" },
     });
-    await periodRepo.publishPeriod(
-      testData.report.id,
-      testData.head.id,
-      expected,
-    );
+    await periodRepo.publishPeriod(testData.report.id, testData.head.id, expected);
     await prisma.report.update({
       where: { id: testData.report.id },
       data: { archived: true, periodState: "archived" },
@@ -381,18 +345,12 @@ describe("ArchivePrismaRepository (integration)", () => {
       data: { text: "Draft edit after publish" },
     });
 
-    const detail = await repo.getArchiveReport(
-      testData.report.id,
-      undefined,
-      adminSession,
-    );
+    const detail = await repo.getArchiveReport(testData.report.id, undefined, adminSession);
 
     expect(detail.detail).not.toBeNull();
     expect(expectDefined(detail.detail).summary.portfolioStatus).toBe("yellow");
     expect(
-      expectDefined(
-        expectDefined(expectDefined(detail.detail).report.sections[0]).items[0],
-      ).text,
+      expectDefined(expectDefined(expectDefined(detail.detail).report.sections[0]).items[0]).text,
     ).toBe("Published snapshot item");
   });
 
@@ -449,27 +407,15 @@ describe("ArchivePrismaRepository (integration)", () => {
 
   it("paginates the archive with a keyset cursor (page + probe row)", async () => {
     // The seeded report stays draft, so only these three archived rows appear.
-    const older = await createArchivedReport(
-      new Date("2026-04-01T10:00:00.000Z"),
-    );
-    const middle = await createArchivedReport(
-      new Date("2026-04-08T10:00:00.000Z"),
-    );
-    const newest = await createArchivedReport(
-      new Date("2026-04-15T10:00:00.000Z"),
-    );
+    const older = await createArchivedReport(new Date("2026-04-01T10:00:00.000Z"));
+    const middle = await createArchivedReport(new Date("2026-04-08T10:00:00.000Z"));
+    const newest = await createArchivedReport(new Date("2026-04-15T10:00:00.000Z"));
 
-    const page1 = await repo.listArchiveReports(
-      { limit: 2 },
-      undefined,
-      adminSession,
-    );
+    const page1 = await repo.listArchiveReports({ limit: 2 }, undefined, adminSession);
     expect(page1.items.map((r) => r.reportId)).toEqual([newest.id, middle.id]);
     // A probe row (older) exists beyond the page, so nextCursor is the last
     // kept row's encoded (publishedAt, id) keyset coordinate.
-    expect(page1.nextCursor).toBe(
-      encodeArchiveCursor(middle.publishedAt, middle.id),
-    );
+    expect(page1.nextCursor).toBe(encodeArchiveCursor(middle.publishedAt, middle.id));
 
     const page2 = await repo.listArchiveReports(
       {
@@ -484,11 +430,7 @@ describe("ArchivePrismaRepository (integration)", () => {
     expect(page2.nextCursor).toBeNull();
 
     // A page that covers everything also returns a null cursor.
-    const whole = await repo.listArchiveReports(
-      { limit: 10 },
-      undefined,
-      adminSession,
-    );
+    const whole = await repo.listArchiveReports({ limit: 10 }, undefined, adminSession);
     expect(whole.items).toHaveLength(3);
     expect(whole.nextCursor).toBeNull();
   });
@@ -507,11 +449,7 @@ describe("ArchivePrismaRepository (integration)", () => {
       new Date("2026-05-08T00:00:00.000Z"),
     );
 
-    const page1 = await repo.listArchiveReports(
-      { limit: 1 },
-      undefined,
-      adminSession,
-    );
+    const page1 = await repo.listArchiveReports({ limit: 1 }, undefined, adminSession);
     const firstPageId = expectDefined(page1.items[0]).reportId;
     expect([first.id, second.id]).toContain(firstPageId);
 
@@ -527,9 +465,7 @@ describe("ArchivePrismaRepository (integration)", () => {
 
     // Both tie rows come back exactly once across the two pages: a wrong or
     // missing `id` tiebreaker would empty, skip, or repeat the second page.
-    expect(new Set([firstPageId, secondPageId])).toEqual(
-      new Set([first.id, second.id]),
-    );
+    expect(new Set([firstPageId, secondPageId])).toEqual(new Set([first.id, second.id]));
     expect(page2.nextCursor).toBeNull();
   });
 });

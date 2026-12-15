@@ -1,2 +1,2 @@
-export { createAuthenticatedFeedbackHandler } from "./product-feedback.handler.js";
-export { ProductFeedbackPrismaRepository } from "./product-feedback.prisma-repository.js";
+export { createAuthenticatedFeedbackHandler } from "./agentation/product-feedback.handler.js";
+export { ProductFeedbackPrismaRepository } from "./agentation/product-feedback.prisma-repository.js";

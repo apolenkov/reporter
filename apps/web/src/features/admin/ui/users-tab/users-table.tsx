@@ -1,0 +1,176 @@
+"use client";
+
+import type { DbRole } from "@weeklyreport/shared";
+import { ROLE_LABEL, shortName } from "@weeklyreport/shared";
+import type { ReactNode } from "react";
+
+import type { AdminUserView } from "../../model/admin-types/admin-types";
+import { UserRowActions } from "../use-products-tab-state/user-row-actions";
+
+interface UsersTableProps {
+  readonly users: readonly AdminUserView[];
+  readonly deactivatePending: boolean;
+  readonly activatePending: boolean;
+  readonly onEdit: (user: AdminUserView) => void;
+  readonly onDeactivate: (user: AdminUserView) => void;
+  readonly onActivate: (user: AdminUserView) => void;
+  readonly onDelete: (user: AdminUserView, trigger: HTMLButtonElement) => void;
+}
+
+const COLUMNS: readonly {
+  readonly label: string;
+  readonly alignRight: boolean;
+}[] = [
+  { label: "Name", alignRight: false },
+  { label: "Email", alignRight: false },
+  { label: "Role", alignRight: false },
+  { label: "Group", alignRight: false },
+  { label: "Position", alignRight: false },
+  { label: "Actions", alignRight: true },
+];
+
+const ROLE_STYLES: Readonly<Record<DbRole, { readonly bg: string; readonly text: string }>> = {
+  lead: {
+    bg: "var(--color-chip-on-track-bg)",
+    text: "var(--color-chip-on-track-text)",
+  },
+  head: {
+    bg: "var(--color-chip-at-risk-bg)",
+    text: "var(--color-chip-at-risk-text)",
+  },
+  admin: {
+    bg: "var(--color-chip-blocked-bg)",
+    text: "var(--color-chip-blocked-text)",
+  },
+  viewer: { bg: "var(--color-muted)", text: "var(--color-muted-foreground)" },
+};
+
+const USER_CELL_CLASS = "min-w-0 px-3 py-1 sm:px-4 sm:py-3";
+
+export function UsersTable({
+  users,
+  deactivatePending,
+  activatePending,
+  onEdit,
+  onDeactivate,
+  onActivate,
+  onDelete,
+}: UsersTableProps) {
+  return (
+    <div className="relative overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]">
+      <table
+        className="w-full table-fixed text-left text-sm sm:table-auto"
+        data-testid="users-table"
+      >
+        <thead className="sr-only sm:not-sr-only">
+          <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
+            {COLUMNS.map(({ label, alignRight }) => (
+              <th
+                key={label}
+                className={`px-4 py-3${alignRight ? " text-right" : ""} font-semibold text-[var(--color-foreground)]`}
+              >
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="block sm:table-row-group">
+          {users.map((user) => (
+            <UserRow
+              key={user.id}
+              user={user}
+              deactivatePending={deactivatePending}
+              activatePending={activatePending}
+              onEdit={onEdit}
+              onDeactivate={onDeactivate}
+              onActivate={onActivate}
+              onDelete={onDelete}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type UserRowProps = Omit<UsersTableProps, "users"> & {
+  readonly user: AdminUserView;
+};
+
+function UserMetadataCell({
+  label,
+  fullWidth = false,
+  children,
+}: {
+  readonly label: string;
+  readonly fullWidth?: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <td
+      className={`${USER_CELL_CLASS} break-words text-[var(--color-muted-foreground)]${fullWidth ? " col-span-2" : ""}`}
+    >
+      <span className="mb-1 block text-xs font-semibold sm:hidden">{label}</span>
+      {children}
+    </td>
+  );
+}
+
+function UserRow({
+  user,
+  deactivatePending,
+  activatePending,
+  onEdit,
+  onDeactivate,
+  onActivate,
+  onDelete,
+}: UserRowProps) {
+  return (
+    <tr className="grid grid-cols-2 gap-x-3 border-b border-[var(--color-border)] py-3 last:border-0 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
+      <td className={`${USER_CELL_CLASS} col-span-2 font-medium text-[var(--color-foreground)]`}>
+        <span className="flex flex-wrap items-center gap-2 break-words">
+          {shortName(user)}
+          {!user.isActive && (
+            <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
+              inactive
+            </span>
+          )}
+        </span>
+      </td>
+      <UserMetadataCell label="Email" fullWidth>
+        {user.email}
+      </UserMetadataCell>
+      <UserMetadataCell label="Role">
+        <RoleBadge role={user.role} />
+      </UserMetadataCell>
+      <UserMetadataCell label="Group">{user.department}</UserMetadataCell>
+      <UserMetadataCell label="Position" fullWidth>
+        {user.position ?? "—"}
+      </UserMetadataCell>
+      <td className={`${USER_CELL_CLASS} col-span-2 pt-3 text-right sm:pt-3`}>
+        <UserRowActions
+          user={user}
+          deactivatePending={deactivatePending}
+          activatePending={activatePending}
+          onEdit={onEdit}
+          onDeactivate={onDeactivate}
+          onActivate={onActivate}
+          onDelete={onDelete}
+        />
+      </td>
+    </tr>
+  );
+}
+
+function RoleBadge({ role }: { readonly role: DbRole }) {
+  const s = ROLE_STYLES[role];
+
+  return (
+    <span
+      className="inline-flex items-center rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
+      style={{ backgroundColor: s.bg, color: s.text }}
+    >
+      {ROLE_LABEL[role]}
+    </span>
+  );
+}

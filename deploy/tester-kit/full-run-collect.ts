@@ -1,24 +1,7 @@
 // Evidence collection around a reset, run by full-run.ts as the reset hooks.
-import {
-  closeSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
-import {
-  capture,
-  check,
-  exit,
-  output,
-  pause,
-  pipeline,
-  run,
-  say,
-  warn,
-} from "../shared/proc.ts";
+import { capture, check, exit, output, pause, pipeline, run, say, warn } from "../shared/proc.ts";
 import { env } from "../shared/secrets.ts";
 import { NS, REPO } from "./env.ts";
 
@@ -122,11 +105,7 @@ export async function hookPre(): Promise<void> {
   const stats = `${directory}/stats-${segment}.json`;
   const status = await toFile(psql("-c", SNAPSHOT_SQL), stats);
   if (status !== 0) exit(status);
-  await toFile(
-    kubectl("logs deploy/api -c api"),
-    `${directory}/api-${segment}.log`,
-    "merge",
-  );
+  await toFile(kubectl("logs deploy/api -c api"), `${directory}/api-${segment}.log`, "merge");
   // Plans of the heaviest statements on this segment's data, before the wipe.
   const explain = [
     "--experimental-strip-types",
@@ -139,11 +118,7 @@ export async function hookPre(): Promise<void> {
   // Prometheus counters: the only record of HTTP routes the access log hides (2xx/3xx are not logged).
   const metrics =
     "fetch('http://localhost:3001/metrics').then(async r=>process.stdout.write(await r.text()))";
-  await toFile(
-    inApi("node", "-e", metrics),
-    `${directory}/metrics-${segment}.txt`,
-    "ignore",
-  );
+  await toFile(inApi("node", "-e", metrics), `${directory}/metrics-${segment}.txt`, "ignore");
   await collectCoverage(coverage);
   const files = readdirSync(coverage).filter((name) => !name.startsWith("."));
   say(`Segment ${segment} collected: ${files.length} coverage files`);

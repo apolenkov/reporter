@@ -1,7 +1,7 @@
 import { deriveEffectiveStageStatus } from "../../../../shared/lib/status/stage-status";
 import { hasCompleteRiskDetails } from "../alarms/risk-completeness";
-import { riskCoversStage } from "../stage-tags";
-import type { Product, RiskEntry } from "../types";
+import { riskCoversStage } from "../stage-ownership/stage-tags";
+import type { Product, RiskEntry } from "../status-overview-next-step/types";
 
 // Non-empty complete risks whose selected stages cover this stage. A risk
 // missing a detail stays a private draft and covers nothing.
@@ -29,11 +29,7 @@ export function applyRiskSeverityFloor(
     ...product,
     stages: product.stages.map((stage) => {
       if (stage.ownership !== "mine") return stage;
-      const covering = coveringRisksForStage(
-        risks,
-        product.id,
-        stage.stageName,
-      );
+      const covering = coveringRisksForStage(risks, product.id, stage.stageName);
       const floored = deriveEffectiveStageStatus(stage.status, covering);
       return floored === stage.status ? stage : { ...stage, status: floored };
     }),
@@ -59,9 +55,7 @@ export function annotateOwnRiskCoverage(
           r.stageNames.length > 0 &&
           riskCoversStage(r, stage.stageName),
       );
-      return stage.coveredByOwnRisk === covered
-        ? stage
-        : { ...stage, coveredByOwnRisk: covered };
+      return stage.coveredByOwnRisk === covered ? stage : { ...stage, coveredByOwnRisk: covered };
     }),
   }));
 }

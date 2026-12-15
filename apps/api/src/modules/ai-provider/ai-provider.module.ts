@@ -1,12 +1,9 @@
 import { Module } from "@nestjs/common";
 
-import {
-  ConfigModule,
-  ENV_CONFIG,
-} from "../../infrastructure/config/config.module.js";
+import { ConfigModule, ENV_CONFIG } from "../../infrastructure/config/config.module.js";
 import type { EnvConfig } from "../../infrastructure/config/env.schema.js";
-import { AiProviderConfigurationRepository } from "./infrastructure/ai-provider.repository.js";
-import { AesGcmCredentialCodec } from "./infrastructure/credential-codec.js";
+import { AiProviderConfigurationRepository } from "./infrastructure/ai-provider/ai-provider.repository.js";
+import { AesGcmCredentialCodec } from "./infrastructure/ai-provider/credential-codec.js";
 
 @Module({
   imports: [ConfigModule],

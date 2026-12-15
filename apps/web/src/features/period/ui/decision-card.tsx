@@ -5,10 +5,7 @@ import { DeleteIcon, EditIcon } from "../../../shared/ui/icons/action-icons";
 import { LockBadge } from "../../../shared/ui/report-shell/lock-badge";
 import { MetaRow } from "../../../shared/ui/report-shell/meta-row";
 import type { DecisionEntry } from "../../report-sections";
-import {
-  PublishedRecordMarker,
-  unfinishedRecordLabel,
-} from "../../report-sections";
+import { PublishedRecordMarker, unfinishedRecordLabel } from "../../report-sections";
 
 function formatDeadline(iso: string | null): string | null {
   if (!iso) return null;
@@ -29,9 +26,7 @@ function stagesAriaLabel(
   activityId: string | null | undefined,
 ): string | undefined {
   if (stageTags.length > 0) return `Decision stages: ${stageTags.join(", ")}`;
-  return activityId != null
-    ? "Decision stages: Activity — no SDLC stage"
-    : undefined;
+  return activityId != null ? "Decision stages: Activity — no SDLC stage" : undefined;
 }
 
 // The amber deadline chip and the icon-button hairline/destructive-hover ramp
@@ -106,8 +101,8 @@ export function DecisionCard(props: DecisionCardProps) {
           data-testid="decision-unfinished-note"
           className="mt-2 text-xs font-semibold text-[var(--color-status-at-risk-fg)]"
         >
-          {unfinishedRecordLabel(decision.draftSaveState)} — only you see it.
-          Add its impact before you submit.
+          {unfinishedRecordLabel(decision.draftSaveState)} — only you see it. Add its impact before
+          you submit.
         </p>
       )}
       <MetaRow
@@ -143,13 +138,9 @@ function DecisionCardActions({
         type="button"
         className={EDIT_BUTTON_CLASS}
         id={
-          decision.impact.trim()
-            ? undefined
-            : `finish-decision:${decision.stableId ?? decision.id}`
+          decision.impact.trim() ? undefined : `finish-decision:${decision.stableId ?? decision.id}`
         }
-        data-completion-field={
-          decision.impact.trim() ? undefined : "dec-impact"
-        }
+        data-completion-field={decision.impact.trim() ? undefined : "dec-impact"}
         onClick={() => onEdit(decision)}
         aria-label={`Edit decision: ${shortItemLabel(decision.text)}`}
         data-record-stable-id={decision.stableId}
@@ -170,13 +161,7 @@ function DecisionCardActions({
   );
 }
 
-function DecisionCardBody({
-  text,
-  impact,
-}: {
-  readonly text: string;
-  readonly impact: string;
-}) {
+function DecisionCardBody({ text, impact }: { readonly text: string; readonly impact: string }) {
   return (
     <div className="space-y-2 text-sm text-[var(--color-foreground)]">
       <div>
@@ -184,9 +169,7 @@ function DecisionCardBody({
           Decision
         </span>
         <div className="mt-0.5 break-words">
-          {text || (
-            <em className="text-[var(--color-muted-foreground)]">— pending</em>
-          )}
+          {text || <em className="text-[var(--color-muted-foreground)]">— pending</em>}
         </div>
       </div>
       <div>

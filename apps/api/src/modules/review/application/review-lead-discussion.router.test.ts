@@ -2,22 +2,17 @@ import type { UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import { createAppRouter } from "../../../infrastructure/trpc/trpc.router.js";
+import { createAppRouter } from "../../../infrastructure/trpc/trpc/trpc.router.js";
 import { createAuditLogger } from "../../../lib/audit-logger.js";
-import { createNullLogger } from "../../../lib/logger.js";
-import { createStubAppRouterDeps } from "../../../test-utils/stub-app-router-deps.js";
-import {
-  type ReviewActionsRepository,
-  ReviewActionsService,
-} from "./review-actions.service.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
+import { createStubAppRouterDeps } from "../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { type ReviewActionsRepository, ReviewActionsService } from "./review-actions.service.js";
 
 const ID = "83600000-0000-4000-8000-000000000201";
 const INPUT = { reportSectionId: ID, stableId: ID };
 
 function fixture(role: UserSession["role"]) {
-  const readLeadItemDiscussion = vi
-    .fn()
-    .mockResolvedValue({ status: "available", comments: [] });
+  const readLeadItemDiscussion = vi.fn().mockResolvedValue({ status: "available", comments: [] });
   const unused = vi.fn(() => {
     throw new Error("unrelated repository path reached");
   });
@@ -71,9 +66,9 @@ describe("review.leadItemDiscussion", () => {
     "rejects the %s role before reaching storage",
     async (role) => {
       const f = fixture(role);
-      await expect(
-        f.caller.review.leadItemDiscussion(INPUT),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(f.caller.review.leadItemDiscussion(INPUT)).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
       expect(f.readLeadItemDiscussion).not.toHaveBeenCalled();
     },
   );

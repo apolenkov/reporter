@@ -11,13 +11,7 @@
 // path is taken from the current directory).
 // e2e (pnpm test:e2e) is not run: it needs dev-login and dev.runtimeTarget on a source run (weeklyreport_e2e), the stand uses SAML;
 // the e2e step only writes e2e.txt with this reason, and --no-e2e skips that note. Browser checks on the stand are walk.ts and this script.
-import {
-  appendFileSync,
-  closeSync,
-  mkdirSync,
-  openSync,
-  writeFileSync,
-} from "node:fs";
+import { appendFileSync, closeSync, mkdirSync, openSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { clock, timestamp } from "../shared/clock.ts";
@@ -40,8 +34,7 @@ import { hookPost, hookPre, kubectlToFile, psql } from "./full-run-collect.ts";
 import { testerGuard, testerLock, testerUnlock } from "./guard.ts";
 
 const USAGE_STATUS = 2;
-const ALL_STATES =
-  "draft,submitted,returned,published,archived,closed,reopened";
+const ALL_STATES = "draft,submitted,returned,published,archived,closed,reopened";
 const MEMORY_ATTEMPTS = 60;
 const MEMORY_WAIT = 30;
 const MIN_FREE_PERCENT = 15;
@@ -117,9 +110,7 @@ const phase = (message: string): void => {
 async function memoryWait(): Promise<void> {
   for (let attempt = 0; attempt < MEMORY_ATTEMPTS; attempt += 1) {
     const pressure = await output("memory_pressure", []);
-    const line = pressure
-      .split("\n")
-      .find((text) => text.includes("free percentage"));
+    const line = pressure.split("\n").find((text) => text.includes("free percentage"));
     const free = line?.trim().split(/\s+/u)[4]?.replace("%", "") ?? "";
     if (Number(free || "100") >= MIN_FREE_PERCENT) return;
     say(`Memory free ${free}%, waiting`);
@@ -138,9 +129,7 @@ async function mustPass(status: Promise<number>): Promise<void> {
 const resetStand = (): Promise<void> => mustPass(script("reset", "--yes"));
 
 async function quiet(args: readonly string[]): Promise<boolean> {
-  return (
-    (await run("kubectl", args, { stdout: "ignore", stderr: "ignore" })) === 0
-  );
+  return (await run("kubectl", args, { stdout: "ignore", stderr: "ignore" })) === 0;
 }
 
 // The stand runs and collects: otherwise start.ts brings it up with the image that is deployed now
@@ -158,8 +147,7 @@ async function collectionOn(): Promise<boolean> {
 }
 
 async function deployedImage(): Promise<string> {
-  const path =
-    'jsonpath={.spec.template.spec.containers[?(@.name=="api")].image}';
+  const path = 'jsonpath={.spec.template.spec.containers[?(@.name=="api")].image}';
   const args = ["-n", NS, "get", "deploy/api", "-o", path];
   const result = await capture("kubectl", args, { stderr: "ignore" });
   return result.text;
@@ -228,7 +216,7 @@ async function runScenario(out: string): Promise<void> {
     async () => {
       const node = [
         "--experimental-strip-types",
-        "scripts/ui-crawl/scenario.ts",
+        "scripts/ui-crawl/report/scenario.ts",
         ...["--url", `http://localhost:${APP_PORT}`],
         ...["--secrets", `${STATE_DIR}/secrets.env`, "--out", out],
       ];
@@ -292,8 +280,7 @@ async function collectLogs(): Promise<void> {
     kubectlToFile(["-n", NS, ...args.split(" ")], `${logs}/${file}`, errors);
   await collect("logs deploy/web", "web.log", "merge");
   await collect("logs statefulset/postgres", "postgres-stderr.log", "merge");
-  const runLog =
-    "exec postgres-0 -- cat /var/lib/postgresql/data/pgdata/log/wr-run.log";
+  const runLog = "exec postgres-0 -- cat /var/lib/postgresql/data/pgdata/log/wr-run.log";
   await collect(runLog, "postgres-wr-run.log", "ignore");
   await collect("logs deploy/edge", "edge.log", "merge");
 }
@@ -314,9 +301,7 @@ const seconds = (): number => Math.floor(Date.now() / MS_PER_SECOND);
 async function fullRun(options: Options): Promise<void> {
   // Resolved once against the caller's directory: the scenario and the analysis
   // run with the repository as their base.
-  context.directory = resolve(
-    options.out || `${STATE_DIR}/full-run-${timestamp()}`,
-  );
+  context.directory = resolve(options.out || `${STATE_DIR}/full-run-${timestamp()}`);
   process.env.WR_RUN_DIR = context.directory;
   mkdirSync(context.directory, { recursive: true });
   const start = seconds();

@@ -6,15 +6,15 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import pg from "pg";
 
-import { assertE2eRuntimeDestructive } from "../../guards/_destructive-guard.js";
-import { isEntrypoint } from "../../guards/_entrypoint.js";
-import { requireEnv } from "../../guards/_require-env.js";
+import { assertE2eRuntimeDestructive } from "../../guards/destructive-guard.js";
+import { isEntrypoint } from "../../guards/entrypoint.js";
+import { requireEnv } from "../../guards/require-env.js";
 import { SEED_PROFILES, type SeedProfile } from "./seed-profile-contract.js";
 import { runSeedProfile } from "./seed-profile-runner.js";
 import {
   type SeedProfileSnapshot,
   validateSeedProfile,
-} from "./seed-profile-validator.js";
+} from "./seed-profile-validate/seed-profile-validator.js";
 
 async function snapshotProfile(
   databaseUrl: string,
@@ -30,10 +30,7 @@ async function snapshotProfile(
   }
 }
 
-async function proveProfile(
-  databaseUrl: string,
-  profile: SeedProfile,
-): Promise<void> {
+async function proveProfile(databaseUrl: string, profile: SeedProfile): Promise<void> {
   runSeedProfile(profile);
   const first = await snapshotProfile(databaseUrl, profile);
   runSeedProfile(profile);

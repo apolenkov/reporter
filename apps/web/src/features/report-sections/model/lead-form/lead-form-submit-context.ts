@@ -1,14 +1,14 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
-import type { CrossAuthorRow } from "../lead-cross-author";
+import type { CrossAuthorRow } from "../item-status/lead-cross-author";
 import {
   applyCrossAuthorStageOverrides,
   buildCrossAuthorStageMap,
-} from "../lead-cross-author";
-import { mapLeadProducts, mapLeadRisks } from "../lead-form";
-import type { DraftSaveContent } from "../lead-section-draft-payload";
-import { deriveLeadSubmitReadiness } from "../lead-submit-readiness";
-import type { KanbanItem, Product } from "../types";
+} from "../item-status/lead-cross-author";
+import { mapLeadProducts, mapLeadRisks } from "../lead-form-2/lead-form";
+import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
+import { deriveLeadSubmitReadiness } from "../lead-submit-readiness/lead-submit-readiness";
+import type { KanbanItem, Product } from "../status-overview-next-step/types";
 
 // Plain per-render args for draft callbacks; readiness stays on the live draft.
 export interface LeadFormLoadedContext {
@@ -26,15 +26,11 @@ export function buildReadinessProducts(
 ): Product[] {
   const base = mapLeadProducts(section);
   return isEveryone
-    ? applyCrossAuthorStageOverrides(
-        base,
-        buildCrossAuthorStageMap(crossAuthors),
-      )
+    ? applyCrossAuthorStageOverrides(base, buildCrossAuthorStageMap(crossAuthors))
     : base;
 }
 
-export type SubmitOutcome =
-  "submitted" | "conflict" | "error" | "not-ready" | "no-draft";
+export type SubmitOutcome = "submitted" | "conflict" | "error" | "not-ready" | "no-draft";
 
 // Resolve labels from the server-owned stage identity. A stage whose label
 // cannot be resolved is null (never the raw stage id dressed as copy).
@@ -45,17 +41,14 @@ export function buildSubmitStages(
   const stageNamesByProject = new Map(
     (draftSection?.projects ?? []).map((project) => [
       project.projectId,
-      new Map(
-        project.ownedStages.map((stage) => [stage.stageId, stage.stageName]),
-      ),
+      new Map(project.ownedStages.map((stage) => [stage.stageId, stage.stageName])),
     ]),
   );
   return (draftPayload?.stageStatuses ?? []).map((status) => {
     return {
       projectId: status.projectId,
       stageId: status.stageId,
-      name:
-        stageNamesByProject.get(status.projectId)?.get(status.stageId) ?? null,
+      name: stageNamesByProject.get(status.projectId)?.get(status.stageId) ?? null,
     };
   });
 }

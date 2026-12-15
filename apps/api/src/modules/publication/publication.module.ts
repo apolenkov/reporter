@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { ConfigModule } from "../../infrastructure/config/config.module.js";
 import { APP_LOGGER } from "../../lib/audit-logger.js";
-import type { AppLogger } from "../../lib/logger.js";
+import type { AppLogger } from "../../lib/logger/logger.js";
 import { AnalyticsCache, AnalyticsModule } from "../analytics/index.js";
 import {
   PUBLICATION_REPOSITORY,
@@ -39,12 +39,7 @@ import { PublicationPrometheusTelemetry } from "./infrastructure/publication-pro
           () => analyticsCache.invalidateAll(),
           telemetry,
         ),
-      inject: [
-        PUBLICATION_REPOSITORY,
-        AnalyticsCache,
-        PUBLICATION_TELEMETRY,
-        APP_LOGGER,
-      ],
+      inject: [PUBLICATION_REPOSITORY, AnalyticsCache, PUBLICATION_TELEMETRY, APP_LOGGER],
     },
   ],
   exports: [PublicationService],

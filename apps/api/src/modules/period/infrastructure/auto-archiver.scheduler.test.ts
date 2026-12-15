@@ -29,9 +29,9 @@ function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
 
 const asAny = (value: unknown): never => value as never;
 
-function withReminderTransaction<
-  T extends { report: { updateMany: ReturnType<typeof vi.fn> } },
->(prisma: T) {
+function withReminderTransaction<T extends { report: { updateMany: ReturnType<typeof vi.fn> } }>(
+  prisma: T,
+) {
   const reminderRule = {
     updateMany: vi.fn().mockResolvedValue({ count: 1 }),
   };
@@ -42,9 +42,7 @@ function withReminderTransaction<
   };
   return Object.assign(prisma, {
     reminderRule,
-    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    ),
+    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
   });
 }
 
@@ -61,20 +59,14 @@ describe("AutoArchiverScheduler", () => {
       },
     });
     const admin = {
-      getSettings: vi
-        .fn()
-        .mockResolvedValue(makeSettings({ autoArchiveWeeksAfterPublish: 0 })),
+      getSettings: vi.fn().mockResolvedValue(makeSettings({ autoArchiveWeeksAfterPublish: 0 })),
     };
     const audit = {
       ...createNullAuditLogger(),
       periodAutoArchive: vi.fn(),
     };
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     const result = await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 
@@ -101,11 +93,7 @@ describe("AutoArchiverScheduler", () => {
       periodAutoArchive: vi.fn(),
     };
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     const result = await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 
@@ -154,10 +142,7 @@ describe("AutoArchiverScheduler", () => {
           },
           { id: "rep-old", publishedAt: new Date("2026-05-02T00:00:00Z") },
         ]),
-        updateMany: vi
-          .fn()
-          .mockResolvedValueOnce({ count: 0 })
-          .mockResolvedValueOnce({ count: 1 }),
+        updateMany: vi.fn().mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 }),
       },
     });
     const admin = {
@@ -168,11 +153,7 @@ describe("AutoArchiverScheduler", () => {
       periodAutoArchive: vi.fn(),
     };
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     const result = await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 
@@ -209,11 +190,7 @@ describe("AutoArchiverScheduler", () => {
       periodAutoArchive: vi.fn(),
     };
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 
@@ -240,23 +217,16 @@ describe("AutoArchiverScheduler", () => {
       report: {
         findMany: vi
           .fn()
-          .mockResolvedValue([
-            { id: "rep-republished", publishedAt: selectedPublishedAt },
-          ]),
-        updateMany: vi
-          .fn()
-          .mockImplementation((args: { where: { publishedAt: Date } }) => {
-            const { where } = args;
-            // Model the interleaving between candidate selection and the CAS:
-            // the report is reopened and published again with the same id.
-            currentPublishedAt = republishedAt;
-            return {
-              count:
-                where.publishedAt.getTime() === currentPublishedAt.getTime()
-                  ? 1
-                  : 0,
-            };
-          }),
+          .mockResolvedValue([{ id: "rep-republished", publishedAt: selectedPublishedAt }]),
+        updateMany: vi.fn().mockImplementation((args: { where: { publishedAt: Date } }) => {
+          const { where } = args;
+          // Model the interleaving between candidate selection and the CAS:
+          // the report is reopened and published again with the same id.
+          currentPublishedAt = republishedAt;
+          return {
+            count: where.publishedAt.getTime() === currentPublishedAt.getTime() ? 1 : 0,
+          };
+        }),
       },
     });
     const admin = {
@@ -267,11 +237,7 @@ describe("AutoArchiverScheduler", () => {
       periodAutoArchive: vi.fn(),
     };
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     const result = await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 
@@ -312,11 +278,7 @@ describe("AutoArchiverScheduler", () => {
       periodAutoArchive: vi.fn(),
     };
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     const result = await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 
@@ -346,11 +308,7 @@ describe("AutoArchiverScheduler", () => {
       periodAutoArchive: vi.fn(),
     };
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     const result = await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 
@@ -380,9 +338,7 @@ describe("AutoArchiverScheduler", () => {
       report: {
         findMany: vi
           .fn()
-          .mockResolvedValue([
-            { id: "rep-old-1", publishedAt: new Date("2026-05-01T00:00:00Z") },
-          ]),
+          .mockResolvedValue([{ id: "rep-old-1", publishedAt: new Date("2026-05-01T00:00:00Z") }]),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
     });
@@ -394,11 +350,7 @@ describe("AutoArchiverScheduler", () => {
       periodAutoArchive: vi.fn(),
     };
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     const result = await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 
@@ -415,9 +367,7 @@ describe("AutoArchiverScheduler", () => {
       report: {
         findMany: vi
           .fn()
-          .mockResolvedValue([
-            { id: "rep-old-1", publishedAt: new Date("2026-05-01T00:00:00Z") },
-          ]),
+          .mockResolvedValue([{ id: "rep-old-1", publishedAt: new Date("2026-05-01T00:00:00Z") }]),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
     });
@@ -431,11 +381,7 @@ describe("AutoArchiverScheduler", () => {
       }),
     };
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     const result = await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 
@@ -458,9 +404,7 @@ describe("AutoArchiverScheduler", () => {
       report: {
         findMany: vi
           .fn()
-          .mockResolvedValue([
-            { id: "rep-old-1", publishedAt: new Date("2026-05-01T00:00:00Z") },
-          ]),
+          .mockResolvedValue([{ id: "rep-old-1", publishedAt: new Date("2026-05-01T00:00:00Z") }]),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
     });
@@ -474,17 +418,11 @@ describe("AutoArchiverScheduler", () => {
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => {
       throw new Error("log sink unavailable");
     });
-    const errorSpy = vi
-      .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => {
-        throw new Error("log sink still unavailable");
-      });
+    const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => {
+      throw new Error("log sink still unavailable");
+    });
 
-    const scheduler = new AutoArchiverScheduler(
-      asAny(prisma),
-      asAny(admin),
-      asAny(audit),
-    );
+    const scheduler = new AutoArchiverScheduler(asAny(prisma), asAny(admin), asAny(audit));
 
     const result = await scheduler.runOnce(new Date("2026-06-15T00:15:00Z"));
 

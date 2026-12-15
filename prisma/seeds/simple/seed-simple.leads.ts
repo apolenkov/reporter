@@ -1,8 +1,4 @@
-import {
-  type ItemWorkflowStatus,
-  ReportSectionStatus,
-  TrafficLightStatus,
-} from "@prisma/client";
+import { type ItemWorkflowStatus, ReportSectionStatus, TrafficLightStatus } from "@prisma/client";
 
 import {
   LEAD_1,

@@ -18,11 +18,7 @@ export interface BuildOptions {
   readonly targets?: readonly string[] | undefined;
 }
 
-function parseOptionValue(
-  args: readonly string[],
-  index: number,
-  option: string,
-): string {
+function parseOptionValue(args: readonly string[], index: number, option: string): string {
   const value = args[index];
   if (value === undefined || value.length === 0) {
     throw new Error(`Missing value for ${option}`);
@@ -103,9 +99,7 @@ function execGit(args: readonly string[]): string {
 function checkGitPreconditions(requireLineage: boolean): string {
   const status = execGit(["status", "--porcelain"]);
   if (status.length > 0) {
-    throw new Error(
-      `Working tree is dirty. Refusing to build release images.\n${status}`,
-    );
+    throw new Error(`Working tree is dirty. Refusing to build release images.\n${status}`);
   }
 
   const headSha = execGit(["rev-parse", "HEAD"]);
@@ -133,9 +127,7 @@ function assertOnReleaseLineage(headSha: string): void {
   }
 
   if (!isRelated) {
-    throw new Error(
-      `HEAD (${headSha}) is not on ${GITLAB_MAIN} lineage (${mainSha}).`,
-    );
+    throw new Error(`HEAD (${headSha}) is not on ${GITLAB_MAIN} lineage (${mainSha}).`);
   }
 }
 
@@ -166,9 +158,7 @@ function loadWebPublicEnv(): Record<string, string> {
   for (const key of requiredKeys) {
     const resolved = process.env[key] || parsed[key];
     if (!resolved) {
-      throw new Error(
-        `Missing web config: ${key} (not in env or ${WEB_ENV_FILE}).`,
-      );
+      throw new Error(`Missing web config: ${key} (not in env or ${WEB_ENV_FILE}).`);
     }
     parsed[key] = resolved;
   }
@@ -196,8 +186,7 @@ function checkDockerAuth(registryHost: string): void {
       throw new Error(`No auth for '${registryHost}' in ${configPath}.`);
     }
   } catch (error) {
-    if (error instanceof Error && error.message.includes("No auth"))
-      throw error;
+    if (error instanceof Error && error.message.includes("No auth")) throw error;
     throw new Error(`Failed to read Docker config at ${configPath}`);
   }
 }
@@ -245,9 +234,7 @@ export function main(): void {
 
   const allTargets = getImageTargets(commitSha, webEnv);
   const targetsToBuild = options.targets
-    ? allTargets.filter((candidate) =>
-        options.targets?.includes(candidate.name),
-      )
+    ? allTargets.filter((candidate) => options.targets?.includes(candidate.name))
     : allTargets;
 
   if (targetsToBuild.length === 0) {
@@ -260,16 +247,11 @@ export function main(): void {
   console.log("\nAll requested images built successfully.");
 }
 
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === resolve(import.meta.filename)
-) {
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   try {
     main();
   } catch (error) {
-    console.error(
-      `Error: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
 }

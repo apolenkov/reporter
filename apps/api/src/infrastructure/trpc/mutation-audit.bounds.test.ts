@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { AuditLogger } from "../../lib/audit-logger.js";
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
 import { expectDefined } from "../../test-utils/expect-defined.js";
-import { recordMutationAudit } from "./trpc.audit.js";
+import { recordMutationAudit } from "./reports-compiled-history-viewer/trpc.audit.js";
 
 function makeAuditSpy(): {
   audit: AuditLogger;
@@ -23,8 +23,7 @@ const TEST_IP = "test-ip";
 
 // The same 00000000-...-NNNN ids the middleware tests use, as a small
 // counter to keep 25 distinct values readable.
-const uuid = (n: number): string =>
-  `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 // recordMutationAudit is called directly: the bounds live in target
 // extraction, so no router, middleware, or prisma client is involved.
@@ -43,8 +42,7 @@ async function mutationCall(input: unknown): Promise<Record<string, unknown>> {
   );
 
   expect(mutation).toHaveBeenCalledTimes(1);
-  const call = mutation.mock.calls[0]?.[0] as
-    Record<string, unknown> | undefined;
+  const call = mutation.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
   return expectDefined(call);
 }
 
@@ -89,8 +87,7 @@ describe("recordMutationAudit target extraction bounds", () => {
     );
 
     expect(mutation).toHaveBeenCalledTimes(1);
-    const call = mutation.mock.calls[0]?.[0] as
-      Record<string, unknown> | undefined;
+    const call = mutation.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
     expect(call?.target).toBe(sectionId);
   });
 

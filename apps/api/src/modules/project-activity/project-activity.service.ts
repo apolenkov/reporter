@@ -32,9 +32,7 @@ export interface ProjectActivityRepository {
   attachLead(edge: ProjectActivityLeadEdge): Promise<void>;
   detachLead(edge: ProjectActivityLeadEdge): Promise<void>;
   groupExists(groupId: string): Promise<boolean>;
-  findExistingProductIds(
-    productIds: readonly string[],
-  ): Promise<readonly string[]>;
+  findExistingProductIds(productIds: readonly string[]): Promise<readonly string[]>;
 }
 
 // projectActivity.* is admin provisioning; activity.* is the live-status feed
@@ -88,9 +86,7 @@ export class ProjectActivityService {
   private async getExisting(activityId: string): Promise<ProjectActivity> {
     const activity = await this.repository.findById(activityId);
     if (!activity) {
-      throw new ProjectActivityNotFoundError(
-        `Project activity ${activityId} was not found.`,
-      );
+      throw new ProjectActivityNotFoundError(`Project activity ${activityId} was not found.`);
     }
     return activity;
   }
@@ -100,22 +96,16 @@ export class ProjectActivityService {
     linkedProductIds: readonly string[],
   ): Promise<void> {
     if (!(await this.repository.groupExists(groupId))) {
-      throw new ProjectActivityNotFoundError(
-        `Reporting group ${groupId} was not found.`,
-      );
+      throw new ProjectActivityNotFoundError(`Reporting group ${groupId} was not found.`);
     }
     // Every linked product must exist — a stale id in the multi-select must
     // fail loud, never silently drop the link on reconcile.
     const existingProductIds = new Set(
       await this.repository.findExistingProductIds(linkedProductIds),
     );
-    const missingId = linkedProductIds.find(
-      (productId) => !existingProductIds.has(productId),
-    );
+    const missingId = linkedProductIds.find((productId) => !existingProductIds.has(productId));
     if (missingId !== undefined) {
-      throw new ProjectActivityNotFoundError(
-        `Product ${missingId} was not found.`,
-      );
+      throw new ProjectActivityNotFoundError(`Product ${missingId} was not found.`);
     }
   }
 }

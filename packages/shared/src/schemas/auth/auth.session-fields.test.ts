@@ -27,28 +27,21 @@ describe("userSessionSchema hydrated identity bounds", () => {
   it.each([
     ["reporting group name", { reportingGroupName: "" }],
     ["long reporting group name", { reportingGroupName: "G".repeat(201) }],
-    [
-      "empty organization short name",
-      { organization: { shortName: "", fullName: "Org" } },
-    ],
+    ["empty organization short name", { organization: { shortName: "", fullName: "Org" } }],
     [
       "long organization short name",
       { organization: { shortName: "O".repeat(17), fullName: "Org" } },
     ],
-    [
-      "empty organization full name",
-      { organization: { shortName: "Org", fullName: "" } },
-    ],
+    ["empty organization full name", { organization: { shortName: "Org", fullName: "" } }],
     [
       "long organization full name",
       { organization: { shortName: "Org", fullName: "O".repeat(201) } },
     ],
     ["invalid viewer group access", { viewerGroupAccess: ["not-a-uuid"] }],
   ])("rejects %s", (_label, override) => {
-    expect(
-      userSessionSchema.safeParse({ ...createValidSession(), ...override })
-        .success,
-    ).toBe(false);
+    expect(userSessionSchema.safeParse({ ...createValidSession(), ...override }).success).toBe(
+      false,
+    );
   });
 
   it("rejects invalid name-part types", () => {
@@ -83,8 +76,7 @@ describe("userSessionSchema nullable JWT fields", () => {
       ...createValidSession(),
       activeReportId: null,
     });
-    const { activeReportId: _activeReportId, ...withoutReportId } =
-      createValidSession();
+    const { activeReportId: _activeReportId, ...withoutReportId } = createValidSession();
     const withoutValue = userSessionSchema.parse(withoutReportId);
 
     expect(withNull.activeReportId).toBeNull();
@@ -104,23 +96,18 @@ describe("userSessionSchema nullable JWT fields", () => {
     ["activeReportId", { activeReportId: "not-a-uuid" }],
     ["activeReportSectionId", { activeReportSectionId: "bad-id" }],
   ])("rejects invalid %s", (_label, override) => {
-    expect(
-      userSessionSchema.safeParse({ ...createValidSession(), ...override })
-        .success,
-    ).toBe(false);
+    expect(userSessionSchema.safeParse({ ...createValidSession(), ...override }).success).toBe(
+      false,
+    );
   });
 });
 
 describe("userSessionSchema role validation", () => {
   it.each(sessionRoleSchema.options)("accepts %s", (role) => {
-    expect(
-      userSessionSchema.safeParse({ ...createValidSession(), role }).success,
-    ).toBe(true);
+    expect(userSessionSchema.safeParse({ ...createValidSession(), role }).success).toBe(true);
   });
 
   it.each(["director", "superadmin"])("rejects %s", (role) => {
-    expect(
-      userSessionSchema.safeParse({ ...createValidSession(), role }).success,
-    ).toBe(false);
+    expect(userSessionSchema.safeParse({ ...createValidSession(), role }).success).toBe(false);
   });
 });

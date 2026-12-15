@@ -5,10 +5,7 @@ import {
   leadOpenWorkHistoryOutputSchema,
 } from "@weeklyreport/shared";
 
-import {
-  LeadFormDomainError,
-  type LeadFormRepository,
-} from "../domain/lead-form-shared.js";
+import { LeadFormDomainError, type LeadFormRepository } from "../domain/lead-form-shared.js";
 import { readCompleteByPeriod } from "./lead-form-by-period.js";
 
 /** Authorizes the target report, then reads only the session lead's history. */
@@ -23,11 +20,10 @@ export async function readLeadOpenWork(
     userId,
     role: "lead",
   });
-  const page = await repository.getOpenWorkHistoryPage(
-    parsed.reportId,
-    userId,
-    { cursor: parsed.cursor, limit: parsed.limit },
-  );
+  const page = await repository.getOpenWorkHistoryPage(parsed.reportId, userId, {
+    cursor: parsed.cursor,
+    limit: parsed.limit,
+  });
   if (!page) {
     throw new LeadFormDomainError(`Report ${parsed.reportId} not found.`);
   }

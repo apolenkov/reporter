@@ -4,13 +4,13 @@ import type {
   PlannerRepairInput,
   ReportAssistantPlannerPort,
   ReportAssistantPlannerRepairPort,
-} from "../application/report-assistant.ports.js";
-import { ReportAssistantProviderError } from "../application/report-assistant.ports.js";
+} from "../application/report-assistant/report-assistant.ports.js";
+import { ReportAssistantProviderError } from "../application/report-assistant/report-assistant.ports.js";
 import {
   buildPlannerPrompt,
   buildPlannerRepairPrompt,
   SEARCH_REPORT_ENTRIES_TOOL_NAME,
-} from "../application/report-assistant.prompts.js";
+} from "../application/report-assistant/report-assistant.prompts.js";
 import {
   type OpenAiCompatibleReasoningConfig,
   reasoningRequestOptions,
@@ -19,34 +19,26 @@ import {
   type OpenAiCompatibleChatResponse,
   OpenAiCompatibleProtocolError,
   OpenAiCompatibleTransport,
-} from "./openai-compatible.transport.js";
+} from "./openai-compatible/openai-compatible.transport.js";
 
 export { reasoningRequestOptions } from "./openai-compatible.reasoning.js";
 
-const parseToolArguments = (
-  response: OpenAiCompatibleChatResponse,
-): unknown => {
+const parseToolArguments = (response: OpenAiCompatibleChatResponse): unknown => {
   const calls = (response.choices ?? []).flatMap((choice) =>
     choice.message?.tool_calls ? [...choice.message.tool_calls] : [],
   );
   if (calls.length !== 1) {
-    throw new OpenAiCompatibleProtocolError(
-      "Planner must return exactly one tool call",
-    );
+    throw new OpenAiCompatibleProtocolError("Planner must return exactly one tool call");
   }
   const call = calls[0]?.function;
   if (call?.name !== SEARCH_REPORT_ENTRIES_TOOL_NAME) {
-    throw new OpenAiCompatibleProtocolError(
-      "Planner returned an unexpected tool",
-    );
+    throw new OpenAiCompatibleProtocolError("Planner returned an unexpected tool");
   }
   if (typeof call.arguments !== "string") return call.arguments;
   try {
     return JSON.parse(call.arguments) as unknown;
   } catch {
-    throw new OpenAiCompatibleProtocolError(
-      "Planner returned invalid tool JSON",
-    );
+    throw new OpenAiCompatibleProtocolError("Planner returned invalid tool JSON");
   }
 };
 
@@ -111,8 +103,7 @@ export class OpenAiCompatiblePlannerAdapter
     private readonly transport: OpenAiCompatibleTransport,
     private readonly config: OpenAiCompatiblePlannerConfig,
   ) {
-    if (config.model.trim().length === 0)
-      throw new Error("Planner model is required");
+    if (config.model.trim().length === 0) throw new Error("Planner model is required");
     if (!Number.isInteger(config.maxTokens) || config.maxTokens < 1) {
       throw new Error("Planner token limit must be positive");
     }
@@ -127,10 +118,7 @@ export class OpenAiCompatiblePlannerAdapter
     );
   }
 
-  repairPlan(
-    input: PlannerRepairInput,
-    signal?: AbortSignal,
-  ): Promise<unknown> {
+  repairPlan(input: PlannerRepairInput, signal?: AbortSignal): Promise<unknown> {
     return plannerRequest(
       this.transport,
       buildPlannerRepairPrompt(input, this.config.prompts),

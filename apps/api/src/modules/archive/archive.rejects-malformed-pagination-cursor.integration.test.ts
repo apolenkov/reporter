@@ -7,9 +7,9 @@ import {
   disconnectTestPrisma,
   seedTestData,
   TEST_IDS,
-} from "../../test-utils/prisma-test-helper";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
 import { PeriodPrismaRepository } from "../period/test-seams/index.js";
-import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report.prisma-repository.js";
+import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report/weekly-report.prisma-repository.js";
 import { ArchivePrismaRepository } from "./archive.prisma-repository";
 import type { ArchiveScopeSession } from "./archive.service.js";
 
@@ -45,15 +45,9 @@ describe("ArchivePrismaRepository (integration)", () => {
   it("rejects a malformed pagination cursor instead of silently restarting", async () => {
     // A present-but-undecodable cursor must fail loud (400), not degrade to a
     // first-page read that could loop a client resending the bad token.
-    const malformed = Buffer.from("not-a-keyset-token", "utf8").toString(
-      "base64",
-    );
+    const malformed = Buffer.from("not-a-keyset-token", "utf8").toString("base64");
     await expect(
-      repo.listArchiveReports(
-        { limit: 2, cursor: malformed },
-        undefined,
-        adminSession,
-      ),
+      repo.listArchiveReports({ limit: 2, cursor: malformed }, undefined, adminSession),
     ).rejects.toThrow("Malformed archive pagination cursor");
   });
 
@@ -152,55 +146,35 @@ describe("ArchivePrismaRepository (integration)", () => {
     const { sectionBId } = await seedCrossGroupSections();
     // Publish to persist a snapshot spanning BOTH groups, then archive it.
     const expected = await periodRepo.getReportById(testData.report.id);
-    if (!expected)
-      throw new Error(`fixture report ${testData.report.id} was not found`);
-    await periodRepo.publishPeriod(
-      testData.report.id,
-      testData.head.id,
-      expected,
-    );
+    if (!expected) throw new Error(`fixture report ${testData.report.id} was not found`);
+    await periodRepo.publishPeriod(testData.report.id, testData.head.id, expected);
     await prisma.report.update({
       where: { id: testData.report.id },
       data: { archived: true, periodState: "archived" },
     });
 
-    const detailA = await repo.getArchiveReport(
-      testData.report.id,
-      undefined,
-      sessionA,
-    );
+    const detailA = await repo.getArchiveReport(testData.report.id, undefined, sessionA);
     expect(detailA.detail).not.toBeNull();
     expect(expectDefined(detailA.detail).report.sections).toHaveLength(1);
-    expect(
-      expectDefined(expectDefined(detailA.detail).report.sections[0])
-        .reportSectionId,
-    ).toBe(testData.section.id);
-    expect(expectDefined(detailA.detail).report.portfolioOverview.status).toBe(
-      "green",
+    expect(expectDefined(expectDefined(detailA.detail).report.sections[0]).reportSectionId).toBe(
+      testData.section.id,
     );
+    expect(expectDefined(detailA.detail).report.portfolioOverview.status).toBe("green");
     expect(expectDefined(detailA.detail).summary.portfolioStatus).toBe("green");
 
     // The list path recomputes the summary from the same scoped snapshot.
     const listA = await repo.listArchiveReports(undefined, undefined, sessionA);
     expect(
-      expectDefined(listA.items.find((r) => r.reportId === testData.report.id))
-        .portfolioStatus,
+      expectDefined(listA.items.find((r) => r.reportId === testData.report.id)).portfolioStatus,
     ).toBe("green");
 
     // Symmetric: a session scoped to group B sees only group B's red section.
-    const detailB = await repo.getArchiveReport(
-      testData.report.id,
-      undefined,
-      sessionB,
-    );
+    const detailB = await repo.getArchiveReport(testData.report.id, undefined, sessionB);
     expect(expectDefined(detailB.detail).report.sections).toHaveLength(1);
-    expect(
-      expectDefined(expectDefined(detailB.detail).report.sections[0])
-        .reportSectionId,
-    ).toBe(sectionBId);
-    expect(expectDefined(detailB.detail).report.portfolioOverview.status).toBe(
-      "red",
+    expect(expectDefined(expectDefined(detailB.detail).report.sections[0]).reportSectionId).toBe(
+      sectionBId,
     );
+    expect(expectDefined(detailB.detail).report.portfolioOverview.status).toBe("red");
   });
 
   it("rejects publishing a scoped archive row without a snapshot", async () => {

@@ -14,10 +14,15 @@ export const AGENTATION_CONFIRMATION_DELAYS_MS = [
 ] as const;
 export const AGENTATION_CONFIRMATION_TIMEOUT_MS = 1000;
 
+const abortError = (signal: AbortSignal): Error =>
+  signal.reason instanceof Error
+    ? signal.reason
+    : new Error("The operation was aborted", { cause: signal.reason });
+
 export function abortableDelay(milliseconds: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     if (signal.aborted) {
-      reject(signal.reason);
+      reject(abortError(signal));
       return;
     }
 
@@ -26,7 +31,7 @@ export function abortableDelay(milliseconds: number, signal: AbortSignal) {
       "abort",
       () => {
         window.clearTimeout(timeout);
-        reject(signal.reason);
+        reject(abortError(signal));
       },
       { once: true },
     );
@@ -39,20 +44,15 @@ async function sessionContainsClientId(
   authorUserId: string,
   signal: AbortSignal,
 ) {
-  const response = await fetch(
-    `${AGENTATION_ENDPOINT}/sessions/${encodeURIComponent(sessionId)}`,
-    {
-      cache: "no-store",
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal,
-    },
-  );
+  const response = await fetch(`${AGENTATION_ENDPOINT}/sessions/${encodeURIComponent(sessionId)}`, {
+    cache: "no-store",
+    credentials: "include",
+    headers: { accept: "application/json" },
+    signal,
+  });
   if (!response.ok) return false;
 
-  const parsed = agentationSessionResponseSchema.safeParse(
-    await response.json(),
-  );
+  const parsed = agentationSessionResponseSchema.safeParse(await response.json());
   return (
     parsed.success &&
     parsed.data.id === sessionId &&
@@ -76,20 +76,12 @@ export async function sessionContainsClientIdWithinTimeout(
   if (parentSignal.aborted) abortFromParent();
   else parentSignal.addEventListener("abort", abortFromParent, { once: true });
   const timeout = window.setTimeout(
-    () =>
-      controller.abort(
-        new DOMException("Confirmation timed out", "TimeoutError"),
-      ),
+    () => controller.abort(new DOMException("Confirmation timed out", "TimeoutError")),
     AGENTATION_CONFIRMATION_TIMEOUT_MS,
   );
 
   try {
-    return await sessionContainsClientId(
-      sessionId,
-      clientId,
-      authorUserId,
-      controller.signal,
-    );
+    return await sessionContainsClientId(sessionId, clientId, authorUserId, controller.signal);
   } finally {
     window.clearTimeout(timeout);
     parentSignal.removeEventListener("abort", abortFromParent);

@@ -40,23 +40,19 @@ export interface GetByPeriodResult {
   recordOmissions?: RecordOmissionSummary;
 }
 
-const isHeadLikeRole = (role: Role | undefined): boolean =>
-  role === "head" || role === "admin";
+const isHeadLikeRole = (role: Role | undefined): boolean => role === "head" || role === "admin";
 
 const isCrossAuthorRequest = (
   requestedAuthorId: string | undefined,
   userId: string,
-): requestedAuthorId is string =>
-  requestedAuthorId !== undefined && requestedAuthorId !== userId;
+): requestedAuthorId is string => requestedAuthorId !== undefined && requestedAuthorId !== userId;
 
 const selectSectionAuthor = (
   userId: string,
   requestedAuthorId: string | undefined,
   mayReadRequestedAuthor: boolean,
 ): string =>
-  requestedAuthorId !== undefined && mayReadRequestedAuthor
-    ? requestedAuthorId
-    : userId;
+  requestedAuthorId !== undefined && mayReadRequestedAuthor ? requestedAuthorId : userId;
 
 /** The form read: the author's own section carries their unfinished drafts. */
 export function readByPeriod(
@@ -83,8 +79,10 @@ async function readSection(
   request: ByPeriodRequest,
   readOwn: typeof readOwnDrafts,
 ): Promise<GetByPeriodResult> {
-  const { sharedScope, sectionAuthorId, isHeadCrossRead } =
-    await resolveSectionAuthor(repository, request);
+  const { sharedScope, sectionAuthorId, isHeadCrossRead } = await resolveSectionAuthor(
+    repository,
+    request,
+  );
   // `assertHeadTargetInGroup` is only the fast defense-in-depth pre-check;
   // `readSectionForByPeriod` is the actual enforcement — its head-cross branch
   // re-evaluates group membership in the SAME query as the section load.
@@ -114,9 +112,7 @@ async function readOwnDrafts(
 ): Promise<OwnRead> {
   const live = result.reopenFacts.periodStatus !== "published";
   return {
-    drafts: live
-      ? await repository.getOwnDraftSection(request.reportId, request.userId)
-      : null,
+    drafts: live ? await repository.getOwnDraftSection(request.reportId, request.userId) : null,
   };
 }
 
@@ -158,9 +154,7 @@ async function resolveSectionAuthor(
   if (isForeignLeadRead && sharedScope === null) {
     const ownSection = await repository.getSectionForPeriod(reportId, userId);
     if (ownSection) {
-      throw new LeadFormAccessError(
-        "Cannot read another lead's section without a shared product.",
-      );
+      throw new LeadFormAccessError("Cannot read another lead's section without a shared product.");
     }
   }
   const sectionAuthorId = selectSectionAuthor(
@@ -207,9 +201,7 @@ async function buildByPeriodResult(
   // The lead-only Request-Reopen affordance uses the same `computeReopenEligibility`
   // as the write guard, so the button shows exactly when `requestReopen` would
   // succeed; `reopenFacts` never leaves the API.
-  const { canRequestReopen, reason } = computeReopenEligibility(
-    result.reopenFacts,
-  );
+  const { canRequestReopen, reason } = computeReopenEligibility(result.reopenFacts);
 
   // Computed over the (possibly product-filtered) section actually returned,
   // so a cross-author read never leaks lineage of records it does not show.
@@ -223,8 +215,6 @@ async function buildByPeriodResult(
     canRequestReopen: isOwnSection && canRequestReopen,
     reopenBlockedReason: isOwnSection ? reason : null,
     publishedLineage,
-    ...(isOwnSection
-      ? {}
-      : { recordOmissions: scopedRecordOmissions(result, sharedScope) }),
+    ...(isOwnSection ? {} : { recordOmissions: scopedRecordOmissions(result, sharedScope) }),
   };
 }

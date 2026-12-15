@@ -3,16 +3,14 @@
 import { createEditableListHandlers } from "../../../../shared/hooks/dialogs/create-editable-list-handlers";
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { buildItemDialogProps } from "../../model/item-dialog-props";
+import { isBoardEmpty, splitItemBoard } from "../../model/lead-submit-readiness/next-week-columns";
 import type { NextWeekSectionProps } from "../../model/next-week/next-week-section.types";
-import { isBoardEmpty, splitItemBoard } from "../../model/next-week-columns";
-import type { KanbanItem, Product } from "../../model/types";
+import type { KanbanItem, Product } from "../../model/status-overview-next-step/types";
 import { BoardEmptyState } from "../board-empty-state";
 import { BoardGrid } from "../board-grid";
-import { ItemCard } from "../item-card";
-import { ItemDialogStack } from "../item-dialog-stack";
-type NextWeekItemHandlers = ReturnType<
-  typeof createEditableListHandlers<KanbanItem>
->;
+import { ItemCard } from "../item-card-status-icons/item-card";
+import { ItemDialogStack } from "../item-card-status-icons/item-dialog-stack";
+type NextWeekItemHandlers = ReturnType<typeof createEditableListHandlers<KanbanItem>>;
 
 // Stand-alone CTA seeded from the first product. Disabled (with an explanatory
 // title) for a lead who owns no product, since an item needs a product column.
@@ -28,9 +26,7 @@ function AddItemButton({
       <button
         type="button"
         className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[40px] min-w-[136px] items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-        onClick={() =>
-          defaultProduct && onAdd({ productId: defaultProduct.id })
-        }
+        onClick={() => defaultProduct && onAdd({ productId: defaultProduct.id })}
         disabled={!defaultProduct}
         title={
           defaultProduct
@@ -90,12 +86,7 @@ export function NextWeekSection(props: NextWeekSectionProps) {
         readOnly={readOnly}
         readOnlyLabel="No next-week items."
         editableLabel="No next-week items yet."
-        addButton={
-          <AddItemButton
-            defaultProduct={defaultProduct}
-            onAdd={dialog.openCreate}
-          />
-        }
+        addButton={<AddItemButton defaultProduct={defaultProduct} onAdd={dialog.openCreate} />}
       />
     );
   }

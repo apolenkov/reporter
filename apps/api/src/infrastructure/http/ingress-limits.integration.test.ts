@@ -15,17 +15,14 @@ import { z } from "zod";
 
 import { mountApiIngress } from "../../bootstrap/api-ingress";
 import { createAuditLogger } from "../../lib/audit-logger";
-import { createNullLogger } from "../../lib/logger";
-import {
-  createAuthController,
-  mountAuthRoutes,
-} from "../../modules/auth/index";
+import { createNullLogger } from "../../lib/logger/logger";
+import { createAuthController, mountAuthRoutes } from "../../modules/auth/index";
 import { WebVitalsController } from "../../modules/observability/index";
 import { createFakeRedisCall } from "../../test-utils/fake-redis-call";
 import type { EnvConfig } from "../config/env.schema";
 import type { PrismaService } from "../prisma/prisma.service";
 import { createRateLimits } from "../throttler/rate-limit.middleware";
-import type { AppRouter } from "../trpc/trpc.router";
+import type { AppRouter } from "../trpc/trpc/trpc.router";
 import {
   CLIENT_LOGS_JSON_LIMIT,
   mountClientLogsIngress,
@@ -98,19 +95,11 @@ function postBody(
   });
 }
 
-function postJson(
-  port: number,
-  path: string,
-  bodyStr: string,
-): Promise<HttpResponse> {
+function postJson(port: number, path: string, bodyStr: string): Promise<HttpResponse> {
   return postBody(port, path, bodyStr, "application/json");
 }
 
-function postForm(
-  port: number,
-  path: string,
-  bodyStr: string,
-): Promise<HttpResponse> {
+function postForm(port: number, path: string, bodyStr: string): Promise<HttpResponse> {
   return postBody(port, path, bodyStr, "application/x-www-form-urlencoded");
 }
 
@@ -169,11 +158,7 @@ describe("public ingress limits — /api/client-logs flood", () => {
     const { port } = server.address() as AddressInfo;
 
     try {
-      const res = await postJson(
-        port,
-        "/api/client-logs",
-        oversizedClientLogsBody(),
-      );
+      const res = await postJson(port, "/api/client-logs", oversizedClientLogsBody());
       expect(res.status).toBe(413);
     } finally {
       await close(server);
@@ -197,11 +182,7 @@ describe("public ingress limits — /api/client-logs flood", () => {
 
       // Parser-before-limiter would surface 413/400 here; limiter-first must
       // short-circuit the oversized body with 429 before it is parsed.
-      const limited = await postJson(
-        port,
-        "/api/client-logs",
-        oversizedClientLogsBody(),
-      );
+      const limited = await postJson(port, "/api/client-logs", oversizedClientLogsBody());
       expect(limited.status).toBe(429);
       const rejected = JSON.parse(limited.body) as { error: string };
       expect(rejected.error).toBe("rate_limit_exceeded");
@@ -283,11 +264,7 @@ describe("public ingress limits — tRPC body cap", () => {
     const { port } = server.address() as AddressInfo;
 
     try {
-      const res = await postJson(
-        port,
-        "/trpc/echo",
-        JSON.stringify({ value: "hi" }),
-      );
+      const res = await postJson(port, "/trpc/echo", JSON.stringify({ value: "hi" }));
       expect(res.status).toBe(200);
       const parsed = JSON.parse(res.body) as {
         result: { data: { ok: string } };
@@ -407,19 +384,11 @@ describe("public ingress limits — route-owned parsers", () => {
     const { port } = server.address() as AddressInfo;
 
     try {
-      const accepted = await postJson(
-        port,
-        "/api/web-vitals",
-        validWebVitalsBody(),
-      );
+      const accepted = await postJson(port, "/api/web-vitals", validWebVitalsBody());
       expect(accepted.status).toBe(204);
       expect(fixture.terminalCalls()).toBe(1);
 
-      const rejected = await postJson(
-        port,
-        "/api/web-vitals",
-        oversizedWebVitalsBody(),
-      );
+      const rejected = await postJson(port, "/api/web-vitals", oversizedWebVitalsBody());
       expect(rejected.status).toBe(413);
       expect(fixture.terminalCalls()).toBe(1);
     } finally {
@@ -431,12 +400,8 @@ describe("public ingress limits — route-owned parsers", () => {
     const fixture = buildSamlConfiguredApp();
     const server = await listen(fixture.app);
     const { port } = server.address() as AddressInfo;
-    const underLimit = `SAMLResponse=${"x".repeat(
-      PUBLIC_ROUTE_BODY_LIMIT_BYTES - 64,
-    )}`;
-    const overLimit = `SAMLResponse=${"x".repeat(
-      PUBLIC_ROUTE_BODY_LIMIT_BYTES,
-    )}`;
+    const underLimit = `SAMLResponse=${"x".repeat(PUBLIC_ROUTE_BODY_LIMIT_BYTES - 64)}`;
+    const overLimit = `SAMLResponse=${"x".repeat(PUBLIC_ROUTE_BODY_LIMIT_BYTES)}`;
 
     try {
       const accepted = await postForm(port, "/auth/saml/callback", underLimit);

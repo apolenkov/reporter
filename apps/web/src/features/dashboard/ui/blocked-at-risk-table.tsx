@@ -3,12 +3,9 @@
 import { useState } from "react";
 
 import { pluralize } from "../../../shared/lib/format/pluralize";
-import { RotatingChevron } from "../../../shared/ui/report-shell/rotating-chevron";
+import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { BlockedAtRiskItem } from "../model/dashboard";
-import {
-  groupByProduct,
-  type ProductGroup,
-} from "../model/dashboard-escalations";
+import { groupByProduct, type ProductGroup } from "../model/dashboard-escalations";
 import { ProductCard } from "./blocked-at-risk-product-card";
 
 interface BlockedAtRiskTableProps {
@@ -47,9 +44,7 @@ function HeaderLabel({
       <AlertIcon />
       <span
         className={`font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] ${
-          hasItems
-            ? "text-[var(--color-destructive)]"
-            : "text-[var(--color-muted-foreground)]"
+          hasItems ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
         }`}
       >
         Blocked & At Risk
@@ -82,9 +77,7 @@ function ToggleHeader({
     <button
       type="button"
       className={`flex w-full items-center justify-between p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] focus-visible:ring-offset-2 ${
-        hasItems
-          ? "cursor-pointer hover:bg-[var(--color-surface-hover)]"
-          : "cursor-default"
+        hasItems ? "cursor-pointer hover:bg-[var(--color-surface-hover)]" : "cursor-default"
       }`}
       onClick={() => {
         if (hasItems) onToggle();

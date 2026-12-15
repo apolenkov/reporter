@@ -42,12 +42,7 @@ export const feedbackTypeSchema = z.enum(FEEDBACK_TYPES);
 export type FeedbackType = z.infer<typeof feedbackTypeSchema>;
 
 /** Product feedback workflow states. */
-export const FEEDBACK_STATUSES = [
-  "open",
-  "in_progress",
-  "resolved",
-  "wont_fix",
-] as const;
+export const FEEDBACK_STATUSES = ["open", "in_progress", "resolved", "wont_fix"] as const;
 /** Validates a product feedback workflow state. */
 export const feedbackStatusSchema = z.enum(FEEDBACK_STATUSES);
 /** Product feedback workflow state. */
@@ -100,13 +95,7 @@ export type AgentationContext = z.infer<typeof agentationContextSchema>;
 export const feedbackPageScopeSchema = z
   .object({
     url: z.string().trim().min(1).max(MAX_FEEDBACK_PAGE_SCOPE_LENGTH),
-    urlPattern: z
-      .string()
-      .trim()
-      .min(1)
-      .max(MAX_FEEDBACK_PAGE_SCOPE_LENGTH)
-      .nullable()
-      .optional(),
+    urlPattern: z.string().trim().min(1).max(MAX_FEEDBACK_PAGE_SCOPE_LENGTH).nullable().optional(),
   })
   .readonly();
 /** Path-based scope attached to product feedback. */
@@ -138,9 +127,7 @@ export const feedbackScreenshotRegionSchema = z
   })
   .strict();
 /** Screenshot annotation position. */
-export type FeedbackScreenshotRegion = z.infer<
-  typeof feedbackScreenshotRegionSchema
->;
+export type FeedbackScreenshotRegion = z.infer<typeof feedbackScreenshotRegionSchema>;
 
 /** Validates the flat annotation form persisted by feedback repositories. */
 export const feedbackAnnotationSchema = feedbackAnnotationAnchorSchema.extend({
@@ -189,13 +176,11 @@ export const feedbackDiagnosticsSchema = z
 export type FeedbackDiagnostics = z.infer<typeof feedbackDiagnosticsSchema>;
 
 /** Validates a serialized annotation returned by the feedback endpoint. */
-export const feedbackAnnotationResponseSchema = feedbackAnnotationSchema.extend(
-  {
-    id: z.string(),
-    feedbackId: z.string(),
-    createdAt: z.iso.datetime(),
-  },
-);
+export const feedbackAnnotationResponseSchema = feedbackAnnotationSchema.extend({
+  id: z.string(),
+  feedbackId: z.string(),
+  createdAt: z.iso.datetime(),
+});
 
 /** Validates a serialized record returned by the feedback endpoint. */
 export const feedbackResponseSchema = z
@@ -216,9 +201,7 @@ export const feedbackResponseSchema = z
     resolvedAt: z.iso.datetime().nullable(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
-    annotations: z
-      .array(feedbackAnnotationResponseSchema)
-      .max(MAX_FEEDBACK_ANNOTATIONS),
+    annotations: z.array(feedbackAnnotationResponseSchema).max(MAX_FEEDBACK_ANNOTATIONS),
     screenshotUrl: feedbackScreenshotDataUrlSchema.nullable(),
     screenshotRegion: feedbackScreenshotRegionSchema.nullable(),
     diagnostics: feedbackDiagnosticsSchema.nullable(),

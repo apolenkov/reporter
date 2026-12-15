@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AutosaveSnapshot } from "../../../../report-sections/client";
 import { LeadCompletionActions } from "./lead-completion-actions";
-import { focusCompletionIssue } from "./overview-completion-focus";
+import { focusCompletionIssue } from "./overview-completion-focus/overview-completion-focus";
 
 const autosave: AutosaveSnapshot = {
   state: "pending",
@@ -35,9 +35,7 @@ describe("LeadCompletionActions", () => {
   it("keeps the review jump usable when schema errors hide carried blockers", async () => {
     render(
       <>
-        <button data-overview-focus="confirm:current:carried">
-          Carried status
-        </button>
+        <button data-overview-focus="confirm:current:carried">Carried status</button>
         <LeadCompletionActions
           autosave={autosave}
           onSubmit={vi.fn()}
@@ -49,9 +47,7 @@ describe("LeadCompletionActions", () => {
       </>,
     );
     await userEvent.click(screen.getByRole("button", { name: "1 to review" }));
-    expect(
-      screen.getByRole("button", { name: "Carried status" }),
-    ).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Carried status" })).toHaveFocus();
   });
 
   it("offers Retry only after a save error", async () => {
@@ -64,9 +60,7 @@ describe("LeadCompletionActions", () => {
         label="Completion"
       />,
     );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Retry saving draft" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Retry saving draft" }));
     expect(autosave.forceSave).toHaveBeenCalledOnce();
   });
 
@@ -144,18 +138,10 @@ describe("LeadCompletionActions", () => {
         label: "Completion",
       };
       const { rerender } = render(
-        <LeadCompletionActions
-          {...props}
-          autosave={{ ...autosave, state: "error" }}
-        />,
+        <LeadCompletionActions {...props} autosave={{ ...autosave, state: "error" }} />,
       );
       screen.getByRole("button", { name: "Retry saving draft" }).focus();
-      rerender(
-        <LeadCompletionActions
-          {...props}
-          autosave={{ ...autosave, state: "saved" }}
-        />,
-      );
+      rerender(<LeadCompletionActions {...props} autosave={{ ...autosave, state: "saved" }} />);
       await act(() => vi.advanceTimersByTimeAsync(1500));
       expect(screen.getByRole("group", { name: "Completion" })).toHaveFocus();
     } finally {
@@ -175,20 +161,14 @@ describe("LeadCompletionActions", () => {
       const { rerender } = render(
         <>
           <input aria-label="Report note" />
-          <LeadCompletionActions
-            {...props}
-            autosave={{ ...autosave, state: "error" }}
-          />
+          <LeadCompletionActions {...props} autosave={{ ...autosave, state: "error" }} />
         </>,
       );
       screen.getByRole("button", { name: "Retry saving draft" }).focus();
       rerender(
         <>
           <input aria-label="Report note" />
-          <LeadCompletionActions
-            {...props}
-            autosave={{ ...autosave, state: "saved" }}
-          />
+          <LeadCompletionActions {...props} autosave={{ ...autosave, state: "saved" }} />
         </>,
       );
       const note = screen.getByRole("textbox", { name: "Report note" });
@@ -209,10 +189,7 @@ describe("LeadCompletionActions", () => {
       label: "Completion",
     };
     const { rerender } = render(
-      <LeadCompletionActions
-        {...props}
-        autosave={{ ...autosave, state: "error" }}
-      />,
+      <LeadCompletionActions {...props} autosave={{ ...autosave, state: "error" }} />,
     );
     const retry = screen.getByRole("button", { name: "Retry saving draft" });
     retry.focus();
@@ -222,15 +199,8 @@ describe("LeadCompletionActions", () => {
         autosave={{ ...autosave, state: "saving", isInFlight: true }}
       />,
     );
-    rerender(
-      <LeadCompletionActions
-        {...props}
-        autosave={{ ...autosave, state: "error" }}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Retry saving draft" })).toBe(
-      retry,
-    );
+    rerender(<LeadCompletionActions {...props} autosave={{ ...autosave, state: "error" }} />);
+    expect(screen.getByRole("button", { name: "Retry saving draft" })).toBe(retry);
     expect(retry).toHaveFocus();
     expect(retry).toBeEnabled();
     expect(retry).toHaveAttribute("aria-busy", "false");
@@ -249,9 +219,9 @@ describe("LeadCompletionActions", () => {
     );
     const reason = screen.getByText("Review the carried work.");
     expect(reason).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Submit" }),
-    ).toHaveAccessibleDescription("Review the carried work.");
+    expect(screen.getByRole("button", { name: "Submit" })).toHaveAccessibleDescription(
+      "Review the carried work.",
+    );
   });
   it("keeps completion actions limited to Submit outside save failures", async () => {
     const user = userEvent.setup();
@@ -292,12 +262,8 @@ describe("LeadCompletionActions", () => {
     const group = screen.getByRole("group", {
       name: "Header completion actions",
     });
-    expect(group.className).toContain(
-      "max-md:[&_button]:min-h-[var(--touch-target-min)]",
-    );
-    expect(group.className).toContain(
-      "max-md:[&_button]:min-w-[var(--touch-target-min)]",
-    );
+    expect(group.className).toContain("max-md:[&_button]:min-h-[var(--touch-target-min)]");
+    expect(group.className).toContain("max-md:[&_button]:min-w-[var(--touch-target-min)]");
     expect(group.className).toContain("[&_button]:min-h-10");
   });
   it("counts pending review in the header presentation and blocks Submit", async () => {
@@ -310,32 +276,20 @@ describe("LeadCompletionActions", () => {
       onReviewPending,
     };
     const { rerender } = render(
-      <LeadCompletionActions
-        {...props}
-        pendingReviewCount={2}
-        label="Header completion actions"
-      />,
+      <LeadCompletionActions {...props} pendingReviewCount={2} label="Header completion actions" />,
     );
     const header = screen.getByRole("group", {
       name: "Header completion actions",
     });
-    await userEvent.click(
-      within(header).getByRole("button", { name: "2 to review" }),
-    );
+    await userEvent.click(within(header).getByRole("button", { name: "2 to review" }));
     expect(onReviewPending).toHaveBeenCalledOnce();
-    expect(
-      within(header).getByRole("button", { name: "Submit" }),
-    ).toBeDisabled();
-    expect(
-      within(header).getByRole("button", { name: "Submit" }),
-    ).toHaveAccessibleDescription("Review the carried work.");
+    expect(within(header).getByRole("button", { name: "Submit" })).toBeDisabled();
+    expect(within(header).getByRole("button", { name: "Submit" })).toHaveAccessibleDescription(
+      "Review the carried work.",
+    );
 
     rerender(
-      <LeadCompletionActions
-        {...props}
-        pendingReviewCount={0}
-        label="Header completion actions"
-      />,
+      <LeadCompletionActions {...props} pendingReviewCount={0} label="Header completion actions" />,
     );
     expect(screen.queryByText(/to review/)).toBeNull();
   });
@@ -348,10 +302,7 @@ describe("LeadCompletionActions", () => {
       label: "Completion",
     };
     const { rerender } = render(
-      <LeadCompletionActions
-        {...props}
-        autosave={{ ...autosave, state: "error" }}
-      />,
+      <LeadCompletionActions {...props} autosave={{ ...autosave, state: "error" }} />,
     );
     const submit = screen.getByRole("button", { name: "Submit" });
     const retry = screen.getByRole("button", { name: "Retry saving draft" });

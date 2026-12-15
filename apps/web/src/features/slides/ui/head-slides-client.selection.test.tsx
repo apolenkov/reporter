@@ -3,13 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { makeQueryClient } from "../../../shared/lib/query/query-client";
@@ -71,40 +65,25 @@ function selectedOwner(): string | null {
 
 describe("HeadSlidesClient selected slide identity", () => {
   it("keeps the selected slide when a refetch inserts one before it (C5152)", async () => {
-    const refetch = setup(
-      report([SECTIONS.first, SECTIONS.second, SECTIONS.third]),
-    );
+    const refetch = setup(report([SECTIONS.first, SECTIONS.second, SECTIONS.third]));
     await screen.findByTestId("head-slide-card-2");
     fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
     expect(selectedOwner()).toBe("Charlie L.");
 
-    await refetch(
-      report([
-        SECTIONS.earlier,
-        SECTIONS.first,
-        SECTIONS.second,
-        SECTIONS.third,
-      ]),
-    );
+    await refetch(report([SECTIONS.earlier, SECTIONS.first, SECTIONS.second, SECTIONS.third]));
 
-    await waitFor(() =>
-      expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(4),
-    );
+    await waitFor(() => expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(4));
     expect(selectedOwner()).toBe("Charlie L.");
   });
 
   it("falls back to the first slide when the selected slide is removed", async () => {
-    const refetch = setup(
-      report([SECTIONS.first, SECTIONS.second, SECTIONS.third]),
-    );
+    const refetch = setup(report([SECTIONS.first, SECTIONS.second, SECTIONS.third]));
     await screen.findByTestId("head-slide-card-2");
     fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
 
     await refetch(report([SECTIONS.first, SECTIONS.third]));
 
-    await waitFor(() =>
-      expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(2),
-    );
+    await waitFor(() => expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(2));
     expect(selectedOwner()).toBe("Bravo L.");
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
   });

@@ -1,9 +1,6 @@
 import type { QueryObserverResult } from "@tanstack/react-query";
 
-import {
-  makeQueryState,
-  type QueryStateInput,
-} from "../../../test-utils/query-state";
+import { makeQueryState, type QueryStateInput } from "../../../test-utils/query-state";
 
 export interface QueryState {
   readonly data?: unknown;

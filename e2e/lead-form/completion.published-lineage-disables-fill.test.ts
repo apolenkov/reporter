@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { prepareE2eData } from "../setup/reset.js";
+import { prepareE2eData } from "../setup/lane/reset.js";
 import { openLeadReport } from "./access.js";
 import {
   command,
@@ -84,10 +84,7 @@ void test("published lineage disables Fill from without a write", async () => {
     assert.equal(await getAttr(ref, "aria-disabled"), "true");
     await command(["click", ref]);
   }
-  assert.equal(
-    scopeCount(await snapshot(), "alertdialog", /^Fill from .+\?$/u),
-    0,
-  );
+  assert.equal(scopeCount(await snapshot(), "alertdialog", /^Fill from .+\?$/u), 0);
   await assertNoReportWrites();
 });
 
@@ -96,28 +93,16 @@ void test("Fill from without submitted history explains the disabled action", as
   await openLeadReport();
   await waitText("Minimal editable report item");
   await clearRequests();
-  const fillRef = await refFor(
-    "button",
-    "Fill from most recent submitted period",
-  );
+  const fillRef = await refFor("button", "Fill from most recent submitted period");
   assert.equal(await getAttr(fillRef, "aria-disabled"), "true");
   await command(["hover", fillRef]);
   await waitText("No submitted past report to fill from.");
   await command(["click", fillRef]);
-  assert.equal(
-    scopeCount(await snapshot(), "alertdialog", /^Fill from .+\?$/u),
-    0,
-  );
+  assert.equal(scopeCount(await snapshot(), "alertdialog", /^Fill from .+\?$/u), 0);
   await findRole("button", "Choose past report to fill from", "click");
   await waitScope({ role: "region", name: "Past reports" });
-  assert.match(
-    await roleText("region", "Past reports"),
-    /No submitted past reports found\./u,
-  );
-  assert.equal(
-    refsByRole(await snapshot(), "textbox", "Search reports").length,
-    0,
-  );
+  assert.match(await roleText("region", "Past reports"), /No submitted past reports found\./u);
+  assert.equal(refsByRole(await snapshot(), "textbox", "Search reports").length, 0);
   await command(["press", "Escape"]);
   await assertNoReportWrites();
 });
@@ -129,44 +114,26 @@ void test("archived-only history explains Fill from and preserves the draft afte
   await waitButton(current);
   await clearRequests();
   const archiveSwitch = "Show closed (archived) report periods";
-  assert.equal(
-    await getAttr(await refFor("switch", archiveSwitch), "aria-checked"),
-    "false",
-  );
+  assert.equal(await getAttr(await refFor("switch", archiveSwitch), "aria-checked"), "false");
   const copy = "Fill from most recent submitted period";
   const picker = "Choose past report to fill from";
-  assert.equal(
-    await getAttr(await refFor("button", copy), "aria-disabled"),
-    "true",
-  );
+  assert.equal(await getAttr(await refFor("button", copy), "aria-disabled"), "true");
   const choose = await refFor("button", picker);
   assert.equal(await getAttr(choose, "aria-disabled"), null);
   assert.equal(await getAttr(choose, "disabled"), null);
   await command(["click", choose]);
   await waitScope({ role: "region", name: "Past reports" });
   await waitText(ARCHIVED_FILL_HINT);
+  assert.equal((await roleText("region", "Past reports")).trim(), ARCHIVED_FILL_HINT);
   assert.equal(
-    (await roleText("region", "Past reports")).trim(),
-    ARCHIVED_FILL_HINT,
-  );
-  assert.equal(
-    refsByRole(
-      scopeSnapshot(await snapshot(), "region", "Past reports"),
-      "button",
-    ).length,
+    refsByRole(scopeSnapshot(await snapshot(), "region", "Past reports"), "button").length,
     0,
   );
   await command(["press", "Escape"]);
   await waitClosed({ role: "region", name: "Past reports" });
   await findRole("switch", archiveSwitch, "click");
-  assert.equal(
-    await getAttr(await refFor("switch", archiveSwitch), "aria-checked"),
-    "true",
-  );
-  assert.equal(
-    await getAttr(await refFor("button", copy), "aria-disabled"),
-    null,
-  );
+  assert.equal(await getAttr(await refFor("switch", archiveSwitch), "aria-checked"), "true");
+  assert.equal(await getAttr(await refFor("button", copy), "aria-disabled"), null);
   await findRole("button", picker, "click");
   await waitScope({ role: "region", name: "Past reports" });
   await waitText("Latest submitted");
@@ -186,10 +153,7 @@ void test("archived-only history explains Fill from and preserves the draft afte
   };
   await waitText(confirmation.name);
   await waitScope(confirmation);
-  assert.equal(
-    scopeCount(await snapshot(), confirmation.role, confirmation.name),
-    1,
-  );
+  assert.equal(scopeCount(await snapshot(), confirmation.role, confirmation.name), 1);
   await clickScoped(confirmation, "button", "Cancel");
   await waitClosed(confirmation);
   await assertFocused(picker);
@@ -197,27 +161,18 @@ void test("archived-only history explains Fill from and preserves the draft afte
   await assertNoReportWrites();
   await reload();
   await waitButton(current);
-  assert.equal(
-    await getAttr(await refFor("switch", archiveSwitch), "aria-checked"),
-    "false",
-  );
+  assert.equal(await getAttr(await refFor("switch", archiveSwitch), "aria-checked"), "false");
   await findRole("button", picker, "click");
   await waitScope({ role: "region", name: "Past reports" });
   await waitText(ARCHIVED_FILL_HINT);
   await command(["press", "Escape"]);
   await waitClosed({ role: "region", name: "Past reports" });
   await findRole("switch", archiveSwitch, "click");
-  assert.equal(
-    await getAttr(await refFor("switch", archiveSwitch), "aria-checked"),
-    "true",
-  );
+  assert.equal(await getAttr(await refFor("switch", archiveSwitch), "aria-checked"), "true");
   await findRole("button", picker, "click");
   await waitScope({ role: "region", name: "Past reports" });
   await waitText("Latest submitted");
-  const reloaded = refsByRole(
-    scopeSnapshot(await snapshot(), "region", "Past reports"),
-    "button",
-  );
+  const reloaded = refsByRole(scopeSnapshot(await snapshot(), "region", "Past reports"), "button");
   assert.equal(reloaded.length, 1);
   const sameSource = reloaded.at(0);
   assert(sameSource);
@@ -237,9 +192,7 @@ void test("report chat availability and retry stay read-only", async () => {
   const unavailable = await refFor("button", "Report chat unavailable");
   assert.equal(await getAttr(unavailable, "aria-disabled"), "true");
   await command(["hover", unavailable]);
-  await waitText(
-    "Report chat is unavailable until an administrator configures AI",
-  );
+  await waitText("Report chat is unavailable until an administrator configures AI");
   await findRole("button", "Report chat unavailable", "click");
   assert.equal(scopeCount(await snapshot(), "dialog", "Report chat"), 0);
   assert.equal((await assistantRequests()).length, 0);
@@ -254,18 +207,13 @@ void test("report chat checking availability blocks opening until the check resu
   try {
     await findRole("button", "Retry report chat availability check", "click");
     await waitButton("Checking report chat availability");
-    const checking = await refFor(
-      "button",
-      "Checking report chat availability",
-    );
+    const checking = await refFor("button", "Checking report chat availability");
     assert.equal(await getAttr(checking, "aria-busy"), "true");
     assert.equal(await getAttr(checking, "aria-disabled"), "true");
     await command(["click", checking]);
     assert.equal(scopeCount(await snapshot(), "dialog", "Report chat"), 0);
     const availabilityCalls = (await requests()).filter(
-      (request) =>
-        typeof request.url === "string" &&
-        request.url.includes("ai.availability"),
+      (request) => typeof request.url === "string" && request.url.includes("ai.availability"),
     );
     assert.equal(availabilityCalls.length, 0);
     assert.equal((await assistantRequests()).length, 0);
@@ -317,21 +265,11 @@ void test("report chat searching disables input and prevents duplicate questions
 
 void test("report chat questions, clarification, retry and sources stay read-only", async () => {
   await openConfiguredChat();
-  const ask = await command([
-    "is",
-    "enabled",
-    await refFor("button", "Ask report chat"),
-  ]);
+  const ask = await command(["is", "enabled", await refFor("button", "Ask report chat")]);
   assert.equal(ask.enabled, false);
   await fill("Your question", " ");
   assert.equal(
-    (
-      await command([
-        "is",
-        "enabled",
-        await refFor("button", "Ask report chat"),
-      ])
-    ).enabled,
+    (await command(["is", "enabled", await refFor("button", "Ask report chat")])).enabled,
     false,
   );
   const question = await refFor("textbox", QUESTION_FIELD);
@@ -340,16 +278,12 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   assert.equal((await valueOf("textbox", QUESTION_FIELD)).length, 2000);
   await stubAssistant({
     kind: "clarification_required",
-    options: [
-      { label: LEAD_FORM_FIXTURE.productName, token: "e2e-resolution-token" },
-    ],
+    options: [{ label: LEAD_FORM_FIXTURE.productName, token: "e2e-resolution-token" }],
     total: 1,
     truncated: false,
   });
   await askQuestion();
-  await waitText(
-    "I found more than one matching entity. Which one should I use?",
-  );
+  await waitText("I found more than one matching entity. Which one should I use?");
   await stubAssistant({ kind: "provider_unavailable" });
   await findRole("button", LEAD_FORM_FIXTURE.productName, "click");
   await waitText("The AI service is temporarily unavailable.");
@@ -362,11 +296,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   assert.match(answer, /Delivery remains on track\./u);
   assert.match(answer, /The next commitment is visible\./u);
   const sources = await snapshot();
-  assert.equal(
-    scopeCount(scopeSnapshot(sources, "dialog", "Report chat"), "listitem") >=
-      2,
-    true,
-  );
+  assert.equal(scopeCount(scopeSnapshot(sources, "dialog", "Report chat"), "listitem") >= 2, true);
   const source = await refFor("link", SOURCE_NAME);
   assert.equal(
     await getAttr(source, "href"),
@@ -389,11 +319,7 @@ void test("report chat questions, clarification, retry and sources stay read-onl
   await findRole("heading", "E2E grounded answer", "text");
   assert.equal(await valueOf("textbox", QUESTION_FIELD), QUESTION);
   await command(["click", await refFor("link", SOURCE_NAME)]);
-  await command([
-    "wait",
-    "--url",
-    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
-  ]);
+  await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`]);
   await waitClosed({ role: "dialog", name: "Report chat" });
   await waitText("Read-only report and status context.");
   await assertNoReportWrites();
@@ -436,9 +362,6 @@ void test("report chat reload clears its exchange while the saved draft persists
   await findRole("button", "Open report chat", "click");
   await waitScope({ role: "dialog", name: "Report chat" });
   assert.equal(await valueOf("textbox", QUESTION_FIELD), "");
-  assert.equal(
-    scopeCount(await snapshot(), "heading", "E2E grounded answer"),
-    0,
-  );
+  assert.equal(scopeCount(await snapshot(), "heading", "E2E grounded answer"), 0);
   await assertNoReportWrites();
 });

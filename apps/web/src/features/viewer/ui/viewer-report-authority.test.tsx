@@ -46,9 +46,7 @@ vi.mock("@tanstack/react-query", () => ({
     }
     // An unintended query or changed key must fail loudly, not be absorbed
     // as an empty successful payload.
-    throw new Error(
-      `Unexpected query key in viewer authority mock: ${String(key)}`,
-    );
+    throw new Error(`Unexpected query key in viewer authority mock: ${String(key)}`);
   }),
 }));
 
@@ -80,10 +78,9 @@ vi.mock("../../../shared/lib/errors/client-error-reporting", () => ({
   getClientErrorDetails: () => ({ isInvalidLink: false }),
 }));
 
-vi.mock("../../../shared/ui/report-shell/use-report-shell-url-state", () => ({
+vi.mock("../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state", () => ({
   useReportShellUrlState: () => ({
-    buildQuery: ({ mode }: { mode?: string | null }) =>
-      mode === "slides" ? "?mode=slides" : "",
+    buildQuery: ({ mode }: { mode?: string | null }) => (mode === "slides" ? "?mode=slides" : ""),
     includeArchive: false,
     setIncludeArchive: vi.fn(),
     scope: "product",
@@ -91,17 +88,13 @@ vi.mock("../../../shared/ui/report-shell/use-report-shell-url-state", () => ({
   }),
 }));
 
-vi.mock("../../../shared/ui/report-shell/report-toolbar", () => ({
+vi.mock("../../../shared/ui/report-shell/report-breadcrumb/report-toolbar", () => ({
   DocumentActionGroup: ({ children }: { children: React.ReactNode }) => (
     <div role="group" aria-label="Document actions">
       {children}
     </div>
   ),
-  ReportToolbar: ({
-    contextControls,
-  }: {
-    contextControls?: React.ReactNode;
-  }) => (
+  ReportToolbar: ({ contextControls }: { contextControls?: React.ReactNode }) => (
     <div role="group" aria-label="Context controls">
       {contextControls}
     </div>
@@ -112,11 +105,11 @@ vi.mock("../../../shared/ui/report-shell/archive-toggle", () => ({
   ArchiveToggle: () => <span>Archive filter</span>,
 }));
 
-vi.mock("../../../shared/ui/report-shell/scope-toggle", () => ({
+vi.mock("../../../shared/ui/report-shell/report-breadcrumb/scope-toggle", () => ({
   ScopeToggle: () => <span>Report scope</span>,
 }));
 
-vi.mock("../../../shared/ui/report-shell/view-mode-toggle", () => ({
+vi.mock("../../../shared/ui/report-shell/segmented-toggle/view-mode-toggle", () => ({
   ViewModeToggle: ({ readOnly }: { readOnly?: boolean }) => (
     <nav>
       <a href="/reports/report-001">{readOnly ? "Report" : "Edit"}</a>
@@ -140,7 +133,7 @@ vi.mock("../../slides", () => ({
 
 vi.mock("../../report-pages", async () => ({
   WeeklyReportPage: (
-    await import("../../report-pages/ui/weekly/weekly-report-page")
+    await import("../../report-pages/ui/weekly/weekly-report-page/weekly-report-page")
   ).WeeklyReportPage,
 }));
 
@@ -162,11 +155,11 @@ vi.mock("../../report-pages/ui/weekly/use-weekly-report-page", () => ({
   }),
 }));
 
-vi.mock("../../report-pages/ui/weekly/weekly-report-content", () => ({
+vi.mock("../../report-pages/ui/weekly/weekly-report-content/weekly-report-content", () => ({
   ReportContent: () => null,
 }));
 
-vi.mock("../../report-pages/ui/weekly/weekly-report-page-content", () => ({
+vi.mock("../../report-pages/ui/weekly/weekly-report-content/weekly-report-page-content", () => ({
   AcknowledgeSurface: () => null,
   CenteredNotice: () => null,
   ToolbarExportControl: () => null,
@@ -194,9 +187,7 @@ describe.each(AUTHORITY_CASES)(
       queryState.periodStatus = periodStatus;
       render(<ViewerReportShell reportId="report-001" mode={mode} />);
 
-      expect(
-        screen.getByRole("heading", { name: "Status Report" }),
-      ).toBeVisible();
+      expect(screen.getByRole("heading", { name: "Status Report" })).toBeVisible();
       if (mode === "form" && periodStatus === "published") {
         expect(screen.getByText("Published · 6/8 Submitted")).toBeVisible();
         expect(screen.queryByText("Published")).not.toBeInTheDocument();
@@ -212,9 +203,7 @@ describe.each(AUTHORITY_CASES)(
           name: /edit|submit|publish|reopen|move.*archive/i,
         }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("link", { name: "Edit" }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
       if (mode === "slides") {
         expect(screen.getByText("Slides deck")).toBeVisible();
       }

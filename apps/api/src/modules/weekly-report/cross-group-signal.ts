@@ -1,8 +1,8 @@
-import { computeAllowedGroupIds } from "../../lib/group-scope.js";
+import { computeAllowedGroupIds } from "../../lib/dev-auth-fence/group-scope.js";
 import type {
   WeeklyReportRepositoryResult,
   WeeklyReportScopeSession,
-} from "./weekly-report.service.js";
+} from "./weekly-report/weekly-report.service.js";
 
 // Cross-group when owner group is outside caller's allowed ids yet the product
 // still surfaced. Pass only projects in the delivered read model; one signal/request.

@@ -53,10 +53,7 @@ const failedActionLogEventSchema = z.strictObject({
 
 /** Exact admin-visible action-log projection; no raw payload fields are admitted. */
 export const adminActionLogEventSchema = z
-  .discriminatedUnion("status", [
-    successfulActionLogEventSchema,
-    failedActionLogEventSchema,
-  ])
+  .discriminatedUnion("status", [successfulActionLogEventSchema, failedActionLogEventSchema])
   .readonly();
 
 /** Strict cursor page returned by the admin Action Log procedure. */

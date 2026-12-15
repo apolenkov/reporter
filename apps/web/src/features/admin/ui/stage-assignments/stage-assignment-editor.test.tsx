@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { AdminUserView } from "../../model/admin-types";
+import type { AdminUserView } from "../../model/admin-types/admin-types";
 import {
   useStageAssignmentData,
   useStageAssignmentMutations,
-} from "../../model/use-stage-assignments";
+} from "../../model/timezone-options/use-stage-assignments";
 import { StageAssignmentEditor } from "./stage-assignment-editor";
 
-vi.mock("../../model/use-stage-assignments", () => ({
+vi.mock("../../model/timezone-options/use-stage-assignments", () => ({
   useStageAssignmentData: vi.fn(),
   useStageAssignmentMutations: vi.fn(),
 }));
@@ -75,11 +75,7 @@ describe("StageAssignmentEditor", () => {
     } as unknown as ReturnType<typeof useStageAssignmentMutations>);
 
     render(
-      <StageAssignmentEditor
-        projectId="product-1"
-        projectName="Reference product"
-        leads={[]}
-      />,
+      <StageAssignmentEditor projectId="product-1" projectName="Reference product" leads={[]} />,
     );
 
     expect(
@@ -106,11 +102,7 @@ describe("StageAssignmentEditor", () => {
     } as unknown as ReturnType<typeof useStageAssignmentMutations>);
 
     render(
-      <StageAssignmentEditor
-        projectId="product-1"
-        projectName="Reference product"
-        leads={[]}
-      />,
+      <StageAssignmentEditor projectId="product-1" projectName="Reference product" leads={[]} />,
     );
 
     for (const name of ["Design", "Support"]) {
@@ -119,18 +111,13 @@ describe("StageAssignmentEditor", () => {
       expect(label).not.toHaveAttribute("style");
       expect(label?.querySelector('[aria-hidden="true"]')).toHaveStyle({
         backgroundColor:
-          name === "Design"
-            ? "var(--color-brand-gold)"
-            : "var(--color-muted-foreground)",
+          name === "Design" ? "var(--color-brand-gold)" : "var(--color-muted-foreground)",
       });
     }
 
     expect(screen.getAllByRole("combobox")).toHaveLength(2);
     for (const stageSelect of screen.getAllByRole("combobox")) {
-      expect(stageSelect).toHaveAttribute(
-        "data-interaction-effect",
-        "mutation-required",
-      );
+      expect(stageSelect).toHaveAttribute("data-interaction-effect", "mutation-required");
     }
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
   });
@@ -150,11 +137,7 @@ describe("StageAssignmentEditor", () => {
     });
 
     render(
-      <StageAssignmentEditor
-        projectId="product-1"
-        projectName="Reference product"
-        leads={[]}
-      />,
+      <StageAssignmentEditor projectId="product-1" projectName="Reference product" leads={[]} />,
     );
 
     const select = screen.getByRole("combobox", {
@@ -184,11 +167,7 @@ describe("StageAssignmentEditor", () => {
     });
 
     render(
-      <StageAssignmentEditor
-        projectId="product-1"
-        projectName="Reference product"
-        leads={[]}
-      />,
+      <StageAssignmentEditor projectId="product-1" projectName="Reference product" leads={[]} />,
     );
 
     const select = screen.getByRole("combobox", {
@@ -211,11 +190,7 @@ describe("StageAssignmentEditor", () => {
     });
 
     render(
-      <StageAssignmentEditor
-        projectId="product-1"
-        projectName="Reference product"
-        leads={[]}
-      />,
+      <StageAssignmentEditor projectId="product-1" projectName="Reference product" leads={[]} />,
     );
 
     const select = screen.getByRole("combobox", {
@@ -223,9 +198,7 @@ describe("StageAssignmentEditor", () => {
     });
     expect(select).toHaveValue("u-eligible");
     // R20: the empty option is capitalised like its siblings.
-    expect(
-      within(select).getByRole("option", { name: "Unassigned" }),
-    ).toBeInTheDocument();
+    expect(within(select).getByRole("option", { name: "Unassigned" })).toBeInTheDocument();
     const options = within(select).getAllByRole("option");
     expect(options).toHaveLength(2);
     for (const option of options) {

@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  statSync,
-  utimesSync,
-} from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -89,10 +82,7 @@ test("backup health normalizes leading-zero decimal cadence before arithmetic", 
   const { calls, result } = runBackupHealth("08");
   assert.equal(result.signal, null);
   assert.equal(calls, "find\n");
-  assert.doesNotMatch(
-    `${result.stdout}${result.stderr}`,
-    /arithmetic|base|value too great/i,
-  );
+  assert.doesNotMatch(`${result.stdout}${result.stderr}`, /arithmetic|base|value too great/i);
 });
 
 test("a failed atomic publish cannot log success or prune retention", () => {
@@ -143,16 +133,12 @@ test("same-second one-shot dumps preserve both complete payloads", () => {
   assert.equal(next.status, 0, next.stderr);
   const backups = join(directory, "backups");
   const files = backupEntries(backups);
-  assert.equal(
-    files.length,
-    2,
-    "same-second run replaced the first complete dump",
-  );
+  assert.equal(files.length, 2, "same-second run replaced the first complete dump");
   assert.ok(files.every((file) => /^weeklyreport-.*\.dump$/.test(file)));
-  assert.deepEqual(
-    files.map((file) => readFileSync(join(backups, file), "utf8")).sort(),
-    ["first-finite-fixture", "second-finite-fixture"],
-  );
+  assert.deepEqual(files.map((file) => readFileSync(join(backups, file), "utf8")).sort(), [
+    "first-finite-fixture",
+    "second-finite-fixture",
+  ]);
 });
 
 test("new backup directories and completed dumps exclude group and other access", () => {
@@ -218,21 +204,14 @@ printf '%s' 'existing-finite-fixture' > "$target"
       timeoutMs: 10_000,
     },
   );
-  assert.notEqual(
-    result.status,
-    0,
-    "mv -n's silent skip was counted as a successful publication",
-  );
+  assert.notEqual(result.status, 0, "mv -n's silent skip was counted as a successful publication");
   assert.match(result.stdout, /completed dump could not be published/);
   assert.doesNotMatch(result.stdout, /wrote|pruned/);
   assert.doesNotMatch(calls, /find/);
   const backups = join(directory, "backups");
   const files = backupEntries(backups);
   assert.equal(files.length, 1, "failed publication left a partial file");
-  assert.equal(
-    readFileSync(join(backups, files[0] ?? ""), "utf8"),
-    "existing-finite-fixture",
-  );
+  assert.equal(readFileSync(join(backups, files[0] ?? ""), "utf8"), "existing-finite-fixture");
 });
 
 test("one-shot mode writes one dump, needs no interval, and never sleeps", () => {
@@ -286,10 +265,7 @@ test("a held writer lock stops either mode before any backup work", () => {
     });
     assert.equal(result.status, 75, result.stderr);
     assert.match(result.stderr, /^flock-args:-n 9$/m);
-    assert.match(
-      result.stdout,
-      /another backup writer holds .*\/backups\/\.backup-writer\.lock/,
-    );
+    assert.match(result.stdout, /another backup writer holds .*\/backups\/\.backup-writer\.lock/);
     assert.equal(calls.trim(), "flock");
     assert.deepEqual(backupEntries(join(directory, "backups")), []);
   }
@@ -311,11 +287,7 @@ test("the writer lock is taken before the dump and outlives retention", () => {
   const old = new Date(Date.now() - 400 * 24 * 60 * 60 * 1000);
   utimesSync(lock, old, old);
   assert.equal(runAgain().status, 0);
-  assert.equal(
-    readFileSync(join(directory, "probe.log"), "utf8").match(/^find$/gm)
-      ?.length,
-    2,
-  );
+  assert.equal(readFileSync(join(directory, "probe.log"), "utf8").match(/^find$/gm)?.length, 2);
   assert.ok(statSync(lock).isFile());
 });
 
@@ -343,10 +315,7 @@ const sendTermAfterProbe = async (
   commandStubs: BackupCommandStubs,
   waitFor: string,
 ) => {
-  const { directory, environment, probeLog } = createBackupFixture(
-    overrides,
-    commandStubs,
-  );
+  const { directory, environment, probeLog } = createBackupFixture(overrides, commandStubs);
   const child = spawn("/bin/sh", [backupScript], {
     env: environment(),
     detached: true,
@@ -405,11 +374,7 @@ test("SIGTERM during a dump exits 143 promptly and removes its partial", async (
       { pgDump: blockingDump, sleep: "exit 99" },
       "pg_dump",
     );
-    assert.equal(
-      outcome.signal,
-      null,
-      `terminated by ${String(outcome.signal)}`,
-    );
+    assert.equal(outcome.signal, null, `terminated by ${String(outcome.signal)}`);
     assert.equal(outcome.code, 143, outcome.stderr);
     assert.deepEqual(backupEntries(outcome.backups), []);
   }

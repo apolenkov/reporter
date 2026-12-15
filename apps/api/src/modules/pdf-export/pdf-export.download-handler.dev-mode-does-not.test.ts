@@ -1,10 +1,4 @@
-import {
-  createReadStream,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { createReadStream, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -16,14 +10,11 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PrismaService } from "../../infrastructure/prisma/prisma.service";
-import { type AppLogger, createNullLogger } from "../../lib/logger";
-import { canReadReport } from "../../test-utils/report-read-access.js";
-import { makeReportSectionReadModel } from "../../test-utils/report-section-fixtures.js";
+import { type AppLogger, createNullLogger } from "../../lib/logger/logger";
+import { canReadReport } from "../../test-utils/prisma-test-helper/report-read-access.js";
+import { makeReportSectionReadModel } from "../../test-utils/prisma-test-helper/report-section-fixtures.js";
 import { createAuthController } from "../auth/index.js";
-import {
-  handlePdfDownload,
-  type PdfDownloadDeps,
-} from "./pdf-export.download-handler";
+import { handlePdfDownload, type PdfDownloadDeps } from "./pdf-export.download-handler";
 import {
   artifactName,
   asResponse,
@@ -94,9 +85,7 @@ afterEach(async () => {
   await Promise.all(
     ownedStreams.splice(0).map(async (stream) => {
       if (stream.closed) return;
-      const closed = new Promise<void>((resolve) =>
-        stream.once("close", resolve),
-      );
+      const closed = new Promise<void>((resolve) => stream.once("close", resolve));
       stream.destroy();
       await closed;
     }),

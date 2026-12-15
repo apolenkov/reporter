@@ -1,18 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createEditableListHandlers } from "./create-editable-list-handlers";
-import type {
-  CreateSeed,
-  UseEditableListDialogResult,
-} from "./editable-list-dialog.types";
+import type { CreateSeed, UseEditableListDialogResult } from "./editable-list-dialog.types";
 
 interface Item {
   readonly id: string;
 }
 
-function createDialog(
-  pendingDelete: Item | null,
-): UseEditableListDialogResult<Item> {
+function createDialog(pendingDelete: Item | null): UseEditableListDialogResult<Item> {
   return {
     dialogState: { open: false },
     dialogKey: "dialog",
@@ -30,10 +25,7 @@ describe("createEditableListHandlers", () => {
     const items = [{ id: "item-1" }];
     const onItemsChange = vi.fn();
     const dialog = createDialog(items[0] ?? null);
-    const handlers = createEditableListHandlers(
-      { items, readOnly: true, onItemsChange },
-      dialog,
-    );
+    const handlers = createEditableListHandlers({ items, readOnly: true, onItemsChange }, dialog);
 
     handlers.confirmDelete();
 
@@ -45,10 +37,7 @@ describe("createEditableListHandlers", () => {
     const items = [{ id: "item-1" }, { id: "item-2" }];
     const onItemsChange = vi.fn();
     const dialog = createDialog(items[0] ?? null);
-    const handlers = createEditableListHandlers(
-      { items, readOnly: false, onItemsChange },
-      dialog,
-    );
+    const handlers = createEditableListHandlers({ items, readOnly: false, onItemsChange }, dialog);
 
     handlers.confirmDelete();
 

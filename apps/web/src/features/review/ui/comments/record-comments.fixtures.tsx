@@ -23,7 +23,5 @@ export const OTHER_COMMENT: RecordCommentView = {
 };
 
 export function renderWithClient(ui: ReactElement) {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
-  );
+  return render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 }

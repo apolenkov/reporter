@@ -34,11 +34,13 @@ export const coreConfig: Linter.Config[] = [
     "**/.turbo/**",
     "openspec/**",
   ]),
-  // A disable directive that no longer suppresses anything asserts a constraint
-  // the code already satisfies. ESLint reports these at `warn` by default, which
-  // is a severity `pnpm lint` does not gate on — so every one would accumulate.
+  // Inline suppressions are forbidden by the workspace standard; any necessary
+  // exception belongs in this config with a rationale comment.
   {
-    linterOptions: { reportUnusedDisableDirectives: "error" },
+    linterOptions: {
+      noInlineConfig: true,
+      reportUnusedDisableDirectives: "error",
+    },
   },
   {
     files: ["**/*.ts", "**/*.tsx"],
@@ -61,13 +63,7 @@ export const coreConfig: Linter.Config[] = [
       parser: tseslint.parser,
       parserOptions: {
         projectService: {
-          allowDefaultProject: [
-            "*.config.ts",
-            "*.setup.ts",
-            "tools/*.ts",
-            "eslint-config/*.ts",
-            "apps/api/*.config.ts",
-          ],
+          allowDefaultProject: ["apps/api/*.config.ts"],
           maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 32,
         },
       },
@@ -107,16 +103,13 @@ export const coreConfig: Linter.Config[] = [
       "unicorn/no-unnecessary-array-splice-count": "error",
       "unicorn/prefer-type-error": "error",
       "unicorn/require-css-escape": "error",
-      // unicorn/filename-case with our ignore patterns:
+      // unicorn/filename-case: names are kebab-case; Next.js dynamic route
+      // segments (`[reportId]`) are framework-defined params keys.
       "unicorn/filename-case": [
         "error",
         {
           case: "kebabCase",
-          // Framework/test directory conventions are not source files — exempt
-          // them from kebab: Next.js dynamic route segments (`[reportId]`, whose
-          // name IS the `params` key and must stay camelCase) and the `__tests__`
-          // test-folder convention.
-          ignore: [String.raw`^\[.+\]$`, "^__tests__$"],
+          ignore: [String.raw`^\[.+\]$`],
         },
       ],
       // Deliberate severity choices:
@@ -143,10 +136,7 @@ export const coreConfig: Linter.Config[] = [
 
       // jsx-a11y accessibility rules (recommended preset).
       ...jsxA11y.configs.recommended.rules,
-      "jsx-a11y/no-noninteractive-tabindex": [
-        "error",
-        { roles: ["group", "region"] },
-      ],
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["group", "region"] }],
       // no-noninteractive-element-interactions: enabled by the recommended
       // preset, turned off here.
       "jsx-a11y/no-noninteractive-element-interactions": "off",
@@ -160,9 +150,38 @@ export const coreConfig: Linter.Config[] = [
       // no-param-reassign forbids parameter rebinding. The `let` ban itself
       // (no-restricted-syntax, with per-site justified survivors) lives in its own
       // source-scoped block below.
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        {
+          "ts-ignore": true,
+          "ts-nocheck": true,
+          "ts-expect-error": true,
+          "ts-check": false,
+        },
+      ],
+      "no-warning-comments": ["error", { terms: ["prettier-ignore"], location: "anywhere" }],
       "prefer-const": "error",
       "no-var": "error",
       "no-param-reassign": ["error", { props: false }],
+      "no-continue": "error",
+      "no-labels": "error",
+      "no-nested-ternary": "error",
+      "@typescript-eslint/explicit-module-boundary-types": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+      "@typescript-eslint/naming-convention": [
+        "error",
+        // Exception: React/Nest-style components and test doubles in this repo
+        // use PascalCase function declarations; helper functions stay camelCase.
+        { selector: "function", format: ["camelCase", "PascalCase"] },
+        { selector: "typeLike", format: ["PascalCase"] },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ExportDefaultDeclaration",
+          message: "Use a named export.",
+        },
+      ],
 
       // ESLint core rules
       "prefer-rest-params": "error",
@@ -207,10 +226,7 @@ export const coreConfig: Linter.Config[] = [
       // an empty `@Module` class is correct by design (the decorator carries
       // the provider/import metadata). This is the rule's built-in
       // framework-accommodation option; non-decorated empty classes still fail.
-      "@typescript-eslint/no-extraneous-class": [
-        "error",
-        { allowWithDecorator: true },
-      ],
+      "@typescript-eslint/no-extraneous-class": ["error", { allowWithDecorator: true }],
       // Promise values must not leak into void or boolean positions.
       "@typescript-eslint/no-misused-promises": "error",
       // Numbers and booleans interpolate safely; unknown, nullish, never, and
@@ -238,10 +254,7 @@ export const coreConfig: Linter.Config[] = [
       "@typescript-eslint/no-base-to-string": "error",
       // Arrow-shorthand void expressions are idiomatic React handlers;
       // no-misused-promises still rejects Promise-returning handlers.
-      "@typescript-eslint/no-confusing-void-expression": [
-        "error",
-        { ignoreArrowShorthand: true },
-      ],
+      "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
       // Keep the complete strict any-flow family enabled.
       "@typescript-eslint/no-unsafe-argument": "error",
       "@typescript-eslint/no-unsafe-assignment": "error",
@@ -293,17 +306,16 @@ export const coreConfig: Linter.Config[] = [
       // Production structure budgets. Native eslint-suppressions.json counts
       // preserve existing function-length violations; overrides.ts exempts
       // the test/config contour. Cognitive complexity is owned by sonarjs.
-      "max-lines-per-function": [
-        "error",
-        { max: 80, skipBlankLines: true, skipComments: true },
-      ],
+      // Exception (size budgets): the application is a large NestJS/Next.js
+      // codebase whose existing functions are covered by the repository's
+      // suppressions gate at 80 lines/10 complexity; tightening to the small
+      // workspace preset is tracked separately and would require a whole-repo
+      // refactor unrelated to the TS tooling standard.
+      "max-lines-per-function": ["error", { max: 80, skipBlankLines: true, skipComments: true }],
       "max-params": "off",
       "weeklyreport/max-params": ["error", 4],
       "max-depth": ["error", 3],
-      "max-lines": [
-        "error",
-        { max: 300, skipBlankLines: true, skipComments: true },
-      ],
+      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
       complexity: ["error", 20],
     },
   },

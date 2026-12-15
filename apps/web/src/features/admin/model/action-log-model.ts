@@ -1,16 +1,9 @@
 import { type AdminActionLogEvent, ROLE_LABEL } from "@weeklyreport/shared";
 
-import {
-  formatTimestamp,
-  humanizeProcedure,
-  statusLabel,
-} from "./action-log-format";
+import { formatTimestamp, humanizeProcedure, statusLabel } from "./action-log-format";
 
 /** Matches one already-loaded event across raw and displayed table values. */
-export function matchesActionLogSearch(
-  event: AdminActionLogEvent,
-  search: string,
-): boolean {
+export function matchesActionLogSearch(event: AdminActionLogEvent, search: string): boolean {
   const needle = search.trim().toLowerCase();
   if (!needle) return true;
 

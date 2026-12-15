@@ -60,9 +60,7 @@ export async function pollForMessage(
     while (Date.now() < deadline) {
       const all = await listMessages(controller.signal);
       if (Date.now() >= deadline) return null;
-      const match = all.find((m) =>
-        m.To.some((addr) => addr.Address === recipientEmail),
-      );
+      const match = all.find((m) => m.To.some((addr) => addr.Address === recipientEmail));
       if (match) return match;
       await new Promise((resolve) =>
         setTimeout(resolve, Math.min(intervalMs, deadline - Date.now())),

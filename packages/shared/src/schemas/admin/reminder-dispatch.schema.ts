@@ -12,6 +12,4 @@ export const reminderDispatchResultSchema = z
   .readonly();
 
 /** Manual reminder outcomes, including failures within a partial batch. */
-export type ReminderDispatchResult = z.infer<
-  typeof reminderDispatchResultSchema
->;
+export type ReminderDispatchResult = z.infer<typeof reminderDispatchResultSchema>;

@@ -39,14 +39,11 @@ function renderDropdown(
   );
 }
 
-const note = () =>
-  screen.queryByRole("note", { name: "Records search leaves out" });
+const note = () => screen.queryByRole("note", { name: "Records search leaves out" });
 
 describe("searchOmissionNote", () => {
   it("says nothing when the corpus leaves nothing out", () => {
-    expect(
-      searchOmissionNote({ risks: 0, decisions: 0, unknown: false }),
-    ).toBeNull();
+    expect(searchOmissionNote({ risks: 0, decisions: 0, unknown: false })).toBeNull();
   });
 
   it("names the kinds without claiming any of them matched", () => {
@@ -56,9 +53,7 @@ describe("searchOmissionNote", () => {
   });
 
   it("stays silent about reports published before counting", () => {
-    expect(
-      searchOmissionNote({ risks: 0, decisions: 0, unknown: true }),
-    ).toBeNull();
+    expect(searchOmissionNote({ risks: 0, decisions: 0, unknown: true })).toBeNull();
     expect(searchOmissionNote({ risks: 1, decisions: 0, unknown: true })).toBe(
       "Search leaves out 1 unfinished risk, still being written.",
     );

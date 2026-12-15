@@ -6,11 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import {
-  apiModules,
-  boundaryConfig,
-  webSlices,
-} from "../../../../eslint-config/boundaries.js";
+import { apiModules, boundaryConfig, webSlices } from "../../../../eslint-config/boundaries.js";
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const FIXTURE_PATH = resolve(
@@ -22,8 +18,9 @@ const MODULE_FIXTURE_PATH = resolve(
   "apps/api/src/modules/weekly-report/weekly-report-portfolio.ts",
 );
 const PUBLIC_ENTRYPOINT = "../modules/admin/index.js";
-const INTERNAL_MODULE_PATH = "../modules/admin/snapshot-admin.service.js";
-const LIB_INTERNAL_MODULE_PATH = "../modules/admin/snapshot-admin.service.js";
+const INTERNAL_MODULE_PATH = "../modules/admin/reminder-policy-audit/snapshot-admin.service.js";
+const LIB_INTERNAL_MODULE_PATH =
+  "../../modules/admin/reminder-policy-audit/snapshot-admin.service.js";
 const REPORT_SECTIONS_PUBLIC_ENTRYPOINT = "../report-sections/index.js";
 const MODULE_BOUNDARY_SOURCE = `import type { buildAssembledReportFromPrismaRow } from "${REPORT_SECTIONS_PUBLIC_ENTRYPOINT}";
 
@@ -32,19 +29,13 @@ export type ModuleBoundaryFixture = typeof buildAssembledReportFromPrismaRow;
 
 const BOUNDARY_CASES = [
   {
-    filename: resolve(
-      REPOSITORY_ROOT,
-      "apps/api/src/modules/product-feedback/index.ts",
-    ),
+    filename: resolve(REPOSITORY_ROOT, "apps/api/src/modules/product-feedback/index.ts"),
     internal: "../report-sections/application/ensure-lead-section.js",
     facade: "../report-sections/index.js",
   },
   {
-    filename: resolve(
-      REPOSITORY_ROOT,
-      "apps/web/src/features/product-feedback/index.ts",
-    ),
-    internal: "../report-sections/model/status-overview.js",
+    filename: resolve(REPOSITORY_ROOT, "apps/web/src/features/product-feedback/index.ts"),
+    internal: "../report-sections/model/status-overview-next-step/status-overview.js",
     facade: "../report-sections/index.js",
   },
   {
@@ -65,30 +56,21 @@ const DOMAIN_BOUNDARY_CASES = [
   },
   {
     name: "search",
-    filename: resolve(
-      REPOSITORY_ROOT,
-      "apps/api/src/modules/search/domain/candidate-filter.ts",
-    ),
-    localImport: "./entity-alias-index.js",
+    filename: resolve(REPOSITORY_ROOT, "apps/api/src/modules/search/domain/candidate-filter.ts"),
+    localImport: "./decision-classification/entity-alias-index.js",
   },
 ] as const;
 
 const UI_BOUNDARY_CASE = {
   name: "ui",
-  filename: resolve(
-    REPOSITORY_ROOT,
-    "packages/ui/src/components/ui/button.tsx",
-  ),
+  filename: resolve(REPOSITORY_ROOT, "packages/ui/src/components/ui/button.tsx"),
   localImport: "../../lib/utils.js",
 } as const;
 
 // Zone 4b lists port files by exact path, so the @prisma/client ban silently
 // stops applying the moment a service moves. Resolve the file the search
 // facade actually re-exports instead of restating the path here.
-const SEARCH_FACADE_PATH = resolve(
-  REPOSITORY_ROOT,
-  "apps/api/src/modules/search/index.ts",
-);
+const SEARCH_FACADE_PATH = resolve(REPOSITORY_ROOT, "apps/api/src/modules/search/index.ts");
 const SEARCH_SERVICE_SPECIFIER_PATTERN =
   /export\s*\{[^}]*\bSearchService\b[^}]*\}\s*from\s*"(?<specifier>\.[^"]+)"/;
 
@@ -107,10 +89,7 @@ interface BoundaryProbe {
 // type information, which requires the probe to exist, so every synthetic case
 // is written next to the source it stands in for before ESLint runs.
 const PROBE_PREFIX = "boundary-probe-";
-const UNPLANNED_PROBE_SENTINEL_PATH = join(
-  dirname(FIXTURE_PATH),
-  `${PROBE_PREFIX}sentinel.ts`,
-);
+const UNPLANNED_PROBE_SENTINEL_PATH = join(dirname(FIXTURE_PATH), `${PROBE_PREFIX}sentinel.ts`);
 function probePath(targetPath: string, name: string): string {
   return join(dirname(targetPath), `${PROBE_PREFIX}${name}.ts`);
 }
@@ -139,12 +118,7 @@ function runEslint(paths: readonly string[]): Promise<
   return new Promise((resolveOutput, rejectOutput) => {
     execFile(
       process.execPath,
-      [
-        resolve(REPOSITORY_ROOT, "node_modules/eslint/bin/eslint.js"),
-        ...paths,
-        "--format",
-        "json",
-      ],
+      [resolve(REPOSITORY_ROOT, "node_modules/eslint/bin/eslint.js"), ...paths, "--format", "json"],
       { cwd: REPOSITORY_ROOT, encoding: "utf8" },
       (error, stdout) => {
         // A reported violation exits non-zero without invalidating the report,
@@ -167,10 +141,7 @@ function runEslint(paths: readonly string[]): Promise<
 // ESLint resolves --stdin-filename against the real flat config, so a virtual
 // probe exercises the exact rule coverage of an on-disk path without
 // rewriting the file it stands in for.
-function runEslintStdin(
-  filename: string,
-  source: string,
-): Promise<readonly LintMessage[]> {
+function runEslintStdin(filename: string, source: string): Promise<readonly LintMessage[]> {
   return new Promise((resolveOutput, rejectOutput) => {
     const child = execFile(
       process.execPath,
@@ -204,17 +175,13 @@ function runEslintStdin(
 
 async function resolveSearchServicePath(): Promise<string> {
   const facadeSource = await readFile(SEARCH_FACADE_PATH, "utf8");
-  const specifier =
-    SEARCH_SERVICE_SPECIFIER_PATTERN.exec(facadeSource)?.groups?.specifier;
+  const specifier = SEARCH_SERVICE_SPECIFIER_PATTERN.exec(facadeSource)?.groups?.specifier;
   if (!specifier) {
     throw new Error(
       "modules/search/index.ts no longer re-exports SearchService — reconcile the zone 4b port inventory",
     );
   }
-  const servicePath = resolve(
-    dirname(SEARCH_FACADE_PATH),
-    specifier.replace(/\.js$/, ".ts"),
-  );
+  const servicePath = resolve(dirname(SEARCH_FACADE_PATH), specifier.replace(/\.js$/, ".ts"));
   if (!existsSync(servicePath)) {
     throw new Error(`search service file missing on disk: ${servicePath}`);
   }
@@ -263,23 +230,23 @@ beforeAll(async () => {
         ["relative-value", 'import "../../../../../api/src/app.module.js";\n'],
         [
           "relative-type",
-          'import type { AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc.router.js";\nexport type Probe = AppRouter;\n',
+          'import type { AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\nexport type Probe = AppRouter;\n',
         ],
         [
           "inline-type",
-          'import { type AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc.router.js";\nexport type Probe = AppRouter;\n',
+          'import { type AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\nexport type Probe = AppRouter;\n',
         ],
         [
           "mixed-value",
-          'import { createAppRouter, type AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc.router.js";\nexport type Probe = AppRouter;\nexport { createAppRouter };\n',
+          'import { createAppRouter, type AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\nexport type Probe = AppRouter;\nexport { createAppRouter };\n',
         ],
         [
           "export-type",
-          'export type { AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc.router.js";\n',
+          'export type { AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\n',
         ],
         [
           "export-value",
-          'export { createAppRouter } from "../../../../../api/src/infrastructure/trpc/trpc.router.js";\n',
+          'export { createAppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\n',
         ],
         [
           "package-type",
@@ -290,24 +257,18 @@ beforeAll(async () => {
           '/* eslint-disable weeklyreport/web-api-runtime */\nimport "../../../../../api/src/app.module.js";\n',
         ],
         ["package-value", 'import "@weeklyreport/api";\n'],
-        [
-          "dynamic-value",
-          'void import("../../../../../api/src/app.module.js");\n',
-        ],
+        ["dynamic-value", 'void import("../../../../../api/src/app.module.js");\n'],
         ["require-value", 'require("../../../../../api/src/app.module.js");\n'],
         [
           "inline-export-type",
-          'export { type AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc.router.js";\n',
+          'export { type AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\n',
         ],
         ["web-local", 'import "../../../app/api/revalidate-org/route.js";\n'],
       ] as const
     ).map(([key, source]) => ({
       key: `web-api:${key}`,
       path: probePath(
-        resolve(
-          REPOSITORY_ROOT,
-          "apps/web/src/shared/lib/trpc/trpc-context.tsx",
-        ),
+        resolve(REPOSITORY_ROOT, "apps/web/src/shared/lib/trpc/trpc-context.tsx"),
         `web-api-${key}`,
       ),
       source,
@@ -315,18 +276,12 @@ beforeAll(async () => {
     ...DOMAIN_BOUNDARY_CASES.flatMap((boundaryCase) => [
       {
         key: `${boundaryCase.name}:forbidden`,
-        path: probePath(
-          boundaryCase.filename,
-          `${boundaryCase.name}-domain-forbidden`,
-        ),
+        path: probePath(boundaryCase.filename, `${boundaryCase.name}-domain-forbidden`),
         source: 'import "@nestjs/common";\n',
       },
       {
         key: `${boundaryCase.name}:local`,
-        path: probePath(
-          boundaryCase.filename,
-          `${boundaryCase.name}-domain-local`,
-        ),
+        path: probePath(boundaryCase.filename, `${boundaryCase.name}-domain-local`),
         source: `import "${boundaryCase.localImport}";\n`,
       },
     ]),
@@ -341,22 +296,11 @@ beforeAll(async () => {
       source: `import "${UI_BOUNDARY_CASE.localImport}";\n`,
     },
   ];
-  await writeFile(
-    UNPLANNED_PROBE_SENTINEL_PATH,
-    "// test-owned cleanup sentinel\n",
-    "utf8",
-  );
+  await writeFile(UNPLANNED_PROBE_SENTINEL_PATH, "// test-owned cleanup sentinel\n", "utf8");
   removeStaleProbesSync();
-  await Promise.all(
-    probes.map((probe) => writeFile(probe.path, probe.source, "utf8")),
-  );
-  const results = await runEslint([
-    FIXTURE_PATH,
-    ...probes.map((probe) => probe.path),
-  ]);
-  const byPath = new Map(
-    results.map((result) => [result.filePath, result.messages]),
-  );
+  await Promise.all(probes.map((probe) => writeFile(probe.path, probe.source, "utf8")));
+  const results = await runEslint([FIXTURE_PATH, ...probes.map((probe) => probe.path)]);
+  const byPath = new Map(results.map((result) => [result.filePath, result.messages]));
   for (const [key, path] of [
     ["fixture", FIXTURE_PATH],
     ...probes.map((probe) => [probe.key, probe.path] as const),
@@ -393,17 +337,12 @@ describe("API module public boundary", () => {
         .map((entry) => entry.name)
         .sort();
 
-    await expect(directoryNames("apps/api/src/modules")).resolves.toEqual(
-      [...apiModules].sort(),
-    );
-    await expect(directoryNames("apps/web/src/features")).resolves.toEqual(
-      [...webSlices].sort(),
-    );
+    await expect(directoryNames("apps/api/src/modules")).resolves.toEqual([...apiModules].sort());
+    await expect(directoryNames("apps/web/src/features")).resolves.toEqual([...webSlices].sort());
     expect(
       boundaryConfig.some(
         (config) =>
-          Array.isArray(config.files) &&
-          config.files.includes("apps/api/src/bootstrap/**/*.ts"),
+          Array.isArray(config.files) && config.files.includes("apps/api/src/bootstrap/**/*.ts"),
       ),
     ).toBe(true);
   });
@@ -461,9 +400,7 @@ describe("API module public boundary", () => {
         expect(messagesFor(`${boundaryCase.name}:forbidden`)).toEqual([
           expect.objectContaining({
             ruleId: "@typescript-eslint/no-restricted-imports",
-            message: expect.stringContaining(
-              "domain/ is pure",
-            ) as unknown as string,
+            message: expect.stringContaining("domain/ is pure") as unknown as string,
           }),
         ]);
         expect(messagesFor(`${boundaryCase.name}:local`)).toEqual([]);
@@ -491,9 +428,7 @@ describe("API module public boundary", () => {
       expect(messages).toEqual([
         expect.objectContaining({
           ruleId: "@typescript-eslint/no-restricted-imports",
-          message: expect.stringContaining(
-            "repository-port-type-boundary",
-          ) as unknown as string,
+          message: expect.stringContaining("repository-port-type-boundary") as unknown as string,
         }),
       ]);
     },
@@ -503,21 +438,12 @@ describe("API module public boundary", () => {
   it(
     "keeps apps/api/src/lib on module barrels only",
     async () => {
-      const filename = resolve(
-        REPOSITORY_ROOT,
-        "apps/api/src/lib/human-session.ts",
-      );
-      const internal = await runEslintStdin(
-        filename,
-        `import "${LIB_INTERNAL_MODULE_PATH}";\n`,
-      );
+      const filename = resolve(REPOSITORY_ROOT, "apps/api/src/lib/dev-auth-fence/human-session.ts");
+      const internal = await runEslintStdin(filename, `import "${LIB_INTERNAL_MODULE_PATH}";\n`);
       expect(internal).toEqual([
         expect.objectContaining({ ruleId: "import-x/no-restricted-paths" }),
       ]);
-      const barrel = await runEslintStdin(
-        filename,
-        'import "../modules/admin/index.js";\n',
-      );
+      const barrel = await runEslintStdin(filename, 'import "../../modules/admin/index.js";\n');
       expect(barrel).toEqual([]);
     },
     ESLINT_RUN_BUDGET_MS,
@@ -528,18 +454,13 @@ describe("API module public boundary", () => {
     async () => {
       for (const [file, backImport] of [
         ["apps/api/src/modules/search/index.ts", "../publication/index.js"],
-        [
-          "apps/web/src/features/report-sections/index.ts",
-          "../slides/index.js",
-        ],
+        ["apps/web/src/features/report-sections/index.ts", "../slides/index.js"],
       ] as const) {
         const messages = await runEslintStdin(
           resolve(REPOSITORY_ROOT, file),
           `import * as probe from "${backImport}";\nexport { probe };\n`,
         );
-        expect(messages).toEqual([
-          expect.objectContaining({ ruleId: "import-x/no-cycle" }),
-        ]);
+        expect(messages).toEqual([expect.objectContaining({ ruleId: "import-x/no-cycle" })]);
       }
     },
     ESLINT_RUN_BUDGET_MS,
@@ -563,15 +484,12 @@ describe("web runtime API boundary", () => {
     }
     expect(
       messagesFor("web-api:package-value").some(
-        (message) =>
-          message.ruleId === "@typescript-eslint/no-restricted-imports",
+        (message) => message.ruleId === "@typescript-eslint/no-restricted-imports",
       ),
     ).toBe(true);
     expect(
       messagesFor("web-api:source-disable").some(
-        (message) =>
-          message.ruleId ===
-          "@eslint-community/eslint-comments/no-restricted-disable",
+        (message) => message.ruleId === "@eslint-community/eslint-comments/no-restricted-disable",
       ),
     ).toBe(true);
     for (const key of [

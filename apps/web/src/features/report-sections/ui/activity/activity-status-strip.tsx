@@ -2,20 +2,14 @@
 
 import { shortNameFromName } from "@weeklyreport/shared";
 
-import {
-  statusDotClassName,
-  statusLabel,
-} from "../../../../shared/lib/status/status-presentation";
+import { statusDotClassName, statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { AccordionReviewContext } from "../../../review/index";
 import {
   type ActivitySectionSlice,
   buildHeadActivityRecords,
   type HeadActivityRecords,
 } from "../../model/head-activity-records";
-import {
-  ActivityRecordDetails,
-  type ActivityReviewRow,
-} from "./activity-record-details";
+import { ActivityRecordDetails, type ActivityReviewRow } from "./activity-record-details";
 
 function ActivityBodyCard({
   card,
@@ -30,11 +24,7 @@ function ActivityBodyCard({
   return (
     <li className="rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)]/70 p-3">
       <div
-        className={
-          card.tone === null
-            ? "min-w-0"
-            : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-2"
-        }
+        className={card.tone === null ? "min-w-0" : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-2"}
       >
         {card.tone !== null ? (
           <span
@@ -46,32 +36,22 @@ function ActivityBodyCard({
           />
         ) : null}
         <div className="min-w-0">
-          <span className="font-medium text-[var(--color-foreground)]">
-            {card.activityName}
-          </span>
+          <span className="font-medium text-[var(--color-foreground)]">{card.activityName}</span>
           <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-[var(--color-muted-foreground)]">
             {card.tone !== null ? (
-              <span className="font-semibold">
-                {statusLabel(card.tone, "screen")}
-              </span>
+              <span className="font-semibold">{statusLabel(card.tone, "screen")}</span>
             ) : null}
             <span className="[overflow-wrap:anywhere]">
-              {card.tone === null
-                ? card.authorName
-                : shortNameFromName(card.authorName)}
+              {card.tone === null ? card.authorName : shortNameFromName(card.authorName)}
             </span>
           </p>
           {linkedNames ? (
-            <p className="text-xs text-[var(--color-muted-foreground)]">
-              Products: {linkedNames}
-            </p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">Products: {linkedNames}</p>
           ) : null}
         </div>
       </div>
       {card.note ? (
-        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-          {card.note}
-        </p>
+        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">{card.note}</p>
       ) : null}
       <ActivityRecordDetails card={card} review={review} Row={Row} />
     </li>
@@ -101,12 +81,7 @@ export function ActivityStatusStrip({
       </h2>
       <ul className="mt-3 space-y-2">
         {cards.map((card) => (
-          <ActivityBodyCard
-            key={card.key}
-            card={card}
-            review={review}
-            Row={Row}
-          />
+          <ActivityBodyCard key={card.key} card={card} review={review} Row={Row} />
         ))}
       </ul>
     </section>

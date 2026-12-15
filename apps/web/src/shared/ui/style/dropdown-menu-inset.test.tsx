@@ -26,14 +26,11 @@ function renderMenu(inset: boolean | undefined) {
 }
 
 describe("DropdownMenu inset presence attribute", () => {
-  it.each([false, undefined])(
-    "omits data-inset on label and item when inset=%s",
-    (inset) => {
-      for (const el of renderMenu(inset)) {
-        expect(el).not.toHaveAttribute("data-inset");
-      }
-    },
-  );
+  it.each([false, undefined])("omits data-inset on label and item when inset=%s", (inset) => {
+    for (const el of renderMenu(inset)) {
+      expect(el).not.toHaveAttribute("data-inset");
+    }
+  });
 
   it("marks label and item inset when inset is true", () => {
     for (const el of renderMenu(true)) {

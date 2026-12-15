@@ -71,9 +71,7 @@ interface ReportPeriodBounds {
 
 // Period bounds arrive untyped-at-runtime from the transport, so the title is
 // only written once both ends really are Dates; unmount restores the previous.
-export function useReportDocumentTitle(
-  period: ReportPeriodBounds | undefined,
-): void {
+export function useReportDocumentTitle(period: ReportPeriodBounds | undefined): void {
   const titleParts = useMemo(() => {
     const start = period?.periodStart;
     const end = period?.periodEnd;
@@ -86,8 +84,7 @@ export function useReportDocumentTitle(
   // Mirrors the root metadata template (`%s · ${orgName}`); absent organization
   // resolves to the canonical tenant-neutral placeholder, never a product brand.
   const titleBrand =
-    useContext(SessionContext)?.organization?.fullName ??
-    DEFAULT_ORGANIZATION_IDENTITY.fullName;
+    useContext(SessionContext)?.organization?.fullName ?? DEFAULT_ORGANIZATION_IDENTITY.fullName;
 
   useEffect(() => {
     if (typeof document === "undefined") return;

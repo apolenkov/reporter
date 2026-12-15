@@ -83,9 +83,7 @@ describe("lockLiveReminderReports", () => {
     ];
     const queryRaw = vi.fn().mockResolvedValue(rows);
 
-    await expect(
-      lockLiveReminderReports(asNever({ $queryRaw: queryRaw })),
-    ).resolves.toEqual(rows);
+    await expect(lockLiveReminderReports(asNever({ $queryRaw: queryRaw }))).resolves.toEqual(rows);
 
     const sql = sqlText(queryRaw.mock.calls[0]?.[0]).replaceAll(/\s+/gu, " ");
     expect(sql).toContain('WHERE "archived" = false');
@@ -111,11 +109,7 @@ describe("reconcileLockedPolicyForReport", () => {
     };
 
     await expect(
-      reconcileLockedPolicyForReport(
-        asNever(tx),
-        asNever(outOfWindowPolicy),
-        LIVE_REPORT,
-      ),
+      reconcileLockedPolicyForReport(asNever(tx), asNever(outOfWindowPolicy), LIVE_REPORT),
     ).resolves.toBe("skipped");
 
     expect(tx.reminderRule.findFirst).toHaveBeenCalledOnce();

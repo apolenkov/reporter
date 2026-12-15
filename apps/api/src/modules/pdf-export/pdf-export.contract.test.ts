@@ -1,14 +1,6 @@
 import type { PdfExportJob } from "@weeklyreport/shared";
 import { AUTH_COOKIE_NAME } from "@weeklyreport/shared";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  expectTypeOf,
-  it,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { expectDefined } from "../../test-utils/expect-defined.js";
 import {
@@ -30,12 +22,12 @@ import {
   toDomainStatus,
   toExportJob,
   UnsupportedPdfExportStatusError,
-} from "./pdf-export.job-state.js";
+} from "./pdf-export/pdf-export.job-state.js";
 import {
   type PdfExportPendingCandidate,
   type PdfExportRetryOutcome,
-} from "./pdf-export.ports.js";
-import { PdfExportService } from "./pdf-export.service";
+} from "./pdf-export/pdf-export.ports.js";
+import { PdfExportService } from "./pdf-export-2/pdf-export.service";
 
 beforeEach(() => {
   vi.stubEnv("PDF_EXPORT_JWT_SECRET", TEST_PDF_SECRET);
@@ -57,9 +49,7 @@ describe("PdfExportService — contract tests", () => {
 
       expect(job).toBeDefined();
       expect(job.reportId).toBe(reportId);
-      expect(job.jobId).toMatch(
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-      );
+      expect(job.jobId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     });
 
     it("throws PdfExportDomainError when report is not found", async () => {
@@ -69,21 +59,21 @@ describe("PdfExportService — contract tests", () => {
         service.requestPdfExport(unknownReportId, requesterSession),
       ).rejects.toBeInstanceOf(PdfExportDomainError);
 
-      await expect(
-        service.requestPdfExport(unknownReportId, requesterSession),
-      ).rejects.toThrow("PDF export is not available for this caller.");
+      await expect(service.requestPdfExport(unknownReportId, requesterSession)).rejects.toThrow(
+        "PDF export is not available for this caller.",
+      );
     });
 
     it("throws PdfExportDomainError when report is a draft", async () => {
       const service = createPdfExportService(createRepository(draftReport));
 
-      await expect(
-        service.requestPdfExport(reportId, requesterSession),
-      ).rejects.toBeInstanceOf(PdfExportDomainError);
+      await expect(service.requestPdfExport(reportId, requesterSession)).rejects.toBeInstanceOf(
+        PdfExportDomainError,
+      );
 
-      await expect(
-        service.requestPdfExport(reportId, requesterSession),
-      ).rejects.toThrow("PDF export requires a published report.");
+      await expect(service.requestPdfExport(reportId, requesterSession)).rejects.toThrow(
+        "PDF export requires a published report.",
+      );
     });
 
     it('creates a job with status "queued"', async () => {
@@ -154,9 +144,9 @@ describe("PdfExportService — contract tests", () => {
         queue,
       );
 
-      await expect(
-        service.requestPdfExport(reportId, requesterSession),
-      ).rejects.toThrow("PDF export is not available for this caller.");
+      await expect(service.requestPdfExport(reportId, requesterSession)).rejects.toThrow(
+        "PDF export is not available for this caller.",
+      );
       expect(queue.enqueue).not.toHaveBeenCalled();
     });
   });
@@ -182,16 +172,9 @@ describe("PdfExportService — contract tests", () => {
       const service = createPdfExportService(repo);
       const job = await service.requestPdfExport(reportId, requesterSession);
 
-      await service.markExportFailed(
-        job.jobId,
-        job.generation,
-        "Browser crashed",
-      );
+      await service.markExportFailed(job.jobId, job.generation, "Browser crashed");
 
-      const fetched = await service.getPdfExportStatus(
-        job.jobId,
-        requesterSession.userId,
-      );
+      const fetched = await service.getPdfExportStatus(job.jobId, requesterSession.userId);
       expect(fetched.status).toBe("failed");
     });
 
@@ -211,15 +194,9 @@ describe("PdfExportService — contract tests", () => {
   describe("getPdfExportStatus", () => {
     it("returns the job when found", async () => {
       const service = createPdfExportService(createRepository(publishedReport));
-      const created = await service.requestPdfExport(
-        reportId,
-        requesterSession,
-      );
+      const created = await service.requestPdfExport(reportId, requesterSession);
 
-      const fetched = await service.getPdfExportStatus(
-        created.jobId,
-        requesterSession.userId,
-      );
+      const fetched = await service.getPdfExportStatus(created.jobId, requesterSession.userId);
 
       expect(fetched.jobId).toBe(created.jobId);
       expect(fetched.reportId).toBe(reportId);
@@ -230,14 +207,11 @@ describe("PdfExportService — contract tests", () => {
       const service = createPdfExportService(createRepository(publishedReport));
       const ownerId = "00000000-0000-4000-8000-00000000aaaa";
       const otherId = "00000000-0000-4000-8000-00000000bbbb";
-      const created = await service.requestPdfExport(
-        reportId,
-        sessionFor(ownerId),
-      );
+      const created = await service.requestPdfExport(reportId, sessionFor(ownerId));
 
-      await expect(
-        service.getPdfExportStatus(created.jobId, otherId),
-      ).rejects.toThrow(`PDF export job ${created.jobId} was not found.`);
+      await expect(service.getPdfExportStatus(created.jobId, otherId)).rejects.toThrow(
+        `PDF export job ${created.jobId} was not found.`,
+      );
     });
 
     it("throws PdfExportDomainError when job is not found", async () => {
@@ -285,12 +259,10 @@ describe("PdfExportService — contract tests", () => {
       const after = new Date();
 
       expect(completed.completedAt).toBeInstanceOf(Date);
-      expect(
-        expectDefined(completed.completedAt).getTime(),
-      ).toBeGreaterThanOrEqual(before.getTime());
-      expect(
-        expectDefined(completed.completedAt).getTime(),
-      ).toBeLessThanOrEqual(after.getTime());
+      expect(expectDefined(completed.completedAt).getTime()).toBeGreaterThanOrEqual(
+        before.getTime(),
+      );
+      expect(expectDefined(completed.completedAt).getTime()).toBeLessThanOrEqual(after.getTime());
     });
   });
 
@@ -303,11 +275,7 @@ describe("PdfExportService — contract tests", () => {
       const service = createPdfExportService(repo);
       const queued = await service.requestPdfExport(reportId, requesterSession);
 
-      await service.markExportFailed(
-        queued.jobId,
-        queued.generation,
-        "Renderer timeout",
-      );
+      await service.markExportFailed(queued.jobId, queued.generation, "Renderer timeout");
 
       expect(markExportFailed).toHaveBeenCalledTimes(1);
       expect(markExportFailed).toHaveBeenCalledWith(
@@ -326,12 +294,8 @@ describe("PdfExportService — contract tests", () => {
       delete process.env.PDF_BASE_URL;
 
       try {
-        const service = createPdfExportService(
-          createRepository(publishedReport),
-        );
-        expect(() => service.buildAuthCookies("jwt-token-value")).toThrow(
-          /PDF_BASE_URL/,
-        );
+        const service = createPdfExportService(createRepository(publishedReport));
+        expect(() => service.buildAuthCookies("jwt-token-value")).toThrow(/PDF_BASE_URL/);
       } finally {
         if (originalBaseUrl !== undefined) {
           process.env.PDF_BASE_URL = originalBaseUrl;
@@ -345,9 +309,7 @@ describe("PdfExportService — contract tests", () => {
       process.env.PDF_BASE_URL = "https://reports.example.com";
 
       try {
-        const service = createPdfExportService(
-          createRepository(publishedReport),
-        );
+        const service = createPdfExportService(createRepository(publishedReport));
         const cookies = service.buildAuthCookies("secure-token");
 
         expect(cookies).toEqual([
@@ -378,19 +340,15 @@ describe("generation recovery surface contracts", () => {
     expectTypeOf<PdfExportService["scanOrphanedPendingExports"]>()
       .parameter(0)
       .toEqualTypeOf<
-        (
-          candidate: Pick<PdfExportPendingCandidate, "jobId" | "generation">,
-        ) => Promise<boolean>
+        (candidate: Pick<PdfExportPendingCandidate, "jobId" | "generation">) => Promise<boolean>
       >();
   });
 
   it("retryExportGeneration resolves the documented outcome vocabulary", () => {
-    expectTypeOf<PdfExportService["retryExportGeneration"]>()
-      .parameter(0)
-      .toEqualTypeOf<{
-        readonly jobId: string;
-        readonly expectedGeneration: number;
-      }>();
+    expectTypeOf<PdfExportService["retryExportGeneration"]>().parameter(0).toEqualTypeOf<{
+      readonly jobId: string;
+      readonly expectedGeneration: number;
+    }>();
     expectTypeOf<
       PdfExportService["retryExportGeneration"]
     >().returns.resolves.toEqualTypeOf<PdfExportRetryOutcome>();
@@ -400,15 +358,8 @@ describe("generation recovery surface contracts", () => {
   });
 
   it("assertPdfExportJobIdentity is the pending+generation pre-render gate", () => {
-    expectTypeOf<
-      PdfExportService["assertPdfExportJobIdentity"]
-    >().toEqualTypeOf<
-      (
-        jobId: string,
-        reportId: string,
-        requestedBy: string,
-        generation: number,
-      ) => Promise<void>
+    expectTypeOf<PdfExportService["assertPdfExportJobIdentity"]>().toEqualTypeOf<
+      (jobId: string, reportId: string, requestedBy: string, generation: number) => Promise<void>
     >();
   });
 
@@ -425,9 +376,7 @@ describe("generation recovery surface contracts", () => {
 });
 
 describe("pdf-export job-state mapping", () => {
-  function lockedRow(
-    overrides: Partial<LockedPdfExportJobRow> = {},
-  ): LockedPdfExportJobRow {
+  function lockedRow(overrides: Partial<LockedPdfExportJobRow> = {}): LockedPdfExportJobRow {
     return {
       id: "759b2767-0f86-41e2-b025-49730ca010e4",
       reportId,
@@ -460,18 +409,14 @@ describe("pdf-export job-state mapping", () => {
   });
 
   it("still throws UnsupportedPdfExportStatusError on unknown statuses", () => {
-    expect(() => toDomainStatus("paused")).toThrow(
-      UnsupportedPdfExportStatusError,
-    );
+    expect(() => toDomainStatus("paused")).toThrow(UnsupportedPdfExportStatusError);
     expect(() => toExportJob(lockedRow({ status: "paused" }))).toThrow(
       UnsupportedPdfExportStatusError,
     );
   });
 
   it("carries generation and recovery_required through toExportJob", () => {
-    const record = toExportJob(
-      lockedRow({ status: "recovery_required", generation: 3 }),
-    );
+    const record = toExportJob(lockedRow({ status: "recovery_required", generation: 3 }));
 
     expect(record).toMatchObject({
       jobId: "759b2767-0f86-41e2-b025-49730ca010e4",

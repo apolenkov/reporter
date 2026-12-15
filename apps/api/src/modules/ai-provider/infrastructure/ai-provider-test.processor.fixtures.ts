@@ -2,11 +2,10 @@ import type { AiProviderConfigurationRead } from "@weeklyreport/shared";
 import { type Job } from "bullmq";
 
 import type { EnvConfig } from "../../../infrastructure/config/env.schema.js";
-import { type AppLogger } from "../../../lib/logger.js";
+import { type AppLogger } from "../../../lib/logger/logger.js";
 import type { AiProviderTestJobData } from "./ai-provider-test.queue.js";
 
-export type ExecutionOutcome =
-  "passed" | "incompatible" | "configuration_error" | "inconclusive";
+export type ExecutionOutcome = "passed" | "incompatible" | "configuration_error" | "inconclusive";
 
 export type ExecutionState = "queued" | "running" | "completed";
 
@@ -25,10 +24,7 @@ export type Completion = Readonly<{
 
 export interface ProcessorTestSeam {
   processJob(job: Job<AiProviderTestJobData>): Promise<void>;
-  onJobFailed(
-    job: Job<AiProviderTestJobData> | undefined,
-    error: Error,
-  ): unknown;
+  onJobFailed(job: Job<AiProviderTestJobData> | undefined, error: Error): unknown;
 }
 
 export const STUB_ENV = {
@@ -72,9 +68,7 @@ const testResult = {
   testedAt: null,
 };
 
-export const executedTest = (
-  result = testResult,
-): AiProviderConfigurationRead =>
+export const executedTest = (result = testResult): AiProviderConfigurationRead =>
   ({ testResult: result }) as AiProviderConfigurationRead;
 
 export type LogRecord = Readonly<{

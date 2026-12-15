@@ -11,12 +11,12 @@ import type {
   AdminGroupView,
   AdminProductView,
   AdminUserView,
-} from "../model/admin-types";
-import { ActivitiesTable } from "./activities-table";
-import { ActivityEditDialog } from "./activity-edit-dialog";
-import { AdminQueryIssue } from "./admin-query-issue";
-import { AdminTabSkeleton } from "./admin-skeleton";
-import { useActivitiesTabState } from "./use-activities-tab-state";
+} from "../model/admin-types/admin-types";
+import { ActivitiesTable } from "./activities-table/activities-table";
+import { ActivityEditDialog } from "./activities-table/activity-edit-dialog";
+import { AdminQueryIssue } from "./activities-table/admin-query-issue";
+import { AdminTabSkeleton } from "./activities-table/admin-skeleton";
+import { useActivitiesTabState } from "./products-tab/use-activities-tab-state";
 
 interface ActivitiesTabProps {
   readonly groups: readonly AdminGroupView[];
@@ -31,32 +31,21 @@ function useActivityPickerData(
   products: readonly AdminProductView[],
   selectedGroupId: string | null,
 ) {
-  const activeGroups = useMemo(
-    () => groups.filter((group) => !group.archived),
-    [groups],
-  );
+  const activeGroups = useMemo(() => groups.filter((group) => !group.archived), [groups]);
 
   return {
     groupOptions: useMemo(() => {
-      if (
-        !selectedGroupId ||
-        activeGroups.some((group) => group.id === selectedGroupId)
-      ) {
+      if (!selectedGroupId || activeGroups.some((group) => group.id === selectedGroupId)) {
         return activeGroups;
       }
-      const selectedGroup = groups.find(
-        (group) => group.id === selectedGroupId,
-      );
+      const selectedGroup = groups.find((group) => group.id === selectedGroupId);
       return selectedGroup ? [...activeGroups, selectedGroup] : activeGroups;
     }, [activeGroups, groups, selectedGroupId]),
     activeProducts: useMemo(
       () => products.filter((product) => product.status === "active"),
       [products],
     ),
-    groupNameById: useMemo(
-      () => new Map(groups.map((group) => [group.id, group.name])),
-      [groups],
-    ),
+    groupNameById: useMemo(() => new Map(groups.map((group) => [group.id, group.name])), [groups]),
   };
 }
 
@@ -107,11 +96,7 @@ export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps) {
         )}
       </div>
 
-      <ActivitiesTabDialogs
-        {...state}
-        groups={groupOptions}
-        products={activeProducts}
-      />
+      <ActivitiesTabDialogs {...state} groups={groupOptions} products={activeProducts} />
     </>
   );
 }

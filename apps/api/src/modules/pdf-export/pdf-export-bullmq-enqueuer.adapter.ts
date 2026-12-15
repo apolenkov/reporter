@@ -1,9 +1,9 @@
-import type { JobEnqueuer } from "../../infrastructure/bullmq/job-enqueuer.js";
+import type { JobEnqueuer } from "../../infrastructure/bullmq/email-reminder/job-enqueuer.js";
 import type {
   PdfExportEnqueueInput,
   PdfExportEnqueuer,
   PdfExportJobContext,
-} from "./pdf-export.ports.js";
+} from "./pdf-export/pdf-export.ports.js";
 
 // Three attempts with 5s exponential floor — matches EmailReminderProcessor
 // so transient render/queue blips settle before DLQ.

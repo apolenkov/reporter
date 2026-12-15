@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 
 import type { CreateSeed } from "../../../shared/hooks/dialogs/editable-list-dialog.types";
 import { responsiveBoardGridClassName } from "../../../shared/ui/layout/responsive-board-grid";
-import type { ItemColumn } from "../model/next-week-columns";
-import type { KanbanItem } from "../model/types";
+import type { ItemColumn } from "../model/lead-submit-readiness/next-week-columns";
+import type { KanbanItem } from "../model/status-overview-next-step/types";
 import { ActivityLanesBlock } from "./activity-lanes-block";
 import { BoardColumnHeader } from "./board-column-header";
 
@@ -21,9 +21,7 @@ export interface BoardGridProps {
 export function BoardGrid(props: BoardGridProps) {
   return (
     <>
-      <div
-        className={responsiveBoardGridClassName(props.productColumns.length)}
-      >
+      <div className={responsiveBoardGridClassName(props.productColumns.length)}>
         {props.productColumns.map((col) => (
           <div key={col.key} className="min-w-0">
             <BoardColumnHeader

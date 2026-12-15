@@ -5,17 +5,11 @@ import type {
 import type { ReminderAudience, WorkingDays } from "@weeklyreport/shared";
 
 // Prisma screaming-snake ↔ wire lowercase-hyphen for ReminderAudience.
-export const audienceFromPrisma: Record<
-  PrismaReminderAudience,
-  ReminderAudience
-> = {
+export const audienceFromPrisma: Record<PrismaReminderAudience, ReminderAudience> = {
   LEAD_WITH_DRAFT: "lead-with-draft",
   HEAD_OF_LATE: "head-of-late",
 };
-export const audienceToPrisma: Record<
-  ReminderAudience,
-  PrismaReminderAudience
-> = {
+export const audienceToPrisma: Record<ReminderAudience, PrismaReminderAudience> = {
   "lead-with-draft": "LEAD_WITH_DRAFT",
   "head-of-late": "HEAD_OF_LATE",
 };

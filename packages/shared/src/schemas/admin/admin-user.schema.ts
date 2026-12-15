@@ -16,12 +16,7 @@ const adminUserNonTextShape = {
   email: z.email(),
   role: roleSchema,
   reportingGroupId: z.uuid().nullable().optional(),
-  reportingGroupName: z
-    .string()
-    .min(1)
-    .max(MAX_REPORTING_GROUP_NAME_LENGTH)
-    .nullable()
-    .optional(),
+  reportingGroupName: z.string().min(1).max(MAX_REPORTING_GROUP_NAME_LENGTH).nullable().optional(),
   // Restore must preserve the durable lifecycle flag carried by the snapshot.
   isActive: z.boolean(),
 };

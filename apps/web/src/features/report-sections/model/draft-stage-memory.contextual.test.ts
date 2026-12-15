@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  changedStageSelections,
-  createDraftStageMemory,
-} from "./draft-stage-memory";
+import { changedStageSelections, createDraftStageMemory } from "./draft-stage-memory";
 import {
   makeDraftMergeSection,
   PROJECT_ID,
 } from "./lead-form/draft/lead-form-draft-merge-test-fixtures";
 import { applyDraftPatch } from "./lead-form/draft/lead-form-draft-patch";
-import type { DecisionEntry, RiskEntry } from "./types";
+import type { DecisionEntry, RiskEntry } from "./status-overview-next-step/types";
 
 const identity = {
   id: "10000000-0000-4000-8000-000000000001",
@@ -54,8 +51,6 @@ describe.each([
         kind: "discard-created-record",
       }),
     ).toEqual([]);
-    expect(
-      changedStageSelections(section, { ...patch, reportSectionId: "other" }),
-    ).toEqual([]);
+    expect(changedStageSelections(section, { ...patch, reportSectionId: "other" })).toEqual([]);
   });
 });

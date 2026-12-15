@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyDecision } from "./decision-classification.js";
-import type { DecisionCandidate } from "./report-retrieval.types.js";
+import { classifyDecision } from "./decision-classification/decision-classification.js";
+import type { DecisionCandidate } from "./period-source-selection/report-retrieval.types.js";
 
-const candidate = (
-  overrides: Partial<DecisionCandidate> = {},
-): DecisionCandidate => ({
+const candidate = (overrides: Partial<DecisionCandidate> = {}): DecisionCandidate => ({
   kind: "decision",
   identity: {
     occurrenceId: "occurrence",
@@ -45,15 +43,9 @@ describe("classifyDecision", () => {
       new Date("2026-08-05T00:00:00.000Z"),
       new Date("2026-08-04T00:00:00.000Z"),
     ],
-    [
-      "resolved_late",
-      new Date("2026-08-03T00:00:00.000Z"),
-      new Date("2026-08-04T00:00:00.000Z"),
-    ],
+    ["resolved_late", new Date("2026-08-03T00:00:00.000Z"), new Date("2026-08-04T00:00:00.000Z")],
   ])("classifies %s", (timing, deadline, resolvedAt) => {
-    expect(
-      classifyDecision(candidate({ deadline, resolvedAt }), now, "UTC"),
-    ).toEqual({
+    expect(classifyDecision(candidate({ deadline, resolvedAt }), now, "UTC")).toEqual({
       state: resolvedAt === null ? "open" : "resolved",
       timing,
     });
@@ -61,11 +53,7 @@ describe("classifyDecision", () => {
 
   it("keeps deadline-less decisions in one timing bucket", () => {
     expect(
-      classifyDecision(
-        candidate({ resolvedAt: new Date("2026-08-04T00:00:00.000Z") }),
-        now,
-        "UTC",
-      ),
+      classifyDecision(candidate({ resolvedAt: new Date("2026-08-04T00:00:00.000Z") }), now, "UTC"),
     ).toEqual({ state: "resolved", timing: "without_deadline" });
   });
 });

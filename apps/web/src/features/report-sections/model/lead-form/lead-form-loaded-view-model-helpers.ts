@@ -1,18 +1,20 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
-import {
-  type ActivityBucket,
-  deriveActivityBucket,
-} from "../activity/activity-buckets";
+import { type ActivityBucket, deriveActivityBucket } from "../activity/activity-buckets";
 import type { UnifiedActivityEntry } from "../activity/unified-activity-entry";
 import {
   type CrossAuthorContentRow,
   mapForeignDecisions,
   mapForeignItems,
   mapForeignRisks,
-} from "../lead-cross-author-content";
-import type { DecisionEntry, KanbanItem, Product, RiskEntry } from "../types";
-import type { ReportPeriod } from "../types";
+} from "../item-status/lead-cross-author-content";
+import type {
+  DecisionEntry,
+  KanbanItem,
+  Product,
+  RiskEntry,
+} from "../status-overview-next-step/types";
+import type { ReportPeriod } from "../status-overview-next-step/types";
 
 type SectionItem = ReportSectionReadModel["items"][number];
 
@@ -38,12 +40,8 @@ export interface ForeignMergeResult {
 
 // Everyone merges co-owners' records read-only after hydration on own deck;
 // draft-merge strips `.foreign` so they never reach submission.
-export function mergeForeignDisplayRecords(
-  input: ForeignMergeInput,
-): ForeignMergeResult {
-  const productNameById = new Map(
-    input.products.map((product) => [product.id, product.name]),
-  );
+export function mergeForeignDisplayRecords(input: ForeignMergeInput): ForeignMergeResult {
+  const productNameById = new Map(input.products.map((product) => [product.id, product.name]));
   const foreignRows =
     input.isEveryone && input.visibilityHydrated && !input.isForeignSlidesDeck
       ? (input.foreignContent ?? [])
@@ -57,14 +55,8 @@ export function mergeForeignDisplayRecords(
       ...input.ownNextWeekItems,
       ...mapForeignItems(foreignRows, productNameById, "next"),
     ],
-    risks: [
-      ...input.ownRisks,
-      ...mapForeignRisks(foreignRows, productNameById),
-    ],
-    decisions: [
-      ...input.ownDecisions,
-      ...mapForeignDecisions(foreignRows, productNameById),
-    ],
+    risks: [...input.ownRisks, ...mapForeignRisks(foreignRows, productNameById)],
+    decisions: [...input.ownDecisions, ...mapForeignDecisions(foreignRows, productNameById)],
   };
 }
 
@@ -79,9 +71,7 @@ export function publishedLockedIds(
 ): ReadonlySet<string> {
   const lineage = new Set(lineageStableIds);
   return new Set(
-    rows.flatMap((row) =>
-      row.id && row.stableId && lineage.has(row.stableId) ? [row.id] : [],
-    ),
+    rows.flatMap((row) => (row.id && row.stableId && lineage.has(row.stableId) ? [row.id] : [])),
   );
 }
 
@@ -89,10 +79,7 @@ export function publishedLockedIds(
 // The map covers the full ItemStatus vocabulary, so an unknown status is a
 // compile error instead of a silent in-progress fallback.
 const IN_PROGRESS_BUCKET: ActivityBucket = "in-progress";
-const PRESENTATION_STATUS_BUCKETS: Record<
-  KanbanItem["status"],
-  ActivityBucket
-> = {
+const PRESENTATION_STATUS_BUCKETS: Record<KanbanItem["status"], ActivityBucket> = {
   "in-progress": IN_PROGRESS_BUCKET,
   completed: "done",
   paused: "paused",
@@ -111,10 +98,7 @@ export function buildUnifiedEntries(
   const rawItemById = new Map(
     rawItems.flatMap((item) => (item.id ? [[item.id, item] as const] : [])),
   );
-  const toUnifiedEntry = (
-    item: KanbanItem,
-    week: "current" | "next",
-  ): UnifiedActivityEntry => {
+  const toUnifiedEntry = (item: KanbanItem, week: "current" | "next"): UnifiedActivityEntry => {
     const raw = item.foreign === true ? undefined : rawItemById.get(item.id);
     if (raw) {
       return {
@@ -157,13 +141,9 @@ export function filterVisiblePeriods(
     ? periods.find((period) => period.id === selectedPeriodId)
     : undefined;
   const hasArchivedPeriods = periods.some((period) => period.archived);
-  const visibleNonArchivedPeriods = periods.filter(
-    (period) => !period.archived,
-  );
+  const visibleNonArchivedPeriods = periods.filter((period) => !period.archived);
   const visiblePeriods =
-    !hasArchivedPeriods ||
-    showArchivePeriods ||
-    visibleNonArchivedPeriods.length === 0
+    !hasArchivedPeriods || showArchivePeriods || visibleNonArchivedPeriods.length === 0
       ? [...periods]
       : selectedPeriod?.archived
         ? [...visibleNonArchivedPeriods, selectedPeriod]

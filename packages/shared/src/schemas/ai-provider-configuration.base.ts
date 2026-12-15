@@ -19,10 +19,7 @@ export const aiProviderProfileSchema = z.enum([
 ]);
 
 /** Capabilities assigned to provider connections. */
-export const aiProviderConnectionRoleSchema = z.enum([
-  "generation",
-  "embeddings",
-]);
+export const aiProviderConnectionRoleSchema = z.enum(["generation", "embeddings"]);
 
 /** Validates the capabilities supported by one provider profile. */
 export const aiProviderProfileCapabilitySchema = z
@@ -43,9 +40,7 @@ export const AI_PROVIDER_PROFILE_CAPABILITIES = [
     profile: CUSTOM_PROVIDER_PROFILE,
     roles: ["generation", "embeddings"],
   },
-] as const satisfies readonly z.input<
-  typeof aiProviderProfileCapabilitySchema
->[];
+] as const satisfies readonly z.input<typeof aiProviderProfileCapabilitySchema>[];
 
 /** Returns whether a provider profile supports a connection capability. */
 export const profileSupportsRole = (
@@ -55,9 +50,7 @@ export const profileSupportsRole = (
   AI_PROVIDER_PROFILE_CAPABILITIES.some(
     ({ profile: candidate, roles }) =>
       candidate === profile &&
-      (
-        roles as readonly z.infer<typeof aiProviderConnectionRoleSchema>[]
-      ).includes(role),
+      (roles as readonly z.infer<typeof aiProviderConnectionRoleSchema>[]).includes(role),
   );
 
 /** Lifecycle states of an immutable provider configuration revision. */
@@ -71,30 +64,15 @@ export const aiProviderLifecycleSchema = z.enum([
 ]);
 
 /** Runtime availability derived from the active provider configuration. */
-export const aiProviderAvailabilitySchema = z.enum([
-  "available",
-  "not_configured",
-]);
+export const aiProviderAvailabilitySchema = z.enum(["available", "not_configured"]);
 
 /** Supported reasoning controls for generation models. */
-export const aiProviderReasoningModeSchema = z.enum([
-  "provider_default",
-  "off",
-  "custom",
-]);
+export const aiProviderReasoningModeSchema = z.enum(["provider_default", "off", "custom"]);
 
 /** Validates a non-empty provider-specific reasoning value. */
-export const reasoningCustomValueSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(MAX_REASONING_VALUE_LENGTH);
+export const reasoningCustomValueSchema = z.string().trim().min(1).max(MAX_REASONING_VALUE_LENGTH);
 /** Validates a provider model identifier. */
-export const modelIdentifierSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(MAX_MODEL_LENGTH);
+export const modelIdentifierSchema = z.string().trim().min(1).max(MAX_MODEL_LENGTH);
 /** Validates the configured custom-provider endpoint text. */
 export const endpointSchema = z.string().trim().min(1).max(MAX_ENDPOINT_LENGTH);
 /** Validates the length of a submitted provider credential. */

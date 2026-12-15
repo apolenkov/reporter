@@ -23,14 +23,14 @@ vi.mock("../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: mocks.useTRPC,
 }));
 
-vi.mock("./ai-provider-mutations", () => ({
+vi.mock("./ai-provider-form-actions/ai-provider-mutations", () => ({
   AI_PROVIDER_TEST_QUEUED_MESSAGE: "Provider test queued.",
   providerTestExecutionMessage: vi.fn(() => null),
   useAiProviderMutations: mocks.useAiProviderMutations,
 }));
 
 import { AiProviderCard } from "./ai-provider-card";
-import { AiProviderForm, toAiProviderForm } from "./ai-provider-form";
+import { AiProviderForm, toAiProviderForm } from "./ai-provider-form-actions/ai-provider-form";
 
 interface QueryResult {
   readonly data: AiProviderControlRead | undefined;
@@ -70,18 +70,14 @@ const queryResult = (overrides: Partial<QueryResult> = {}): QueryResult => ({
   ...overrides,
 });
 
-const dataWithExecutionState = (
-  state: "queued" | "running" | "completed",
-): AiProviderControlRead =>
+const dataWithExecutionState = (state: "queued" | "running" | "completed"): AiProviderControlRead =>
   ({
     revisions: [{ latestExecution: { state } }],
   }) as unknown as AiProviderControlRead;
 
 const dataWithPreparationState = (
   lifecycle: AiProviderConfigurationRead["lifecycle"],
-  progress: Partial<
-    AiProviderConfigurationRead["progress"] & { finishedAt: Date | null }
-  >,
+  progress: Partial<AiProviderConfigurationRead["progress"] & { finishedAt: Date | null }>,
 ): AiProviderControlRead =>
   ({
     revisions: [
@@ -168,20 +164,14 @@ describe("AiProviderCard wrapper states", () => {
   });
 
   it("exposes retry and disables it while the failed query is refetching", () => {
-    mocks.useQuery.mockReturnValue(
-      queryResult({ isError: true, isFetching: false }),
-    );
+    mocks.useQuery.mockReturnValue(queryResult({ isError: true, isFetching: false }));
 
     const { rerender } = render(<AiProviderCard />);
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Failed to load AI configuration.",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load AI configuration.");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(mocks.refetch).toHaveBeenCalledTimes(1);
 
-    mocks.useQuery.mockReturnValue(
-      queryResult({ isError: true, isFetching: true }),
-    );
+    mocks.useQuery.mockReturnValue(queryResult({ isError: true, isFetching: true }));
     rerender(<AiProviderCard />);
 
     expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
@@ -191,25 +181,21 @@ describe("AiProviderCard wrapper states", () => {
     ["queued", 1500],
     ["running", 1500],
     ["completed", false],
-  ] as const)(
-    "uses the expected polling interval for %s executions",
-    (state, expected) => {
-      mocks.useQuery.mockReturnValue(queryResult({ isLoading: true }));
+  ] as const)("uses the expected polling interval for %s executions", (state, expected) => {
+    mocks.useQuery.mockReturnValue(queryResult({ isLoading: true }));
 
-      render(<AiProviderCard />);
+    render(<AiProviderCard />);
 
-      const options = mocks.useQuery.mock.calls.at(-1)?.[0] as
-        QueryOptions | undefined;
-      const refetchInterval = options?.refetchInterval;
+    const options = mocks.useQuery.mock.calls.at(-1)?.[0] as QueryOptions | undefined;
+    const refetchInterval = options?.refetchInterval;
 
-      expect(refetchInterval).toBeTypeOf("function");
-      expect(
-        refetchInterval?.({
-          state: { data: dataWithExecutionState(state) },
-        }),
-      ).toBe(expected);
-    },
-  );
+    expect(refetchInterval).toBeTypeOf("function");
+    expect(
+      refetchInterval?.({
+        state: { data: dataWithExecutionState(state) },
+      }),
+    ).toBe(expected);
+  });
 
   it.each([
     [
@@ -259,8 +245,7 @@ describe("AiProviderCard wrapper states", () => {
 
       render(<AiProviderCard />);
 
-      const options = mocks.useQuery.mock.calls.at(-1)?.[0] as
-        QueryOptions | undefined;
+      const options = mocks.useQuery.mock.calls.at(-1)?.[0] as QueryOptions | undefined;
       const refetchInterval = options?.refetchInterval;
 
       expect(refetchInterval).toBeTypeOf("function");
@@ -279,8 +264,7 @@ describe("AiProviderCard wrapper states", () => {
 
     render(<AiProviderCard />);
 
-    const options = mocks.useQuery.mock.calls.at(-1)?.[0] as
-      QueryOptions | undefined;
+    const options = mocks.useQuery.mock.calls.at(-1)?.[0] as QueryOptions | undefined;
     const refetchInterval = options?.refetchInterval;
 
     expect(refetchInterval).toBeTypeOf("function");
@@ -314,15 +298,11 @@ describe("AiProviderCard wrapper states", () => {
 
     const { rerender } = render(<AiProviderCard />);
     const interval = () => {
-      const options = mocks.useQuery.mock.calls.at(-1)?.[0] as
-        QueryOptions | undefined;
+      const options = mocks.useQuery.mock.calls.at(-1)?.[0] as QueryOptions | undefined;
       return options?.refetchInterval?.({ state: { data: validated } });
     };
     const input = mocks.useAiProviderMutationsInput.mock.calls.at(-1)?.[0] as {
-      onActivationPendingChange: (
-        operation: "activate" | "restore",
-        pending: boolean,
-      ) => void;
+      onActivationPendingChange: (operation: "activate" | "restore", pending: boolean) => void;
     };
 
     expect(interval()).toBe(false);
@@ -351,9 +331,7 @@ describe("AI provider custom reasoning correction", () => {
         revision={null}
         revisionId={null}
         availability="not_configured"
-        profileCapabilities={[
-          { profile: "mistral", roles: ["generation", "embeddings"] },
-        ]}
+        profileCapabilities={[{ profile: "mistral", roles: ["generation", "embeddings"] }]}
         busy={false}
         savePending={false}
         testPending={false}
@@ -374,9 +352,7 @@ describe("AI provider custom reasoning correction", () => {
     fireEvent.submit(form);
     const input = screen.getByLabelText("Custom reasoning value");
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Enter a custom reasoning value.",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a custom reasoning value.");
     expect(onSave).not.toHaveBeenCalled();
 
     fireEvent.change(input, { target: { value: " ".repeat(3) } });
@@ -385,9 +361,7 @@ describe("AI provider custom reasoning correction", () => {
       target: { value: "synthetic-planner" },
     });
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Enter a custom reasoning value.",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a custom reasoning value.");
 
     fireEvent.change(screen.getByLabelText("Generation reasoning"), {
       target: { value: "off" },

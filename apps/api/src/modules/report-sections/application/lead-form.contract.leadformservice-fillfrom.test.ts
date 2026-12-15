@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { LeadFormConstraintError, LeadFormService } from "./lead-form/lead-form.service";
+import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./lead-form/report-sections-telemetry.port.js";
 import {
   AUTHOR_ID,
   createMockRepository,
@@ -8,9 +10,7 @@ import {
   SECTION_ID,
   SOURCE_SECTION_ID,
   submittedSection,
-} from "./__tests__/lead-form-contract-harness.js";
-import { LeadFormConstraintError, LeadFormService } from "./lead-form.service";
-import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./report-sections-telemetry.port.js";
+} from "./tests/lead-form-contract-harness.js";
 
 // ---------------------------------------------------------------------------
 // fillFrom
@@ -24,21 +24,13 @@ describe("LeadFormService — fillFrom", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.fillFrom(
-      SECTION_ID,
-      SOURCE_SECTION_ID,
-      AUTHOR_ID,
-      { expectedVersion: 1 },
-    );
+    const result = await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      expectedVersion: 1,
+    });
 
     expect(result).toMatchObject({ success: true, copiedItems: 7 });
     expect(result.section).toBeDefined();
-    expect(repo.fillFromSection).toHaveBeenCalledWith(
-      SECTION_ID,
-      SOURCE_SECTION_ID,
-      1,
-      [],
-    );
+    expect(repo.fillFromSection).toHaveBeenCalledWith(SECTION_ID, SOURCE_SECTION_ID, 1, []);
   });
 
   it("hands the author's deletion intents to the fill", async () => {
@@ -54,12 +46,7 @@ describe("LeadFormService — fillFrom", () => {
       deletions,
     });
 
-    expect(repo.fillFromSection).toHaveBeenCalledWith(
-      SECTION_ID,
-      SOURCE_SECTION_ID,
-      1,
-      deletions,
-    );
+    expect(repo.fillFromSection).toHaveBeenCalledWith(SECTION_ID, SOURCE_SECTION_ID, 1, deletions);
   });
 
   it("fails for another user's section", async () => {
@@ -101,12 +88,9 @@ describe("LeadFormService — fillFrom", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.fillFrom(
-      SECTION_ID,
-      SOURCE_SECTION_ID,
-      AUTHOR_ID,
-      { expectedVersion: 1 },
-    );
+    const result = await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      expectedVersion: 1,
+    });
 
     expect(result).toMatchObject({ success: true, copiedItems: 3 });
     expect(result.section).toBeDefined();
@@ -114,9 +98,7 @@ describe("LeadFormService — fillFrom", () => {
 
   it("fails for a submitted section", async () => {
     const repo = createMockRepository({
-      getSectionById: vi
-        .fn()
-        .mockResolvedValue(structuredClone(submittedSection)),
+      getSectionById: vi.fn().mockResolvedValue(structuredClone(submittedSection)),
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
@@ -141,9 +123,7 @@ describe("LeadFormService — fillFrom", () => {
   it("fails when source section does not exist before copying", async () => {
     const repo = createMockRepository({
       getSectionById: vi.fn((id: string) =>
-        Promise.resolve(
-          id === SECTION_ID ? structuredClone(draftSection) : null,
-        ),
+        Promise.resolve(id === SECTION_ID ? structuredClone(draftSection) : null),
       ),
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);

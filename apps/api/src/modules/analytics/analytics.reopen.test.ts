@@ -1,7 +1,4 @@
-import {
-  UNCOUNTED_RECORD_OMISSIONS,
-  type UserSession,
-} from "@weeklyreport/shared";
+import { UNCOUNTED_RECORD_OMISSIONS, type UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { PrismaService } from "../../infrastructure/prisma/prisma.service";
@@ -75,23 +72,17 @@ const editedReport = {
   },
 };
 
-function repositoryFor(
-  periodStatus: "published" | "reopened",
-  archived = false,
-) {
+function repositoryFor(periodStatus: "published" | "reopened", archived = false) {
   // A reopened report keeps status "published" (publication lineage) while
   // periodStatus carries the reopen state, so the where clause must pin both
   // lifecycle fields to admit the stored row.
   const storedReport = { status: "published", periodStatus, archived };
   const findMany = vi.fn(
-    (query: {
-      where: { status?: string; periodStatus?: string; archived?: boolean };
-    }) =>
+    (query: { where: { status?: string; periodStatus?: string; archived?: boolean } }) =>
       Promise.resolve(
         query.where.status === storedReport.status &&
           query.where.periodStatus === storedReport.periodStatus &&
-          (query.where.archived === undefined ||
-            query.where.archived === storedReport.archived)
+          (query.where.archived === undefined || query.where.archived === storedReport.archived)
           ? [editedReport]
           : [],
       ),
@@ -104,30 +95,19 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
   it("excludes archived publications from every analytics query", async () => {
     const repo = repositoryFor("published", true);
 
-    await expect(
-      repo.trafficLightHistory(RANGE, adminSession),
-    ).resolves.toEqual({
+    await expect(repo.trafficLightHistory(RANGE, adminSession)).resolves.toEqual({
       periods: [],
       rows: [],
     });
     await expect(repo.leadVelocity(RANGE, adminSession)).resolves.toEqual([]);
     await expect(
-      repo.periodComparison(
-        { periodA: PERIOD, periodB: "2026-04-28" },
-        adminSession,
-      ),
+      repo.periodComparison({ periodA: PERIOD, periodB: "2026-04-28" }, adminSession),
     ).resolves.toEqual({ periodA: null, periodB: null, rows: [] });
   });
 
   it("excludes reopened traffic-light history until re-publication", async () => {
-    const reopened = await repositoryFor("reopened").trafficLightHistory(
-      RANGE,
-      adminSession,
-    );
-    const republished = await repositoryFor("published").trafficLightHistory(
-      RANGE,
-      adminSession,
-    );
+    const reopened = await repositoryFor("reopened").trafficLightHistory(RANGE, adminSession);
+    const republished = await repositoryFor("published").trafficLightHistory(RANGE, adminSession);
 
     expect(reopened).toEqual({ periods: [], rows: [] });
     expect(republished.periods).toEqual([
@@ -145,14 +125,8 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
   });
 
   it("excludes reopened lead velocity until re-publication", async () => {
-    const reopened = await repositoryFor("reopened").leadVelocity(
-      RANGE,
-      adminSession,
-    );
-    const republished = await repositoryFor("published").leadVelocity(
-      RANGE,
-      adminSession,
-    );
+    const reopened = await repositoryFor("reopened").leadVelocity(RANGE, adminSession);
+    const republished = await repositoryFor("published").leadVelocity(RANGE, adminSession);
 
     expect(reopened).toEqual([]);
     expect(republished[0]).toMatchObject({
@@ -164,14 +138,8 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
 
   it("excludes a reopened period comparison side until re-publication", async () => {
     const input = { periodA: PERIOD, periodB: "2026-04-28" };
-    const reopened = await repositoryFor("reopened").periodComparison(
-      input,
-      adminSession,
-    );
-    const republished = await repositoryFor("published").periodComparison(
-      input,
-      adminSession,
-    );
+    const reopened = await repositoryFor("reopened").periodComparison(input, adminSession);
+    const republished = await repositoryFor("published").periodComparison(input, adminSession);
 
     expect(reopened).toEqual({ periodA: null, periodB: null, rows: [] });
     expect(republished.periodA).toEqual({

@@ -1,18 +1,8 @@
 "use client";
 
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@weeklyreport/ui/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import {
-  Component,
-  createElement,
-  type ErrorInfo,
-  Fragment,
-  type ReactNode,
-} from "react";
+import { Component, createElement, type ErrorInfo, Fragment, type ReactNode } from "react";
 import { toast } from "sonner";
 
 type Props = Readonly<{ children: ReactNode; fallback?: ReactNode }>;
@@ -49,12 +39,7 @@ export class QueryErrorBoundary extends Component<Props, State> {
               <AlertTitle>We hit an error.</AlertTitle>
               <AlertDescription>
                 An unexpected error interrupted this page. Your data is safe.
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={this.reset}
-                  className="mt-3"
-                >
+                <Button type="button" variant="outline" onClick={this.reset} className="mt-3">
                   Try again
                 </Button>
               </AlertDescription>

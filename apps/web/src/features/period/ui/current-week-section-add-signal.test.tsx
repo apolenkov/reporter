@@ -17,21 +17,9 @@ describe("CurrentWeekSection — addSignal snapshot regression", () => {
     // click advances it 0→1 → effect fires, dialog opens. (Mounting straight at
     // a non-zero signal models a remount, which must not auto-open.)
     const { rerender } = render(
-      <CurrentWeekSection
-        items={[]}
-        products={products}
-        addSignal={0}
-        readOnly={false}
-      />,
+      <CurrentWeekSection items={[]} products={products} addSignal={0} readOnly={false} />,
     );
-    rerender(
-      <CurrentWeekSection
-        items={[]}
-        products={products}
-        addSignal={1}
-        readOnly={false}
-      />,
-    );
+    rerender(<CurrentWeekSection items={[]} products={products} addSignal={1} readOnly={false} />);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
@@ -40,84 +28,42 @@ describe("CurrentWeekSection — addSignal snapshot regression", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     // Step 3: enter snapshot view — readOnly=true, addSignal still 1.
-    rerender(
-      <CurrentWeekSection
-        items={[]}
-        products={products}
-        addSignal={1}
-        readOnly={true}
-      />,
-    );
+    rerender(<CurrentWeekSection items={[]} products={products} addSignal={1} readOnly={true} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     // Step 4: return to live view — readOnly=false, addSignal still 1.
     // The key assertion: the effect must NOT re-fire on the readOnly transition.
-    rerender(
-      <CurrentWeekSection
-        items={[]}
-        products={products}
-        addSignal={1}
-        readOnly={false}
-      />,
-    );
+    rerender(<CurrentWeekSection items={[]} products={products} addSignal={1} readOnly={false} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("opens activity-only create with the first activity as parent", () => {
     const { rerender } = render(
-      <CurrentWeekSection
-        items={[]}
-        products={[]}
-        activities={activities}
-        addSignal={0}
-      />,
+      <CurrentWeekSection items={[]} products={[]} activities={activities} addSignal={0} />,
     );
 
-    rerender(
-      <CurrentWeekSection
-        items={[]}
-        products={[]}
-        activities={activities}
-        addSignal={1}
-      />,
-    );
+    rerender(<CurrentWeekSection items={[]} products={[]} activities={activities} addSignal={1} />);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe(
-      "activity:activity-1",
-    );
+    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe("activity:activity-1");
   });
 
   it("keeps the product as the default parent when activities also exist", () => {
     const product = products[0];
     if (!product) throw new Error("Expected a product fixture");
     const { rerender } = render(
-      <CurrentWeekSection
-        items={[]}
-        products={products}
-        activities={activities}
-        addSignal={0}
-      />,
+      <CurrentWeekSection items={[]} products={products} activities={activities} addSignal={0} />,
     );
 
     rerender(
-      <CurrentWeekSection
-        items={[]}
-        products={products}
-        activities={activities}
-        addSignal={1}
-      />,
+      <CurrentWeekSection items={[]} products={products} activities={activities} addSignal={1} />,
     );
 
-    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe(
-      `product:${product.id}`,
-    );
+    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe(`product:${product.id}`);
   });
 
   it("does not open from the signal without a product or activity parent", () => {
-    const { rerender } = render(
-      <CurrentWeekSection items={[]} products={[]} addSignal={0} />,
-    );
+    const { rerender } = render(<CurrentWeekSection items={[]} products={[]} addSignal={0} />);
 
     rerender(<CurrentWeekSection items={[]} products={[]} addSignal={1} />);
 
@@ -151,9 +97,7 @@ describe("CurrentWeekSection — addSignal snapshot regression", () => {
 
 describe("CurrentWeekSection — compact touch floor", () => {
   it("removes the nested mobile scroll while retaining the desktop cap", () => {
-    render(
-      <CurrentWeekSection items={[]} products={MOCK_PRODUCTS.slice(0, 1)} />,
-    );
+    render(<CurrentWeekSection items={[]} products={MOCK_PRODUCTS.slice(0, 1)} />);
 
     const board = screen.getByRole("group", { name: "Current week items" });
     expect(board.className).toContain("max-md:max-h-none");

@@ -1,11 +1,8 @@
-import type {
-  ReportSectionReadModel,
-  TrafficLightStatus,
-} from "@weeklyreport/shared";
+import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
 import { aggregateTrafficLight } from "@weeklyreport/shared";
 
-import { stageStatusToTraffic } from "../../traffic-light";
-import type { Product } from "../../types";
+import { stageStatusToTraffic } from "../../status-overview-next-step/traffic-light";
+import type { Product } from "../../status-overview-next-step/types";
 
 type StageStatusValue = TrafficLightStatus | null;
 
@@ -17,12 +14,7 @@ export function mergeProductDraft(
     next.flatMap((product) =>
       product.stages.flatMap((stage) =>
         stage.ownership === "mine"
-          ? [
-              [
-                `${product.id}::${stage.stageName}`,
-                stageStatusToTraffic(stage.status),
-              ] as const,
-            ]
+          ? [[`${product.id}::${stage.stageName}`, stageStatusToTraffic(stage.status)] as const]
           : [],
       ),
     ),
@@ -38,9 +30,7 @@ export function mergeProductDraft(
     return {
       ...project,
       ownedStages,
-      trafficLight: ownedStages.some(
-        (stage, index) => stage !== project.ownedStages[index],
-      )
+      trafficLight: ownedStages.some((stage, index) => stage !== project.ownedStages[index])
         ? aggregateTrafficLight(ownedStages.map((stage) => stage.status))
         : project.trafficLight,
     };

@@ -9,7 +9,7 @@ import type { WeeklyProductReport } from "../../../report-sections";
 import {
   ReportContent,
   type ReportContentProps,
-} from "./weekly-report-content";
+} from "./weekly-report-content/weekly-report-content";
 
 const submission = vi.hoisted(() => ({
   pending: null as Promise<object> | null,
@@ -21,12 +21,8 @@ afterEach(() => {
   submission.send.mockClear();
 });
 
-const riskIds = [
-  "11111111-1111-4111-8111-111111111111",
-  "22222222-2222-4222-8222-222222222222",
-];
-const commonStart =
-  "The vendor delivery is delayed and the release is blocked ".repeat(2);
+const riskIds = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
+const commonStart = "The vendor delivery is delayed and the release is blocked ".repeat(2);
 const report: WeeklyProductReport = {
   id: "product-1",
   authorIds: ["lead-1"],
@@ -97,8 +93,7 @@ function renderReport() {
   );
   const rendered = render(view());
   return {
-    rerender: (overrides: Partial<ReportContentProps>) =>
-      rendered.rerender(view(overrides)),
+    rerender: (overrides: Partial<ReportContentProps>) => rendered.rerender(view(overrides)),
   };
 }
 

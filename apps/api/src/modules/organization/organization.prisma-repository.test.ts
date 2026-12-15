@@ -36,9 +36,7 @@ describe("OrganizationPrismaRepository.getOrganization", () => {
     } as unknown as PrismaService;
 
     const repo = new OrganizationPrismaRepository(prisma);
-    await expect(repo.getOrganization()).rejects.toThrow(
-      /singleton row 'singleton' is missing/,
-    );
+    await expect(repo.getOrganization()).rejects.toThrow(/singleton row 'singleton' is missing/);
   });
 });
 
@@ -57,9 +55,8 @@ describe("OrganizationPrismaRepository.updateOrganization", () => {
     const queryRaw = vi.fn().mockResolvedValue([existingRow]);
     const tx = { $queryRaw: queryRaw, organization: { update } };
     const prisma = {
-      $transaction: (
-        callback: (tx: Prisma.TransactionClient) => Promise<unknown>,
-      ) => callback(tx as unknown as Prisma.TransactionClient),
+      $transaction: (callback: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+        callback(tx as unknown as Prisma.TransactionClient),
     } as unknown as PrismaService;
 
     const repo = new OrganizationPrismaRepository(prisma);
@@ -85,9 +82,8 @@ describe("OrganizationPrismaRepository.updateOrganization", () => {
       organization: { update },
     };
     const prisma = {
-      $transaction: (
-        callback: (tx: Prisma.TransactionClient) => Promise<unknown>,
-      ) => callback(tx as unknown as Prisma.TransactionClient),
+      $transaction: (callback: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+        callback(tx as unknown as Prisma.TransactionClient),
     } as unknown as PrismaService;
 
     await expect(

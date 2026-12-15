@@ -28,18 +28,10 @@ const main = (): void => {
   const heap = process.argv[2] === "build" ? ["--max-old-space-size=8192"] : [];
   const child = spawn(
     process.execPath,
-    [
-      ...heap,
-      join(webRoot, "node_modules/next/dist/bin/next"),
-      ...process.argv.slice(2),
-    ],
+    [...heap, join(webRoot, "node_modules/next/dist/bin/next"), ...process.argv.slice(2)],
     {
       cwd: webRoot,
-      env: mergeNextEnvironment(
-        environmentSource,
-        process.env,
-        process.argv[2],
-      ),
+      env: mergeNextEnvironment(environmentSource, process.env, process.argv[2]),
       stdio: "inherit",
     },
   );

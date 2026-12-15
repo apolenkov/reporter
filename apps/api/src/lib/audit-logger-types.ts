@@ -1,8 +1,4 @@
-import type {
-  PeriodState,
-  ReminderPolicyKind,
-  Role,
-} from "@weeklyreport/shared";
+import type { PeriodState, ReminderPolicyKind, Role } from "@weeklyreport/shared";
 
 // Fixed envelopes keep SIEM queries structural. Emitters enumerate fields
 // instead of spreading requests, and IPs arrive from trust-proxy-aware req.ip,
@@ -76,10 +72,7 @@ type PolicyRemoveInput = Omit<AuditEnvelope, "event" | "attemptedRole"> & {
 
 // Organization branding reaches the landing page, navigation, PDFs, and email;
 // before/after values make successful admin changes auditable.
-type OrganizationUpdateInput = Omit<
-  AuditEnvelope,
-  "event" | "attemptedRole"
-> & {
+type OrganizationUpdateInput = Omit<AuditEnvelope, "event" | "attemptedRole"> & {
   readonly previousShortName: string;
   readonly previousFullName: string;
   readonly nextShortName: string;
@@ -115,10 +108,7 @@ interface PeriodAutoArchiveInput {
 
 // Manual creation keeps the auto-create transition shape but carries the real
 // session actor, allowing one from/to query across both paths.
-type PeriodManualCreateInput = Omit<
-  AuditEnvelope,
-  "event" | "attemptedRole"
-> & {
+type PeriodManualCreateInput = Omit<AuditEnvelope, "event" | "attemptedRole"> & {
   readonly periodId: string;
   readonly periodStart: string;
   readonly periodEnd: string;

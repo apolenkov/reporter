@@ -1,10 +1,10 @@
 import { filterSectionToSharedProducts } from "../../report-sections/index.js";
-import { uniqueStrings } from "../domain/entity-resolver.catalog.js";
+import { uniqueStrings } from "../domain/decision-classification/entity-resolver.catalog.js";
 import type {
   ReportOccurrence,
   SectionScope,
-} from "../domain/report-retrieval.types.js";
-import type { ReportSearchAccessRepository } from "./report-search.repository.js";
+} from "../domain/period-source-selection/report-retrieval.types.js";
+import type { ReportSearchAccessRepository } from "./report-assistant-2/report-search.repository.js";
 
 export type AuthorizedReportRetrieval = Readonly<{
   occurrences: readonly ReportOccurrence[];
@@ -14,9 +14,7 @@ export type AuthorizedReportRetrieval = Readonly<{
 const sharedProductsByAuthor = (
   entries: readonly (readonly [string, readonly string[]])[],
 ): ReadonlyMap<string, ReadonlySet<string>> =>
-  new Map(
-    entries.map(([authorId, productIds]) => [authorId, new Set(productIds)]),
-  );
+  new Map(entries.map(([authorId, productIds]) => [authorId, new Set(productIds)]));
 
 const authorizedSection = (
   actorId: string,
@@ -59,12 +57,7 @@ const authorizedOccurrence = (
   if (!reportAccess.has(occurrence.reportId)) return null;
 
   const scopes = occurrence.sections.flatMap((section) => {
-    const scope = authorizedSection(
-      actorId,
-      occurrence,
-      section,
-      sharedProducts,
-    );
+    const scope = authorizedSection(actorId, occurrence, section, sharedProducts);
     return scope ? [scope] : [];
   });
   return scopes.length > 0
@@ -88,9 +81,7 @@ export async function authorizeReportOccurrences(
   actorId: string,
   occurrences: readonly ReportOccurrence[],
 ): Promise<AuthorizedReportRetrieval> {
-  const reportIds = uniqueStrings(
-    occurrences.map((occurrence) => occurrence.reportId),
-  );
+  const reportIds = uniqueStrings(occurrences.map((occurrence) => occurrence.reportId));
   const candidateForeignAuthorIds = uniqueStrings(
     occurrences.flatMap((occurrence) =>
       occurrence.sections
@@ -114,11 +105,7 @@ export async function authorizeReportOccurrences(
       ),
   );
   const sharedProducts = foreignAuthorIds.map(
-    (authorId) =>
-      [
-        authorId,
-        atomicSnapshot.sharedProductIdsByAuthor.get(authorId) ?? [],
-      ] as const,
+    (authorId) => [authorId, atomicSnapshot.sharedProductIdsByAuthor.get(authorId) ?? []] as const,
   );
   const sharedProductsByAuthorIndex = sharedProductsByAuthor(sharedProducts);
   const authorized = occurrences.flatMap((occurrence) => {

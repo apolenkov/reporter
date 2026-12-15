@@ -54,10 +54,6 @@ describe("server instrumentation", () => {
 
     onRequestError(error, request, context);
 
-    expect(sdk.captureRequestError).toHaveBeenCalledExactlyOnceWith(
-      error,
-      request,
-      context,
-    );
+    expect(sdk.captureRequestError).toHaveBeenCalledExactlyOnceWith(error, request, context);
   });
 });

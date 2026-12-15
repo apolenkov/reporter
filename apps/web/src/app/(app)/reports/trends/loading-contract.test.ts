@@ -37,9 +37,7 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
 }));
 
 function renderPage(client: QueryClient) {
-  render(
-    createElement(QueryClientProvider, { client }, createElement(TrendsPage)),
-  );
+  render(createElement(QueryClientProvider, { client }, createElement(TrendsPage)));
 }
 
 const NOTHING_OMITTED = { risks: 0, decisions: 0, unknown: false };
@@ -50,13 +48,9 @@ describe("Trends query loading", () => {
       defaultOptions: { queries: { retry: false } },
     });
     renderPage(client);
-    expect(
-      screen.getAllByRole("status", { name: "Loading data" }),
-    ).toHaveLength(3);
+    expect(screen.getAllByRole("status", { name: "Loading data" })).toHaveLength(3);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Reporter submissions" }),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Reporter submissions" })).toBeVisible();
     client.clear();
   });
 
@@ -118,9 +112,7 @@ describe("Trends query loading", () => {
         "Latest period Aug 20–30, 2026 compared with previous period Aug 1–23, 2026. Risk change is latest minus previous.",
       ),
     ).toBeVisible();
-    expect(
-      screen.getByRole("table", { name: "Traffic-light history data" }),
-    ).toBeVisible();
+    expect(screen.getByRole("table", { name: "Traffic-light history data" })).toBeVisible();
     const historySection = screen
       .getByRole("heading", { name: "Traffic-light history" })
       .closest("section");
@@ -134,9 +126,7 @@ describe("Trends query loading", () => {
         name: "Period comparison data",
       }),
     ).toBeVisible();
-    expect(
-      screen.getAllByRole("status", { name: "Loading data" }),
-    ).toHaveLength(1);
+    expect(screen.getAllByRole("status", { name: "Loading data" })).toHaveLength(1);
     client.clear();
   });
 
@@ -159,9 +149,7 @@ describe("Trends query loading", () => {
     );
     renderPage(client);
     const table = screen.getByRole("table", { name: "Reporter submissions" });
-    expect(
-      within(table).getByRole("cell", { name: "Submitted" }),
-    ).toBeVisible();
+    expect(within(table).getByRole("cell", { name: "Submitted" })).toBeVisible();
     expect(within(table).getByRole("cell", { name: "Missing" })).toBeVisible();
     const submissionsSection = expectDefined(table.closest("section"));
     expect(
@@ -169,9 +157,7 @@ describe("Trends query loading", () => {
         name: "Reporter submissions",
       }),
     ).toHaveAttribute("aria-labelledby", "trends-submissions-heading");
-    expect(
-      screen.getAllByRole("status", { name: "Loading data" }),
-    ).toHaveLength(2);
+    expect(screen.getAllByRole("status", { name: "Loading data" })).toHaveLength(2);
     client.clear();
   });
 });

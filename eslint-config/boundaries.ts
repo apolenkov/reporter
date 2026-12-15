@@ -56,10 +56,7 @@ const apiInfrastructureModuleZones = [
   from: apiModulesDir,
   // Bootstrap may import the ordinary contract facade or the module-only
   // entrypoint that avoids eagerly evaluating a facade's pure exports.
-  except: apiModules.flatMap((moduleName) => [
-    `${moduleName}/index.ts`,
-    `${moduleName}/module.ts`,
-  ]),
+  except: apiModules.flatMap((moduleName) => [`${moduleName}/index.ts`, `${moduleName}/module.ts`]),
   message:
     "api infrastructure and bootstrap files must consume module contracts through an owning public entrypoint",
 }));
@@ -156,7 +153,7 @@ export const boundaryConfig: Linter.Config[] = [
   // cross-module imports are test wiring rather than production coupling.
   {
     files: ["apps/api/src/**/*.ts"],
-    ignores: ["**/*.test.ts", "**/*.spec.ts", "**/__tests__/**"],
+    ignores: ["**/*.test.ts", "**/*.spec.ts", "**/tests/**"],
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: apiCrossModuleZones }],
@@ -172,10 +169,7 @@ export const boundaryConfig: Linter.Config[] = [
     ],
     plugins: { "import-x": importX },
     rules: {
-      "import-x/no-restricted-paths": [
-        "error",
-        { zones: apiInfrastructureModuleZones },
-      ],
+      "import-x/no-restricted-paths": ["error", { zones: apiInfrastructureModuleZones }],
     },
   },
   // Zone 5 — web cross-slice ban. Each extracted web slice appends its own zone
@@ -184,7 +178,7 @@ export const boundaryConfig: Linter.Config[] = [
   // cross-slice, so zones stay per-slice.
   {
     files: ["apps/web/src/features/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/__tests__/**"],
+    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/tests/**"],
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: webCrossSliceZones }],
@@ -193,13 +187,10 @@ export const boundaryConfig: Linter.Config[] = [
   // Slice barrels must stay acyclic; type-only edges erase at build time.
   {
     files: ["apps/web/src/**/*.{ts,tsx}", "apps/api/src/**/*.ts"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.ts", "**/__tests__/**"],
+    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.ts", "**/tests/**"],
     plugins: { "import-x": importX },
     rules: {
-      "import-x/no-cycle": [
-        "error",
-        { allowUnsafeDynamicCyclicDependency: false },
-      ],
+      "import-x/no-cycle": ["error", { allowUnsafeDynamicCyclicDependency: false }],
     },
   },
   // Zone 4 — api domain purity (package-name zone). Files under an invariant
@@ -214,9 +205,9 @@ export const boundaryConfig: Linter.Config[] = [
       "apps/api/src/modules/**/domain/**/*.ts",
       // Admin is a flat module; its port and shared-type files stay in this
       // boundary so domain code cannot depend on admin infrastructure types.
-      "apps/api/src/modules/admin/admin-shared.ts",
-      "apps/api/src/modules/admin/admin-repository.port.ts",
-      "apps/api/src/modules/admin/admin-shared-types.ts",
+      "apps/api/src/modules/admin/admin-reopen-request-lifecycle/admin-shared.ts",
+      "apps/api/src/modules/admin/admin-reopen-request-lifecycle/admin-repository.port.ts",
+      "apps/api/src/modules/admin/admin-reopen-request-lifecycle/admin-shared-types.ts",
     ],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
@@ -224,13 +215,7 @@ export const boundaryConfig: Linter.Config[] = [
         {
           patterns: [
             {
-              group: [
-                "@prisma/client",
-                "@nestjs/*",
-                "ioredis",
-                "bullmq",
-                "nodemailer",
-              ],
+              group: ["@prisma/client", "@nestjs/*", "ioredis", "bullmq", "nodemailer"],
               message:
                 "domain/ is pure: no @prisma/client, @nestjs/*, ioredis, bullmq or nodemailer (value OR type) — a Prisma-typed transaction applicator belongs in application/, receiving its client through a port (module-import-boundaries).",
             },
@@ -252,23 +237,23 @@ export const boundaryConfig: Linter.Config[] = [
     files: [
       "apps/api/src/modules/activity/activity.service.ts",
       "apps/api/src/modules/admin/action-log.service.ts",
-      "apps/api/src/modules/admin/admin-repository.port.ts",
-      "apps/api/src/modules/analytics/analytics.service.ts",
+      "apps/api/src/modules/admin/admin-reopen-request-lifecycle/admin-repository.port.ts",
+      "apps/api/src/modules/analytics/analytics/analytics.service.ts",
       "apps/api/src/modules/archive/archive.service.ts",
-      "apps/api/src/modules/carry-over/carry-over.service.ts",
+      "apps/api/src/modules/carry-over/carry-over-2/carry-over.service.ts",
       "apps/api/src/modules/organization/organization.service.ts",
-      "apps/api/src/modules/pdf-export/pdf-export.service.ts",
+      "apps/api/src/modules/pdf-export/pdf-export-2/pdf-export.service.ts",
       "apps/api/src/modules/period/application/period.service.ts",
       "apps/api/src/modules/project-activity/project-activity.service.ts",
       "apps/api/src/modules/publication/application/publication.service.ts",
-      "apps/api/src/modules/reminders/reminders.service.ts",
-      "apps/api/src/modules/report-sections/application/report-sections.service.ts",
+      "apps/api/src/modules/reminders/reminders-2/reminders.service.ts",
+      "apps/api/src/modules/report-sections/application/report-sections/report-sections.service.ts",
       "apps/api/src/modules/review/application/review-actions.service.ts",
       "apps/api/src/modules/review/application/review.service.ts",
-      "apps/api/src/modules/search/application/search.service.ts",
+      "apps/api/src/modules/search/application/report-assistant-2/search.service.ts",
       "apps/api/src/modules/telemetry/telemetry.gauges.ts",
-      "apps/api/src/modules/telemetry/telemetry.service.ts",
-      "apps/api/src/modules/weekly-report/weekly-report.service.ts",
+      "apps/api/src/modules/telemetry/telemetry/telemetry.service.ts",
+      "apps/api/src/modules/weekly-report/weekly-report/weekly-report.service.ts",
     ],
     rules: {
       "@typescript-eslint/no-restricted-imports": [

@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import type { ItemColumn } from "../model/next-week-columns";
+import type { ItemColumn } from "../model/lead-submit-readiness/next-week-columns";
 import { BoardColumnHeader } from "./board-column-header";
 
 const PRODUCT_COLUMN: ItemColumn = {
@@ -55,9 +55,7 @@ describe("BoardColumnHeader", () => {
       />,
     );
 
-    await user.click(
-      screen.getByRole("button", { name: "Add item to Jira triage duty" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add item to Jira triage duty" }));
     expect(onAdd).toHaveBeenCalledWith({ activityId: "act-1" });
   });
 

@@ -2,7 +2,7 @@ import { reportSectionReadModelSchema } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../../test-utils/expect-defined";
-import { contentSummary } from "../ui/lead-row-format";
+import { contentSummary } from "../ui/dashboard-source-slot/lead-row-format";
 import { mapReviewDashboardData, mapWeeklyDashboardData } from "./dashboard";
 import {
   QUEUE_NOW,
@@ -18,11 +18,7 @@ import {
 describe("dashboard submissions KPI", () => {
   it("adds up when org-wide totals exceed the visible group sections", () => {
     const groupSections = Array.from({ length: 8 }, (_, index) =>
-      queueSection(
-        queueLeadId(index + 1),
-        `Lead ${index + 1}`,
-        index < 3 ? "submitted" : "draft",
-      ),
+      queueSection(queueLeadId(index + 1), `Lead ${index + 1}`, index < 3 ? "submitted" : "draft"),
     );
     // Head sees 8 group sections but the report counts 3 of 10 org-wide.
     const { kpi } = mapWeeklyDashboardData({
@@ -217,18 +213,14 @@ describe("dashboard lead queue", () => {
     });
 
     expect(new Set(mapped.leads.map((lead) => lead.id)).size).toBe(3);
-    expect(mapped.leads.find((lead) => lead.id === draft.leadId)).toMatchObject(
-      {
-        status: "draft",
-        lastEditAt: new Date("2026-07-16T11:30:00.000Z"),
-        reviewLabel: "Not reviewed",
-        reminderRuleId: "a0000000-0000-4000-a000-000000000600",
-        actions: { canOpen: true, canRemind: true },
-      },
-    );
-    expect(
-      mapped.leads.find((lead) => lead.id === submitted.leadId),
-    ).toMatchObject({
+    expect(mapped.leads.find((lead) => lead.id === draft.leadId)).toMatchObject({
+      status: "draft",
+      lastEditAt: new Date("2026-07-16T11:30:00.000Z"),
+      reviewLabel: "Not reviewed",
+      reminderRuleId: "a0000000-0000-4000-a000-000000000600",
+      actions: { canOpen: true, canRemind: true },
+    });
+    expect(mapped.leads.find((lead) => lead.id === submitted.leadId)).toMatchObject({
       reviewLabel: "Awaiting review",
       actions: { canReview: true, canRequestChanges: true, canRevoke: true },
     });
@@ -244,9 +236,7 @@ describe("dashboard lead queue", () => {
     const mapped = mapReviewDashboardData({
       review: [row],
       weeklyReport,
-      activity: queueActivity([
-        queueActivityRow(row.leadId, row.leadName, { content: 1 }),
-      ]),
+      activity: queueActivity([queueActivityRow(row.leadId, row.leadName, { content: 1 })]),
       now: QUEUE_NOW,
     });
 
@@ -283,9 +273,7 @@ describe("dashboard lead queue", () => {
       queueActivityRow(row.leadId, row.leadName, {
         content: 1,
         lastEditAt:
-          index === 2
-            ? new Date("2026-07-14T08:00:00.000Z")
-            : new Date("2026-07-16T11:00:00.000Z"),
+          index === 2 ? new Date("2026-07-14T08:00:00.000Z") : new Date("2026-07-16T11:00:00.000Z"),
         ...(index === 1 || index === 4 ? { status: "submitted" } : {}),
       }),
     );
@@ -346,9 +334,7 @@ describe("dashboard lead queue", () => {
     });
 
     const publishedRow = mapped.leads.find((lead) => lead.id === row.leadId);
-    const noSectionRow = mapped.leads.find(
-      (lead) => lead.id === noSection.leadId,
-    );
+    const noSectionRow = mapped.leads.find((lead) => lead.id === noSection.leadId);
     expect(publishedRow?.actions).toEqual({
       canOpen: true,
       canRemind: false,
@@ -373,9 +359,7 @@ describe("dashboard lead queue", () => {
   it("renders weekly section rows before review and activity resolve", () => {
     const row = queueReviewRow(queueLeadId(1), "Wendy Weekly");
     const mapped = mapReviewDashboardData({
-      weeklyReport: queueReport([
-        queueSection(row.leadId, row.leadName, "submitted"),
-      ]),
+      weeklyReport: queueReport([queueSection(row.leadId, row.leadName, "submitted")]),
       now: QUEUE_NOW,
     });
 

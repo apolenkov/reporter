@@ -24,23 +24,20 @@ import {
   sectionId,
   stageStatusId,
 } from "./seed-advanced.ids.js";
-import type { LeadConfig } from "./seed-advanced.leads.js";
-import { ACTIVE_LEAD_CONFIGS } from "./seed-advanced.leads.js";
+import type { LeadConfig } from "./seed-advanced/seed-advanced.leads.js";
+import { ACTIVE_LEAD_CONFIGS } from "./seed-advanced/seed-advanced.leads.js";
 import {
   upsertItem,
   upsertProjectStatus,
   upsertSection,
-} from "./seed-advanced.rows.js";
+} from "./seed-advanced/seed-advanced.rows.js";
 import {
   ownedStageNameAt,
   ownedStageNames,
   type StageOwnership,
-} from "./seed-advanced.stage-names.js";
-import type { SectionCounts } from "./seed-advanced.summary.js";
-import {
-  addSectionCounts,
-  NO_SECTION_COUNTS,
-} from "./seed-advanced.summary.js";
+} from "./seed-advanced-2/seed-advanced.stage-names.js";
+import type { SectionCounts } from "./seed-advanced-2/seed-advanced.summary.js";
+import { addSectionCounts, NO_SECTION_COUNTS } from "./seed-advanced-2/seed-advanced.summary.js";
 
 const activeReportId = SEED_REPORTS.active.id;
 
@@ -129,12 +126,7 @@ async function seedProductStatuses(
       });
       return (
         previous +
-        (await seedStageStatuses(
-          prisma,
-          cfg,
-          { projectId: product.id, productIdx },
-          ownership,
-        ))
+        (await seedStageStatuses(prisma, cfg, { projectId: product.id, productIdx }, ownership))
       );
     },
     Promise.resolve(0),
@@ -142,10 +134,7 @@ async function seedProductStatuses(
   return { projectStatuses: cfg.products.length, stageStatuses };
 }
 
-const currentStatusFor = (
-  cfg: LeadConfig,
-  index: number,
-): ItemWorkflowStatus =>
+const currentStatusFor = (cfg: LeadConfig, index: number): ItemWorkflowStatus =>
   cfg.leadIndex === LEAD_SLOT_PRIMARY && index === PAUSED_CURRENT_INDEX
     ? ItemWorkflowStatus.paused
     : workflowFor(index);
@@ -180,9 +169,7 @@ async function seedItems(
         ...(cfg.leadIndex === LEAD_SLOT_PRIMARY && i === PAUSED_CURRENT_INDEX
           ? { pausedReason: "Ожидаем подтверждение владельца этапа" }
           : {}),
-        stageNames: [
-          ownedStageNameAt(cfg.leadId, productId, cfg.leadIndex + i, ownership),
-        ],
+        stageNames: [ownedStageNameAt(cfg.leadId, productId, cfg.leadIndex + i, ownership)],
       };
     }),
     ...next.map((text, i) => {
@@ -216,10 +203,7 @@ async function seedItems(
 
 // Priority ranks mark the lead's first N items. Ranks are cleared first each
 // run so a shrunk list does not leave stale ranks on rows.
-export async function applyPriorityRanks(
-  prisma: PrismaClient,
-  cfg: LeadConfig,
-): Promise<void> {
+export async function applyPriorityRanks(prisma: PrismaClient, cfg: LeadConfig): Promise<void> {
   const { priorities } = contentFor(cfg.leadId);
   const reportSectionId = sectionId(ACTIVE_SUFFIX, cfg.leadIndex);
   await prisma.item.updateMany({
@@ -259,10 +243,7 @@ export async function seedActiveSections(
 ): Promise<SectionCounts> {
   return ACTIVE_LEAD_CONFIGS.reduce<Promise<SectionCounts>>(
     async (total, cfg) =>
-      addSectionCounts(
-        await total,
-        await seedLeadSection(prisma, cfg, ownership),
-      ),
+      addSectionCounts(await total, await seedLeadSection(prisma, cfg, ownership)),
     Promise.resolve(NO_SECTION_COUNTS),
   );
 }

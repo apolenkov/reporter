@@ -57,10 +57,7 @@ export class AiPromptLifecycleService {
     );
   }
 
-  async restore(
-    input: AiPromptRestoreInput,
-    actorId: string,
-  ): Promise<AiPromptOperationResult> {
+  async restore(input: AiPromptRestoreInput, actorId: string): Promise<AiPromptOperationResult> {
     return activateAiPromptRevision(
       {
         repository: this.repository,
@@ -79,10 +76,7 @@ export class AiPromptLifecycleService {
 
   async discard(input: AiPromptDiscardInput, actorId: string) {
     featureFromCatalog(this.catalog, input.featureKey);
-    const revision = await this.requireRevision(
-      input.featureKey,
-      input.revisionId,
-    );
+    const revision = await this.requireRevision(input.featureKey, input.revisionId);
     if (
       revision.lifecycle !== AiPromptBundleLifecycle.draft &&
       revision.lifecycle !== AiPromptBundleLifecycle.failed
@@ -91,15 +85,8 @@ export class AiPromptLifecycleService {
         "Only draft or failed AI prompt attempts can be discarded",
       );
     }
-    if (
-      !(await this.repository.discardDisposable(
-        input.featureKey,
-        input.revisionId,
-      ))
-    ) {
-      throw new AiPromptConflictError(
-        "AI prompt attempt could not be discarded",
-      );
+    if (!(await this.repository.discardDisposable(input.featureKey, input.revisionId))) {
+      throw new AiPromptConflictError("AI prompt attempt could not be discarded");
     }
     this.audit.record({
       event: "ai_prompt.discarded",

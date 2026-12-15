@@ -2,7 +2,7 @@ import { ItemWorkflowStatus } from "@prisma/client";
 
 import { LEAD_OLGA, LEAD_SERGEY } from "./seed-simple.ids.js";
 import type { LeadContent } from "./seed-simple.leads.js";
-import { ACTIVE_MONDAY, plusDaysUTC } from "./seed-simple.period.js";
+import { ACTIVE_MONDAY, plusDaysUTC } from "./seed-simple/seed-simple.period.js";
 
 // Demo decision deadline, as a day offset from the active Monday.
 const THREE_DS_ROLLOUT_DAYS = 14;
@@ -40,8 +40,7 @@ export const FINANCE_LEAD_CONTENT: Record<string, LeadContent> = {
     risk: {
       risk: "Риск: задержка ключей СБП-эквайринга от партнёра",
       impact: "Влияние: сдвиг релиза мобильного приложения на одну неделю",
-      mitigation:
-        "Митигация: ежедневный sync с менеджером партнёра, готов фолбэк-флоу",
+      mitigation: "Митигация: ежедневный sync с менеджером партнёра, готов фолбэк-флоу",
       severity: "at-risk",
     },
     decisions: [

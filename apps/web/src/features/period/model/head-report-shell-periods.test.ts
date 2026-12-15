@@ -1,22 +1,13 @@
-import type {
-  CompiledHistoryEntry,
-  WeeklyReportGetResponse,
-} from "@weeklyreport/shared";
+import type { CompiledHistoryEntry, WeeklyReportGetResponse } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { makeWeeklyReportFixture } from "../../../test-utils/report-section-fixtures";
 import { deriveHeadPeriods } from "./head-report-periods";
 
-type ActiveWeeklyReport = Extract<
-  WeeklyReportGetResponse,
-  { status: "active" }
->;
+type ActiveWeeklyReport = Extract<WeeklyReportGetResponse, { status: "active" }>;
 
 // Active leads, displayed follows; skip when the id is already reachable.
-function historyEntry(
-  reportId: string,
-  archived = false,
-): CompiledHistoryEntry {
+function historyEntry(reportId: string, archived = false): CompiledHistoryEntry {
   return {
     reportId,
     periodStart: new Date("2026-05-18T00:00:00.000Z"),
@@ -37,10 +28,11 @@ function historyEntry(
 
 function activeReport(
   reportId: string,
-  lifecycle: Pick<
-    ActiveWeeklyReport,
-    "periodState" | "periodStatus" | "archived"
-  > = { periodState: "open", periodStatus: "open", archived: false },
+  lifecycle: Pick<ActiveWeeklyReport, "periodState" | "periodStatus" | "archived"> = {
+    periodState: "open",
+    periodStatus: "open",
+    archived: false,
+  },
 ): WeeklyReportGetResponse {
   return {
     status: "active",
@@ -66,11 +58,7 @@ describe("deriveHeadPeriods", () => {
       "displayed-id",
     );
 
-    expect(periods.map((p) => p.id)).toEqual([
-      "active-id",
-      "displayed-id",
-      "hist-1",
-    ]);
+    expect(periods.map((p) => p.id)).toEqual(["active-id", "displayed-id", "hist-1"]);
     // Active is a non-published (current) week; displayed is published.
     expect(periods[0]?.isCurrent).toBe(true);
     expect(periods[1]?.isCurrent).toBe(false);

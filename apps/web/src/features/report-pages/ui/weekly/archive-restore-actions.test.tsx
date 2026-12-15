@@ -16,10 +16,7 @@ function mutationState(
   const isArchivePending = pending.archive ?? false;
   const isRestorePending = pending.restore ?? false;
   return {
-    isLifecyclePending:
-      isArchivePending ||
-      isRestorePending ||
-      (pending.publishOrReopen ?? false),
+    isLifecyclePending: isArchivePending || isRestorePending || (pending.publishOrReopen ?? false),
     archiveLabel: isArchivePending ? "Archiving…" : "Archive",
     restoreLabel: isRestorePending ? "Restoring…" : "Restore",
   };

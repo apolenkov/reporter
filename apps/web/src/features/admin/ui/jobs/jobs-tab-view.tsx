@@ -8,8 +8,8 @@ import {
 } from "@weeklyreport/shared";
 
 import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
-import { JobsSkeleton } from "../jobs-skeleton";
-import { JobsTableRow } from "../jobs-table-row";
+import { JobsSkeleton } from "../admin-tabs-mobile-select/jobs-skeleton";
+import { JobsTableRow } from "../jobs-tab/jobs-table-row";
 
 interface JobsTabViewProps {
   readonly queue: QueueName;
@@ -77,9 +77,7 @@ function JobsEmptyState({
       data-testid="jobs-empty-state"
       className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]"
     >
-      {queueIsClean
-        ? QUEUE_COPY[queue].empty
-        : "No failed jobs match the search."}
+      {queueIsClean ? QUEUE_COPY[queue].empty : "No failed jobs match the search."}
     </div>
   );
 }
@@ -91,10 +89,7 @@ function JobsListState({
   jobs,
   filteredJobs,
   queue,
-}: Pick<
-  JobsTabViewProps,
-  "isLoading" | "isError" | "error" | "jobs" | "filteredJobs" | "queue"
->) {
+}: Pick<JobsTabViewProps, "isLoading" | "isError" | "error" | "jobs" | "filteredJobs" | "queue">) {
   if (isLoading) return <JobsSkeleton />;
   if (isError) {
     return <JobsErrorState message={error?.message ?? "Unknown error"} />;
@@ -105,8 +100,7 @@ function JobsListState({
   return null;
 }
 
-const HEAD_CELL_CLASSNAME =
-  "px-4 py-3 font-semibold text-[var(--color-foreground)]";
+const HEAD_CELL_CLASSNAME = "px-4 py-3 font-semibold text-[var(--color-foreground)]";
 
 function JobsTable({
   jobs,
@@ -168,10 +162,7 @@ function JobsLoadMore({
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
-}: Pick<
-  JobsTabViewProps,
-  "hasNextPage" | "isFetchingNextPage" | "fetchNextPage"
->) {
+}: Pick<JobsTabViewProps, "hasNextPage" | "isFetchingNextPage" | "fetchNextPage">) {
   if (!hasNextPage) return null;
   return (
     <div className="flex justify-center">
@@ -213,18 +204,13 @@ export function JobsTabView(props: JobsTabViewProps) {
             ariaLabel="Search failed jobs"
             // R54: nothing to search in an empty queue.
             disabled={
-              !props.isLoading &&
-              !props.isError &&
-              props.jobs.length === 0 &&
-              props.search === ""
+              !props.isLoading && !props.isError && props.jobs.length === 0 && props.search === ""
             }
           />
         }
       />
       <JobsListState {...props} />
-      {props.filteredJobs.length > 0 && (
-        <JobsTable {...props} jobs={props.filteredJobs} />
-      )}
+      {props.filteredJobs.length > 0 && <JobsTable {...props} jobs={props.filteredJobs} />}
       <JobsLoadMore {...props} />
     </div>
   );

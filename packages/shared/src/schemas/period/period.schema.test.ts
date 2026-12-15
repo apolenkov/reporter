@@ -146,9 +146,7 @@ describe("manual period input — stored Report date format", () => {
           });
     expect(parsed.success).toBe(false);
     if (!parsed.success)
-      expect(parsed.error.issues).toContainEqual(
-        expect.objectContaining({ path: [field] }),
-      );
+      expect(parsed.error.issues).toContainEqual(expect.objectContaining({ path: [field] }));
   });
 
   it("accepts the UTC 2000 boundary and preserves omission/null", () => {

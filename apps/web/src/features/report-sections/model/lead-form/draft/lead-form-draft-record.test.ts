@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../../../../test-utils/expect-defined";
-import type { DecisionEntry, RiskEntry } from "../../types";
+import type { DecisionEntry, RiskEntry } from "../../status-overview-next-step/types";
 import {
   ACTIVITY_ID,
   makeDraftMergeSection,
@@ -40,9 +40,7 @@ const candidates = [
 ];
 
 describe.each(candidates)("scoped $kind creation", (record) => {
-  const withFields = (
-    fields: Partial<Pick<RiskEntry, "id" | "stableId" | "text" | "foreign">>,
-  ) =>
+  const withFields = (fields: Partial<Pick<RiskEntry, "id" | "stableId" | "text" | "foreign">>) =>
     record.kind === "risk"
       ? { kind: "risk" as const, entry: { ...record.entry, ...fields } }
       : { kind: "decision" as const, entry: { ...record.entry, ...fields } };
@@ -95,9 +93,7 @@ describe.each(candidates)("scoped $kind creation", (record) => {
       { stableId: "another-lineage" },
       { id: "reminted-id", text: "Changed" },
     ]) {
-      expect(
-        applyDraftPatch(first, { ...create, record: withFields(fields) }),
-      ).toBe(first);
+      expect(applyDraftPatch(first, { ...create, record: withFields(fields) })).toBe(first);
     }
   });
 
@@ -174,17 +170,13 @@ describe.each(candidates)("scoped $kind creation", (record) => {
       id: "server-id",
       stableId: identity.stableId,
     });
-    expect(
-      record.kind === "risk"
-        ? result.risks.at(-1)?.risk
-        : result.decisions.at(-1)?.text,
-    ).toBe("Typed after dispatch");
+    expect(record.kind === "risk" ? result.risks.at(-1)?.risk : result.decisions.at(-1)?.text).toBe(
+      "Typed after dispatch",
+    );
     expect(rows(result).slice(0, -1)).toEqual(rows(current).slice(0, -1));
     expect(applyDraftPatch(result, replace)).toBe(result);
     expect(applyDraftPatch(result, discard)).toBe(result);
-    expect(rows(applyDraftPatch(result, { ...discard, record: next }))).toEqual(
-      rows(section()),
-    );
+    expect(rows(applyDraftPatch(result, { ...discard, record: next }))).toEqual(rows(section()));
   });
 
   it.each(["text", "impact", "parent", "stages", "specific"])(
@@ -231,9 +223,7 @@ describe.each(candidates)("scoped $kind creation", (record) => {
   it("denies foreign, missing-lineage, old-section and submitted writes", () => {
     const current = section();
     for (const kind of ["create-record", "discard-created-record"] as const) {
-      expect(
-        applyDraftPatch(current, { ...create, kind, reportSectionId: "old" }),
-      ).toBe(current);
+      expect(applyDraftPatch(current, { ...create, kind, reportSectionId: "old" })).toBe(current);
       for (const fields of [{ foreign: true }, { stableId: undefined }]) {
         expect(
           applyDraftPatch(current, {

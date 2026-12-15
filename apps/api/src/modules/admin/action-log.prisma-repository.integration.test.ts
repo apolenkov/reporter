@@ -4,7 +4,7 @@ import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../test-utils/prisma-test-helper.js";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { ActionLogPrismaRepository } from "./action-log.prisma-repository.js";
 
 const SHARED_TIME = new Date("2026-07-22T12:00:00.000Z");

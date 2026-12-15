@@ -17,7 +17,7 @@ import {
   REPORTS_LATEST_ROUTE,
   REPORTS_ROUTE,
   REPORTS_TRENDS_ROUTE,
-} from "./nav-links";
+} from "./nav-links/nav-links";
 
 const NAV_ICON_COMMON = {
   size: 14,

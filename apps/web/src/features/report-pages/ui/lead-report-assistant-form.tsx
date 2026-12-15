@@ -63,8 +63,8 @@ export function LeadReportAssistantForm({
         </Button>
       </div>
       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-        This exchange stays in memory while you use the app. Reloading, signing
-        out, or switching accounts clears it.
+        This exchange stays in memory while you use the app. Reloading, signing out, or switching
+        accounts clears it.
       </p>
     </form>
   );

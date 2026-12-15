@@ -109,7 +109,7 @@ requirement.
 
 ### Requirement: Sign-in context stays readable across viewport widths
 
-The sign-in panel in `apps/web/src/app/login-page.client.tsx` MUST visibly label
+The sign-in panel in `apps/web/src/app/login-page-roles/login-page.client.tsx` MUST visibly label
 the available development-role choices as sign-in options. Each role choice
 MUST have a minimum height of 44 CSS pixels and readable 14 CSS pixel text.
 The sign-in column MUST carry a visible "Sign in" level-two heading, and from

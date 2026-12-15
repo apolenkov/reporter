@@ -90,18 +90,13 @@ function renderButton(options: {
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
 
   const rendered = render(
-    <ExportPdfButton
-      reportId={REPORT_ID}
-      periodStatus={options.periodStatus ?? "published"}
-    />,
+    <ExportPdfButton reportId={REPORT_ID} periodStatus={options.periodStatus ?? "published"} />,
     { wrapper: Wrapper },
   );
 
@@ -131,9 +126,7 @@ describe("ExportPdfButton", () => {
     toastSuccess.mockClear();
     toastError.mockClear();
     anchorClick.mockClear();
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-      anchorClick,
-    );
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(anchorClick);
     vi.unstubAllGlobals();
     window.sessionStorage.clear();
   });
@@ -143,10 +136,7 @@ describe("ExportPdfButton", () => {
 
     const button = screen.getByRole("button", { name: "Export PDF" });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute(
-      "aria-describedby",
-      `${REPORT_ID}-export-pdf-disabled-reason`,
-    );
+    expect(button).toHaveAttribute("aria-describedby", `${REPORT_ID}-export-pdf-disabled-reason`);
     expect(button).toHaveAccessibleDescription(DISABLED_REASON);
     expect(screen.getByText(DISABLED_REASON)).toHaveClass("sr-only");
   });
@@ -165,12 +155,8 @@ describe("ExportPdfButton", () => {
   it("drops the reason caption once the report is published", () => {
     renderButton({ statusQuery: COMPLETED_STATUS, periodStatus: "published" });
 
-    expect(
-      screen.getByRole("button", { name: "Export PDF" }),
-    ).toHaveTextContent("Export PDF");
-    expect(
-      screen.queryByTestId("export-pdf-disabled-caption"),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export PDF" })).toHaveTextContent("Export PDF");
+    expect(screen.queryByTestId("export-pdf-disabled-caption")).not.toBeInTheDocument();
   });
 
   it("stays disabled while the report is reopened", () => {
@@ -208,9 +194,7 @@ describe("ExportPdfButton", () => {
     expect(trigger).toHaveAccessibleDescription(DISABLED_REASON);
     expect(trigger).toHaveAttribute("aria-describedby", tooltip.id);
     expect(button).toBeDisabled();
-    expect(
-      expectDefined(captured["pdfExport.request"]).mutationFn,
-    ).not.toHaveBeenCalled();
+    expect(expectDefined(captured["pdfExport.request"]).mutationFn).not.toHaveBeenCalled();
 
     await user.unhover(trigger);
     // Leave both surfaces and the area that permits travel into the tooltip.
@@ -218,9 +202,7 @@ describe("ExportPdfButton", () => {
       target: document.body,
       coords: { clientX: 1000, clientY: 1000 },
     });
-    await waitFor(() =>
-      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
     expect(trigger).toHaveAccessibleDescription(DISABLED_REASON);
     expect(trigger).toHaveAttribute("aria-describedby", reason.id);
   });
@@ -254,14 +236,10 @@ describe("ExportPdfButton", () => {
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAccessibleDescription(DISABLED_REASON);
     expect(button).toBeDisabled();
-    expect(
-      expectDefined(captured["pdfExport.request"]).mutationFn,
-    ).not.toHaveBeenCalled();
+    expect(expectDefined(captured["pdfExport.request"]).mutationFn).not.toHaveBeenCalled();
 
     act(() => trigger.blur());
-    await waitFor(() =>
-      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
     expect(trigger).toHaveAccessibleDescription(DISABLED_REASON);
     expect(trigger).toHaveAttribute("aria-describedby", reason.id);
   });
@@ -313,18 +291,17 @@ describe("ExportPdfButton", () => {
 
   it("keeps the completed artifact fallback after a subsequent request fails", async () => {
     const { captured } = renderButton({ statusQuery: COMPLETED_STATUS });
-    const requestMutation = expectDefined(
-      captured["pdfExport.request"],
-    ).mutationFn;
+    const requestMutation = expectDefined(captured["pdfExport.request"]).mutationFn;
     requestMutation
       .mockResolvedValueOnce({ jobId: JOB_ID })
       .mockRejectedValueOnce(new Error("request failed"));
 
     const button = screen.getByRole("button", { name: "Export PDF" });
     await userEvent.click(button);
-    expect(
-      await screen.findByRole("link", { name: "Download PDF" }),
-    ).toHaveAttribute("href", ARTIFACT_URL);
+    expect(await screen.findByRole("link", { name: "Download PDF" })).toHaveAttribute(
+      "href",
+      ARTIFACT_URL,
+    );
     await waitFor(() => expect(button).not.toBeDisabled());
 
     await userEvent.click(button);
@@ -356,10 +333,7 @@ describe("ExportPdfButton", () => {
     const resolvedHref = new URL(fallbackHref, window.location.origin);
     expect(resolvedHref.origin).toBe(window.location.origin);
     expect(resolvedHref.pathname).toBe(`/pdfs/${JOB_ID}.pdf`);
-    expect(link).toHaveClass(
-      "max-md:min-h-[var(--touch-target-min)]",
-      "focus-visible:ring-2",
-    );
+    expect(link).toHaveClass("max-md:min-h-[var(--touch-target-min)]", "focus-visible:ring-2");
     expect(anchorClick).toHaveBeenCalledTimes(1);
     expect(openMock).not.toHaveBeenCalled();
     expect(toastSuccess).toHaveBeenCalledTimes(1);
@@ -368,31 +342,29 @@ describe("ExportPdfButton", () => {
 
   it("resumes an active job after remount and clears its tab-scoped identity on completion", async () => {
     const first = renderButton({ statusQuery: "pending" });
-    expectDefined(
-      first.captured["pdfExport.request"],
-    ).mutationFn.mockResolvedValue({ jobId: JOB_ID });
+    expectDefined(first.captured["pdfExport.request"]).mutationFn.mockResolvedValue({
+      jobId: JOB_ID,
+    });
 
     await userEvent.click(screen.getByRole("button", { name: "Export PDF" }));
 
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Export PDF" }),
-      ).toHaveAttribute("aria-busy", "true");
+      expect(screen.getByRole("button", { name: "Export PDF" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
     });
     expect(window.sessionStorage).toHaveLength(1);
     expect(window.sessionStorage.key(0)).toContain(REPORT_ID);
-    expect(
-      window.sessionStorage.getItem(
-        expectDefined(window.sessionStorage.key(0)),
-      ),
-    ).toBe(JOB_ID);
+    expect(window.sessionStorage.getItem(expectDefined(window.sessionStorage.key(0)))).toBe(JOB_ID);
 
     first.unmount();
     renderButton({ statusQuery: COMPLETED_STATUS });
 
-    expect(
-      await screen.findByRole("link", { name: "Download PDF" }),
-    ).toHaveAttribute("href", ARTIFACT_URL);
+    expect(await screen.findByRole("link", { name: "Download PDF" })).toHaveAttribute(
+      "href",
+      ARTIFACT_URL,
+    );
     expect(anchorClick).toHaveBeenCalledTimes(1);
     expect(window.sessionStorage).toHaveLength(0);
   });
@@ -406,13 +378,12 @@ describe("ExportPdfButton", () => {
     });
 
     await userEvent.click(screen.getByRole("button", { name: "Export PDF" }));
-    expect(
-      await screen.findByRole("link", { name: "Download PDF" }),
-    ).toHaveAttribute("href", ARTIFACT_URL);
-
-    rerender(
-      <ExportPdfButton reportId={SECOND_REPORT_ID} periodStatus="published" />,
+    expect(await screen.findByRole("link", { name: "Download PDF" })).toHaveAttribute(
+      "href",
+      ARTIFACT_URL,
     );
+
+    rerender(<ExportPdfButton reportId={SECOND_REPORT_ID} periodStatus="published" />);
 
     await waitFor(() => {
       expect(screen.queryByRole("link", { name: "Download PDF" })).toBeNull();

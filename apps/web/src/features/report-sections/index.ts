@@ -15,14 +15,12 @@ export type {
 export { crossAuthorContentFetchEnabled } from "./model/cross-author/cross-author-content-gate";
 export type { DraftStageMemory } from "./model/draft-stage-memory";
 export { createDraftStageMemory } from "./model/draft-stage-memory";
-export {
-  formSectionOf,
-  withFormSection,
-  withSlideSections,
-} from "./model/form-section";
+export { formSectionOf, withFormSection, withSlideSections } from "./model/form-section";
 export { STATUS_BADGE } from "./model/item-card-style";
 export { buildItemDialogProps } from "./model/item-dialog-props";
-export { persistableItemStatusToWorkflow } from "./model/item-status";
+export { persistableItemStatusToWorkflow } from "./model/item-status/item-status";
+export type { CrossAuthorRow } from "./model/item-status/lead-cross-author";
+export type { CrossAuthorContentRow } from "./model/item-status/lead-cross-author-content";
 export {
   buildConfirmAllCarriedPatch,
   buildConfirmCarriedItemPatch,
@@ -36,22 +34,6 @@ export {
   type ItemStatusInput,
   itemStatusRiskText,
 } from "./model/lead-actions/lead-item-status-patch";
-export type { CrossAuthorRow } from "./model/lead-cross-author";
-export type { CrossAuthorContentRow } from "./model/lead-cross-author-content";
-export type {
-  LeadActivityCard,
-  LeadDecisionEntry,
-  LeadKanbanItem,
-  LeadReviewFeedbackRecord,
-  LeadRiskEntry,
-  MappedLeadForm,
-} from "./model/lead-form";
-export {
-  mapLeadFormData,
-  mapLeadItems,
-  mapLeadReviewFeedback,
-  ownedStagesForProject,
-} from "./model/lead-form";
 export type { DraftPatch } from "./model/lead-form/draft/lead-form-draft-patch";
 export { applyDraftPatch } from "./model/lead-form/draft/lead-form-draft-patch";
 export { matchesCreatedRecord } from "./model/lead-form/draft/lead-form-draft-record";
@@ -66,59 +48,68 @@ export type {
   LeadFormLoadedContext,
   SubmitOutcome,
 } from "./model/lead-form/lead-form-submit-context";
-export { leadPeriodLabel } from "./model/lead-form/lead-period-label";
-export type { RiskPrefillRequest } from "./model/lead-form/risk-prefill";
-export type { HistoryEntry } from "./model/lead-history";
+export { leadPeriodLabel } from "./model/lead-form/lead-form-write-port/lead-period-label";
+export type { RiskPrefillRequest } from "./model/lead-form/lead-form-write-port/risk-prefill";
+export type {
+  LeadActivityCard,
+  LeadDecisionEntry,
+  LeadKanbanItem,
+  LeadReviewFeedbackRecord,
+  LeadRiskEntry,
+  MappedLeadForm,
+} from "./model/lead-form-2/lead-form";
 export {
-  mapCompiledHistoryEntries,
-  mapHistoryEntries,
-} from "./model/lead-history";
-export { sectionToDraftPayload } from "./model/lead-section-draft-payload";
-export type { LeadStatus } from "./model/lead-status";
-export { deriveLeadStatus } from "./model/lead-status";
-export type { LeadSubmitReadiness } from "./model/lead-submit-readiness";
-export { pendingReviewLabel } from "./model/lead-submit-readiness";
-export { isBoardEmpty, splitItemBoard } from "./model/next-week-columns";
-export { sortByPriorityRank } from "./model/priority/priority-sort";
-export type { ParentActivityOption, RecordParent } from "./model/record-parent";
-export { resolveRecordParent } from "./model/record-parent";
-export { reportHasContent } from "./model/report-content";
-export { projectReportHealthPulse } from "./model/report-health-pulse";
-export { toNavigationPeriod } from "./model/report-period";
+  mapLeadFormData,
+  mapLeadItems,
+  mapLeadReviewFeedback,
+  ownedStagesForProject,
+} from "./model/lead-form-2/lead-form";
+export type { HistoryEntry } from "./model/lead-form-2/lead-history";
+export { mapCompiledHistoryEntries, mapHistoryEntries } from "./model/lead-form-2/lead-history";
+export { sectionToDraftPayload } from "./model/lead-form-2/lead-section-draft-payload";
+export type { LeadStatus } from "./model/lead-form-2/lead-status";
+export { deriveLeadStatus } from "./model/lead-form-2/lead-status";
+export type { LeadSubmitReadiness } from "./model/lead-submit-readiness/lead-submit-readiness";
+export { pendingReviewLabel } from "./model/lead-submit-readiness/lead-submit-readiness";
+export { isBoardEmpty, splitItemBoard } from "./model/lead-submit-readiness/next-week-columns";
+export type {
+  ParentActivityOption,
+  RecordParent,
+} from "./model/lead-submit-readiness/record-parent";
+export { resolveRecordParent } from "./model/lead-submit-readiness/record-parent";
+export { reportHasContent } from "./model/lead-submit-readiness/report-content";
+export { projectReportHealthPulse } from "./model/lead-submit-readiness/report-health-pulse";
+export { toNavigationPeriod } from "./model/lead-submit-readiness/report-period";
 export {
   STAGE_CHIP_BOX_HEIGHT,
   STAGE_ICONS,
   STATUS_CONFIG,
-} from "./model/stage-chip-config";
+} from "./model/lead-submit-readiness/stage-chip-config";
+export { sortByPriorityRank } from "./model/priority/priority-sort";
 export {
   computeEffectiveStageNames,
   isZeroOwnedStageDeadEnd,
   resolveInitialStageNames,
-} from "./model/stage-ownership";
-export { canonicalStageNames, riskCoversStage } from "./model/stage-tags";
+} from "./model/stage-ownership/stage-ownership";
+export { canonicalStageNames, riskCoversStage } from "./model/stage-ownership/stage-tags";
+export {
+  buildStatusOverviewLineage,
+  countPendingPlans,
+} from "./model/stage-ownership/status-overview-lineage";
 export type {
   StatusOverviewCreateTarget,
   StatusOverviewEditTarget,
   StatusOverviewItem,
   StatusOverviewModel,
   StatusOverviewRecordTarget,
-} from "./model/status-overview";
-export { projectStatusOverview } from "./model/status-overview";
-export {
-  buildStatusOverviewLineage,
-  countPendingPlans,
-} from "./model/status-overview-lineage";
-export type { PlanVerdict } from "./model/status-overview-verdict";
-export { planVerdictWrite } from "./model/status-overview-verdict";
-export {
-  annotateOwnRiskCoverage,
-  applyRiskSeverityFloor,
-  coveringRisksForStage,
-} from "./model/status-risk/lead-form-risk-coverage";
+} from "./model/status-overview-next-step/status-overview";
+export { projectStatusOverview } from "./model/status-overview-next-step/status-overview";
+export type { PlanVerdict } from "./model/status-overview-next-step/status-overview-verdict";
+export { planVerdictWrite } from "./model/status-overview-next-step/status-overview-verdict";
 export {
   stageStatusToTraffic,
   trafficToStageStatus,
-} from "./model/traffic-light";
+} from "./model/status-overview-next-step/traffic-light";
 export type {
   DecisionEntry,
   KanbanItem,
@@ -127,12 +118,17 @@ export type {
   RiskEntry,
   StageAssignment,
   StageStatus,
-} from "./model/types";
+} from "./model/status-overview-next-step/types";
+export {
+  annotateOwnRiskCoverage,
+  applyRiskSeverityFloor,
+  coveringRisksForStage,
+} from "./model/status-risk/lead-form-risk-coverage";
 export {
   mapWeeklyReport,
   mapWeeklyReportLeadGroups,
   mapWeeklyReportLeadOverview,
-} from "./model/weekly-report";
+} from "./model/weekly-report-groupers/weekly-report";
 export type {
   LeadOverviewRow,
   MapWeeklyReportResult,
@@ -142,7 +138,7 @@ export type {
   WeeklyReportDecision,
   WeeklyReportItem,
   WeeklyReportRisk,
-} from "./model/weekly-report-types";
+} from "./model/weekly-report-groupers/weekly-report-types";
 export { ActivityStatusStrip } from "./ui/activity/activity-status-strip";
 export { UnifiedActivitySection } from "./ui/activity/unified-activity-section";
 export { BoardEmptyState } from "./ui/board-empty-state";
@@ -152,43 +148,43 @@ export {
   DraftStageMemoryScopeProvider,
   useDraftStageMemory,
 } from "./ui/draft-stage-memory-context";
-export { ItemCard } from "./ui/item-card";
 export { PublishedRecordMarker } from "./ui/item-card-actions";
-export { ItemDialogStack } from "./ui/item-dialog-stack";
-export { ItemEditDialog } from "./ui/item-edit-dialog";
+export { ItemCard } from "./ui/item-card-status-icons/item-card";
+export { ItemDialogStack } from "./ui/item-card-status-icons/item-dialog-stack";
 export {
   defaultCreateStatus,
   resolveSaveProduct,
-} from "./ui/item-edit-dialog-helpers";
+} from "./ui/item-card-status-icons/item-edit-dialog-helpers";
+export { ItemEditDialog } from "./ui/item-edit-dialog/item-edit-dialog";
 export {
   createItemEditDraftStore,
   type ItemEditDraftStore,
-} from "./ui/item-edit-draft-store";
-export { ItemInlineEditor } from "./ui/item-inline-editor";
+} from "./ui/item-edit-dialog/item-edit-draft-store";
+export { ItemInlineEditor } from "./ui/item-inline-editor/item-inline-editor";
 export {
   type ItemReplyPort,
   ItemReplyProvider,
   type ItemReplyScope,
-} from "./ui/item-reply-context";
-export { useItemReplyScope } from "./ui/item-reply-context";
+} from "./ui/item-inline-editor/item-reply-context";
+export { useItemReplyScope } from "./ui/item-inline-editor/item-reply-context";
 export { NextWeekSection } from "./ui/next-week/next-week-section";
 export {
   type ActiveRecordEditor,
   OverviewRecordContext,
-} from "./ui/overview-record-context";
-export { ParentPicker } from "./ui/parent-picker";
+} from "./ui/overview-record-context/overview-record-context";
+export { ParentPicker } from "./ui/overview-week-grid/parent-picker";
+export { StageChip } from "./ui/overview-week-grid/stage-chip";
+export { StageStep } from "./ui/overview-week-grid/stage-step";
 export { PortfolioOverviewTable } from "./ui/portfolio/portfolio-overview-table";
 export {
   DecisionRecordContent,
   ItemRecordContent,
   RiskRecordContent,
 } from "./ui/records/report-record-rows";
-export { StageChip } from "./ui/stage-chip";
-export { StageStep } from "./ui/stage-step";
-export { StatusOverview } from "./ui/status-overview";
+export { StatusOverview } from "./ui/status-overview/status-overview";
+export { unfinishedRecordLabel } from "./ui/status-overview/unfinished-record-label";
 export type {
   StatusOverviewEditorSlot,
   StatusOverviewRecordSlot,
-} from "./ui/status-overview-editor-slot";
-export { StatusOverviewInlineItemEditor } from "./ui/status-overview-inline-item-editor";
-export { unfinishedRecordLabel } from "./ui/unfinished-record-label";
+} from "./ui/status-overview-activity-draft/status-overview-editor-slot";
+export { StatusOverviewInlineItemEditor } from "./ui/status-overview-inline-item-editor/status-overview-inline-item-editor";

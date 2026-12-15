@@ -8,7 +8,7 @@ import {
   groupProductEdgeInputSchema,
   groupProductSchema,
   myHistoryEntrySchema,
-} from "../report.js";
+} from "../report-assistant-search-plan/report.js";
 
 const uuid = () => randomUUID();
 
@@ -120,9 +120,7 @@ describe("compiledHistoryEntrySchema", () => {
 
   it("requires the reopened flag", () => {
     const { reopened: _reopened, ...withoutFlag } = validEntry();
-    expect(compiledHistoryEntrySchema.safeParse(withoutFlag).success).toBe(
-      false,
-    );
+    expect(compiledHistoryEntrySchema.safeParse(withoutFlag).success).toBe(false);
   });
 
   it("rejects a negative aggregate count", () => {
@@ -146,20 +144,15 @@ describe("myHistoryEntrySchema — Report period date format", () => {
     submittedAt: null,
     publishedAt: null,
   };
-  it.each(["periodStart", "periodEnd"] as const)(
-    "rejects pre-2000 %s",
-    (field) => {
-      const result = myHistoryEntrySchema.safeParse({
-        ...entry,
-        [field]: "1999-12-31T23:59:59.999Z",
-      });
-      expect(result.success).toBe(false);
-      if (!result.success)
-        expect(result.error.issues).toContainEqual(
-          expect.objectContaining({ path: [field] }),
-        );
-    },
-  );
+  it.each(["periodStart", "periodEnd"] as const)("rejects pre-2000 %s", (field) => {
+    const result = myHistoryEntrySchema.safeParse({
+      ...entry,
+      [field]: "1999-12-31T23:59:59.999Z",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(result.error.issues).toContainEqual(expect.objectContaining({ path: [field] }));
+  });
   it("keeps boundary, optional totals, nullable publication and nonperiod timestamps", () => {
     const result = myHistoryEntrySchema.parse({
       ...entry,

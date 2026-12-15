@@ -1,34 +1,22 @@
 import type { Strategy as SamlStrategy } from "@node-saml/passport-saml";
 import type { PrismaClient } from "@prisma/client";
 import type { UserSession } from "@weeklyreport/shared";
-import type {
-  Express,
-  NextFunction,
-  Request,
-  RequestHandler,
-  Response,
-} from "express";
+import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
 import express from "express";
 import passport from "passport";
 
 import { SAML_CALLBACK_URLENCODED_LIMIT } from "../../infrastructure/http/ingress-limits.js";
 import { loginAttemptsTotal } from "../../infrastructure/metrics/metrics.registry.js";
-import {
-  ANONYMOUS_USER_ID,
-  UNKNOWN_CLIENT_IP,
-} from "../../lib/actor-sentinels.js";
+import { ANONYMOUS_USER_ID, UNKNOWN_CLIENT_IP } from "../../lib/actor-sentinels.js";
 import type { AuditLogger } from "../../lib/audit-logger.js";
-import { requireEnv } from "../../lib/env.js";
-import {
-  type createAuthController,
-  createSessionCookie,
-} from "./auth.controller.js";
+import { requireEnv } from "../../lib/dev-auth-fence/env.js";
+import { type createAuthController, createSessionCookie } from "./auth.controller.js";
 import { mountDevLoginRoutes } from "./dev-login.routes.js";
 import {
   buildUserSession,
   type ProvisionLeadWorkspace,
   type SamlProfile,
-} from "./user-session.js";
+} from "./saml/user-session.js";
 
 interface AuthRouteDeps {
   prisma: PrismaClient;
@@ -53,12 +41,7 @@ function rejectSamlAssertion(
   loginAttemptsTotal.inc({ method: "saml", outcome: "fail" });
   // FRONTEND_URL is a validated URL but may carry a trailing slash; resolve
   // the fixed error path against it instead of concatenating.
-  res.redirect(
-    new URL(
-      "/auth/error?reason=invalid_assertion",
-      deps.frontendUrl,
-    ).toString(),
-  );
+  res.redirect(new URL("/auth/error?reason=invalid_assertion", deps.frontendUrl).toString());
 }
 
 export function createSamlAuthenticationCallback(
@@ -98,13 +81,8 @@ export function createSamlCallbackHandler(deps: AuthRouteDeps): RequestHandler {
         return;
       }
 
-      const session = await buildUserSession(
-        deps.prisma,
-        profile,
-        deps.provisionLeadWorkspace,
-      );
-      const { setCookieHeader } =
-        deps.authController.issueSessionCookie(session);
+      const session = await buildUserSession(deps.prisma, profile, deps.provisionLeadWorkspace);
+      const { setCookieHeader } = deps.authController.issueSessionCookie(session);
 
       deps.auditLogger.loginSuccess({
         userId: session.userId,
@@ -163,10 +141,7 @@ export function createLogoutHandler(
     // Present Origin must be a configured frontend origin; missing Origin passes
     // (same-origin form / server-to-server), matching revalidate-org CSRF.
     const requestOrigin = request.headers.origin;
-    if (
-      requestOrigin !== undefined &&
-      !deps.allowedOrigins.has(requestOrigin)
-    ) {
+    if (requestOrigin !== undefined && !deps.allowedOrigins.has(requestOrigin)) {
       res.status(HTTP_FORBIDDEN).json({ error: "Forbidden" });
       return;
     }
@@ -210,9 +185,7 @@ function mountSamlRoutes(
     // else reaching here is a wiring bug — refuse to boot rather than serve
     // an auth surface with no way to log in.
     if (deps.env.AUTH_DEV_MODE !== "true") {
-      throw new Error(
-        "mountAuthRoutes: a SAML strategy is required when AUTH_DEV_MODE is off",
-      );
+      throw new Error("mountAuthRoutes: a SAML strategy is required when AUTH_DEV_MODE is off");
     }
     expressApp.post("/auth/saml/callback", createSamlUnavailableHandler());
     return;

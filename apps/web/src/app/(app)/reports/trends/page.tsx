@@ -2,10 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import {
-  deriveTrendsWindow,
-  latestPeriodPair,
-} from "../../../../features/analytics";
+import { deriveTrendsWindow, latestPeriodPair } from "../../../../features/analytics";
 import { LeadSubmissionsTable } from "../../../../features/analytics/ui/lead-submissions.table";
 import { PeriodComparisonTable } from "../../../../features/analytics/ui/period-comparison.table";
 import { TrafficLightHistoryTable } from "../../../../features/analytics/ui/traffic-light-history.table";
@@ -76,18 +73,13 @@ function TrafficLightTrendsSection({
       }}
     >
       {historyData !== undefined ? (
-        <TrafficLightHistoryTable
-          {...historyData}
-          headingId="trends-history-heading"
-        />
+        <TrafficLightHistoryTable {...historyData} headingId="trends-history-heading" />
       ) : null}
     </TrendsSection>
   );
 }
 
-function LeadSubmissionsTrendsSection({
-  velocity,
-}: Pick<TrendsQueries, "velocity">) {
+function LeadSubmissionsTrendsSection({ velocity }: Pick<TrendsQueries, "velocity">) {
   return (
     <TrendsSection
       headingId="trends-submissions-heading"
@@ -100,10 +92,7 @@ function LeadSubmissionsTrendsSection({
       }}
     >
       {velocity.data !== undefined ? (
-        <LeadSubmissionsTable
-          rows={velocity.data}
-          headingId="trends-submissions-heading"
-        />
+        <LeadSubmissionsTable rows={velocity.data} headingId="trends-submissions-heading" />
       ) : null}
     </TrendsSection>
   );
@@ -134,10 +123,7 @@ function PeriodComparisonTrendsSection({
       onRetry={retry}
     >
       {comparison.data !== undefined && periodPair !== null ? (
-        <PeriodComparisonTable
-          {...comparison.data}
-          headingId="trends-comparison-heading"
-        />
+        <PeriodComparisonTable {...comparison.data} headingId="trends-comparison-heading" />
       ) : null}
     </TrendsSection>
   );

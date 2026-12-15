@@ -13,7 +13,7 @@ import {
   assertReviewEntitlementByUserId,
   lockEditableReport,
   lockReviewUsers,
-} from "./review-write-gate.js";
+} from "./review-lead-discussion/review-write-gate.js";
 
 // Version lock as a guarded WRITE, not a plain read: the no-op update row-locks
 // the section, so a concurrent re-submit either committed first (zero rows) or
@@ -72,12 +72,10 @@ async function unsubmitOnChangesRequested(
   if (params.verdict !== "changes_requested" || currentStatus !== "submitted") {
     return false;
   }
-  const count = await applyRevokeTransition(
-    tx,
-    params.sectionId,
-    params.reviewerId,
-    { scope: {}, expectedVersion: params.expectedVersion },
-  );
+  const count = await applyRevokeTransition(tx, params.sectionId, params.reviewerId, {
+    scope: {},
+    expectedVersion: params.expectedVersion,
+  });
   return count > 0;
 }
 
@@ -94,9 +92,7 @@ export function writeVerdict(
       },
     });
     if (!before) {
-      throw new ReviewNotFoundError(
-        "The section no longer exists; a verdict cannot be recorded.",
-      );
+      throw new ReviewNotFoundError("The section no longer exists; a verdict cannot be recorded.");
     }
     await lockReviewUsers(tx, [params.reviewerId, before.authorId]);
     await lockEditableReport(tx, before.reportId);
@@ -110,23 +106,15 @@ export function writeVerdict(
       },
     });
     if (section?.reportId !== before.reportId) {
-      throw new ReviewNotFoundError(
-        "The section no longer exists; a verdict cannot be recorded.",
-      );
+      throw new ReviewNotFoundError("The section no longer exists; a verdict cannot be recorded.");
     }
     if (section.authorId !== before.authorId) {
-      throw new ReviewConstraintError(
-        "The section owner changed; reload and re-decide.",
-      );
+      throw new ReviewConstraintError("The section owner changed; reload and re-decide.");
     }
     if (!section.author.reportingGroupId) {
       throw new ReviewNotFoundError("Review group not found.");
     }
-    await assertReviewEntitlementByUserId(
-      tx,
-      params.reviewerId,
-      section.author.reportingGroupId,
-    );
+    await assertReviewEntitlementByUserId(tx, params.reviewerId, section.author.reportingGroupId);
     await lockSectionVersion(tx, params.sectionId, params.expectedVersion);
     await upsertVerdict(tx, params);
     return {

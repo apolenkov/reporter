@@ -1,16 +1,9 @@
-import {
-  AiPromptBundleLifecycle,
-  AiProviderLifecycle,
-  AiProviderProfile,
-} from "@prisma/client";
+import { AiPromptBundleLifecycle, AiProviderLifecycle, AiProviderProfile } from "@prisma/client";
 import type { AiPromptContents } from "@weeklyreport/shared";
-import {
-  AI_PROMPT_SLOT_CONTENT_LIMIT,
-  AI_PROMPT_SLOT_KEYS,
-} from "@weeklyreport/shared";
+import { AI_PROMPT_SLOT_CONTENT_LIMIT, AI_PROMPT_SLOT_KEYS } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import type { StoredAiProviderRevision } from "../../ai-provider/infrastructure/ai-provider.repository.js";
+import type { StoredAiProviderRevision } from "../../ai-provider/infrastructure/ai-provider/ai-provider.repository.js";
 import type {
   AiPromptRepository,
   StoredAiFeaturePromptControl,
@@ -22,10 +15,7 @@ import {
   composePromptSet,
 } from "./ai-feature-prompt-catalog.js";
 import { AiPromptService } from "./ai-prompt.service.js";
-import {
-  AiPromptConfigurationError,
-  AiPromptConflictError,
-} from "./ai-prompt.service-support.js";
+import { AiPromptConfigurationError, AiPromptConflictError } from "./ai-prompt.service-support.js";
 
 const revisionId = "659b2767-0f86-41e2-b025-49730ca010e4";
 const providerId = "759b2767-0f86-41e2-b025-49730ca010e4";
@@ -35,9 +25,7 @@ const lockedCoreSnapshot = Object.fromEntries(
   baseline.slots.map(({ slot, lockedCore }) => [slot, lockedCore]),
 );
 
-const provider = (
-  overrides: Partial<StoredAiProviderRevision> = {},
-): StoredAiProviderRevision => ({
+const provider = (overrides: Partial<StoredAiProviderRevision> = {}): StoredAiProviderRevision => ({
   id: providerId,
   generationProfile: AiProviderProfile.mistral,
   generationBaseUrl: "https://api.mistral.ai/v1",
@@ -82,9 +70,7 @@ const provider = (
   ...overrides,
 });
 
-const bundle = (
-  lifecycle: AiPromptBundleLifecycle,
-): StoredAiPromptBundleRevision => ({
+const bundle = (lifecycle: AiPromptBundleLifecycle): StoredAiPromptBundleRevision => ({
   id: revisionId,
   featureKey: "lead-report-assistant",
   revision: 1,
@@ -106,17 +92,13 @@ const bundle = (
   supersededAt: lifecycle === AiPromptBundleLifecycle.superseded ? now : null,
 });
 
-const control = (
-  revision: StoredAiPromptBundleRevision | null,
-): StoredAiFeaturePromptControl => ({
+const control = (revision: StoredAiPromptBundleRevision | null): StoredAiFeaturePromptControl => ({
   id: "959b2767-0f86-41e2-b025-49730ca010e4",
   featureKey: "lead-report-assistant",
-  activeRevisionId:
-    revision?.lifecycle === AiPromptBundleLifecycle.active ? revision.id : null,
+  activeRevisionId: revision?.lifecycle === AiPromptBundleLifecycle.active ? revision.id : null,
   createdAt: now,
   updatedAt: now,
-  activeRevision:
-    revision?.lifecycle === AiPromptBundleLifecycle.active ? revision : null,
+  activeRevision: revision?.lifecycle === AiPromptBundleLifecycle.active ? revision : null,
   latestRevision: revision,
   history: revision ? [revision] : [],
 });
@@ -126,14 +108,11 @@ const serviceFor = (values: {
   control?: StoredAiFeaturePromptControl | null;
   provider?: StoredAiProviderRevision | null;
 }) => {
-  const storedRevision =
-    values.revision ?? bundle(AiPromptBundleLifecycle.draft);
+  const storedRevision = values.revision ?? bundle(AiPromptBundleLifecycle.draft);
   const promptRepository = {
     getControl: vi
       .fn()
-      .mockResolvedValue(
-        values.control === undefined ? control(storedRevision) : values.control,
-      ),
+      .mockResolvedValue(values.control === undefined ? control(storedRevision) : values.control),
     getRevision: vi.fn().mockResolvedValue(storedRevision),
     createDraft: vi.fn().mockResolvedValue(storedRevision),
     transition: vi.fn().mockResolvedValue(true),
@@ -177,9 +156,8 @@ describe("AiPromptService", () => {
     };
     const harness = serviceFor({ revision: base });
     harness.repository.createDraft.mockResolvedValue(draft);
-    const promptContents = aiFeaturePromptCatalog.require(
-      "lead-report-assistant",
-    ).defaultEditableInstructions;
+    const promptContents =
+      aiFeaturePromptCatalog.require("lead-report-assistant").defaultEditableInstructions;
     const result = await harness.service.draft(
       {
         featureKey: "lead-report-assistant",
@@ -220,9 +198,8 @@ describe("AiPromptService", () => {
         {
           featureKey: "lead-report-assistant",
           baseRevisionId: revisionId,
-          promptContents: aiFeaturePromptCatalog.require(
-            "lead-report-assistant",
-          ).defaultEditableInstructions,
+          promptContents:
+            aiFeaturePromptCatalog.require("lead-report-assistant").defaultEditableInstructions,
         },
         "admin-1",
       ),
@@ -327,12 +304,10 @@ describe("AiPromptService", () => {
       const result = await harness.service.read("lead-report-assistant");
 
       expect(result.control.activeBundle?.servingStatus).toBe("incompatible");
-      expect(result.control.activeBundle?.lockedCoreSnapshot).toEqual(
-        historicalCore,
+      expect(result.control.activeBundle?.lockedCoreSnapshot).toEqual(historicalCore);
+      expect(result.control.activeBundle?.slots.map((slot) => slot.lockedCore)).toEqual(
+        baseline.slots.map(({ slot }) => `Legacy ${slot} core`),
       );
-      expect(
-        result.control.activeBundle?.slots.map((slot) => slot.lockedCore),
-      ).toEqual(baseline.slots.map(({ slot }) => `Legacy ${slot} core`));
       expect(result.control.history[0]?.servingStatus).toBe("incompatible");
       expect(result.control.availability).toBe("not_configured");
     },
@@ -459,9 +434,7 @@ describe("AiPromptService", () => {
         contract: { servingContractVersion: baseline.servingContractVersion },
       },
     );
-    expect(activation?.allowedLifecycle).toContain(
-      AiPromptBundleLifecycle.draft,
-    );
+    expect(activation?.allowedLifecycle).toContain(AiPromptBundleLifecycle.draft);
     expect(activation?.now).toBeInstanceOf(Date);
   });
 
@@ -471,10 +444,7 @@ describe("AiPromptService", () => {
     });
 
     await expect(
-      harness.service.discard(
-        { featureKey: "lead-report-assistant", revisionId },
-        "admin-1",
-      ),
+      harness.service.discard({ featureKey: "lead-report-assistant", revisionId }, "admin-1"),
     ).rejects.toBeInstanceOf(AiPromptConfigurationError);
     expect(harness.repository.discardDisposable).not.toHaveBeenCalled();
   });
@@ -485,10 +455,7 @@ describe("AiPromptService", () => {
     harness.repository.discardDisposable.mockResolvedValue(true);
 
     await expect(
-      harness.service.discard(
-        { featureKey: "lead-report-assistant", revisionId },
-        "admin-1",
-      ),
+      harness.service.discard({ featureKey: "lead-report-assistant", revisionId }, "admin-1"),
     ).resolves.toMatchObject({ discarded: true });
     expect(harness.repository.discardDisposable).toHaveBeenCalledWith(
       "lead-report-assistant",
@@ -516,10 +483,7 @@ describe("AiPromptService", () => {
     harness.repository.discardDisposable.mockResolvedValue(false);
 
     await expect(
-      harness.service.discard(
-        { featureKey: "lead-report-assistant", revisionId },
-        "admin-1",
-      ),
+      harness.service.discard({ featureKey: "lead-report-assistant", revisionId }, "admin-1"),
     ).rejects.toMatchObject({
       name: AiPromptConflictError.name,
       message: "AI prompt attempt could not be discarded",

@@ -6,13 +6,12 @@ import { assertSeedCoverage } from "./seed-coverage-check.js";
 const REPORT_ID = "seed-report";
 
 function makePrisma() {
-  const itemGroupBy = vi
-    .fn()
-    .mockResolvedValue(
-      ["planned", "in_progress", "paused", "postponed", "done"].map(
-        (workflowStatus) => ({ workflowStatus, _count: 1 }),
-      ),
-    );
+  const itemGroupBy = vi.fn().mockResolvedValue(
+    ["planned", "in_progress", "paused", "postponed", "done"].map((workflowStatus) => ({
+      workflowStatus,
+      _count: 1,
+    })),
+  );
   const riskGroupBy = vi.fn().mockResolvedValue([
     { severity: "at-risk", _count: 1 },
     { severity: "blocked", _count: 1 },

@@ -7,7 +7,7 @@ import {
   completeCapabilityResult,
   requireRevision,
   toSharedProfile,
-} from "./ai-provider.service-support.js";
+} from "./ai-provider/ai-provider.service-support.js";
 
 type ProviderRevision = Awaited<ReturnType<typeof requireRevision>>;
 type PreparedProviderRevision = ProviderRevision &
@@ -70,9 +70,7 @@ export const assertRevisionReady = (
     state !== "completed" ||
     outcome !== "passed"
   ) {
-    throw new AiProviderConfigurationError(
-      "A current composite capability execution is required",
-    );
+    throw new AiProviderConfigurationError("A current composite capability execution is required");
   }
 };
 

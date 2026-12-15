@@ -13,13 +13,10 @@ import {
   type Unsubscribable,
 } from "@trpc/server/observable";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
-import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc.router";
+import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
 import superjson from "superjson";
 
-import {
-  isSessionTransitionActive,
-  runAfterSessionTransition,
-} from "../auth/session-transition";
+import { isSessionTransitionActive, runAfterSessionTransition } from "../auth/session-transition";
 import { createTraceparent } from "../telemetry/trace-context";
 
 // Pages where a 401 must not redirect (would loop): login and /auth/* callbacks.
@@ -48,8 +45,7 @@ export function createAuthRedirectHandler(): (err: unknown) => boolean {
     const data = err.data as { httpStatus?: number; code?: string } | undefined;
     const httpStatus = data?.httpStatus;
     const code = data?.code;
-    const isUnauthorized =
-      httpStatus === HTTP_UNAUTHORIZED || code === "UNAUTHORIZED";
+    const isUnauthorized = httpStatus === HTTP_UNAUTHORIZED || code === "UNAUTHORIZED";
     if (!isUnauthorized) return false;
     // An explicit logout/role switch owns navigation. Swallow a late 401 from
     // old-session work so it cannot replace the intended destination.
@@ -89,9 +85,7 @@ export function createSessionTransitionLink(): TRPCLink<AppRouter> {
   return () =>
     ({ next, op }) => {
       const source = next(op);
-      return observable((observer) =>
-        subscribeAfterSessionTransition(source, observer, op.signal),
-      );
+      return observable((observer) => subscribeAfterSessionTransition(source, observer, op.signal));
     };
 }
 
@@ -118,9 +112,7 @@ export function createAuthRedirectLink(): TRPCLink<AppRouter> {
   const handle = createAuthRedirectHandler();
   return () =>
     ({ next, op }) =>
-      observable((observer) =>
-        forwardUnlessRedirecting(next(op), observer, handle),
-      );
+      observable((observer) => forwardUnlessRedirecting(next(op), observer, handle));
 }
 
 // Optimistic-lock rejection on a stale section write — callers refetch rather than generic-error.

@@ -8,13 +8,7 @@ import {
 } from "./activity-buckets";
 
 const TYPES = ["current", "next"] as const;
-const WORKFLOW_STATUSES = [
-  "planned",
-  "in_progress",
-  "paused",
-  "postponed",
-  "done",
-] as const;
+const WORKFLOW_STATUSES = ["planned", "in_progress", "paused", "postponed", "done"] as const;
 const CARRIED = [true, false] as const;
 
 function allCombos(): BucketInput[] {
@@ -59,9 +53,7 @@ describe("deriveActivityBucket", () => {
   it("is deterministic and matches the fixed workflow-status mapping for every combination", () => {
     // Independent oracle: the expected bucket for each workflowStatus, keyed
     // verbatim — not derived from the implementation under test.
-    const EXPECTED: Readonly<
-      Record<BucketInput["workflowStatus"], ActivityBucket>
-    > = {
+    const EXPECTED: Readonly<Record<BucketInput["workflowStatus"], ActivityBucket>> = {
       done: "done",
       paused: "paused",
       postponed: "deferred",

@@ -19,8 +19,7 @@ describe("trace context", () => {
     // Insecure contexts (the renderer's plain-http print origin) expose
     // getRandomValues but not randomUUID.
     vi.stubGlobal("crypto", {
-      getRandomValues: (array: Uint8Array<ArrayBuffer>) =>
-        webcrypto.getRandomValues(array),
+      getRandomValues: (array: Uint8Array<ArrayBuffer>) => webcrypto.getRandomValues(array),
     });
     expect(createTraceparent()).toMatch(TRACEPARENT_PATTERN);
   });
@@ -35,9 +34,7 @@ describe("trace context", () => {
       },
     });
 
-    expect(createTraceparent()).toBe(
-      "00-01010101010101010101010101010101-0101010101010101-01",
-    );
+    expect(createTraceparent()).toBe("00-01010101010101010101010101010101-0101010101010101-01");
     expect(calls).toBe(4);
   });
 });

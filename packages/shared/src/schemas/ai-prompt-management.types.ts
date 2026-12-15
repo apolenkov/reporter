@@ -27,9 +27,7 @@ export type AiFeatureKey = z.infer<typeof aiFeatureKeySchema>;
 /** Public shared type contract for ai prompt slot. */
 export type AiPromptSlot = z.infer<typeof aiPromptSlotSchema>;
 /** Public shared type contract for ai prompt bundle lifecycle. */
-export type AiPromptBundleLifecycle = z.infer<
-  typeof aiPromptBundleLifecycleSchema
->;
+export type AiPromptBundleLifecycle = z.infer<typeof aiPromptBundleLifecycleSchema>;
 /** Public shared type contract for ai prompt availability. */
 export type AiPromptAvailability = z.infer<typeof aiPromptAvailabilitySchema>;
 /** Public shared type contract for ai prompt serving status. */
@@ -41,9 +39,7 @@ export type AiPromptSlotRead = z.infer<typeof aiPromptSlotReadSchema>;
 /** Public shared type contract for ai prompt bundle read. */
 export type AiPromptBundleRead = z.infer<typeof aiPromptBundleReadSchema>;
 /** Public shared type contract for ai prompt feature control read. */
-export type AiPromptFeatureControlRead = z.infer<
-  typeof aiPromptFeatureControlReadSchema
->;
+export type AiPromptFeatureControlRead = z.infer<typeof aiPromptFeatureControlReadSchema>;
 /** Public shared type contract for ai prompt feature read. */
 export type AiPromptFeatureRead = z.infer<typeof aiPromptFeatureReadSchema>;
 /** Public shared type contract for ai prompt catalog read. */
@@ -55,9 +51,7 @@ export type AiPromptRevisionInput = z.infer<typeof aiPromptRevisionInputSchema>;
 /** Public shared type contract for ai prompt draft input. */
 export type AiPromptDraftInput = z.infer<typeof aiPromptDraftInputSchema>;
 /** Public shared type contract for ai prompt activation input. */
-export type AiPromptActivationInput = z.infer<
-  typeof aiPromptActivationInputSchema
->;
+export type AiPromptActivationInput = z.infer<typeof aiPromptActivationInputSchema>;
 /** Public shared type contract for ai prompt restore input. */
 export type AiPromptRestoreInput = z.infer<typeof aiPromptRestoreInputSchema>;
 /** Public shared type contract for ai prompt discard input. */
@@ -65,6 +59,4 @@ export type AiPromptDiscardInput = z.infer<typeof aiPromptDiscardInputSchema>;
 /** Public shared type contract for ai prompt discard result. */
 export type AiPromptDiscardResult = z.infer<typeof aiPromptDiscardResultSchema>;
 /** Public shared type contract for ai prompt operation result. */
-export type AiPromptOperationResult = z.infer<
-  typeof aiPromptOperationResultSchema
->;
+export type AiPromptOperationResult = z.infer<typeof aiPromptOperationResultSchema>;

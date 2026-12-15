@@ -6,34 +6,23 @@ import { MS_PER_DAY } from "@weeklyreport/shared";
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { AUDIT_LOGGER, type AuditLogger } from "../../../lib/audit-logger.js";
 import { SnapshotAdminService } from "../../admin/index.js";
-import {
-  type AutoCarryOver,
-  runAutoCarryOverWithRetry,
-} from "../../carry-over/index.js";
+import { type AutoCarryOver, runAutoCarryOverWithRetry } from "../../carry-over/index.js";
 import { PolicyApplicatorService } from "../../reminders/index.js";
 import {
   lockAllReminderPolicies,
   synchronizeReminderRulesForReport,
 } from "../../reminders/index.js";
 import type { EnsuredPeriod } from "../application/period-factory.js";
-import {
-  ensureCurrentPeriod,
-  PeriodOverlapError,
-} from "../application/period-factory.js";
+import { ensureCurrentPeriod, PeriodOverlapError } from "../application/period-factory.js";
 import { readMostRecentLivePeriod } from "../application/period-factory-lookup.js";
 import { buildTransition } from "../domain/period-transition.js";
 
 // The `report` delegate methods the scheduled→open flip needs.
-type FlipReportDelegate = Pick<
-  PrismaClient["report"],
-  "findMany" | "updateMany"
->;
+type FlipReportDelegate = Pick<PrismaClient["report"], "findMany" | "updateMany">;
 
 interface FlipPrisma {
   readonly report: FlipReportDelegate;
-  readonly $transaction: <T>(
-    callback: (tx: Prisma.TransactionClient) => Promise<T>,
-  ) => Promise<T>;
+  readonly $transaction: <T>(callback: (tx: Prisma.TransactionClient) => Promise<T>) => Promise<T>;
 }
 
 // Re-assert the selected scheduling boundary and complete draft lifecycle in
@@ -177,9 +166,7 @@ export class PeriodCreatorScheduler {
       { now, policyApplicator: this.policyApplicator },
     ).catch((error: unknown): null => {
       if (!(error instanceof PeriodOverlapError)) throw error;
-      this.logger.warn(
-        "auto-create skipped: the computed period overlaps an existing range",
-      );
+      this.logger.warn("auto-create skipped: the computed period overlaps an existing range");
       return null;
     });
 
@@ -214,10 +201,7 @@ export class PeriodCreatorScheduler {
     };
   }
 
-  private async recordAutoCreate(
-    result: EnsuredPeriod,
-    deadline: Date,
-  ): Promise<void> {
+  private async recordAutoCreate(result: EnsuredPeriod, deadline: Date): Promise<void> {
     this.auditLogger.periodAutoCreate({
       periodId: result.reportId,
       periodStart: result.periodStart.toISOString(),

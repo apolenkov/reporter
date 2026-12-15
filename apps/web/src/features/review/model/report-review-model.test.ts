@@ -2,11 +2,7 @@ import type { PeriodStatus, Role } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { makeWeeklyReportFixture } from "../../../test-utils/report-section-fixtures";
-import {
-  buildReviewModel,
-  distinctReviewGroups,
-  isReviewEnabled,
-} from "./report-review-model";
+import { buildReviewModel, distinctReviewGroups, isReviewEnabled } from "./report-review-model";
 
 const GROUP_A = "11111111-1111-4111-8111-111111111111";
 const GROUP_B = "22222222-2222-4222-8222-222222222222";
@@ -51,9 +47,7 @@ describe("distinctReviewGroups", () => {
     const missing = makeWeeklyReportFixture({
       leadSections: [{ groupId: GROUP_A }],
     });
-    expect(() => distinctReviewGroups(missing.leadSections)).toThrow(
-      /has no label/u,
-    );
+    expect(() => distinctReviewGroups(missing.leadSections)).toThrow(/has no label/u);
 
     const conflicting = makeWeeklyReportFixture({
       leadSections: [
@@ -61,9 +55,7 @@ describe("distinctReviewGroups", () => {
         { groupId: GROUP_A, groupName: "Finance Platforms" },
       ],
     });
-    expect(() => distinctReviewGroups(conflicting.leadSections)).toThrow(
-      /conflicting labels/u,
-    );
+    expect(() => distinctReviewGroups(conflicting.leadSections)).toThrow(/conflicting labels/u);
   });
 });
 

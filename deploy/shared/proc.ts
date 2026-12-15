@@ -3,15 +3,7 @@
 // Commands are always spawned asynchronously, so a signal handler can run while
 // a child is in the foreground.
 import { type ChildProcess, spawn } from "node:child_process";
-import {
-  accessSync,
-  closeSync,
-  constants,
-  openSync,
-  readSync,
-  statSync,
-  writeSync,
-} from "node:fs";
+import { accessSync, closeSync, constants, openSync, readSync, statSync, writeSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { isatty } from "node:tty";
 
@@ -31,11 +23,7 @@ export interface RunOptions {
   readonly stderr?: Stream;
 }
 
-type Command = readonly [
-  name: string,
-  args: readonly string[],
-  options?: RunOptions,
-];
+type Command = readonly [name: string, args: readonly string[], options?: RunOptions];
 
 export const QUIET: RunOptions = { stdout: "ignore", stderr: "ignore" };
 
@@ -244,10 +232,7 @@ export async function pipeline(from: Command, to: Command): Promise<number> {
   sink.stdin?.on("error", drain);
   sink.on("close", drain);
   if (sink.stdin) source.stdout?.pipe(sink.stdin);
-  const [left, right] = await Promise.all([
-    ended(source, from[0]),
-    ended(sink, to[0]),
-  ]);
+  const [left, right] = await Promise.all([ended(source, from[0]), ended(sink, to[0])]);
   checkInterrupted();
   return right === 0 ? left : right;
 }
@@ -256,11 +241,7 @@ export async function pipeline(from: Command, to: Command): Promise<number> {
  * `command >log 2>&1 &`: the child is not waited for. A `detached` one gets its
  * own session and outlives the script.
  */
-export function background(
-  [name, args]: Command,
-  log: string,
-  detached = false,
-): ChildProcess {
+export function background([name, args]: Command, log: string, detached = false): ChildProcess {
   const descriptor = openSync(log, "w");
   const child = spawn(name, [...args], {
     detached,
@@ -308,9 +289,7 @@ function readByte(buffer: Buffer): number {
       return readSync(0, buffer, 0, 1, null);
     } catch (error) {
       if (!isErrno(error, "EAGAIN")) throw error;
-      const cell = new Int32Array(
-        new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT),
-      );
+      const cell = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
       Atomics.wait(cell, 0, 0, PROMPT_RETRY_MS);
     }
   }
@@ -331,10 +310,7 @@ export function ask(prompt: string): string {
 }
 
 /** `${2:?message}`: the value that follows an option. */
-export function optionValue(
-  value: string | undefined,
-  message: string,
-): string {
+export function optionValue(value: string | undefined, message: string): string {
   return value || fail(`${process.argv[1] ?? ""}: ${message}`);
 }
 
@@ -345,12 +321,6 @@ export function optionValue(
 export async function sourceEnv(path: string): Promise<Record<string, string>> {
   const script =
     'set -euo pipefail; set -a; . "$1"; exec "$2" -e "process.stdout.write(JSON.stringify(process.env))"';
-  const json = await output("/bin/bash", [
-    "-c",
-    script,
-    "bash",
-    path,
-    process.execPath,
-  ]);
+  const json = await output("/bin/bash", ["-c", script, "bash", path, process.execPath]);
   return JSON.parse(json) as Record<string, string>;
 }

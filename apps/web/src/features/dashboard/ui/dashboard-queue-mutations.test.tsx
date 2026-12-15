@@ -81,9 +81,9 @@ vi.mock("../../../shared/ui/dialogs/confirmation-dialog", () => ({
     ) : null,
 }));
 
-import { RemindLeadButton } from "./remind-lead-button";
-import { RequestChangesButton } from "./request-changes-button";
-import { RevokeLeadButton } from "./revoke-lead-button";
+import { RemindLeadButton } from "./dashboard-source-slot/remind-lead-button";
+import { RequestChangesButton } from "./reopen-requests-card/request-changes-button";
+import { RevokeLeadButton } from "./reopen-requests-card/revoke-lead-button";
 
 const RULE_ID = "40000000-0000-4000-8000-000000000001";
 
@@ -194,13 +194,11 @@ describe("dashboard queue mutation transitions", () => {
     readonly label: string;
   }[])("$name and disables repeat dispatch", ({ result, label }) => {
     const onMutated = vi.fn();
-    useMutationMock.mockImplementation(
-      (configuration: MockMutationOptions) => ({
-        isPending: false,
-        mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
-          callbacksFor(configuration, callOptions).onSuccess(result),
-      }),
-    );
+    useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
+      isPending: false,
+      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
+        callbacksFor(configuration, callOptions).onSuccess(result),
+    }));
     render(
       <RemindLeadButton
         reportId="10000000-0000-4000-8000-000000000001"
@@ -224,15 +222,11 @@ describe("dashboard queue mutation transitions", () => {
 
   it("shows a retry state after a reminder error", () => {
     const onMutated = vi.fn();
-    useMutationMock.mockImplementation(
-      (configuration: MockMutationOptions) => ({
-        isPending: false,
-        mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
-          callbacksFor(configuration, callOptions).onError(
-            new Error("Dispatch failed"),
-          ),
-      }),
-    );
+    useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
+      isPending: false,
+      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
+        callbacksFor(configuration, callOptions).onError(new Error("Dispatch failed")),
+    }));
     render(
       <RemindLeadButton
         reportId="10000000-0000-4000-8000-000000000001"
@@ -256,18 +250,16 @@ describe("dashboard queue mutation transitions", () => {
 
   it("keeps retry available when a completed mutation reports an enqueue failure", () => {
     const onMutated = vi.fn();
-    useMutationMock.mockImplementation(
-      (configuration: MockMutationOptions) => ({
-        isPending: false,
-        mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
-          callbacksFor(configuration, callOptions).onSuccess({
-            queued: 0,
-            alreadyRequested: 0,
-            failed: 1,
-            skipped: 0,
-          } satisfies ReminderDispatchResult),
-      }),
-    );
+    useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
+      isPending: false,
+      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
+        callbacksFor(configuration, callOptions).onSuccess({
+          queued: 0,
+          alreadyRequested: 0,
+          failed: 1,
+          skipped: 0,
+        } satisfies ReminderDispatchResult),
+    }));
     render(
       <RemindLeadButton
         reportId="10000000-0000-4000-8000-000000000001"
@@ -283,9 +275,7 @@ describe("dashboard queue mutation transitions", () => {
     fireEvent.click(button);
     expect(button).toHaveTextContent("Retry");
     expect(button).toBeEnabled();
-    expect(
-      screen.getByText("Reminder to Alice Lead failed; retry available"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Reminder to Alice Lead failed; retry available")).toBeInTheDocument();
     expect(button.querySelector(".lucide-check")).toBeNull();
     expect(onMutated).toHaveBeenCalledOnce();
   });
@@ -301,9 +291,7 @@ describe("dashboard queue mutation transitions", () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Request changes from Alice Lead" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Request changes from Alice Lead" }));
     expect(mutate).not.toHaveBeenCalled();
     const dialog = within(screen.getByRole("dialog"));
     fireEvent.click(dialog.getByRole("button", { name: "Request changes" }));
@@ -347,15 +335,11 @@ describe("dashboard queue mutation transitions", () => {
   });
 
   it("shows the revoke action copy without transport detail on a network failure", () => {
-    useMutationMock.mockImplementation(
-      (configuration: MockMutationOptions) => ({
-        isPending: false,
-        mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
-          callbacksFor(configuration, callOptions).onError(
-            new Error("Failed to fetch"),
-          ),
-      }),
-    );
+    useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
+      isPending: false,
+      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
+        callbacksFor(configuration, callOptions).onError(new Error("Failed to fetch")),
+    }));
     render(
       <RevokeLeadButton
         reportSectionId="30000000-0000-4000-8000-000000000001"
@@ -367,24 +351,18 @@ describe("dashboard queue mutation transitions", () => {
     fireEvent.click(screen.getByRole("button", { name: /revoke alice/i }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
 
-    expect(toastError).toHaveBeenCalledWith(
-      "Failed to revoke Alice Lead's submission",
-    );
-    expect(toastError).not.toHaveBeenCalledWith(
-      expect.stringContaining("Failed to fetch"),
-    );
+    expect(toastError).toHaveBeenCalledWith("Failed to revoke Alice Lead's submission");
+    expect(toastError).not.toHaveBeenCalledWith(expect.stringContaining("Failed to fetch"));
   });
 
   it("keeps a curated server message on revoke failure", () => {
-    useMutationMock.mockImplementation(
-      (configuration: MockMutationOptions) => ({
-        isPending: false,
-        mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
-          callbacksFor(configuration, callOptions).onError(
-            new Error("Only submitted sections can be revoked."),
-          ),
-      }),
-    );
+    useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
+      isPending: false,
+      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
+        callbacksFor(configuration, callOptions).onError(
+          new Error("Only submitted sections can be revoked."),
+        ),
+    }));
     render(
       <RevokeLeadButton
         reportSectionId="30000000-0000-4000-8000-000000000001"
@@ -396,8 +374,6 @@ describe("dashboard queue mutation transitions", () => {
     fireEvent.click(screen.getByRole("button", { name: /revoke alice/i }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
 
-    expect(toastError).toHaveBeenCalledWith(
-      "Only submitted sections can be revoked.",
-    );
+    expect(toastError).toHaveBeenCalledWith("Only submitted sections can be revoked.");
   });
 });

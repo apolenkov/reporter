@@ -30,15 +30,10 @@ describe("providerChecksFor", () => {
         capabilities: [{ capability: "authentication", status: "passed" }],
       },
       embeddings: {
-        capabilities: [
-          { capability: "batch_embeddings", status: "inconclusive" },
-        ],
+        capabilities: [{ capability: "batch_embeddings", status: "inconclusive" }],
       },
     });
 
-    expect(checks.map((check) => check.outcome)).toEqual([
-      "passed",
-      "inconclusive",
-    ]);
+    expect(checks.map((check) => check.outcome)).toEqual(["passed", "inconclusive"]);
   });
 });

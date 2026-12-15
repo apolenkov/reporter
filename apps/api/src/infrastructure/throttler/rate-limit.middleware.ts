@@ -2,22 +2,15 @@ import { inspect } from "node:util";
 
 import { MS_PER_SECOND } from "@weeklyreport/shared";
 import type { RequestHandler } from "express";
-import rateLimit, {
-  ipKeyGenerator,
-  type Options,
-  type Store,
-} from "express-rate-limit";
+import rateLimit, { ipKeyGenerator, type Options, type Store } from "express-rate-limit";
 import { Redis } from "ioredis";
 import { type RedisReply, RedisStore } from "rate-limit-redis";
 
 import { UNKNOWN_CLIENT_IP } from "../../lib/actor-sentinels";
-import type { AppLogger } from "../../lib/logger";
+import type { AppLogger } from "../../lib/logger/logger";
 import type { EnvConfig } from "../config/env.schema";
 import { buildRedisConnectionOptions } from "../config/redis-connection";
-import {
-  rateLimitHitsTotal,
-  rateLimitStoreErrorsTotal,
-} from "../metrics/metrics.registry.js";
+import { rateLimitHitsTotal, rateLimitStoreErrorsTotal } from "../metrics/metrics.registry.js";
 import { RateLimitDegradedStore } from "./rate-limit-degraded-store.js";
 
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -95,9 +88,7 @@ function redisStoreFor(client: Redis, bucket: string): RedisStore {
       }
       const reply = await client.call(command, ...rest);
       if (!isRateLimitRedisReply(reply)) {
-        throw new Error(
-          `rate-limit Redis store: unexpected reply ${describeRedisReply(reply)}`,
-        );
+        throw new Error(`rate-limit Redis store: unexpected reply ${describeRedisReply(reply)}`);
       }
       return reply;
     },
@@ -120,10 +111,7 @@ function buildBaseConfig(logger: AppLogger): Partial<Options> {
       return ipKeyGenerator(ip);
     },
     handler: (req, res, _next, opts) => {
-      const bucket =
-        opts.statusCode === HTTP_TOO_MANY_REQUESTS
-          ? String(opts.message)
-          : "unknown";
+      const bucket = opts.statusCode === HTTP_TOO_MANY_REQUESTS ? String(opts.message) : "unknown";
       logger.warn("rate limit hit", {
         phase: "rate-limit",
         path: req.path,
@@ -142,10 +130,7 @@ function buildBaseConfig(logger: AppLogger): Partial<Options> {
   };
 }
 
-const requireProductionClient = (
-  isTest: boolean,
-  client: Redis | undefined,
-): void => {
+const requireProductionClient = (isTest: boolean, client: Redis | undefined): void => {
   if (!isTest && client === undefined) {
     throw new Error(
       "Rate-limit Redis store is required outside test mode: REDIS_HOST/REDIS_PORT env or an injected redis client is missing.",
@@ -204,10 +189,7 @@ export async function createRateLimits(
 
   const storeFor = (bucket: string): Store | undefined =>
     client
-      ? new RateLimitDegradedStore(
-          redisStoreFor(client, bucket),
-          reportStoreError,
-        )
+      ? new RateLimitDegradedStore(redisStoreFor(client, bucket), reportStoreError)
       : undefined;
 
   const baseConfig = buildBaseConfig(logger);
@@ -228,10 +210,7 @@ export async function createRateLimits(
     vitalsLimiter: limiterFor("vitals", VITALS_LIMIT_PER_MINUTE),
     // Public, Caddy-unmatched ingress: own per-IP bucket caps app.log floods.
     clientLogsLimiter: limiterFor("client-logs", CLIENT_LOGS_LIMIT_PER_MINUTE),
-    feedbackLimiter: limiterFor(
-      "product-feedback",
-      PRODUCT_FEEDBACK_LIMIT_PER_MINUTE,
-    ),
+    feedbackLimiter: limiterFor("product-feedback", PRODUCT_FEEDBACK_LIMIT_PER_MINUTE),
     shutdownRateLimitStore,
   };
 }

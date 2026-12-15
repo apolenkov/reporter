@@ -20,10 +20,7 @@ const throwingSnapshot = (error: unknown) => ({
 describe("published snapshot public failure contracts", () => {
   it.each([
     [undefined, "Published snapshot integrity failure: missing"],
-    [
-      reportId,
-      `Published snapshot integrity failure for report ${reportId}: missing`,
-    ],
+    [reportId, `Published snapshot integrity failure for report ${reportId}: missing`],
   ])("formats an explicit failure for report %s", (id, message) => {
     const error = publishedSnapshotFailure(id, "missing");
     expect(error).toBeInstanceOf(PublishedSnapshotIntegrityError);
@@ -32,36 +29,21 @@ describe("published snapshot public failure contracts", () => {
   });
 
   it.each([
-    [
-      new Error("broken"),
-      undefined,
-      "Published snapshot integrity failure: broken",
-    ],
+    [new Error("broken"), undefined, "Published snapshot integrity failure: broken"],
     [
       new Error("broken"),
       reportId,
       `Published snapshot integrity failure for report ${reportId}: broken`,
     ],
     [new Error(""), undefined, "Published snapshot integrity failure: "],
-    [
-      new Error(""),
-      reportId,
-      `Published snapshot integrity failure for report ${reportId}: `,
-    ],
+    [new Error(""), reportId, `Published snapshot integrity failure for report ${reportId}: `],
     ["non-Error", undefined, "Published snapshot integrity failure"],
-    [
-      "non-Error",
-      reportId,
-      `Published snapshot integrity failure for report ${reportId}`,
-    ],
-  ])(
-    "preserves the message of throwable %j for report %s",
-    (error, id, message) => {
-      expect(() =>
-        requirePublishedSnapshot(throwingSnapshot(error), id),
-      ).toThrow(new PublishedSnapshotIntegrityError(message));
-    },
-  );
+    ["non-Error", reportId, `Published snapshot integrity failure for report ${reportId}`],
+  ])("preserves the message of throwable %j for report %s", (error, id, message) => {
+    expect(() => requirePublishedSnapshot(throwingSnapshot(error), id)).toThrow(
+      new PublishedSnapshotIntegrityError(message),
+    );
+  });
 
   it.each([null, undefined])(
     "keeps nullable parsing separate from mandatory consumption: %s",
@@ -162,19 +144,17 @@ describe("published stage ownership integrity", () => {
   );
 
   it("accepts disjoint owned stages with the full shared stageSet on every author", () => {
-    const admitted = requirePublishedSnapshot(
-      sharedStageSnapshot(false),
-      reportId,
-    );
+    const admitted = requirePublishedSnapshot(sharedStageSnapshot(false), reportId);
     expect(
       admitted.sections.map((section) =>
         section.projects[0]?.ownedStages.map((stage) => stage.stageName),
       ),
     ).toEqual([["Build"], ["Test"]]);
     for (const section of admitted.sections) {
-      expect(
-        section.projects[0]?.stageSet.map((stage) => stage.stageName),
-      ).toEqual(["Build", "Test"]);
+      expect(section.projects[0]?.stageSet.map((stage) => stage.stageName)).toEqual([
+        "Build",
+        "Test",
+      ]);
     }
   });
 
@@ -184,14 +164,9 @@ describe("published stage ownership integrity", () => {
       ...section,
       projects: section.projects.map((project) => ({
         ...project,
-        projectId:
-          index === 0
-            ? project.projectId
-            : "00000006-0000-4000-8000-000000000000",
+        projectId: index === 0 ? project.projectId : "00000006-0000-4000-8000-000000000000",
       })),
     }));
-    expect(requirePublishedSnapshot(candidate, reportId).sections).toHaveLength(
-      2,
-    );
+    expect(requirePublishedSnapshot(candidate, reportId).sections).toHaveLength(2);
   });
 });

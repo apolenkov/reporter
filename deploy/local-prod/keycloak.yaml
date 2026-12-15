@@ -30,8 +30,7 @@ spec:
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
               value: admin
             - name: KC_BOOTSTRAP_ADMIN_PASSWORD
-              valueFrom:
-                { secretKeyRef: { name: keycloak-realm, key: ADMIN_PASSWORD } }
+              valueFrom: { secretKeyRef: { name: keycloak-realm, key: ADMIN_PASSWORD } }
           ports:
             - containerPort: 8080
           readinessProbe:
@@ -43,11 +42,7 @@ spec:
             requests: { memory: 512Mi }
             limits: { memory: 1Gi }
           volumeMounts:
-            - {
-                name: realm,
-                mountPath: /opt/keycloak/data/import,
-                readOnly: true,
-              }
+            - { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true }
       volumes:
         - name: realm
           secret:

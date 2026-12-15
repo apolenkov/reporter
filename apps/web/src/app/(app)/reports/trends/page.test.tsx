@@ -48,14 +48,9 @@ vi.mock("../../../../shared/hooks/query/use-query-error-handler", () => ({
   useQueryErrorHandler: vi.fn(),
 }));
 
-vi.mock(
-  "../../../../features/analytics/ui/traffic-light-history.table",
-  () => ({
-    TrafficLightHistoryTable: () => (
-      <div data-testid="traffic-light-history-table" />
-    ),
-  }),
-);
+vi.mock("../../../../features/analytics/ui/traffic-light-history.table", () => ({
+  TrafficLightHistoryTable: () => <div data-testid="traffic-light-history-table" />,
+}));
 vi.mock("../../../../features/analytics/ui/lead-submissions.table", () => ({
   LeadSubmissionsTable: () => <div data-testid="lead-submissions-table" />,
 }));
@@ -129,9 +124,7 @@ function comparisonQueryOptions() {
     .mocked(useQuery)
     .mock.calls.map(([options]) => options)
     .find(
-      (options) =>
-        (options as { queryKey: QueryKey }).queryKey[0] ===
-        "analytics.periodComparison",
+      (options) => (options as { queryKey: QueryKey }).queryKey[0] === "analytics.periodComparison",
     );
   return call as { queryKey: QueryKey; enabled?: boolean } | undefined;
 }
@@ -148,13 +141,9 @@ describe("TrendsPage — three-section analytics shell", () => {
   it("renders all three tables and compares the latest two periods", () => {
     render(<TrendsPage />);
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Trends" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Trends" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
-    expect(
-      screen.getByTestId("traffic-light-history-table"),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("traffic-light-history-table")).toBeInTheDocument();
     expect(screen.getByTestId("lead-submissions-table")).toBeInTheDocument();
     expect(screen.getByTestId("period-comparison-table")).toBeInTheDocument();
     expect(trpcInputs.periodComparison).toHaveBeenCalledWith({
@@ -171,9 +160,7 @@ describe("TrendsPage — three-section analytics shell", () => {
 
     render(<TrendsPage />);
 
-    expect(
-      screen.getAllByRole("status", { name: "Loading data" }),
-    ).toHaveLength(3);
+    expect(screen.getAllByRole("status", { name: "Loading data" })).toHaveLength(3);
   });
 
   it("disables the comparison query and explains it under two periods", () => {
@@ -184,13 +171,9 @@ describe("TrendsPage — three-section analytics shell", () => {
     render(<TrendsPage />);
 
     expect(
-      screen.getByText(
-        "At least two published periods are required for comparison.",
-      ),
+      screen.getByText("At least two published periods are required for comparison."),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("period-comparison-table"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("period-comparison-table")).not.toBeInTheDocument();
     expect(comparisonQueryOptions()).toMatchObject({ enabled: false });
     const fallback = trpcInputs.periodComparison.mock.lastCall?.[0];
     expect(fallback?.periodA).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
@@ -206,9 +189,7 @@ describe("TrendsPage — three-section analytics shell", () => {
     render(<TrendsPage />);
 
     expect(screen.getAllByRole("alert")).toHaveLength(1);
-    expect(
-      screen.getByTestId("traffic-light-history-table"),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("traffic-light-history-table")).toBeInTheDocument();
     expect(screen.getByTestId("period-comparison-table")).toBeInTheDocument();
   });
 
@@ -226,9 +207,7 @@ describe("TrendsPage — three-section analytics shell", () => {
       refetch: comparisonRefetch,
     });
     render(<TrendsPage />);
-    fireEvent.click(
-      expectDefined(screen.getAllByRole("button", { name: "Retry" })[1]),
-    );
+    fireEvent.click(expectDefined(screen.getAllByRole("button", { name: "Retry" })[1]));
     expect(historyRefetch).toHaveBeenCalledOnce();
     expect(comparisonRefetch).toHaveBeenCalledOnce();
   });

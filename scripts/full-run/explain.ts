@@ -39,13 +39,9 @@ interface Explained {
 }
 
 function explain(sql: string, prefix = ""): Explained {
-  const out = psql(
-    `BEGIN;\n${prefix}EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${sql};\nROLLBACK;`,
-  );
+  const out = psql(`BEGIN;\n${prefix}EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${sql};\nROLLBACK;`);
   const json = out.slice(out.indexOf("["), out.lastIndexOf("]") + 1);
-  const doc = JSON.parse(json) as [
-    { Plan: PlanNode; "Execution Time"?: number },
-  ];
+  const doc = JSON.parse(json) as [{ Plan: PlanNode; "Execution Time"?: number }];
   return { plan: doc[0].Plan, ms: doc[0]["Execution Time"] ?? null };
 }
 
@@ -64,9 +60,7 @@ function indexCovers(table: string, column: string): boolean {
   const defs = psql(
     `SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename = '${table}'`,
   );
-  return defs
-    .split("\n")
-    .some((d) => d.includes(`("${column}"`) || d.includes(`(${column}`));
+  return defs.split("\n").some((d) => d.includes(`("${column}"`) || d.includes(`(${column}`));
 }
 
 function trialIndex(
@@ -91,9 +85,7 @@ function trialIndex(
 function analyse(item: Item, sql: string): Item {
   const base = explain(sql);
   const all = nodes(base.plan);
-  const scan = all.find(
-    (n) => n["Node Type"] === "Seq Scan" && n.Filter && n["Relation Name"],
-  );
+  const scan = all.find((n) => n["Node Type"] === "Seq Scan" && n.Filter && n["Relation Name"]);
   const next: Item = {
     ...item,
     plan: describe(all),

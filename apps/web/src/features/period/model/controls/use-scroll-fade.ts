@@ -14,20 +14,13 @@ export function useScrollFade(ref: RefObject<HTMLElement | null>): boolean {
     const el = ref.current;
     if (!el) return;
     const check = () => {
-      setCanScrollDown(
-        el.scrollTop + el.clientHeight <
-          el.scrollHeight - SCROLL_FADE_THRESHOLD_PX,
-      );
+      setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - SCROLL_FADE_THRESHOLD_PX);
     };
     check();
     el.addEventListener("scroll", check, { passive: true });
-    const ro =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;
     ro?.observe(el);
-    const mo =
-      typeof MutationObserver !== "undefined"
-        ? new MutationObserver(check)
-        : null;
+    const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(check) : null;
     mo?.observe(el, { childList: true, subtree: true });
     return () => {
       el.removeEventListener("scroll", check);

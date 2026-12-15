@@ -19,19 +19,12 @@ spec:
         - name: keycloak
           image: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
           imagePullPolicy: IfNotPresent
-          args:
-            [
-              "start-dev",
-              "--import-realm",
-              "--hostname=${KC_ORIGIN}",
-              "--http-enabled=true",
-            ]
+          args: ["start-dev", "--import-realm", "--hostname=${KC_ORIGIN}", "--http-enabled=true"]
           env:
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
               value: admin
             - name: KC_BOOTSTRAP_ADMIN_PASSWORD
-              valueFrom:
-                { secretKeyRef: { name: keycloak-realm, key: ADMIN_PASSWORD } }
+              valueFrom: { secretKeyRef: { name: keycloak-realm, key: ADMIN_PASSWORD } }
           ports:
             - containerPort: 8080
           readinessProbe:
@@ -43,16 +36,8 @@ spec:
             requests: { memory: 512Mi }
             limits: { memory: 1Gi }
           volumeMounts:
-            - {
-                name: realm,
-                mountPath: /opt/keycloak/data/import,
-                readOnly: true,
-              }
-            - {
-                name: theme,
-                mountPath: /opt/keycloak/themes/weeklyreport-test,
-                readOnly: true,
-              }
+            - { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true }
+            - { name: theme, mountPath: /opt/keycloak/themes/weeklyreport-test, readOnly: true }
       volumes:
         - name: realm
           secret:

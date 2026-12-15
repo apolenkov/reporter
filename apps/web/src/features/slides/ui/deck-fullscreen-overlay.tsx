@@ -2,7 +2,7 @@
 
 import { type Ref, useEffect, useState } from "react";
 
-import { SlideFullscreenButton } from "./slide-fullscreen-button";
+import { SlideFullscreenButton } from "./slide-article-grid/slide-fullscreen-button";
 
 // Keep the transient fullscreen hint visible long enough to be noticed.
 const ESC_HINT_MS = 3000;
@@ -57,11 +57,7 @@ export function DeckFullscreenOverlay({
 }) {
   return (
     <>
-      <SlideFullscreenButton
-        isFullscreen={isFullscreen}
-        onToggle={onToggle}
-        variant="floating"
-      />
+      <SlideFullscreenButton isFullscreen={isFullscreen} onToggle={onToggle} variant="floating" />
       <SlideEscHint isFullscreen={isFullscreen} />
     </>
   );
@@ -78,10 +74,6 @@ export function DeckToolbarControls({
   readonly toggleRef: Ref<HTMLButtonElement>;
 }) {
   return (
-    <SlideFullscreenButton
-      isFullscreen={isFullscreen}
-      onToggle={onToggle}
-      buttonRef={toggleRef}
-    />
+    <SlideFullscreenButton isFullscreen={isFullscreen} onToggle={onToggle} buttonRef={toggleRef} />
   );
 }

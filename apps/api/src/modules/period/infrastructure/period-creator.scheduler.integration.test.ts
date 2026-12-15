@@ -6,7 +6,7 @@ import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../../test-utils/prisma-test-helper.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { PeriodCreatorScheduler } from "./period-creator.scheduler.js";
 
 const SETTINGS: AppSettings = {
@@ -58,9 +58,7 @@ describe("PeriodCreatorScheduler scheduled-to-open wiring (integration)", () => 
       (() => Promise.resolve({ status: "no-source" })) as never,
     );
 
-    const result = await scheduler.runOnce(
-      new Date("2026-07-20T00:05:00.000Z"),
-    );
+    const result = await scheduler.runOnce(new Date("2026-07-20T00:05:00.000Z"));
 
     expect(result).toEqual({ created: false, reason: "disabled" });
     await expect(
@@ -90,17 +88,14 @@ describe("PeriodCreatorScheduler scheduled-to-open wiring (integration)", () => 
     const scheduler = new PeriodCreatorScheduler(
       prisma as never,
       {
-        getSettings: () =>
-          Promise.resolve({ ...SETTINGS, autoCreatePeriods: true }),
+        getSettings: () => Promise.resolve({ ...SETTINGS, autoCreatePeriods: true }),
       } as never,
       createNullAuditLogger(),
       { applyToPeriod: () => Promise.resolve() } as never,
       (() => Promise.resolve({ status: "no-source" })) as never,
     );
 
-    const result = await scheduler.runOnce(
-      new Date("2026-07-20T00:05:00.000Z"),
-    );
+    const result = await scheduler.runOnce(new Date("2026-07-20T00:05:00.000Z"));
 
     expect(result.created).toBe(true);
     await expect(prisma.report.count()).resolves.toBe(2);

@@ -14,17 +14,15 @@ import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { LeadReportAssistantStore } from "../../lead-report-assistant-store";
-import { LeadForm } from "./lead-form";
-import { makeLeadFormSectionFixture } from "./lead-form-test-fixtures";
+import { makeLeadFormSectionFixture } from "./lead-form-loaded-inputs/lead-form-test-fixtures";
+import { LeadForm } from "./lead-form-unfinished-save/lead-form";
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() },
 }));
 
 vi.mock("../../../../../shared/lib/query/cache-keys", async (importActual) => ({
-  ...(await importActual<
-    typeof import("../../../../../shared/lib/query/cache-keys")
-  >()),
+  ...(await importActual<typeof import("../../../../../shared/lib/query/cache-keys")>()),
   invalidateLeadForm: vi.fn(),
   invalidateDashboard: vi.fn(),
   invalidateLeadHistory: vi.fn(),
@@ -53,12 +51,8 @@ function makeSection() {
         projectId: PROJECT_ID,
         projectName: "Test Product",
         trafficLight: "green" as const,
-        ownedStages: [
-          { stageId: STAGE_ID, stageName: "Development", sortOrder: 3 },
-        ],
-        stageSet: [
-          { stageId: STAGE_ID, stageName: "Development", sortOrder: 3 },
-        ],
+        ownedStages: [{ stageId: STAGE_ID, stageName: "Development", sortOrder: 3 }],
+        stageSet: [{ stageId: STAGE_ID, stageName: "Development", sortOrder: 3 }],
       },
     ],
     items: [
@@ -79,8 +73,7 @@ function makeSection() {
 
 function buildHarness(
   section: () =>
-    | ReturnType<typeof makeSection>
-    | Promise<ReturnType<typeof makeSection>> = makeSection,
+    ReturnType<typeof makeSection> | Promise<ReturnType<typeof makeSection>> = makeSection,
 ) {
   const { proxy, captured } = createMockTRPC([
     {
@@ -166,8 +159,7 @@ async function flush() {
 
 async function renderLoaded(
   section: () =>
-    | ReturnType<typeof makeSection>
-    | Promise<ReturnType<typeof makeSection>> = makeSection,
+    ReturnType<typeof makeSection> | Promise<ReturnType<typeof makeSection>> = makeSection,
 ) {
   const harness = buildHarness(section);
   // The load cascade never settles under fake timers, so the form comes up on
@@ -210,9 +202,7 @@ describe("lead-form draft: autosave cadence", () => {
   it("issues no save while the freshly loaded draft is clean", async () => {
     const { captured } = await renderLoaded();
     await act(() => vi.advanceTimersByTimeAsync(10_000));
-    expect(
-      expectDefined(captured["reports.saveDraft"]).mutationFn,
-    ).not.toHaveBeenCalled();
+    expect(expectDefined(captured["reports.saveDraft"]).mutationFn).not.toHaveBeenCalled();
   });
 
   it("debounces a dirty edit, then fires exactly one save after the window", async () => {
@@ -221,14 +211,10 @@ describe("lead-form draft: autosave cadence", () => {
     clickEditableStageChip();
     // Before the 5s debounce elapses no save is issued.
     await act(() => vi.advanceTimersByTimeAsync(4000));
-    expect(
-      expectDefined(captured["reports.saveDraft"]).mutationFn,
-    ).not.toHaveBeenCalled();
+    expect(expectDefined(captured["reports.saveDraft"]).mutationFn).not.toHaveBeenCalled();
     // After the full window exactly one save fires.
     await act(() => vi.advanceTimersByTimeAsync(1500));
-    expect(
-      expectDefined(captured["reports.saveDraft"]).mutationFn,
-    ).toHaveBeenCalledTimes(1);
+    expect(expectDefined(captured["reports.saveDraft"]).mutationFn).toHaveBeenCalledTimes(1);
   });
 
   it("Retry immediately resends a failed autosave without another debounce", async () => {
@@ -256,11 +242,9 @@ describe("lead-form draft: autosave cadence", () => {
     let serverSection = makeSection();
     let queryCount = 0;
     let resolveRefetch!: (section: ReturnType<typeof makeSection>) => void;
-    const refetchSection = new Promise<ReturnType<typeof makeSection>>(
-      (resolve) => {
-        resolveRefetch = resolve;
-      },
-    );
+    const refetchSection = new Promise<ReturnType<typeof makeSection>>((resolve) => {
+      resolveRefetch = resolve;
+    });
     const { Wrapper, captured } = buildHarness(() =>
       queryCount++ === 0 ? serverSection : refetchSection,
     );
@@ -321,9 +305,7 @@ describe("lead-form draft: autosave cadence", () => {
       return Promise.resolve();
     });
 
-    await vi.waitFor(() =>
-      expect(screen.getByText("Local B")).toBeInTheDocument(),
-    );
+    await vi.waitFor(() => expect(screen.getByText("Local B")).toBeInTheDocument());
     await vi.waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(2), {
       timeout: 7000,
     });
@@ -338,11 +320,9 @@ describe("lead-form draft: autosave cadence", () => {
     const user = userEvent.setup();
     let queryCount = 0;
     let resolveRefetch!: (section: ReturnType<typeof makeSection>) => void;
-    const refetchSection = new Promise<ReturnType<typeof makeSection>>(
-      (resolve) => {
-        resolveRefetch = resolve;
-      },
-    );
+    const refetchSection = new Promise<ReturnType<typeof makeSection>>((resolve) => {
+      resolveRefetch = resolve;
+    });
     const { Wrapper, captured } = buildHarness(() =>
       queryCount++ === 0 ? makeSection() : refetchSection,
     );

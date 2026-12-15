@@ -17,9 +17,7 @@ export function requireApiUrl(): string {
   }
   const url = result.data;
   const segments = url.pathname.split("/");
-  const path = segments
-    .slice(0, segments.findLastIndex((segment) => segment !== "") + 1)
-    .join("/");
+  const path = segments.slice(0, segments.findLastIndex((segment) => segment !== "") + 1).join("/");
   return `${url.origin}${path}`;
 }
 
@@ -36,10 +34,7 @@ interface SuperJsonEnvelope {
 function isSuperJsonEnvelope(value: unknown): value is SuperJsonEnvelope {
   if (value === null || typeof value !== "object") return false;
   const keys = Object.keys(value);
-  return (
-    Object.hasOwn(value, "json") &&
-    keys.every((key) => key === "json" || key === "meta")
-  );
+  return Object.hasOwn(value, "json") && keys.every((key) => key === "json" || key === "meta");
 }
 
 // Explicit deadline for server-side calls to the API and proxy routes; the
@@ -64,7 +59,6 @@ export function decodeTrpcBatchPayload(body: unknown): unknown {
 export function shouldUseDevAuthFallback(): boolean {
   return (
     process.env.NODE_ENV !== "production" &&
-    (process.env.AUTH_DEV_MODE === "true" ||
-      process.env.AUTH_DEV_MODE_ALLOW_TEST === "true")
+    (process.env.AUTH_DEV_MODE === "true" || process.env.AUTH_DEV_MODE_ALLOW_TEST === "true")
   );
 }

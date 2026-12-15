@@ -7,7 +7,7 @@ import {
 } from "../../infrastructure/cache/read-through-cache.js";
 import { ENV_CONFIG } from "../../infrastructure/config/config.module.js";
 import type { EnvConfig } from "../../infrastructure/config/env.schema";
-import type { AnalyticsCachePort } from "./analytics.service.js";
+import type { AnalyticsCachePort } from "./analytics/analytics.service.js";
 
 const TTL_SECONDS = 3600;
 // App-namespaced under `weeklyreport:` so analytics keys never collide with

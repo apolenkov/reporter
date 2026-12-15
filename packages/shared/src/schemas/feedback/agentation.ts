@@ -1,9 +1,6 @@
 import { z } from "zod";
 
-import {
-  MAX_FEEDBACK_MESSAGE_LENGTH,
-  MAX_FEEDBACK_PAGE_SCOPE_LENGTH,
-} from "./product-feedback.js";
+import { MAX_FEEDBACK_MESSAGE_LENGTH, MAX_FEEDBACK_PAGE_SCOPE_LENGTH } from "./product-feedback.js";
 
 /** Maximum length of an Agentation client identifier. */
 export const AGENTATION_MAX_ID_LENGTH = 128;
@@ -22,9 +19,7 @@ export const AGENTATION_MAX_ACTION_OUTPUT_LENGTH = 20_000;
 
 const finite = z.number();
 const AGENTATION_MAX_METADATA_KEY_LENGTH = 100;
-const boundedCoordinate = finite
-  .min(-AGENTATION_MAX_COORDINATE)
-  .max(AGENTATION_MAX_COORDINATE);
+const boundedCoordinate = finite.min(-AGENTATION_MAX_COORDINATE).max(AGENTATION_MAX_COORDINATE);
 const boundedString = z.string().max(AGENTATION_MAX_STRING_LENGTH);
 const id = z.string().min(1).max(AGENTATION_MAX_ID_LENGTH);
 const rect = z
@@ -37,31 +32,13 @@ const rect = z
   .strip();
 
 /** Validates Agentation lifecycle status. */
-export const agentationStatusSchema = z.enum([
-  "pending",
-  "acknowledged",
-  "resolved",
-  "dismissed",
-]);
+export const agentationStatusSchema = z.enum(["pending", "acknowledged", "resolved", "dismissed"]);
 /** Validates Agentation annotation kind. */
-export const agentationKindSchema = z.enum([
-  "feedback",
-  "placement",
-  "rearrange",
-]);
+export const agentationKindSchema = z.enum(["feedback", "placement", "rearrange"]);
 /** Validates Agentation annotation intent. */
-export const agentationIntentSchema = z.enum([
-  "fix",
-  "change",
-  "question",
-  "approve",
-]);
+export const agentationIntentSchema = z.enum(["fix", "change", "question", "approve"]);
 /** Validates Agentation annotation severity. */
-export const agentationSeveritySchema = z.enum([
-  "blocking",
-  "important",
-  "suggestion",
-]);
+export const agentationSeveritySchema = z.enum(["blocking", "important", "suggestion"]);
 
 /** Agentation lifecycle status. */
 export type AgentationStatus = z.infer<typeof agentationStatusSchema>;
@@ -79,9 +56,7 @@ export const agentationSessionCreateSchema = z
   })
   .strip();
 /** Agentation session creation payload. */
-export type AgentationSessionCreate = z.infer<
-  typeof agentationSessionCreateSchema
->;
+export type AgentationSessionCreate = z.infer<typeof agentationSessionCreateSchema>;
 
 /** Validates placement capture metadata. */
 export const agentationPlacementSchema = z
@@ -127,16 +102,8 @@ export const agentationAnnotationCreateSchema = z
     isFixed: z.boolean().optional(),
     reactComponents: boundedString.optional(),
     sourceFile: boundedString.optional(),
-    drawingIndex: z
-      .number()
-      .int()
-      .min(0)
-      .max(AGENTATION_MAX_ARRAY_LENGTH)
-      .optional(),
-    elementBoundingBoxes: z
-      .array(rect)
-      .max(AGENTATION_MAX_ARRAY_LENGTH)
-      .optional(),
+    drawingIndex: z.number().int().min(0).max(AGENTATION_MAX_ARRAY_LENGTH).optional(),
+    elementBoundingBoxes: z.array(rect).max(AGENTATION_MAX_ARRAY_LENGTH).optional(),
     kind: agentationKindSchema.optional(),
     placement: agentationPlacementSchema.optional(),
     rearrange: agentationRearrangeSchema.optional(),
@@ -145,29 +112,20 @@ export const agentationAnnotationCreateSchema = z
   })
   .strip();
 /** Agentation annotation creation payload. */
-export type AgentationAnnotationCreate = z.infer<
-  typeof agentationAnnotationCreateSchema
->;
+export type AgentationAnnotationCreate = z.infer<typeof agentationAnnotationCreateSchema>;
 
 /** Validates an Agentation annotation update payload. */
 export const agentationAnnotationPatchSchema = z
   .object({
     status: agentationStatusSchema.optional(),
-    comment: z
-      .string()
-      .trim()
-      .min(1)
-      .max(MAX_FEEDBACK_MESSAGE_LENGTH)
-      .optional(),
+    comment: z.string().trim().min(1).max(MAX_FEEDBACK_MESSAGE_LENGTH).optional(),
     intent: agentationIntentSchema.optional(),
     severity: agentationSeveritySchema.optional(),
     kind: agentationKindSchema.optional(),
   })
   .strip();
 /** Agentation annotation update payload. */
-export type AgentationAnnotationPatch = z.infer<
-  typeof agentationAnnotationPatchSchema
->;
+export type AgentationAnnotationPatch = z.infer<typeof agentationAnnotationPatchSchema>;
 
 /** Validates an Agentation thread message payload. */
 export const agentationThreadSchema = z
@@ -197,32 +155,25 @@ export const agentationThreadMessageSchema = z
   })
   .strip();
 /** Thread message returned by the Agentation adapter. */
-export type AgentationThreadMessage = z.infer<
-  typeof agentationThreadMessageSchema
->;
+export type AgentationThreadMessage = z.infer<typeof agentationThreadMessageSchema>;
 
 /** Validates an annotation returned by the Agentation adapter. */
-export const agentationAnnotationResponseSchema =
-  agentationAnnotationCreateSchema
-    .extend({
-      clientId: id,
-      sessionId: id,
-      url: boundedString.optional(),
-      status: agentationStatusSchema,
-      thread: z
-        .array(agentationThreadMessageSchema)
-        .max(AGENTATION_MAX_ARRAY_LENGTH),
-      createdAt: z.iso.datetime(),
-      updatedAt: z.iso.datetime(),
-      resolvedAt: z.iso.datetime().optional(),
-      resolvedBy: z.enum(["human", "agent"]).optional(),
-      authorId: id,
-    })
-    .strip();
+export const agentationAnnotationResponseSchema = agentationAnnotationCreateSchema
+  .extend({
+    clientId: id,
+    sessionId: id,
+    url: boundedString.optional(),
+    status: agentationStatusSchema,
+    thread: z.array(agentationThreadMessageSchema).max(AGENTATION_MAX_ARRAY_LENGTH),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+    resolvedAt: z.iso.datetime().optional(),
+    resolvedBy: z.enum(["human", "agent"]).optional(),
+    authorId: id,
+  })
+  .strip();
 /** Annotation returned by the Agentation adapter. */
-export type AgentationAnnotationResponse = z.infer<
-  typeof agentationAnnotationResponseSchema
->;
+export type AgentationAnnotationResponse = z.infer<typeof agentationAnnotationResponseSchema>;
 
 /** Validates a session returned by the Agentation adapter. */
 export const agentationSessionResponseSchema = z
@@ -243,9 +194,7 @@ export const agentationSessionResponseSchema = z
   })
   .strip();
 /** Session returned by the Agentation adapter. */
-export type AgentationSessionResponse = z.infer<
-  typeof agentationSessionResponseSchema
->;
+export type AgentationSessionResponse = z.infer<typeof agentationSessionResponseSchema>;
 
 /** Validates the full pending annotation list returned by the adapter; count equals annotations.length, as in the stock agentation-mcp contract. */
 export const agentationPendingResponseSchema = z
@@ -255,9 +204,7 @@ export const agentationPendingResponseSchema = z
   })
   .strip();
 /** Pending annotation collection returned by the Agentation adapter. */
-export type AgentationPendingResponse = z.infer<
-  typeof agentationPendingResponseSchema
->;
+export type AgentationPendingResponse = z.infer<typeof agentationPendingResponseSchema>;
 
 /** Validates the bounded event envelope emitted by the Agentation SSE stream. */
 export const agentationSseEventSchema = z

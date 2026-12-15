@@ -1,14 +1,10 @@
 "use client";
 
 import { sessionRoleSchema } from "@weeklyreport/shared";
-import { Skeleton } from "@weeklyreport/ui/components/ui/skeleton";
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 
 import { type LastRoleRecord } from "../shared/lib/auth/last-role";
-import {
-  DEV_EMAIL_FOR_ROLE,
-  devLoginHref,
-  ROLE_LABEL,
-} from "./login-page-roles";
+import { DEV_EMAIL_FOR_ROLE, devLoginHref, ROLE_LABEL } from "./login-page-roles/login-page-roles";
 
 const LOGIN_HAIRLINE_CLASSNAME = "border-[var(--color-border-warm)]";
 
@@ -97,11 +93,7 @@ interface LastRoleCardProps {
 // The shared minimum height keeps each AUTH_STUB state visually stable.
 export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps) {
   return !lastRoleLoaded ? (
-    <div
-      className={STUB_CARD_CLASSNAME}
-      data-testid="last-role-hint-skeleton"
-      aria-hidden="true"
-    >
+    <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint-skeleton" aria-hidden="true">
       <Skeleton className="h-3.5 w-40" />
       <div className="mt-2 grid grid-cols-2 gap-1.5">
         {sessionRoleSchema.options.map((role) => (
@@ -113,18 +105,14 @@ export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps) {
     <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint">
       <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">
         Last session:{" "}
-        <span className="font-semibold text-[var(--color-foreground)]">
-          {lastRole.name}
-        </span>{" "}
+        <span className="font-semibold text-[var(--color-foreground)]">{lastRole.name}</span>{" "}
         <span className="whitespace-nowrap">· {ROLE_LABEL[lastRole.role]}</span>
       </p>
       <RoleOptionsList />
     </div>
   ) : (
     <div className={STUB_CARD_CLASSNAME} data-testid="role-picker">
-      <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">
-        Sign in as:
-      </p>
+      <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">Sign in as:</p>
       <RoleOptionsList />
     </div>
   );

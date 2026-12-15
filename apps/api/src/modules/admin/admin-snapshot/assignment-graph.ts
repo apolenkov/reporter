@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import type { AdminSnapshot } from "@weeklyreport/shared";
 
-import { lockUser } from "../../../lib/user-activity-assignment.js";
+import { lockUser } from "../../../lib/saml-env-keys/user-activity-assignment.js";
 import { AdminSnapshotConflictError } from "../admin-errors.js";
 
 interface AssignmentGraph {
@@ -18,23 +18,15 @@ interface AssignmentRows {
   previousLeadByProject: Map<string, string>;
 }
 
-async function lockExistingAssignmentRows(
-  tx: Prisma.TransactionClient,
-): Promise<void> {
+async function lockExistingAssignmentRows(tx: Prisma.TransactionClient): Promise<void> {
   const [userIds, groupIds, projectIds] = await Promise.all([
     tx.user.findMany({ select: { id: true } }),
     tx.reportingGroup.findMany({ select: { id: true } }),
     tx.project.findMany({ select: { id: true } }),
   ]);
-  const orderedUserIds = [...userIds].sort((left, right) =>
-    left.id.localeCompare(right.id),
-  );
-  const orderedGroupIds = [...groupIds].sort((left, right) =>
-    left.id.localeCompare(right.id),
-  );
-  const orderedProjectIds = [...projectIds].sort((left, right) =>
-    left.id.localeCompare(right.id),
-  );
+  const orderedUserIds = [...userIds].sort((left, right) => left.id.localeCompare(right.id));
+  const orderedGroupIds = [...groupIds].sort((left, right) => left.id.localeCompare(right.id));
+  const orderedProjectIds = [...projectIds].sort((left, right) => left.id.localeCompare(right.id));
   for (const { id } of orderedUserIds) {
     await lockUser(tx, id);
   }
@@ -50,26 +42,23 @@ async function lockExistingAssignmentRows(
   }
 }
 
-async function readAssignmentRows(
-  tx: Prisma.TransactionClient,
-): Promise<AssignmentRows> {
-  const [currentUsers, currentGroups, currentProjects, activities] =
-    await Promise.all([
-      tx.user.findMany({
-        select: { id: true, role: true, reportingGroupId: true },
-      }),
-      tx.reportingGroup.findMany({ select: { id: true, headUserId: true } }),
-      tx.project.findMany({
-        select: {
-          id: true,
-          leadId: true,
-          groupProducts: { select: { groupId: true } },
-        },
-      }),
-      tx.projectActivityLead.findMany({
-        select: { leadId: true, activity: { select: { groupId: true } } },
-      }),
-    ]);
+async function readAssignmentRows(tx: Prisma.TransactionClient): Promise<AssignmentRows> {
+  const [currentUsers, currentGroups, currentProjects, activities] = await Promise.all([
+    tx.user.findMany({
+      select: { id: true, role: true, reportingGroupId: true },
+    }),
+    tx.reportingGroup.findMany({ select: { id: true, headUserId: true } }),
+    tx.project.findMany({
+      select: {
+        id: true,
+        leadId: true,
+        groupProducts: { select: { groupId: true } },
+      },
+    }),
+    tx.projectActivityLead.findMany({
+      select: { leadId: true, activity: { select: { groupId: true } } },
+    }),
+  ]);
   return {
     users: new Map(currentUsers.map((user) => [user.id, user])),
     groups: new Map(currentGroups.map((group) => [group.id, group])),
@@ -84,16 +73,11 @@ async function readAssignmentRows(
       ]),
     ),
     activities,
-    previousLeadByProject: new Map(
-      currentProjects.map((project) => [project.id, project.leadId]),
-    ),
+    previousLeadByProject: new Map(currentProjects.map((project) => [project.id, project.leadId])),
   };
 }
 
-function applySnapshotAssignments(
-  rows: AssignmentRows,
-  snapshot: AdminSnapshot,
-): void {
+function applySnapshotAssignments(rows: AssignmentRows, snapshot: AdminSnapshot): void {
   for (const user of snapshot.users) {
     rows.users.set(user.id, {
       id: user.id,
@@ -118,13 +102,8 @@ function applySnapshotAssignments(
 
 function assertGroupHeads(rows: AssignmentRows): void {
   for (const group of rows.groups.values()) {
-    const head = group.headUserId
-      ? rows.users.get(group.headUserId)
-      : undefined;
-    if (
-      head?.role === "admin" ||
-      (head?.role === "head" && head.reportingGroupId === group.id)
-    )
+    const head = group.headUserId ? rows.users.get(group.headUserId) : undefined;
+    if (head?.role === "admin" || (head?.role === "head" && head.reportingGroupId === group.id))
       continue;
     if (!group.headUserId) continue;
     throw new AdminSnapshotConflictError(
@@ -136,11 +115,7 @@ function assertGroupHeads(rows: AssignmentRows): void {
 function assertActivityLeads(rows: AssignmentRows): void {
   for (const activity of rows.activities) {
     const lead = rows.users.get(activity.leadId);
-    if (
-      lead?.role === "lead" &&
-      lead.reportingGroupId === activity.activity.groupId
-    )
-      continue;
+    if (lead?.role === "lead" && lead.reportingGroupId === activity.activity.groupId) continue;
     throw new AdminSnapshotConflictError(
       `Snapshot final graph leaves activity lead ${activity.leadId} outside its group.`,
     );
@@ -151,8 +126,7 @@ function assertProjectLeads(rows: AssignmentRows): void {
   for (const project of rows.projects.values()) {
     const lead = rows.users.get(project.leadId);
     const validOwnership =
-      project.ownershipGroupId === null ||
-      lead?.reportingGroupId === project.ownershipGroupId;
+      project.ownershipGroupId === null || lead?.reportingGroupId === project.ownershipGroupId;
     if (lead?.role === "lead" && validOwnership) continue;
     throw new AdminSnapshotConflictError(
       `Snapshot project ${project.id} has an invalid final lead ownership graph.`,

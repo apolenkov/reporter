@@ -67,13 +67,10 @@ describe("ReopenRespondForm", () => {
   it.each([
     ["approved", "Reject"],
     ["rejected", "Approve"],
-  ] as const)(
-    "marks only the pending %s action as saving",
-    (decision, other) => {
-      renderForm(decision);
+  ] as const)("marks only the pending %s action as saving", (decision, other) => {
+    renderForm(decision);
 
-      expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: other })).toBeDisabled();
-    },
-  );
+    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: other })).toBeDisabled();
+  });
 });

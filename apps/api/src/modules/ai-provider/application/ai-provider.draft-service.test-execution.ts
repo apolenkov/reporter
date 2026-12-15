@@ -8,15 +8,15 @@ import {
   requireRevision,
   safeRevision,
   toSharedProfile,
-} from "./ai-provider.service-support.js";
-import type { AiProviderExecutionClaim } from "./ai-provider.service-types.js";
+} from "./ai-provider/ai-provider.service-support.js";
+import type { AiProviderExecutionClaim } from "./ai-provider/ai-provider.service-types.js";
 import {
   compositeIdentityFor,
   compositeProfileFromRevision,
   embeddingCredentialFor,
   embeddingIdentityFor,
   generationIdentityFor,
-} from "./ai-provider.test-execution-support.js";
+} from "./ai-provider/ai-provider.test-execution-support.js";
 
 const resultObjectFrom = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -43,11 +43,7 @@ const runProviderTest = (
     profile,
     {
       generation: generationCredential,
-      embeddings: embeddingCredentialFor(
-        dependencies,
-        revision,
-        generationCredential,
-      ),
+      embeddings: embeddingCredentialFor(dependencies, revision, generationCredential),
     },
     {
       reasoningMode: revision.reasoningMode,
@@ -56,9 +52,7 @@ const runProviderTest = (
   );
 };
 
-type TestResultRecord = Parameters<
-  AiProviderServiceDependencies["repository"]["setTestResult"]
->[0];
+type TestResultRecord = Parameters<AiProviderServiceDependencies["repository"]["setTestResult"]>[0];
 
 const persistTestResult = (
   dependencies: AiProviderServiceDependencies,
@@ -97,14 +91,8 @@ export const executeAiProviderTest = async (
   const embeddingDimensions = capabilityPassed
     ? (test.embeddingDimensions ?? revision.embeddingDimensions)
     : null;
-  const generationCompatibilityIdentity = generationIdentityFor(
-    dependencies,
-    revision,
-  );
-  const embeddingScopeIdentity = embeddingIdentityFor(
-    revision,
-    embeddingDimensions,
-  );
+  const generationCompatibilityIdentity = generationIdentityFor(dependencies, revision);
+  const embeddingScopeIdentity = embeddingIdentityFor(revision, embeddingDimensions);
   const compositeTestIdentity = compositeIdentityFor(
     dependencies,
     revision,
@@ -150,18 +138,11 @@ export const providerChecksFor = (result: Record<string, unknown>) =>
     const capabilities = (value as Record<string, unknown>).capabilities;
     if (!Array.isArray(capabilities)) return [];
     return capabilities.flatMap((capability) => {
-      if (
-        !capability ||
-        typeof capability !== "object" ||
-        Array.isArray(capability)
-      ) {
+      if (!capability || typeof capability !== "object" || Array.isArray(capability)) {
         return [];
       }
       const item = capability as Record<string, unknown>;
-      if (
-        typeof item.capability !== "string" ||
-        typeof item.status !== "string"
-      ) {
+      if (typeof item.capability !== "string" || typeof item.status !== "string") {
         return [];
       }
       const passed = item.status === "passed";

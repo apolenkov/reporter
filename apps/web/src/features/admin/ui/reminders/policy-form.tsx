@@ -2,19 +2,16 @@
 
 import { useEffect, useRef } from "react";
 
-import type { PolicyFormState } from "../../model/reminders-form-state";
+import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 import {
   presetPairing,
   REMINDER_PRESETS,
   type ReminderPreset,
-} from "../../model/reminders-tab-format";
+} from "../../model/admin-types/reminders-tab-format";
 import { PolicyFormAdvancedFields } from "./policy-form-advanced-fields";
 import { PolicyFormFooter } from "./policy-form-footer";
 import { ReminderOffsetRow } from "./policy-form-offset-row";
-import {
-  POLICY_FORM_INPUT_CLASS,
-  POLICY_FORM_LABEL_CLASS,
-} from "./policy-form-styles";
+import { POLICY_FORM_INPUT_CLASS, POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
 
 interface PolicyFormProps {
   readonly form: PolicyFormState;
@@ -24,9 +21,7 @@ interface PolicyFormProps {
   // Why Save is blocked; optional because the shared editor-props bundle type
   // predates it — the footer hint degrades to no text while Save stays gated.
   readonly validityReason?: string | null;
-  readonly onChange: (
-    next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState),
-  ) => void;
+  readonly onChange: (next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState)) => void;
   readonly onOffsetValidityChange: (valid: boolean) => void;
   readonly onCancel: () => void;
   readonly onSave: () => void;

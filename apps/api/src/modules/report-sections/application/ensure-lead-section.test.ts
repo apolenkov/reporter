@@ -30,22 +30,18 @@ function makePrisma(opts: {
 }) {
   const sectionFindUnique = vi.fn().mockResolvedValue(opts.existing ?? null);
   const sectionCreate = vi.fn().mockImplementation(() => {
-    if (opts.createThrows) throw opts.createThrows;
+    if (opts.createThrows) throw opts.createThrows as Error;
     return { id: opts.createdId ?? "section-new" };
   });
   const projectFindMany = vi.fn().mockResolvedValue(opts.projects ?? []);
   const projectStatusCreateMany = vi.fn().mockResolvedValue({ count: 0 });
-  const activityLeadFindMany = vi
-    .fn()
-    .mockResolvedValue(opts.activityAttachments ?? []);
+  const activityLeadFindMany = vi.fn().mockResolvedValue(opts.activityAttachments ?? []);
   const activityStatusCreateMany = vi.fn().mockResolvedValue({ count: 0 });
 
   const transaction = vi.fn();
   const queryRaw = vi
     .fn()
-    .mockResolvedValue(
-      opts.report === null ? [] : [opts.report ?? OPEN_REPORT],
-    );
+    .mockResolvedValue(opts.report === null ? [] : [opts.report ?? OPEN_REPORT]);
   const executeRaw = vi.fn().mockResolvedValue(0);
   const client = {
     reportSection: { findUnique: sectionFindUnique, create: sectionCreate },
@@ -57,8 +53,8 @@ function makePrisma(opts: {
     $executeRaw: executeRaw,
     $transaction: transaction,
   } as unknown as LeadSectionPrisma;
-  transaction.mockImplementation(
-    (callback: (tx: LeadSectionPrisma) => Promise<unknown>) => callback(client),
+  transaction.mockImplementation((callback: (tx: LeadSectionPrisma) => Promise<unknown>) =>
+    callback(client),
   );
 
   return {
@@ -76,26 +72,17 @@ function makePrisma(opts: {
 
 describe("ensureLeadSection", () => {
   it("locks the parent before returning an existing section", async () => {
-    const {
-      client,
-      transaction,
-      queryRaw,
-      executeRaw,
-      sectionFindUnique,
-      sectionCreate,
-    } = makePrisma({
-      existing: { id: "sec-old" },
-    });
+    const { client, transaction, queryRaw, executeRaw, sectionFindUnique, sectionCreate } =
+      makePrisma({
+        existing: { id: "sec-old" },
+      });
 
     const result = await ensureLeadSection(client, REPORT_ID, USER_ID);
 
     expect(result).toEqual({ sectionId: "sec-old" });
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(executeRaw).toHaveBeenCalledTimes(1);
-    const [lockSql, lockKey] = executeRaw.mock.calls[0] as [
-      readonly string[],
-      number,
-    ];
+    const [lockSql, lockKey] = executeRaw.mock.calls[0] as [readonly string[], number];
     expect(lockSql[0]).toContain("SELECT pg_advisory_xact_lock");
     expect(lockKey).toBe(2_147_483_647);
     expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
@@ -168,11 +155,10 @@ describe("ensureLeadSection", () => {
   });
 
   it("seeds one unassessed ActivityStatus per attached activity", async () => {
-    const { client, activityLeadFindMany, activityStatusCreateMany } =
-      makePrisma({
-        createdId: "sec-new",
-        activityAttachments: [{ activityId: "act-1" }, { activityId: "act-2" }],
-      });
+    const { client, activityLeadFindMany, activityStatusCreateMany } = makePrisma({
+      createdId: "sec-new",
+      activityAttachments: [{ activityId: "act-1" }, { activityId: "act-2" }],
+    });
 
     await ensureLeadSection(client, REPORT_ID, USER_ID);
 
@@ -217,16 +203,13 @@ describe("ensureLeadSection", () => {
 
   it("rejects the whole transaction when activity-status seeding fails", async () => {
     const seedError = new Error("activity status seed failed");
-    const { client, transaction, sectionCreate, activityStatusCreateMany } =
-      makePrisma({
-        createdId: "sec-new",
-        activityAttachments: [{ activityId: "act-1" }],
-      });
+    const { client, transaction, sectionCreate, activityStatusCreateMany } = makePrisma({
+      createdId: "sec-new",
+      activityAttachments: [{ activityId: "act-1" }],
+    });
     activityStatusCreateMany.mockRejectedValueOnce(seedError);
 
-    await expect(ensureLeadSection(client, REPORT_ID, USER_ID)).rejects.toBe(
-      seedError,
-    );
+    await expect(ensureLeadSection(client, REPORT_ID, USER_ID)).rejects.toBe(seedError);
 
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(sectionCreate).toHaveBeenCalledTimes(1);
@@ -236,8 +219,6 @@ describe("ensureLeadSection", () => {
     const other = { code: "P2003" };
     const { client } = makePrisma({ createThrows: other });
 
-    await expect(ensureLeadSection(client, REPORT_ID, USER_ID)).rejects.toBe(
-      other,
-    );
+    await expect(ensureLeadSection(client, REPORT_ID, USER_ID)).rejects.toBe(other);
   });
 });

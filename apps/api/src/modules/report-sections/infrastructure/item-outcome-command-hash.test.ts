@@ -14,40 +14,23 @@ const command: ResolvePlanInput = {
 
 describe("outcome command intent receipt", () => {
   it("ignores refreshed version and command envelope identity", () => {
-    expect(
-      outcomeCommandHash(
-        { ...command, version: 2, commandId: "different" },
-        "resolve",
-      ),
-    ).toBe(outcomeCommandHash(command, "resolve"));
+    expect(outcomeCommandHash({ ...command, version: 2, commandId: "different" }, "resolve")).toBe(
+      outcomeCommandHash(command, "resolve"),
+    );
   });
   it("normalizes stage-set ordering but distinguishes absent and explicit empty", () => {
     expect(
-      outcomeCommandHash(
-        { ...command, stageNames: ["Testing", "Development"] },
-        "resolve",
-      ),
-    ).toBe(
-      outcomeCommandHash(
-        { ...command, stageNames: ["Development", "Testing"] },
-        "resolve",
-      ),
+      outcomeCommandHash({ ...command, stageNames: ["Testing", "Development"] }, "resolve"),
+    ).toBe(outcomeCommandHash({ ...command, stageNames: ["Development", "Testing"] }, "resolve"));
+    expect(outcomeCommandHash({ ...command, stageNames: [] }, "resolve")).not.toBe(
+      outcomeCommandHash(command, "resolve"),
     );
-    expect(
-      outcomeCommandHash({ ...command, stageNames: [] }, "resolve"),
-    ).not.toBe(outcomeCommandHash(command, "resolve"));
   });
   it("distinguishes explicit clearing from omission and different intent", () => {
     const original = outcomeCommandHash(command, "resolve");
-    expect(
-      outcomeCommandHash({ ...command, nextStepText: null }, "resolve"),
-    ).not.toBe(original);
-    expect(
-      outcomeCommandHash({ ...command, text: "Changed" }, "resolve"),
-    ).not.toBe(original);
-    expect(
-      outcomeCommandHash({ ...command, outcome: "done" }, "resolve"),
-    ).not.toBe(original);
+    expect(outcomeCommandHash({ ...command, nextStepText: null }, "resolve")).not.toBe(original);
+    expect(outcomeCommandHash({ ...command, text: "Changed" }, "resolve")).not.toBe(original);
+    expect(outcomeCommandHash({ ...command, outcome: "done" }, "resolve")).not.toBe(original);
     expect(
       outcomeCommandHash(
         {
@@ -69,9 +52,9 @@ describe("outcome command intent receipt", () => {
       recordId: id,
     };
 
-    expect(
-      outcomeCommandHash({ ...promotion, target: "next" }, "promote"),
-    ).not.toBe(outcomeCommandHash(promotion, "promote"));
+    expect(outcomeCommandHash({ ...promotion, target: "next" }, "promote")).not.toBe(
+      outcomeCommandHash(promotion, "promote"),
+    );
     expect(
       outcomeCommandHash(
         {

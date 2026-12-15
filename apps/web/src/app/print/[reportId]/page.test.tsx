@@ -13,9 +13,7 @@ const redirectMock = vi.hoisted(() =>
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
 );
-const getPrintRouteContextMock = vi.hoisted(() =>
-  vi.fn<() => Promise<PrintRouteContext>>(),
-);
+const getPrintRouteContextMock = vi.hoisted(() => vi.fn<() => Promise<PrintRouteContext>>());
 const getPdfExportRenderMock = vi.hoisted(() =>
   vi.fn<(jobId: string, reportId: string) => Promise<unknown>>(),
 );
@@ -27,7 +25,7 @@ vi.mock("../../../features/pdf-export/server", () => ({
   getPrintRouteContext: getPrintRouteContextMock,
   getPdfExportRender: getPdfExportRenderMock,
 }));
-vi.mock("./print-report-template", () => ({
+vi.mock("./print-report-sections/print-report-template", () => ({
   PrintReportTemplate: ({ data }: { readonly data: unknown }) => (
     <div data-testid="print-report-template">{JSON.stringify(data)}</div>
   ),
@@ -68,9 +66,7 @@ describe("PrintReportPage server gate", () => {
     render(await renderPage());
 
     expect(getPdfExportRenderMock).toHaveBeenCalledWith("job-123", REPORT_ID);
-    expect(screen.getByTestId("print-report-template")).toHaveTextContent(
-      REPORT_ID,
-    );
+    expect(screen.getByTestId("print-report-template")).toHaveTextContent(REPORT_ID);
     expect(redirectMock).not.toHaveBeenCalled();
   });
 
@@ -85,9 +81,7 @@ describe("PrintReportPage server gate", () => {
 
     const { container } = render(await renderPage());
 
-    expect(
-      container.querySelector('[data-print-state="error"]'),
-    ).not.toBeNull();
+    expect(container.querySelector('[data-print-state="error"]')).not.toBeNull();
     expect(redirectMock).not.toHaveBeenCalled();
   });
 
@@ -99,9 +93,7 @@ describe("PrintReportPage server gate", () => {
       pdfJobId: "job-123",
     });
 
-    await expect(renderPage()).rejects.toThrow(
-      `NEXT_REDIRECT:/head/report/${REPORT_ID}`,
-    );
+    await expect(renderPage()).rejects.toThrow(`NEXT_REDIRECT:/head/report/${REPORT_ID}`);
   });
 
   it("rejects a worker token bound to another export job", async () => {
@@ -112,9 +104,7 @@ describe("PrintReportPage server gate", () => {
       pdfJobId: "different-job",
     });
 
-    await expect(renderPage()).rejects.toThrow(
-      `NEXT_REDIRECT:/head/report/${REPORT_ID}`,
-    );
+    await expect(renderPage()).rejects.toThrow(`NEXT_REDIRECT:/head/report/${REPORT_ID}`);
   });
 
   it("rejects a worker request without a job id", async () => {
@@ -174,8 +164,6 @@ describe("PrintReportPage server gate", () => {
     });
 
     const returnPath = encodeURIComponent(`/print/${REPORT_ID}`);
-    await expect(renderPage()).rejects.toThrow(
-      `NEXT_REDIRECT:/?next=${returnPath}`,
-    );
+    await expect(renderPage()).rejects.toThrow(`NEXT_REDIRECT:/?next=${returnPath}`);
   });
 });

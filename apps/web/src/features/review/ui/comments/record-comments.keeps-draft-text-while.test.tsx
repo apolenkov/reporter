@@ -2,18 +2,9 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  type RecordCommentView,
-  REVIEW_COMMENT_MAX_LENGTH,
-} from "@weeklyreport/shared";
+import { type RecordCommentView, REVIEW_COMMENT_MAX_LENGTH } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RecordComments } from "./record-comments";
@@ -128,9 +119,7 @@ describe("RecordComments — mutation success", () => {
           text: "Alpha",
         },
       ]);
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Comment could not be saved",
-      );
+      expect(screen.getByRole("alert")).toHaveTextContent("Comment could not be saved");
       expect(draft).toHaveValue("Alpha");
       expect(draft).not.toBeDisabled();
     });
@@ -149,34 +138,26 @@ describe("RecordComments — mutation success", () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /Delete comment by Head Reviewer/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Delete comment by Head Reviewer/ }));
     const dialog = screen.getByRole("alertdialog", {
       name: "Delete review comment?",
     });
     expect(dialog).toHaveTextContent(OWN_COMMENT.text);
     expect(within(dialog).getByText("Head Reviewer")).toBeVisible();
-    expect(
-      within(dialog).getAllByText("This action cannot be undone."),
-    ).toHaveLength(1);
+    expect(within(dialog).getAllByText("This action cannot be undone.")).toHaveLength(1);
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => {
       expect(onMutated).toHaveBeenCalledTimes(1);
       expect(screen.getByRole("status")).toHaveTextContent("Comment deleted.");
-      expect(mutationCalls.deleteComment).toEqual([
-        { commentId: OWN_COMMENT.id },
-      ]);
+      expect(mutationCalls.deleteComment).toEqual([{ commentId: OWN_COMMENT.id }]);
     });
   });
 
   // a delete outcome and a draft validation error can show
   // together; the composer description must keep both references.
   async function deleteOwnComment() {
-    fireEvent.click(
-      screen.getByRole("button", { name: /Delete comment by Head Reviewer/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Delete comment by Head Reviewer/ }));
     const dialog = screen.getByRole("alertdialog", {
       name: "Delete review comment?",
     });
@@ -197,9 +178,7 @@ describe("RecordComments — mutation success", () => {
     await deleteOwnComment();
 
     expect(draft).toHaveAttribute("aria-invalid", "true");
-    expect(draft).toHaveAccessibleDescription(
-      /Comment must contain visible characters\./,
-    );
+    expect(draft).toHaveAccessibleDescription(/Comment must contain visible characters\./);
     expect(draft).toHaveAccessibleDescription(/Comment deleted\./);
   });
 
@@ -211,9 +190,7 @@ describe("RecordComments — mutation success", () => {
     await deleteOwnComment();
 
     expect(draft).toHaveAttribute("aria-invalid", "false");
-    expect(draft).toHaveAccessibleDescription(
-      `10 / ${REVIEW_COMMENT_MAX_LENGTH} Comment deleted.`,
-    );
+    expect(draft).toHaveAccessibleDescription(`10 / ${REVIEW_COMMENT_MAX_LENGTH} Comment deleted.`);
   });
 
   // the hint stays; the validation alert mounts as its own
@@ -221,9 +198,7 @@ describe("RecordComments — mutation success", () => {
   it("keeps the character hint beside a separate validation alert", () => {
     renderComments();
     const draft = screen.getByRole("textbox", { name: "Add a review comment" });
-    const hint = screen.getByText(
-      `Up to ${REVIEW_COMMENT_MAX_LENGTH} characters.`,
-    );
+    const hint = screen.getByText(`Up to ${REVIEW_COMMENT_MAX_LENGTH} characters.`);
 
     fireEvent.change(draft, { target: { value: " ".repeat(3) } });
 
@@ -231,9 +206,7 @@ describe("RecordComments — mutation success", () => {
     expect(alert).toHaveTextContent("Comment must contain visible characters.");
     expect(alert).not.toBe(hint);
     expect(hint).toBeInTheDocument();
-    expect(hint).toHaveTextContent(
-      `Up to ${REVIEW_COMMENT_MAX_LENGTH} characters.`,
-    );
+    expect(hint).toHaveTextContent(`Up to ${REVIEW_COMMENT_MAX_LENGTH} characters.`);
     expect(hint).not.toHaveAttribute("role");
   });
 
@@ -241,18 +214,13 @@ describe("RecordComments — mutation success", () => {
     mutationCalls.commentError = new Error("Comment could not be saved");
     renderComments();
 
-    fireEvent.change(
-      screen.getByRole("textbox", { name: "Add a review comment" }),
-      {
-        target: { value: "Ready to publish." },
-      },
-    );
+    fireEvent.change(screen.getByRole("textbox", { name: "Add a review comment" }), {
+      target: { value: "Ready to publish." },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Comment" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Comment could not be saved",
-      );
+      expect(screen.getByRole("alert")).toHaveTextContent("Comment could not be saved");
     });
   });
 
@@ -271,9 +239,7 @@ describe("RecordComments — mutation success", () => {
         <RecordComments {...props} />
       </QueryClientProvider>,
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: /Delete comment by Head Reviewer/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Delete comment by Head Reviewer/ }));
     const refresh = (next: {
       readonly canReview: boolean;
       readonly comments: readonly RecordCommentView[];
@@ -287,18 +253,14 @@ describe("RecordComments — mutation success", () => {
     return refresh;
   }
 
-  const confirmation = () =>
-    screen.queryByRole("alertdialog", { name: "Delete review comment?" });
+  const confirmation = () => screen.queryByRole("alertdialog", { name: "Delete review comment?" });
 
   it.each([
     [
       "the reviewer loses review rights",
       { canReview: false, comments: [OWN_COMMENT, OTHER_COMMENT] },
     ],
-    [
-      "the comment leaves the list",
-      { canReview: true, comments: [OTHER_COMMENT] },
-    ],
+    ["the comment leaves the list", { canReview: true, comments: [OTHER_COMMENT] }],
   ])("closes an idle delete confirmation when %s", (_case, next) => {
     const consoleError = vi.spyOn(console, "error");
     const refresh = renderOpenDeleteConfirmation();
@@ -324,9 +286,7 @@ describe("RecordComments — mutation success", () => {
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => {
-      expect(mutationCalls.deleteComment).toEqual([
-        { commentId: OWN_COMMENT.id },
-      ]);
+      expect(mutationCalls.deleteComment).toEqual([{ commentId: OWN_COMMENT.id }]);
     });
 
     // A refresh may drop the comment before the mutation settles.
@@ -342,9 +302,7 @@ describe("RecordComments — mutation success", () => {
   it("does not delete when the confirmation is cancelled", () => {
     renderComments();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /Delete comment by Head Reviewer/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Delete comment by Head Reviewer/ }));
     const dialog = screen.getByRole("alertdialog", {
       name: "Delete review comment?",
     });
@@ -396,21 +354,15 @@ describe("RecordComments — compact touch floor", () => {
       name: /Delete comment by Head Reviewer/,
     });
     // Visually it stays a text link; only the hit area grows on phones.
-    expect(deleteLink.className).toContain(
-      "max-md:min-h-[var(--touch-target-min)]",
-    );
-    expect(deleteLink.className).toContain(
-      "max-md:min-w-[var(--touch-target-min)]",
-    );
+    expect(deleteLink.className).toContain("max-md:min-h-[var(--touch-target-min)]");
+    expect(deleteLink.className).toContain("max-md:min-w-[var(--touch-target-min)]");
   });
 
   it("the composer submit button floors at the touch target below md", () => {
     renderComments();
 
     const submit = screen.getByRole("button", { name: "Comment" });
-    expect(submit.className).toContain(
-      "max-md:min-h-[var(--touch-target-min)]",
-    );
+    expect(submit.className).toContain("max-md:min-h-[var(--touch-target-min)]");
   });
 });
 
@@ -462,9 +414,7 @@ describe("RecordComments — authorization branches", () => {
       />,
     );
 
-    expect(
-      screen.queryByRole("button", { name: /Delete comment by/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Delete comment by/ })).not.toBeInTheDocument();
   });
 
   it("shows the Delete control for every comment when isAdmin, regardless of author", () => {
@@ -484,16 +434,12 @@ describe("RecordComments — authorization branches", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("button", { name: /Delete comment by/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Delete comment by/ })).toBeInTheDocument();
   });
 
   it("shows the Delete control for the caller's own comment when canReview (baseline)", () => {
     renderComments();
 
-    expect(
-      screen.getByRole("button", { name: /Delete comment by/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Delete comment by/ })).toBeInTheDocument();
   });
 });

@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ES2024",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    // Exception (module resolution): Next.js/NestJS/React sources are bundled
+    // (Next/Vitest/esbuild), while Node-executed entrypoints override this with
+    // NodeNext in tsconfig.scripts.json and the shared packages. Switching the
+    // base to NodeNext would require rewriting every web extensionless import.
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "allowJs": false,
@@ -13,19 +17,25 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
+    // Exception (erasableSyntaxOnly): apps/api uses NestJS decorators and DI
+    // parameter properties, and apps/web imports the API router types; both
+    // override this flag with a reason in their tsconfig.json. Every other
+    // project (packages, scripts, e2e, k6, root) is erasable-syntax-only.
+    "erasableSyntaxOnly": true,
+    // Exception (allowImportingTsExtensions): emitting package builds
+    // (packages/*, tsconfig.production.json) cannot use it; Node-executed and
+    // typecheck-only projects enable it in their own tsconfig.
     "esModuleInterop": true,
+    // Exception (skipLibCheck): dependency declaration files are not ours to
+    // fix; our own sources are checked in full.
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "paths": {
       "@weeklyreport/api/*": ["./apps/api/src/*"],
-      "@weeklyreport/report-persistence": [
-        "./packages/report-persistence/src/index.ts"
-      ],
-      "@weeklyreport/report-persistence/*": [
-        "./packages/report-persistence/src/*"
-      ],
+      "@weeklyreport/report-persistence": ["./packages/report-persistence/src/index.ts"],
+      "@weeklyreport/report-persistence/*": ["./packages/report-persistence/src/*"],
       "@weeklyreport/shared": ["./packages/shared/src/index.ts"],
       "@weeklyreport/shared/*": ["./packages/shared/src/*"],
       "@weeklyreport/ui/*": ["./packages/ui/src/*"]

@@ -6,10 +6,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  formatClientErrorMessage,
-  logClientError,
-} from "../../lib/errors/client-error-reporting";
+import { formatClientErrorMessage, logClientError } from "../../lib/errors/client-error-reporting";
 import { useQueryErrorHandler } from "./use-query-error-handler";
 
 vi.mock("sonner", () => ({
@@ -19,9 +16,7 @@ vi.mock("sonner", () => ({
 vi.mock("../../lib/errors/client-error-reporting", () => ({
   logClientError: vi.fn(),
   // Returns "<prefix>." so tests can assert the exact forwarded string.
-  formatClientErrorMessage: vi.fn(
-    (prefix: string, _error: unknown): string => `${prefix}.`,
-  ),
+  formatClientErrorMessage: vi.fn((prefix: string, _error: unknown): string => `${prefix}.`),
 }));
 
 function makeWrapper() {
@@ -66,16 +61,12 @@ describe("useQueryErrorHandler", () => {
     rerender({ isError: true });
 
     expect(logClientError).toHaveBeenCalledTimes(1);
-    expect(logClientError).toHaveBeenCalledWith(
-      "leadForm.byPeriod.load_failed",
-      error,
-      {
-        component: "LeadForm",
-        procedure: "leadForm.byPeriod",
-        reportId: "rep-1",
-        role: "lead",
-      },
-    );
+    expect(logClientError).toHaveBeenCalledWith("leadForm.byPeriod.load_failed", error, {
+      component: "LeadForm",
+      procedure: "leadForm.byPeriod",
+      reportId: "rep-1",
+      role: "lead",
+    });
   });
 
   it("toastPrefix set → toast.error called with formatClientErrorMessage output", () => {
@@ -96,10 +87,7 @@ describe("useQueryErrorHandler", () => {
       { wrapper: Wrapper },
     );
 
-    expect(formatClientErrorMessage).toHaveBeenCalledWith(
-      "Failed to load form",
-      error,
-    );
+    expect(formatClientErrorMessage).toHaveBeenCalledWith("Failed to load form", error);
     // The hook passes formatClientErrorMessage's return value directly to
     // toast.error. The mock returns "<prefix>." so we assert that string.
     expect(toast.error).toHaveBeenCalledWith("Failed to load form.");
@@ -200,15 +188,11 @@ describe("useQueryErrorHandler", () => {
         state: { isError: boolean; isSuccess: boolean; error: Error | null };
       } = { state: { isError: true, isSuccess: false, error: first } };
       const { rerender } = renderHook(
-        ({
-          state,
-        }: {
-          state: { isError: boolean; isSuccess: boolean; error: Error | null };
-        }) => useQueryErrorHandler(state, opts),
+        ({ state }: { state: { isError: boolean; isSuccess: boolean; error: Error | null } }) =>
+          useQueryErrorHandler(state, opts),
         { initialProps },
       );
-      if (pendingRetry)
-        rerender({ state: { isError: false, isSuccess: false, error: null } });
+      if (pendingRetry) rerender({ state: { isError: false, isSuccess: false, error: null } });
       rerender({
         state: { isError: true, isSuccess: false, error: new Error("second") },
       });

@@ -2,8 +2,8 @@
 
 import { useCallback } from "react";
 
-import { REPORTS_ROUTE } from "../../../shared/ui/navigation/nav-links";
-import type { useReportShellUrlState } from "../../../shared/ui/report-shell/use-report-shell-url-state";
+import { REPORTS_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
+import type { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import type { ReportPeriod } from "../../report-sections";
 import { ViewerContextControls } from "./viewer-context-controls";
 
@@ -28,12 +28,10 @@ export function ViewerShellControls({
   readonly historyLoading: boolean;
   readonly historyTruncated: boolean;
 }) {
-  const { buildQuery, includeArchive, setIncludeArchive, scope, setScope } =
-    urlState;
+  const { buildQuery, includeArchive, setIncludeArchive, scope, setScope } = urlState;
 
   const urlBuilder = useCallback(
-    (periodId: string) =>
-      `${REPORTS_ROUTE}/${encodeURIComponent(periodId)}${buildQuery({})}`,
+    (periodId: string) => `${REPORTS_ROUTE}/${encodeURIComponent(periodId)}${buildQuery({})}`,
     [buildQuery],
   );
 

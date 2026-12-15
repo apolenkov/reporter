@@ -4,10 +4,7 @@ import { render, screen } from "@testing-library/react";
 import type { ItemOutcomeEvent } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import type {
-  WeeklyReportItem,
-  WeeklyReportRisk,
-} from "../../../report-sections";
+import type { WeeklyReportItem, WeeklyReportRisk } from "../../../report-sections";
 import { RankMark } from "./accordion-row-primitives";
 import { ItemRow, RiskRow } from "./accordion-rows";
 
@@ -99,9 +96,7 @@ describe("ItemRow", () => {
 
     render(<ItemRow item={item} />);
 
-    expect(
-      screen.getByText(/Planned next step by Lead One/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Planned next step by Lead One/)).toBeInTheDocument();
     expect(
       screen.getByText(/Marked Won't do by Lead Two · 2026-10-20 10:15 UTC/),
     ).toBeInTheDocument();

@@ -2,8 +2,7 @@ import { type Role, ROLE_LABEL } from "@weeklyreport/shared";
 
 import { getLogoHref } from "./nav-active";
 
-const USER_IDENTITY_SLOT_CLASS =
-  "flex min-w-0 max-w-[260px] flex-col justify-center py-3";
+const USER_IDENTITY_SLOT_CLASS = "flex min-w-0 max-w-[260px] flex-col justify-center py-3";
 const BRAND_SLOT_CLASS = "flex w-10 shrink-0 items-center justify-center py-4";
 
 // Initials link home; the adjacent name and role identify the session.
@@ -58,11 +57,7 @@ function IdentitySlot({
   }
   if (userName === null) return null;
   return (
-    <div
-      className={USER_IDENTITY_SLOT_CLASS}
-      data-testid="nav-identity"
-      title={identityMeta}
-    >
+    <div className={USER_IDENTITY_SLOT_CLASS} data-testid="nav-identity" title={identityMeta}>
       <span className="min-w-0 max-w-full text-[13px] leading-4 text-[var(--color-foreground)] [overflow-wrap:break-word]">
         <span className="font-semibold">{userName}</span>
       </span>
@@ -97,12 +92,7 @@ export function NavBrand({
   // the identity instead of letting it overflow under the nav pills.
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <BrandMark
-        role={role}
-        homeLabel={homeLabel}
-        initials={initials}
-        userName={userName}
-      />
+      <BrandMark role={role} homeLabel={homeLabel} initials={initials} userName={userName} />
       <IdentitySlot
         role={role}
         userName={userName}

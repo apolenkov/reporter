@@ -62,9 +62,7 @@ describe("buildSetItemStatusPatch", () => {
   });
 
   it("leaves the carry marker alone on a Next item", () => {
-    expect(
-      buildSetItemStatusPatch(section({ type: "next" }), ITEM_ID, "planned"),
-    ).toEqual({
+    expect(buildSetItemStatusPatch(section({ type: "next" }), ITEM_ID, "planned")).toEqual({
       kind: "item-patch",
       itemId: ITEM_ID,
       patch: { workflowStatus: "planned", pausedReason: null },
@@ -77,21 +75,13 @@ describe("buildSetItemStatusPatch", () => {
 
   it("sends done to the editor while a next step exists, and patches it otherwise", () => {
     expect(
-      buildSetItemStatusPatch(
-        section({ nextStepText: "Ship the follow-up" }),
-        ITEM_ID,
-        "done",
-      ),
+      buildSetItemStatusPatch(section({ nextStepText: "Ship the follow-up" }), ITEM_ID, "done"),
     ).toBeNull();
-    expect(
-      buildSetItemStatusPatch(section({}), ITEM_ID, "done"),
-    ).not.toBeNull();
+    expect(buildSetItemStatusPatch(section({}), ITEM_ID, "done")).not.toBeNull();
   });
 
   it("leaves a status owned by a covering risk to the editor", () => {
-    expect(
-      buildSetItemStatusPatch(section({}, [COVERING_RISK]), ITEM_ID, "done"),
-    ).toBeNull();
+    expect(buildSetItemStatusPatch(section({}, [COVERING_RISK]), ITEM_ID, "done")).toBeNull();
     // Another stage is not covered.
     expect(
       buildSetItemStatusPatch(
@@ -123,12 +113,9 @@ describe("buildSetItemStatusPatch", () => {
 
   it("clears a next step only after an explicit Done decision", () => {
     expect(
-      buildSetItemStatusPatch(
-        section({ nextStepText: "Verify" }),
-        ITEM_ID,
-        "done",
-        { nextStepAction: "clear" },
-      ),
+      buildSetItemStatusPatch(section({ nextStepText: "Verify" }), ITEM_ID, "done", {
+        nextStepAction: "clear",
+      }),
     ).toMatchObject({
       patch: {
         workflowStatus: "done",
@@ -148,8 +135,6 @@ describe("buildSetItemStatusPatch", () => {
       ),
     ).toBeNull();
     expect(buildSetItemStatusPatch(section({}), "missing", "done")).toBeNull();
-    expect(
-      buildSetItemStatusPatch(section({}, [], "submitted"), ITEM_ID, "done"),
-    ).toBeNull();
+    expect(buildSetItemStatusPatch(section({}, [], "submitted"), ITEM_ID, "done")).toBeNull();
   });
 });

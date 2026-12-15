@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
-const HOOK_FILE = "use-lead-form-autosave.ts";
+const HOOK_FILE = "use-lead-form-autosave/use-lead-form-autosave.ts";
 const ENGINE_FILE = "autosave-live-state.ts";
 
 // openspec/specs/lead-form-draft-module: render-refreshed mutable state must
@@ -31,22 +31,18 @@ export function referencesLiveHolder(text: string): boolean {
 
 function exportedNames(text: string): (string | undefined)[] {
   return [
-    ...text.matchAll(
-      /^export\s+(?:async\s+)?(?:function|const|class|interface|type)\s+(\w+)/gm,
-    ),
+    ...text.matchAll(/^export\s+(?:async\s+)?(?:function|const|class|interface|type)\s+(\w+)/gm),
   ].map((match) => match[1]);
 }
 
 function productionSources(): { file: string; text: string }[] {
-  return readdirSync(MODULE_DIR)
+  return readdirSync(MODULE_DIR, { recursive: true })
+    .map(String)
     .filter(
-      (name) =>
-        /\.tsx?$/.test(name) &&
-        !name.endsWith(".test.ts") &&
-        !name.endsWith(".test.tsx"),
+      (name) => /\.tsx?$/.test(name) && !name.endsWith(".test.ts") && !name.endsWith(".test.tsx"),
     )
     .map((name) => ({
-      file: name,
+      file: name.split(path.sep).join("/"),
       text: readFileSync(path.join(MODULE_DIR, name), "utf8"),
     }));
 }
@@ -55,37 +51,23 @@ const sources = productionSources();
 
 describe("lead-form autosave — no cross-file live-state protocol", () => {
   it("detects a planted refs bundle, accessor, or sync hook", () => {
-    expect(exposesLiveStateProtocol("const refs: AutosaveRefs = seed();")).toBe(
-      true,
-    );
-    expect(exposesLiveStateProtocol("type GetAutosaveRefs = () => R")).toBe(
-      true,
-    );
-    expect(exposesLiveStateProtocol("useSyncAutosaveRefs(getRefs, args)")).toBe(
-      true,
-    );
-    expect(
-      exposesLiveStateProtocol('import { x } from "./autosave-refs";'),
-    ).toBe(true);
+    expect(exposesLiveStateProtocol("const refs: AutosaveRefs = seed();")).toBe(true);
+    expect(exposesLiveStateProtocol("type GetAutosaveRefs = () => R")).toBe(true);
+    expect(exposesLiveStateProtocol("useSyncAutosaveRefs(getRefs, args)")).toBe(true);
+    expect(exposesLiveStateProtocol('import { x } from "./autosave-refs";')).toBe(true);
     expect(exposesLiveStateProtocol("deps.getRefs().queued = null")).toBe(true);
   });
 
   it("does not flag value-oriented helpers or the plain request type", () => {
     expect(
-      exposesLiveStateProtocol(
-        "export function encodeKey(payload: DraftSaveContent): string {",
-      ),
+      exposesLiveStateProtocol("export function encodeKey(payload: DraftSaveContent): string {"),
     ).toBe(false);
-    expect(
-      exposesLiveStateProtocol("const requests: AutosaveRequest[] = []"),
-    ).toBe(false);
+    expect(exposesLiveStateProtocol("const requests: AutosaveRequest[] = []")).toBe(false);
   });
 
   it("detects the live holder type when it leaks to a sibling", () => {
     expect(referencesLiveHolder("live: AutosaveLiveState")).toBe(true);
-    expect(referencesLiveHolder("const live = seedLiveState(args)")).toBe(
-      false,
-    );
+    expect(referencesLiveHolder("const live = seedLiveState(args)")).toBe(false);
   });
 
   it("keeps every production file free of the refs/accessor protocol", () => {

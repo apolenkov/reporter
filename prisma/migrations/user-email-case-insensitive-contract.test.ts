@@ -3,10 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(
-  new URL(
-    "./20261007003500_user_email_case_insensitive/migration.sql",
-    import.meta.url,
-  ),
+  new URL("./20261007003500_user_email_case_insensitive/migration.sql", import.meta.url),
   "utf8",
 );
 

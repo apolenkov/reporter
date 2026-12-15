@@ -116,9 +116,7 @@ it("buildTransition — archive / autoArchive autoArchive adds the autoArchived 
 });
 
 it("buildTransition — unarchive clears archived and the auto-archive flag (published)", () => {
-  expect(
-    buildTransition("unarchive", { nextPeriodState: "published" }),
-  ).toEqual({
+  expect(buildTransition("unarchive", { nextPeriodState: "published" })).toEqual({
     archived: false,
     periodState: "published",
     autoArchived: false,

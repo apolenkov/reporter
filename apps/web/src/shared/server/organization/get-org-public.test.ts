@@ -16,10 +16,7 @@ const ORG = { shortName: "TST", fullName: "Test Organization" };
 
 function branchTagOfLastCapture(): unknown {
   const [, context] = expectDefined(
-    captureException.mock.calls.at(-1) as [
-      Error,
-      { tags: Record<string, unknown> },
-    ],
+    captureException.mock.calls.at(-1) as [Error, { tags: Record<string, unknown> }],
   );
   return context.tags.org_public_branch;
 }
@@ -70,9 +67,7 @@ describe("getOrgPublic", () => {
   it("uses the generic identity without network or error reporting during production build", async () => {
     vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
 
-    await expect(getOrgPublic()).resolves.toEqual(
-      DEFAULT_ORGANIZATION_IDENTITY,
-    );
+    await expect(getOrgPublic()).resolves.toEqual(DEFAULT_ORGANIZATION_IDENTITY);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
     expect(captureException).not.toHaveBeenCalled();
@@ -85,9 +80,7 @@ describe("getOrgPublic", () => {
       json: () => Promise.resolve([]),
     });
 
-    await expect(getOrgPublic()).resolves.toEqual(
-      DEFAULT_ORGANIZATION_IDENTITY,
-    );
+    await expect(getOrgPublic()).resolves.toEqual(DEFAULT_ORGANIZATION_IDENTITY);
     expect(consoleError).toHaveBeenCalledOnce();
     expect(branchTagOfLastCapture()).toBe("http-status");
   });
@@ -95,13 +88,10 @@ describe("getOrgPublic", () => {
   it("degrades and reports the decode branch on a malformed payload", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
-      json: () =>
-        Promise.resolve([{ result: { data: { json: { shortName: 42 } } } }]),
+      json: () => Promise.resolve([{ result: { data: { json: { shortName: 42 } } } }]),
     });
 
-    await expect(getOrgPublic()).resolves.toEqual(
-      DEFAULT_ORGANIZATION_IDENTITY,
-    );
+    await expect(getOrgPublic()).resolves.toEqual(DEFAULT_ORGANIZATION_IDENTITY);
     expect(consoleError).toHaveBeenCalledOnce();
     expect(branchTagOfLastCapture()).toBe("decode");
   });
@@ -121,9 +111,7 @@ describe("getOrgPublic", () => {
         ]),
     });
 
-    await expect(getOrgPublic()).resolves.toEqual(
-      DEFAULT_ORGANIZATION_IDENTITY,
-    );
+    await expect(getOrgPublic()).resolves.toEqual(DEFAULT_ORGANIZATION_IDENTITY);
     expect(consoleError).toHaveBeenCalledOnce();
     expect(branchTagOfLastCapture()).toBe("decode");
   });
@@ -145,9 +133,7 @@ describe("getOrgPublic", () => {
                 data: {
                   json: {
                     ...ORG,
-                    ...(field === "shortName"
-                      ? { shortName: " \t\n " }
-                      : { fullName: " \t\n " }),
+                    ...(field === "shortName" ? { shortName: " \t\n " } : { fullName: " \t\n " }),
                   },
                 },
               },
@@ -155,9 +141,7 @@ describe("getOrgPublic", () => {
           ]),
       });
 
-      await expect(getOrgPublic()).resolves.toEqual(
-        DEFAULT_ORGANIZATION_IDENTITY,
-      );
+      await expect(getOrgPublic()).resolves.toEqual(DEFAULT_ORGANIZATION_IDENTITY);
       expect(consoleError).toHaveBeenCalledOnce();
       expect(branchTagOfLastCapture()).toBe("decode");
     },
@@ -166,9 +150,7 @@ describe("getOrgPublic", () => {
   it("degrades and reports the transport branch when fetch throws", async () => {
     fetchMock.mockRejectedValue(new Error("ECONNREFUSED"));
 
-    await expect(getOrgPublic()).resolves.toEqual(
-      DEFAULT_ORGANIZATION_IDENTITY,
-    );
+    await expect(getOrgPublic()).resolves.toEqual(DEFAULT_ORGANIZATION_IDENTITY);
     expect(consoleError).toHaveBeenCalledOnce();
     expect(branchTagOfLastCapture()).toBe("transport");
   });

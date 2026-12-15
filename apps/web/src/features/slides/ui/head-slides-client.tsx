@@ -9,15 +9,15 @@ import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omissio
 import { buildActivitySlideModel } from "../model/activity-slide-model";
 import { buildProductScopedSlides } from "../model/product-scoped-slides";
 import type { SectionSlideModel } from "../model/section-slide-contracts";
-import { buildSectionSlideModel } from "../model/section-slide-model";
+import { buildSectionSlideModel } from "../model/section-slide-model/section-slide-model";
 import {
   slideArticleKey,
   sortSlidesForReview,
-} from "../model/section-slide-pagination";
-import { slidesForDensity } from "../model/slide-density-pagination";
-import { SlideEmptyState } from "./slide-empty-state";
-import { SlideSkeleton } from "./slide-skeleton";
-import { StatusSlideDeck } from "./status-slide-deck";
+} from "../model/section-slide-model/section-slide-pagination";
+import { slidesForDensity } from "../model/section-slide-model/slide-density-pagination";
+import { SlideEmptyState } from "./slide-article-grid/slide-empty-state";
+import { SlideSkeleton } from "./slide-layout/slide-skeleton";
+import { StatusSlideDeck } from "./slide-layout/status-slide-deck";
 
 interface HeadSlidesClientBaseProps {
   // When set, load the requested report period instead of the active period.
@@ -44,9 +44,7 @@ interface SlideDeckArgs {
 function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
   const trpc = useTRPC();
 
-  const weeklyQ = useQuery(
-    trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {}),
-  );
+  const weeklyQ = useQuery(trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {}));
   const needsActivityFallback =
     enableActivity &&
     weeklyQ.data !== undefined &&
@@ -92,24 +90,13 @@ function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
       const base =
         scope === "product"
           ? buildProductScopedSlides(weeklyQ.data.leadSections)
-          : weeklyQ.data.leadSections.map((section) =>
-              buildSectionSlideModel(section),
-            );
+          : weeklyQ.data.leadSections.map((section) => buildSectionSlideModel(section));
       return sortSlidesForReview(base);
     }
-    if (
-      !needsActivityFallback ||
-      activityQ.data?.reportId !== weeklyQ.data.reportId
-    )
-      return [];
-    return sortSlidesForReview(
-      activityQ.data.rows.map((row) => buildActivitySlideModel(row)),
-    );
+    if (!needsActivityFallback || activityQ.data?.reportId !== weeklyQ.data.reportId) return [];
+    return sortSlidesForReview(activityQ.data.rows.map((row) => buildActivitySlideModel(row)));
   }, [weeklyQ.data, activityQ.data, scope, needsActivityFallback]);
-  const slides = useMemo(
-    () => slidesForDensity(documentSlides, "document"),
-    [documentSlides],
-  );
+  const slides = useMemo(() => slidesForDensity(documentSlides, "document"), [documentSlides]);
 
   return {
     weeklyQ,
@@ -135,8 +122,7 @@ function slideDeckFallback(
   state: SlideDeckState,
   toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"],
 ): ReactElement | null {
-  if (state.isWeeklyLoading)
-    return <SlideSkeleton mode="head" toolbar={toolbar} />;
+  if (state.isWeeklyLoading) return <SlideSkeleton mode="head" toolbar={toolbar} />;
 
   if (state.isWeeklyError) {
     return (
@@ -158,8 +144,7 @@ function slideDeckFallback(
 
   if (!state.needsActivityFallback) return null;
 
-  if (state.isActivityLoading)
-    return <SlideSkeleton mode="head" toolbar={toolbar} />;
+  if (state.isActivityLoading) return <SlideSkeleton mode="head" toolbar={toolbar} />;
 
   if (state.isActivityError) {
     return (
@@ -179,9 +164,7 @@ function selectedSlideIndex(
   slides: readonly SectionSlideModel[],
   selectedKey: string | null,
 ): number {
-  const index = slides.findIndex(
-    (slide) => slideArticleKey(slide) === selectedKey,
-  );
+  const index = slides.findIndex((slide) => slideArticleKey(slide) === selectedKey);
   return index === -1 ? 0 : index;
 }
 
@@ -196,13 +179,7 @@ export function HeadSlidesClient({
 }: HeadSlidesClientProps = {}) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  const {
-    weeklyQ,
-    activityQ,
-    needsActivityFallback,
-    activityMismatch,
-    slides,
-  } = useHeadSlideDeck({
+  const { weeklyQ, activityQ, needsActivityFallback, activityMismatch, slides } = useHeadSlideDeck({
     reportId,
     scope,
     enableActivity,
@@ -216,25 +193,19 @@ export function HeadSlidesClient({
       isWeeklyError: weeklyQ.isError,
       hasPeriod: !!weeklyQ.data && weeklyQ.data.status !== "no-period",
       needsActivityFallback,
-      isActivityLoading:
-        activityQ.isLoading || (activityMismatch && activityQ.isFetching),
+      isActivityLoading: activityQ.isLoading || (activityMismatch && activityQ.isFetching),
       isActivityError: activityQ.isError,
     },
-    isFullscreen !== undefined && onToggle !== undefined
-      ? "none"
-      : "fullscreen",
+    isFullscreen !== undefined && onToggle !== undefined ? "none" : "fullscreen",
   );
   if (fallback) return fallback;
 
   // Slides show finished records only; the reader is told what that leaves out.
-  const recordOmissions =
-    weeklyQ.data?.status === "active" ? weeklyQ.data.recordOmissions : null;
+  const recordOmissions = weeklyQ.data?.status === "active" ? weeklyQ.data.recordOmissions : null;
 
   return (
     <>
-      {recordOmissions === null ? null : (
-        <RecordOmissionNotice summary={recordOmissions} />
-      )}
+      {recordOmissions === null ? null : <RecordOmissionNotice summary={recordOmissions} />}
       <StatusSlideDeck
         slides={slides}
         selectedIndex={selectedIndex}

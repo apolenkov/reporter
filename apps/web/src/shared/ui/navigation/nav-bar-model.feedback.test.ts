@@ -37,8 +37,6 @@ describe("feedback navigation", () => {
       hydrated: true,
       productFeedbackInboxEnabled: false,
     });
-    expect(model.visibleLinks.some((link) => link.href === "/feedback")).toBe(
-      false,
-    );
+    expect(model.visibleLinks.some((link) => link.href === "/feedback")).toBe(false);
   });
 });

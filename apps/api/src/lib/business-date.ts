@@ -29,9 +29,7 @@ export interface DeadlineTime {
 export function parseDeadlineTime(value: string): DeadlineTime {
   const match = DEADLINE_TIME_PATTERN.exec(value);
   if (!match?.groups) {
-    throw new Error(
-      `business-date: deadlineTime must use HH:MM (got ${JSON.stringify(value)})`,
-    );
+    throw new Error(`business-date: deadlineTime must use HH:MM (got ${JSON.stringify(value)})`);
   }
   return {
     hour: Number(match.groups.hour),
@@ -46,30 +44,15 @@ function workingDaySet(wd: WorkingDays): ReadonlySet<number> {
     case "mon-sat":
       return new Set([MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY]);
     case "mon-sun":
-      return new Set([
-        MONDAY,
-        TUESDAY,
-        WEDNESDAY,
-        THURSDAY,
-        FRIDAY,
-        SATURDAY,
-        SUNDAY,
-      ]);
+      return new Set([MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]);
   }
 }
 
 // n=0 is as-is (no snap).
 // n≠0 walks strictly forward/back by |n| business days.
-export function addBusinessDays(
-  date: Date,
-  n: number,
-  wd: WorkingDays,
-  tz: string,
-): Date {
+export function addBusinessDays(date: Date, n: number, wd: WorkingDays, tz: string): Date {
   if (Number.isNaN(date.getTime())) {
-    throw new TypeError(
-      `business-date: input date must be valid (got ${String(date)})`,
-    );
+    throw new TypeError(`business-date: input date must be valid (got ${String(date)})`);
   }
   const dt = DateTime.fromJSDate(date).setZone(tz);
   if (!dt.isValid) {
@@ -91,9 +74,7 @@ export function addBusinessDays(
     walk.remaining -= 1;
     if (walk.remaining === 0) return candidate.toJSDate();
   }
-  throw new Error(
-    `business-date: addBusinessDays exceeded iteration budget (n=${n}, wd=${wd})`,
-  );
+  throw new Error(`business-date: addBusinessDays exceeded iteration budget (n=${n}, wd=${wd})`);
 }
 
 // Discards periodStart clock time and applies an explicit wall-clock time in tz.
@@ -109,20 +90,13 @@ export function computeDeadline(
   },
 ): Date {
   const { workingDays, timezone, deadlineTime } = schedule;
-  const shifted = addBusinessDays(
-    periodStart,
-    deadlineDays,
-    workingDays,
-    timezone,
-  );
+  const shifted = addBusinessDays(periodStart, deadlineDays, workingDays, timezone);
   const dt = DateTime.fromJSDate(shifted).setZone(timezone);
   const resolved = dt.set({ ...deadlineTime, second: 0, millisecond: 0 });
   // Temporal "compatible": a gap time is already moved forward by set(); an
   // ambiguous (fold) time takes the earlier occurrence, whatever offset
   // periodStart's own clock time happened to carry.
-  const [earlier] = resolved
-    .getPossibleOffsets()
-    .toSorted((a, b) => a.toMillis() - b.toMillis());
+  const [earlier] = resolved.getPossibleOffsets().toSorted((a, b) => a.toMillis() - b.toMillis());
   return (earlier ?? resolved).toJSDate();
 }
 
@@ -137,9 +111,7 @@ export function getCurrentWeekBounds(
   periodEnd: Date;
 } {
   if (Number.isNaN(date.getTime())) {
-    throw new TypeError(
-      `business-date: input date must be valid (got ${String(date)})`,
-    );
+    throw new TypeError(`business-date: input date must be valid (got ${String(date)})`);
   }
   if (!Number.isInteger(periodLengthDays) || periodLengthDays <= 0) {
     throw new Error(

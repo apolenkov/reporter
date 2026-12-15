@@ -3,23 +3,18 @@ import { describe, expect, it } from "vitest";
 import { MAX_WEB_VITAL_VALUE, webVitalBeaconSchema } from "./web-vitals.js";
 
 describe("webVitalBeaconSchema — value bounds", () => {
-  it.each([10.0001, MAX_WEB_VITAL_VALUE])(
-    "rejects CLS %s at the value field",
-    (value) => {
-      const result = webVitalBeaconSchema.safeParse({
-        name: "CLS",
-        value,
-        id: "cls",
-      });
+  it.each([10.0001, MAX_WEB_VITAL_VALUE])("rejects CLS %s at the value field", (value) => {
+    const result = webVitalBeaconSchema.safeParse({
+      name: "CLS",
+      value,
+      id: "cls",
+    });
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues).toContainEqual(
-          expect.objectContaining({ path: ["value"] }),
-        );
-      }
-    },
-  );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ["value"] }));
+    }
+  });
 
   it.each([
     ["CLS", 0],
@@ -29,9 +24,7 @@ describe("webVitalBeaconSchema — value bounds", () => {
     ["INP", MAX_WEB_VITAL_VALUE],
     ["TTFB", MAX_WEB_VITAL_VALUE],
   ] as const)("accepts the %s input boundary %s", (name, value) => {
-    expect(
-      webVitalBeaconSchema.parse({ name, value, id: "boundary" }).value,
-    ).toBe(value);
+    expect(webVitalBeaconSchema.parse({ name, value, id: "boundary" }).value).toBe(value);
   });
 
   it("rejects a value above the shared maximum", () => {
@@ -47,10 +40,7 @@ describe("webVitalBeaconSchema — value bounds", () => {
   it.each([
     ["a negative value", { name: "LCP", value: -1, id: "negative-sample" }],
     ["an empty id", { name: "LCP", value: 1, id: "" }],
-    [
-      "an unsupported metric name",
-      { name: "FID", value: 1, id: "unsupported-sample" },
-    ],
+    ["an unsupported metric name", { name: "FID", value: 1, id: "unsupported-sample" }],
   ])("rejects %s", (_label, beacon) => {
     expect(() => webVitalBeaconSchema.parse(beacon)).toThrow();
   });

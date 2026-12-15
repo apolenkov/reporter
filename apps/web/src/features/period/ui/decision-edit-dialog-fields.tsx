@@ -4,11 +4,7 @@ import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import type { RefObject } from "react";
 
 import { RecordTextareaField } from "../../../shared/ui/forms/record-textarea-field";
-import type {
-  ParentActivityOption,
-  Product,
-  RecordParent,
-} from "../../report-sections";
+import type { ParentActivityOption, Product, RecordParent } from "../../report-sections";
 import { ParentPicker, StageStep } from "../../report-sections";
 
 interface DecisionEditDialogFieldsProps {
@@ -71,10 +67,7 @@ function DecisionTextField({
   onTextChange,
   textError,
   textRef,
-}: Pick<
-  DecisionProseColumnProps,
-  "text" | "onTextChange" | "textError" | "textRef"
->) {
+}: Pick<DecisionProseColumnProps, "text" | "onTextChange" | "textError" | "textRef">) {
   return (
     <RecordTextareaField
       id="dec-text"
@@ -91,8 +84,8 @@ function DecisionTextField({
       fill={false}
       hint={
         <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">
-          The choice you need leadership to make — phrase it as a yes/no or
-          short statement, not a discussion topic.
+          The choice you need leadership to make — phrase it as a yes/no or short statement, not a
+          discussion topic.
         </p>
       }
     />
@@ -104,8 +97,7 @@ function DecisionDeadlineField({
   onDeadlineChange,
 }: Pick<DecisionProseColumnProps, "deadline" | "onDeadlineChange">) {
   // ISO dates compare lexicographically; en-CA formats the local day as such.
-  const isPast =
-    deadline !== "" && deadline < new Date().toLocaleDateString("en-CA");
+  const isPast = deadline !== "" && deadline < new Date().toLocaleDateString("en-CA");
   return (
     <div>
       <label
@@ -139,8 +131,8 @@ function DecisionDeadlineField({
 
 const IMPACT_LATER_HINT = (
   <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">
-    Optional for now. Only you see this decision until its impact is filled in,
-    and the report cannot be submitted without it.
+    Optional for now. Only you see this decision until its impact is filled in, and the report
+    cannot be submitted without it.
   </p>
 );
 
@@ -166,10 +158,7 @@ function DecisionProseColumn({
         textRef={textRef}
       />
 
-      <DecisionDeadlineField
-        deadline={deadline}
-        onDeadlineChange={onDeadlineChange}
-      />
+      <DecisionDeadlineField deadline={deadline} onDeadlineChange={onDeadlineChange} />
 
       <RecordTextareaField
         id="dec-impact"

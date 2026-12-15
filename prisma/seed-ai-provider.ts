@@ -2,11 +2,7 @@ import "dotenv/config";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 import type { Prisma } from "@prisma/client";
-import {
-  AiProviderLifecycle,
-  AiProviderProfile,
-  PrismaClient,
-} from "@prisma/client";
+import { AiProviderLifecycle, AiProviderProfile, PrismaClient } from "@prisma/client";
 import { aiProviderDraftSchema } from "@weeklyreport/shared";
 import pg from "pg";
 
@@ -19,17 +15,17 @@ import {
   type ResolvedCompositeProviderProfile,
   resolveProviderProfile,
 } from "../apps/api/src/modules/ai-provider/domain/provider-profile.js";
-import { AI_PROVIDER_TEST_SUITE_VERSION } from "../apps/api/src/modules/ai-provider/infrastructure/ai-provider-test.queue.js";
 import {
   AesGcmCredentialCodec,
   type EncryptedCredential,
-} from "../apps/api/src/modules/ai-provider/infrastructure/credential-codec.js";
+} from "../apps/api/src/modules/ai-provider/infrastructure/ai-provider/credential-codec.js";
+import { AI_PROVIDER_TEST_SUITE_VERSION } from "../apps/api/src/modules/ai-provider/infrastructure/ai-provider-test.queue.js";
 import {
   assertE2eRuntimeDestructive,
   type DestructiveTargetEnv,
-} from "./guards/_destructive-guard.js";
-import { isEntrypoint } from "./guards/_entrypoint.js";
-import { requireEnv } from "./guards/_require-env.js";
+} from "./guards/destructive-guard.js";
+import { isEntrypoint } from "./guards/entrypoint.js";
+import { requireEnv } from "./guards/require-env.js";
 import { seedAiPromptBaseline } from "./seed-ai-prompts.js";
 
 // Opt-in dev/e2e seed step: when E2E_AI_PROVIDER_API_KEY is set in
@@ -39,8 +35,7 @@ import { seedAiPromptBaseline } from "./seed-ai-prompts.js";
 // unset the step is a no-op and the AI stays disabled. The step file lives in
 // the prisma tooling tree, which never ships in the production image, and the
 // write path re-asserts the destructive-target guard.
-export const SEED_AI_PROVIDER_REVISION_ID =
-  "a0000000-0000-4000-8000-00000000a003";
+export const SEED_AI_PROVIDER_REVISION_ID = "a0000000-0000-4000-8000-00000000a003";
 
 interface SeedAiProviderEnv extends DestructiveTargetEnv {
   readonly E2E_AI_PROVIDER_API_KEY?: string;
@@ -54,23 +49,15 @@ interface SeedAiProviderEnv extends DestructiveTargetEnv {
   readonly REPORT_ASSISTANT_INPUT_VERSION?: string;
 }
 
-const required = (
-  env: SeedAiProviderEnv,
-  key: keyof SeedAiProviderEnv,
-): string => {
+const required = (env: SeedAiProviderEnv, key: keyof SeedAiProviderEnv): string => {
   const value = env[key]?.trim();
   if (!value) {
-    throw new Error(
-      `[seed-ai-provider] ${key} must be set when E2E_AI_PROVIDER_API_KEY is set.`,
-    );
+    throw new Error(`[seed-ai-provider] ${key} must be set when E2E_AI_PROVIDER_API_KEY is set.`);
   }
   return value;
 };
 
-const requiredPositiveInt = (
-  env: SeedAiProviderEnv,
-  key: keyof SeedAiProviderEnv,
-): number => {
+const requiredPositiveInt = (env: SeedAiProviderEnv, key: keyof SeedAiProviderEnv): number => {
   const raw = required(env, key);
   if (!/^[1-9]\d*$/u.test(raw)) {
     throw new Error(`[seed-ai-provider] ${key} must be a positive integer.`);
@@ -90,18 +77,12 @@ interface SeedProviderConfig {
   readonly inputVersion: string;
 }
 
-const readSeedProviderConfig = (
-  env: SeedAiProviderEnv,
-  apiKey: string,
-): SeedProviderConfig => ({
+const readSeedProviderConfig = (env: SeedAiProviderEnv, apiKey: string): SeedProviderConfig => ({
   apiKey,
   baseUrl: required(env, "E2E_AI_PROVIDER_BASE_URL"),
   model: required(env, "E2E_AI_PROVIDER_MODEL"),
   embeddingModel: required(env, "E2E_AI_PROVIDER_EMBEDDING_MODEL"),
-  embeddingDimensions: requiredPositiveInt(
-    env,
-    "E2E_AI_PROVIDER_EMBEDDING_DIMENSIONS",
-  ),
+  embeddingDimensions: requiredPositiveInt(env, "E2E_AI_PROVIDER_EMBEDDING_DIMENSIONS"),
   encryptionKey: required(env, "AI_PROVIDER_CONFIG_ENCRYPTION_KEY"),
   keyVersion: requiredPositiveInt(env, "AI_PROVIDER_CONFIG_KEY_VERSION"),
   allowedOrigins: required(env, "AI_PROVIDER_ALLOWED_ORIGINS"),
@@ -210,15 +191,8 @@ const prepareSeedRevision = (config: SeedProviderConfig): PreparedRevision => {
     },
     embeddings: { mode: "reuse_generation", model: config.embeddingModel },
   });
-  const profile = resolveProviderProfile(
-    draft,
-    config.allowedOrigins,
-    config.inputVersion,
-  );
-  const codec = new AesGcmCredentialCodec(
-    config.encryptionKey,
-    config.keyVersion,
-  );
+  const profile = resolveProviderProfile(draft, config.allowedOrigins, config.inputVersion);
+  const codec = new AesGcmCredentialCodec(config.encryptionKey, config.keyVersion);
   const credential = codec.encrypt(config.apiKey, {
     revisionId: SEED_AI_PROVIDER_REVISION_ID,
     role: "generation",
@@ -227,11 +201,7 @@ const prepareSeedRevision = (config: SeedProviderConfig): PreparedRevision => {
     data: buildRevisionData(
       profile,
       credential,
-      buildSeedIdentities(
-        profile,
-        codec.fingerprint(config.apiKey),
-        config.embeddingDimensions,
-      ),
+      buildSeedIdentities(profile, codec.fingerprint(config.apiKey), config.embeddingDimensions),
       config.embeddingDimensions,
     ),
     maskedSuffix: credential.maskedSuffix,
@@ -252,9 +222,7 @@ export async function seedAiProviderFromEnv(
 ): Promise<void> {
   const apiKey = env.E2E_AI_PROVIDER_API_KEY?.trim();
   if (!apiKey) {
-    console.log(
-      "[seed-ai-provider] E2E_AI_PROVIDER_API_KEY unset — assistant stays disabled.",
-    );
+    console.log("[seed-ai-provider] E2E_AI_PROVIDER_API_KEY unset — assistant stays disabled.");
     return;
   }
   assertE2eRuntimeDestructive("seed-ai-provider", env);

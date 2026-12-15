@@ -50,7 +50,7 @@ apps/web/.tmp
 **/*.spec.tsx
 **/*.integration.test.ts
 **/*.integration.test.tsx
-**/__tests__
+**/tests
 **/test-utils
 **/*.test-support.ts
 **/*.test-support.tsx
@@ -65,7 +65,7 @@ apps/web/.tmp
 **/*harness*.ts
 **/*harness*.tsx
 **/test-seams
-**/__snapshots__
+**/snapshots
 **/*.snap
 # The API image executes this build-time self-test before pruning production
 # dependencies. Keep the single reviewed fixture in the context while every

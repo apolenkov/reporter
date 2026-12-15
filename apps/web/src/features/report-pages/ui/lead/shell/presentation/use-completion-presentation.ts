@@ -5,7 +5,7 @@ import type { AutosaveSnapshot } from "../../../../../report-sections/client";
 import {
   firstPendingReviewFocus,
   focusCompletionIssue,
-} from "../../chrome/overview-completion-focus";
+} from "../../chrome/overview-completion-focus/overview-completion-focus";
 
 interface CompletionPresentationInput {
   readonly autosave: AutosaveSnapshot;
@@ -41,9 +41,7 @@ export function useCompletionPresentation(
     submitDisabledReason: input.readiness.submitPending
       ? "Submitting report…"
       : input.readiness.blockingIssues[0]?.label,
-    pendingReviewCount: input.isSlidesMode
-      ? 0
-      : input.readiness.pendingReviewCount,
+    pendingReviewCount: input.isSlidesMode ? 0 : input.readiness.pendingReviewCount,
     onReviewPending: () => focusCompletionIssue(pendingFocus),
   };
 

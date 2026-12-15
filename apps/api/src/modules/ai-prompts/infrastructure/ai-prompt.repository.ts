@@ -6,11 +6,7 @@ import { AI_PROMPT_HISTORY_LIMIT } from "@weeklyreport/shared";
 
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import { createDraft } from "./ai-prompt.repository.commands.js";
-import {
-  activate,
-  discardDisposable,
-  transition,
-} from "./ai-prompt.repository.lifecycle.js";
+import { activate, discardDisposable, transition } from "./ai-prompt.repository.lifecycle.js";
 import {
   type AiPromptActivationOptions,
   type AiPromptTransition,
@@ -41,9 +37,7 @@ export class AiPromptRepository {
     });
   }
 
-  async getControl(
-    featureKey: string,
-  ): Promise<StoredAiFeaturePromptControl | null> {
+  async getControl(featureKey: string): Promise<StoredAiFeaturePromptControl | null> {
     return this.prisma.$transaction(
       async (transaction) => {
         const control = await transaction.aiFeaturePromptControl.findUnique({
@@ -91,17 +85,11 @@ export class AiPromptRepository {
     return revisions.map(toRevision);
   }
 
-  createDraft(
-    input: NewAiPromptBundleRevision,
-  ): Promise<StoredAiPromptBundleRevision> {
+  createDraft(input: NewAiPromptBundleRevision): Promise<StoredAiPromptBundleRevision> {
     return createDraft(this.prisma, input);
   }
 
-  transition(
-    featureKey: string,
-    revisionId: string,
-    input: AiPromptTransition,
-  ): Promise<boolean> {
+  transition(featureKey: string, revisionId: string, input: AiPromptTransition): Promise<boolean> {
     return transition(this.prisma, featureKey, revisionId, input);
   }
 

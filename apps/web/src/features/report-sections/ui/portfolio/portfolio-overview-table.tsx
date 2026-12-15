@@ -4,11 +4,8 @@ import { pluralize } from "../../../../shared/lib/format/pluralize";
 import type {
   LeadOverviewRow,
   WeeklyPortfolioProduct,
-} from "../../model/weekly-report-types";
-import {
-  LeadOverviewCard,
-  ProductOverviewCard,
-} from "./portfolio-overview-cards";
+} from "../../model/weekly-report-groupers/weekly-report-types";
+import { LeadOverviewCard, ProductOverviewCard } from "./portfolio-overview-cards";
 
 // Overview band matches report scope: product cards or lead cards (click jumps
 // to that lead's section). Navigation is a lifted callback — the report surface
@@ -57,19 +54,13 @@ function PortfolioOverviewGrid({
       <div className="grid gap-2 px-4 pb-4 sm:grid-cols-2">
         {props.scope === "lead"
           ? props.leads.map((lead) => (
-              <LeadOverviewCard
-                key={lead.id}
-                lead={lead}
-                onNavigate={props.onNavigate}
-              />
+              <LeadOverviewCard key={lead.id} lead={lead} onNavigate={props.onNavigate} />
             ))
           : products.map((product) => (
               <ProductOverviewCard
                 key={product.id}
                 product={product}
-                controlsDetails={
-                  props.mountedProductIds?.has(product.id) === true
-                }
+                controlsDetails={props.mountedProductIds?.has(product.id) === true}
                 onNavigate={props.onNavigate}
               />
             ))}

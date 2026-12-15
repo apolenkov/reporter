@@ -1,13 +1,10 @@
-import {
-  coveringRisksForItem,
-  highestAlarmSeverity,
-} from "./alarms/item-alarm";
+import { coveringRisksForItem, highestAlarmSeverity } from "./alarms/item-alarm";
 import type {
   ItemStatus,
   KanbanItem,
   ProductKanbanItem,
   RiskEntry,
-} from "./types";
+} from "./status-overview-next-step/types";
 
 function isProductItem(item: KanbanItem): item is ProductKanbanItem {
   return item.parent.kind === "product";
@@ -31,10 +28,7 @@ function foreignLockAuthor(
   const own = highestAlarmSeverity(covering.filter((r) => r.foreign !== true));
   if (alarm === null || own === alarm) return undefined;
   return covering.find(
-    (r) =>
-      r.foreign === true &&
-      r.severity === alarm &&
-      Boolean(r.authorName?.trim()),
+    (r) => r.foreign === true && r.severity === alarm && Boolean(r.authorName?.trim()),
   )?.authorName;
 }
 

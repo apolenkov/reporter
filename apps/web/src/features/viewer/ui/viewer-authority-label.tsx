@@ -22,17 +22,11 @@ const VIEWER_AUTHORITY_BY_STATUS = {
   },
 } as const satisfies Readonly<Record<PeriodStatus, ViewerAuthority>>;
 
-export function deriveViewerAuthority(
-  periodStatus: PeriodStatus,
-): ViewerAuthority {
+export function deriveViewerAuthority(periodStatus: PeriodStatus): ViewerAuthority {
   return VIEWER_AUTHORITY_BY_STATUS[periodStatus];
 }
 
-export function ViewerAuthorityLabel({
-  authority,
-}: {
-  readonly authority: ViewerAuthority;
-}) {
+export function ViewerAuthorityLabel({ authority }: { readonly authority: ViewerAuthority }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {authority.workingBanner ? (

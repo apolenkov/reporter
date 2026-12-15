@@ -34,11 +34,7 @@ export class PolicyApplicatorService {
       const tally: PolicyApplyTally = { created: 0, updated: 0, skipped: 0 };
       if (!report) return { ...tally, skipped: policies.length };
       for (const policy of policies) {
-        const outcome = await repairMissingRuleForLockedReport(
-          tx,
-          policy,
-          report,
-        );
+        const outcome = await repairMissingRuleForLockedReport(tx, policy, report);
         tally[outcome] += 1;
       }
       return tally;

@@ -38,10 +38,7 @@
       "description": "Existing PostgreSQL 15 data requires its storage major and Bookworm glibc collation 2.36; Trixie provides 2.41 and needs dependent indexes rebuilt before version refresh. Retain latest compatible PG15 Bookworm only for local/Helm volumes (2026-10-09)",
       "matchPackageNames": ["pgvector/pgvector"],
       "allowedVersions": "/-pg15-bookworm$/",
-      "matchFileNames": [
-        "deploy/local-dev/deps.yaml",
-        "deploy/helm/weeklyreport/values.yaml"
-      ]
+      "matchFileNames": ["deploy/local-dev/deps.yaml", "deploy/helm/weeklyreport/values.yaml"]
     },
     {
       "description": "2026-10-13 actual node-saml5.1 parseDomFromString rejects xmldom0.9.12: errorHandler object is no longer supported; identical XML passes before/after on latest compatible0.8.15. Retain <0.9 globally; samlify2.15.1's declared ^0.9.12 edge is pinned by the scoped pnpm override samlify>@xmldom/xmldom and is not an automatic update candidate.",

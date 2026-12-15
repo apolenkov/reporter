@@ -49,23 +49,16 @@ function activityRecords(
     authorId: section.authorId,
     authorName: section.authorName,
     canReview: section.canReview ?? false,
-    activityName: activity
-      ? activityDisplayTitle(activity)
-      : "Activity details unavailable",
-    tone: activity
-      ? trafficLightToCanonical(activity.derivedStatus ?? activity.status)
-      : null,
+    activityName: activity ? activityDisplayTitle(activity) : "Activity details unavailable",
+    tone: activity ? trafficLightToCanonical(activity.derivedStatus ?? activity.status) : null,
     note: activity
       ? (activity.note ?? null)
       : "These saved records no longer have activity details in this section.",
-    linkedProducts:
-      activity?.linkedProducts.map((product) => product.productName) ?? [],
+    linkedProducts: activity?.linkedProducts.map((product) => product.productName) ?? [],
     currentItems: items.filter((item) => item.type === "current"),
     nextItems: items.filter((item) => item.type === "next"),
     risks: section.risks.filter((risk) => owns(risk.activityId)),
-    decisions: section.decisions.filter((decision) =>
-      owns(decision.activityId),
-    ),
+    decisions: section.decisions.filter((decision) => owns(decision.activityId)),
   };
 }
 
@@ -74,9 +67,7 @@ export function buildHeadActivityRecords(
 ): HeadActivityRecords[] {
   return sections
     .flatMap((section) => {
-      const available = section.activities.map((activity) =>
-        activityRecords(section, activity),
-      );
+      const available = section.activities.map((activity) => activityRecords(section, activity));
       const unavailable = activityRecords(section, null);
       return unavailable.currentItems.length +
         unavailable.nextItems.length +

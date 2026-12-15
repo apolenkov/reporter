@@ -1,9 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@weeklyreport/ui/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@weeklyreport/ui/components/ui/dialog";
 import { describe, expect, it, vi } from "vitest";
 
 function PrimitiveHarness({
@@ -38,9 +34,7 @@ function PrimitiveHarness({
 
 describe("Dialog focus seam", () => {
   it("refreshes the restore target when open autofocus is overridden", async () => {
-    const { rerender } = render(
-      <PrimitiveHarness open={false} preventOpenFocus={false} />,
-    );
+    const { rerender } = render(<PrimitiveHarness open={false} preventOpenFocus={false} />);
     const firstTrigger = screen.getByTestId("first-trigger");
     const secondTrigger = screen.getByTestId("second-trigger");
     firstTrigger.focus();

@@ -25,11 +25,7 @@ export async function resolveCrossAuthorScope(
   request: ByPeriodRequest,
 ): Promise<ReadonlySet<string> | null> {
   const { reportId, userId, role, requestedAuthorId } = request;
-  if (
-    role !== "lead" ||
-    requestedAuthorId === undefined ||
-    requestedAuthorId === userId
-  ) {
+  if (role !== "lead" || requestedAuthorId === undefined || requestedAuthorId === userId) {
     return null;
   }
   // Prove report access first: own a section in this report. Co-ownership
@@ -40,15 +36,8 @@ export async function resolveCrossAuthorScope(
     return null;
   }
   const sharedProductIds = repository.getSharedNonArchivedProductIdsForReport
-    ? await repository.getSharedNonArchivedProductIdsForReport(
-        reportId,
-        userId,
-        requestedAuthorId,
-      )
-    : await repository.getSharedNonArchivedProductIds(
-        userId,
-        requestedAuthorId,
-      );
+    ? await repository.getSharedNonArchivedProductIdsForReport(reportId, userId, requestedAuthorId)
+    : await repository.getSharedNonArchivedProductIds(userId, requestedAuthorId);
   return sharedProductIds.length > 0 ? new Set(sharedProductIds) : null;
 }
 
@@ -63,9 +52,7 @@ export async function assertHeadTargetInGroup(
     repository.getUserReportingGroupId(targetAuthorId),
   ]);
   if (headGroupId === null || targetGroupId !== headGroupId) {
-    throw new LeadFormAccessError(
-      "Cannot read a section outside your reporting group.",
-    );
+    throw new LeadFormAccessError("Cannot read a section outside your reporting group.");
   }
 }
 
@@ -79,20 +66,12 @@ export async function readSectionForByPeriod(
 ): Promise<SectionForPeriodRead> {
   const { reportId, userId } = request;
   const result = isHeadCrossRead
-    ? await repository.getSectionForPeriodAsGroupPeer(
-        reportId,
-        sectionAuthorId,
-        userId,
-      )
+    ? await repository.getSectionForPeriodAsGroupPeer(reportId, sectionAuthorId, userId)
     : await repository.getSectionForPeriod(reportId, sectionAuthorId);
   if (!result) {
     throw isHeadCrossRead
-      ? new LeadFormAccessError(
-          "Cannot read a section outside your reporting group.",
-        )
-      : new LeadFormDomainError(
-          `No section found for user in report ${reportId}.`,
-        );
+      ? new LeadFormAccessError("Cannot read a section outside your reporting group.")
+      : new LeadFormDomainError(`No section found for user in report ${reportId}.`);
   }
   return result;
 }
@@ -112,9 +91,7 @@ export function filterSectionToSharedProducts(
   const decisions = section.decisions
     .filter((d) => d.productId != null && sharedProductIds.has(d.productId))
     .map(stripRecordComments);
-  const projects = section.projects.filter((p) =>
-    sharedProductIds.has(p.projectId),
-  );
+  const projects = section.projects.filter((p) => sharedProductIds.has(p.projectId));
   const referencedIds = new Set<string>([
     ...items.flatMap((i) => (i.projectId != null ? [i.projectId] : [])),
     ...risks.flatMap((r) => (r.projectId != null ? [r.projectId] : [])),
@@ -139,9 +116,7 @@ export function filterSectionToSharedProducts(
 }
 
 // Comments stay with the author; co-lead lens omits them.
-function stripRecordComments<T extends { comments?: unknown }>(
-  row: T,
-): Omit<T, "comments"> {
+function stripRecordComments<T extends { comments?: unknown }>(row: T): Omit<T, "comments"> {
   const { comments, ...restOfRow } = row;
   return restOfRow;
 }
@@ -155,19 +130,7 @@ function stripItemAuthorPrivateFields<
     resolution?: unknown;
     outcomeHistory?: unknown;
   },
->(
-  row: T,
-): Omit<
-  T,
-  "comments" | "pausedReason" | "nextStepText" | "resolution" | "outcomeHistory"
-> {
-  const {
-    comments,
-    pausedReason,
-    nextStepText,
-    resolution,
-    outcomeHistory,
-    ...restOfRow
-  } = row;
+>(row: T): Omit<T, "comments" | "pausedReason" | "nextStepText" | "resolution" | "outcomeHistory"> {
+  const { comments, pausedReason, nextStepText, resolution, outcomeHistory, ...restOfRow } = row;
   return restOfRow;
 }

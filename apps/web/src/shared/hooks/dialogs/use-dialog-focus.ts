@@ -21,10 +21,7 @@ type DialogFocusMode = "modal" | "nonmodal";
 
 const keyboardOwnersByDocument = new WeakMap<Document, KeyboardOwner[]>();
 
-function registerKeyboardOwner(
-  ownerDocument: Document,
-  owner: KeyboardOwner,
-): () => void {
+function registerKeyboardOwner(ownerDocument: Document, owner: KeyboardOwner): () => void {
   const owners = keyboardOwnersByDocument.get(ownerDocument) ?? [];
   if (owners.length === 0) keyboardOwnersByDocument.set(ownerDocument, owners);
   owners.push(owner);
@@ -43,25 +40,20 @@ function isKeyboardEventOwner(
 ): boolean {
   const owners = keyboardOwnersByDocument.get(ownerDocument) ?? [];
   const eligibleOwners =
-    event.key === "Tab"
-      ? owners.filter((candidate) => candidate.mode === "modal")
-      : owners;
+    event.key === "Tab" ? owners.filter((candidate) => candidate.mode === "modal") : owners;
   const eventModal = closestModalSurface(eventElement(event));
   if (!eventModal) return eligibleOwners.at(-1) === owner;
   return (
     eligibleOwners
-      .filter(
-        (candidate) =>
-          closestModalSurface(candidate.containerRef.current) === eventModal,
-      )
+      .filter((candidate) => closestModalSurface(candidate.containerRef.current) === eventModal)
       .at(-1) === owner
   );
 }
 
 function focusableWithin(container: HTMLElement): HTMLElement[] {
-  return [
-    ...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-  ].filter((element) => !element.matches(":disabled"));
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+    (element) => !element.matches(":disabled"),
+  );
 }
 
 function trapTab(event: KeyboardEvent, container: HTMLElement): void {
@@ -75,8 +67,7 @@ function trapTab(event: KeyboardEvent, container: HTMLElement): void {
   }
   const active = document.activeElement;
 
-  const activeIsFocusable =
-    active instanceof HTMLElement && focusable.includes(active);
+  const activeIsFocusable = active instanceof HTMLElement && focusable.includes(active);
   if (!activeIsFocusable) {
     event.preventDefault();
     (event.shiftKey ? last : first).focus();
@@ -101,9 +92,7 @@ interface DialogFocusOptions {
 }
 
 const getActiveElement = (): HTMLElement | null =>
-  typeof document === "undefined"
-    ? null
-    : (document.activeElement as HTMLElement | null);
+  typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null);
 
 const activeElementForDialog = (open: boolean): HTMLElement | null =>
   open ? getActiveElement() : null;
@@ -173,17 +162,11 @@ export function useDialogFocus({
     if (!open) return;
 
     const ownerDocument = document;
-    const unregisterKeyboardOwner = registerKeyboardOwner(
-      ownerDocument,
-      keyboardOwner,
-    );
+    const unregisterKeyboardOwner = registerKeyboardOwner(ownerDocument, keyboardOwner);
 
     function handleKeyDown(event: KeyboardEvent): void {
       const container = containerRef.current;
-      if (
-        event.defaultPrevented ||
-        !isKeyboardEventOwner(ownerDocument, keyboardOwner, event)
-      ) {
+      if (event.defaultPrevented || !isKeyboardEventOwner(ownerDocument, keyboardOwner, event)) {
         return;
       }
       if (event.key === "Escape") {

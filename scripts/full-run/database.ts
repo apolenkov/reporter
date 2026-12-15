@@ -1,7 +1,7 @@
 import { MIN_MEAN_CALLS, NPLUS1_LIST } from "./constants.ts";
 import { type Interval, pgStatements, repeats } from "./logs.ts";
 import { mergeSnapshots, type Snapshot, type Statement, top } from "./pg.ts";
-import type { RunDir } from "./run-dir.ts";
+import type { RunDir } from "./procedures/run-dir.ts";
 
 export interface ExplainItem {
   query: string;
@@ -44,9 +44,7 @@ export function loadStatistics(run: RunDir) {
 
 /** N+1 candidates: only SELECTs that ran inside a tRPC window (seed and fixture inserts are not screen behaviour). */
 export function nPlusOne(run: RunDir, windows: readonly Interval[]): Grouped[] {
-  const log = run.exists("logs/postgres-wr-run.log")
-    ? run.read("logs/postgres-wr-run.log")
-    : "";
+  const log = run.exists("logs/postgres-wr-run.log") ? run.read("logs/postgres-wr-run.log") : "";
   const grouped = new Map<string, Grouped>();
   for (const r of repeats(pgStatements(log), windows)) {
     if (!/^\s*select/i.test(r.sql) || r.procedures.length === 0) continue;
@@ -61,15 +59,11 @@ export function nPlusOne(run: RunDir, windows: readonly Interval[]): Grouped[] {
     for (const p of r.procedures) have.procedures.add(p);
     grouped.set(r.sql, have);
   }
-  return [...grouped.values()]
-    .toSorted((a, b) => b.windows - a.windows)
-    .slice(0, NPLUS1_LIST);
+  return [...grouped.values()].toSorted((a, b) => b.windows - a.windows).slice(0, NPLUS1_LIST);
 }
 
 const richer = (have: ExplainItem | undefined, e: ExplainItem): boolean =>
-  !have ||
-  (have.plan === "" && e.plan !== "") ||
-  (!have.candidate && e.candidate !== null);
+  !have || (have.plan === "" && e.plan !== "") || (!have.candidate && e.candidate !== null);
 
 /** One explain file per segment; keeps the richest result per statement text. */
 export function loadExplain(run: RunDir): ExplainItem[] {

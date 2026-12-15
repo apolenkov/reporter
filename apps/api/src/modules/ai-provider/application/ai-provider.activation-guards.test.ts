@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { SemanticPreparationCoordinator } from "../../search/application/semantic-preparation.coordinator.js";
+import { SemanticPreparationCoordinator } from "../../search/application/report-assistant-2/semantic-preparation.coordinator.js";
 import { verifyCurrentSourceFingerprint } from "./ai-provider.activation-guards.js";
 
-const EMPTY_SOURCE_FINGERPRINT =
-  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+const EMPTY_SOURCE_FINGERPRINT = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
 describe("verifyCurrentSourceFingerprint", () => {
   it("preserves the real preparation coordinator receiver", async () => {
@@ -19,14 +18,10 @@ describe("verifyCurrentSourceFingerprint", () => {
     );
 
     await expect(
-      verifyCurrentSourceFingerprint(
-        { preparation: coordinator } as never,
-        "mistral",
-        {
-          semanticInputVersion: "report-assistant/v1",
-          preparationSourceFingerprint: EMPTY_SOURCE_FINGERPRINT,
-        } as never,
-      ),
+      verifyCurrentSourceFingerprint({ preparation: coordinator } as never, "mistral", {
+        semanticInputVersion: "report-assistant/v1",
+        preparationSourceFingerprint: EMPTY_SOURCE_FINGERPRINT,
+      } as never),
     ).resolves.toBeUndefined();
     expect(listSources).toHaveBeenCalledWith({ publishedMode: "all" });
     expect(loadOccurrences).toHaveBeenCalledWith([]);

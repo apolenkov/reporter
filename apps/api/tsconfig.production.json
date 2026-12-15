@@ -11,7 +11,7 @@
     "**/*.test.ts",
     "**/*.integration.test.ts",
     "**/*.spec.ts",
-    "**/__tests__/**",
+    "**/tests/**",
     "**/test-utils/**",
     "**/*.fixture.ts",
     "**/*.fixtures.ts",

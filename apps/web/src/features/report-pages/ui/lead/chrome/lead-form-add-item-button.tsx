@@ -5,8 +5,7 @@ import type { ReactNode } from "react";
 import type { LeadFormLoadedViewModel } from "../../../../report-sections";
 import { LeadFormAddButton } from "./lead-form-add-button";
 
-export const NO_RECORD_PARENTS_MESSAGE =
-  "No products or activities assigned — contact admin";
+export const NO_RECORD_PARENTS_MESSAGE = "No products or activities assigned — contact admin";
 
 type AssignedProducts = LeadFormLoadedViewModel["products"];
 
@@ -24,11 +23,7 @@ function AddItemButton({
     <LeadFormAddButton
       onClick={onClick}
       disabled={parent === undefined}
-      title={
-        parent !== undefined
-          ? `Add item to ${parent.name}`
-          : NO_RECORD_PARENTS_MESSAGE
-      }
+      title={parent !== undefined ? `Add item to ${parent.name}` : NO_RECORD_PARENTS_MESSAGE}
     >
       + Add item
     </LeadFormAddButton>
@@ -44,10 +39,6 @@ export function addItemAction(
   activities: LeadFormLoadedViewModel["activityOptions"],
 ): ReactNode {
   return readOnly ? null : (
-    <AddItemButton
-      onClick={onClick}
-      products={products}
-      activities={activities}
-    />
+    <AddItemButton onClick={onClick} products={products} activities={activities} />
   );
 }

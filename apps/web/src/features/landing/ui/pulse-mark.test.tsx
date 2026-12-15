@@ -20,9 +20,7 @@ describe("PulseMark", () => {
     const { container } = render(<PulseMark />);
 
     expect(container.querySelector(".pulse-word")?.textContent).toBe("WEEKLY");
-    expect(container.querySelector(".pulse-strong")?.textContent).toBe(
-      "REPORT",
-    );
+    expect(container.querySelector(".pulse-strong")?.textContent).toBe("REPORT");
     const wordSpan = container.querySelector(".pulse-word");
     expect(wordSpan).not.toBeNull();
     expect(wordSpan).toHaveAttribute("aria-hidden", "true");

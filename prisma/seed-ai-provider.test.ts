@@ -1,11 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 
-import { AesGcmCredentialCodec } from "../apps/api/src/modules/ai-provider/infrastructure/credential-codec.js";
-import {
-  SEED_AI_PROVIDER_REVISION_ID,
-  seedAiProviderFromEnv,
-} from "./seed-ai-provider.js";
+import { AesGcmCredentialCodec } from "../apps/api/src/modules/ai-provider/infrastructure/ai-provider/credential-codec.js";
+import { SEED_AI_PROVIDER_REVISION_ID, seedAiProviderFromEnv } from "./seed-ai-provider.js";
 
 const ENCRYPTION_KEY = "a".repeat(64);
 const API_KEY = "sk-test-secret-key";
@@ -17,8 +14,7 @@ const seedEnv = (
   PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "e2e test database only",
   AI_PROVIDER_CONFIG_ENCRYPTION_KEY: ENCRYPTION_KEY,
   AI_PROVIDER_CONFIG_KEY_VERSION: "1",
-  AI_PROVIDER_ALLOWED_ORIGINS:
-    "https://provider.example.com,https://api.openai.com",
+  AI_PROVIDER_ALLOWED_ORIGINS: "https://provider.example.com,https://api.openai.com",
   REPORT_ASSISTANT_INPUT_VERSION: "1",
   E2E_AI_PROVIDER_API_KEY: API_KEY,
   E2E_AI_PROVIDER_BASE_URL: "https://provider.example.com/v1",
@@ -68,9 +64,7 @@ const seedPrisma = (
   };
   const prisma = {
     $transaction: vi.fn(
-      async (
-        callback: (transaction: SeedTx) => Promise<unknown>,
-      ): Promise<unknown> => callback(tx),
+      async (callback: (transaction: SeedTx) => Promise<unknown>): Promise<unknown> => callback(tx),
     ),
   } as unknown as PrismaClient;
   return { prisma, tx };
@@ -170,10 +164,7 @@ describe("seedAiProviderFromEnv", () => {
   it("fails closed when a companion variable is missing", async () => {
     const { prisma, tx } = seedPrisma();
     await expect(
-      seedAiProviderFromEnv(
-        prisma,
-        seedEnv({ E2E_AI_PROVIDER_BASE_URL: undefined }),
-      ),
+      seedAiProviderFromEnv(prisma, seedEnv({ E2E_AI_PROVIDER_BASE_URL: undefined })),
     ).rejects.toThrow(/E2E_AI_PROVIDER_BASE_URL/u);
     expect(tx.aiProviderConfiguration.upsert).not.toHaveBeenCalled();
   });
@@ -181,10 +172,7 @@ describe("seedAiProviderFromEnv", () => {
   it("rejects a non-numeric embedding dimension", async () => {
     const { prisma, tx } = seedPrisma();
     await expect(
-      seedAiProviderFromEnv(
-        prisma,
-        seedEnv({ E2E_AI_PROVIDER_EMBEDDING_DIMENSIONS: "abc" }),
-      ),
+      seedAiProviderFromEnv(prisma, seedEnv({ E2E_AI_PROVIDER_EMBEDDING_DIMENSIONS: "abc" })),
     ).rejects.toThrow(/E2E_AI_PROVIDER_EMBEDDING_DIMENSIONS/u);
     expect(tx.aiProviderConfiguration.upsert).not.toHaveBeenCalled();
   });

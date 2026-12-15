@@ -2,7 +2,7 @@ import type {
   WeeklyReportDecision,
   WeeklyReportItem,
   WeeklyReportRisk,
-} from "../../model/weekly-report-types";
+} from "../../model/weekly-report-groupers/weekly-report-types";
 
 const OUTCOME_LABELS = {
   done: "Completed",
@@ -22,8 +22,7 @@ function ItemOutcomeDetails({ item }: { readonly item: WeeklyReportItem }) {
   const resolution = item.resolution;
   if (events.length === 0 && resolution == null) return null;
   const resolutionListed =
-    resolution != null &&
-    events.some((event) => event.id === resolution.eventId);
+    resolution != null && events.some((event) => event.id === resolution.eventId);
   return (
     <details className="mt-1.5 text-xs text-[var(--color-muted-foreground)]">
       <summary className="cursor-pointer font-medium text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
@@ -39,8 +38,7 @@ function ItemOutcomeDetails({ item }: { readonly item: WeeklyReportItem }) {
         ))}
         {resolution != null && !resolutionListed ? (
           <li className="[overflow-wrap:anywhere]">
-            Marked Won&apos;t do by {resolution.actorName} ·{" "}
-            {auditTimestamp(resolution.occurredAt)}
+            Marked Won&apos;t do by {resolution.actorName} · {auditTimestamp(resolution.occurredAt)}
           </li>
         ) : null}
       </ul>
@@ -48,11 +46,7 @@ function ItemOutcomeDetails({ item }: { readonly item: WeeklyReportItem }) {
   );
 }
 
-export function ItemRecordContent({
-  item,
-}: {
-  readonly item: WeeklyReportItem;
-}) {
+export function ItemRecordContent({ item }: { readonly item: WeeklyReportItem }) {
   return (
     <div className="min-w-0 pt-px text-[14.5px] leading-normal text-[var(--color-foreground)]">
       <p className="[overflow-wrap:anywhere]">{item.text}</p>
@@ -71,11 +65,7 @@ export function ItemRecordContent({
   );
 }
 
-export function RiskRecordContent({
-  risk,
-}: {
-  readonly risk: WeeklyReportRisk;
-}) {
+export function RiskRecordContent({ risk }: { readonly risk: WeeklyReportRisk }) {
   return (
     <div className="min-w-0 pt-px">
       <div className="text-[14.5px] leading-snug text-[var(--color-foreground)]">
@@ -85,9 +75,7 @@ export function RiskRecordContent({
         <div className="mt-1.5 grid grid-cols-1 items-baseline gap-x-2.5 gap-y-1 sm:grid-cols-[84px_minmax(0,1fr)]">
           {risk.impact ? (
             <>
-              <span className="text-xs font-bold text-[var(--color-destructive)]">
-                Impact
-              </span>
+              <span className="text-xs font-bold text-[var(--color-destructive)]">Impact</span>
               <span className="text-[13px] leading-snug">{risk.impact}</span>
             </>
           ) : null}
@@ -107,11 +95,7 @@ export function RiskRecordContent({
   );
 }
 
-export function DecisionRecordContent({
-  decision,
-}: {
-  readonly decision: WeeklyReportDecision;
-}) {
+export function DecisionRecordContent({ decision }: { readonly decision: WeeklyReportDecision }) {
   return (
     <span className="pt-px text-[14.5px] leading-normal text-[var(--color-foreground)]">
       {decision.text}

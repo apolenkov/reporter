@@ -21,9 +21,7 @@ function inZone(iso: string, tz: string): Date {
 
 // Helper: assert a `Date` corresponds to the given wall-clock string in `tz`.
 function expectWallClock(date: Date, isoNoZone: string, tz: string): void {
-  const got = DateTime.fromJSDate(date)
-    .setZone(tz)
-    .toFormat("yyyy-MM-dd'T'HH:mm:ss");
+  const got = DateTime.fromJSDate(date).setZone(tz).toFormat("yyyy-MM-dd'T'HH:mm:ss");
   expect(got).toBe(isoNoZone);
 }
 
@@ -135,34 +133,24 @@ describe("business-date: addBusinessDays — boundaries", () => {
   it.each([
     { start: "2026-03-28T02:30:00", days: 2, expected: "2026-03-30T02:30:00" },
     { start: "2026-03-30T02:30:00", days: -2, expected: "2026-03-28T02:30:00" },
-  ])(
-    "preserves the original clock past a DST gap for $days days",
-    ({ start, days, expected }) => {
-      const result = addBusinessDays(
-        inZone(start, TZ_BER),
-        days,
-        "mon-sun",
-        TZ_BER,
-      );
-      expectWallClock(result, expected, TZ_BER);
+  ])("preserves the original clock past a DST gap for $days days", ({ start, days, expected }) => {
+    const result = addBusinessDays(inZone(start, TZ_BER), days, "mon-sun", TZ_BER);
+    expectWallClock(result, expected, TZ_BER);
+  });
+
+  it.each([0.5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "rejects a non-integer shift %s",
+    (days) => {
+      expect(() =>
+        addBusinessDays(new Date("2026-05-04T09:00:00Z"), days, "mon-fri", "UTC"),
+      ).toThrow("n must be a finite integer");
     },
   );
 
-  it.each([
-    0.5,
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-  ])("rejects a non-integer shift %s", (days) => {
-    expect(() =>
-      addBusinessDays(new Date("2026-05-04T09:00:00Z"), days, "mon-fri", "UTC"),
-    ).toThrow("n must be a finite integer");
-  });
-
   it("retains the maximum calendar-day walk budget", () => {
-    expect(() =>
-      addBusinessDays(new Date("2026-05-04T09:00:00Z"), 3661, "mon-sun", "UTC"),
-    ).toThrow("exceeded iteration budget");
+    expect(() => addBusinessDays(new Date("2026-05-04T09:00:00Z"), 3661, "mon-sun", "UTC")).toThrow(
+      "exceeded iteration budget",
+    );
   });
 
   it("month boundary: Apr 30 (Thu) + 2 business days = May 4 (Mon) mon-fri", () => {
@@ -362,9 +350,7 @@ describe("getCurrentWeekBounds — UTC-stable week boundaries", () => {
     // (UTC+14) and still Sunday 14:00 in Anchorage (UTC-8). Week-start math
     // that reads the host's calendar day lands a full 7 days off under +14.
     const sundayNearMidnightUtc = new Date("2026-07-26T23:00:00.000Z");
-    const { periodStart, periodEnd } = getCurrentWeekBounds(
-      sundayNearMidnightUtc,
-    );
+    const { periodStart, periodEnd } = getCurrentWeekBounds(sundayNearMidnightUtc);
 
     expect(periodStart.toISOString()).toBe("2026-07-20T00:00:00.000Z");
     expect(periodEnd.toISOString()).toBe("2026-07-26T23:59:59.999Z");
@@ -384,10 +370,7 @@ describe("getCurrentWeekBounds — UTC-stable week boundaries", () => {
     // Monday 2025-12-29 with a 14-day period ends Sun 2026-01-11 — the
     // forward span crosses the year in the other direction.
     const lastMondayOf2025 = new Date("2025-12-29T00:00:00.000Z");
-    const { periodStart, periodEnd } = getCurrentWeekBounds(
-      lastMondayOf2025,
-      14,
-    );
+    const { periodStart, periodEnd } = getCurrentWeekBounds(lastMondayOf2025, 14);
 
     expect(periodStart.toISOString()).toBe("2025-12-29T00:00:00.000Z");
     expect(periodEnd.toISOString()).toBe("2026-01-11T23:59:59.999Z");
@@ -396,25 +379,13 @@ describe("getCurrentWeekBounds — UTC-stable week boundaries", () => {
   it("keeps bounds on the UTC clock across a US DST fall-back Sunday", () => {
     // 2026-11-01 is the US fall-back Sunday; 05:00 and 07:00 UTC straddle
     // the 06:00 UTC transition. Both belong to the Mon 2026-10-26 week.
-    const beforeFallBack = getCurrentWeekBounds(
-      new Date("2026-11-01T05:00:00.000Z"),
-    );
-    const afterFallBack = getCurrentWeekBounds(
-      new Date("2026-11-01T07:00:00.000Z"),
-    );
+    const beforeFallBack = getCurrentWeekBounds(new Date("2026-11-01T05:00:00.000Z"));
+    const afterFallBack = getCurrentWeekBounds(new Date("2026-11-01T07:00:00.000Z"));
 
-    expect(beforeFallBack.periodStart.toISOString()).toBe(
-      "2026-10-26T00:00:00.000Z",
-    );
-    expect(beforeFallBack.periodEnd.toISOString()).toBe(
-      "2026-11-01T23:59:59.999Z",
-    );
-    expect(afterFallBack.periodStart.getTime()).toBe(
-      beforeFallBack.periodStart.getTime(),
-    );
-    expect(afterFallBack.periodEnd.getTime()).toBe(
-      beforeFallBack.periodEnd.getTime(),
-    );
+    expect(beforeFallBack.periodStart.toISOString()).toBe("2026-10-26T00:00:00.000Z");
+    expect(beforeFallBack.periodEnd.toISOString()).toBe("2026-11-01T23:59:59.999Z");
+    expect(afterFallBack.periodStart.getTime()).toBe(beforeFallBack.periodStart.getTime());
+    expect(afterFallBack.periodEnd.getTime()).toBe(beforeFallBack.periodEnd.getTime());
   });
 
   it("rejects an invalid input Date loudly instead of propagating Invalid Date", () => {

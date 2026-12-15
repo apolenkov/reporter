@@ -9,7 +9,7 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 
-import { usePendingFocusPark } from "./use-pending-focus-park";
+import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
 
 type ConfirmationDialogVariant = "default" | "destructive";
 
@@ -93,10 +93,7 @@ function DialogActions({
   );
 }
 
-type ConfirmationBodyProps = Omit<
-  ConfirmationDialogProps,
-  "open" | "testId" | "variant"
-> & {
+type ConfirmationBodyProps = Omit<ConfirmationDialogProps, "open" | "testId" | "variant"> & {
   readonly confirmLabel: string;
   readonly cancelLabel: string;
   readonly isDestructive: boolean;
@@ -104,12 +101,7 @@ type ConfirmationBodyProps = Omit<
   readonly cancelRef: React.RefObject<HTMLButtonElement | null>;
 };
 
-function ConfirmationBody({
-  title,
-  description,
-  children,
-  ...actions
-}: ConfirmationBodyProps) {
+function ConfirmationBody({ title, description, children, ...actions }: ConfirmationBodyProps) {
   return (
     <>
       <DialogTitle asChild>
@@ -118,9 +110,7 @@ function ConfirmationBody({
         </h3>
       </DialogTitle>
       <DialogDescription asChild>
-        <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-          {description}
-        </p>
+        <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">{description}</p>
       </DialogDescription>
 
       {children && <div className="mt-3">{children}</div>}

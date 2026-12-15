@@ -11,9 +11,9 @@ granted cross-group access.
 Consumer surfaces: the `AuditLogger.scopeAccessed` method
 (`apps/api/src/lib/audit-logger.ts`, type in
 `apps/api/src/lib/audit-logger-types.ts`); the `weeklyReport.get` procedure in
-`apps/api/src/infrastructure/trpc/routers/weekly-report.router.ts`; and the
+`apps/api/src/infrastructure/trpc/routers/reports/weekly-report.router.ts`; and the
 weekly-report read in
-`apps/api/src/modules/weekly-report/weekly-report.prisma-repository.ts`.
+`apps/api/src/modules/weekly-report/weekly-report/weekly-report.prisma-repository.ts`.
 
 ## Requirements
 

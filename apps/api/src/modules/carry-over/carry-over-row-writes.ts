@@ -1,8 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import type {
-  CarryOverRecord,
-  ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import type { CarryOverRecord, ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { ReportSectionNotFoundError } from "../report-sections/index.js";
 
@@ -13,9 +10,7 @@ export function requirePrimaryTargetSection(
 ): ReportSectionReadModel {
   const [primary] = targetSections;
   if (primary === undefined) {
-    throw new ReportSectionNotFoundError(
-      "Carry-over target section no longer exists.",
-    );
+    throw new ReportSectionNotFoundError("Carry-over target section no longer exists.");
   }
   return primary;
 }
@@ -45,9 +40,7 @@ export function mergePlannedCarriedRows(
   // The plan also contains its pre-transaction target snapshot. Record target
   // ids identify the clones this execution may add after the locked re-read.
   const plannedTargetItemIds = new Set(
-    records.flatMap((record) =>
-      record.targetItemId === null ? [] : [record.targetItemId],
-    ),
+    records.flatMap((record) => (record.targetItemId === null ? [] : [record.targetItemId])),
   );
   const plannedTargetDecisionIds = new Set(
     records.flatMap((record) =>
@@ -55,12 +48,8 @@ export function mergePlannedCarriedRows(
     ),
   );
 
-  const currentProjectIds = new Set(
-    current.projects.map((project) => project.projectId),
-  );
-  const currentActivityIds = new Set(
-    current.activities.map((activity) => activity.activityId),
-  );
+  const currentProjectIds = new Set(current.projects.map((project) => project.projectId));
+  const currentActivityIds = new Set(current.activities.map((activity) => activity.activityId));
 
   const existingItemKeys = new Set(
     current.items.flatMap((item) => {
@@ -73,12 +62,7 @@ export function mergePlannedCarriedRows(
       !item.carriedOver ||
       item.id === undefined ||
       !plannedTargetItemIds.has(item.id) ||
-      !isParentAttached(
-        item.projectId,
-        item.activityId,
-        currentProjectIds,
-        currentActivityIds,
-      )
+      !isParentAttached(item.projectId, item.activityId, currentProjectIds, currentActivityIds)
     ) {
       return false;
     }
@@ -190,13 +174,9 @@ async function insertCarriedDecisions(
 
   // The DB CHECK guarantees exactly one parent (product XOR activity); a
   // decision with neither cannot persist — fail loud, never drop it silently.
-  const malformedDecision = newDecisions.find(
-    (d) => d.productId == null && d.activityId == null,
-  );
+  const malformedDecision = newDecisions.find((d) => d.productId == null && d.activityId == null);
   if (malformedDecision !== undefined) {
-    throw new Error(
-      "Cannot persist a carried decision without a product or activity parent.",
-    );
+    throw new Error("Cannot persist a carried decision without a product or activity parent.");
   }
 
   const result = await tx.decision.createMany({
@@ -223,9 +203,7 @@ async function insertCarriedDecisions(
 
 function requireStableItemId(stableId: string | undefined): string {
   if (stableId === undefined) {
-    throw new Error(
-      "Cannot persist a carried item without its stable lineage id.",
-    );
+    throw new Error("Cannot persist a carried item without its stable lineage id.");
   }
   return stableId;
 }

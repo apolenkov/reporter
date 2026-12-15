@@ -1,7 +1,7 @@
 export {
   AdminGroupProductConflictError,
   AdminUserActivityAssignmentConflictError,
-} from "../../lib/user-activity-assignment.js";
+} from "../../lib/saml-env-keys/user-activity-assignment.js";
 
 export class AdminAccessError extends Error {
   constructor(message: string) {

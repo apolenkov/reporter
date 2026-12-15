@@ -4,9 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 // don't have a Next.js server context, so neutralise it.
 vi.mock("server-only", () => ({}));
 
-const cookieGetMock = vi.hoisted(() =>
-  vi.fn<(name: string) => { value: string } | undefined>(),
-);
+const cookieGetMock = vi.hoisted(() => vi.fn<(name: string) => { value: string } | undefined>());
 
 // `next/headers` is server-only; mock keeps the module surface available
 // without dragging the Next.js runtime.
@@ -118,9 +116,7 @@ describe("decodePrintGateResponse", () => {
     };
     expect(decodePrintGateResponse([])).toEqual(closed);
     expect(decodePrintGateResponse(null)).toEqual(closed);
-    expect(decodePrintGateResponse([{ result: { data: null } }])).toEqual(
-      closed,
-    );
+    expect(decodePrintGateResponse([{ result: { data: null } }])).toEqual(closed);
   });
 
   it("rejects a malformed truthy session at the server boundary", () => {
@@ -178,10 +174,7 @@ describe("getPrintRouteContext", () => {
       pdfReportId: REPORT_ID,
       pdfJobId: "22222222-2222-4222-8222-222222222222",
     });
-    const [, init] = fetchMock.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -190,9 +183,7 @@ describe("getPrintRouteContext", () => {
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
     // AbortSignal.timeout is the platform seam; the test owns when it fires.
     const deadline = new AbortController();
-    const timeoutSpy = vi
-      .spyOn(AbortSignal, "timeout")
-      .mockReturnValue(deadline.signal);
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
     vi.stubGlobal(
       "fetch",
       vi.fn(

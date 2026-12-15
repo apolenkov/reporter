@@ -7,10 +7,7 @@ import {
 } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import {
-  getPauseReasonError,
-  PAUSE_REASON_REQUIRED_MESSAGE,
-} from "./pause-reason-validation";
+import { getPauseReasonError, PAUSE_REASON_REQUIRED_MESSAGE } from "./pause-reason-validation";
 
 const PAUSED_ITEM_BASE = {
   projectId: "11111111-1111-4111-8111-111111111111",

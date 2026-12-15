@@ -1,9 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  draftSaveSchema,
-  type ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import { draftSaveSchema, type ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../test-utils/expect-defined";
@@ -414,10 +411,7 @@ describe("carry-over selects one rollover target per lineage", () => {
     projects: source.projects,
   });
 
-  const plan = (
-    source: ReportSectionReadModel,
-    target: ReportSectionReadModel,
-  ) =>
+  const plan = (source: ReportSectionReadModel, target: ReportSectionReadModel) =>
     planCarriedEntries([source], [target], {
       sourceReportId: source.reportId,
       targetReportId: target.reportId,
@@ -443,9 +437,7 @@ describe("carry-over selects one rollover target per lineage", () => {
     });
     const snapshot = structuredClone(source);
 
-    const entry = expectDefined(
-      plan(source, emptyTargetFor(source, targetReportId))[0],
-    );
+    const entry = expectDefined(plan(source, emptyTargetFor(source, targetReportId))[0]);
 
     expect(entry.items).toHaveLength(1);
     const clone = expectDefined(entry.items[0]);
@@ -500,15 +492,11 @@ describe("carry-over selects one rollover target per lineage", () => {
       const source = section({
         reportId: randomUUID(),
         items:
-          order === "commitment first"
-            ? [commitment, continuation]
-            : [continuation, commitment],
+          order === "commitment first" ? [commitment, continuation] : [continuation, commitment],
       });
       const targetReportId = randomUUID();
 
-      const entry = expectDefined(
-        plan(source, emptyTargetFor(source, targetReportId))[0],
-      );
+      const entry = expectDefined(plan(source, emptyTargetFor(source, targetReportId))[0]);
 
       expect(entry.items).toHaveLength(1);
       const clone = expectDefined(entry.items[0]);
@@ -544,9 +532,7 @@ describe("carry-over selects one rollover target per lineage", () => {
     });
     const targetReportId = randomUUID();
 
-    const entry = expectDefined(
-      plan(source, emptyTargetFor(source, targetReportId))[0],
-    );
+    const entry = expectDefined(plan(source, emptyTargetFor(source, targetReportId))[0]);
 
     expect(entry.items).toHaveLength(1);
     const clone = expectDefined(entry.items[0]);
@@ -580,9 +566,7 @@ describe("carry-over selects one rollover target per lineage", () => {
     });
     const targetReportId = randomUUID();
 
-    const entry = expectDefined(
-      plan(source, emptyTargetFor(source, targetReportId))[0],
-    );
+    const entry = expectDefined(plan(source, emptyTargetFor(source, targetReportId))[0]);
 
     expect(entry.items).toHaveLength(1);
     expect(expectDefined(entry.items[0]).record.sourceItemId).toBe(first.id);
@@ -610,9 +594,7 @@ describe("carry-over selects one rollover target per lineage", () => {
     });
     const targetReportId = randomUUID();
 
-    const entry = expectDefined(
-      plan(source, emptyTargetFor(source, targetReportId))[0],
-    );
+    const entry = expectDefined(plan(source, emptyTargetFor(source, targetReportId))[0]);
 
     expect(entry.items).toHaveLength(1);
     const clone = expectDefined(entry.items[0]);
@@ -639,9 +621,7 @@ describe("carry-over selects one rollover target per lineage", () => {
     });
     const targetReportId = randomUUID();
 
-    const entry = expectDefined(
-      plan(source, emptyTargetFor(source, targetReportId))[0],
-    );
+    const entry = expectDefined(plan(source, emptyTargetFor(source, targetReportId))[0]);
 
     expect(entry.items).toHaveLength(0);
   });

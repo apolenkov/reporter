@@ -8,8 +8,7 @@ import { ProjectActivityService } from "./project-activity.service.js";
     ProjectActivityPrismaRepository,
     {
       provide: ProjectActivityService,
-      useFactory: (repo: ProjectActivityPrismaRepository) =>
-        new ProjectActivityService(repo),
+      useFactory: (repo: ProjectActivityPrismaRepository) => new ProjectActivityService(repo),
       inject: [ProjectActivityPrismaRepository],
     },
   ],

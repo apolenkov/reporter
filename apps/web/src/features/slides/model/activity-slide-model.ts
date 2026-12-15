@@ -1,10 +1,7 @@
 import type { ActivityLiveRow } from "@weeklyreport/shared";
 import { shortNameFromName } from "@weeklyreport/shared";
 
-import type {
-  SectionSlideModel,
-  SlideReadinessItem,
-} from "./section-slide-contracts";
+import type { SectionSlideModel, SlideReadinessItem } from "./section-slide-contracts";
 import {
   describeCount,
   NEEDS_WORK_STATUS,
@@ -36,10 +33,7 @@ function activityBaseReadiness(
       id: "current",
       label: "Current work",
       status: row.itemCount > 0 ? "ready" : NEEDS_WORK_STATUS,
-      detail:
-        row.itemCount > 0
-          ? describeCount(row.itemCount, "item")
-          : "No current items yet",
+      detail: row.itemCount > 0 ? describeCount(row.itemCount, "item") : "No current items yet",
       required: true,
     },
     {
@@ -52,18 +46,13 @@ function activityBaseReadiness(
   ];
 }
 
-function activityRecordReadiness(
-  row: ActivityLiveRow,
-): readonly SlideReadinessItem[] {
+function activityRecordReadiness(row: ActivityLiveRow): readonly SlideReadinessItem[] {
   return [
     {
       id: "risks",
       label: "Risk story",
       status: row.riskCount > 0 ? "ready" : "optional",
-      detail:
-        row.riskCount > 0
-          ? describeCount(row.riskCount, "risk")
-          : "No risks raised",
+      detail: row.riskCount > 0 ? describeCount(row.riskCount, "risk") : "No risks raised",
       required: false,
     },
     {
@@ -89,15 +78,10 @@ function activityRecordReadiness(
   ];
 }
 
-export function buildActivitySlideModel(
-  row: ActivityLiveRow,
-): SectionSlideModel {
+export function buildActivitySlideModel(row: ActivityLiveRow): SectionSlideModel {
   const hasSection = row.reportSectionId !== null;
   const hasContent =
-    row.itemCount > 0 ||
-    row.riskCount > 0 ||
-    row.decisionCount > 0 ||
-    row.priorityCount > 0;
+    row.itemCount > 0 || row.riskCount > 0 || row.decisionCount > 0 || row.priorityCount > 0;
   const readiness = [
     ...activityBaseReadiness(row, hasSection, hasContent),
     ...activityRecordReadiness(row),

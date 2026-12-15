@@ -75,9 +75,7 @@ export function mapSession(
     ...(row.metadata === null ? {} : { metadata: row.metadata }),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    ...("annotations" in row
-      ? { annotations: row.annotations.map(mapAnnotation) }
-      : {}),
+    ...("annotations" in row ? { annotations: row.annotations.map(mapAnnotation) } : {}),
   };
 }
 

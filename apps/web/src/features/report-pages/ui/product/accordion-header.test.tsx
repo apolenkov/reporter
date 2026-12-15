@@ -4,9 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { WeeklyProductReport } from "../../../report-sections";
 import { AccordionHeader } from "./accordion-header";
 
-function makeReport(
-  overrides?: Partial<WeeklyProductReport>,
-): WeeklyProductReport {
+function makeReport(overrides?: Partial<WeeklyProductReport>): WeeklyProductReport {
   return {
     id: "prod-1",
     authorIds: ["author-1"],

@@ -3,8 +3,8 @@ import type { HealthIndicatorResult } from "@nestjs/terminus";
 import { HealthIndicatorService } from "@nestjs/terminus";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { QueueRegistry } from "../bullmq/queue-registry.js";
-import { WorkerLivenessRegistry } from "../bullmq/worker-liveness.registry.js";
+import { QueueRegistry } from "../bullmq/pdf-export/queue-registry.js";
+import { WorkerLivenessRegistry } from "../bullmq/terminal-job-removal/worker-liveness.registry.js";
 import { ENV_CONFIG } from "../config/config.module.js";
 import type { EnvConfig } from "../config/env.schema.js";
 import { BullMQHealthIndicator } from "./bullmq.health.js";
@@ -33,12 +33,8 @@ const explicitInjectionToken = (
 
 describe("health provider composition", () => {
   it("injects the canonical queue registry into BullMQ readiness", () => {
-    expect(explicitInjectionToken(BullMQHealthIndicator, 0)).toBe(
-      QueueRegistry,
-    );
-    expect(explicitInjectionToken(BullMQHealthIndicator, 1)).toBe(
-      WorkerLivenessRegistry,
-    );
+    expect(explicitInjectionToken(BullMQHealthIndicator, 0)).toBe(QueueRegistry);
+    expect(explicitInjectionToken(BullMQHealthIndicator, 1)).toBe(WorkerLivenessRegistry);
   });
 
   it.each([
@@ -49,16 +45,12 @@ describe("health provider composition", () => {
   ] as const)(
     "%s declares its HealthIndicatorService injection token for the tsx runtime",
     (provider, index) => {
-      expect(explicitInjectionToken(provider, index)).toBe(
-        HealthIndicatorService,
-      );
+      expect(explicitInjectionToken(provider, index)).toBe(HealthIndicatorService);
     },
   );
 
   it("injects EnvConfig into the renderer indicator for GOTENBERG_URL", () => {
-    expect(explicitInjectionToken(PdfRendererHealthIndicator, 1)).toBe(
-      ENV_CONFIG,
-    );
+    expect(explicitInjectionToken(PdfRendererHealthIndicator, 1)).toBe(ENV_CONFIG);
   });
 });
 
@@ -66,15 +58,10 @@ describe("HealthController", () => {
   const threshold = 1_610_612_736;
 
   function makeController() {
-    const check = vi.fn(
-      async (indicators: (() => Promise<HealthIndicatorResult>)[]) => {
-        const results = await Promise.all(indicators.map((run) => run()));
-        return results.reduce<Record<string, unknown>>(
-          (acc, result) => ({ ...acc, ...result }),
-          {},
-        );
-      },
-    );
+    const check = vi.fn(async (indicators: (() => Promise<HealthIndicatorResult>)[]) => {
+      const results = await Promise.all(indicators.map((run) => run()));
+      return results.reduce<Record<string, unknown>>((acc, result) => ({ ...acc, ...result }), {});
+    });
     const health = { check };
     const memory = {
       checkHeap: vi.fn().mockResolvedValue({ memory_heap: { status: "up" } }),
@@ -126,8 +113,7 @@ describe("HealthController", () => {
   });
 
   it("readiness calls checkHeap with the threshold from EnvConfig", async () => {
-    const { controller, memory, prismaHealth, redisHealth, bullmqHealth } =
-      makeController();
+    const { controller, memory, prismaHealth, redisHealth, bullmqHealth } = makeController();
 
     const result = await controller.readiness();
 
@@ -144,12 +130,7 @@ describe("HealthController", () => {
     const result = await controller.readiness();
 
     expect(pdfRendererHealth.isHealthy).not.toHaveBeenCalled();
-    expect(Object.keys(result).sort()).toEqual([
-      "bullmq",
-      "database",
-      "memory_heap",
-      "redis",
-    ]);
+    expect(Object.keys(result).sort()).toEqual(["bullmq", "database", "memory_heap", "redis"]);
   });
 
   it("the dedicated renderer route probes pdf_renderer without joining readiness", async () => {
@@ -160,9 +141,7 @@ describe("HealthController", () => {
 
     const result = await controller.pdfRenderer();
 
-    expect(pdfRendererHealth.isHealthy).toHaveBeenCalledExactlyOnceWith(
-      "pdf_renderer",
-    );
+    expect(pdfRendererHealth.isHealthy).toHaveBeenCalledExactlyOnceWith("pdf_renderer");
     expect(result).toMatchObject({ pdf_renderer: { status: "down" } });
     expect(redisHealth.isHealthy).not.toHaveBeenCalled();
   });
@@ -175,10 +154,7 @@ describe("PrismaHealthIndicator", () => {
 
   function makeIndicator() {
     const prisma = { $queryRaw: vi.fn() };
-    const indicator = new PrismaHealthIndicator(
-      prisma,
-      new HealthIndicatorService(),
-    );
+    const indicator = new PrismaHealthIndicator(prisma, new HealthIndicatorService());
     return { indicator, prisma };
   }
 
@@ -203,9 +179,7 @@ describe("PrismaHealthIndicator", () => {
   it("returns down when SELECT 1 does not settle before the readiness deadline", async () => {
     vi.useFakeTimers();
     const { indicator, prisma } = makeIndicator();
-    prisma.$queryRaw.mockImplementation(
-      () => new Promise<never>(() => undefined),
-    );
+    prisma.$queryRaw.mockImplementation(() => new Promise<never>(() => undefined));
 
     const resultPromise = indicator.isHealthy("database");
     await vi.advanceTimersByTimeAsync(READINESS_PROBE_TIMEOUT_MS);
@@ -217,9 +191,7 @@ describe("PrismaHealthIndicator", () => {
 
   it("does not leak the raw database error into the readiness body (logs it internally instead)", async () => {
     const { indicator, prisma } = makeIndicator();
-    const errorSpy = vi
-      .spyOn(Logger.prototype, "error")
-      .mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     prisma.$queryRaw.mockRejectedValue(
       new Error('password authentication failed for user "app_user"'),
     );
@@ -243,10 +215,7 @@ describe("RedisHealthIndicator", () => {
   });
 
   it("returns up result keyed `redis` when ping succeeds", async () => {
-    const indicator = new RedisHealthIndicator(
-      new HealthIndicatorService(),
-      STUB_ENV,
-    );
+    const indicator = new RedisHealthIndicator(new HealthIndicatorService(), STUB_ENV);
     // Override the internal redis client with a stub that never opens a socket
     const redisMock = {
       ping: vi.fn().mockResolvedValue("PONG"),
@@ -260,10 +229,7 @@ describe("RedisHealthIndicator", () => {
   });
 
   it("returns down result keyed `redis` when ping throws (does NOT throw)", async () => {
-    const indicator = new RedisHealthIndicator(
-      new HealthIndicatorService(),
-      STUB_ENV,
-    );
+    const indicator = new RedisHealthIndicator(new HealthIndicatorService(), STUB_ENV);
     const redisMock = {
       ping: vi.fn().mockRejectedValue(new Error("ECONNREFUSED")),
       disconnect: vi.fn(),
@@ -277,10 +243,7 @@ describe("RedisHealthIndicator", () => {
 
   it("returns down when ping does not settle before the readiness deadline", async () => {
     vi.useFakeTimers();
-    const indicator = new RedisHealthIndicator(
-      new HealthIndicatorService(),
-      STUB_ENV,
-    );
+    const indicator = new RedisHealthIndicator(new HealthIndicatorService(), STUB_ENV);
     const redisMock = {
       ping: vi.fn(() => new Promise<never>(() => undefined)),
       disconnect: vi.fn(),
@@ -296,13 +259,8 @@ describe("RedisHealthIndicator", () => {
   });
 
   it("logs a safe structured reason when ping fails", async () => {
-    const warning = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => undefined);
-    const indicator = new RedisHealthIndicator(
-      new HealthIndicatorService(),
-      STUB_ENV,
-    );
+    const warning = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const indicator = new RedisHealthIndicator(new HealthIndicatorService(), STUB_ENV);
     Object.assign(indicator, {
       redis: {
         ping: vi.fn().mockRejectedValue(new Error("ECONNREFUSED")),
@@ -319,10 +277,7 @@ describe("RedisHealthIndicator", () => {
   });
 
   it("disconnects without issuing a Redis command on module destroy", () => {
-    const indicator = new RedisHealthIndicator(
-      new HealthIndicatorService(),
-      STUB_ENV,
-    );
+    const indicator = new RedisHealthIndicator(new HealthIndicatorService(), STUB_ENV);
     const redisMock = {
       ping: vi.fn(),
       disconnect: vi.fn(),

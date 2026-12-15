@@ -28,16 +28,13 @@ describe("reportSectionFullInclude", () => {
     expect(stageAssignments.select.stage).toEqual({
       select: { name: true, sortOrder: true },
     });
-    expect(stageAssignments.select.project.select).not.toHaveProperty(
-      "createdAt",
-    );
+    expect(stageAssignments.select.project.select).not.toHaveProperty("createdAt");
   });
 });
 
 describe("report-section status read projection", () => {
   it("keeps statuses bound to business identities when relation rows arrive in reverse order", () => {
-    const id = (suffix: number) =>
-      `10000000-0000-4000-8000-${suffix.toString().padStart(12, "0")}`;
+    const id = (suffix: number) => `10000000-0000-4000-8000-${suffix.toString().padStart(12, "0")}`;
     const assignment = (suffix: number, name: string) => ({
       projectId: id(suffix),
       stageId: id(suffix + 10),
@@ -121,8 +118,7 @@ describe("deterministic section relation ordering", () => {
     }
   });
   it("retains name priority and resolves activity/product name ties by identity in live and frozen projections", () => {
-    const id = (suffix: number) =>
-      `10000000-0000-4000-8000-${suffix.toString().padStart(12, "0")}`;
+    const id = (suffix: number) => `10000000-0000-4000-8000-${suffix.toString().padStart(12, "0")}`;
     const activity = (suffix: number, name: string) => ({
       activityId: id(suffix),
       status: "green",
@@ -180,14 +176,12 @@ describe("deterministic section relation ordering", () => {
     type Row = Parameters<typeof mapPrismaToReportSection>[0];
     const forward = mapPrismaToReportSection(row as unknown as Row);
     const backward = mapPrismaToReportSection(reverse as unknown as Row);
-    expect(forward.activities.map(({ activityId }) => activityId)).toEqual([
-      id(6),
-      id(4),
-      id(5),
+    expect(forward.activities.map(({ activityId }) => activityId)).toEqual([id(6), id(4), id(5)]);
+    expect(forward.activities[0]?.linkedProducts.map(({ productId }) => productId)).toEqual([
+      id(9),
+      id(7),
+      id(8),
     ]);
-    expect(
-      forward.activities[0]?.linkedProducts.map(({ productId }) => productId),
-    ).toEqual([id(9), id(7), id(8)]);
     expect(backward).toEqual(forward);
 
     const report = (section: unknown) => ({
@@ -202,9 +196,7 @@ describe("deterministic section relation ordering", () => {
       sections: [section],
     });
     type SnapshotRow = Parameters<typeof buildAssembledReportFromPrismaRow>[0];
-    const frozenForward = buildAssembledReportFromPrismaRow(
-      report(row) as unknown as SnapshotRow,
-    );
+    const frozenForward = buildAssembledReportFromPrismaRow(report(row) as unknown as SnapshotRow);
     const frozenBackward = buildAssembledReportFromPrismaRow(
       report(reverse) as unknown as SnapshotRow,
     );

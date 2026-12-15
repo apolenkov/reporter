@@ -3,9 +3,9 @@
 import type { ProjectActivity } from "@weeklyreport/shared";
 
 import { pluralize } from "../../../shared/lib/format/pluralize";
-import { RotatingChevron } from "../../../shared/ui/report-shell/rotating-chevron";
-import type { AdminUserView } from "../model/admin-types";
-import { ActivityLeadsEditor } from "./activity-leads-editor";
+import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
+import type { AdminUserView } from "../model/admin-types/admin-types";
+import { ActivityLeadsEditor } from "./activities-table/activity-leads-editor";
 
 interface ActiveActivityRowProps {
   readonly activity: ProjectActivity;
@@ -33,9 +33,7 @@ function ActivitySummary({
   readonly toggleId: string;
   readonly panelId: string;
 }) {
-  const linkedNames = activity.linkedProducts
-    .map((link) => link.productName)
-    .join(", ");
+  const linkedNames = activity.linkedProducts.map((link) => link.productName).join(", ");
 
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -60,12 +58,8 @@ function ActivitySummary({
           </span>
         </div>
         <span className="break-words text-xs text-[var(--color-muted-foreground)]">
-          {linkedNames
-            ? `Linked products: ${linkedNames}`
-            : "No linked products"}
-          {activity.jiraAccounts.length > 0
-            ? ` · Jira: ${activity.jiraAccounts.join(", ")}`
-            : ""}
+          {linkedNames ? `Linked products: ${linkedNames}` : "No linked products"}
+          {activity.jiraAccounts.length > 0 ? ` · Jira: ${activity.jiraAccounts.join(", ")}` : ""}
         </span>
       </div>
     </div>
@@ -86,8 +80,7 @@ function ActivityRowActions({
   return (
     <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        {activity.leadIds.length}{" "}
-        {pluralize(activity.leadIds.length, "reporter", "reporters")}
+        {activity.leadIds.length} {pluralize(activity.leadIds.length, "reporter", "reporters")}
       </span>
       <button
         type="button"
@@ -152,9 +145,7 @@ export function ActiveActivityRow({
       >
         <div className="min-h-0 overflow-hidden">
           <div className="border-t border-[var(--color-border)] px-4 pb-4 pt-3">
-            {isExpanded && (
-              <ActivityLeadsEditor activity={activity} users={users} />
-            )}
+            {isExpanded && <ActivityLeadsEditor activity={activity} users={users} />}
           </div>
         </div>
       </div>

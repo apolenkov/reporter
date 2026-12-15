@@ -1,12 +1,9 @@
 import { z } from "zod";
 
-import { resolvableTimeZoneSchema } from "../schemas/time-zone.schema.js";
+import { resolvableTimeZoneSchema } from "../schemas/report-assistant-search-plan/time-zone.schema.js";
 
 /** Wire audience tokens (lowercase-hyphen); Prisma SCREAMING_SNAKE is mapped at the API. */
-export const reminderAudienceSchema = z.enum([
-  "lead-with-draft",
-  "head-of-late",
-]);
+export const reminderAudienceSchema = z.enum(["lead-with-draft", "head-of-late"]);
 
 /** Reminder policy kind. */
 const reminderPolicyKindSchema = z.enum(["deadline", "escalation"]);
@@ -29,8 +26,7 @@ export const reminderPolicySchema = z
     validUntil: z.coerce.date().nullable().default(null),
   })
   .superRefine((policy, context) => {
-    const expectedAudience =
-      policy.kind === "deadline" ? "lead-with-draft" : "head-of-late";
+    const expectedAudience = policy.kind === "deadline" ? "lead-with-draft" : "head-of-late";
     if (policy.audience !== expectedAudience) {
       context.addIssue({
         code: "custom",
@@ -42,8 +38,7 @@ export const reminderPolicySchema = z
   // Wire-level window invariant; UI can be bypassed by a malicious admin client.
   .refine(
     (policy) =>
-      policy.validUntil === null ||
-      policy.validUntil.getTime() >= policy.validFrom.getTime(),
+      policy.validUntil === null || policy.validUntil.getTime() >= policy.validFrom.getTime(),
     {
       message: "validUntil must be on or after validFrom",
       path: ["validUntil"],

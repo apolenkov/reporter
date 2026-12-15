@@ -62,12 +62,12 @@ describe("makeQueryState derived fetch flags", () => {
     });
     const unsubscribe = fetchingObserver.subscribe(() => undefined);
 
-    expect(
-      derivedFlags(makeQueryState({ data: undefined, status: "pending" })),
-    ).toEqual(derivedFlags(idleObserver.getCurrentResult()));
-    expect(
-      derivedFlags(makeQueryState({ data: undefined, isLoading: true })),
-    ).toEqual(derivedFlags(fetchingObserver.getCurrentResult()));
+    expect(derivedFlags(makeQueryState({ data: undefined, status: "pending" }))).toEqual(
+      derivedFlags(idleObserver.getCurrentResult()),
+    );
+    expect(derivedFlags(makeQueryState({ data: undefined, isLoading: true }))).toEqual(
+      derivedFlags(fetchingObserver.getCurrentResult()),
+    );
 
     unsubscribe();
     client.clear();

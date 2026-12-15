@@ -18,33 +18,17 @@ describe("RecordTextareaField", () => {
       />,
     );
     expect(screen.getByLabelText("Risk *")).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText("e.g. Vendor API regression"),
-    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("e.g. Vendor API regression")).toBeInTheDocument();
   });
 
   it("omits the required marker when required is not set", () => {
-    render(
-      <RecordTextareaField
-        id="dec-deadline-note"
-        label="Note"
-        value=""
-        onChange={vi.fn()}
-      />,
-    );
+    render(<RecordTextareaField id="dec-deadline-note" label="Note" value="" onChange={vi.fn()} />);
     expect(screen.getByLabelText("Note")).toBeInTheDocument();
   });
 
   it("calls onChange with the new value on input", () => {
     const onChange = vi.fn();
-    render(
-      <RecordTextareaField
-        id="item-text"
-        label="Description"
-        value=""
-        onChange={onChange}
-      />,
-    );
+    render(<RecordTextareaField id="item-text" label="Description" value="" onChange={onChange} />);
     fireEvent.change(screen.getByLabelText("Description"), {
       target: { value: "Ship it" },
     });
@@ -71,14 +55,7 @@ describe("RecordTextareaField", () => {
   });
 
   it("sets aria-invalid=false and no aria-describedby when there is no error", () => {
-    render(
-      <RecordTextareaField
-        id="dec-impact"
-        label="Impact"
-        value=""
-        onChange={vi.fn()}
-      />,
-    );
+    render(<RecordTextareaField id="dec-impact" label="Impact" value="" onChange={vi.fn()} />);
     const textarea = screen.getByLabelText("Impact");
     expect(textarea).toHaveAttribute("aria-invalid", "false");
     expect(textarea).not.toHaveAttribute("aria-describedby");
@@ -139,11 +116,7 @@ describe("RecordTextareaField", () => {
       />,
     );
     const textarea = screen.getByLabelText("Plain field");
-    expect(textarea.parentElement).not.toHaveClass(
-      "flex",
-      "flex-1",
-      "flex-col",
-    );
+    expect(textarea.parentElement).not.toHaveClass("flex", "flex-1", "flex-col");
     expect(textarea).not.toHaveClass("flex-1");
   });
 
@@ -209,50 +182,32 @@ describe("RecordTextareaField", () => {
         hint={<p>Keep it short.</p>}
       />,
     );
-    expect(screen.getByLabelText("Note")).toHaveAccessibleDescription(
-      "Keep it short.",
-    );
+    expect(screen.getByLabelText("Note")).toHaveAccessibleDescription("Keep it short.");
   });
 });
 
 describe("RecordTextareaField over the limit", () => {
   it.each([
     ["non-BMP boundary", "😀".repeat(500), "500 / 500 characters", false],
-    [
-      "non-BMP overflow",
-      "😀".repeat(501),
-      "501 / 500 characters — 1 over the limit",
-      true,
-    ],
-    [
-      "combining sequences",
-      "e\u0301".repeat(250),
-      "500 / 500 characters",
-      false,
-    ],
-  ] as const)(
-    "matches the shared text boundary for %s",
-    (_name, value, description, invalid) => {
-      expect(safeText().safeParse(value).success).toBe(!invalid);
-      render(
-        <RecordTextareaField
-          id="unicode-prose"
-          label="Prose"
-          value={value}
-          onChange={vi.fn()}
-          characterLimit={SAFE_TEXT_MAX_LENGTH}
-        />,
-      );
-      const textarea = screen.getByLabelText("Prose");
-      expect(textarea).toHaveValue(value);
-      expect(textarea).not.toHaveAttribute("maxlength");
-      expect(textarea).toHaveAttribute(
-        "aria-invalid",
-        invalid ? "true" : "false",
-      );
-      expect(textarea).toHaveAccessibleDescription(description);
-    },
-  );
+    ["non-BMP overflow", "😀".repeat(501), "501 / 500 characters — 1 over the limit", true],
+    ["combining sequences", "e\u0301".repeat(250), "500 / 500 characters", false],
+  ] as const)("matches the shared text boundary for %s", (_name, value, description, invalid) => {
+    expect(safeText().safeParse(value).success).toBe(!invalid);
+    render(
+      <RecordTextareaField
+        id="unicode-prose"
+        label="Prose"
+        value={value}
+        onChange={vi.fn()}
+        characterLimit={SAFE_TEXT_MAX_LENGTH}
+      />,
+    );
+    const textarea = screen.getByLabelText("Prose");
+    expect(textarea).toHaveValue(value);
+    expect(textarea).not.toHaveAttribute("maxlength");
+    expect(textarea).toHaveAttribute("aria-invalid", invalid ? "true" : "false");
+    expect(textarea).toHaveAccessibleDescription(description);
+  });
 
   it("marks the textarea invalid at 501 of 500 characters", () => {
     render(
@@ -264,10 +219,7 @@ describe("RecordTextareaField over the limit", () => {
         characterLimit={500}
       />,
     );
-    expect(screen.getByLabelText("Note")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    expect(screen.getByLabelText("Note")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText(/1 over the limit/)).toBeInTheDocument();
   });
 });

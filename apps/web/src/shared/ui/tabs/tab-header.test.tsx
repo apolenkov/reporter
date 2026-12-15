@@ -20,11 +20,7 @@ describe("TabHeader responsive composition", () => {
 
     expect(header).toHaveClass("flex-col", "xl:flex-row");
     expect(header).not.toHaveClass("sm:flex-row");
-    expect(actionGroup).toHaveClass(
-      "flex-wrap",
-      "max-sm:grid-cols-1",
-      "xl:flex-nowrap",
-    );
+    expect(actionGroup).toHaveClass("flex-wrap", "max-sm:grid-cols-1", "xl:flex-nowrap");
     expect(actionGroup).not.toHaveClass("sm:flex-nowrap");
   });
 
@@ -36,9 +32,7 @@ describe("TabHeader responsive composition", () => {
       />,
     );
 
-    expect(screen.getByText(/A long description line/)).toHaveClass(
-      "max-w-[65ch]",
-    );
+    expect(screen.getByText(/A long description line/)).toHaveClass("max-w-[65ch]");
   });
 });
 

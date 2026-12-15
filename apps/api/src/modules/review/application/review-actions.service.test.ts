@@ -1,11 +1,7 @@
 import type { UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  ReviewAccessError,
-  ReviewConstraintError,
-  ReviewNotFoundError,
-} from "./review.service";
+import { ReviewAccessError, ReviewConstraintError, ReviewNotFoundError } from "./review.service";
 import {
   type RecordAnchor,
   type ReviewActionsRepository,
@@ -43,16 +39,15 @@ interface RepoOverrides {
 }
 
 function buildRepo(overrides: RepoOverrides = {}) {
-  const insertComment = vi.fn(
-    (actor: { userId: string }, anchor: RecordAnchor) =>
-      Promise.resolve({
-        id: "aa000000-0000-4000-8000-0000000000aa",
-        reviewerId: actor.userId,
-        reviewerName: "R",
-        text: "please fix",
-        createdAt: new Date("2026-06-01T00:00:00.000Z"),
-        ...anchor,
-      }),
+  const insertComment = vi.fn((actor: { userId: string }, anchor: RecordAnchor) =>
+    Promise.resolve({
+      id: "aa000000-0000-4000-8000-0000000000aa",
+      reviewerId: actor.userId,
+      reviewerName: "R",
+      text: "please fix",
+      createdAt: new Date("2026-06-01T00:00:00.000Z"),
+      ...anchor,
+    }),
   );
   const postVerdict = vi.fn<ReviewActionsRepository["postVerdict"]>();
   const acknowledge = vi.fn((actor: { userId: string }) =>
@@ -76,9 +71,7 @@ function buildRepo(overrides: RepoOverrides = {}) {
           : { groupId: overrides.anchorGroup },
       ),
     ),
-    getViewerCanReview: vi.fn(() =>
-      Promise.resolve(overrides.canReview ?? false),
-    ),
+    getViewerCanReview: vi.fn(() => Promise.resolve(overrides.canReview ?? false)),
     insertComment,
     getCommentContext: vi.fn(() =>
       Promise.resolve(
@@ -145,18 +138,18 @@ describe("ReviewActionsService — reviewer designation (comment)", () => {
   it("rejects a plain viewer (canReview=false) on their group", async () => {
     const { repo } = buildRepo({ canReview: false });
     const service = new ReviewActionsService(repo);
-    await expect(
-      service.comment(reviewerA, commentInput),
-    ).rejects.toBeInstanceOf(ReviewAccessError);
+    await expect(service.comment(reviewerA, commentInput)).rejects.toBeInstanceOf(
+      ReviewAccessError,
+    );
   });
 
   it("rejects a group-A reviewer on a group-B record (no cross-group)", async () => {
     // The record resolves to group B; the viewer is designated only for A.
     const { repo } = buildRepo({ anchorGroup: GROUP_B, canReview: false });
     const service = new ReviewActionsService(repo);
-    await expect(
-      service.comment(reviewerA, commentInput),
-    ).rejects.toBeInstanceOf(ReviewAccessError);
+    await expect(service.comment(reviewerA, commentInput)).rejects.toBeInstanceOf(
+      ReviewAccessError,
+    );
   });
 
   it("allows the head of the record's group (implicit designation)", async () => {
@@ -169,17 +162,15 @@ describe("ReviewActionsService — reviewer designation (comment)", () => {
   it("rejects the head of a different group", async () => {
     const { repo } = buildRepo();
     const service = new ReviewActionsService(repo);
-    await expect(service.comment(headB, commentInput)).rejects.toBeInstanceOf(
-      ReviewAccessError,
-    );
+    await expect(service.comment(headB, commentInput)).rejects.toBeInstanceOf(ReviewAccessError);
   });
 
   it("rejects a lead (never a designated reviewer)", async () => {
     const { repo } = buildRepo();
     const service = new ReviewActionsService(repo);
-    await expect(
-      service.comment(leadSession, commentInput),
-    ).rejects.toBeInstanceOf(ReviewAccessError);
+    await expect(service.comment(leadSession, commentInput)).rejects.toBeInstanceOf(
+      ReviewAccessError,
+    );
   });
 });
 
@@ -255,9 +246,9 @@ describe("ReviewActionsService — deleteComment", () => {
     const { repo, deleteComment } = buildRepo({ commentContext: null });
     const service = new ReviewActionsService(repo);
 
-    await expect(
-      service.deleteComment(headA, { commentId: COMMENT_ID }),
-    ).rejects.toBeInstanceOf(ReviewNotFoundError);
+    await expect(service.deleteComment(headA, { commentId: COMMENT_ID })).rejects.toBeInstanceOf(
+      ReviewNotFoundError,
+    );
     expect(deleteComment).not.toHaveBeenCalled();
   });
 

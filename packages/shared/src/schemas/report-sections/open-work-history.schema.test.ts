@@ -13,9 +13,10 @@ const PROJECT_ID = "55555555-5555-4555-8555-555555555555";
 
 describe("leadOpenWorkHistoryInputSchema", () => {
   it("defaults to a bounded ten-report page", () => {
-    expect(
-      leadOpenWorkHistoryInputSchema.parse({ reportId: REPORT_ID }),
-    ).toEqual({ reportId: REPORT_ID, limit: 10 });
+    expect(leadOpenWorkHistoryInputSchema.parse({ reportId: REPORT_ID })).toEqual({
+      reportId: REPORT_ID,
+      limit: 10,
+    });
   });
 
   it.each([0, 26, 1.5])("rejects an invalid report limit %s", (limit) => {
@@ -103,24 +104,19 @@ describe("leadOpenWorkHistoryOutputSchema", () => {
   it("accepts an explicitly unavailable frozen parent name", () => {
     expect(
       leadOpenWorkHistoryOutputSchema.safeParse({
-        occurrences: [
-          { ...occurrence, parent: { ...occurrence.parent, name: null } },
-        ],
+        occurrences: [{ ...occurrence, parent: { ...occurrence.parent, name: null } }],
         nextCursor: null,
       }).success,
     ).toBe(true);
   });
 
-  it.each(["id", "stableId"] as const)(
-    "rejects an occurrence without item %s",
-    (field) => {
-      const item = { ...occurrence.item, [field]: undefined };
-      expect(
-        leadOpenWorkHistoryOutputSchema.safeParse({
-          occurrences: [{ ...occurrence, item }],
-          nextCursor: null,
-        }).success,
-      ).toBe(false);
-    },
-  );
+  it.each(["id", "stableId"] as const)("rejects an occurrence without item %s", (field) => {
+    const item = { ...occurrence.item, [field]: undefined };
+    expect(
+      leadOpenWorkHistoryOutputSchema.safeParse({
+        occurrences: [{ ...occurrence, item }],
+        nextCursor: null,
+      }).success,
+    ).toBe(false);
+  });
 });

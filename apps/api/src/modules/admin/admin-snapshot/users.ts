@@ -1,9 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import {
-  type AdminSnapshot,
-  composeName,
-  normalizeEmail,
-} from "@weeklyreport/shared";
+import { type AdminSnapshot, composeName, normalizeEmail } from "@weeklyreport/shared";
 
 import { AdminLastAdminError } from "../admin-errors.js";
 
@@ -62,8 +58,6 @@ export async function upsertUsers(
   }
   // A restore must not strip the last active administrator.
   if (hadActiveAdmin && (await countActiveAdmins(tx)) === 0) {
-    throw new AdminLastAdminError(
-      "The snapshot would leave no active administrator.",
-    );
+    throw new AdminLastAdminError("The snapshot would leave no active administrator.");
   }
 }

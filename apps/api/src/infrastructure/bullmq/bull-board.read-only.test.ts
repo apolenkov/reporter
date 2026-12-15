@@ -13,7 +13,7 @@ import { SessionRevocationService } from "../../modules/admin/index.js";
 import type { EnvConfig } from "../config/env.schema.js";
 import { PrismaService } from "../prisma/prisma.service";
 import { mountBullBoard } from "./bull-board.module.js";
-import { QueueRegistry } from "./queue-registry.js";
+import { QueueRegistry } from "./pdf-export/queue-registry.js";
 
 // recover-orphaned-pdf-exports requires every manual PDF retry to run the
 // generation transition, so the board's direct job.retry() endpoint must be
@@ -43,8 +43,7 @@ vi.mock("@bull-board/api", async (importOriginal) => {
 });
 
 const stubHandles = QUEUE_NAMES.map(
-  (name) =>
-    ({ name, metaValues: { version: "bullmq/6.3.2" } }) as unknown as Queue,
+  (name) => ({ name, metaValues: { version: "bullmq/6.3.2" } }) as unknown as Queue,
 );
 
 const env = { AUTH_JWT_SECRET: "s".repeat(32) } as unknown as EnvConfig;
@@ -82,9 +81,7 @@ describe("mountBullBoard", () => {
   it("registers pdf-export read-only so its write endpoints refuse writes, while other queues keep write access", async () => {
     mountBullBoard(buildApp(new QueueRegistry(stubHandles)), env);
 
-    const byName = new Map(
-      (captured.queues ?? []).map((adapter) => [adapter.getName(), adapter]),
-    );
+    const byName = new Map((captured.queues ?? []).map((adapter) => [adapter.getName(), adapter]));
     expect(new Set(byName.keys())).toEqual(new Set(QUEUE_NAMES));
 
     const pdfAdapter = byName.get(PDF_EXPORT_QUEUE_NAME);
@@ -93,9 +90,7 @@ describe("mountBullBoard", () => {
 
     // The installed queueProvider answers 405 before job.retry() runs — the
     // write is refused by the route, not merely hidden in the UI.
-    const denied = await retryJobHandler(
-      boardRequest(PDF_EXPORT_QUEUE_NAME, pdfAdapter),
-    );
+    const denied = await retryJobHandler(boardRequest(PDF_EXPORT_QUEUE_NAME, pdfAdapter));
     expect(denied.status).toBe(405);
     expect(denied.body).toMatchObject({
       error: { key: "ERRORS.QUEUE_READ_ONLY" },

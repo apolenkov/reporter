@@ -25,7 +25,7 @@ before database, UI or delivery work; both files apply.
   and unprovisioned targets and read-only audits.
 - Before each one verify the target and coordinate other sessions, print the
   masked target, prove loopback and exact eligibility, require
-  `prisma/guards/_destructive-guard.ts` and set its consent variable as
+  `prisma/guards/destructive-guard.ts` and set its consent variable as
   [the rules](docs/agent-rules.md#database-safety) say. Before each
   database-backed test or E2E phase use a guarded reset and an explicit seed.
   Redis uses an explicit DB; never flush 0, 13 or 14.

@@ -28,9 +28,7 @@ function sessionProvider(orgName: string | null) {
 function renderWithSession(hook: () => void, orgName: string | null) {
   return renderHook(hook, {
     wrapper: ({ children }) => (
-      <SessionContext.Provider value={sessionProvider(orgName)}>
-        {children}
-      </SessionContext.Provider>
+      <SessionContext.Provider value={sessionProvider(orgName)}>{children}</SessionContext.Provider>
     ),
   });
 }
@@ -50,16 +48,12 @@ describe("useCanonicalReportRedirect", () => {
   };
 
   it("skips the redirect while the report id is already canonical", () => {
-    renderHook(() =>
-      useCanonicalReportRedirect({ ...args, reportId: "report-9" }),
-    );
+    renderHook(() => useCanonicalReportRedirect({ ...args, reportId: "report-9" }));
     expect(replace).not.toHaveBeenCalled();
   });
 
   it("skips the redirect while the resolved id is unknown", () => {
-    renderHook(() =>
-      useCanonicalReportRedirect({ ...args, resolvedReportId: null }),
-    );
+    renderHook(() => useCanonicalReportRedirect({ ...args, resolvedReportId: null }));
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -117,9 +111,7 @@ describe("useCanonicalReportRedirect", () => {
   });
 
   it("omits the author query when no author is focused", () => {
-    renderHook(() =>
-      useCanonicalReportRedirect({ ...args, focusedAuthorId: null }),
-    );
+    renderHook(() => useCanonicalReportRedirect({ ...args, focusedAuthorId: null }));
     expect(replace).toHaveBeenCalledWith("/head/report/report-1", {
       scroll: false,
     });

@@ -69,40 +69,30 @@ interface InboxSnapshot {
 
 const EMPTY_INBOX: InboxSnapshot = { items: [], total: 0 };
 
-function useFeedbackMutations(
-  setInbox: Dispatch<SetStateAction<InboxSnapshot>>,
-) {
+function useFeedbackMutations(setInbox: Dispatch<SetStateAction<InboxSnapshot>>) {
   // Routes through `mutate` so the server-returned record (incl. updatedAt)
   // replaces the row instead of a local status-only patch.
   const changeStatus = (id: string, nextStatus: FeedbackStatus) =>
     mutate(id, "/status", { status: nextStatus });
 
   const mutate = async (id: string, path: string, body: unknown) => {
-    const response = await fetch(
-      `/api/v1/feedback/${encodeURIComponent(id)}${path}`,
-      {
-        method: path === "/status" ? "PATCH" : path === "" ? "PUT" : "POST",
-        credentials: SAME_ORIGIN,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      },
-    );
+    const response = await fetch(`/api/v1/feedback/${encodeURIComponent(id)}${path}`, {
+      method: path === "/status" ? "PATCH" : path === "" ? "PUT" : "POST",
+      credentials: SAME_ORIGIN,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
     if (!response.ok) throw new Error(FEEDBACK_UPDATE_ERROR);
     const parsed = feedbackResponseSchema.parse(await response.json());
     setInbox((current) => ({
       ...current,
-      items: current.items.map((item) =>
-        item.id === id ? fromResponse(parsed) : item,
-      ),
+      items: current.items.map((item) => (item.id === id ? fromResponse(parsed) : item)),
     }));
   };
 
-  const editOriginal = (id: string, comment: string) =>
-    mutate(id, "", { comment });
-  const reply = (id: string, content: string) =>
-    mutate(id, "/replies", { content });
-  const dismiss = (id: string, reason: string) =>
-    mutate(id, "/dismiss", { reason });
+  const editOriginal = (id: string, comment: string) => mutate(id, "", { comment });
+  const reply = (id: string, content: string) => mutate(id, "/replies", { content });
+  const dismiss = (id: string, reason: string) => mutate(id, "/dismiss", { reason });
   const deleteFeedback = async (id: string) => {
     const response = await fetch(`/api/v1/feedback/${encodeURIComponent(id)}`, {
       method: "DELETE",
@@ -139,13 +129,10 @@ export function useProductFeedbackInbox(onError: () => void) {
     setLoading(true);
     setError(false);
     try {
-      const response = await fetch(
-        "/api/v1/feedback?limit=100&format=internal",
-        {
-          cache: "no-store",
-          credentials: SAME_ORIGIN,
-        },
-      );
+      const response = await fetch("/api/v1/feedback?limit=100&format=internal", {
+        cache: "no-store",
+        credentials: SAME_ORIGIN,
+      });
       if (!response.ok) throw new Error("Feedback request failed");
       const payload = feedbackInboxSchema.parse(await response.json());
       setInbox({

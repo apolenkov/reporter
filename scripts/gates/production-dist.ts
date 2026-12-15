@@ -21,18 +21,9 @@ const roots =
     ? [resolve(repoRoot, "apps/api/dist")]
     : mode === "--shared"
       ? [resolve(repoRoot, "packages/shared/dist")]
-      : [
-          resolve(repoRoot, "apps/api/dist"),
-          resolve(repoRoot, "packages/shared/dist"),
-        ];
-const apiSharedEmitRoot = resolve(
-  repoRoot,
-  "apps/api/dist/packages/shared/src",
-);
-const apiPersistenceEmitRoot = resolve(
-  repoRoot,
-  "apps/api/dist/packages/report-persistence/src",
-);
+      : [resolve(repoRoot, "apps/api/dist"), resolve(repoRoot, "packages/shared/dist")];
+const apiSharedEmitRoot = resolve(repoRoot, "apps/api/dist/packages/shared/src");
+const apiPersistenceEmitRoot = resolve(repoRoot, "apps/api/dist/packages/report-persistence/src");
 const requiredEntrypoints = [
   ...(checksApiRuntime(mode)
     ? [
@@ -41,9 +32,7 @@ const requiredEntrypoints = [
         join(apiPersistenceEmitRoot, "index.js"),
       ]
     : []),
-  ...(mode !== "--api"
-    ? [resolve(repoRoot, "packages/shared/dist/index.js")]
-    : []),
+  ...(mode !== "--api" ? [resolve(repoRoot, "packages/shared/dist/index.js")] : []),
 ];
 const missingEntrypoints = requiredEntrypoints.filter(
   (path) => !existsSync(path) || !statSync(path).isFile(),
@@ -61,14 +50,13 @@ const forbiddenNameParts = [
   ".fixture.js",
   ".fixtures.js",
 ];
-const forbiddenDirectoryParts = ["/__tests__/", "/test-utils/", "/test-seams/"];
+const forbiddenDirectoryParts = ["/tests/", "/test-utils/", "/test-seams/"];
 const isForbidden = (path: string): boolean => {
   const normalized = relative(repoRoot, path);
   return (
     forbiddenNameParts.some((part) => normalized.endsWith(part)) ||
     forbiddenDirectoryParts.some((part) => normalized.includes(part)) ||
-    (normalized.endsWith(".js") &&
-      /(?:^|\/)[^/]*(?:stub|harness)[^/]*$/.test(normalized))
+    (normalized.endsWith(".js") && /(?:^|\/)[^/]*(?:stub|harness)[^/]*$/.test(normalized))
   );
 };
 
@@ -103,9 +91,7 @@ const violations = roots.flatMap((root) =>
     .map((path) => relative(repoRoot, path)),
 );
 if (violations.length > 0) {
-  console.error(
-    `Production dist contains test-only files:\n${violations.join("\n")}`,
-  );
+  console.error(`Production dist contains test-only files:\n${violations.join("\n")}`);
   process.exit(1);
 }
 for (const root of roots) {

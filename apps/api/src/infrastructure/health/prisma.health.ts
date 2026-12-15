@@ -3,7 +3,7 @@ import type { HealthIndicatorResult } from "@nestjs/terminus";
 import { HealthIndicatorService } from "@nestjs/terminus";
 import type { PrismaClient } from "@prisma/client";
 
-import { errorMessage } from "../../lib/error-message.js";
+import { errorMessage } from "../../lib/dev-auth-fence/error-message.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { withReadinessTimeout } from "./readiness-timeout.js";
 

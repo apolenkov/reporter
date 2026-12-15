@@ -12,10 +12,7 @@ import type {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  SessionContext,
-  type SessionState,
-} from "../../../shared/lib/auth/session-provider";
+import { SessionContext, type SessionState } from "../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
@@ -55,7 +52,7 @@ vi.mock("../../../shared/hooks/query/use-query-error-handler", () => ({
   useQueryErrorHandler: () => undefined,
 }));
 
-vi.mock("./status-slide-deck", () => ({
+vi.mock("./slide-layout/status-slide-deck", () => ({
   StatusSlideDeck: ({
     onRowActivate,
     toolbar,
@@ -63,10 +60,7 @@ vi.mock("./status-slide-deck", () => ({
     onRowActivate?: (ref: { kind: "item"; stableId: string }) => void;
     toolbar?: ReactNode;
   }) => (
-    <div
-      data-testid="status-slide-deck"
-      data-editable={String(onRowActivate !== undefined)}
-    >
+    <div data-testid="status-slide-deck" data-editable={String(onRowActivate !== undefined)}>
       {toolbar}
       <button
         type="button"
@@ -80,9 +74,8 @@ vi.mock("./status-slide-deck", () => ({
 }));
 
 vi.mock("../../report-sections", async () => {
-  const actual = await vi.importActual<typeof import("../../report-sections")>(
-    "../../report-sections",
-  );
+  const actual =
+    await vi.importActual<typeof import("../../report-sections")>("../../report-sections");
   return {
     ...actual,
     ItemEditDialog: ({
@@ -153,9 +146,7 @@ const session: SessionState = {
   isAuthenticated: true,
 };
 
-function makeSection(
-  overrides: ReportSectionFixture = {},
-): ReportSectionReadModel {
+function makeSection(overrides: ReportSectionFixture = {}): ReportSectionReadModel {
   return makeReportSectionFixture({
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
@@ -270,9 +261,7 @@ function renderHarness({
     return (
       <QueryClientProvider client={queryClient}>
         <TRPCProxyContext.Provider value={proxy}>
-          <SessionContext.Provider value={session}>
-            {children}
-          </SessionContext.Provider>
+          <SessionContext.Provider value={session}>{children}</SessionContext.Provider>
         </TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
@@ -322,9 +311,7 @@ describe("LeadSlidesClient inline slide editing", () => {
     renderHarness({ density: "presentation", onDensityChange });
     await screen.findByTestId("status-slide-deck");
 
-    expect(
-      screen.queryByRole("group", { name: "Slide density" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Slide density" })).not.toBeInTheDocument();
     expect(screen.getByTestId("status-slide-deck")).toBeInTheDocument();
   });
 
@@ -332,14 +319,9 @@ describe("LeadSlidesClient inline slide editing", () => {
     const { captured } = renderHarness();
     await screen.findByTestId("status-slide-deck");
 
-    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute(
-      "data-editable",
-      "true",
-    );
+    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute("data-editable", "true");
     fireEvent.click(screen.getByTestId("activate-row"));
-    expect(screen.getByTestId("item-dialog")).toHaveTextContent(
-      "Existing item",
-    );
+    expect(screen.getByTestId("item-dialog")).toHaveTextContent("Existing item");
 
     fireEvent.click(screen.getByTestId("save-item"));
 
@@ -368,9 +350,7 @@ describe("LeadSlidesClient inline slide editing", () => {
 
     fireEvent.click(screen.getByTestId("activate-row"));
     fireEvent.click(screen.getByTestId("delete-item"));
-    expect(screen.getByTestId("confirm-delete")).toHaveTextContent(
-      "Delete item?: Existing item",
-    );
+    expect(screen.getByTestId("confirm-delete")).toHaveTextContent("Delete item?: Existing item");
 
     fireEvent.click(screen.getByTestId("confirm-delete"));
 
@@ -389,10 +369,7 @@ describe("LeadSlidesClient inline slide editing", () => {
     renderHarness({ search: `authorId=${OTHER_AUTHOR_ID}` });
     await screen.findByTestId("status-slide-deck");
 
-    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute(
-      "data-editable",
-      "false",
-    );
+    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute("data-editable", "false");
     fireEvent.click(screen.getByTestId("activate-row"));
     expect(screen.queryByTestId("item-dialog")).not.toBeInTheDocument();
   });
@@ -404,9 +381,9 @@ describe("LeadSlidesClient inline slide editing", () => {
     });
     await screen.findByTestId("status-slide-deck");
 
-    expect(
-      screen.getByRole("note", { name: "Records not shown" }),
-    ).toHaveTextContent("Not shown: 1 unfinished risk, still being written.");
+    expect(screen.getByRole("note", { name: "Records not shown" })).toHaveTextContent(
+      "Not shown: 1 unfinished risk, still being written.",
+    );
   });
 
   it("shows no omission notice on the lead's own deck", async () => {
@@ -420,19 +397,13 @@ describe("LeadSlidesClient inline slide editing", () => {
     renderHarness({ readOnly: true });
     await screen.findByTestId("status-slide-deck");
 
-    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute(
-      "data-editable",
-      "false",
-    );
+    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute("data-editable", "false");
   });
 
   it("does not bind row activation for a submitted section", async () => {
     renderHarness({ section: makeSection({ status: "submitted" }) });
     await screen.findByTestId("status-slide-deck");
 
-    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute(
-      "data-editable",
-      "false",
-    );
+    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute("data-editable", "false");
   });
 });

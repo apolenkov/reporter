@@ -22,11 +22,7 @@ const entry = (status: HistoryEntry["status"]): HistoryEntry => ({
 
 describe("deriveHistoryStats", () => {
   it("keeps a reopened period out of the published aggregates and the streak", () => {
-    const stats = deriveHistoryStats([
-      entry("reopened"),
-      entry("published"),
-      entry("published"),
-    ]);
+    const stats = deriveHistoryStats([entry("reopened"), entry("published"), entry("published")]);
 
     expect(stats.submitted).toBe(2);
     expect(stats.streak).toBe(0);

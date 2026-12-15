@@ -1,12 +1,9 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
-import type {
-  AutosaveRecovery,
-  AutosaveSnapshot,
-} from "../autosave/autosave-types";
-import type { MappedLeadForm } from "../lead-form";
-import { sectionToDraftPayload } from "../lead-section-draft-payload";
-import type { DraftRecordSaveState } from "../types";
+import type { AutosaveRecovery, AutosaveSnapshot } from "../autosave/autosave-types";
+import type { MappedLeadForm } from "../lead-form-2/lead-form";
+import { sectionToDraftPayload } from "../lead-form-2/lead-section-draft-payload";
+import type { DraftRecordSaveState } from "../status-overview-next-step/types";
 
 export interface DraftPersistenceEvidence {
   readonly autosave: AutosaveSnapshot;
@@ -21,11 +18,7 @@ function saveState(evidence: DraftPersistenceEvidence): DraftRecordSaveState {
   if (autosave.currentPayloadMatchesSavedBaseline) return "saved";
   if (autosave.state === "error")
     return autosave.lastFailureKind === "uncertain" ? "uncertain" : "error";
-  if (
-    autosave.state === "pending" ||
-    autosave.state === "saving" ||
-    autosave.dirty
-  )
+  if (autosave.state === "pending" || autosave.state === "saving" || autosave.dirty)
     return "pending";
   return "local";
 }

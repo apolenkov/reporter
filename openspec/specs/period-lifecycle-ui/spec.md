@@ -16,10 +16,10 @@ After a successful reopen, `periodState` returns to `"open"` while
 `periodStatus` becomes `"reopened"`.
 
 Consumer surfaces: `period.reopen` tRPC mutation in
-`apps/api/src/infrastructure/trpc/trpc.router.ts` (enforced via
+`apps/api/src/infrastructure/trpc/trpc/trpc.router.ts` (enforced via
 `headProcedure`, which is `buildRoleMiddleware(["head", "admin"])` — both
 roles are already covered), `PublishLockButton` component in
-`apps/web/src/features/period/ui/publish-lock-button.tsx`.
+`apps/web/src/features/period/ui/periods-tab/publish-lock-button.tsx`.
 
 ## Requirements
 

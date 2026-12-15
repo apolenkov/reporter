@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { safeText } from "../primitives/report-primitives.schema.js";
-import { recordOmissionSummarySchema } from "../report-sections/record-omission.schema.js";
+import { recordOmissionSummarySchema } from "../report-sections/record-omission-disclosure/record-omission.schema.js";
 
 /** Search result kinds supported by the unified full-text endpoint. */
 const searchHitTypeSchema = z.enum(["item", "risk", "decision", "project"]);

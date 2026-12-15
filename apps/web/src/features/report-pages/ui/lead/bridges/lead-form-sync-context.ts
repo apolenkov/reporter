@@ -24,11 +24,7 @@ export interface BridgeContextValue {
   visibilityMode?: "mine" | "everyone";
   displayRisks?: readonly RiskEntry[];
   riskPrefill: RiskPrefillRequest | null;
-  handleStageStatusChange: (
-    productId: string,
-    stageName: string,
-    newStatus: StageStatus,
-  ) => void;
+  handleStageStatusChange: (productId: string, stageName: string, newStatus: StageStatus) => void;
   handleRisksChange: (next: readonly RiskEntry[]) => void;
 }
 
@@ -37,9 +33,7 @@ export const BridgeContext = createContext<BridgeContextValue | null>(null);
 export function useBridgeContext(componentName: string): BridgeContextValue {
   const context = useContext(BridgeContext);
   if (!context) {
-    throw new Error(
-      `${componentName} must be rendered inside <LeadFormSyncBridge.Provider>.`,
-    );
+    throw new Error(`${componentName} must be rendered inside <LeadFormSyncBridge.Provider>.`);
   }
   return context;
 }

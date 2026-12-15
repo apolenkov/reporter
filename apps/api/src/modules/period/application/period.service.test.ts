@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
+import {
+  PeriodAccessError,
+  PeriodNotFoundError,
+  PeriodScopeError,
+  PeriodService,
+  PeriodStaleStateError,
+} from "./period.service";
+import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
 import {
   archivedReportId,
   createSpyRepository,
@@ -10,15 +18,7 @@ import {
   otherReportId,
   reportId,
   type SpyReport,
-} from "./__tests__/period-service-harness.js";
-import {
-  PeriodAccessError,
-  PeriodNotFoundError,
-  PeriodScopeError,
-  PeriodService,
-  PeriodStaleStateError,
-} from "./period.service";
-import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
+} from "./tests/period-service-harness.js";
 
 describe("PeriodService — publishPeriod (unit)", () => {
   it("calls repository.publishPeriod with correct args", async () => {
@@ -89,9 +89,7 @@ describe("PeriodService — publishPeriod (unit)", () => {
       createNullLogger(),
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).rejects.toThrow(
-      PeriodNotFoundError,
-    );
+    await expect(service.publishPeriod(reportId, headSession)).rejects.toThrow(PeriodNotFoundError);
   });
 
   it("returns idempotent success without a write when period is already published", async () => {
@@ -118,9 +116,10 @@ describe("PeriodService — publishPeriod (unit)", () => {
       createNullLogger(),
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      { success: true, reportId },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
     expect(repo.publishPeriod).not.toHaveBeenCalled();
   });
 
@@ -158,9 +157,10 @@ describe("PeriodService — publishPeriod (unit)", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(otherReportId, headSession),
-    ).resolves.toEqual({ success: true, reportId: otherReportId });
+    await expect(service.publishPeriod(otherReportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId: otherReportId,
+    });
 
     expect(getCurrentEditableId).not.toHaveBeenCalled();
     expect(base.publishPeriod).not.toHaveBeenCalled();
@@ -190,9 +190,9 @@ describe("PeriodService — publishPeriod (unit)", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(archivedReportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.publishPeriod(archivedReportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(repo.publishPeriod).not.toHaveBeenCalled();
   });
 
@@ -275,9 +275,10 @@ describe("PeriodService — publishPeriod (unit)", () => {
       createNullLogger(),
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      { success: true, reportId },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
 
     expect(invalidate).not.toHaveBeenCalled();
   });
@@ -304,9 +305,7 @@ describe("PeriodService — publishPeriod (unit)", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(reportId, headSession),
-    ).rejects.toThrow();
+    await expect(service.publishPeriod(reportId, headSession)).rejects.toThrow();
 
     expect(invalidate).not.toHaveBeenCalled();
   });
@@ -339,9 +338,9 @@ describe("PeriodService — publishPeriod (unit)", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodStaleStateError);
+    await expect(service.publishPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodStaleStateError,
+    );
     expect(publishPeriod).toHaveBeenCalledOnce();
     expect(invalidate).not.toHaveBeenCalled();
     expect(reports.get(reportId)?.periodStatus).toBe("open");
@@ -376,17 +375,16 @@ describe("PeriodService — publishPeriod (unit)", () => {
       createNullLogger(),
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      {
-        success: true,
-        reportId,
-      },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
 
     // The other report is already published: idempotent success, not an error.
-    await expect(
-      service.publishPeriod(otherReportId, headSession),
-    ).resolves.toEqual({ success: true, reportId: otherReportId });
+    await expect(service.publishPeriod(otherReportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId: otherReportId,
+    });
   });
 });
 
@@ -499,8 +497,8 @@ describe("PeriodService — reopenPeriod (unit)", () => {
 
     // The first reopen left periodStatus='reopened', so the second no longer
     // meets the published precondition.
-    await expect(
-      service.reopenPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodAccessError);
+    await expect(service.reopenPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodAccessError,
+    );
   });
 });

@@ -69,9 +69,7 @@ export function DashboardRevokeAllControl({
   onRevokeAll,
 }: DashboardRevokeAllControlProps) {
   const [open, setOpen] = useState(false);
-  const canRevoke = Boolean(
-    report && report.periodStatus !== "published" && submittedCount > 0,
-  );
+  const canRevoke = Boolean(report && report.periodStatus !== "published" && submittedCount > 0);
   if (!canRevoke || !report) return null;
 
   return (

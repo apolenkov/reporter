@@ -1,7 +1,7 @@
 "use client";
 
 import type { CreateSeed } from "../../../shared/hooks/dialogs/editable-list-dialog.types";
-import type { ItemColumn } from "../model/next-week-columns";
+import type { ItemColumn } from "../model/lead-submit-readiness/next-week-columns";
 
 interface BoardColumnHeaderProps {
   readonly col: ItemColumn;
@@ -18,8 +18,7 @@ export function BoardColumnHeader({
   showProductAdd,
   onAdd,
 }: BoardColumnHeaderProps) {
-  const showAdd =
-    !readOnly && (col.parent.kind === "activity" || showProductAdd);
+  const showAdd = !readOnly && (col.parent.kind === "activity" || showProductAdd);
   return (
     <div className="mb-3 flex min-w-0 items-center gap-2">
       {/* The label consumes remaining width; gap-2 keeps minimum separation

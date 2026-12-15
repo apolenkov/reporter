@@ -3,11 +3,7 @@ import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import type { NodeSDKConfiguration } from "@opentelemetry/sdk-node";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  decideOtelBootstrap,
-  shutdownOtel,
-  startOtel,
-} from "./otel.bootstrap.js";
+import { decideOtelBootstrap, shutdownOtel, startOtel } from "./otel.bootstrap.js";
 
 const { configurations, shutdownSdk, startSdk } = vi.hoisted(() => ({
   configurations: [] as NodeSDKConfiguration[],
@@ -63,9 +59,9 @@ describe("OTel bootstrap decision", () => {
   it.each(["not-a-url", "ftp://otel:4318", "http://", "://otel"])(
     "rejects a malformed nonblank OTEL_EXPORTER_OTLP_ENDPOINT %j before exporter creation",
     (OTEL_EXPORTER_OTLP_ENDPOINT) => {
-      expect(() =>
-        decideOtelBootstrap({ OTEL_EXPORTER_OTLP_ENDPOINT }),
-      ).toThrow(/OTEL_EXPORTER_OTLP_ENDPOINT must be an http\(s\) URL/u);
+      expect(() => decideOtelBootstrap({ OTEL_EXPORTER_OTLP_ENDPOINT })).toThrow(
+        /OTEL_EXPORTER_OTLP_ENDPOINT must be an http\(s\) URL/u,
+      );
     },
   );
 
@@ -113,17 +109,14 @@ describe("OTel bootstrap decision", () => {
     },
   );
 
-  it.each(["", " ".repeat(3)])(
-    "rejects blank OTEL_TRACES_SAMPLER_ARG=%j",
-    (value) => {
-      expect(() =>
-        decideOtelBootstrap({
-          OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318",
-          OTEL_TRACES_SAMPLER_ARG: value,
-        }),
-      ).toThrow(/OTEL_TRACES_SAMPLER_ARG must not be blank/u);
-    },
-  );
+  it.each(["", " ".repeat(3)])("rejects blank OTEL_TRACES_SAMPLER_ARG=%j", (value) => {
+    expect(() =>
+      decideOtelBootstrap({
+        OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318",
+        OTEL_TRACES_SAMPLER_ARG: value,
+      }),
+    ).toThrow(/OTEL_TRACES_SAMPLER_ARG must not be blank/u);
+  });
 
   it("case-insensitive matching on OTEL_SDK_DISABLED", () => {
     const decision = decideOtelBootstrap({
@@ -138,17 +131,13 @@ describe("startOtel SDK start outcome", () => {
   it("lets NodeSDK own the global logger provider and disables env metric readers", () => {
     const setGlobalLoggerProvider = vi.spyOn(logs, "setGlobalLoggerProvider");
 
-    expect(
-      startOtel({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318" }).started,
-    ).toBe(true);
+    expect(startOtel({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318" }).started).toBe(true);
 
     const configuration = configurations.at(-1);
     if (!configuration) throw new Error("Expected a NodeSDK configuration");
     expect(configuration.metricReaders).toEqual([]);
     expect(configuration.logRecordProcessors).toHaveLength(1);
-    expect(configuration.logRecordProcessors?.[0]).toBeInstanceOf(
-      BatchLogRecordProcessor,
-    );
+    expect(configuration.logRecordProcessors?.[0]).toBeInstanceOf(BatchLogRecordProcessor);
     // The SDK registers the provided processors as the single global logger
     // provider; registering a second one here would return false and leave the
     // Loki exporter dead.
@@ -169,8 +158,6 @@ describe("startOtel SDK start outcome", () => {
     if (!decision.started) {
       expect(decision.reason).toBe("start-failed");
     }
-    expect(stderrSpy).toHaveBeenCalledWith(
-      expect.stringContaining("[otel] start failed"),
-    );
+    expect(stderrSpy).toHaveBeenCalledWith(expect.stringContaining("[otel] start failed"));
   });
 });

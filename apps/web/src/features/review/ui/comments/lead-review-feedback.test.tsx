@@ -23,13 +23,9 @@ function comment(id: string, text: string) {
   };
 }
 
-function sectionWith(
-  overrides: Parameters<typeof makeReportSectionFixture>[0],
-) {
+function sectionWith(overrides: Parameters<typeof makeReportSectionFixture>[0]) {
   return makeReportSectionFixture({
-    projects: [
-      { projectId: "p1", projectName: "Product Alpha", trafficLight: null },
-    ],
+    projects: [{ projectId: "p1", projectName: "Product Alpha", trafficLight: null }],
     ...overrides,
   });
 }
@@ -141,10 +137,7 @@ describe("LeadReviewFeedback", () => {
       kind: "item",
       productName: "Product Alpha",
       text: "Ship the API",
-      comments: [
-        comment("c1", "Add error handling"),
-        comment("c2", "And tests"),
-      ],
+      comments: [comment("c1", "Add error handling"), comment("c2", "And tests")],
     },
   ];
 
@@ -155,9 +148,7 @@ describe("LeadReviewFeedback", () => {
     // Section-level count marker so the return is not silent. Verdict-neutral
     // copy: comments can predate any verdict, so the marker must not assert a
     // resubmission was requested.
-    expect(
-      screen.getByText(/2 reviewer notes on your records/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/2 reviewer notes on your records/i)).toBeInTheDocument();
     // The record's own text is shown as context (not re-rendered as a comment).
     expect(screen.getByText("Ship the API")).toBeInTheDocument();
     // The reviewer comments render via the shared list.
@@ -165,14 +156,10 @@ describe("LeadReviewFeedback", () => {
     expect(screen.getByText("And tests")).toBeInTheDocument();
     expect(screen.getAllByText("Head").length).toBeGreaterThan(0);
     // Strictly read-only: no composer for the lead.
-    expect(
-      screen.queryByRole("textbox", { name: /review comment/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /review comment/i })).not.toBeInTheDocument();
   });
 
-  const returned = (
-    overrides: Partial<SectionReviewView> = {},
-  ): SectionReviewView => ({
+  const returned = (overrides: Partial<SectionReviewView> = {}): SectionReviewView => ({
     reviewerId: REVIEWER_ID,
     reviewerName: "Head",
     verdict: "changes_requested",
@@ -242,9 +229,10 @@ describe("LeadReviewFeedback", () => {
       expect(link).toHaveAttribute("href", `#${id}`);
       await user.click(link);
       await waitFor(() => expect(document.getElementById(id)).toHaveFocus());
-      expect(
-        screen.getByRole("button", { name: "Show records" }),
-      ).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("button", { name: "Show records" })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
     },
   );
 
@@ -259,9 +247,7 @@ describe("LeadReviewFeedback", () => {
     );
     const link = screen.getByRole("link", { name: "Ship the API" });
     expect(fireEvent.click(link)).toBe(false);
-    await waitFor(() =>
-      expect(document.getElementById("review-record:item:i1")).toHaveFocus(),
-    );
+    await waitFor(() => expect(document.getElementById("review-record:item:i1")).toHaveFocus());
   });
 
   it("does nothing when the item anchor is absent", async () => {
@@ -290,9 +276,7 @@ describe("LeadReviewFeedback", () => {
   });
 
   it("renders nothing when there is no feedback", () => {
-    const { container } = render(
-      <LeadReviewFeedback records={[]} reviews={[]} />,
-    );
+    const { container } = render(<LeadReviewFeedback records={[]} reviews={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

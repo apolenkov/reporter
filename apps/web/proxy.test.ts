@@ -129,9 +129,7 @@ describe("apps/web/src/proxy.ts — auth guard", () => {
     const response = proxy(req);
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location") ?? "").toMatch(
-      /next=%2Freporter%2Freport/,
-    );
+    expect(response.headers.get("location") ?? "").toMatch(/next=%2Freporter%2Freport/);
   });
 
   describe("/pdf-exports route protection", () => {
@@ -171,20 +169,15 @@ describe("apps/web/src/proxy.ts — auth guard", () => {
         label: "empty string",
         cookie: "",
       },
-    ] as const)(
-      "redirects to /?next=/pdf-exports when session cookie is $label",
-      ({ cookie }) => {
-        const req = makeRequest("/pdf-exports", "", {
-          [AUTH_COOKIE_NAME]: cookie,
-        });
-        const response = proxy(req);
+    ] as const)("redirects to /?next=/pdf-exports when session cookie is $label", ({ cookie }) => {
+      const req = makeRequest("/pdf-exports", "", {
+        [AUTH_COOKIE_NAME]: cookie,
+      });
+      const response = proxy(req);
 
-        expect(response.status).toBe(307);
-        expect(response.headers.get("location") ?? "").toMatch(
-          /next=%2Fpdf-exports/,
-        );
-      },
-    );
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location") ?? "").toMatch(/next=%2Fpdf-exports/);
+    });
 
     it("passes through when a JWT-shaped session cookie is present", () => {
       const validShapeJwt = "aaaaaaaaaa.bbbbbbbbbb.cccccccccc";
@@ -213,9 +206,7 @@ describe("apps/web/src/proxy.ts — legacy /lead redirect", () => {
     const response = proxy(makeRequest(pathname, search));
 
     expect(response.status).toBe(308);
-    expect(response.headers.get("location")).toBe(
-      `http://localhost:3000${target}`,
-    );
+    expect(response.headers.get("location")).toBe(`http://localhost:3000${target}`);
   });
 
   it("redirects before the session check, so a signed-in request also moves", () => {
@@ -227,18 +218,13 @@ describe("apps/web/src/proxy.ts — legacy /lead redirect", () => {
     );
 
     expect(response.status).toBe(308);
-    expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/reporter/report?x=1",
-    );
+    expect(response.headers.get("location")).toBe("http://localhost:3000/reporter/report?x=1");
   });
 
-  it.each(["/leader", "/leads/report", "/reporter/lead"])(
-    "%s is not rewritten",
-    (pathname) => {
-      const response = proxy(makeRequest(pathname));
-      expect(response.status).not.toBe(308);
-    },
-  );
+  it.each(["/leader", "/leads/report", "/reporter/lead"])("%s is not rewritten", (pathname) => {
+    const response = proxy(makeRequest(pathname));
+    expect(response.status).not.toBe(308);
+  });
 });
 
 describe("apps/web/src/proxy.ts — config matcher", () => {
@@ -265,9 +251,7 @@ describe("apps/web/src/proxy.ts — config matcher", () => {
     );
     // Every entry begins with one of the protected prefixes.
     for (const entry of matcher) {
-      expect(entry).toMatch(
-        /^\/(reporter|lead|head|reports|admin|pdf-exports|feedback)\//,
-      );
+      expect(entry).toMatch(/^\/(reporter|lead|head|reports|admin|pdf-exports|feedback)\//);
     }
   });
 

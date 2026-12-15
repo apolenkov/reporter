@@ -20,9 +20,7 @@ describe("collectComparisonCells — republished-period risk dedupe", () => {
     publishedAt: new Date("2026-04-21T10:00:00.000Z"),
     sections: [
       {
-        projectStatuses: [
-          { projectId: PROJECT_ID, status: "yellow", project: { name: "CRM" } },
-        ],
+        projectStatuses: [{ projectId: PROJECT_ID, status: "yellow", project: { name: "CRM" } }],
         risks: [RISK],
       },
     ],
@@ -35,9 +33,7 @@ describe("collectComparisonCells — republished-period risk dedupe", () => {
     publishedAt: new Date("2026-04-21T22:00:00.000Z"),
     sections: [
       {
-        projectStatuses: [
-          { projectId: PROJECT_ID, status: "red", project: { name: "CRM" } },
-        ],
+        projectStatuses: [{ projectId: PROJECT_ID, status: "red", project: { name: "CRM" } }],
         risks: [RISK],
       },
     ],
@@ -84,9 +80,7 @@ describe("collectComparisonCells — republished-period risk dedupe", () => {
       ...republished,
       sections: [
         {
-          projectStatuses: [
-            { projectId: PROJECT_ID, status: null, project: { name: "CRM" } },
-          ],
+          projectStatuses: [{ projectId: PROJECT_ID, status: null, project: { name: "CRM" } }],
           risks: [],
         },
       ],
@@ -114,17 +108,13 @@ describe("collectComparisonCells — republished-period risk dedupe", () => {
       const report: ComparisonReport = {
         ...republished,
         sections: [first, second].map((status) => ({
-          projectStatuses: [
-            { projectId: PROJECT_ID, status, project: { name: "CRM" } },
-          ],
+          projectStatuses: [{ projectId: PROJECT_ID, status, project: { name: "CRM" } }],
           risks: [],
         })),
       };
 
       expect.soft(statusForProject([report], PROJECT_ID)).toBe(expected);
-      expect(collectComparisonCells([report]).get(PROJECT_ID)?.status).toBe(
-        expected,
-      );
+      expect(collectComparisonCells([report]).get(PROJECT_ID)?.status).toBe(expected);
     },
   );
 
@@ -136,9 +126,7 @@ describe("collectComparisonCells — republished-period risk dedupe", () => {
     const reports = [latestPublication, republished];
 
     expect(statusForProject(reports, PROJECT_ID)).toBe("yellow");
-    expect(collectComparisonCells(reports).get(PROJECT_ID)?.status).toBe(
-      "yellow",
-    );
+    expect(collectComparisonCells(reports).get(PROJECT_ID)?.status).toBe("yellow");
   });
 
   it("uses creation time when publication times are equal within a date label", () => {
@@ -150,9 +138,7 @@ describe("collectComparisonCells — republished-period risk dedupe", () => {
     const reports = [latestCreated, republished];
 
     expect(statusForProject(reports, PROJECT_ID)).toBe("yellow");
-    expect(collectComparisonCells(reports).get(PROJECT_ID)?.status).toBe(
-      "yellow",
-    );
+    expect(collectComparisonCells(reports).get(PROJECT_ID)?.status).toBe("yellow");
   });
 
   it.each([false, true])(

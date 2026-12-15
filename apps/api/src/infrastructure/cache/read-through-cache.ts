@@ -4,10 +4,7 @@ import { Redis } from "ioredis";
 import type { EnvConfig } from "../config/env.schema";
 import { buildFailOpenRedisConnectionOptions } from "../config/redis-connection";
 import { redisCacheErrorsTotal } from "../metrics/metrics.registry.js";
-import {
-  parseJson,
-  serializeForCache,
-} from "./read-through-cache.serialization.js";
+import { parseJson, serializeForCache } from "./read-through-cache.serialization.js";
 
 const SCAN_BATCH_SIZE = 100;
 const CACHE_READ_PHASE = "cache.read";
@@ -32,10 +29,7 @@ export interface RedisReadThroughCache {
 }
 
 export interface ReadThroughCacheOptions {
-  readonly connection: Pick<
-    EnvConfig,
-    "REDIS_DB" | "REDIS_HOST" | "REDIS_PORT"
-  >;
+  readonly connection: Pick<EnvConfig, "REDIS_DB" | "REDIS_HOST" | "REDIS_PORT">;
   readonly loggerName: string;
   readonly ttlSeconds: number;
   readonly keyPrefix: string;
@@ -142,12 +136,7 @@ async function readCacheState(
   generationKey: string,
 ): Promise<CacheReadState> {
   try {
-    const raw: unknown = await redis.eval(
-      READ_STATE_SCRIPT,
-      2,
-      namespaced,
-      generationKey,
-    );
+    const raw: unknown = await redis.eval(READ_STATE_SCRIPT, 2, namespaced, generationKey);
     if (!Array.isArray(raw) || raw.length !== 2)
       return { ok: false, error: new Error("cache state script shape") };
     const [cachedRaw, generationRaw] = raw as [unknown, unknown];
@@ -198,9 +187,7 @@ async function getOrComputeImpl<T>(
     return fresh;
   }
   if (runtime.localInvalidations() !== invalidationsBefore) {
-    logger.debug(
-      `cache write skipped after in-process invalidation key=${key}`,
-    );
+    logger.debug(`cache write skipped after in-process invalidation key=${key}`);
     return fresh;
   }
   try {
@@ -229,11 +216,7 @@ async function getOrComputeImpl<T>(
 // A failed batch delete is attributed to the delete command, not to the SCAN
 // stream, so the metric names the operation that actually degraded. Remaining
 // batches still run: a partial invalidation beats an aborted one.
-async function deleteBatch(
-  redis: Redis,
-  logger: Logger,
-  batch: readonly string[],
-): Promise<void> {
+async function deleteBatch(redis: Redis, logger: Logger, batch: readonly string[]): Promise<void> {
   if (batch.length === 0) {
     return;
   }
@@ -248,10 +231,7 @@ async function deleteBatch(
   }
 }
 
-async function scanAndDelete(
-  runtime: CacheRuntime,
-  match: string,
-): Promise<void> {
+async function scanAndDelete(runtime: CacheRuntime, match: string): Promise<void> {
   const { redis, logger, generationKey } = runtime;
   // ioredis owns the SCAN cursor protocol; the stream just hands us batches.
   const batches: AsyncIterable<readonly string[]> = redis.scanStream({
@@ -297,12 +277,7 @@ export function createRedisReadThroughCache(
       fn: () => Promise<T>,
       validate?: (value: unknown) => value is T,
     ): Promise<T> =>
-      getOrComputeImpl(
-        runtime,
-        { key, namespaced: `${keyPrefix}${key}` },
-        fn,
-        validate,
-      ),
+      getOrComputeImpl(runtime, { key, namespaced: `${keyPrefix}${key}` }, fn, validate),
 
     invalidateByPrefix: async (prefix: string): Promise<void> => {
       // The epoch bump precedes the scan: a compute that is already running when

@@ -1,11 +1,11 @@
 import {
   type RecordOmission,
   summarizeRecordOmissions,
-} from "../report-sections/record-omission.schema.js";
+} from "../report-sections/record-omission-disclosure/record-omission.schema.js";
 import {
   type PublishedReportSnapshot,
   publishedReportSnapshotSchema,
-} from "./report.schema.js";
+} from "./report/report.schema.js";
 
 /** Immutable authorization scope row derived from a published report snapshot. */
 interface PublishedSectionScopeProjection {
@@ -39,9 +39,7 @@ interface PublishedProjections {
 }
 
 function projectionFailure(reportId: string, detail: string): never {
-  throw new Error(
-    `Published snapshot integrity failure for report ${reportId}: ${detail}`,
-  );
+  throw new Error(`Published snapshot integrity failure for report ${reportId}: ${detail}`);
 }
 
 function documentsForSection(
@@ -98,9 +96,7 @@ function omittedTotals(
 }
 
 /** Derives immutable authorization and full-text rows from one parsed snapshot. */
-export function buildPublishedProjections(
-  snapshot: PublishedReportSnapshot,
-): PublishedProjections {
+export function buildPublishedProjections(snapshot: PublishedReportSnapshot): PublishedProjections {
   // Re-run the canonical schema here because this function is also a public
   // boundary for restored JSON and callers may have bypassed its TypeScript
   // type. Identity validation must not drift from snapshot persistence.

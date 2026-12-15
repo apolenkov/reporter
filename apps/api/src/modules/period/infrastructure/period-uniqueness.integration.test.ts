@@ -1,16 +1,13 @@
 import { Prisma } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  createPauseGate,
-  pauseBeforeReportCreate,
-} from "../../../test-utils/paused-prisma.js";
+import { createPauseGate, pauseBeforeReportCreate } from "../../../test-utils/paused-prisma.js";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
   publishedSnapshotFixture,
-} from "../../../test-utils/prisma-test-helper";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import {
   ensureCurrentPeriod,
   isPeriodOverlapConflict,
@@ -134,12 +131,9 @@ describe("Report_no_live_period_overlap exclusion constraint (integration)", () 
     });
 
     await expect(
-      ensureCurrentPeriod(
-        prisma,
-        new Date("2026-08-10T09:00:00.000Z"),
-        FACTORY_SETTINGS,
-        { now: new Date("2026-08-10T09:00:00.000Z") },
-      ),
+      ensureCurrentPeriod(prisma, new Date("2026-08-10T09:00:00.000Z"), FACTORY_SETTINGS, {
+        now: new Date("2026-08-10T09:00:00.000Z"),
+      }),
     ).resolves.toMatchObject({
       created: false,
       reportId: manual.id,
@@ -179,12 +173,9 @@ describe("Report_no_live_period_overlap exclusion constraint (integration)", () 
     });
 
     await expect(
-      ensureCurrentPeriod(
-        prisma,
-        new Date("2026-08-10T09:00:00.000Z"),
-        FACTORY_SETTINGS,
-        { now: new Date("2026-08-10T09:00:00.000Z") },
-      ),
+      ensureCurrentPeriod(prisma, new Date("2026-08-10T09:00:00.000Z"), FACTORY_SETTINGS, {
+        now: new Date("2026-08-10T09:00:00.000Z"),
+      }),
     ).rejects.toBeInstanceOf(PeriodOverlapError);
   });
 
@@ -219,9 +210,7 @@ describe("Report_no_live_period_overlap exclusion constraint (integration)", () 
 
   it("allows only one of two concurrent overlapping creates", async () => {
     const outcomes = await Promise.all([
-      captureError(() =>
-        createReport({ periodStart: BASE_START, periodEnd: BASE_END }),
-      ),
+      captureError(() => createReport({ periodStart: BASE_START, periodEnd: BASE_END })),
       captureError(() =>
         createReport({
           periodStart: new Date("2026-08-06T00:00:00.000Z"),

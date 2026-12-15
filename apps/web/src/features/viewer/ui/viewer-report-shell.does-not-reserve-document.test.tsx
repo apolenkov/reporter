@@ -11,9 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryState } from "../../../test-utils/query-state";
 
 const { mockCurrentRole, mockSessionLoading } = vi.hoisted(() => ({
-  mockCurrentRole: vi.fn<() => "admin" | "head" | "lead" | "viewer" | null>(
-    () => "viewer",
-  ),
+  mockCurrentRole: vi.fn<() => "admin" | "head" | "lead" | "viewer" | null>(() => "viewer"),
   mockSessionLoading: vi.fn<() => boolean>(() => false),
 }));
 
@@ -29,10 +27,7 @@ vi.mock("../../../shared/lib/auth/session-provider", () => ({
 
 vi.mock("../../slides", () => ({
   HeadSlidesClient: (props: { enableActivity?: boolean }) => (
-    <div
-      data-testid="slides-client-stub"
-      data-enable-activity={String(props.enableActivity)}
-    />
+    <div data-testid="slides-client-stub" data-enable-activity={String(props.enableActivity)} />
   ),
 }));
 
@@ -88,9 +83,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@tanstack/react-query", async () => {
-  const actual = await vi.importActual<typeof import("@tanstack/react-query")>(
-    "@tanstack/react-query",
-  );
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
   return {
     ...actual,
     useQuery: vi.fn((opts: { queryKey?: unknown[] }) => {
@@ -120,9 +114,7 @@ vi.mock("@tanstack/react-query", async () => {
 // invalid-link NOT_FOUND without constructing a real TRPCClientError.
 vi.mock("../../../shared/lib/errors/client-error-reporting", () => ({
   getClientErrorDetails: (error: unknown) => ({
-    isInvalidLink:
-      (error as { data?: { code?: string } } | null)?.data?.code ===
-      "NOT_FOUND",
+    isInvalidLink: (error as { data?: { code?: string } } | null)?.data?.code === "NOT_FOUND",
   }),
   logClientError: () => undefined,
 }));
@@ -171,12 +163,8 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
-    expect(
-      screen.queryByTestId("viewer-document-action-skeleton"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Export PDF" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("viewer-document-action-skeleton")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Export PDF" })).not.toBeInTheDocument();
   });
 
   it("does not reserve a document action for a no-period response with a pending session", () => {
@@ -190,17 +178,12 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
-    expect(
-      screen.queryByTestId("viewer-document-action-skeleton"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("viewer-document-action-skeleton")).not.toBeInTheDocument();
   });
 
   it("keeps loaded authority and document actions while history loads", () => {
     const resultsByQuery = new Map<unknown, ReturnType<typeof useQuery>>([
-      [
-        "reports.compiledHistory",
-        makeQueryState({ data: undefined, isLoading: true }),
-      ],
+      ["reports.compiledHistory", makeQueryState({ data: undefined, isLoading: true })],
       [
         "weeklyReport.get",
         makeQueryState({
@@ -216,58 +199,34 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
       ["pdfExport.status", makeQueryState({ data: undefined })],
     ]);
     vi.mocked(useQuery).mockImplementation(
-      (options) =>
-        resultsByQuery.get(options.queryKey[0]) ??
-        makeQueryState({ data: undefined }),
+      (options) => resultsByQuery.get(options.queryKey[0]) ?? makeQueryState({ data: undefined }),
     );
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
     expect(screen.getByText("Published")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Export PDF" })).toBeEnabled();
-    expect(
-      screen.getByTestId("viewer-period-navigation-skeleton"),
-    ).toBeVisible();
-    expect(
-      screen.queryByTestId("viewer-authority-skeleton"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("viewer-document-action-skeleton"),
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("viewer-period-navigation-skeleton")).toBeVisible();
+    expect(screen.queryByTestId("viewer-authority-skeleton")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("viewer-document-action-skeleton")).not.toBeInTheDocument();
   });
 
   it("does not show document placeholders for a terminal display error", () => {
     const resultsByQuery = new Map<unknown, ReturnType<typeof useQuery>>([
-      [
-        "reports.compiledHistory",
-        makeQueryState({ data: undefined, isLoading: true }),
-      ],
-      [
-        "weeklyReport.get",
-        makeQueryState({ data: undefined, error: new Error("display failed") }),
-      ],
+      ["reports.compiledHistory", makeQueryState({ data: undefined, isLoading: true })],
+      ["weeklyReport.get", makeQueryState({ data: undefined, error: new Error("display failed") })],
       ["pdfExport.status", makeQueryState({ data: undefined })],
     ]);
     vi.mocked(useQuery).mockImplementation(
-      (options) =>
-        resultsByQuery.get(options.queryKey[0]) ??
-        makeQueryState({ data: undefined }),
+      (options) => resultsByQuery.get(options.queryKey[0]) ?? makeQueryState({ data: undefined }),
     );
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
-    expect(
-      screen.getByTestId("viewer-period-navigation-skeleton"),
-    ).toBeVisible();
-    expect(
-      screen.queryByTestId("viewer-authority-skeleton"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("viewer-document-action-skeleton"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Export PDF" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("viewer-period-navigation-skeleton")).toBeVisible();
+    expect(screen.queryByTestId("viewer-authority-skeleton")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("viewer-document-action-skeleton")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Export PDF" })).not.toBeInTheDocument();
   });
 });
 
@@ -294,24 +253,18 @@ describe("ViewerReportShell — one-shot race recovery", () => {
   });
 
   it("redirects once to /reports/latest?recovery=1 from the Status entry (source=status, recovery=0)", () => {
-    mockSearchParams.mockReturnValue(
-      new URLSearchParams("source=status&recovery=0"),
-    );
+    mockSearchParams.mockReturnValue(new URLSearchParams("source=status&recovery=0"));
     vi.mocked(useQuery).mockImplementation(makeGetErrorImpl());
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
 
     expect(mockReplace).toHaveBeenCalledWith("/reports/latest?recovery=1");
     // The terminal "Report not found" notice must not flash; show resolving.
-    expect(screen.getByRole("status")).toHaveTextContent(
-      /opening the status report/i,
-    );
+    expect(screen.getByRole("status")).toHaveTextContent(/opening the status report/i);
   });
 
   it("does NOT redirect when already retried (recovery=1) — loop guard", () => {
-    mockSearchParams.mockReturnValue(
-      new URLSearchParams("source=status&recovery=1"),
-    );
+    mockSearchParams.mockReturnValue(new URLSearchParams("source=status&recovery=1"));
     vi.mocked(useQuery).mockImplementation(makeGetErrorImpl());
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
@@ -322,17 +275,13 @@ describe("ViewerReportShell — one-shot race recovery", () => {
   it.each([
     { query: "source=status&source=history&recovery=0", recover: false },
     { query: "source=status&recovery=1&recovery=0", recover: true },
-  ])(
-    "treats repeated status-entry markers as absent: $query",
-    ({ query, recover }) => {
-      mockSearchParams.mockReturnValue(new URLSearchParams(query));
-      vi.mocked(useQuery).mockImplementation(makeGetErrorImpl());
-      render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-      if (recover)
-        expect(mockReplace).toHaveBeenCalledWith("/reports/latest?recovery=1");
-      else expect(mockReplace).not.toHaveBeenCalled();
-    },
-  );
+  ])("treats repeated status-entry markers as absent: $query", ({ query, recover }) => {
+    mockSearchParams.mockReturnValue(new URLSearchParams(query));
+    vi.mocked(useQuery).mockImplementation(makeGetErrorImpl());
+    render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
+    if (recover) expect(mockReplace).toHaveBeenCalledWith("/reports/latest?recovery=1");
+    else expect(mockReplace).not.toHaveBeenCalled();
+  });
 
   it("does NOT redirect on a direct/History NOT_FOUND (no source=status)", () => {
     mockSearchParams.mockReturnValue(new URLSearchParams());

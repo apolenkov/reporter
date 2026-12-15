@@ -1,7 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { useCallback, useState } from "react";
 
-import type { LeadFormWritePort } from "../lead-form/lead-form-write-port";
+import type { LeadFormWritePort } from "../lead-form/lead-form-write-port/lead-form-write-port";
 import type { AutosaveRequest } from "./autosave-types";
 
 // The mutation port used by the autosave engine.
@@ -12,8 +12,7 @@ export interface AutosaveMutationHandle {
 }
 
 export function unboundAutosaveMutation(): AutosaveMutationHandle {
-  const message =
-    "Autosave mutation invoked before the sync effect bound the live handle";
+  const message = "Autosave mutation invoked before the sync effect bound the live handle";
   return {
     mutate: () => {
       throw new Error(message);
@@ -25,19 +24,14 @@ export function unboundAutosaveMutation(): AutosaveMutationHandle {
 
 export interface SaveDraftMutationDeps {
   readonly writePort: LeadFormWritePort;
-  readonly onSuccess: (
-    saved: ReportSectionReadModel,
-    request: AutosaveRequest,
-  ) => void;
+  readonly onSuccess: (saved: ReportSectionReadModel, request: AutosaveRequest) => void;
   readonly onError: (error: unknown, request: AutosaveRequest) => void;
 }
 
 // Pure mutation transport: the write-port call plus in-flight bookkeeping.
 // All live autosave state stays with the caller — this hook receives only
 // ordinary values and result callbacks.
-export function useSaveDraftMutation(
-  deps: SaveDraftMutationDeps,
-): AutosaveMutationHandle {
+export function useSaveDraftMutation(deps: SaveDraftMutationDeps): AutosaveMutationHandle {
   const [pendingCount, setPendingCount] = useState(0);
   const { writePort, onSuccess, onError } = deps;
 

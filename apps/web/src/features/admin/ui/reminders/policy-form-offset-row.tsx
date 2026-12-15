@@ -1,17 +1,14 @@
 import { useState } from "react";
 
-import type { PolicyFormState } from "../../model/reminders-form-state";
+import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 import {
   getOffsetAmount,
   getOffsetUnit,
   OFFSET_UNITS,
   type OffsetUnit,
   offsetUnitFactor,
-} from "../../model/reminders-tab-format";
-import {
-  POLICY_FORM_INPUT_CLASS,
-  POLICY_FORM_LABEL_CLASS,
-} from "./policy-form-styles";
+} from "../../model/admin-types/reminders-tab-format";
+import { POLICY_FORM_INPUT_CLASS, POLICY_FORM_LABEL_CLASS } from "./policy-form-styles";
 
 // Strict parse: blank, negative, or non-numeric text yields null so the caller
 // keeps the raw draft text and surfaces a validation error instead of silently
@@ -26,11 +23,7 @@ function parseOffsetMagnitude(raw: string): number | null {
 }
 
 // Stored offset is signed minutes; "before deadline" is the negative side.
-function signedOffsetMinutes(
-  magnitude: number,
-  unit: OffsetUnit,
-  beforeDeadline: boolean,
-): number {
+function signedOffsetMinutes(magnitude: number, unit: OffsetUnit, beforeDeadline: boolean): number {
   const minutes = magnitude * offsetUnitFactor(unit);
   return beforeDeadline ? -minutes : minutes;
 }
@@ -41,11 +34,7 @@ interface OffsetControlProps {
   readonly magnitude: number;
   readonly unit: OffsetUnit;
   readonly beforeDeadline: boolean;
-  readonly applyOffset: (
-    amount: number,
-    unit: OffsetUnit,
-    beforeDeadline: boolean,
-  ) => void;
+  readonly applyOffset: (amount: number, unit: OffsetUnit, beforeDeadline: boolean) => void;
   readonly onValidityChange?: ((valid: boolean) => void) | undefined;
 }
 
@@ -109,12 +98,7 @@ function OffsetAmountInput({
   );
 }
 
-function OffsetUnitSelect({
-  magnitude,
-  unit,
-  beforeDeadline,
-  applyOffset,
-}: OffsetControlProps) {
+function OffsetUnitSelect({ magnitude, unit, beforeDeadline, applyOffset }: OffsetControlProps) {
   return (
     <select
       name="reminder-offset-unit"
@@ -124,9 +108,7 @@ function OffsetUnitSelect({
       onChange={(e) => {
         // The option list and the union stay in lockstep via OFFSET_UNITS;
         // a value outside it is rejected rather than asserted.
-        const nextUnit = (OFFSET_UNITS as readonly string[]).includes(
-          e.target.value,
-        )
+        const nextUnit = (OFFSET_UNITS as readonly string[]).includes(e.target.value)
           ? (e.target.value as OffsetUnit)
           : unit;
         applyOffset(magnitude, nextUnit, beforeDeadline);
@@ -171,9 +153,7 @@ export function ReminderOffsetRow({
   onValidityChange,
 }: {
   readonly form: PolicyFormState;
-  readonly onChange: (
-    next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState),
-  ) => void;
+  readonly onChange: (next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState)) => void;
   readonly onValidityChange?: (valid: boolean) => void;
 }) {
   // Offset shown to admins as a positive number + before/after toggle.
@@ -196,10 +176,7 @@ export function ReminderOffsetRow({
 
   return (
     <div className="min-w-0 md:col-span-2">
-      <label
-        htmlFor="policy-offset-minutes"
-        className={POLICY_FORM_LABEL_CLASS}
-      >
+      <label htmlFor="policy-offset-minutes" className={POLICY_FORM_LABEL_CLASS}>
         Send
       </label>
       <div className="grid gap-2 sm:grid-cols-[88px_minmax(120px,1fr)_minmax(168px,1.2fr)]">

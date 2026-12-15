@@ -54,9 +54,7 @@ export interface LeadInfo extends ReviewPresentation {
   readonly priority: LeadPriority;
 }
 
-export function reviewPresentation(
-  reviews: readonly SectionReviewView[],
-): ReviewPresentation {
+export function reviewPresentation(reviews: readonly SectionReviewView[]): ReviewPresentation {
   const current = reviews.filter((review) => review.isCurrent);
   if (current.some((review) => review.verdict === "changes_requested")) {
     return {
@@ -72,14 +70,9 @@ export function reviewPresentation(
     : { reviewState: "none", reviewLabel: "Not reviewed" };
 }
 
-export function attentionLabel(
-  trafficLights: readonly TrafficLight[],
-): AttentionLabel {
-  if (trafficLights.some((light) => light.status === "blocked"))
-    return "Blocked";
-  if (trafficLights.some((light) => light.status === "at-risk"))
-    return "At risk";
-  if (trafficLights.some((light) => light.status === "on-track"))
-    return "On track";
+export function attentionLabel(trafficLights: readonly TrafficLight[]): AttentionLabel {
+  if (trafficLights.some((light) => light.status === "blocked")) return "Blocked";
+  if (trafficLights.some((light) => light.status === "at-risk")) return "At risk";
+  if (trafficLights.some((light) => light.status === "on-track")) return "On track";
   return "No signal";
 }

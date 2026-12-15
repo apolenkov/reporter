@@ -75,14 +75,8 @@ export class AiPromptService {
       metrics?: AiPromptMetricsSink;
     }> = {},
   ) {
-    const { audit = NOOP_AI_PROMPT_AUDIT, metrics = NOOP_AI_PROMPT_METRICS } =
-      telemetry;
-    this.lifecycle = new AiPromptLifecycleService(
-      repository,
-      catalog,
-      audit,
-      metrics,
-    );
+    const { audit = NOOP_AI_PROMPT_AUDIT, metrics = NOOP_AI_PROMPT_METRICS } = telemetry;
+    this.lifecycle = new AiPromptLifecycleService(repository, catalog, audit, metrics);
     this.audit = audit;
     this.metrics = metrics;
   }
@@ -107,17 +101,12 @@ export class AiPromptService {
 
   async draft(input: AiPromptDraftInput, actorId: string) {
     const entry = featureFromCatalog(this.catalog, input.featureKey);
-    const base = await this.requireRevision(
-      input.featureKey,
-      input.baseRevisionId,
-    );
+    const base = await this.requireRevision(input.featureKey, input.baseRevisionId);
     if (
       base.lifecycle === AiPromptBundleLifecycle.draft ||
       base.lifecycle === AiPromptBundleLifecycle.failed
     ) {
-      throw new AiPromptConfigurationError(
-        "A draft must be based on a retained prompt revision",
-      );
+      throw new AiPromptConfigurationError("A draft must be based on a retained prompt revision");
     }
     if (base.servingContractVersion !== entry.servingContractVersion) {
       throw new AiPromptConfigurationError(
@@ -127,11 +116,7 @@ export class AiPromptService {
     composedFromRevision(entry, base);
     const promptContents = aiPromptContentsSchema.parse(input.promptContents);
     const lockedCoreSnapshot = lockedCoreFrom(base.lockedCoreSnapshot);
-    const composed = composeDraftPrompts(
-      entry,
-      promptContents,
-      lockedCoreSnapshot,
-    );
+    const composed = composeDraftPrompts(entry, promptContents, lockedCoreSnapshot);
     const created = await this.repository.createDraft({
       featureKey: input.featureKey,
       baseRevisionId: base.id,
@@ -167,17 +152,11 @@ export class AiPromptService {
     return this.lifecycle.activate(input, actorId);
   }
 
-  restore(
-    input: AiPromptRestoreInput,
-    actorId: string,
-  ): Promise<AiPromptOperationResult> {
+  restore(input: AiPromptRestoreInput, actorId: string): Promise<AiPromptOperationResult> {
     return this.lifecycle.restore(input, actorId);
   }
 
-  discard(
-    input: Parameters<AiPromptLifecycleService["discard"]>[0],
-    actorId: string,
-  ) {
+  discard(input: Parameters<AiPromptLifecycleService["discard"]>[0], actorId: string) {
     return this.lifecycle.discard(input, actorId);
   }
 
@@ -186,15 +165,11 @@ export class AiPromptService {
     provider: StoredAiProviderRevision | null,
   ): Promise<AiPromptFeatureRead> {
     const control = await this.repository.getControl(entry.featureKey);
-    const activeBundle = control?.activeRevision
-      ? bundleRead(entry, control.activeRevision)
-      : null;
+    const activeBundle = control?.activeRevision ? bundleRead(entry, control.activeRevision) : null;
     const latestRevision = control?.latestRevision
       ? bundleRead(entry, control.latestRevision)
       : null;
-    const history = (control?.history ?? []).map((revision) =>
-      bundleRead(entry, revision),
-    );
+    const history = (control?.history ?? []).map((revision) => bundleRead(entry, revision));
     return {
       featureKey: entry.featureKey,
       displayName: entry.displayName,
@@ -217,8 +192,7 @@ export class AiPromptService {
 
   private async activeProvider(): Promise<StoredAiProviderRevision | null> {
     const control = await this.providerRepository.getControl();
-    return control?.enabled &&
-      control.activeConfiguration?.lifecycle === "active"
+    return control?.enabled && control.activeConfiguration?.lifecycle === "active"
       ? control.activeConfiguration
       : null;
   }

@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  escalationToBlockedItem,
-  groupByProduct,
-} from "./dashboard-escalations";
+import { escalationToBlockedItem, groupByProduct } from "./dashboard-escalations";
 
 const FIRST_PRODUCT_ID = "10000000-0000-4000-8000-000000000001";
 const SECOND_PRODUCT_ID = "10000000-0000-4000-8000-000000000002";

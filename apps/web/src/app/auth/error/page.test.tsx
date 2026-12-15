@@ -18,18 +18,14 @@ async function renderPage(reason?: string | string[]) {
 describe("AuthErrorPage — query parameters", () => {
   it("uses the message selected by a scalar reason", async () => {
     await renderPage("session_expired");
-    expect(
-      screen.getByText("Your session has expired. Please sign in again."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Your session has expired. Please sign in again.")).toBeInTheDocument();
   });
 
   it("ignores repeated reason values", async () => {
     await renderPage(["session_expired", "unauthorized"]);
     // R76: the fallback must add a next step, not repeat the heading.
     expect(screen.getByText(/contact your administrator/i)).toBeInTheDocument();
-    expect(
-      screen.queryByText("An authentication error occurred."),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("An authentication error occurred.")).not.toBeInTheDocument();
   });
 
   it("uses the login page surface and wordmark (R78)", async () => {

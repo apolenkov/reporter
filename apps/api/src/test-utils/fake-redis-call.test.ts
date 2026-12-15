@@ -17,8 +17,7 @@ describe("fake Redis with the current real RedisStore consumer", () => {
     const store = new RedisStore({
       sendCommand: async (...args) => {
         const reply = await fake.call(...args);
-        if (!isRateLimitRedisReply(reply))
-          throw new Error("Unexpected Redis reply");
+        if (!isRateLimitRedisReply(reply)) throw new Error("Unexpected Redis reply");
         return reply;
       },
     });
@@ -39,8 +38,7 @@ describe("fake Redis with the current real RedisStore consumer", () => {
     const store = new RedisStore({
       sendCommand: async (...args) => {
         const reply = await transport.call(...args);
-        if (!isRateLimitRedisReply(reply))
-          throw new Error("Unexpected Redis reply");
+        if (!isRateLimitRedisReply(reply)) throw new Error("Unexpected Redis reply");
         return reply;
       },
     });

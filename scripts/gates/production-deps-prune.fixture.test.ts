@@ -20,9 +20,7 @@ const script = resolve("scripts/gates/production-deps-prune.ts");
 const fixtureRoots = new Set<string>();
 
 afterEach(async () => {
-  await Promise.all(
-    [...fixtureRoots].map((root) => rm(root, { recursive: true, force: true })),
-  );
+  await Promise.all([...fixtureRoots].map((root) => rm(root, { recursive: true, force: true })));
   fixtureRoots.clear();
 });
 
@@ -40,25 +38,17 @@ async function makeDeployRoot(name = "@weeklyreport/api"): Promise<string> {
   return root;
 }
 
-async function makePackage(
-  root: string,
-  entry: string,
-  name: string,
-): Promise<string> {
+async function makePackage(root: string, entry: string, name: string): Promise<string> {
   const packageRoot = join(root, "node_modules", ".pnpm", entry);
   await mkdir(join(packageRoot, "node_modules", name), { recursive: true });
   return packageRoot;
 }
 
 function runPrune(root: string): ReturnType<typeof spawnSync> {
-  return spawnSync(
-    process.execPath,
-    ["--experimental-strip-types", script, root],
-    {
-      cwd: process.cwd(),
-      encoding: "utf8",
-    },
-  );
+  return spawnSync(process.execPath, ["--experimental-strip-types", script, root], {
+    cwd: process.cwd(),
+    encoding: "utf8",
+  });
 }
 
 void test("prune removes forbidden A and its orphan B, but keeps an independent package", async () => {
@@ -66,10 +56,7 @@ void test("prune removes forbidden A and its orphan B, but keeps an independent 
   const forbidden = await makePackage(root, "prisma@fixture", "prisma");
   await makePackage(root, "orphan@fixture", "orphan");
   await makePackage(root, "independent@fixture", "independent");
-  await symlink(
-    ".pnpm/prisma@fixture/node_modules/prisma",
-    join(root, "node_modules", "prisma"),
-  );
+  await symlink(".pnpm/prisma@fixture/node_modules/prisma", join(root, "node_modules", "prisma"));
   await symlink(
     "../../orphan@fixture/node_modules/orphan",
     join(forbidden, "node_modules", "orphan"),
@@ -81,23 +68,14 @@ void test("prune removes forbidden A and its orphan B, but keeps an independent 
 
   const result = runPrune(root);
   assert.equal(result.status, 0, String(result.stderr));
-  await assert.rejects(
-    lstat(join(root, "node_modules", ".pnpm", "prisma@fixture")),
-    { code: "ENOENT" },
-  );
-  await assert.rejects(
-    lstat(join(root, "node_modules", ".pnpm", "orphan@fixture")),
-    { code: "ENOENT" },
-  );
+  await assert.rejects(lstat(join(root, "node_modules", ".pnpm", "prisma@fixture")), {
+    code: "ENOENT",
+  });
+  await assert.rejects(lstat(join(root, "node_modules", ".pnpm", "orphan@fixture")), {
+    code: "ENOENT",
+  });
   await lstat(
-    join(
-      root,
-      "node_modules",
-      ".pnpm",
-      "independent@fixture",
-      "node_modules",
-      "independent",
-    ),
+    join(root, "node_modules", ".pnpm", "independent@fixture", "node_modules", "independent"),
   );
 });
 
@@ -105,11 +83,7 @@ void test("prune keeps a forbidden transitive when an allowed root reaches it", 
   const root = await makeDeployRoot();
   const forbidden = await makePackage(root, "prisma@fixture", "prisma");
   await makePackage(root, "shared@fixture", "shared");
-  const independent = await makePackage(
-    root,
-    "independent@fixture",
-    "independent",
-  );
+  const independent = await makePackage(root, "independent@fixture", "independent");
   await symlink(
     "../../shared@fixture/node_modules/shared",
     join(forbidden, "node_modules", "shared-from-prisma"),
@@ -125,10 +99,9 @@ void test("prune keeps a forbidden transitive when an allowed root reaches it", 
 
   const result = runPrune(root);
   assert.equal(result.status, 0, String(result.stderr));
-  await assert.rejects(
-    lstat(join(root, "node_modules", ".pnpm", "prisma@fixture")),
-    { code: "ENOENT" },
-  );
+  await assert.rejects(lstat(join(root, "node_modules", ".pnpm", "prisma@fixture")), {
+    code: "ENOENT",
+  });
   await lstat(join(root, "node_modules", ".pnpm", "shared@fixture"));
 });
 
@@ -138,10 +111,7 @@ void test("prune refuses a non-deploy root before mutating it", async () => {
   await writeFile(sentinel, "untouched\n");
   const result = runPrune(root);
   assert.notEqual(result.status, 0);
-  assert.match(
-    `${String(result.stdout)}${String(result.stderr)}`,
-    /refusing to prune/u,
-  );
+  assert.match(`${String(result.stdout)}${String(result.stderr)}`, /refusing to prune/u);
   assert.equal(await readFile(sentinel, "utf8"), "untouched\n");
   await readFile(join(root, "node_modules", ".modules.yaml"));
 });
@@ -155,19 +125,13 @@ void test("discovery failure in a forbidden subtree leaves planned links and pac
   await writeFile(marker, "required pre-state bytes\n");
   await symlink("prisma", firstLink);
   await symlink("z-failing-link", lateLink);
-  const independent = await makePackage(
-    root,
-    "independent@fixture",
-    "independent",
-  );
+  const independent = await makePackage(root, "independent@fixture", "independent");
   await symlink(
     ".pnpm/independent@fixture/node_modules/independent",
     join(root, "node_modules", "independent"),
   );
   const order = await readdir(join(forbidden, "node_modules"));
-  assert.ok(
-    order.indexOf("a-removal-candidate") < order.indexOf("z-failing-link"),
-  );
+  assert.ok(order.indexOf("a-removal-candidate") < order.indexOf("z-failing-link"));
   const result = runPrune(root);
   assert.equal(await readFile(marker, "utf8"), "required pre-state bytes\n");
   assert.equal(await readlink(firstLink), "prisma");
@@ -180,10 +144,7 @@ void test("discovery failure in a forbidden subtree leaves planned links and pac
 void test(
   "an unreadable required subtree aborts before removing package bytes",
   {
-    skip:
-      process.getuid?.() === 0
-        ? "root cannot establish permission refusal"
-        : false,
+    skip: process.getuid?.() === 0 ? "root cannot establish permission refusal" : false,
   },
   async () => {
     const root = await makeDeployRoot();
@@ -198,10 +159,7 @@ void test(
       const result = runPrune(root);
       assert.notEqual(result.status, 0);
       assert.match(String(result.stderr), /EACCES/u);
-      assert.equal(
-        await readFile(marker, "utf8"),
-        "preserve unreadable prestate\n",
-      );
+      assert.equal(await readFile(marker, "utf8"), "preserve unreadable prestate\n");
     } finally {
       await chmod(unreadable, 0o700);
     }

@@ -17,12 +17,7 @@ vi.mock("../../../../../features/report-pages", () => ({
     reportId: string;
     authorId?: string;
   }) => (
-    <div
-      data-testid="shell"
-      data-mode={mode}
-      data-report={reportId}
-      data-author={authorId ?? ""}
-    />
+    <div data-testid="shell" data-mode={mode} data-report={reportId} data-author={authorId ?? ""} />
   ),
   WeeklyReportSkeleton: () => <div data-testid="weekly-report-skeleton" />,
 }));

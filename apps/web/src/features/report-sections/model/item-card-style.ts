@@ -76,8 +76,6 @@ export function cardContainerStyle(opts: {
     borderLeft: isPlanned
       ? `3px dashed var(--color-brand-accent)`
       : `3px solid ${isBlocked ? "var(--color-destructive)" : "var(--color-brand-accent)"}`,
-    background: isBlocked
-      ? "var(--color-status-blocked-bg)"
-      : "var(--color-background)",
+    background: isBlocked ? "var(--color-status-blocked-bg)" : "var(--color-background)",
   };
 }

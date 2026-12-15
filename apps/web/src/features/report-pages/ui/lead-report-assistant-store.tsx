@@ -27,10 +27,7 @@ type AssistantExchange = Readonly<{
 type AssistantStore = Readonly<{
   exchange: AssistantExchange;
   setExchange: Dispatch<SetStateAction<AssistantExchange>>;
-  submitQuestion: (
-    question: string,
-    resolutionTokens: readonly string[],
-  ) => void;
+  submitQuestion: (question: string, resolutionTokens: readonly string[]) => void;
 }>;
 
 const emptyExchange: AssistantExchange = {
@@ -41,13 +38,9 @@ const emptyExchange: AssistantExchange = {
   outcome: null,
 };
 
-const LeadReportAssistantStoreContext = createContext<AssistantStore | null>(
-  null,
-);
+const LeadReportAssistantStoreContext = createContext<AssistantStore | null>(null);
 
-export function LeadReportAssistantStore({
-  children,
-}: Readonly<{ children: ReactNode }>) {
+export function LeadReportAssistantStore({ children }: Readonly<{ children: ReactNode }>) {
   const trpc = useTRPC();
   const [exchange, setExchange] = useState<AssistantExchange>(emptyExchange);
   const { user } = useSession();
@@ -56,10 +49,7 @@ export function LeadReportAssistantStore({
   const requestInFlight = useRef(false);
   const mutation = useMutation(trpc.leadForm.assistant.mutationOptions());
 
-  const submitQuestion = (
-    nextQuestion: string,
-    nextTokens: readonly string[],
-  ) => {
+  const submitQuestion = (nextQuestion: string, nextTokens: readonly string[]) => {
     const trimmedQuestion = nextQuestion.trim();
     if (trimmedQuestion.length === 0 || requestInFlight.current) return;
     const requestId = latestRequestId.current + 1;
@@ -112,9 +102,7 @@ export function LeadReportAssistantStore({
   }, [user?.id]);
 
   return (
-    <LeadReportAssistantStoreContext.Provider
-      value={{ exchange, setExchange, submitQuestion }}
-    >
+    <LeadReportAssistantStoreContext.Provider value={{ exchange, setExchange, submitQuestion }}>
       {children}
     </LeadReportAssistantStoreContext.Provider>
   );

@@ -22,9 +22,7 @@ describe("LeadReportAssistantMarkdown paragraph grammar", () => {
 
   it("keeps a blank line as spacing and groups consecutive bullets in one list", () => {
     const { container } = render(
-      <LeadReportAssistantMarkdown
-        markdown={"Intro\n\n- one\n- two\n\nOutro"}
-      />,
+      <LeadReportAssistantMarkdown markdown={"Intro\n\n- one\n- two\n\nOutro"} />,
     );
 
     expect(container.querySelectorAll("p")).toHaveLength(2);

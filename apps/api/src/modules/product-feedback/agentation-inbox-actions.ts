@@ -1,31 +1,25 @@
 import { randomUUID } from "node:crypto";
 
 import type { Prisma as PrismaTypes } from "@prisma/client";
-import {
-  FEEDBACK_DISMISSAL_PREFIX,
-  type FeedbackStatus,
-} from "@weeklyreport/shared";
+import { FEEDBACK_DISMISSAL_PREFIX, type FeedbackStatus } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import {
-  assertThreadHasRoom,
-  emit,
-  lockVisibleAnnotation,
-  THREAD_MESSAGES_INCLUDE,
-} from "./agentation.repository.helpers.js";
-import { AgentationPrismaRepository } from "./agentation.repository.js";
-import {
-  annotationIdFromInboxId,
-  projectAgentation,
-} from "./agentation-inbox-projection.js";
-import { mapAnnotation } from "./agentation-mappers.js";
-import { annotationScope } from "./agentation-scope.js";
+import { AgentationPrismaRepository } from "./agentation/agentation.repository.js";
 import {
   type FeedbackAccess,
   FeedbackInvalidStatusError,
   FeedbackNotFoundError,
   type FeedbackRecord,
-} from "./product-feedback.repository.js";
+} from "./agentation/product-feedback.repository.js";
+import { annotationIdFromInboxId, projectAgentation } from "./agentation-inbox-projection.js";
+import { mapAnnotation } from "./agentation-mappers.js";
+import {
+  assertThreadHasRoom,
+  emit,
+  lockVisibleAnnotation,
+  THREAD_MESSAGES_INCLUDE,
+} from "./agentation-reads/agentation.repository.helpers.js";
+import { annotationScope } from "./agentation-reads/agentation-scope.js";
 
 const ANNOTATION_UPDATED_EVENT = "annotation.updated";
 const ANNOTATION_WITH_THREAD = {
@@ -72,9 +66,7 @@ export class AgentationInboxActions {
     const id = annotationIdFromInboxId(inboxId);
     if (!id) throw new FeedbackNotFoundError();
     if (nextStatus === "wont_fix") {
-      throw new FeedbackInvalidStatusError(
-        "Agentation dismissal requires a reason.",
-      );
+      throw new FeedbackInvalidStatusError("Agentation dismissal requires a reason.");
     }
     return this.prisma.$transaction(async (tx) => {
       const current = await tx.agentationAnnotation.findFirst({
@@ -88,8 +80,7 @@ export class AgentationInboxActions {
           : nextStatus === "resolved"
             ? "resolved"
             : "pending";
-      if (current.status === databaseStatus)
-        return projectAgentation(current, access);
+      if (current.status === databaseStatus) return projectAgentation(current, access);
       const terminal = nextStatus === "resolved";
       const changed = await tx.agentationAnnotation.update({
         where: { id },
@@ -146,25 +137,19 @@ export class AgentationInboxActions {
     });
   }
 
-  async reply(
-    access: FeedbackAccess,
-    inboxId: string,
-    content: string,
-  ): Promise<FeedbackRecord> {
+  async reply(access: FeedbackAccess, inboxId: string, content: string): Promise<FeedbackRecord> {
     const id = annotationIdFromInboxId(inboxId);
     if (!id) throw new FeedbackNotFoundError();
-    const row = await new AgentationPrismaRepository(
-      this.prisma,
-    ).addThreadMessageForInbox(access, id, content);
+    const row = await new AgentationPrismaRepository(this.prisma).addThreadMessageForInbox(
+      access,
+      id,
+      content,
+    );
     if (!row) throw new FeedbackNotFoundError();
     return projectAgentation(row, access);
   }
 
-  async dismiss(
-    access: FeedbackAccess,
-    inboxId: string,
-    reason: string,
-  ): Promise<FeedbackRecord> {
+  async dismiss(access: FeedbackAccess, inboxId: string, reason: string): Promise<FeedbackRecord> {
     const id = annotationIdFromInboxId(inboxId);
     if (!id) throw new FeedbackNotFoundError();
     return this.prisma.$transaction(async (tx) => {
@@ -173,8 +158,7 @@ export class AgentationInboxActions {
         include: ANNOTATION_WITH_THREAD,
       });
       if (!current) throw new FeedbackNotFoundError();
-      if (current.status === "dismissed")
-        return projectAgentation(current, access);
+      if (current.status === "dismissed") return projectAgentation(current, access);
       const claimed = await tx.agentationAnnotation.updateMany({
         where: {
           id,

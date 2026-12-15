@@ -4,14 +4,11 @@ import {
   type AiProviderReasoningMode,
   type Prisma,
 } from "@prisma/client";
-import type {
-  AiProviderCapabilityTestResult,
-  AiProviderTestOutcome,
-} from "@weeklyreport/shared";
+import type { AiProviderCapabilityTestResult, AiProviderTestOutcome } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import { aiProviderRevisionSelect } from "./ai-provider.repository.select.js";
-import type { EncryptedCredential } from "./credential-codec.js";
+import { aiProviderRevisionSelect } from "./ai-provider/ai-provider.repository.select.js";
+import type { EncryptedCredential } from "./ai-provider/credential-codec.js";
 
 export type NewAiProviderRevision = Readonly<{
   id: string;
@@ -86,10 +83,7 @@ export type SetClaimedTestResultInput = SetTestResultInput &
     checks: Prisma.InputJsonValue;
   }>;
 
-export const createDraftRecord = (
-  prisma: PrismaService,
-  input: NewAiProviderRevision,
-) =>
+export const createDraftRecord = (prisma: PrismaService, input: NewAiProviderRevision) =>
   prisma.$transaction(async (transaction) => {
     const created = await transaction.aiProviderConfiguration.create({
       data: {
@@ -105,43 +99,24 @@ export const createDraftRecord = (
         generationCredentialNonce: input.generation.credential.nonce,
         generationCredentialTag: input.generation.credential.tag,
         generationCredentialKeyVersion: input.generation.credential.keyVersion,
-        generationCredentialMaskedSuffix:
-          input.generation.credential.maskedSuffix,
+        generationCredentialMaskedSuffix: input.generation.credential.maskedSuffix,
         embeddingMode: input.embeddings.mode,
-        embeddingProfile:
-          input.embeddings.mode === "separate"
-            ? input.embeddings.profile
-            : null,
-        embeddingBaseUrl:
-          input.embeddings.mode === "separate"
-            ? input.embeddings.baseUrl
-            : null,
+        embeddingProfile: input.embeddings.mode === "separate" ? input.embeddings.profile : null,
+        embeddingBaseUrl: input.embeddings.mode === "separate" ? input.embeddings.baseUrl : null,
         embeddingEndpointIdentity:
-          input.embeddings.mode === "separate"
-            ? input.embeddings.endpointIdentity
-            : null,
+          input.embeddings.mode === "separate" ? input.embeddings.endpointIdentity : null,
         embeddingModel: input.embeddings.model,
         embeddingDimensions: input.embeddings.dimensions,
         embeddingCredentialCiphertext:
-          input.embeddings.mode === "separate"
-            ? input.embeddings.credential.ciphertext
-            : null,
+          input.embeddings.mode === "separate" ? input.embeddings.credential.ciphertext : null,
         embeddingCredentialNonce:
-          input.embeddings.mode === "separate"
-            ? input.embeddings.credential.nonce
-            : null,
+          input.embeddings.mode === "separate" ? input.embeddings.credential.nonce : null,
         embeddingCredentialTag:
-          input.embeddings.mode === "separate"
-            ? input.embeddings.credential.tag
-            : null,
+          input.embeddings.mode === "separate" ? input.embeddings.credential.tag : null,
         embeddingCredentialKeyVersion:
-          input.embeddings.mode === "separate"
-            ? input.embeddings.credential.keyVersion
-            : null,
+          input.embeddings.mode === "separate" ? input.embeddings.credential.keyVersion : null,
         embeddingCredentialMaskedSuffix:
-          input.embeddings.mode === "separate"
-            ? input.embeddings.credential.maskedSuffix
-            : null,
+          input.embeddings.mode === "separate" ? input.embeddings.credential.maskedSuffix : null,
         semanticInputVersion: input.embeddings.semanticInputVersion,
         generationCompatibilityIdentity: input.generationCompatibilityIdentity,
         embeddingScopeIdentity: input.embeddingScopeIdentity,
@@ -168,25 +143,16 @@ const testedLifecycle = (input: SetTestResultInput): AiProviderLifecycle =>
         ? AiProviderLifecycle.failed
         : AiProviderLifecycle.draft;
 
-const testEvidenceData = (
-  input: SetTestResultInput,
-): Readonly<Record<string, unknown>> => ({
+const testEvidenceData = (input: SetTestResultInput): Readonly<Record<string, unknown>> => ({
   embeddingDimensions: input.embeddingDimensions,
   ...(input.generationCompatibilityIdentity
     ? { generationCompatibilityIdentity: input.generationCompatibilityIdentity }
     : {}),
-  ...(input.embeddingScopeIdentity
-    ? { embeddingScopeIdentity: input.embeddingScopeIdentity }
-    : {}),
-  ...(input.compositeTestIdentity
-    ? { compositeTestIdentity: input.compositeTestIdentity }
-    : {}),
+  ...(input.embeddingScopeIdentity ? { embeddingScopeIdentity: input.embeddingScopeIdentity } : {}),
+  ...(input.compositeTestIdentity ? { compositeTestIdentity: input.compositeTestIdentity } : {}),
 });
 
-export const setTestResultRecord = (
-  prisma: PrismaService,
-  input: SetTestResultInput,
-) =>
+export const setTestResultRecord = (prisma: PrismaService, input: SetTestResultInput) =>
   prisma.$transaction((transaction) => persistTestResult(transaction, input));
 
 const persistTestResult = async (

@@ -38,11 +38,9 @@ const WORKFLOW_CYCLE: readonly ItemWorkflowStatus[] = [
 
 const TAG_CYCLE: readonly string[] = ["feature", "bugfix", "infra", "ops"];
 
-export const trafficLightFor = (seed: number): TrafficLightStatus =>
-  cyclic(TRAFFIC_CYCLE, seed);
+export const trafficLightFor = (seed: number): TrafficLightStatus => cyclic(TRAFFIC_CYCLE, seed);
 
-export const workflowFor = (seed: number): ItemWorkflowStatus =>
-  cyclic(WORKFLOW_CYCLE, seed);
+export const workflowFor = (seed: number): ItemWorkflowStatus => cyclic(WORKFLOW_CYCLE, seed);
 
 export const tagFor = (seed: number): string => cyclic(TAG_CYCLE, seed);
 

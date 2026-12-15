@@ -1,9 +1,9 @@
 import type { Role } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
-import { createLeadFormRouter } from "./lead-form.router.js";
+import { createLeadFormRouter } from "./lead-form-retained-records/lead-form.router.js";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const SECTION_ID = "22222222-2222-4222-8222-222222222222";
@@ -98,9 +98,9 @@ describe("leadForm plan outcome routes", () => {
     await expect(
       caller.resolvePlan({ ...input, actorId: id } as typeof input),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    await expect(
-      caller.resolvePlan({ ...input, outcome: "wont_do" }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(caller.resolvePlan({ ...input, outcome: "wont_do" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
     expect(resolvePlan).not.toHaveBeenCalled();
   });
 });

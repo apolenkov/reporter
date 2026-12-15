@@ -11,11 +11,7 @@ import {
 
 const PRODUCT = "11111111-1111-4111-8111-111111111111";
 
-const risk = (
-  stableId: string,
-  impact: string | null,
-  mitigation: string | null,
-) => ({
+const risk = (stableId: string, impact: string | null, mitigation: string | null) => ({
   id: stableId,
   stableId,
   projectId: PRODUCT,
@@ -52,10 +48,7 @@ const authorSection: AuthorReportSectionReadModel = {
     risk(FINISHED_RISK, "Launch moves", "Second vendor"),
     risk(UNFINISHED_RISK, null, "Second vendor"),
   ],
-  decisions: [
-    decision(FINISHED_DECISION, "Budget grows"),
-    decision(UNFINISHED_DECISION, null),
-  ],
+  decisions: [decision(FINISHED_DECISION, "Budget grows"), decision(UNFINISHED_DECISION, null)],
 };
 
 describe("formSectionOf", () => {
@@ -67,10 +60,7 @@ describe("formSectionOf", () => {
       [UNFINISHED_RISK, ""],
     ]);
     expect(section.risks[1]?.mitigation).toBe("Second vendor");
-    expect(section.decisions.map((row) => row.impact)).toEqual([
-      "Budget grows",
-      "",
-    ]);
+    expect(section.decisions.map((row) => row.impact)).toEqual(["Budget grows", ""]);
   });
 });
 
@@ -79,9 +69,7 @@ describe("finishedSectionOf", () => {
     const section = finishedSectionOf(authorSection);
 
     expect(section.risks.map((row) => row.stableId)).toEqual([FINISHED_RISK]);
-    expect(section.decisions.map((row) => row.stableId)).toEqual([
-      FINISHED_DECISION,
-    ]);
+    expect(section.decisions.map((row) => row.stableId)).toEqual([FINISHED_DECISION]);
   });
 });
 

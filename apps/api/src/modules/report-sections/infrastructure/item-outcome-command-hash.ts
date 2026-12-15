@@ -1,10 +1,6 @@
 import { createHash } from "node:crypto";
 
-import type {
-  PromotePlanInput,
-  ResolvePlanInput,
-  RestorePlanInput,
-} from "@weeklyreport/shared";
+import type { PromotePlanInput, ResolvePlanInput, RestorePlanInput } from "@weeklyreport/shared";
 
 export type OutcomeCommandOperation = "resolve" | "restore" | "promote";
 type OutcomeCommand = ResolvePlanInput | RestorePlanInput | PromotePlanInput;
@@ -38,9 +34,7 @@ export function outcomeCommandHash(
               ? undefined
               : // Code-unit order: the hash must be identical across ICU
                 // versions and process locales (localeCompare is not).
-                [...new Set(resolve.stageNames)].sort((a, b) =>
-                  a < b ? -1 : a > b ? 1 : 0,
-                ),
+                [...new Set(resolve.stageNames)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
           priorityRank: resolve.priorityRank,
           parent:
             resolve.parent === undefined

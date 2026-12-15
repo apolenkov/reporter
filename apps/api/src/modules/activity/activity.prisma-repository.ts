@@ -8,7 +8,7 @@ import type {
 } from "@weeklyreport/shared";
 
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import { groupScopeFilter } from "../../lib/group-scope.js";
+import { groupScopeFilter } from "../../lib/dev-auth-fence/group-scope.js";
 import {
   publishedReportScopeWhere,
   requirePublishedSnapshot,
@@ -89,9 +89,7 @@ function buildActivityRow(
     itemCount: section.items.length,
     riskCount: section.risks.length,
     decisionCount: section.decisions.length,
-    priorityCount: section.items.filter(
-      ({ priorityRank }) => priorityRank != null,
-    ).length,
+    priorityCount: section.items.filter(({ priorityRank }) => priorityRank != null).length,
     lastEditAt: new Date(Math.max(...timestamps.map((date) => date.getTime()))),
     submittedAt: section.submittedAt,
   };
@@ -113,9 +111,7 @@ function buildPublishedActivityRow(
     itemCount: section.items.length,
     riskCount: section.risks.length,
     decisionCount: section.decisions.length,
-    priorityCount: section.items.filter(
-      ({ priorityRank }) => priorityRank != null,
-    ).length,
+    priorityCount: section.items.filter(({ priorityRank }) => priorityRank != null).length,
     // Published snapshots preserve content and submission time, not mutable
     // row update timestamps. Do not invent a last-edit time.
     lastEditAt: null,
@@ -126,11 +122,8 @@ function buildPublishedActivityRow(
 const sortActivityRows = (rows: readonly ActivityLiveRow[]) =>
   [...rows].sort((left, right) => {
     const statusDifference =
-      (left.status === "submitted" ? 1 : 0) -
-      (right.status === "submitted" ? 1 : 0);
-    return (
-      statusDifference || left.leadName.localeCompare(right.leadName, "ru")
-    );
+      (left.status === "submitted" ? 1 : 0) - (right.status === "submitted" ? 1 : 0);
+    return statusDifference || left.leadName.localeCompare(right.leadName, "ru");
   });
 
 async function readPublishedActivity(
@@ -158,9 +151,7 @@ async function readPublishedActivity(
     periodEnd: report.periodEnd,
     periodStatus: report.periodStatus,
     rows: sortActivityRows(
-      snapshot.sections.map((section) =>
-        buildPublishedActivityRow(report.id, section),
-      ),
+      snapshot.sections.map((section) => buildPublishedActivityRow(report.id, section)),
     ),
   };
 }
@@ -194,43 +185,38 @@ export class ActivityPrismaRepository implements ActivityRepository {
           return readPublishedActivity(tx, report, session);
         }
 
-        const [leads, sections]: [ActivityLead[], ActivitySection[]] =
-          await Promise.all([
-            tx.user.findMany({
-              where: { role: "lead", ...groupScopeFilter(session, "user") },
-              select: { id: true, name: true, email: true },
-              orderBy: { name: "asc" },
-            }),
-            tx.reportSection.findMany({
-              where: {
-                reportId: report.id,
-                ...groupScopeFilter(session, "reportSection"),
+        const [leads, sections]: [ActivityLead[], ActivitySection[]] = await Promise.all([
+          tx.user.findMany({
+            where: { role: "lead", ...groupScopeFilter(session, "user") },
+            select: { id: true, name: true, email: true },
+            orderBy: { name: "asc" },
+          }),
+          tx.reportSection.findMany({
+            where: {
+              reportId: report.id,
+              ...groupScopeFilter(session, "reportSection"),
+            },
+            include: {
+              items: { select: { updatedAt: true, priorityRank: true } },
+              // Unfinished risks and decisions are the author's private
+              // drafts (openspec: lead-incomplete-record-drafts): the
+              // board counts finished records only.
+              risks: {
+                where: { impact: { not: null }, mitigation: { not: null } },
+                select: { updatedAt: true },
               },
-              include: {
-                items: { select: { updatedAt: true, priorityRank: true } },
-                // Unfinished risks and decisions are the author's private
-                // drafts (openspec: lead-incomplete-record-drafts): the
-                // board counts finished records only.
-                risks: {
-                  where: { impact: { not: null }, mitigation: { not: null } },
-                  select: { updatedAt: true },
-                },
-                decisions: {
-                  where: { impact: { not: null } },
-                  select: { updatedAt: true },
-                },
+              decisions: {
+                where: { impact: { not: null } },
+                select: { updatedAt: true },
               },
-            }),
-          ]);
+            },
+          }),
+        ]);
 
-        const sectionByAuthor = new Map(
-          sections.map((s) => [s.authorId, s] as const),
-        );
+        const sectionByAuthor = new Map(sections.map((s) => [s.authorId, s] as const));
 
         const rows = sortActivityRows(
-          leads.map((lead) =>
-            buildActivityRow(report.id, lead, sectionByAuthor.get(lead.id)),
-          ),
+          leads.map((lead) => buildActivityRow(report.id, lead, sectionByAuthor.get(lead.id))),
         );
 
         return {

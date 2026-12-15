@@ -70,9 +70,7 @@ describe("client-logs proxy route", () => {
     if (!call) throw new TypeError("Expected fetch call");
     const [, init] = call;
     if (!init) throw new TypeError("Expected fetch options");
-    expect(new Headers(init.headers).get("x-forwarded-for")).toBe(
-      "203.0.113.7",
-    );
+    expect(new Headers(init.headers).get("x-forwarded-for")).toBe("203.0.113.7");
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -131,11 +129,7 @@ describe("client-logs proxy route", () => {
     const chunk = new Uint8Array(64 * 1024).fill(120);
 
     const res = await POST(
-      makeStreamRequest(
-        [chunk, chunk, chunk],
-        { "content-type": "application/json" },
-        onCancel,
-      ),
+      makeStreamRequest([chunk, chunk, chunk], { "content-type": "application/json" }, onCancel),
     );
 
     expect(res.status).toBe(413);
@@ -190,9 +184,7 @@ describe("client-logs proxy route", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const res = await POST(
-      makeRequest({ "content-type": "application/json" }, payload),
-    );
+    const res = await POST(makeRequest({ "content-type": "application/json" }, payload));
 
     expect(res.status).toBe(204);
     const call = fetchMock.mock.calls[0];

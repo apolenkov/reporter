@@ -2,10 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 
 import type { EnvConfig } from "../infrastructure/config/env.schema";
 import type { PrismaService } from "../infrastructure/prisma/prisma.service";
-import {
-  type AppRouter,
-  createAppRouter,
-} from "../infrastructure/trpc/trpc.router";
+import { type AppRouter, createAppRouter } from "../infrastructure/trpc/trpc/trpc.router";
 import { ActivityService } from "../modules/activity/index.js";
 import {
   ActionLogService,
@@ -33,14 +30,8 @@ import {
   ReportSectionsService,
   RetainedIncompleteRecordsService,
 } from "../modules/report-sections/index.js";
-import {
-  ReviewActionsService,
-  ReviewService,
-} from "../modules/review/index.js";
-import {
-  ReportAssistantService,
-  SearchService,
-} from "../modules/search/index.js";
+import { ReviewActionsService, ReviewService } from "../modules/review/index.js";
+import { ReportAssistantService, SearchService } from "../modules/search/index.js";
 import { TelemetryService } from "../modules/telemetry/index.js";
 import { WeeklyReportService } from "../modules/weekly-report/index.js";
 
@@ -51,9 +42,7 @@ export interface AppRouterAssemblyDeps {
   readonly app: INestApplication;
   readonly prisma: PrismaService;
   readonly env: EnvConfig;
-  readonly autoCarryOver: (
-    targetReportId: string,
-  ) => Promise<AutoCarryOverOutcome>;
+  readonly autoCarryOver: (targetReportId: string) => Promise<AutoCarryOverOutcome>;
   readonly jobsService: JobsService;
 }
 

@@ -2,10 +2,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { makeReportSectionFixture } from "../../../test-utils/report-section-fixtures";
-import {
-  changedStageSelections,
-  createDraftStageMemory,
-} from "./draft-stage-memory";
+import { changedStageSelections, createDraftStageMemory } from "./draft-stage-memory";
 import type { DraftPatch } from "./lead-form/draft/lead-form-draft-patch";
 
 const PRODUCT = "44444444-4444-4444-8444-444444444444";
@@ -158,13 +155,9 @@ function remember(
   memory: ReturnType<typeof createDraftStageMemory>,
   recordId: string,
   stageName: string,
-  section: ReportSectionReadModel = makeSectionWithItems([
-    makeItemRow(recordId, [stageName]),
-  ]),
+  section: ReportSectionReadModel = makeSectionWithItems([makeItemRow(recordId, [stageName])]),
 ): void {
-  memory.stageChangedSelections([
-    { recordId, productId: PRODUCT, stageNames: [stageName] },
-  ]);
+  memory.stageChangedSelections([{ recordId, productId: PRODUCT, stageNames: [stageName] }]);
   memory.confirmPersisted(section);
 }
 
@@ -246,9 +239,7 @@ describe("draft stage memory — only a server-confirmed singleton is the defaul
 
     // Had the stale Testing been re-keyed under the server row, this accepted
     // echo for that row would confirm it; it must not.
-    memory.confirmPersisted(makeSectionWithItem(["Testing"]), [
-      { clientId: ITEM, serverId: ITEM },
-    ]);
+    memory.confirmPersisted(makeSectionWithItem(["Testing"]), [{ clientId: ITEM, serverId: ITEM }]);
     expect(memory.recall(PRODUCT)).toBe("Development");
   });
 
@@ -261,10 +252,9 @@ describe("draft stage memory — only a server-confirmed singleton is the defaul
 
     // The other record's accepted save persists its own singleton Testing; the
     // abandoned draft row is not part of that save.
-    memory.confirmPersisted(
-      makeSectionWithItems([makeItemRow(OTHER_ITEM, ["Testing"])]),
-      [{ clientId: OTHER_ITEM, serverId: OTHER_ITEM }],
-    );
+    memory.confirmPersisted(makeSectionWithItems([makeItemRow(OTHER_ITEM, ["Testing"])]), [
+      { clientId: OTHER_ITEM, serverId: OTHER_ITEM },
+    ]);
 
     expect(memory.recall(PRODUCT)).toBe("Development");
   });
@@ -332,9 +322,7 @@ describe("draft stage memory — only a server-confirmed singleton is the defaul
     memory.stageChangedSelections([
       { recordId: ITEM, productId: PRODUCT, stageNames: ["Development"] },
     ]);
-    memory.stageChangedSelections([
-      { recordId: ITEM, productId: PRODUCT, stageNames: [] },
-    ]);
+    memory.stageChangedSelections([{ recordId: ITEM, productId: PRODUCT, stageNames: [] }]);
 
     memory.confirmPersisted(makeSectionWithItem(["Development"]));
     expect(memory.recall(PRODUCT)).toBeUndefined();
@@ -350,9 +338,7 @@ describe("draft stage memory — only a server-confirmed singleton is the defaul
         stageNames: ["Development", "Testing"],
       },
     ]);
-    memory.confirmPersisted(
-      makeSectionWithItems([makeItemRow(ITEM, ["Development", "Testing"])]),
-    );
+    memory.confirmPersisted(makeSectionWithItems([makeItemRow(ITEM, ["Development", "Testing"])]));
 
     expect(memory.recall(PRODUCT)).toBe("Development");
   });
@@ -366,9 +352,7 @@ describe("draft stage memory — only a server-confirmed singleton is the defaul
         stageNames: ["Development", "Testing"],
       },
     ]);
-    memory.confirmPersisted(
-      makeSectionWithItems([makeItemRow(ITEM, ["Development", "Testing"])]),
-    );
+    memory.confirmPersisted(makeSectionWithItems([makeItemRow(ITEM, ["Development", "Testing"])]));
 
     expect(memory.recall(PRODUCT)).toBeUndefined();
   });
@@ -407,21 +391,13 @@ describe("draft stage memory — only a server-confirmed singleton is the defaul
 describe("changedStageSelections — one diff feeds item, risk and decision saves", () => {
   it("reports a changed item stage selection for its draft record", () => {
     expect(
-      changedStageSelections(
-        makeSectionWithItem(["Development"]),
-        weekItemsPatch(["Testing"]),
-      ),
-    ).toEqual([
-      { recordId: ITEM, productId: PRODUCT, stageNames: ["Testing"] },
-    ]);
+      changedStageSelections(makeSectionWithItem(["Development"]), weekItemsPatch(["Testing"])),
+    ).toEqual([{ recordId: ITEM, productId: PRODUCT, stageNames: ["Testing"] }]);
   });
 
   it("ignores an item update that keeps the same stage set", () => {
     expect(
-      changedStageSelections(
-        makeSectionWithItem(["Development"]),
-        weekItemsPatch(["Development"]),
-      ),
+      changedStageSelections(makeSectionWithItem(["Development"]), weekItemsPatch(["Development"])),
     ).toEqual([]);
   });
 
@@ -435,9 +411,7 @@ describe("changedStageSelections — one diff feeds item, risk and decision save
   });
 
   it("reports a newly created item", () => {
-    expect(
-      changedStageSelections(makeSection(), weekItemsPatch(["Testing"])),
-    ).toEqual([
+    expect(changedStageSelections(makeSection(), weekItemsPatch(["Testing"]))).toEqual([
       { recordId: ITEM, productId: PRODUCT, stageNames: ["Testing"] },
     ]);
   });
@@ -456,13 +430,8 @@ describe("changedStageSelections — one diff feeds item, risk and decision save
       },
     ]);
     expect(
-      changedStageSelections(
-        makeSectionWithDecision(["Development"]),
-        decisionPatch(["Testing"]),
-      ),
-    ).toEqual([
-      { recordId: DECISION, productId: PRODUCT, stageNames: ["Testing"] },
-    ]);
+      changedStageSelections(makeSectionWithDecision(["Development"]), decisionPatch(["Testing"])),
+    ).toEqual([{ recordId: DECISION, productId: PRODUCT, stageNames: ["Testing"] }]);
   });
 
   it("reports nothing for patches that are not record saves or without a draft", () => {
@@ -471,8 +440,6 @@ describe("changedStageSelections — one diff feeds item, risk and decision save
         kind: "confirm-carried",
       }),
     ).toEqual([]);
-    expect(changedStageSelections(null, weekItemsPatch(["Testing"]))).toEqual(
-      [],
-    );
+    expect(changedStageSelections(null, weekItemsPatch(["Testing"]))).toEqual([]);
   });
 });

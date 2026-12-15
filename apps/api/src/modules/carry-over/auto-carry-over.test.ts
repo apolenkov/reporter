@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { publishedSnapshotFixture } from "../../test-utils/prisma-test-helper.js";
+import { publishedSnapshotFixture } from "../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import {
   type AutoCarryOverDeps,
   type AutoCarryOverOutcome,
@@ -8,7 +8,7 @@ import {
   carryOverIntoOpenedPeriod,
   runAutoCarryOverWithRetry,
 } from "./auto-carry-over";
-import { CarryOverDomainError } from "./carry-over.service";
+import { CarryOverDomainError } from "./carry-over-2/carry-over.service";
 
 const PUBLISHED_REPORT_ID = "11111111-1111-4111-8111-111111111111";
 const ACTIVE_AUTHOR_ID = "22222222-2222-4222-8222-222222222222";
@@ -27,9 +27,7 @@ function publishedSourcePrisma(
   authorIds: readonly string[],
   activeAuthorIds: readonly string[] = [ACTIVE_AUTHOR_ID],
 ) {
-  const findActiveUsers = vi
-    .fn()
-    .mockResolvedValue(activeAuthorIds.map((id) => ({ id })));
+  const findActiveUsers = vi.fn().mockResolvedValue(activeAuthorIds.map((id) => ({ id })));
   const findTargetSection = vi
     .fn()
     .mockResolvedValue({ id: "77777777-7777-4777-8777-777777777777" });
@@ -65,9 +63,8 @@ function publishedSourcePrisma(
     $executeRaw: vi.fn().mockResolvedValue(1),
     $transaction: vi.fn(),
   };
-  prisma.$transaction.mockImplementation(
-    (callback: (client: typeof prisma) => unknown) =>
-      Promise.resolve(callback(prisma)),
+  prisma.$transaction.mockImplementation((callback: (client: typeof prisma) => unknown) =>
+    Promise.resolve(callback(prisma)),
   );
   return { prisma, findActiveUsers, findTargetSection };
 }
@@ -90,17 +87,17 @@ function buildPublishedSourceDeps(prisma: object) {
 
 describe("buildAutoCarryOverDeps — published source authors", () => {
   it("carries a mixed frozen set only for authors that remain active", async () => {
-    const { prisma, findActiveUsers, findTargetSection } =
-      publishedSourcePrisma([
-        ACTIVE_AUTHOR_ID,
-        DEACTIVATED_AUTHOR_ID,
-        MISSING_AUTHOR_ID,
-      ]);
+    const { prisma, findActiveUsers, findTargetSection } = publishedSourcePrisma([
+      ACTIVE_AUTHOR_ID,
+      DEACTIVATED_AUTHOR_ID,
+      MISSING_AUTHOR_ID,
+    ]);
     const { deps, executeCarryOver } = buildPublishedSourceDeps(prisma);
 
-    await expect(
-      carryOverIntoOpenedPeriod(deps, "target-1"),
-    ).resolves.toMatchObject({ status: "completed", authorCount: 1 });
+    await expect(carryOverIntoOpenedPeriod(deps, "target-1")).resolves.toMatchObject({
+      status: "completed",
+      authorCount: 1,
+    });
     expect(findActiveUsers).toHaveBeenCalledExactlyOnceWith({
       where: {
         id: {
@@ -119,16 +116,15 @@ describe("buildAutoCarryOverDeps — published source authors", () => {
       },
       select: { id: true },
     });
-    expect(executeCarryOver).toHaveBeenCalledExactlyOnceWith(
-      PUBLISHED_REPORT_ID,
-      "target-1",
-    );
+    expect(executeCarryOver).toHaveBeenCalledExactlyOnceWith(PUBLISHED_REPORT_ID, "target-1");
     expect(prisma.reportSection.findMany).not.toHaveBeenCalled();
   });
 
   it("skips missing and deactivated frozen authors without aborting the carry", async () => {
-    const { prisma, findActiveUsers, findTargetSection } =
-      publishedSourcePrisma([DEACTIVATED_AUTHOR_ID, MISSING_AUTHOR_ID], []);
+    const { prisma, findActiveUsers, findTargetSection } = publishedSourcePrisma(
+      [DEACTIVATED_AUTHOR_ID, MISSING_AUTHOR_ID],
+      [],
+    );
     const { deps, executeCarryOver } = buildPublishedSourceDeps(prisma);
 
     await expect(carryOverIntoOpenedPeriod(deps, "target-1")).resolves.toEqual({
@@ -186,18 +182,12 @@ describe("carryOverIntoOpenedPeriod", () => {
     expect(spies.ensureSection).toHaveBeenCalledTimes(2);
     expect(spies.ensureSection).toHaveBeenCalledWith("target-1", "lead-1");
     expect(spies.ensureSection).toHaveBeenCalledWith("target-1", "lead-2");
-    expect(spies.executeCarryOver).toHaveBeenCalledExactlyOnceWith(
-      "source-1",
-      "target-1",
-    );
-    expect(spies.info).toHaveBeenCalledExactlyOnceWith(
-      "auto carry-over completed",
-      {
-        sourceReportId: "source-1",
-        targetReportId: "target-1",
-        authors: 2,
-      },
-    );
+    expect(spies.executeCarryOver).toHaveBeenCalledExactlyOnceWith("source-1", "target-1");
+    expect(spies.info).toHaveBeenCalledExactlyOnceWith("auto carry-over completed", {
+      sourceReportId: "source-1",
+      targetReportId: "target-1",
+      authors: 2,
+    });
     expect(spies.ensureSection.mock.invocationCallOrder.at(-1)).toBeLessThan(
       spies.executeCarryOver.mock.invocationCallOrder[0] ?? 0,
     );
@@ -231,9 +221,7 @@ describe("carryOverIntoOpenedPeriod", () => {
 
     const outcome = await carryOverIntoOpenedPeriod(deps, "target-1");
 
-    expect(spies.findExecutionByDedupeKey).toHaveBeenCalledExactlyOnceWith(
-      "source-1:target-1",
-    );
+    expect(spies.findExecutionByDedupeKey).toHaveBeenCalledExactlyOnceWith("source-1:target-1");
     expect(spies.listActiveSourceAuthorIds).not.toHaveBeenCalled();
     expect(spies.ensureSection).not.toHaveBeenCalled();
     expect(spies.executeCarryOver).not.toHaveBeenCalled();
@@ -264,9 +252,7 @@ describe("carryOverIntoOpenedPeriod", () => {
   it("reports a benign domain rejection as a failed outcome", async () => {
     const { deps, spies } = makeDeps();
     spies.executeCarryOver.mockRejectedValue(
-      new CarryOverDomainError(
-        "Carry-over cannot overwrite a submitted target section.",
-      ),
+      new CarryOverDomainError("Carry-over cannot overwrite a submitted target section."),
     );
 
     const outcome = await carryOverIntoOpenedPeriod(deps, "target-1");
@@ -322,9 +308,7 @@ describe("runAutoCarryOverWithRetry", () => {
       .mockResolvedValueOnce(failed)
       .mockResolvedValueOnce(completed);
 
-    await expect(
-      runAutoCarryOverWithRetry(autoCarryOver, "target-1"),
-    ).resolves.toEqual(completed);
+    await expect(runAutoCarryOverWithRetry(autoCarryOver, "target-1")).resolves.toEqual(completed);
     expect(autoCarryOver).toHaveBeenCalledTimes(2);
   });
 
@@ -339,9 +323,7 @@ describe("runAutoCarryOverWithRetry", () => {
       .fn<(targetReportId: string) => Promise<AutoCarryOverOutcome>>()
       .mockResolvedValue(failed);
 
-    await expect(
-      runAutoCarryOverWithRetry(autoCarryOver, "target-1"),
-    ).resolves.toEqual(failed);
+    await expect(runAutoCarryOverWithRetry(autoCarryOver, "target-1")).resolves.toEqual(failed);
     expect(autoCarryOver).toHaveBeenCalledTimes(1);
   });
 });

@@ -49,33 +49,29 @@ describe("projectActivitySchema", () => {
     );
   });
 
-  it.each(["name", "jiraAccounts"] as const)(
-    "rejects a persisted %s with a null byte",
-    (field) => {
-      const text = "visible\u0000text";
-      const base = {
-        id: ACTIVITY_ID,
-        name: "Ops",
-        groupId: GROUP_ID,
-        archived: false,
-      };
-      const result = projectActivitySchema.safeParse({
-        ...base,
-        [field]: field === "name" ? text : [text],
-      });
-      expect(result.success).toBe(false);
-      expect(result.error?.issues[0]?.path).toEqual(
-        field === "name" ? ["name"] : ["jiraAccounts", 0],
-      );
-    },
-  );
+  it.each(["name", "jiraAccounts"] as const)("rejects a persisted %s with a null byte", (field) => {
+    const text = "visible\u0000text";
+    const base = {
+      id: ACTIVITY_ID,
+      name: "Ops",
+      groupId: GROUP_ID,
+      archived: false,
+    };
+    const result = projectActivitySchema.safeParse({
+      ...base,
+      [field]: field === "name" ? text : [text],
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(
+      field === "name" ? ["name"] : ["jiraAccounts", 0],
+    );
+  });
 
   it("retains write guards for invisible and null-byte text", () => {
     for (const text of [" ".repeat(3), "\u200B\u200D", "visible\u0000text"]) {
-      expect(
-        projectActivityCreateSchema.safeParse({ name: text, groupId: GROUP_ID })
-          .success,
-      ).toBe(false);
+      expect(projectActivityCreateSchema.safeParse({ name: text, groupId: GROUP_ID }).success).toBe(
+        false,
+      );
       expect(
         projectActivityUpdateSchema.safeParse({
           id: ACTIVITY_ID,
@@ -113,10 +109,7 @@ describe("projectActivitySchema", () => {
       jiraAccounts: ["x".repeat(100)],
     };
     expect(projectActivitySchema.safeParse(base).success).toBe(true);
-    expect(
-      projectActivitySchema.safeParse({ ...base, name: "x".repeat(201) })
-        .success,
-    ).toBe(true);
+    expect(projectActivitySchema.safeParse({ ...base, name: "x".repeat(201) }).success).toBe(true);
     expect(
       projectActivitySchema.safeParse({
         ...base,
@@ -129,12 +122,8 @@ describe("projectActivitySchema", () => {
         groupId: GROUP_ID,
       }).success,
     ).toBe(false);
-    expect(projectActivitySchema.safeParse({ ...base, name: "" }).success).toBe(
-      false,
-    );
-    expect(
-      projectActivitySchema.safeParse({ ...base, jiraAccounts: [""] }).success,
-    ).toBe(false);
+    expect(projectActivitySchema.safeParse({ ...base, name: "" }).success).toBe(false);
+    expect(projectActivitySchema.safeParse({ ...base, jiraAccounts: [""] }).success).toBe(false);
     expect(
       projectActivitySchema.parse({
         ...base,
@@ -168,9 +157,7 @@ describe("projectActivitySchema", () => {
       linkedProductIds: [PRODUCT_ID, PRODUCT_ID],
     });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe(
-      "linkedProductIds must not contain duplicates",
-    );
+    expect(result.error?.issues[0]?.message).toBe("linkedProductIds must not contain duplicates");
   });
 
   it("rejects a create whose linkedProductIds repeat a product id in a different case", () => {
@@ -180,9 +167,7 @@ describe("projectActivitySchema", () => {
       linkedProductIds: [OTHER_PRODUCT_ID.toUpperCase(), OTHER_PRODUCT_ID],
     });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe(
-      "linkedProductIds must not contain duplicates",
-    );
+    expect(result.error?.issues[0]?.message).toBe("linkedProductIds must not contain duplicates");
   });
 
   it("normalizes an uppercase linkedProductId to lowercase", () => {
@@ -277,9 +262,7 @@ describe("projectActivitySchema", () => {
       linkedProductIds: [PRODUCT_ID, PRODUCT_ID],
     });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe(
-      "linkedProductIds must not contain duplicates",
-    );
+    expect(result.error?.issues[0]?.message).toBe("linkedProductIds must not contain duplicates");
   });
 
   it("accepts an update whose linkedProductIds are unique", () => {
@@ -293,10 +276,9 @@ describe("projectActivitySchema", () => {
   });
 
   it("requires both sides of the attach/detach edge", () => {
-    expect(
-      projectActivityLeadEdgeSchema.safeParse({ activityId: ACTIVITY_ID })
-        .success,
-    ).toBe(false);
+    expect(projectActivityLeadEdgeSchema.safeParse({ activityId: ACTIVITY_ID }).success).toBe(
+      false,
+    );
     expect(
       projectActivityLeadEdgeSchema.safeParse({
         activityId: ACTIVITY_ID,

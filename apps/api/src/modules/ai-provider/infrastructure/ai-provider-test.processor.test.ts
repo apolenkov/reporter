@@ -2,8 +2,8 @@ import type { AiProviderConfigurationRead } from "@weeklyreport/shared";
 import { type Job, UnrecoverableError } from "bullmq";
 import { describe, expect, it, vi } from "vitest";
 
-import { type AppLogger, createNullLogger } from "../../../lib/logger.js";
-import { AiProviderConfigurationService } from "../application/ai-provider.service.js";
+import { type AppLogger, createNullLogger } from "../../../lib/logger/logger.js";
+import { AiProviderConfigurationService } from "../application/ai-provider/ai-provider.service.js";
 import {
   type Completion,
   createJob,
@@ -18,9 +18,7 @@ import {
 import { AiProviderTestProcessor } from "./ai-provider-test.processor.js";
 import type { AiProviderTestJobData } from "./ai-provider-test.queue.js";
 
-const createExecutionHarness = (
-  initialState: "queued" | "completed" = "queued",
-) => {
+const createExecutionHarness = (initialState: "queued" | "completed" = "queued") => {
   let state: ExecutionState = initialState;
   const stateHistory: ExecutionState[] = [state];
   let executionAttempt: number | null = null;
@@ -34,10 +32,7 @@ const createExecutionHarness = (
       if (state === "running" && executionAttempt === attempt) {
         return Promise.resolve(false);
       }
-      if (
-        state === "running" &&
-        (executionAttempt === null || executionAttempt > attempt)
-      ) {
+      if (state === "running" && (executionAttempt === null || executionAttempt > attempt)) {
         return Promise.resolve(false);
       }
       state = "running";
@@ -122,10 +117,9 @@ describe("AiProviderTestProcessor.processJob", () => {
     const processor = createProcessor(harness.repository, vi.fn());
 
     await expect(
-      (processor as unknown as ProcessorTestSeam).processJob({
-        ...createJob(),
-        data: {},
-      } as Job<AiProviderTestJobData>),
+      (processor as unknown as ProcessorTestSeam).processJob(
+        Object.assign(createJob(), { data: {} }) as Job<AiProviderTestJobData>,
+      ),
     ).rejects.toBeInstanceOf(UnrecoverableError);
     expect(harness.repository.startExecution).not.toHaveBeenCalled();
   });
@@ -137,10 +131,7 @@ describe("AiProviderTestProcessor.processJob", () => {
 
     await (processor as unknown as ProcessorTestSeam).processJob(createJob());
 
-    expect(harness.repository.startExecution).toHaveBeenCalledWith(
-      "execution-1",
-      1,
-    );
+    expect(harness.repository.startExecution).toHaveBeenCalledWith("execution-1", 1);
     expect(harness.repository.getExecution).not.toHaveBeenCalled();
     expect(executeTest).not.toHaveBeenCalled();
     expect(harness.repository.completeExecution).not.toHaveBeenCalled();
@@ -157,11 +148,7 @@ describe("AiProviderTestProcessor.processJob", () => {
 
     await (processor as unknown as ProcessorTestSeam).processJob(createJob());
 
-    expect(harness.stateHistory).toStrictEqual([
-      "queued",
-      "running",
-      "completed",
-    ]);
+    expect(harness.stateHistory).toStrictEqual(["queued", "running", "completed"]);
     expect(harness.completion()).toStrictEqual({
       outcome: "configuration_error",
       failureCode: "provider_authentication_failed",
@@ -182,9 +169,7 @@ describe("AiProviderTestProcessor.processJob", () => {
     },
     {
       label: "schema contract failure",
-      error: new Error(
-        "provider response failed schema validation sk-schema-secret",
-      ),
+      error: new Error("provider response failed schema validation sk-schema-secret"),
       outcome: "incompatible",
       failureCode: "provider_contract_incompatible",
     },
@@ -203,35 +188,26 @@ describe("AiProviderTestProcessor.processJob", () => {
 
       await (processor as unknown as ProcessorTestSeam).processJob(createJob());
 
-      expect(harness.stateHistory).toStrictEqual([
-        "queued",
-        "running",
-        "completed",
-      ]);
+      expect(harness.stateHistory).toStrictEqual(["queued", "running", "completed"]);
       expect(harness.completion()).toStrictEqual({
         outcome,
         failureCode,
         checks: [],
       });
-      expect(
-        JSON.stringify(harness.repository.completeExecution.mock.calls),
-      ).not.toContain("sk-");
+      expect(JSON.stringify(harness.repository.completeExecution.mock.calls)).not.toContain("sk-");
     },
   );
 
   it("reclaims a stalled retry and prevents the late old worker from completing its newer claim", async () => {
     const harness = createExecutionHarness();
-    const firstProviderResponse =
-      Promise.withResolvers<AiProviderConfigurationRead>();
+    const firstProviderResponse = Promise.withResolvers<AiProviderConfigurationRead>();
     const executeTest = vi
       .fn()
       .mockReturnValueOnce(firstProviderResponse.promise)
       .mockResolvedValueOnce(executedTest());
     const processor = createProcessor(harness.repository, executeTest);
 
-    const firstAttempt = (processor as unknown as ProcessorTestSeam).processJob(
-      createJob(),
-    );
+    const firstAttempt = (processor as unknown as ProcessorTestSeam).processJob(createJob());
     await vi.waitFor(() => expect(executeTest).toHaveBeenCalledTimes(1));
 
     await (processor as unknown as ProcessorTestSeam).processJob({
@@ -242,16 +218,8 @@ describe("AiProviderTestProcessor.processJob", () => {
     firstProviderResponse.resolve(executedTest());
     await firstAttempt;
 
-    expect(harness.stateHistory).toStrictEqual([
-      "queued",
-      "running",
-      "running",
-    ]);
-    expect(harness.repository.startExecution).toHaveBeenNthCalledWith(
-      2,
-      "execution-1",
-      2,
-    );
+    expect(harness.stateHistory).toStrictEqual(["queued", "running", "running"]);
+    expect(harness.repository.startExecution).toHaveBeenNthCalledWith(2, "execution-1", 2);
     expect(harness.repository.completeExecution).not.toHaveBeenCalled();
   });
 });

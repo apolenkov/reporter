@@ -4,15 +4,9 @@ import {
   type Report,
   type ReportSectionStatus,
 } from "@prisma/client";
-import {
-  computeReminderFireAt,
-  reminderPolicyAppliesTo,
-} from "@weeklyreport/shared";
+import { computeReminderFireAt, reminderPolicyAppliesTo } from "@weeklyreport/shared";
 
-import {
-  ACTION_LOG_IDS,
-  REMINDER_POLICY_IDS,
-} from "../simple/seed-simple.access-and-policies.js";
+import { ACTION_LOG_IDS, REMINDER_POLICY_IDS } from "../simple/seed-simple.access-and-policies.js";
 import { PROJECT_ACTIVITY_IDS } from "../simple/seed-simple.activities.js";
 import { STRESS_PROJECT_IDS } from "../stress/seed-stress-ids.js";
 import {
@@ -52,10 +46,7 @@ interface PendingReopenRequestJourneyRow {
   readonly id: string;
   readonly reportSection: {
     readonly status: ReportSectionStatus;
-    readonly report: Pick<
-      Report,
-      "id" | "archived" | "periodState" | "periodStatus"
-    >;
+    readonly report: Pick<Report, "id" | "archived" | "periodState" | "periodStatus">;
   };
 }
 
@@ -66,33 +57,22 @@ export function assertActiveReminderRuleIntegrity(
   const problems = rules.flatMap((rule) => {
     const reportDeadline = rule.report.deadline;
     if (!reportDeadline) return [`${rule.id}: report deadline is absent`];
-    const expectedFireAt = computeReminderFireAt(
-      reportDeadline,
-      rule.policy.offsetMinutes,
-    );
+    const expectedFireAt = computeReminderFireAt(reportDeadline, rule.policy.offsetMinutes);
     const valid =
       rule.kind === rule.policy.kind &&
       rule.timezone === rule.policy.timezone &&
       rule.deadline.getTime() === reportDeadline.getTime() &&
       rule.fireAt.getTime() === expectedFireAt.getTime() &&
       reminderPolicyAppliesTo(rule.policy, reportDeadline);
-    return valid
-      ? []
-      : [`${rule.id}: schedule does not match report and policy`];
+    return valid ? [] : [`${rule.id}: schedule does not match report and policy`];
   });
-  requireTrue(
-    problems.length === 0,
-    `demo reminder integrity failed: ${problems.join("; ")}`,
-  );
+  requireTrue(problems.length === 0, `demo reminder integrity failed: ${problems.join("; ")}`);
 }
 
 export function assertPendingReopenRequestIntegrity(
   requests: readonly PendingReopenRequestJourneyRow[],
 ): void {
-  requireTrue(
-    requests.length === 1,
-    "demo includes exactly one actionable pending reopen request",
-  );
+  requireTrue(requests.length === 1, "demo includes exactly one actionable pending reopen request");
   const invalidIds = requests
     .filter(
       ({ reportSection }) =>
@@ -126,10 +106,7 @@ async function runMinimalJourney(
   });
   const message = (value: string): string => `${profileLabel} ${value}`;
   requireTrue(active?.periodState === "open", message("active report is open"));
-  requireTrue(
-    (active?.sections.length ?? 0) > 0,
-    message("lead section exists"),
-  );
+  requireTrue((active?.sections.length ?? 0) > 0, message("lead section exists"));
   const section = active?.sections[0];
   requireTrue(section?.status === "draft", message("lead section is draft"));
   requireTrue((section?.items.length ?? 0) > 0, message("draft has an item"));
@@ -148,10 +125,7 @@ async function runDemoJourney(
   const healthSet = new Set(health.map(({ status }) => String(status)));
   const sectionSet = new Set(sections.map(({ status }) => status));
 
-  requireTrue(
-    roleSet.size === CANONICAL_ROLE_COUNT,
-    "demo exposes all four roles",
-  );
+  requireTrue(roleSet.size === CANONICAL_ROLE_COUNT, "demo exposes all four roles");
   requireTrue(
     ["green", "yellow", "red"].every((status) => healthSet.has(status)),
     "demo exposes all three health states",
@@ -160,10 +134,7 @@ async function runDemoJourney(
     sectionSet.has("draft") && sectionSet.has("submitted"),
     "demo contrasts draft and submitted sections",
   );
-  requireTrue(
-    published?.periodState === "published",
-    "demo includes a published period",
-  );
+  requireTrue(published?.periodState === "published", "demo includes a published period");
   assertActiveReminderRuleIntegrity(reminders);
   assertPendingReopenRequestIntegrity(reopen);
   requireTrue(
@@ -175,29 +146,28 @@ async function runDemoJourney(
 async function runFullJourney(prisma: PrismaClient): Promise<void> {
   await runDemoJourney(prisma, LEAD_OLGA_ID, "full");
   const scope = SEED_PROFILE_SCOPES.full;
-  const [admin, archived, activities, reopen, policies, actionLogs, settings] =
-    await Promise.all([
-      prisma.user.findUnique({ where: { id: ADMIN_USER_ID } }),
-      prisma.report.count({
-        where: {
-          id: { in: [...scope.reportIds] },
-          periodState: "archived",
-        },
-      }),
-      prisma.projectActivity.count({
-        where: { id: { in: [...PROJECT_ACTIVITY_IDS] } },
-      }),
-      prisma.reopenRequest.count({
-        where: { reportSection: { reportId: { in: [...scope.reportIds] } } },
-      }),
-      prisma.reminderPolicy.count({
-        where: { id: { in: [...REMINDER_POLICY_IDS] } },
-      }),
-      prisma.userActionLog.count({
-        where: { id: { in: [...ACTION_LOG_IDS] } },
-      }),
-      prisma.appSettings.findUnique({ where: { id: "singleton" } }),
-    ]);
+  const [admin, archived, activities, reopen, policies, actionLogs, settings] = await Promise.all([
+    prisma.user.findUnique({ where: { id: ADMIN_USER_ID } }),
+    prisma.report.count({
+      where: {
+        id: { in: [...scope.reportIds] },
+        periodState: "archived",
+      },
+    }),
+    prisma.projectActivity.count({
+      where: { id: { in: [...PROJECT_ACTIVITY_IDS] } },
+    }),
+    prisma.reopenRequest.count({
+      where: { reportSection: { reportId: { in: [...scope.reportIds] } } },
+    }),
+    prisma.reminderPolicy.count({
+      where: { id: { in: [...REMINDER_POLICY_IDS] } },
+    }),
+    prisma.userActionLog.count({
+      where: { id: { in: [...ACTION_LOG_IDS] } },
+    }),
+    prisma.appSettings.findUnique({ where: { id: "singleton" } }),
+  ]);
 
   requireTrue(admin?.role === "admin", "full includes admin identity");
   requireTrue(archived > 0, "full includes archived history");
@@ -223,16 +193,10 @@ async function runStressJourney(prisma: PrismaClient): Promise<void> {
     projects === STRESS_PROJECT_IDS.length,
     "stress includes every deterministic volume project",
   );
-  requireTrue(
-    items >= STRESS_PROJECT_IDS.length,
-    "stress includes query and pagination volume",
-  );
+  requireTrue(items >= STRESS_PROJECT_IDS.length, "stress includes query and pagination volume");
 }
 
-export async function runProfileJourney(
-  prisma: PrismaClient,
-  profile: SeedProfile,
-): Promise<void> {
+export async function runProfileJourney(prisma: PrismaClient, profile: SeedProfile): Promise<void> {
   const journeys = {
     minimal: runMinimalJourney,
     demo: runDemoJourney,

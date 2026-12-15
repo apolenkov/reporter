@@ -13,12 +13,8 @@ describe("canonical init migration", () => {
   });
 
   it("enforces coherent reminder execution lifecycle outcomes", () => {
-    expect(migration).toContain(
-      'CONSTRAINT "ReminderExecution_lifecycle_check"',
-    );
-    expect(migration).toContain(
-      '"status" = \'sent\' AND "sentAt" IS NOT NULL AND "error" IS NULL',
-    );
+    expect(migration).toContain('CONSTRAINT "ReminderExecution_lifecycle_check"');
+    expect(migration).toContain('"status" = \'sent\' AND "sentAt" IS NOT NULL AND "error" IS NULL');
     expect(migration).toContain(
       '"status" = \'failed\' AND "sentAt" IS NULL AND "error" IS NOT NULL',
     );
@@ -43,26 +39,16 @@ describe("canonical init migration", () => {
   });
 
   it("binds each reminder policy kind to its only supported audience", () => {
-    expect(migration).toContain(
-      'CONSTRAINT "ReminderPolicy_kind_audience_check"',
-    );
-    expect(migration).toContain(
-      "\"kind\" = 'deadline' AND \"audience\" = 'LEAD_WITH_DRAFT'",
-    );
-    expect(migration).toContain(
-      "\"kind\" = 'escalation' AND \"audience\" = 'HEAD_OF_LATE'",
-    );
+    expect(migration).toContain('CONSTRAINT "ReminderPolicy_kind_audience_check"');
+    expect(migration).toContain("\"kind\" = 'deadline' AND \"audience\" = 'LEAD_WITH_DRAFT'");
+    expect(migration).toContain("\"kind\" = 'escalation' AND \"audience\" = 'HEAD_OF_LATE'");
   });
 
   it("requires explicit stages for product records and none for activities", () => {
-    expect(
-      migration.match(/"stageNames" TEXT\[\] NOT NULL DEFAULT/g),
-    ).toHaveLength(3);
+    expect(migration.match(/"stageNames" TEXT\[\] NOT NULL DEFAULT/g)).toHaveLength(3);
     expect(migration).toContain('CONSTRAINT "Item_parent_stage_names_check"');
     expect(migration).toContain('CONSTRAINT "Risk_parent_stage_names_check"');
-    expect(migration).toContain(
-      'CONSTRAINT "Decision_parent_stage_names_check"',
-    );
+    expect(migration).toContain('CONSTRAINT "Decision_parent_stage_names_check"');
   });
 
   it("requires a reason only while an item is paused", () => {
@@ -76,13 +62,9 @@ describe("canonical init migration", () => {
   });
 
   it("requires an immutable snapshot for published reports", () => {
-    expect(migration).toContain(
-      'CONSTRAINT "Report_published_requires_snapshot"',
-    );
+    expect(migration).toContain('CONSTRAINT "Report_published_requires_snapshot"');
     expect(migration).toContain('"publishedAt" IS NOT NULL');
-    expect(migration).toContain(
-      "(\"publishedSnapshot\"->>'publishedAt') IS NOT NULL",
-    );
+    expect(migration).toContain("(\"publishedSnapshot\"->>'publishedAt') IS NOT NULL");
     expect(migration).toContain(
       "((\"publishedSnapshot\"->>'publishedAt')::timestamptz AT TIME ZONE 'UTC') = \"publishedAt\"",
     );
@@ -128,9 +110,7 @@ describe("canonical init migration", () => {
     expect(migration).toContain(
       'CREATE INDEX "PublishedSearchDocument_searchTsv_idx" ON "PublishedSearchDocument" USING GIN ("searchTsv")',
     );
-    expect(migration).toContain(
-      '"searchTsv" tsvector GENERATED ALWAYS AS (to_tsvector',
-    );
+    expect(migration).toContain('"searchTsv" tsvector GENERATED ALWAYS AS (to_tsvector');
     expect(migration).toContain(
       'CONSTRAINT "PublishedSectionScope_reportId_fkey" FOREIGN KEY ("reportId") REFERENCES "Report"("id") ON DELETE CASCADE',
     );
@@ -221,16 +201,12 @@ describe("canonical init migration", () => {
       "ProjectActivity",
       "Stage",
     ]) {
-      expect(migration).toContain(
-        `AFTER INSERT OR UPDATE OR DELETE ON "${table}"`,
-      );
+      expect(migration).toContain(`AFTER INSERT OR UPDATE OR DELETE ON "${table}"`);
     }
   });
 
   it("provisions both required configuration singletons", () => {
-    expect(migration).toContain(
-      `INSERT INTO "AppSettings" ("id", "updatedAt")`,
-    );
+    expect(migration).toContain(`INSERT INTO "AppSettings" ("id", "updatedAt")`);
     expect(migration).toContain(`VALUES ('singleton', CURRENT_TIMESTAMP)`);
     expect(migration).toContain(
       `INSERT INTO "Organization" ("id", "shortName", "fullName", "updatedAt")`,
@@ -243,15 +219,10 @@ describe("canonical init migration", () => {
 });
 
 describe("pdf export recovery additive migration", () => {
-  const upgradeUrl = new URL(
-    "./20260921120000_pdf_export_recovery/migration.sql",
-    import.meta.url,
-  );
+  const upgradeUrl = new URL("./20260921120000_pdf_export_recovery/migration.sql", import.meta.url);
 
   it("keeps the canonical init schema free of recovery state", () => {
-    const pdfExportJob = /CREATE TABLE "PdfExportJob" \([\s\S]*?\n\);/u.exec(
-      migration,
-    )?.[0];
+    const pdfExportJob = /CREATE TABLE "PdfExportJob" \([\s\S]*?\n\);/u.exec(migration)?.[0];
     expect(pdfExportJob).toBeDefined();
     expect(pdfExportJob).not.toContain('"generation"');
     expect(migration).not.toContain("recovery_required");

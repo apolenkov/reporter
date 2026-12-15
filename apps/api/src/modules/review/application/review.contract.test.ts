@@ -1,10 +1,7 @@
-import {
-  type SubmissionDashboardRow,
-  submissionDashboardRowSchema,
-} from "@weeklyreport/shared";
+import { type SubmissionDashboardRow, submissionDashboardRowSchema } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { type ReviewRepository, ReviewService } from "./review.service";
 
@@ -29,9 +26,7 @@ function makeRow(
 function createRepository(rows: SubmissionDashboardRow[]): ReviewRepository {
   return {
     getSubmissionDashboard: (activeReportId) =>
-      Promise.resolve(
-        activeReportId === REPORT_ID ? structuredClone(rows) : [],
-      ),
+      Promise.resolve(activeReportId === REPORT_ID ? structuredClone(rows) : []),
   };
 }
 
@@ -39,9 +34,7 @@ describe("ReviewService output contract", () => {
   it("returns an empty dashboard when the repository has no rows", async () => {
     const service = new ReviewService(createRepository([]), createNullLogger());
 
-    await expect(
-      service.getSubmissionDashboard(REPORT_ID, ADMIN_SESSION),
-    ).resolves.toEqual([]);
+    await expect(service.getSubmissionDashboard(REPORT_ID, ADMIN_SESSION)).resolves.toEqual([]);
   });
 
   it("strips unknown repository fields from dashboard rows", async () => {
@@ -59,10 +52,7 @@ describe("ReviewService output contract", () => {
     };
     const service = new ReviewService(repository, createNullLogger());
 
-    const result = await service.getSubmissionDashboard(
-      REPORT_ID,
-      ADMIN_SESSION,
-    );
+    const result = await service.getSubmissionDashboard(REPORT_ID, ADMIN_SESSION);
 
     expect(result).toHaveLength(1);
     expect("extraField" in expectDefined(result[0])).toBe(false);
@@ -93,21 +83,10 @@ describe("ReviewService output contract", () => {
     };
     const service = new ReviewService(repository, createNullLogger());
 
-    const result = await service.getSubmissionDashboard(
-      REPORT_ID,
-      ADMIN_SESSION,
-    );
+    const result = await service.getSubmissionDashboard(REPORT_ID, ADMIN_SESSION);
 
-    expect(result.map(({ leadName }) => leadName)).toEqual([
-      "Zulu",
-      "Alpha",
-      "Bravo",
-    ]);
-    expect(rows.map(({ leadName }) => leadName)).toEqual([
-      "Bravo",
-      "Alpha",
-      "Zulu",
-    ]);
+    expect(result.map(({ leadName }) => leadName)).toEqual(["Zulu", "Alpha", "Bravo"]);
+    expect(rows.map(({ leadName }) => leadName)).toEqual(["Bravo", "Alpha", "Zulu"]);
   });
 
   it("uses Russian collation for equal-status lead names", async () => {
@@ -125,10 +104,7 @@ describe("ReviewService output contract", () => {
       createNullLogger(),
     );
 
-    const result = await service.getSubmissionDashboard(
-      REPORT_ID,
-      ADMIN_SESSION,
-    );
+    const result = await service.getSubmissionDashboard(REPORT_ID, ADMIN_SESSION);
 
     expect(result.map(({ leadName }) => leadName)).toEqual(["Альфа", "Alpha"]);
   });

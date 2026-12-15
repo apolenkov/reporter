@@ -3,9 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const client = vi.hoisted(() => ({
   connect: vi.fn(() => Promise.resolve()),
   end: vi.fn(() => Promise.resolve()),
-  query: vi.fn<() => Promise<{ rows: { datname: string }[] }>>(() =>
-    Promise.resolve({ rows: [] }),
-  ),
+  query: vi.fn<() => Promise<{ rows: { datname: string }[] }>>(() => Promise.resolve({ rows: [] })),
 }));
 const Client = vi.hoisted(() =>
   vi.fn(
@@ -22,8 +20,7 @@ vi.mock("pg", () => ({ default: { Client } }));
 import { createE2eDatabase } from "./create-e2e-database.js";
 
 const environment = {
-  E2E_DATABASE_URL:
-    "postgresql://weeklyreport:secret@127.0.0.1:5432/weeklyreport_e2e",
+  E2E_DATABASE_URL: "postgresql://weeklyreport:secret@127.0.0.1:5432/weeklyreport_e2e",
   NODE_ENV: "test",
   PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "e2e test database only",
 } as const;
@@ -40,8 +37,7 @@ describe("create E2E database boundary", () => {
     await expect(
       createE2eDatabase({
         ...environment,
-        E2E_DATABASE_URL:
-          "postgresql://weeklyreport:secret@127.0.0.1:5432/weeklyreport_dev",
+        E2E_DATABASE_URL: "postgresql://weeklyreport:secret@127.0.0.1:5432/weeklyreport_dev",
       }),
     ).rejects.toThrow(/not one of/u);
     expect(Client).not.toHaveBeenCalled();
@@ -62,8 +58,7 @@ describe("create E2E database boundary", () => {
   it("connects to maintenance postgres only after the guard passes", async () => {
     await expect(createE2eDatabase(environment)).resolves.toBeUndefined();
     expect(Client).toHaveBeenCalledWith({
-      connectionString:
-        "postgresql://weeklyreport:secret@127.0.0.1:5432/postgres",
+      connectionString: "postgresql://weeklyreport:secret@127.0.0.1:5432/postgres",
     });
     expect(client.connect).toHaveBeenCalledOnce();
     expect(client.query).toHaveBeenCalledWith(
@@ -144,21 +139,15 @@ it.each([
   const events: string[] = [];
   client.connect.mockImplementation(() => {
     events.push("connect");
-    return scenario.connectFailed
-      ? Promise.reject(scenario.primary)
-      : Promise.resolve();
+    return scenario.connectFailed ? Promise.reject(scenario.primary) : Promise.resolve();
   });
   client.query.mockImplementation(() => {
     events.push("query");
-    return scenario.queryFailed
-      ? Promise.reject(scenario.primary)
-      : Promise.resolve({ rows: [] });
+    return scenario.queryFailed ? Promise.reject(scenario.primary) : Promise.resolve({ rows: [] });
   });
   client.end.mockImplementation(() => {
     events.push("end");
-    return scenario.endFailed
-      ? Promise.reject(cleanupError)
-      : Promise.resolve();
+    return scenario.endFailed ? Promise.reject(cleanupError) : Promise.resolve();
   });
   const operation = createE2eDatabase(environment);
   const hasPrimary = scenario.connectFailed || scenario.queryFailed;

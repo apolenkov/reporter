@@ -10,11 +10,11 @@ activity records in
 `apps/web/src/features/report-sections/ui/activity/unified-activity-section.tsx`,
 slide grouping in `apps/web/src/features/slides/ui/lead/lead-slides-deck-view.tsx`,
 and the head report in
-`apps/web/src/features/report-pages/ui/weekly/weekly-report-page.tsx`.
+`apps/web/src/features/report-pages/ui/weekly/weekly-report-page/weekly-report-page.tsx`.
 The API entry points are
 `apps/api/src/infrastructure/trpc/routers/activity.router.ts`,
-`apps/api/src/infrastructure/trpc/routers/project-activity.router.ts`, and
-`apps/api/src/infrastructure/trpc/routers/weekly-report.router.ts`.
+`apps/api/src/infrastructure/trpc/routers/lead-form-retained-records/project-activity.router.ts`, and
+`apps/api/src/infrastructure/trpc/routers/reports/weekly-report.router.ts`.
 
 ## Requirements
 

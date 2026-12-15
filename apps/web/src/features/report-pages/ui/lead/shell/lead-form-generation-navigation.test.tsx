@@ -3,13 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,7 +14,7 @@ import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import type { KanbanItem } from "../../../../report-sections";
-import { LeadForm } from "./lead-form";
+import { LeadForm } from "./lead-form-unfinished-save/lead-form";
 
 const { captureQuickAddSave } = vi.hoisted(() => ({
   captureQuickAddSave: vi.fn(),
@@ -31,9 +25,9 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("../../../../report-sections/client", async () => {
-  const actual = await vi.importActual<
-    typeof import("../../../../report-sections/client")
-  >("../../../../report-sections/client");
+  const actual = await vi.importActual<typeof import("../../../../report-sections/client")>(
+    "../../../../report-sections/client",
+  );
   return {
     ...actual,
     useLeadFormWritePort: () => ({
@@ -62,16 +56,12 @@ vi.mock("../../../../report-sections/client", async () => {
   };
 });
 vi.mock("../../../../report-sections", async () => {
-  const actual = await vi.importActual<
-    typeof import("../../../../report-sections")
-  >("../../../../report-sections");
+  const actual = await vi.importActual<typeof import("../../../../report-sections")>(
+    "../../../../report-sections",
+  );
   return {
     ...actual,
-    buildLeadFormLoadedViewModel: ({
-      draftSection,
-    }: {
-      draftSection: ReportSectionReadModel;
-    }) => ({
+    buildLeadFormLoadedViewModel: ({ draftSection }: { draftSection: ReportSectionReadModel }) => ({
       products: [
         {
           id: "33333333-3333-4333-8333-333333333333",
@@ -89,23 +79,23 @@ vi.mock("../../../../report-sections", async () => {
 vi.mock("../../../../../shared/hooks/browser/use-fullscreen", () => ({
   useFullscreen: () => ({ isFullscreen: false, toggle: vi.fn() }),
 }));
-vi.mock("./use-lead-form-foreign-content-purge", () => ({
+vi.mock("./use-lead-form-data/use-lead-form-foreign-content-purge", () => ({
   useLeadFormForeignContentPurge: () => undefined,
 }));
-vi.mock("./use-lead-form-redirects", () => ({
+vi.mock("./use-lead-form-data/use-lead-form-redirects", () => ({
   useLeadFormRedirects: () => undefined,
 }));
-vi.mock("../chrome/use-lead-form-write-actions", () => ({
+vi.mock("../chrome/overview-completion-focus/use-lead-form-write-actions", () => ({
   useLeadFormWriteActions: () => ({ handleSubmit: vi.fn() }),
 }));
-vi.mock("../chrome/use-lead-form-chrome", () => ({
+vi.mock("../chrome/overview-completion-focus/use-lead-form-chrome", () => ({
   useLeadFormChrome: ({ pinnedReportId }: { pinnedReportId: string }) => ({
     selectedPeriodId: pinnedReportId,
     showArchivePeriods: false,
     setShowArchivePeriods: vi.fn(),
   }),
 }));
-vi.mock("./lead-form-loaded", () => ({
+vi.mock("./lead-form-loaded-inputs/lead-form-loaded", () => ({
   LeadFormLoaded: ({
     draftSection,
     draftActions,
@@ -119,10 +109,7 @@ vi.mock("./lead-form-loaded", () => ({
   }) => (
     <section>
       <output>{`${draftSection.reportId}:${draftSection.items.length}`}</output>
-      <button
-        type="button"
-        onClick={() => draftActions.onQuickAdd("current-item")}
-      >
+      <button type="button" onClick={() => draftActions.onQuickAdd("current-item")}>
         Open quick add
       </button>
       {draftActions.quickAddItem ? <span>Quick add open</span> : null}
@@ -164,10 +151,7 @@ function makeProviders() {
     {
       path: ["leadForm", "byPeriod"],
       queryByInput: (input) => ({
-        section:
-          (input as { reportId: string }).reportId === "report-a"
-            ? reportA
-            : reportB,
+        section: (input as { reportId: string }).reportId === "report-a" ? reportA : reportB,
         readOnly: false,
         canRequestReopen: false,
         publishedLineage: { itemStableIds: [], decisionStableIds: [] },
@@ -193,9 +177,7 @@ function makeProviders() {
             isAuthenticated: true,
           }}
         >
-          <TRPCProxyContext.Provider value={proxy}>
-            {children}
-          </TRPCProxyContext.Provider>
+          <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
         </SessionContext.Provider>
       </QueryClientProvider>
     );
@@ -242,9 +224,7 @@ describe("LeadForm generation navigation", () => {
     expect(captured["reports.saveDraft"]?.calls).toEqual([]);
 
     rendered.rerender(<LeadForm reportId="report-a" />);
-    await waitFor(() =>
-      expect(screen.getByText("report-a:0")).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText("report-a:0")).toBeInTheDocument());
   });
 
   it("does not restore a quick-add dialog after the persistent editor returns from report B", async () => {

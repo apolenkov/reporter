@@ -5,23 +5,23 @@ export {
   LeadFormDomainError,
   LeadFormService,
   ReopenRequestError,
-} from "./application/lead-form.service.js";
+} from "./application/lead-form/lead-form.service.js";
 export {
   ReportSectionAccessError,
   ReportSectionDomainError,
   ReportSectionNotFoundError,
   ReportSectionsService,
   SectionVersionConflictError,
-} from "./application/report-sections.service.js";
-export { RetainedIncompleteRecordsService } from "./application/retained-incomplete-records.service.js";
-export { applyRevokeTransition } from "./application/revoke-transition.js";
+} from "./application/report-sections/report-sections.service.js";
+export { RetainedIncompleteRecordsService } from "./application/report-sections-2/retained-incomplete-records.service.js";
+export { applyRevokeTransition } from "./application/report-sections-2/revoke-transition.js";
 export { filterSectionToSharedProducts } from "./domain/lead-form-cross-author-scope.js";
-export { LeadFormPrismaRepository } from "./infrastructure/lead-form.prisma-repository.js";
+export { LeadFormPrismaRepository } from "./infrastructure/lead-form/lead-form.prisma-repository.js";
 export {
   filterPublishedSnapshotForSession,
   publishedReportScopeWhere,
   requireScopedPublishedSnapshot,
-} from "./infrastructure/published-report-scope.js";
+} from "./infrastructure/published-lineage-interleaving/published-report-scope.js";
 export { ReportSectionsModule } from "./report-sections.module.js";
 export {
   buildAssembledReportFromPrismaRow,

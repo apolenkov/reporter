@@ -9,15 +9,15 @@ import { resolveProviderProfile } from "../domain/provider-profile.js";
 import type {
   NewAiProviderRevision,
   StoredAiProviderRevision,
-} from "../infrastructure/ai-provider.repository.js";
+} from "../infrastructure/ai-provider/ai-provider.repository.js";
+import type { AesGcmCredentialCodec } from "../infrastructure/ai-provider/credential-codec.js";
 import { AI_PROVIDER_TEST_SUITE_VERSION } from "../infrastructure/ai-provider-test.queue.js";
-import type { AesGcmCredentialCodec } from "../infrastructure/credential-codec.js";
 import {
   AiProviderConfigurationError,
   type AiProviderServiceDependencies,
   credentialFrom,
   toPrismaProfile,
-} from "./ai-provider.service-support.js";
+} from "./ai-provider/ai-provider.service-support.js";
 
 const GENERATION_ROLE = "generation" as const;
 const EMBEDDINGS_ROLE = "embeddings" as const;
@@ -106,22 +106,17 @@ export const resolveDraftCredentials = ({
   credentialSource: StoredAiProviderRevision | null;
   revisionId: string;
 }>): DraftCredentials => {
-  const separateEmbeddings =
-    profile.embeddings.mode === "separate" ? profile.embeddings : null;
+  const separateEmbeddings = profile.embeddings.mode === "separate" ? profile.embeddings : null;
   const embeddingCredentialInput =
-    draft.embeddings.mode === "separate"
-      ? draft.embeddings.credential
-      : undefined;
+    draft.embeddings.mode === "separate" ? draft.embeddings.credential : undefined;
   const generationCredential = retainedOrNewCredential(
     dependencies,
     draft.generation.credential,
     credentialSource,
     {
       profileMatches:
-        credentialSource?.generationProfile ===
-          toPrismaProfile(profile.generation.profile) &&
-        credentialSource.generationEndpointIdentity ===
-          profile.generation.endpointIdentity,
+        credentialSource?.generationProfile === toPrismaProfile(profile.generation.profile) &&
+        credentialSource.generationEndpointIdentity === profile.generation.endpointIdentity,
       role: GENERATION_ROLE,
       revisionId,
     },
@@ -131,27 +126,19 @@ export const resolveDraftCredentials = ({
     "A generation credential is required when its connection changes",
   );
   const embeddingCredential = separateEmbeddings
-    ? retainedOrNewCredential(
-        dependencies,
-        embeddingCredentialInput,
-        credentialSource,
-        {
-          profileMatches:
-            credentialSource?.embeddingMode === "separate" &&
-            credentialSource.embeddingProfile ===
-              toPrismaProfile(separateEmbeddings.connection.profile) &&
-            credentialSource.embeddingEndpointIdentity ===
-              separateEmbeddings.connection.endpointIdentity,
-          role: EMBEDDINGS_ROLE,
-          revisionId,
-        },
-      )
+    ? retainedOrNewCredential(dependencies, embeddingCredentialInput, credentialSource, {
+        profileMatches:
+          credentialSource?.embeddingMode === "separate" &&
+          credentialSource.embeddingProfile ===
+            toPrismaProfile(separateEmbeddings.connection.profile) &&
+          credentialSource.embeddingEndpointIdentity ===
+            separateEmbeddings.connection.endpointIdentity,
+        role: EMBEDDINGS_ROLE,
+        revisionId,
+      })
     : null;
   const persistedEmbeddingCredential = separateEmbeddings
-    ? requireCredential(
-        embeddingCredential,
-        EMBEDDING_CREDENTIAL_REQUIRED_MESSAGE,
-      )
+    ? requireCredential(embeddingCredential, EMBEDDING_CREDENTIAL_REQUIRED_MESSAGE)
     : null;
   return {
     generation: persistedGenerationCredential,
@@ -172,16 +159,14 @@ export const buildDraftIdentities = ({
 }>): DraftIdentities => {
   const persistedGenerationCredential = credentials.generation;
   const persistedEmbeddingCredential = credentials.embedding;
-  const generationCredentialValue = dependencies.codec.decrypt(
-    persistedGenerationCredential,
-    { revisionId, role: GENERATION_ROLE },
-  );
+  const generationCredentialValue = dependencies.codec.decrypt(persistedGenerationCredential, {
+    revisionId,
+    role: GENERATION_ROLE,
+  });
   const generationCompatibilityIdentity = buildGenerationCompatibilityIdentity({
     profile: profile.generation.profile,
     endpointIdentity: profile.generation.endpointIdentity,
-    credentialFingerprint: dependencies.codec.fingerprint(
-      generationCredentialValue,
-    ),
+    credentialFingerprint: dependencies.codec.fingerprint(generationCredentialValue),
     plannerModel: profile.generation.plannerModel,
     answerModel: profile.generation.answerModel,
     reasoningMode: profile.generation.reasoningMode,
@@ -242,11 +227,8 @@ export const buildNewRevision = ({
 }>): NewAiProviderRevision => {
   const persistedGenerationCredential = credentials.generation;
   const persistedEmbeddingCredential = credentials.embedding;
-  const {
-    generationCompatibilityIdentity,
-    embeddingScopeIdentity,
-    compositeTestIdentity,
-  } = identities;
+  const { generationCompatibilityIdentity, embeddingScopeIdentity, compositeTestIdentity } =
+    identities;
   return {
     id: revisionId,
     generation: {
@@ -265,8 +247,7 @@ export const buildNewRevision = ({
             mode: "reuse_generation",
             model: profile.embeddings.effective.model,
             dimensions: null,
-            semanticInputVersion:
-              profile.embeddings.effective.semanticInputVersion,
+            semanticInputVersion: profile.embeddings.effective.semanticInputVersion,
           }
         : {
             mode: "separate",
@@ -275,8 +256,7 @@ export const buildNewRevision = ({
             endpointIdentity: profile.embeddings.connection.endpointIdentity,
             model: profile.embeddings.effective.model,
             dimensions: null,
-            semanticInputVersion:
-              profile.embeddings.effective.semanticInputVersion,
+            semanticInputVersion: profile.embeddings.effective.semanticInputVersion,
             credential: requireCredential(
               persistedEmbeddingCredential,
               EMBEDDING_CREDENTIAL_REQUIRED_MESSAGE,

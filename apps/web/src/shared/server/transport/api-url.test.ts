@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  decodeTrpcBatchPayload,
-  requireApiUrl,
-  shouldUseDevAuthFallback,
-} from "./api-url";
+import { decodeTrpcBatchPayload, requireApiUrl, shouldUseDevAuthFallback } from "./api-url";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -50,10 +46,7 @@ describe("requireApiUrl", () => {
     ["https://api.example.com/base/", "https://api.example.com/base"],
     ["HTTPS://api.example.com/base/", "https://api.example.com/base"],
     ["http://api:3001///", "http://api:3001"],
-    [
-      "https://api.example.com/base//nested///",
-      "https://api.example.com/base//nested",
-    ],
+    ["https://api.example.com/base//nested///", "https://api.example.com/base//nested"],
   ])("normalizes %s for appending API routes", (input, expected) => {
     vi.stubEnv("API_URL", input);
     expect(requireApiUrl()).toBe(expected);
@@ -79,12 +72,8 @@ describe("decodeTrpcBatchPayload", () => {
 
   it("preserves falsy-but-valid wrapped payloads (0, false, empty string)", () => {
     expect(decodeTrpcBatchPayload([{ result: { data: { json: 0 } } }])).toBe(0);
-    expect(
-      decodeTrpcBatchPayload([{ result: { data: { json: false } } }]),
-    ).toBe(false);
-    expect(decodeTrpcBatchPayload([{ result: { data: { json: "" } } }])).toBe(
-      "",
-    );
+    expect(decodeTrpcBatchPayload([{ result: { data: { json: false } } }])).toBe(false);
+    expect(decodeTrpcBatchPayload([{ result: { data: { json: "" } } }])).toBe("");
   });
 
   it("returns null for an error entry", () => {
@@ -99,9 +88,7 @@ describe("decodeTrpcBatchPayload", () => {
   it("returns null for null/undefined result data and wrapped null", () => {
     expect(decodeTrpcBatchPayload([{ result: {} }])).toBeNull();
     expect(decodeTrpcBatchPayload([{ result: { data: null } }])).toBeNull();
-    expect(
-      decodeTrpcBatchPayload([{ result: { data: { json: null } } }]),
-    ).toBeNull();
+    expect(decodeTrpcBatchPayload([{ result: { data: { json: null } } }])).toBeNull();
   });
 });
 

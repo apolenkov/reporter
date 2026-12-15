@@ -4,8 +4,10 @@ import {
   weeklyreportPeriodStateTransitionsTotal,
   weeklyreportReportsSubmittedTotal,
 } from "../../../infrastructure/metrics/metrics.registry.js";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { PeriodPrometheusTelemetry } from "../infrastructure/period-prometheus-telemetry.adapter.js";
+import { type PeriodRepository, PeriodService } from "./period.service";
+import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
 import {
   createSpyRepository,
   getCounterValue,
@@ -15,9 +17,7 @@ import {
   reportId,
   type SpyReport,
   toPeriodLifecycleExpectation,
-} from "./__tests__/period-service-harness.js";
-import { type PeriodRepository, PeriodService } from "./period.service";
-import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
+} from "./tests/period-service-harness.js";
 
 describe("PeriodService — manual-publish telemetry", () => {
   it("increments reportsSubmittedTotal once on successful publish of an open period", async () => {
@@ -71,10 +71,10 @@ describe("PeriodService — manual-publish telemetry", () => {
       new PeriodPrometheusTelemetry(),
       createNullLogger(),
     );
-    const before = await getCounterValue(
-      weeklyreportPeriodStateTransitionsTotal,
-      { from: "open", to: "published" },
-    );
+    const before = await getCounterValue(weeklyreportPeriodStateTransitionsTotal, {
+      from: "open",
+      to: "published",
+    });
 
     await service.publishPeriod(reportId, headSession);
 
@@ -105,10 +105,10 @@ describe("PeriodService — manual-publish telemetry", () => {
       new PeriodPrometheusTelemetry(),
       createNullLogger(),
     );
-    const before = await getCounterValue(
-      weeklyreportPeriodStateTransitionsTotal,
-      { from: "reopened", to: "published" },
-    );
+    const before = await getCounterValue(weeklyreportPeriodStateTransitionsTotal, {
+      from: "reopened",
+      to: "published",
+    });
 
     await service.publishPeriod(reportId, headSession);
 
@@ -155,18 +155,15 @@ describe("PeriodService — manual-publish telemetry", () => {
       createNullLogger(),
     );
 
-    const submittedBefore = await getCounterValue(
-      weeklyreportReportsSubmittedTotal,
-      { state: "published" },
-    );
-    const transitionsBefore = await getCounterValue(
-      weeklyreportPeriodStateTransitionsTotal,
-      { from: "open", to: "published" },
-    );
+    const submittedBefore = await getCounterValue(weeklyreportReportsSubmittedTotal, {
+      state: "published",
+    });
+    const transitionsBefore = await getCounterValue(weeklyreportPeriodStateTransitionsTotal, {
+      from: "open",
+      to: "published",
+    });
 
-    await expect(service.publishPeriod(reportId, headSession)).rejects.toThrow(
-      "DB write failed",
-    );
+    await expect(service.publishPeriod(reportId, headSession)).rejects.toThrow("DB write failed");
 
     expect(
       await getCounterValue(weeklyreportReportsSubmittedTotal, {
@@ -201,8 +198,7 @@ describe("PeriodService — manual-publish telemetry", () => {
       getCurrentEditableId: () => Promise.resolve(reportId),
       getLatestPublishedNonArchivedId: () => Promise.resolve(null),
       getReopenedNonArchivedId: () => Promise.resolve(null),
-      publishPeriod: () =>
-        Promise.resolve({ transitioned: false, reason: "raced" }),
+      publishPeriod: () => Promise.resolve({ transitioned: false, reason: "raced" }),
       reopenPeriod: () => Promise.resolve(),
     };
     const service = new PeriodService(
@@ -213,18 +209,18 @@ describe("PeriodService — manual-publish telemetry", () => {
       createNullLogger(),
     );
 
-    const submittedBefore = await getCounterValue(
-      weeklyreportReportsSubmittedTotal,
-      { state: "published" },
-    );
-    const transitionsBefore = await getCounterValue(
-      weeklyreportPeriodStateTransitionsTotal,
-      { from: "open", to: "published" },
-    );
+    const submittedBefore = await getCounterValue(weeklyreportReportsSubmittedTotal, {
+      state: "published",
+    });
+    const transitionsBefore = await getCounterValue(weeklyreportPeriodStateTransitionsTotal, {
+      from: "open",
+      to: "published",
+    });
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      { success: true, reportId },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
 
     expect(invalidateAnalyticsCache).not.toHaveBeenCalled();
     expect(
@@ -269,17 +265,15 @@ describe("PeriodService — manual-publish telemetry", () => {
       { warn: onSideEffectError },
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      { success: true, reportId },
-    );
-    expect(onSideEffectError).toHaveBeenCalledExactlyOnceWith(
-      "publish side-effect failed",
-      { error: "cache down" },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
+    expect(onSideEffectError).toHaveBeenCalledExactlyOnceWith("publish side-effect failed", {
+      error: "cache down",
+    });
     expect(telemetry.recordPublishedReport).toHaveBeenCalledTimes(1);
-    expect(telemetry.recordPeriodPublished).toHaveBeenCalledExactlyOnceWith(
-      "open",
-    );
+    expect(telemetry.recordPeriodPublished).toHaveBeenCalledExactlyOnceWith("open");
   });
 
   // The publish still resolves when the post-commit telemetry adapter throws;
@@ -312,13 +306,13 @@ describe("PeriodService — manual-publish telemetry", () => {
       { warn: onSideEffectError },
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      { success: true, reportId },
-    );
-    expect(onSideEffectError).toHaveBeenCalledExactlyOnceWith(
-      "publish side-effect failed",
-      { error: "telemetry blip" },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
+    expect(onSideEffectError).toHaveBeenCalledExactlyOnceWith("publish side-effect failed", {
+      error: "telemetry blip",
+    });
     expect(invalidateAnalyticsCache).toHaveBeenCalledTimes(1);
   });
 });

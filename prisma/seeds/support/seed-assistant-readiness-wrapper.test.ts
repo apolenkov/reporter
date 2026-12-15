@@ -57,10 +57,7 @@ describe("seed assistant readiness wrapper", () => {
         "--import",
         import.meta.resolve("tsx"),
         fileURLToPath(
-          new URL(
-            "../../../apps/api/scripts/assert-seed-assistant-readiness.ts",
-            import.meta.url,
-          ),
+          new URL("../../../apps/api/scripts/assert-seed-assistant-readiness.ts", import.meta.url),
         ),
         "full",
       ],

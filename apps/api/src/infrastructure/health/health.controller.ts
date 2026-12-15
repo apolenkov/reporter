@@ -17,16 +17,11 @@ import { RedisHealthIndicator } from "./redis.health.js";
 // stubs without erasing casts. The `@HealthCheck()` decorator reshapes the
 // check() result for the wire, so the controller never reads its members.
 interface HealthCheckRunner {
-  check(
-    indicators: (() => Promise<HealthIndicatorResult>)[],
-  ): Promise<Record<string, unknown>>;
+  check(indicators: (() => Promise<HealthIndicatorResult>)[]): Promise<Record<string, unknown>>;
 }
 
 interface HeapChecker {
-  checkHeap(
-    key: string,
-    heapUsedThreshold: number,
-  ): Promise<HealthIndicatorResult>;
+  checkHeap(key: string, heapUsedThreshold: number): Promise<HealthIndicatorResult>;
 }
 
 interface HealthProbe {
@@ -62,11 +57,7 @@ export class HealthController {
       () => this.prismaHealth.isHealthy("database"),
       () => this.redisHealth.isHealthy("redis"),
       () => this.bullmqHealth.isHealthy("bullmq"),
-      () =>
-        this.memory.checkHeap(
-          "memory_heap",
-          this.env.HEAP_HEALTH_THRESHOLD_BYTES,
-        ),
+      () => this.memory.checkHeap("memory_heap", this.env.HEAP_HEALTH_THRESHOLD_BYTES),
     ]);
   }
 
@@ -76,8 +67,6 @@ export class HealthController {
   @Get("pdf-renderer")
   @HealthCheck()
   pdfRenderer() {
-    return this.health.check([
-      () => this.pdfRendererHealth.isHealthy("pdf_renderer"),
-    ]);
+    return this.health.check([() => this.pdfRendererHealth.isHealthy("pdf_renderer")]);
   }
 }

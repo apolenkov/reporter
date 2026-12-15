@@ -106,10 +106,7 @@ const row = {
 describe("publication snapshot over stored text the write rule now rejects", () => {
   it("publishes, stores, reads back and projects the rows exactly", () => {
     const assembled = buildAssembledReportFromPrismaRow(row);
-    const snapshot = requirePublishedSnapshot(
-      toPublishedSnapshotJson(assembled),
-      reportId,
-    );
+    const snapshot = requirePublishedSnapshot(toPublishedSnapshotJson(assembled), reportId);
 
     const [section] = snapshot.sections;
     expect(section?.items[0]).toMatchObject({
@@ -131,11 +128,7 @@ describe("publication snapshot over stored text the write rule now rejects", () 
       stageNames: [LEGACY],
     });
     expect(
-      buildPublishedProjections(snapshot).searchDocuments.map(
-        (document) => document.recordId,
-      ),
-    ).toEqual(
-      expect.arrayContaining([storedItem.id, storedRisk.id, storedDecision.id]),
-    );
+      buildPublishedProjections(snapshot).searchDocuments.map((document) => document.recordId),
+    ).toEqual(expect.arrayContaining([storedItem.id, storedRisk.id, storedDecision.id]));
   });
 });

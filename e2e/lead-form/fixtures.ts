@@ -1,13 +1,9 @@
 import { after, afterEach, before, beforeEach } from "node:test";
 
 import { globalSetup } from "../setup/global-setup.js";
-import { prepareE2eData } from "../setup/reset.js";
-import { installShutdown, runtimeSignal } from "../setup/shutdown.js";
-import {
-  beginTestSessions,
-  closeOwnedSessions,
-  disposeSessions,
-} from "./browser.js";
+import { prepareE2eData } from "../setup/lane/reset.js";
+import { installShutdown, runtimeSignal } from "../setup/running-app-target/shutdown.js";
+import { beginTestSessions, closeOwnedSessions, disposeSessions } from "./browser.js";
 
 const SETUP_TIMEOUT_MS = 120_000;
 const CLEANUP_TIMEOUT_MS = 45_000;

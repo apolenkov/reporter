@@ -10,10 +10,7 @@ export const PopoverAnchor = Primitive.Anchor;
 /** Opens the associated overlay. */
 export const PopoverTrigger = Primitive.Trigger;
 /** Portals the floating panel below its anchor. */
-export function PopoverContent({
-  className,
-  ...props
-}: ComponentProps<typeof Primitive.Content>) {
+export function PopoverContent({ className, ...props }: ComponentProps<typeof Primitive.Content>) {
   return (
     <Primitive.Portal>
       <Primitive.Content

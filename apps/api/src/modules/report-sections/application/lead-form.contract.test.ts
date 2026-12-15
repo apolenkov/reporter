@@ -2,7 +2,13 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { metricsRegistry } from "../../../infrastructure/metrics/metrics.registry.js";
-import { ReportSectionsPrometheusTelemetry } from "../infrastructure/report-sections-prometheus-telemetry.adapter.js";
+import { ReportSectionsPrometheusTelemetry } from "../infrastructure/published-lineage-interleaving/report-sections-prometheus-telemetry.adapter.js";
+import {
+  LeadFormAccessError,
+  LeadFormConstraintError,
+  LeadFormService,
+} from "./lead-form/lead-form.service";
+import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./lead-form/report-sections-telemetry.port.js";
 import {
   AUTHOR_ID,
   createMockRepository,
@@ -13,54 +19,36 @@ import {
   SECTION_ID,
   SOURCE_SECTION_ID,
   submittedSection,
-} from "./__tests__/lead-form-contract-harness.js";
-import {
-  LeadFormAccessError,
-  LeadFormConstraintError,
-  LeadFormService,
-} from "./lead-form.service";
-import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./report-sections-telemetry.port.js";
+} from "./tests/lead-form-contract-harness.js";
 
 describe("LeadFormService — revokeSubmission", () => {
   it("succeeds for a submitted section", async () => {
     const scope = { author: { reportingGroupId: { in: ["group-a"] } } };
     const repo = createMockRepository({
-      getSectionByIdScoped: vi
-        .fn()
-        .mockResolvedValue(structuredClone(submittedSection)),
+      getSectionByIdScoped: vi.fn().mockResolvedValue(structuredClone(submittedSection)),
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.revokeSubmission(
-      SECTION_ID,
-      OTHER_USER_ID,
-      scope,
-    );
+    const result = await service.revokeSubmission(SECTION_ID, OTHER_USER_ID, scope);
 
     expect(result).toEqual({ success: true });
-    expect(repo.revokeSectionSubmission).toHaveBeenCalledWith(
-      SECTION_ID,
-      OTHER_USER_ID,
-      scope,
-    );
+    expect(repo.revokeSectionSubmission).toHaveBeenCalledWith(SECTION_ID, OTHER_USER_ID, scope);
   });
 
   it("fails for a draft section", async () => {
     const repo = createMockRepository({
-      getSectionByIdScoped: vi
-        .fn()
-        .mockResolvedValue(structuredClone(draftSection)),
+      getSectionByIdScoped: vi.fn().mockResolvedValue(structuredClone(draftSection)),
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
     // A state conflict on an existing section → typed LeadFormConstraintError
     // (→ BAD_REQUEST), not a bare Error (→ 500).
-    await expect(
-      service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {}),
-    ).rejects.toBeInstanceOf(LeadFormConstraintError);
-    await expect(
-      service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {}),
-    ).rejects.toThrow("Only submitted sections can be revoked.");
+    await expect(service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {})).rejects.toBeInstanceOf(
+      LeadFormConstraintError,
+    );
+    await expect(service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {})).rejects.toThrow(
+      "Only submitted sections can be revoked.",
+    );
   });
 
   it("rejects out-of-scope or missing section as not found", async () => {
@@ -69,9 +57,9 @@ describe("LeadFormService — revokeSubmission", () => {
     const repo = createMockRepository();
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    await expect(
-      service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {}),
-    ).rejects.toThrow(`Section ${SECTION_ID} not found.`);
+    await expect(service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {})).rejects.toThrow(
+      `Section ${SECTION_ID} not found.`,
+    );
   });
 
   it("rejects a submitted section of a PUBLISHED period", async () => {
@@ -79,19 +67,17 @@ describe("LeadFormService — revokeSubmission", () => {
     // is the sole protection for closed published reports — without it any
     // direct caller could flip published-snapshot-backed content to draft.
     const repo = createMockRepository({
-      getSectionByIdScoped: vi
-        .fn()
-        .mockResolvedValue(structuredClone(submittedSection)),
+      getSectionByIdScoped: vi.fn().mockResolvedValue(structuredClone(submittedSection)),
       getReportPeriodStatusForSection: vi.fn().mockResolvedValue("published"),
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    await expect(
-      service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {}),
-    ).rejects.toBeInstanceOf(LeadFormConstraintError);
-    await expect(
-      service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {}),
-    ).rejects.toThrow("Cannot revoke a submission in a published report.");
+    await expect(service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {})).rejects.toBeInstanceOf(
+      LeadFormConstraintError,
+    );
+    await expect(service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {})).rejects.toThrow(
+      "Cannot revoke a submission in a published report.",
+    );
     expect(repo.revokeSectionSubmission).not.toHaveBeenCalled();
   });
 
@@ -99,16 +85,14 @@ describe("LeadFormService — revokeSubmission", () => {
     // periodStatus='reopened' means the period is editable again — the gate
     // must not block it (mirrors the fillFrom published-only gate).
     const repo = createMockRepository({
-      getSectionByIdScoped: vi
-        .fn()
-        .mockResolvedValue(structuredClone(submittedSection)),
+      getSectionByIdScoped: vi.fn().mockResolvedValue(structuredClone(submittedSection)),
       getReportPeriodStatusForSection: vi.fn().mockResolvedValue("reopened"),
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    await expect(
-      service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {}),
-    ).resolves.toEqual({ success: true });
+    await expect(service.revokeSubmission(SECTION_ID, OTHER_USER_ID, {})).resolves.toEqual({
+      success: true,
+    });
   });
 });
 
@@ -199,12 +183,9 @@ describe("LeadFormService — fillFrom published-lineage lock", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.fillFrom(
-      SECTION_ID,
-      SOURCE_SECTION_ID,
-      AUTHOR_ID,
-      { expectedVersion: 1 },
-    );
+    const result = await service.fillFrom(SECTION_ID, SOURCE_SECTION_ID, AUTHOR_ID, {
+      expectedVersion: 1,
+    });
     expect(result).toMatchObject({ success: true, copiedItems: 5 });
     expect(result.section).toBeDefined();
     expect(repo.fillFromSection).toHaveBeenCalled();
@@ -236,11 +217,7 @@ describe("LeadFormService — getCrossAuthors authorization", () => {
 
     expect(rows).toEqual([]);
     expect(repo.getCrossAuthors).toHaveBeenCalledTimes(1);
-    expect(repo.getCrossAuthors).toHaveBeenCalledWith(
-      REPORT_ID,
-      AUTHOR_ID,
-      "lead",
-    );
+    expect(repo.getCrossAuthors).toHaveBeenCalledWith(REPORT_ID, AUTHOR_ID, "lead");
   });
 
   it("delegates to the repository when the caller owns a section in the report", async () => {
@@ -252,11 +229,7 @@ describe("LeadFormService — getCrossAuthors authorization", () => {
     const rows = await service.getCrossAuthors(REPORT_ID, AUTHOR_ID, "lead");
 
     expect(rows).toEqual([crossAuthorRow]);
-    expect(repo.getCrossAuthors).toHaveBeenCalledWith(
-      REPORT_ID,
-      AUTHOR_ID,
-      "lead",
-    );
+    expect(repo.getCrossAuthors).toHaveBeenCalledWith(REPORT_ID, AUTHOR_ID, "lead");
   });
 
   it("bypasses the own-section check for a head, even with no own section", async () => {
@@ -269,11 +242,7 @@ describe("LeadFormService — getCrossAuthors authorization", () => {
 
     expect(rows).toEqual([crossAuthorRow]);
     expect(repo.getSectionForPeriod).not.toHaveBeenCalled();
-    expect(repo.getCrossAuthors).toHaveBeenCalledWith(
-      REPORT_ID,
-      AUTHOR_ID,
-      "head",
-    );
+    expect(repo.getCrossAuthors).toHaveBeenCalledWith(REPORT_ID, AUTHOR_ID, "head");
   });
 });
 
@@ -286,9 +255,7 @@ describe("LeadFormService — getCrossAuthorContent authorization", () => {
     authorId: OTHER_USER_ID,
     authorName: "Co Owner",
     sharedProductIds: [PROJECT_ID],
-    stages: [
-      { projectId: PROJECT_ID, stageName: "Testing", status: "red" as const },
-    ],
+    stages: [{ projectId: PROJECT_ID, stageName: "Testing", status: "red" as const }],
     items: [],
     risks: [],
     decisions: [],
@@ -296,9 +263,7 @@ describe("LeadFormService — getCrossAuthorContent authorization", () => {
 
   // Read a labelled `result` counter value from the shared registry so the
   // assertions are delta-based and order-independent.
-  async function readResultCount(
-    result: "allowed" | "denied" | "empty",
-  ): Promise<number> {
+  async function readResultCount(result: "allowed" | "denied" | "empty"): Promise<number> {
     const text = await metricsRegistry.metrics();
     const match = new RegExp(
       String.raw`weeklyreport_cross_author_content_reads_total\{result="${result}"\} (\d+)`,
@@ -308,37 +273,24 @@ describe("LeadFormService — getCrossAuthorContent authorization", () => {
 
   it("denies (returns [], result=denied) when the caller owns no section in the report", async () => {
     const repo = createMockRepository({
-      getCrossAuthorContent: vi
-        .fn()
-        .mockResolvedValue({ coOwnsShared: false, rows: [] }),
+      getCrossAuthorContent: vi.fn().mockResolvedValue({ coOwnsShared: false, rows: [] }),
     });
-    const service = new LeadFormService(
-      repo,
-      new ReportSectionsPrometheusTelemetry(),
-    );
+    const service = new LeadFormService(repo, new ReportSectionsPrometheusTelemetry());
     const before = await readResultCount("denied");
 
     const rows = await service.getCrossAuthorContent(REPORT_ID, AUTHOR_ID);
 
     expect(rows).toEqual([]);
     expect(repo.getCrossAuthorContent).toHaveBeenCalledTimes(1);
-    expect(repo.getCrossAuthorContent).toHaveBeenCalledWith(
-      REPORT_ID,
-      AUTHOR_ID,
-    );
+    expect(repo.getCrossAuthorContent).toHaveBeenCalledWith(REPORT_ID, AUTHOR_ID);
     expect(await readResultCount("denied")).toBe(before + 1);
   });
 
   it("denies (returns [], result=denied) when the caller co-owns no shared product", async () => {
     const repo = createMockRepository({
-      getCrossAuthorContent: vi
-        .fn()
-        .mockResolvedValue({ coOwnsShared: false, rows: [] }),
+      getCrossAuthorContent: vi.fn().mockResolvedValue({ coOwnsShared: false, rows: [] }),
     });
-    const service = new LeadFormService(
-      repo,
-      new ReportSectionsPrometheusTelemetry(),
-    );
+    const service = new LeadFormService(repo, new ReportSectionsPrometheusTelemetry());
     const before = await readResultCount("denied");
 
     const rows = await service.getCrossAuthorContent(REPORT_ID, AUTHOR_ID);
@@ -349,14 +301,9 @@ describe("LeadFormService — getCrossAuthorContent authorization", () => {
 
   it("is empty (returns [], result=empty) when the caller co-owns but no foreign records exist", async () => {
     const repo = createMockRepository({
-      getCrossAuthorContent: vi
-        .fn()
-        .mockResolvedValue({ coOwnsShared: true, rows: [] }),
+      getCrossAuthorContent: vi.fn().mockResolvedValue({ coOwnsShared: true, rows: [] }),
     });
-    const service = new LeadFormService(
-      repo,
-      new ReportSectionsPrometheusTelemetry(),
-    );
+    const service = new LeadFormService(repo, new ReportSectionsPrometheusTelemetry());
     const before = await readResultCount("empty");
 
     const rows = await service.getCrossAuthorContent(REPORT_ID, AUTHOR_ID);
@@ -367,14 +314,9 @@ describe("LeadFormService — getCrossAuthorContent authorization", () => {
 
   it("allows (returns rows, result=allowed) for a co-owner with foreign records", async () => {
     const repo = createMockRepository({
-      getCrossAuthorContent: vi
-        .fn()
-        .mockResolvedValue({ coOwnsShared: true, rows: [contentRow] }),
+      getCrossAuthorContent: vi.fn().mockResolvedValue({ coOwnsShared: true, rows: [contentRow] }),
     });
-    const service = new LeadFormService(
-      repo,
-      new ReportSectionsPrometheusTelemetry(),
-    );
+    const service = new LeadFormService(repo, new ReportSectionsPrometheusTelemetry());
     const before = await readResultCount("allowed");
 
     const rows = await service.getCrossAuthorContent(REPORT_ID, AUTHOR_ID);
@@ -387,9 +329,7 @@ describe("LeadFormService — getCrossAuthorContent authorization", () => {
     // Admission and co-ownership are decided atomically by the repository;
     // the service only maps the denied result and records telemetry.
     const repo = createMockRepository({
-      getCrossAuthorContent: vi
-        .fn()
-        .mockResolvedValue({ coOwnsShared: false, rows: [] }),
+      getCrossAuthorContent: vi.fn().mockResolvedValue({ coOwnsShared: false, rows: [] }),
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
@@ -397,19 +337,14 @@ describe("LeadFormService — getCrossAuthorContent authorization", () => {
 
     expect(rows).toEqual([]);
     expect(repo.getCrossAuthorContent).toHaveBeenCalledTimes(1);
-    expect(repo.getCrossAuthorContent).toHaveBeenCalledWith(
-      REPORT_ID,
-      AUTHOR_ID,
-    );
+    expect(repo.getCrossAuthorContent).toHaveBeenCalledWith(REPORT_ID, AUTHOR_ID);
   });
 
   // The repository owns report admission and co-ownership in one transaction;
   // the service threads rows through unchanged once both gates pass.
   it("threads the repository rows through unchanged after one repository call", async () => {
     const repo = createMockRepository({
-      getCrossAuthorContent: vi
-        .fn()
-        .mockResolvedValue({ coOwnsShared: true, rows: [contentRow] }),
+      getCrossAuthorContent: vi.fn().mockResolvedValue({ coOwnsShared: true, rows: [contentRow] }),
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
@@ -417,10 +352,7 @@ describe("LeadFormService — getCrossAuthorContent authorization", () => {
 
     expect(rows).toEqual([contentRow]);
     expect(repo.getCrossAuthorContent).toHaveBeenCalledTimes(1);
-    expect(repo.getCrossAuthorContent).toHaveBeenCalledWith(
-      REPORT_ID,
-      AUTHOR_ID,
-    );
+    expect(repo.getCrossAuthorContent).toHaveBeenCalledWith(REPORT_ID, AUTHOR_ID);
   });
 });
 
@@ -440,13 +372,9 @@ describe("LeadFormService — revokeAllSubmitted", () => {
     });
 
     expect(result).toEqual({ success: true, revokedCount: 3 });
-    expect(repo.revokeAllSubmitted).toHaveBeenCalledWith(
-      REPORT_ID,
-      OTHER_USER_ID,
-      {
-        author: { reportingGroupId: { in: ["group-a"] } },
-      },
-    );
+    expect(repo.revokeAllSubmitted).toHaveBeenCalledWith(REPORT_ID, OTHER_USER_ID, {
+      author: { reportingGroupId: { in: ["group-a"] } },
+    });
   });
 
   it("returns revokedCount 0 when no submitted sections exist", async () => {
@@ -455,11 +383,7 @@ describe("LeadFormService — revokeAllSubmitted", () => {
     });
     const service = new LeadFormService(repo, NOOP_REPORT_SECTIONS_TELEMETRY);
 
-    const result = await service.revokeAllSubmitted(
-      REPORT_ID,
-      OTHER_USER_ID,
-      {},
-    );
+    const result = await service.revokeAllSubmitted(REPORT_ID, OTHER_USER_ID, {});
 
     expect(result).toEqual({ success: true, revokedCount: 0 });
   });

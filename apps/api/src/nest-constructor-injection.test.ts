@@ -1,10 +1,4 @@
-import {
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -49,9 +43,7 @@ const collectSourceFiles = (directory: string): readonly string[] =>
 
 const decoratorName = (decorator: ts.Decorator): string | null => {
   const expression = decorator.expression;
-  const name = ts.isCallExpression(expression)
-    ? expression.expression
-    : expression;
+  const name = ts.isCallExpression(expression) ? expression.expression : expression;
   return ts.isIdentifier(name) ? name.text : null;
 };
 
@@ -62,9 +54,7 @@ const nestDecoratorNames = (sourceFile: ts.SourceFile): ReadonlySet<string> =>
       const moduleName = ts.isStringLiteral(statement.moduleSpecifier)
         ? statement.moduleSpecifier.text
         : "";
-      if (
-        !nestPackagePrefixes.some((prefix) => moduleName.startsWith(prefix))
-      ) {
+      if (!nestPackagePrefixes.some((prefix) => moduleName.startsWith(prefix))) {
         return [];
       }
       const namedBindings = statement.importClause?.namedBindings;
@@ -73,9 +63,7 @@ const nestDecoratorNames = (sourceFile: ts.SourceFile): ReadonlySet<string> =>
     }),
   );
 
-const constructorInventory = async (): Promise<
-  readonly ConstructorInventoryEntry[]
-> => {
+const constructorInventory = async (): Promise<readonly ConstructorInventoryEntry[]> => {
   const entries: ConstructorInventoryEntry[] = [];
   for (const file of collectSourceFiles(apiSourceRoot)) {
     const sourceText = readFileSync(file, "utf8");
@@ -95,13 +83,8 @@ const constructorInventory = async (): Promise<
         ?.map(decoratorName)
         .filter((name): name is string => name !== null);
       if (!classDecorators?.some((name) => decorators.has(name))) return;
-      const constructorDeclaration = node.members.find(
-        ts.isConstructorDeclaration,
-      );
-      if (
-        !constructorDeclaration ||
-        constructorDeclaration.parameters.length === 0
-      ) {
+      const constructorDeclaration = node.members.find(ts.isConstructorDeclaration);
+      if (!constructorDeclaration || constructorDeclaration.parameters.length === 0) {
         return;
       }
       classCandidates.push(node);
@@ -111,12 +94,9 @@ const constructorInventory = async (): Promise<
       Record<string, unknown>
     >;
     for (const node of classCandidates) {
-      const constructorDeclaration = node.members.find(
-        ts.isConstructorDeclaration,
-      );
+      const constructorDeclaration = node.members.find(ts.isConstructorDeclaration);
       if (!constructorDeclaration) continue;
-      const target = loadedModule[node.name?.text ?? ""] as
-        ConstructorTarget | undefined;
+      const target = loadedModule[node.name?.text ?? ""] as ConstructorTarget | undefined;
       if (!target) {
         throw new Error(
           `Nest class ${node.name?.text ?? "<anonymous>"} is not exported from ${relative(process.cwd(), file)}`,
@@ -139,9 +119,7 @@ describe("collectSourceFiles", () => {
     try {
       writeFileSync(join(dir, "real.ts"), "export {};\n");
       writeFileSync(join(dir, `${BOUNDARY_PROBE_PREFIX}x.ts`), "export {};\n");
-      expect(collectSourceFiles(dir).map((f) => relative(dir, f))).toEqual([
-        "real.ts",
-      ]);
+      expect(collectSourceFiles(dir).map((f) => relative(dir, f))).toEqual(["real.ts"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -154,21 +132,13 @@ describe("Nest constructor injection", () => {
     async () => {
       const entries = await constructorInventory();
       const missing = entries.flatMap((entry) => {
-        const metadata = Reflect.getMetadata(
-          "self:paramtypes",
-          entry.target,
-        ) as
-          | readonly { readonly index: number; readonly param: unknown }[]
-          | undefined;
-        const explicitIndexes = new Set(
-          metadata?.map((item) => item.index) ?? [],
-        );
+        const metadata = Reflect.getMetadata("self:paramtypes", entry.target) as
+          readonly { readonly index: number; readonly param: unknown }[] | undefined;
+        const explicitIndexes = new Set(metadata?.map((item) => item.index) ?? []);
         return Array.from({ length: entry.parameterCount }, (_, index) =>
           explicitIndexes.has(index)
             ? []
-            : [
-                `${relative(process.cwd(), entry.file)}:${entry.className}[${index}]`,
-              ],
+            : [`${relative(process.cwd(), entry.file)}:${entry.className}[${index}]`],
         ).flat();
       });
 

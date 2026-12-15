@@ -39,25 +39,18 @@ async function repository(): Promise<string> {
 
 afterEach(async () => {
   vi.unstubAllEnvs();
-  await Promise.all(
-    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
-  );
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
 describe("repository cleanliness", () => {
   it("is not redirected by GIT_ variables that a hook exports", async () => {
     vi.stubEnv("GIT_DIR", join(tmpdir(), "weeklyreport-clean-wrong-target"));
-    vi.stubEnv(
-      "GIT_INDEX_FILE",
-      join(tmpdir(), "weeklyreport-clean-wrong-index"),
-    );
+    vi.stubEnv("GIT_INDEX_FILE", join(tmpdir(), "weeklyreport-clean-wrong-index"));
     const root = await repository();
     await writeFile(join(root, "note.txt"), "note");
     await execFileAsync("git", ["add", "."], { cwd: root });
     expect(validateInventory(await inventoryRepository(root))).toEqual([]);
-    await expect(readFile(join(root, ".git/HEAD"), "utf8")).resolves.toContain(
-      "main",
-    );
+    await expect(readFile(join(root, ".git/HEAD"), "utf8")).resolves.toContain("main");
   });
 
   it("detects tracked OpenSpec archive and deferred topology", async () => {
@@ -101,9 +94,7 @@ describe("repository cleanliness", () => {
       "untracked: junk.tmp",
     ]);
     expect(inventory.ignored).toContain(".env");
-    expect(
-      inventory.ignored.some((path) => path.startsWith("node_modules/")),
-    ).toBe(false);
+    expect(inventory.ignored.some((path) => path.startsWith("node_modules/"))).toBe(false);
   });
 
   it("detects empty directories while allowing stock generated and env trees", async () => {
@@ -117,12 +108,8 @@ describe("repository cleanliness", () => {
     await mkdir(join(root, "node_modules/pkg"), { recursive: true });
     await writeFile(join(root, ".gitignore"), ".env\n");
     await writeFile(join(root, ".env"), "LOCAL_ONLY=true");
-    await expect(assertRepositoryClean(root)).rejects.toThrow(
-      "empty: empty-dir",
-    );
-    expect((await inventoryRepository(root)).emptyDirectories).toEqual([
-      "empty-dir",
-    ]);
+    await expect(assertRepositoryClean(root)).rejects.toThrow("empty: empty-dir");
+    expect((await inventoryRepository(root)).emptyDirectories).toEqual(["empty-dir"]);
   });
 
   it("rejects ignored agent and hook installations", async () => {
@@ -168,11 +155,7 @@ describe("repository cleanliness", () => {
     ]) {
       await mkdir(join(root, directory, "empty"), { recursive: true });
       await writeFile(
-        join(
-          root,
-          directory,
-          directory === ".pi/prompts" ? "opsx-apply.md" : "state",
-        ),
+        join(root, directory, directory === ".pi/prompts" ? "opsx-apply.md" : "state"),
         "local",
       );
     }
@@ -225,16 +208,10 @@ describe("repository cleanliness", () => {
     }
     await mkdir(join(root, "apps/web/.next/local"), { recursive: true });
     await writeFile(join(root, "apps/web/.next/local/cache"), "ignored");
-    await execFileAsync(
-      "git",
-      ["add", "-f", ".gitignore", ...generated, ...source],
-      { cwd: root },
-    );
+    await execFileAsync("git", ["add", "-f", ".gitignore", ...generated, ...source], { cwd: root });
     const inventory = await inventoryRepository(root);
     expect(validateInventory(inventory)).toEqual(
-      generated
-        .map((path) => `tracked: ${path}`)
-        .sort((left, right) => left.localeCompare(right)),
+      generated.map((path) => `tracked: ${path}`).sort((left, right) => left.localeCompare(right)),
     );
     expect(inventory.ignored).toContain("apps/web/.next/local/cache");
   });
@@ -249,10 +226,7 @@ describe("repository cleanliness", () => {
     await writeFile(join(root, ".pi/goals/goal_events.jsonl"), "{}\n");
     await writeFile(join(root, ".pi/.goals-pool-snapshot.json"), "{}\n");
     await writeFile(join(root, ".pi/pi-goal-x-settings.json"), "{}\n");
-    await writeFile(
-      join(root, "pi-session-2026-09-16T21-19-40-299Z_test.html"),
-      "<html></html>",
-    );
+    await writeFile(join(root, "pi-session-2026-09-16T21-19-40-299Z_test.html"), "<html></html>");
     await execFileAsync("git", ["add", ".gitignore"], { cwd: root });
 
     expect(validateInventory(await inventoryRepository(root))).toEqual([]);
@@ -277,12 +251,8 @@ describe("repository cleanliness", () => {
     await execFileAsync("git", ["add", "."], { cwd: root });
     const inventory = await inventoryRepository(root);
 
-    expect(validateInventory(inventory)).toEqual([
-      "tracked: patches/pkg@1.0.0.patch",
-    ]);
-    await expect(
-      validateDependencyIntegrity(root, inventory.tracked),
-    ).resolves.toEqual([
+    expect(validateInventory(inventory)).toEqual(["tracked: patches/pkg@1.0.0.patch"]);
+    await expect(validateDependencyIntegrity(root, inventory.tracked)).resolves.toEqual([
       "dependency-patches: apps/api/package.json",
       "dependency-patches: pnpm-workspace.yaml",
     ]);
@@ -309,12 +279,8 @@ describe("repository cleanliness", () => {
     await execFileAsync("git", ["add", "."], { cwd: quoted });
     const quotedInventory = await inventoryRepository(quoted);
 
-    expect(validateInventory(quotedInventory)).toEqual([
-      "tracked: vendor/x.diff",
-    ]);
-    await expect(
-      validateDependencyIntegrity(quoted, quotedInventory.tracked),
-    ).resolves.toEqual([
+    expect(validateInventory(quotedInventory)).toEqual(["tracked: vendor/x.diff"]);
+    await expect(validateDependencyIntegrity(quoted, quotedInventory.tracked)).resolves.toEqual([
       "dependency-patches: package.json",
       "dependency-patches: pnpm-workspace.yaml",
     ]);
@@ -326,10 +292,7 @@ describe("repository cleanliness", () => {
     );
     await execFileAsync("git", ["add", "."], { cwd: indented });
     await expect(
-      validateDependencyIntegrity(
-        indented,
-        (await inventoryRepository(indented)).tracked,
-      ),
+      validateDependencyIntegrity(indented, (await inventoryRepository(indented)).tracked),
     ).resolves.toEqual(["dependency-patches: pnpm-workspace.yaml"]);
   });
 
@@ -343,10 +306,7 @@ describe("repository cleanliness", () => {
     await execFileAsync("git", ["add", "."], { cwd: root });
 
     await expect(
-      validateDependencyIntegrity(
-        root,
-        (await inventoryRepository(root)).tracked,
-      ),
+      validateDependencyIntegrity(root, (await inventoryRepository(root)).tracked),
     ).resolves.toEqual([]);
   });
 
@@ -354,10 +314,7 @@ describe("repository cleanliness", () => {
     const root = await repository();
     await mkdir(join(root, "openspec/specs/current"), { recursive: true });
     await writeFile(join(root, "openspec/specs/current/spec.md"), "current");
-    await writeFile(
-      join(root, "openspec/specs/README.md"),
-      "[current](./current/spec.md)\n",
-    );
+    await writeFile(join(root, "openspec/specs/README.md"), "[current](./current/spec.md)\n");
     await execFileAsync("git", ["add", "."], { cwd: root });
     await expect(assertRepositoryClean(root)).resolves.toBeUndefined();
   });
@@ -368,17 +325,12 @@ describe("repository cleanliness", () => {
     await writeFile(join(root, "openspec/specs/current/spec.md"), "current");
     await writeFile(
       join(root, "openspec/specs/README.md"),
-      [
-        "[missing](./missing/spec.md)",
-        "[missing again](./missing/spec.md)",
-      ].join("\n"),
+      ["[missing](./missing/spec.md)", "[missing again](./missing/spec.md)"].join("\n"),
     );
     await execFileAsync("git", ["add", "."], { cwd: root });
     const inventory = await inventoryRepository(root);
 
-    await expect(
-      validateOpenSpecIndex(root, inventory.tracked),
-    ).resolves.toEqual([
+    await expect(validateOpenSpecIndex(root, inventory.tracked)).resolves.toEqual([
       "openspec-index: duplicate missing",
       "openspec-index: missing spec missing",
       "openspec-index: unindexed current",

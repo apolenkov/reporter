@@ -10,12 +10,7 @@ import { loadExplain, loadStatistics, nPlusOne } from "./database.ts";
 import { dogfoodSection } from "./dogfood-summary.ts";
 import { intervals, metricsCalls, procedureCalls } from "./logs.ts";
 import { OWN_QUERIES } from "./pg.ts";
-import {
-  errorSummary,
-  type Procedure,
-  procedureRows,
-  routeRows,
-} from "./procedures.ts";
+import { errorSummary, type Procedure, procedureRows, routeRows } from "./procedures/procedures.ts";
 import {
   coverageSection,
   crawlSection,
@@ -25,9 +20,9 @@ import {
   routeSection,
   statementSections,
   tableSection,
-} from "./render.ts";
-import { openRun } from "./run-dir.ts";
-import { scenarioOk, scenarioSection } from "./scenario-summary.ts";
+} from "./procedures/render.ts";
+import { openRun } from "./procedures/run-dir.ts";
+import { scenarioOk, scenarioSection } from "./procedures/scenario-summary.ts";
 
 const runPath = process.argv[2];
 if (!runPath) throw new Error("usage: analyze.ts <run-dir>");
@@ -54,9 +49,7 @@ const rows = procedureRows(procedures, used, scenarioOk(run));
 const routes = routeRows(apiLines, metrics);
 const errors = errorSummary(apiLines);
 const coverage = coverageByRouter(
-  run
-    .files("segments", /^cov-(?!00)\d+$/)
-    .map((d) => join(runPath, "segments", d)),
+  run.files("segments", /^cov-(?!00)\d+$/).map((d) => join(runPath, "segments", d)),
 );
 const stats = loadStatistics(run);
 const groups = nPlusOne(run, intervals(apiLines));
@@ -67,9 +60,7 @@ const frequent = stats.statements
   .toSorted((a, b) => b.calls - a.calls)
   .slice(0, PROCEDURES_SHOWN);
 
-const improve = run.exists("improve.md")
-  ? run.read("improve.md").trim()
-  : "_see the run summary_";
+const improve = run.exists("improve.md") ? run.read("improve.md").trim() : "_see the run summary_";
 const timings = run.exists("timings.txt") ? run.read("timings.txt").trim() : "";
 const md = [
   "# Full run report",
@@ -92,9 +83,7 @@ const md = [
   ...crawlSection(crawlSummary(run, "quick"), crawlSummary(run, "full")),
   ...scenarioSection(run),
   ...dogfoodSection(run),
-  ...(run.exists("e2e.txt")
-    ? ["", "## 11. e2e", "", run.read("e2e.txt").trim()]
-    : []),
+  ...(run.exists("e2e.txt") ? ["", "## 11. e2e", "", run.read("e2e.txt").trim()] : []),
   "",
   "## 12. What to improve",
   "",

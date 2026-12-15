@@ -18,9 +18,7 @@ describe("AccordionSection — aria-controls", () => {
     );
 
     const heading = screen.getByRole("heading", { level: 2, name: "Risks" });
-    expect(heading).toContainElement(
-      screen.getByRole("button", { name: "Risks" }),
-    );
+    expect(heading).toContainElement(screen.getByRole("button", { name: "Risks" }));
   });
 
   it("both toggles carry aria-controls pointing at the panel id", () => {
@@ -59,20 +57,13 @@ describe("AccordionSection — aria-controls", () => {
 
   it("derives a stable panel id from testId", () => {
     render(
-      <AccordionSection
-        icon={HIDDEN_ICON}
-        title="Decisions"
-        testId="decisions-accordion"
-      >
+      <AccordionSection icon={HIDDEN_ICON} title="Decisions" testId="decisions-accordion">
         <p>Decisions body</p>
       </AccordionSection>,
     );
 
     const headerToggle = screen.getByRole("button", { name: "Decisions" });
-    expect(headerToggle).toHaveAttribute(
-      "aria-controls",
-      "decisions-accordion-panel",
-    );
+    expect(headerToggle).toHaveAttribute("aria-controls", "decisions-accordion-panel");
     expect(screen.getByTestId("decisions-accordion")).toHaveAttribute(
       "data-feedback-anchor",
       "decisions-accordion",
@@ -113,10 +104,7 @@ describe("AccordionSection — open signal", () => {
   it("preserves a collapsed initial state when mounted with a signal", () => {
     render(signalSection("risk:4"));
 
-    expect(screen.getByRole("button", { name: "Risks" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    expect(screen.getByRole("button", { name: "Risks" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("opens on every later signal, including after a manual collapse", () => {
@@ -137,12 +125,7 @@ describe("AccordionSection — open signal", () => {
 describe("AccordionSection — heading name", () => {
   it("keeps the subtitle out of the heading and links it as a description", () => {
     render(
-      <AccordionSection
-        icon={HIDDEN_ICON}
-        title="Risks"
-        badge="2"
-        subtitle="Needs attention"
-      >
+      <AccordionSection icon={HIDDEN_ICON} title="Risks" badge="2" subtitle="Needs attention">
         <p>Panel body</p>
       </AccordionSection>,
     );
@@ -169,18 +152,14 @@ describe("AccordionSection — responsive disclosure geometry", () => {
     const headingWrap = headerToggle.closest("h2")?.parentElement;
     expect(headingWrap).toHaveClass("max-sm:basis-full");
     expect(headingWrap?.parentElement).toHaveClass("max-sm:flex-wrap");
-    expect(
-      screen.getByRole("button", { name: "Add risk" }).parentElement?.className,
-    ).toContain("max-sm:ml-auto");
+    expect(screen.getByRole("button", { name: "Add risk" }).parentElement?.className).toContain(
+      "max-sm:ml-auto",
+    );
   });
 
   it("floors the trailing disclosure at the touch target in both states", () => {
     render(
-      <AccordionSection
-        icon={HIDDEN_ICON}
-        title="Risks"
-        actions={<span>Actions</span>}
-      >
+      <AccordionSection icon={HIDDEN_ICON} title="Risks" actions={<span>Actions</span>}>
         <p>Panel body</p>
       </AccordionSection>,
     );
@@ -196,10 +175,7 @@ describe("AccordionSection — responsive disclosure geometry", () => {
 
     // jsdom does not evaluate media queries; these classes pin the mobile
     // floor while h-10/w-10 preserve the compact desktop geometry.
-    expect(disclosure).toHaveClass(
-      ...compactDesktopClasses,
-      ...mobileTouchTargetClasses,
-    );
+    expect(disclosure).toHaveClass(...compactDesktopClasses, ...mobileTouchTargetClasses);
     expect(disclosure).toHaveAttribute("aria-expanded", "true");
 
     fireEvent.click(disclosure);
@@ -207,10 +183,7 @@ describe("AccordionSection — responsive disclosure geometry", () => {
     const collapsedDisclosure = screen.getByRole("button", {
       name: "Expand Risks",
     });
-    expect(collapsedDisclosure).toHaveClass(
-      ...compactDesktopClasses,
-      ...mobileTouchTargetClasses,
-    );
+    expect(collapsedDisclosure).toHaveClass(...compactDesktopClasses, ...mobileTouchTargetClasses);
     expect(collapsedDisclosure).toHaveAttribute("aria-expanded", "false");
   });
 });
@@ -234,20 +207,14 @@ describe("AccordionSection — reduced motion and collapsed semantics", () => {
     expect(panel?.firstElementChild).toHaveAttribute("inert");
     expect(panel?.firstElementChild).toHaveAttribute("aria-hidden", "true");
 
-    const chevron = screen
-      .getByRole("button", { name: "Risks" })
-      .querySelector("svg");
+    const chevron = screen.getByRole("button", { name: "Risks" }).querySelector("svg");
     expect(chevron).toHaveClass("motion-reduce:transition-none");
   });
 });
 
 function section(groupExpanded: boolean) {
   return (
-    <AccordionSection
-      icon={HIDDEN_ICON}
-      title="Risks"
-      groupExpanded={groupExpanded}
-    >
+    <AccordionSection icon={HIDDEN_ICON} title="Risks" groupExpanded={groupExpanded}>
       <p>Panel body</p>
     </AccordionSection>
   );
@@ -259,12 +226,7 @@ function renderSection(groupExpanded: boolean) {
 
 function signalSection(openSignal: string) {
   return (
-    <AccordionSection
-      icon={HIDDEN_ICON}
-      title="Risks"
-      defaultOpen={false}
-      openSignal={openSignal}
-    >
+    <AccordionSection icon={HIDDEN_ICON} title="Risks" defaultOpen={false} openSignal={openSignal}>
       <p>Panel body</p>
     </AccordionSection>
   );

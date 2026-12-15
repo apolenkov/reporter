@@ -21,10 +21,6 @@ void test("focus diagnostics preserve original wait identity and success/cancell
     },
   );
   assert.equal(result.error, undefined);
-  assert.match(
-    result.stdout,
-    /^# tests 6$/mu,
-    "all six fixture cases must execute",
-  );
+  assert.match(result.stdout, /^# tests 6$/mu, "all six fixture cases must execute");
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });

@@ -1,12 +1,9 @@
 import type { Role } from "@weeklyreport/shared";
 import { redirect } from "next/navigation";
 
-import {
-  getPdfExportRender,
-  getPrintRouteContext,
-} from "../../../features/pdf-export/server";
-import { ErrorShell } from "./print-report-shell";
-import { PrintReportTemplate } from "./print-report-template";
+import { getPdfExportRender, getPrintRouteContext } from "../../../features/pdf-export/server";
+import { ErrorShell } from "./print-report-sections/print-report-shell";
+import { PrintReportTemplate } from "./print-report-sections/print-report-template";
 
 interface Props {
   params: Promise<{ reportId: string }>;
@@ -46,11 +43,7 @@ export default async function PrintReportPage({ params, searchParams }: Props) {
     // read renders the error shell, which keeps the wait falsy until the
     // renderer's own bounded timeout fails the attempt.
     const data = await getPdfExportRender(jobId, reportId);
-    return data === null ? (
-      <ErrorShell reportId={reportId} />
-    ) : (
-      <PrintReportTemplate data={data} />
-    );
+    return data === null ? <ErrorShell reportId={reportId} /> : <PrintReportTemplate data={data} />;
   }
 
   // Destination varies by session role, so this must stay a temporary (307)

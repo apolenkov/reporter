@@ -3,7 +3,7 @@ import type { Express, RequestHandler } from "express";
 
 import type { PrismaService } from "../infrastructure/prisma/prisma.service";
 import { createAuditLogger } from "../lib/audit-logger";
-import type { AppLogger } from "../lib/logger";
+import type { AppLogger } from "../lib/logger/logger";
 import {
   createAuthController,
   createSamlStrategy,
@@ -12,7 +12,7 @@ import {
   mountAuthRoutes,
 } from "../modules/auth/index.js";
 import type { AutoCarryOverOutcome } from "../modules/carry-over/index.js";
-import { createProvisionLeadWorkspace } from "./lead-workspace-provisioner";
+import { createProvisionLeadWorkspace } from "./lead-workspace-provisioner/lead-workspace-provisioner";
 
 // No SAML env → dev-login only (prod fence + mountAuthRoutes refuse boot if
 // both off). Any SAML var present → real strategy; partial set fails via requireEnv.

@@ -1,7 +1,10 @@
 import type { ComponentProps } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 
-import { LeadFormLoaded, type LeadFormLoadedData } from "./lead-form-loaded";
+import {
+  LeadFormLoaded,
+  type LeadFormLoadedData,
+} from "./lead-form-loaded-inputs/lead-form-loaded";
 
 // Prop-seam guard: the `data` prop MUST be the declared LeadFormLoadedData
 // slice. This is a type-level contract — a seam drift is a compile error, not

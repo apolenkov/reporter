@@ -9,7 +9,7 @@ import {
 import {
   adminSnapshotRestoreSchema,
   adminSnapshotSchema,
-} from "./report-admin.schema.js";
+} from "./report-admin/report-admin.schema.js";
 
 const USER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const REPORT_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -147,16 +147,13 @@ function snapshotWithReminderExecution() {
 }
 
 describe("adminUserInputSchema — safe text on write", () => {
-  it.each(["name", "lastName", "firstName"] as const)(
-    "rejects an invisible-only %s",
-    (field) => {
-      const result = adminUserInputSchema.safeParse({
-        ...user("lead"),
-        [field]: "\u200B",
-      });
-      expect(result.success).toBe(false);
-    },
-  );
+  it.each(["name", "lastName", "firstName"] as const)("rejects an invisible-only %s", (field) => {
+    const result = adminUserInputSchema.safeParse({
+      ...user("lead"),
+      [field]: "\u200B",
+    });
+    expect(result.success).toBe(false);
+  });
 
   it("rejects a whitespace-only position", () => {
     const result = adminUserInputSchema.safeParse({
@@ -222,9 +219,7 @@ function nullRequiredDateSnapshot(
       }
     : {
         ...snapshot,
-        reminderExecutions: [
-          { ...snapshot.reminderExecutions[0], [field]: null },
-        ],
+        reminderExecutions: [{ ...snapshot.reminderExecutions[0], [field]: null }],
       };
 }
 
@@ -263,11 +258,7 @@ describe("reminder recovery — mandatory dates reject null", () => {
     ["reminderRules", "deadline"],
     ["reminderExecutions", "scheduledFor"],
   ] as const)("rejects a null %s.%s before coercion", (collection, field) => {
-    expectRequiredDateIssue(
-      collection,
-      field,
-      nullRequiredDateSnapshot(collection, field),
-    );
+    expectRequiredDateIssue(collection, field, nullRequiredDateSnapshot(collection, field));
   });
 
   it("keeps the epoch instant valid for a rule fire time", () => {
@@ -318,8 +309,7 @@ describe("adminSnapshotSchema — autoArchived requires an archived period", () 
   const hasAutoArchivedIssue = (
     result: ReturnType<typeof adminSnapshotSchema.safeParse>,
   ): boolean =>
-    !result.success &&
-    result.error.issues.some((issue) => issue.path.at(-1) === "autoArchived");
+    !result.success && result.error.issues.some((issue) => issue.path.at(-1) === "autoArchived");
 
   it.each([
     ["snapshot", adminSnapshotSchema],
@@ -365,8 +355,6 @@ describe("adminSnapshotSchema — autoArchived requires an archived period", () 
       ],
     };
 
-    expect(hasAutoArchivedIssue(adminSnapshotSchema.safeParse(snapshot))).toBe(
-      true,
-    );
+    expect(hasAutoArchivedIssue(adminSnapshotSchema.safeParse(snapshot))).toBe(true);
   });
 });

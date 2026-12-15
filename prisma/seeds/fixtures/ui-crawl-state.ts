@@ -27,7 +27,7 @@ import {
   pauseReminderRulesForReport,
   synchronizeReminderRulesForReport,
 } from "../../../apps/api/src/modules/reminders/reminder-rule-reconcile.prisma.js";
-import { applyRevokeTransition } from "../../../apps/api/src/modules/report-sections/application/revoke-transition.js";
+import { applyRevokeTransition } from "../../../apps/api/src/modules/report-sections/application/report-sections-2/revoke-transition.js";
 import {
   CRAWL_AUTHOR_ID,
   CRAWL_REPORT_ID,
@@ -35,23 +35,18 @@ import {
   type CrawlStateManifest,
   parseCrawlState,
   readStateManifest,
-} from "../../../scripts/ui-crawl/states.ts";
+} from "../../../scripts/ui-crawl/states/states.ts";
 import {
   assertE2eRuntimeDestructive,
   parseE2eRuntimeDatabaseTarget,
-} from "../../guards/_destructive-guard.js";
-import { isEntrypoint } from "../../guards/_entrypoint.js";
-import { requireEnv } from "../../guards/_require-env.js";
+} from "../../guards/destructive-guard.js";
+import { isEntrypoint } from "../../guards/entrypoint.js";
+import { requireEnv } from "../../guards/require-env.js";
 import { runSeedProfile } from "../profiles/seed-profile-runner.js";
 import { provisionalPublishedSnapshot } from "../support/published-snapshot.js";
-import {
-  ACTIVE_REPORT_ID,
-  HEAD_USER_ID,
-  LEAD_1_ID,
-} from "../support/seed-constants.js";
+import { ACTIVE_REPORT_ID, HEAD_USER_ID, LEAD_1_ID } from "../support/seed-constants.js";
 
-const RETURN_COMMENT =
-  "UI crawl fixture: clarify the delivery date and resubmit.";
+const RETURN_COMMENT = "UI crawl fixture: clarify the delivery date and resubmit.";
 const REVIEW_ID = "a0000000-0000-4000-8000-00000000c701";
 const SCRIPT_NAME = "ui-crawl-state";
 
@@ -62,10 +57,7 @@ async function freezeSnapshot(tx: Prisma.TransactionClient): Promise<void> {
     include: reportFullIncludeForSnapshot,
   });
   const snapshot = buildAssembledReportFromPrismaRow(row);
-  const snapshotJson = toPublishedSnapshotJson(
-    snapshot,
-    toSectionRecordOmissions(row),
-  );
+  const snapshotJson = toPublishedSnapshotJson(snapshot, toSectionRecordOmissions(row));
   const parsed = parsePublishedSnapshot(snapshotJson);
   assert(parsed !== null, "Publication assembly must produce a valid snapshot");
   const projections = buildPublishedProjections(parsed);
@@ -91,18 +83,12 @@ async function freezeSnapshot(tx: Prisma.TransactionClient): Promise<void> {
   }
 }
 
-async function publishFixture(
-  tx: Prisma.TransactionClient,
-  now: Date,
-): Promise<void> {
+async function publishFixture(tx: Prisma.TransactionClient, now: Date): Promise<void> {
   const report = await tx.report.findUniqueOrThrow({
     where: { id: ACTIVE_REPORT_ID },
   });
   const head = await tx.user.findUniqueOrThrow({ where: { id: HEAD_USER_ID } });
-  assert(
-    report.deadline !== null,
-    "The full fixture report must have a deadline",
-  );
+  assert(report.deadline !== null, "The full fixture report must have a deadline");
   await tx.report.update({
     where: { id: ACTIVE_REPORT_ID },
     data: {
@@ -122,20 +108,13 @@ async function publishFixture(
   await freezeSnapshot(tx);
 }
 
-async function prepareSection(
-  tx: Prisma.TransactionClient,
-  state: CrawlState,
-): Promise<void> {
+async function prepareSection(tx: Prisma.TransactionClient, state: CrawlState): Promise<void> {
   const section = await tx.reportSection.findUniqueOrThrow({
     where: {
       reportId_authorId: { reportId: ACTIVE_REPORT_ID, authorId: LEAD_1_ID },
     },
   });
-  assert.equal(
-    section.status,
-    "submitted",
-    "Full seed must start with the primary Lead submitted",
-  );
+  assert.equal(section.status, "submitted", "Full seed must start with the primary Lead submitted");
   if (state === "draft" || state === "closed") {
     await tx.reportSection.update({
       where: { id: section.id },
@@ -168,10 +147,7 @@ async function prepareSection(
   }
 }
 
-async function prepareState(
-  prisma: PrismaClient,
-  state: CrawlState,
-): Promise<void> {
+async function prepareState(prisma: PrismaClient, state: CrawlState): Promise<void> {
   assertE2eRuntimeDestructive(SCRIPT_NAME);
   await prisma.$transaction(async (tx) => {
     const policies = await lockAllReminderPolicies(tx);
@@ -207,12 +183,7 @@ async function prepareState(
           reviewNote: REOPEN_AUTO_CLOSE_NOTES.periodReopened,
         },
       });
-      await synchronizeReminderRulesForReport(
-        tx,
-        policies,
-        ACTIVE_REPORT_ID,
-        now,
-      );
+      await synchronizeReminderRulesForReport(tx, policies, ACTIVE_REPORT_ID, now);
     }
   });
 }
@@ -247,15 +218,9 @@ async function observeState(
       })) > 0,
     );
   }
-  const review = section.sectionReviews.find(
-    (entry) => entry.reviewerId === HEAD_USER_ID,
-  );
+  const review = section.sectionReviews.find((entry) => entry.reviewerId === HEAD_USER_ID);
   if (review) {
-    assert.equal(
-      review.judgedVersion,
-      section.version,
-      "The returned verdict must be current",
-    );
+    assert.equal(review.judgedVersion, section.version, "The returned verdict must be current");
     assert.equal(section.revokedBy, HEAD_USER_ID);
     assert(section.revokedAt !== null);
   }
@@ -281,11 +246,7 @@ async function main(): Promise<void> {
     options: { manifest: { type: "string" } },
     allowPositionals: true,
   });
-  assert.equal(
-    positionals.length,
-    1,
-    "Usage: ui-crawl-state.ts <state> --manifest <path>",
-  );
+  assert.equal(positionals.length, 1, "Usage: ui-crawl-state.ts <state> --manifest <path>");
   const state = parseCrawlState(positionals[0]);
   assert(values.manifest, "--manifest is required before any fixture write");
   assert.equal(ACTIVE_REPORT_ID, CRAWL_REPORT_ID);
@@ -332,9 +293,7 @@ async function main(): Promise<void> {
     );
     mkdirSync(dirname(values.manifest), { recursive: true });
     writeFileSync(values.manifest, `${JSON.stringify(manifest, null, 2)}\n`);
-    console.log(
-      `[${SCRIPT_NAME}] Verified database read-back: ${values.manifest}`,
-    );
+    console.log(`[${SCRIPT_NAME}] Verified database read-back: ${values.manifest}`);
   } finally {
     await prisma.$disconnect();
     await pool.end();

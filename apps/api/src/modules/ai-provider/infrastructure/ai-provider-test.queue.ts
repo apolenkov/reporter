@@ -1,7 +1,7 @@
 import { AI_PROVIDER_TEST_QUEUE_NAME } from "@weeklyreport/shared";
 import { z } from "zod";
 
-import type { JobEnqueuer } from "../../../infrastructure/bullmq/job-enqueuer.js";
+import type { JobEnqueuer } from "../../../infrastructure/bullmq/email-reminder/job-enqueuer.js";
 
 export { AI_PROVIDER_TEST_QUEUE_NAME };
 export const AI_PROVIDER_TEST_ENQUEUER = "AI_PROVIDER_TEST_ENQUEUER" as const;
@@ -25,7 +25,11 @@ export type AiProviderTestEnqueuer = Readonly<{
 }>;
 
 export class AiProviderTestBullmqEnqueuer implements AiProviderTestEnqueuer {
-  constructor(private readonly queue: JobEnqueuer) {}
+  private readonly queue: JobEnqueuer;
+
+  constructor(queue: JobEnqueuer) {
+    this.queue = queue;
+  }
 
   async enqueue(job: AiProviderTestJobData): Promise<void> {
     // BullMQ silently ignores an add whose jobId is still retained, so a job

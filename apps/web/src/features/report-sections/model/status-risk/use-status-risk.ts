@@ -2,18 +2,14 @@
 
 import { useCallback } from "react";
 
-import type { Product, ProductsUpdater, StageStatus } from "../types";
+import type { Product, ProductsUpdater, StageStatus } from "../status-overview-next-step/types";
 
 export interface UseStatusRiskSyncArgs {
   onProductsChange: (next: ProductsUpdater) => void;
 }
 
 export interface UseStatusRiskSyncResult {
-  handleStageStatusChange: (
-    productId: string,
-    stageName: string,
-    newStatus: StageStatus,
-  ) => void;
+  handleStageStatusChange: (productId: string, stageName: string, newStatus: StageStatus) => void;
 }
 
 // Rebuilds only the addressed product and stage; every other row keeps its
@@ -38,16 +34,12 @@ function applyStageStatus(
 
 // Applies stage status only; the lead-form-sync-bridge owns conflicting transitions.
 // A saved risk floors covered chips to at least its severity — no opt-in bump prompt.
-export function useStatusRiskSync(
-  args: UseStatusRiskSyncArgs,
-): UseStatusRiskSyncResult {
+export function useStatusRiskSync(args: UseStatusRiskSyncArgs): UseStatusRiskSyncResult {
   const { onProductsChange } = args;
 
   const handleStageStatusChange = useCallback(
     (productId: string, stageName: string, newStatus: StageStatus) => {
-      onProductsChange((prev) =>
-        applyStageStatus(prev, productId, stageName, newStatus),
-      );
+      onProductsChange((prev) => applyStageStatus(prev, productId, stageName, newStatus));
     },
     [onProductsChange],
   );

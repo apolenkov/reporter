@@ -1,10 +1,7 @@
 import { type Span, SpanStatusCode, trace } from "@opentelemetry/api";
 import type { TRPCError } from "@trpc/server";
 
-import {
-  trpcRequestDurationSeconds,
-  trpcRequestTotal,
-} from "./metrics.registry.js";
+import { trpcRequestDurationSeconds, trpcRequestTotal } from "./metrics.registry.js";
 
 // Opaque result pass-through so callers keep branded MiddlewareResult markers
 // without this module mirroring tRPC's internal types.
@@ -20,10 +17,7 @@ interface TrpcMiddlewareArgs<R extends TrpcMiddlewareResult> {
 // The tracer surface this middleware consumes; narrow so tests inject a
 // double without erasing OTel's Span/Tracer types.
 export interface SpanStarter {
-  startActiveSpan<F extends (span: Span) => unknown>(
-    name: string,
-    fn: F,
-  ): ReturnType<F>;
+  startActiveSpan<F extends (span: Span) => unknown>(name: string, fn: F): ReturnType<F>;
 }
 
 const DEFAULT_TRACER = trace.getTracer("weeklyreport-api");

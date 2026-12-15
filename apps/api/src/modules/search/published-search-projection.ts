@@ -1,8 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import {
-  type AssembledReport,
-  buildPublishedProjections,
-} from "@weeklyreport/shared";
+import { type AssembledReport, buildPublishedProjections } from "@weeklyreport/shared";
 
 import {
   buildAssembledReportFromPrismaRow,
@@ -23,11 +20,8 @@ export async function replacePublishedProjections(
   input: ReplacePublishedProjectionInput,
 ): Promise<void> {
   const snapshot =
-    input.snapshot === null
-      ? null
-      : requirePublishedSnapshot(input.snapshot, input.reportId);
-  const projections =
-    snapshot === null ? null : buildPublishedProjections(snapshot);
+    input.snapshot === null ? null : requirePublishedSnapshot(input.snapshot, input.reportId);
+  const projections = snapshot === null ? null : buildPublishedProjections(snapshot);
 
   await tx.publishedSearchDocument.deleteMany({
     where: { reportId: input.reportId },
@@ -73,10 +67,7 @@ export async function freezePublishedSnapshot(
   const snapshot = buildAssembledReportFromPrismaRow(row);
   // The projections are derived from the stored payload itself, so the frozen
   // omission totals always match the snapshot they were published with.
-  const publishedSnapshot = toPublishedSnapshotJson(
-    snapshot,
-    toSectionRecordOmissions(row),
-  );
+  const publishedSnapshot = toPublishedSnapshotJson(snapshot, toSectionRecordOmissions(row));
   await tx.report.update({
     where: { id: reportId },
     data: { publishedSnapshot },

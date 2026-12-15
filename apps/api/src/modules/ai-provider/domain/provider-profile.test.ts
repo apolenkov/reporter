@@ -43,15 +43,13 @@ describe("provider profile policy", () => {
     const resolved = resolveProviderProfile(splitDraft, bothOrigins, "1");
 
     expect(resolved.generation.baseUrl).toBe("https://api.groq.com/openai/v1");
-    expect(resolved.embeddings.effective.baseUrl).toBe(
-      "https://api.jina.ai/v1",
+    expect(resolved.embeddings.effective.baseUrl).toBe("https://api.jina.ai/v1");
+    expect(() => resolveProviderProfile(splitDraft, "https://api.groq.com", "1")).toThrow(
+      ProviderUrlPolicyError,
     );
-    expect(() =>
-      resolveProviderProfile(splitDraft, "https://api.groq.com", "1"),
-    ).toThrow(ProviderUrlPolicyError);
-    expect(() =>
-      resolveProviderProfile(splitDraft, "https://api.jina.ai", "1"),
-    ).toThrow(ProviderUrlPolicyError);
+    expect(() => resolveProviderProfile(splitDraft, "https://api.jina.ai", "1")).toThrow(
+      ProviderUrlPolicyError,
+    );
   });
 
   it("normalizes safe URLs and derives a stable non-secret identity", () => {
@@ -62,14 +60,9 @@ describe("provider profile policy", () => {
     );
     expect(resolved.generation.baseUrl).toBe("https://ai.example.com/v1");
     expect(resolved.generation.endpointIdentity).toBe(
-      providerEndpointIdentity(
-        "custom-openai-compatible",
-        resolved.generation.baseUrl,
-      ),
+      providerEndpointIdentity("custom-openai-compatible", resolved.generation.baseUrl),
     );
-    expect(normalizeProviderBaseUrl("https://api.mistral.ai/v1")).toBe(
-      "https://api.mistral.ai/v1",
-    );
+    expect(normalizeProviderBaseUrl("https://api.mistral.ai/v1")).toBe("https://api.mistral.ai/v1");
   });
 
   it.each([
@@ -118,12 +111,9 @@ describe("provider profile policy", () => {
       "https://ai.example.com",
       "1",
     );
-    expect(
-      embeddingScopeChanged(
-        left.embeddings.effective,
-        right.embeddings.effective,
-      ),
-    ).toBe(false);
+    expect(embeddingScopeChanged(left.embeddings.effective, right.embeddings.effective)).toBe(
+      false,
+    );
     expect(
       embeddingScopeChanged(left.embeddings.effective, {
         ...right.embeddings.effective,

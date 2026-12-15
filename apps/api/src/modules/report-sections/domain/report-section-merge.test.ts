@@ -1,10 +1,7 @@
-import {
-  type DraftSaveInput,
-  type ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import { type DraftSaveInput, type ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { mergeSection } from "./report-section-merge";
+import { mergeSection } from "./report-section-merge/report-section-merge";
 
 const SECTION_ID = "11111111-1111-4111-8111-111111111111";
 const REPORT_ID = "22222222-2222-4222-8222-222222222222";
@@ -138,9 +135,7 @@ describe("mergeSection traffic-light aggregation", () => {
       greenSection,
       {
         ...baseInput,
-        stageStatuses: [
-          { projectId: PROJECT_ID, stageId: STAGE_ID, status: null },
-        ],
+        stageStatuses: [{ projectId: PROJECT_ID, stageId: STAGE_ID, status: null }],
       },
       "draft",
       NOW,
@@ -182,9 +177,7 @@ describe("mergeSection activity title override", () => {
       activitySection,
       {
         ...baseInput,
-        activityStatuses: [
-          { activityId: ACTIVITY_ID, titleOverride: "Weekly duty" },
-        ],
+        activityStatuses: [{ activityId: ACTIVITY_ID, titleOverride: "Weekly duty" }],
       },
       "draft",
       NOW,

@@ -159,9 +159,7 @@ describe("buildPrintActivityReports", () => {
     });
 
     const reports = buildPrintActivityReports([section]);
-    expect(reports).toEqual([
-      expect.objectContaining({ id: ACTIVITY_ID, name: "Holiday duty" }),
-    ]);
+    expect(reports).toEqual([expect.objectContaining({ id: ACTIVITY_ID, name: "Holiday duty" })]);
   });
 
   it("keeps each author's frozen title and description beside their records", () => {

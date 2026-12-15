@@ -56,10 +56,7 @@ describe("toAdminUserInput", () => {
   });
 
   it("drops a blank position to null", () => {
-    const result = toAdminUserInput(
-      { ...baseForm, position: " " },
-      "existing-id",
-    );
+    const result = toAdminUserInput({ ...baseForm, position: " " }, "existing-id");
     expect(result.position).toBeNull();
   });
 
@@ -74,21 +71,16 @@ describe("toAdminUserInput", () => {
     expect(result.isActive).toBe(false);
   });
 
-  it.each([null, "", " "])(
-    "rejects a non-viewer without a non-empty group (%s)",
-    (groupId) => {
-      expect(() =>
-        toAdminUserInput({ ...baseForm, groupId }, "existing-id"),
-      ).toThrow(new MissingUserGroupError());
-    },
-  );
+  it.each([null, "", " "])("rejects a non-viewer without a non-empty group (%s)", (groupId) => {
+    expect(() => toAdminUserInput({ ...baseForm, groupId }, "existing-id")).toThrow(
+      new MissingUserGroupError(),
+    );
+  });
 
   it("keeps a viewer group nullable through submit", () => {
     expect(
-      toAdminUserInput(
-        { ...baseForm, role: "viewer", groupId: null },
-        "viewer-id",
-      ).reportingGroupId,
+      toAdminUserInput({ ...baseForm, role: "viewer", groupId: null }, "viewer-id")
+        .reportingGroupId,
     ).toBeNull();
   });
 });
@@ -126,8 +118,7 @@ describe("toAdminProjectInput", () => {
   );
 });
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const groupCases: {
   label: string;
@@ -185,9 +176,7 @@ describe("toReportingGroupInput", () => {
   });
 
   it("mints a UUID when no existing id is supplied", () => {
-    expect(toReportingGroupInput({ name: "New Group" }).id).toMatch(
-      UUID_PATTERN,
-    );
+    expect(toReportingGroupInput({ name: "New Group" }).id).toMatch(UUID_PATTERN);
   });
 });
 

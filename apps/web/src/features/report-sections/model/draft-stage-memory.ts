@@ -89,20 +89,14 @@ function singletonOf(selection: SavedStageSelection): {
 } | null {
   const { recordId, productId, stageNames } = selection;
   if (recordId === "") return null;
-  if (productId === null || productId === undefined || productId === "")
-    return null;
+  if (productId === null || productId === undefined || productId === "") return null;
   if (stageNames.length !== 1) return null;
   const [stageName] = stageNames;
   return stageName === undefined ? null : { recordId, productId, stageName };
 }
 
-function sameStageSet(
-  left: readonly string[],
-  right: readonly string[],
-): boolean {
-  return (
-    left.length === right.length && left.every((stage) => right.includes(stage))
-  );
+function sameStageSet(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((stage) => right.includes(stage));
 }
 
 interface ConfirmedTarget {
@@ -127,20 +121,11 @@ function recordConfirms(
   );
 }
 
-function sectionHasSingleton(
-  section: PersistedStageRecords,
-  target: ConfirmedTarget,
-): boolean {
+function sectionHasSingleton(section: PersistedStageRecords, target: ConfirmedTarget): boolean {
   return (
-    section.items.some((item) =>
-      recordConfirms(item, item.projectId, target),
-    ) ||
-    section.risks.some((risk) =>
-      recordConfirms(risk, risk.projectId, target),
-    ) ||
-    section.decisions.some((decision) =>
-      recordConfirms(decision, decision.productId, target),
-    )
+    section.items.some((item) => recordConfirms(item, item.projectId, target)) ||
+    section.risks.some((risk) => recordConfirms(risk, risk.projectId, target)) ||
+    section.decisions.some((decision) => recordConfirms(decision, decision.productId, target))
   );
 }
 
@@ -188,8 +173,7 @@ export function createDraftStageMemory(): DraftStageMemory {
   const pending = new Map<string, PendingStage>();
   return {
     recall(productId) {
-      if (productId === null || productId === undefined || productId === "")
-        return undefined;
+      if (productId === null || productId === undefined || productId === "") return undefined;
       return persisted.get(productId);
     },
     stageChangedSelections(selections) {
@@ -214,9 +198,7 @@ export function createDraftStageMemory(): DraftStageMemory {
       const settlement = settlePendingChoices(
         section,
         pending,
-        new Map(
-          identities.map((identity) => [identity.clientId, identity.serverId]),
-        ),
+        new Map(identities.map((identity) => [identity.clientId, identity.serverId])),
       );
       for (const { recordId, stage } of settlement.confirmed) {
         persisted.set(stage.productId, stage.stageName);
@@ -233,12 +215,10 @@ export function createDraftStageMemory(): DraftStageMemory {
   };
 }
 
-const productIdOfItem = (
-  item: ReportSectionReadModel["items"][number],
-): string | null => item.projectId ?? null;
-const productIdOfRisk = (
-  risk: ReportSectionReadModel["risks"][number],
-): string | null => risk.projectId ?? null;
+const productIdOfItem = (item: ReportSectionReadModel["items"][number]): string | null =>
+  item.projectId ?? null;
+const productIdOfRisk = (risk: ReportSectionReadModel["risks"][number]): string | null =>
+  risk.projectId ?? null;
 const productIdOfDecision = (
   decision: ReportSectionReadModel["decisions"][number],
 ): string | null => decision.productId ?? null;
@@ -263,9 +243,7 @@ export function changedStageSelections(
           );
     }
     case "week-items": {
-      const previousItems = previous.items.filter(
-        (item) => item.type === patch.week,
-      );
+      const previousItems = previous.items.filter((item) => item.type === patch.week);
       return changedSelections(
         previousItems.map((item) => ({
           id: item.id,
@@ -305,6 +283,14 @@ export function changedStageSelections(
           stageNames: decision.stageNames,
         })),
       );
+    case "activity-status":
+    case "complete-item":
+    case "confirm-carried":
+    case "discard-created-record":
+    case "item-patch":
+    case "move-item":
+    case "pause-item":
+    case "products":
     default:
       return [];
   }

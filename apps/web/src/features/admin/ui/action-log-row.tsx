@@ -44,10 +44,7 @@ function UserCell({
 function ProcedureCell({ row }: { readonly row: AdminActionLogEvent }) {
   return (
     <td className="px-4 py-3">
-      <div
-        className="text-xs font-semibold text-[var(--color-foreground)]"
-        title={row.procedure}
-      >
+      <div className="text-xs font-semibold text-[var(--color-foreground)]" title={row.procedure}>
         {humanizeProcedure(row.procedure)}
       </div>
       {row.targetId ? (
@@ -86,18 +83,10 @@ function StatusCell({ row }: { readonly row: AdminActionLogEvent }) {
   );
 }
 
-function DetailField({
-  label,
-  value,
-}: {
-  readonly label: string;
-  readonly value: string | null;
-}) {
+function DetailField({ label, value }: { readonly label: string; readonly value: string | null }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-semibold text-[var(--color-muted-foreground)]">
-        {label}
-      </dt>
+      <dt className="text-xs font-semibold text-[var(--color-muted-foreground)]">{label}</dt>
       <dd className="mt-1 break-all font-mono text-xs text-[var(--color-foreground)]">
         {value ?? "-"}
       </dd>
@@ -106,9 +95,7 @@ function DetailField({
 }
 
 function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
-  const [copyResult, setCopyResult] = useState<"idle" | "success" | "error">(
-    "idle",
-  );
+  const [copyResult, setCopyResult] = useState<"idle" | "success" | "error">("idle");
 
   async function copyDetails(): Promise<void> {
     const copied = await copyToClipboard(serializeActionLogEvent(row));
@@ -137,11 +124,7 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
             aria-atomic="true"
             className="min-w-20 text-xs text-[var(--color-muted-foreground)]"
           >
-            {copyResult === "success"
-              ? "Copied"
-              : copyResult === "error"
-                ? "Copy failed"
-                : ""}
+            {copyResult === "success" ? "Copied" : copyResult === "error" ? "Copy failed" : ""}
           </span>
         </div>
       </div>
@@ -152,10 +135,7 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
           value={`${formatTimestamp(row.createdAt)} (${row.createdAt})`}
         />
         <DetailField label="User ID" value={row.userId} />
-        <DetailField
-          label="Role"
-          value={row.role === null ? null : ROLE_LABEL[row.role]}
-        />
+        <DetailField label="Role" value={row.role === null ? null : ROLE_LABEL[row.role]} />
         <DetailField label="Procedure" value={row.procedure} />
         <DetailField label="Target ID" value={row.targetId} />
         <DetailField label="Status" value={row.status} />
@@ -211,11 +191,7 @@ export function ActionLogRow({
       {expanded ? (
         <tr className="border-b border-[var(--color-border)] bg-[var(--color-card)]">
           <td colSpan={COLUMN_COUNT} className="px-4 py-3">
-            <div
-              id={detailId}
-              role="region"
-              aria-label={`Action details for ${row.id}`}
-            >
+            <div id={detailId} role="region" aria-label={`Action details for ${row.id}`}>
               <ActionLogDetails row={row} />
             </div>
           </td>

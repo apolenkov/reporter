@@ -2,14 +2,11 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { filterSectionToSharedProducts } from "../../report-sections/index.js";
-import {
-  CandidateProjectionAccessError,
-  projectSectionCandidates,
-} from "./candidate-projector.js";
+import { CandidateProjectionAccessError, projectSectionCandidates } from "./candidate-projector.js";
 import type {
   ReportOccurrence,
   SectionScope,
-} from "./report-retrieval.types.js";
+} from "./period-source-selection/report-retrieval.types.js";
 
 const REPORT_ID = "22222222-2222-4222-8222-222222222222";
 const SECTION_ID = "33333333-3333-4333-8333-333333333333";
@@ -148,16 +145,13 @@ describe("projectSectionCandidates", () => {
       name: "CRM Portal",
     });
     expect(candidates[1]?.context.subject.kind).toBe("activity");
-    expect(
-      candidates.find((candidate) => candidate.kind === "product_status")
-        ?.status,
-    ).toBe("blocked");
-    expect(
-      candidates.find((candidate) => candidate.kind === "stage_status")?.status,
-    ).toBe("at-risk");
-    const activity = candidates.find(
-      (candidate) => candidate.kind === "activity_status",
+    expect(candidates.find((candidate) => candidate.kind === "product_status")?.status).toBe(
+      "blocked",
     );
+    expect(candidates.find((candidate) => candidate.kind === "stage_status")?.status).toBe(
+      "at-risk",
+    );
+    const activity = candidates.find((candidate) => candidate.kind === "activity_status");
     expect(activity?.status).toBe("blocked");
     expect(activity?.note).toBe("Escalate if the deploy slips");
   });
@@ -175,33 +169,22 @@ describe("projectSectionCandidates", () => {
     );
 
     expect(first[0]?.identity.lineageId).toBe(second[0]?.identity.lineageId);
-    expect(first[0]?.identity.occurrenceId).not.toBe(
-      second[0]?.identity.occurrenceId,
-    );
+    expect(first[0]?.identity.occurrenceId).not.toBe(second[0]?.identity.occurrenceId);
   });
 
   it("projects only the public shared-product lens for a foreign section", () => {
-    const filtered = filterSectionToSharedProducts(
-      section(),
-      new Set([PRODUCT_ID]),
-    );
+    const filtered = filterSectionToSharedProducts(section(), new Set([PRODUCT_ID]));
     const candidates = projectSectionCandidates(occurrence(), {
       ...scope(filtered),
       visibility: "shared_products",
       sharedProductIds: [PRODUCT_ID],
     });
 
-    expect(
-      candidates.some((candidate) => candidate.kind === "activity_status"),
-    ).toBe(false);
-    expect(
-      candidates.some(
-        (candidate) => candidate.context.subject.kind === "activity",
-      ),
-    ).toBe(false);
-    expect(
-      candidates.filter((candidate) => candidate.kind === "item"),
-    ).toHaveLength(1);
+    expect(candidates.some((candidate) => candidate.kind === "activity_status")).toBe(false);
+    expect(candidates.some((candidate) => candidate.context.subject.kind === "activity")).toBe(
+      false,
+    );
+    expect(candidates.filter((candidate) => candidate.kind === "item")).toHaveLength(1);
   });
 
   it("rejects a foreign section that was not passed through the shared lens", () => {

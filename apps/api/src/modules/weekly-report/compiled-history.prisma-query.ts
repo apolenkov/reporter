@@ -1,8 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import {
-  COMPILED_HISTORY_LIMIT,
-  type PeriodStatus,
-} from "@weeklyreport/shared";
+import { COMPILED_HISTORY_LIMIT, type PeriodStatus } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import {
@@ -11,16 +8,12 @@ import {
   requireScopedPublishedSnapshot,
 } from "../report-sections/index.js";
 import type { CompiledHistoryReportRow } from "./compiled-history.js";
-import type { WeeklyReportScopeSession } from "./weekly-report.service.js";
+import type { WeeklyReportScopeSession } from "./weekly-report/weekly-report.service.js";
 
 // Viewer-only: reopened periods (status published, periodStatus reopened)
 // would appear as broken History links; head/lead must still see them.
-function viewerPeriodWhere(
-  session: WeeklyReportScopeSession,
-): Prisma.ReportWhereInput {
-  return session.role === "viewer"
-    ? { periodStatus: "published" as const }
-    : {};
+function viewerPeriodWhere(session: WeeklyReportScopeSession): Prisma.ReportWhereInput {
+  return session.role === "viewer" ? { periodStatus: "published" as const } : {};
 }
 
 function historyListWhere(
@@ -35,9 +28,7 @@ function historyListWhere(
   };
 }
 
-function historyArchiveCountWhere(
-  session: WeeklyReportScopeSession,
-): Prisma.ReportWhereInput {
+function historyArchiveCountWhere(session: WeeklyReportScopeSession): Prisma.ReportWhereInput {
   return {
     status: "published" as const,
     archived: true,
@@ -55,15 +46,8 @@ function toScopedHistoryRow(
   },
   session: WeeklyReportScopeSession,
 ): CompiledHistoryReportRow {
-  const snapshot = requirePublishedSnapshot(
-    report.publishedSnapshot,
-    report.id,
-  );
-  const scopedSnapshot = requireScopedPublishedSnapshot(
-    snapshot,
-    session,
-    "lead-own",
-  );
+  const snapshot = requirePublishedSnapshot(report.publishedSnapshot, report.id);
+  const scopedSnapshot = requireScopedPublishedSnapshot(snapshot, session, "lead-own");
   return {
     archived: report.archived,
     reopened: report.periodStatus === "reopened",
@@ -83,11 +67,7 @@ export async function queryCompiledHistory(
   const [reportCandidates, archiveCount] = await Promise.all([
     prisma.report.findMany({
       where: historyListWhere(session, includeArchive),
-      orderBy: [
-        { periodStart: "desc" },
-        { publishedAt: "desc" },
-        { id: "desc" },
-      ],
+      orderBy: [{ periodStart: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
       take: COMPILED_HISTORY_LIMIT + 1,
       select: {
         id: true,

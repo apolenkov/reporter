@@ -8,17 +8,17 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@weeklyreport/ui/components/ui/sheet";
-import { TooltipProvider } from "@weeklyreport/ui/components/ui/tooltip";
+} from "@weeklyreport/ui/components/ui/sheet/sheet";
+import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { LoaderCircle, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { ReasonTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
-import { ToolbarIconButton } from "../../../shared/ui/report-shell/toolbar-icon-button";
+import { ToolbarIconButton } from "../../../shared/ui/report-shell/segmented-toggle/toolbar-icon-button";
 import { LeadReportAssistantBody } from "./lead-report-assistant-body";
 import { LeadReportAssistantForm } from "./lead-report-assistant-form";
-import { useLeadReportAssistantController } from "./use-lead-report-assistant-controller";
+import { useLeadReportAssistantController } from "./use-lead-report-assistant-controller/use-lead-report-assistant-controller";
 
 // Hover highlight is for actionable state only; aria-disabled stays neutral.
 const ASSISTANT_TRIGGER_CLASS =
@@ -78,9 +78,7 @@ function AssistantSheetHeader() {
         </span>
       </div>
       <SheetTitle className="text-xl tracking-tight">Report chat</SheetTitle>
-      <SheetDescription>
-        Ask one question about the reports you can access.
-      </SheetDescription>
+      <SheetDescription>Ask one question about the reports you can access.</SheetDescription>
     </SheetHeader>
   );
 }
@@ -182,11 +180,7 @@ export function LeadReportAssistant() {
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <TooltipProvider>
           <ReasonTooltip
-            reason={
-              availabilityPresentation.disabled
-                ? availabilityPresentation.title
-                : undefined
-            }
+            reason={availabilityPresentation.disabled ? availabilityPresentation.title : undefined}
           >
             {renderAssistantTrigger({
               presentation: availabilityPresentation,

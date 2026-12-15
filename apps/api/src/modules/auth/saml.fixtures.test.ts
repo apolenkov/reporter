@@ -5,10 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-const fixtures = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "__fixtures__/saml",
-);
+const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures/saml");
 
 const expectedCertificates = [
   {
@@ -59,12 +56,8 @@ describe("SAML test fixture isolation", () => {
 
   it("never reuses the configured production IdP certificate", () => {
     const configuredCertificate = process.env.KEYCLOAK_SAML_CERT;
-    const configuredBody = configuredCertificate
-      ? certificateBody(configuredCertificate)
-      : null;
+    const configuredBody = configuredCertificate ? certificateBody(configuredCertificate) : null;
 
-    expect(configuredBody).not.toBe(
-      certificateBody(readFixture("idp", "cert")),
-    );
+    expect(configuredBody).not.toBe(certificateBody(readFixture("idp", "cert")));
   });
 });

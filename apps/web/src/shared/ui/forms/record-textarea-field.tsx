@@ -30,19 +30,9 @@ interface RecordTextareaFieldProps {
   readonly disabled?: boolean | undefined;
 }
 
-function FieldErrorMessage({
-  id,
-  error,
-}: {
-  readonly id: string;
-  readonly error: string;
-}) {
+function FieldErrorMessage({ id, error }: { readonly id: string; readonly error: string }) {
   return (
-    <p
-      id={id}
-      role="alert"
-      className="mt-1 text-xs text-[var(--color-destructive)]"
-    >
+    <p id={id} role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
       {error}
     </p>
   );
@@ -60,18 +50,14 @@ function useInitialTextareaFocus(
 
 function textareaClassName(fill: boolean, hasError: boolean): string {
   const fillClass = fill ? "flex-1 " : "";
-  const borderClass = hasError
-    ? TEXTAREA_BORDER_ERROR
-    : TEXTAREA_BORDER_DEFAULT;
+  const borderClass = hasError ? TEXTAREA_BORDER_ERROR : TEXTAREA_BORDER_DEFAULT;
   return `w-full ${fillClass}resize-y rounded-xl border bg-[var(--color-card)] px-3 py-2.5 text-base md:text-sm text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:outline-none ${borderClass}`;
 }
 
 function minHeightStyle(
   minHeightPx: number | undefined,
 ): { readonly minHeight: string } | undefined {
-  return minHeightPx === undefined
-    ? undefined
-    : { minHeight: `${minHeightPx}px` };
+  return minHeightPx === undefined ? undefined : { minHeight: `${minHeightPx}px` };
 }
 
 function limitState(
@@ -151,9 +137,7 @@ export function RecordTextareaField({
         <p
           id={limitId}
           className={`mt-1 text-xs ${
-            overBy > 0
-              ? "text-[var(--color-destructive)]"
-              : "text-[var(--color-muted-foreground)]"
+            overBy > 0 ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
           }`}
         >
           {characterCount} / {characterLimit} characters

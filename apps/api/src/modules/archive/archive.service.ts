@@ -9,7 +9,7 @@ import {
   type UserSession,
 } from "@weeklyreport/shared";
 
-import { guardGroupScope } from "../../lib/group-scope.js";
+import { guardGroupScope } from "../../lib/dev-auth-fence/group-scope.js";
 
 export class ArchiveDomainError extends Error {
   constructor(message: string) {
@@ -63,18 +63,14 @@ export interface ArchiveRepository {
 // Viewer-only status filter; other roles rely on the repository floor.
 // The scope session is mandatory — an absent session must be a hard error
 // (fail closed), never a permissive no-scope read.
-function buildArchiveReadFilter(
-  session: ArchiveScopeSession,
-): ArchiveReadFilter {
+function buildArchiveReadFilter(session: ArchiveScopeSession): ArchiveReadFilter {
   if (session.role === "viewer") {
     return { status: "published" };
   }
   return {};
 }
 
-function sortSectionsByAuthorName(
-  detail: ArchiveReportDetail,
-): ArchiveReportDetail {
+function sortSectionsByAuthorName(detail: ArchiveReportDetail): ArchiveReportDetail {
   return {
     ...detail,
     report: {
@@ -95,11 +91,7 @@ export class ArchiveService {
   ): Promise<PaginatedResult<ArchiveReportSummary>> {
     guardGroupScope(session);
     const filter = buildArchiveReadFilter(session);
-    const page = await this.repository.listArchiveReports(
-      pagination,
-      filter,
-      session,
-    );
+    const page = await this.repository.listArchiveReports(pagination, filter, session);
     return {
       items: archiveReportSummarySchema.array().parse(page.items),
       nextCursor: page.nextCursor,
@@ -112,20 +104,14 @@ export class ArchiveService {
   ): Promise<{ detail: ArchiveReportDetail; totalSectionCount: number }> {
     guardGroupScope(session);
     const filter = buildArchiveReadFilter(session);
-    const result = await this.repository.getArchiveReport(
-      reportId,
-      filter,
-      session,
-    );
+    const result = await this.repository.getArchiveReport(reportId, filter, session);
 
     if (!result.detail) {
       throw new ArchiveDomainError(`Archive report ${reportId} was not found.`);
     }
 
     return {
-      detail: archiveReportDetailSchema.parse(
-        sortSectionsByAuthorName(result.detail),
-      ),
+      detail: archiveReportDetailSchema.parse(sortSectionsByAuthorName(result.detail)),
       totalSectionCount: result.totalSectionCount,
     };
   }

@@ -41,10 +41,7 @@ const nextConfig: NextConfig = {
       `**/${distDir}/{cache,dev,standalone}/**`,
       `${distDir}/{cache,dev,standalone}/**`,
     ],
-    "next-server": [
-      `**/${distDir}/server/proxy.js`,
-      `**/${distDir}/server/proxy.js.nft.json`,
-    ],
+    "next-server": [`**/${distDir}/server/proxy.js`, `**/${distDir}/server/proxy.js.nft.json`],
   },
   reactCompiler: true,
   transpilePackages: ["@weeklyreport/ui"],
@@ -55,9 +52,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   distDir,
   // shared uses NodeNext `.js` specifiers that point at `.ts` sources.
-  webpack: (config: {
-    resolve: { extensionAlias?: Record<string, string[]> };
-  }) => {
+  webpack: (config: { resolve: { extensionAlias?: Record<string, string[]> } }) => {
     config.resolve.extensionAlias = {
       ...config.resolve.extensionAlias,
       ".js": [".ts", ".tsx", ".js"],

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import { z } from "zod";
 
 import type { AuditLogger } from "../../lib/audit-logger.js";
-import { type AppLogger, createNullLogger } from "../../lib/logger.js";
+import { type AppLogger, createNullLogger } from "../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
 import { auditPersistFailuresTotal } from "../metrics/metrics.registry.js";
 import {
@@ -12,7 +12,7 @@ import {
   captureMutationAuditInputMiddleware,
   protectedProcedure,
   router,
-} from "./trpc.middleware.js";
+} from "./trpc/trpc.middleware.js";
 
 function makeAuditSpy(): {
   audit: AuditLogger;
@@ -95,9 +95,7 @@ const auditTestRouter = router({
   queryRoute: protectedProcedure.query(() => "q-ok"),
 
   auth: router({
-    fakeMutation: protectedProcedure
-      .input(z.object({ id: z.string() }))
-      .mutation(() => "auth-ok"),
+    fakeMutation: protectedProcedure.input(z.object({ id: z.string() })).mutation(() => "auth-ok"),
   }),
   ai: router({
     fakeMutation: protectedProcedure
@@ -127,28 +125,18 @@ function makeAuditCaller(auditLogger: AuditLogger, session: UserSession) {
 }
 
 type SpyLogger = AppLogger & {
-  readonly debug: Mock<
-    (message: string, context?: Record<string, unknown>) => void
-  >;
-  readonly info: Mock<
-    (message: string, context?: Record<string, unknown>) => void
-  >;
-  readonly warn: Mock<
-    (message: string, context?: Record<string, unknown>) => void
-  >;
-  readonly error: Mock<
-    (message: string, context?: Record<string, unknown>) => void
-  >;
+  readonly debug: Mock<(message: string, context?: Record<string, unknown>) => void>;
+  readonly info: Mock<(message: string, context?: Record<string, unknown>) => void>;
+  readonly warn: Mock<(message: string, context?: Record<string, unknown>) => void>;
+  readonly error: Mock<(message: string, context?: Record<string, unknown>) => void>;
 };
 
 function makeSpyLogger(): SpyLogger {
   return {
-    debug:
-      vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
+    debug: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
     info: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
     warn: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
-    error:
-      vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
+    error: vi.fn<(message: string, context?: Record<string, unknown>) => void>(),
     child: () => makeSpyLogger(),
   };
 }
@@ -173,8 +161,7 @@ describe("mutation-audit middleware", () => {
     await caller.saveDraft({ sectionId: "sec-42", text: "hi" });
 
     expect(mutation).toHaveBeenCalledTimes(1);
-    const call = mutation.mock.calls[0]?.[0] as
-      Record<string, unknown> | undefined;
+    const call = mutation.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
     expect(call).toMatchObject({
       userId: "u1",
       role: "lead",
@@ -223,8 +210,7 @@ describe("mutation-audit middleware", () => {
     await expect(caller.failingMutation({ id: "thing-1" })).rejects.toThrow();
 
     expect(mutation).toHaveBeenCalledTimes(1);
-    const call = mutation.mock.calls[0]?.[0] as
-      Record<string, unknown> | undefined;
+    const call = mutation.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
     expect(call).toMatchObject({
       procedure: "failingMutation",
       target: "thing-1",
@@ -322,8 +308,7 @@ describe("mutation-audit middleware", () => {
 
     await caller.admin.attachProductToGroup(input);
 
-    const call = mutation.mock.calls[0]?.[0] as
-      Record<string, unknown> | undefined;
+    const call = mutation.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
     expect(call?.target).toBe(input.productId);
     expect(call?.targets).toEqual([input.productId, input.groupId]);
   });
@@ -359,12 +344,9 @@ describe("mutation-audit middleware", () => {
     const { audit, mutation } = makeAuditSpy();
     const caller = makeAuditCaller(audit, leadSession);
 
-    await expect(
-      caller.piiFailingMutation({ id: "thing-1" }),
-    ).rejects.toThrow();
+    await expect(caller.piiFailingMutation({ id: "thing-1" })).rejects.toThrow();
 
-    const call = mutation.mock.calls[0]?.[0] as
-      Record<string, unknown> | undefined;
+    const call = mutation.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
     const reason = call?.reason as string | undefined;
     expect(reason).toBeDefined();
     expect(reason).toBe("BAD_REQUEST");

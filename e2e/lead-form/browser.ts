@@ -6,12 +6,12 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 
 import { E2E_BASE_URL } from "../setup/base-url.js";
-import { runtimeSignal, trackRuntimeOperation } from "../setup/shutdown.js";
-import { noteOverlays } from "./overlays.js";
-import { pressKey, releasePressSocket } from "./press.js";
-import type { BrowserSnapshot } from "./snapshot-scope.js";
+import { runtimeSignal, trackRuntimeOperation } from "../setup/running-app-target/shutdown.js";
+import { noteOverlays } from "./incomplete-record-drafts/overlays.js";
+import { pressKey, releasePressSocket } from "./overview/press.js";
+import type { BrowserSnapshot } from "./overview/snapshot-scope.js";
 
-export type { BrowserSnapshot } from "./snapshot-scope.js";
+export type { BrowserSnapshot } from "./overview/snapshot-scope.js";
 
 const execute = promisify(execFile);
 const COMMAND_TIMEOUT_MS = 40_000;
@@ -50,19 +50,13 @@ function ownedSession(session?: string): string {
 function runnerEnvironment(session?: string): NodeJS.ProcessEnv {
   return {
     ...Object.fromEntries(
-      Object.entries(process.env).filter(
-        ([name]) => !name.startsWith("AGENT_BROWSER_"),
-      ),
+      Object.entries(process.env).filter(([name]) => !name.startsWith("AGENT_BROWSER_")),
     ),
     ...(session === undefined ? {} : { AGENT_BROWSER_SESSION: session }),
   };
 }
 
-function executeClient(
-  args: readonly string[],
-  signal: AbortSignal,
-  session?: string,
-) {
+function executeClient(args: readonly string[], signal: AbortSignal, session?: string) {
   signal.throwIfAborted();
   const client = execute(
     "agent-browser",
@@ -140,20 +134,18 @@ export async function command(
   signal.throwIfAborted();
   sessions.used.add(selected);
   if (await pressKey(selected, args, command, signal)) return {};
-  const { stdout } = await executeClient(args, signal, selected).catch(
-    async (error: unknown) => {
-      await noteOverlays(error, command, selected);
-      if (
-        error instanceof Error &&
-        error.name !== "AbortError" &&
-        "stdout" in error &&
-        typeof error.stdout === "string"
-      ) {
-        error.message += `\n${error.stdout}`;
-      }
-      throw error;
-    },
-  );
+  const { stdout } = await executeClient(args, signal, selected).catch(async (error: unknown) => {
+    await noteOverlays(error, command, selected);
+    if (
+      error instanceof Error &&
+      error.name !== "AbortError" &&
+      "stdout" in error &&
+      typeof error.stdout === "string"
+    ) {
+      error.message += `\n${error.stdout}`;
+    }
+    throw error;
+  });
   const response: unknown = JSON.parse(stdout);
   assert(isRecord(response), "agent-browser returned an invalid JSON response");
   assert(response.success === true, "agent-browser command failed");
@@ -161,10 +153,7 @@ export async function command(
   return response.data;
 }
 
-export function open(
-  pathOrUrl: string,
-  session?: string,
-): Promise<Record<string, unknown>> {
+export function open(pathOrUrl: string, session?: string): Promise<Record<string, unknown>> {
   return command(["open", new URL(pathOrUrl, E2E_BASE_URL).href], session);
 }
 
@@ -190,10 +179,7 @@ export function fill(
   return command(["find", "label", label, "fill", value, "--exact"], session);
 }
 
-export function waitText(
-  text: string,
-  session?: string,
-): Promise<Record<string, unknown>> {
+export function waitText(text: string, session?: string): Promise<Record<string, unknown>> {
   return command(["wait", "--text", text], session);
 }
 
@@ -222,11 +208,7 @@ export async function snapshot(session?: string): Promise<BrowserSnapshot> {
   return { snapshot: data.snapshot, refs };
 }
 
-export function refsByRole(
-  data: BrowserSnapshot,
-  role: string,
-  name?: string | RegExp,
-): string[] {
+export function refsByRole(data: BrowserSnapshot, role: string, name?: string | RegExp): string[] {
   return Object.entries(data.refs)
     .filter(
       ([, value]) =>
@@ -251,10 +233,7 @@ export async function getUrl(session?: string): Promise<string> {
   return data.url;
 }
 
-export async function isVisible(
-  ref: string,
-  session?: string,
-): Promise<boolean> {
+export async function isVisible(ref: string, session?: string): Promise<boolean> {
   const data = await command(["is", "visible", ref], session);
   assert(typeof data.visible === "boolean", "Invalid browser visibility");
   return data.visible;
@@ -266,10 +245,7 @@ export async function getAttr(
   session?: string,
 ): Promise<string | null> {
   const data = await command(["get", "attr", selector, attribute], session);
-  assert(
-    data.value === null || typeof data.value === "string",
-    "Invalid browser attribute result",
-  );
+  assert(data.value === null || typeof data.value === "string", "Invalid browser attribute result");
   return data.value;
 }
 
@@ -293,9 +269,7 @@ export function closeOwnedSessions(): Promise<void> {
 }
 
 async function closeUsedSessions(): Promise<void> {
-  const results = await Promise.allSettled(
-    [...sessions.used].map((session) => close(session)),
-  );
+  const results = await Promise.allSettled([...sessions.used].map((session) => close(session)));
   const failures = results.filter((result) => result.status === "rejected");
   if (failures.length > 0) {
     throw new AggregateError(
@@ -315,9 +289,7 @@ export function disposeSessions(): Promise<void> {
 async function disposeOwnedSessions(): Promise<void> {
   const closed = await Promise.allSettled([closeOwnedSessions()]);
   const removed = await Promise.allSettled(
-    sessions.configDir
-      ? [rm(sessions.configDir, { recursive: true, force: true })]
-      : [],
+    sessions.configDir ? [rm(sessions.configDir, { recursive: true, force: true })] : [],
   );
   if (removed.at(0)?.status === "fulfilled") sessions.configDir = "";
   const failures = [...closed, ...removed].flatMap((result): unknown[] =>

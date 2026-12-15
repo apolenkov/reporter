@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { weeklyreportReportsSubmittedTotal } from "../../../infrastructure/metrics/metrics.registry.js";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
+import { type PeriodRepository, PeriodScopeError, PeriodService } from "./period.service";
+import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
 import {
   adminSession,
   createSpyRepository,
@@ -15,13 +17,7 @@ import {
   reportId,
   type SpyReport,
   toPeriodLifecycleExpectation,
-} from "./__tests__/period-service-harness.js";
-import {
-  type PeriodRepository,
-  PeriodScopeError,
-  PeriodService,
-} from "./period.service";
-import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
+} from "./tests/period-service-harness.js";
 
 describe("PeriodService — publish reopened-target scope", () => {
   it("lets a head publish the single active reopened period (its own)", async () => {
@@ -36,9 +32,10 @@ describe("PeriodService — publish reopened-target scope", () => {
       createNullLogger(),
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      { success: true, reportId },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
     expect(repo.publishPeriod).toHaveBeenCalledWith(
       reportId,
       headSession.userId,
@@ -66,9 +63,9 @@ describe("PeriodService — publish reopened-target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(otherReportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.publishPeriod(otherReportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
     expect(repo.publishPeriod).not.toHaveBeenCalled();
   });
 
@@ -87,9 +84,10 @@ describe("PeriodService — publish reopened-target scope", () => {
       createNullLogger(),
     );
 
-    await expect(
-      service.publishPeriod(otherReportId, adminSession),
-    ).resolves.toEqual({ success: true, reportId: otherReportId });
+    await expect(service.publishPeriod(otherReportId, adminSession)).resolves.toEqual({
+      success: true,
+      reportId: otherReportId,
+    });
     expect(repo.publishPeriod).toHaveBeenCalledWith(
       otherReportId,
       adminSession.userId,
@@ -104,9 +102,7 @@ describe("PeriodService — archive-in-window publish outcome", () => {
   // The pre-write read sees a non-archived open period (raced ahead of the
   // archive's commit), so the service clears its archived gate and calls the
   // repo; the CAS then reports the archive that landed in the window.
-  function repoWithOutcome(
-    publish: ReturnType<typeof vi.fn>,
-  ): PeriodRepository {
+  function repoWithOutcome(publish: ReturnType<typeof vi.fn>): PeriodRepository {
     return {
       getReportById: () =>
         Promise.resolve({
@@ -138,9 +134,9 @@ describe("PeriodService — archive-in-window publish outcome", () => {
       state: "published",
     });
 
-    await expect(
-      service.publishPeriod(reportId, headSession),
-    ).rejects.toBeInstanceOf(PeriodScopeError);
+    await expect(service.publishPeriod(reportId, headSession)).rejects.toBeInstanceOf(
+      PeriodScopeError,
+    );
 
     expect(invalidateAnalyticsCache).not.toHaveBeenCalled();
     expect(
@@ -152,9 +148,7 @@ describe("PeriodService — archive-in-window publish outcome", () => {
 
   it("returns idempotent success with no side-effects when a concurrent publish won (raced)", async () => {
     const invalidateAnalyticsCache = vi.fn(() => Promise.resolve());
-    const publish = vi.fn(() =>
-      Promise.resolve({ transitioned: false as const, reason: "raced" }),
-    );
+    const publish = vi.fn(() => Promise.resolve({ transitioned: false as const, reason: "raced" }));
     const service = new PeriodService(
       repoWithOutcome(publish),
       { invalidateAll: invalidateAnalyticsCache },
@@ -163,9 +157,10 @@ describe("PeriodService — archive-in-window publish outcome", () => {
       createNullLogger(),
     );
 
-    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual(
-      { success: true, reportId },
-    );
+    await expect(service.publishPeriod(reportId, headSession)).resolves.toEqual({
+      success: true,
+      reportId,
+    });
     expect(invalidateAnalyticsCache).not.toHaveBeenCalled();
   });
 });

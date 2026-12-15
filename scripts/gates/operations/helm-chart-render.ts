@@ -1,22 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 
 import { parse, parseAllDocuments, stringify } from "yaml";
 
 export const chartDirectory = resolve("deploy/helm/weeklyreport");
-export const exampleValuesPath = join(
-  chartDirectory,
-  "values.production.example.yaml",
-);
+export const exampleValuesPath = join(chartDirectory, "values.production.example.yaml");
 
 interface EnvEntry {
   readonly name: string;
@@ -148,8 +139,7 @@ function resolveHelm(): string {
 export function helm(args: readonly string[]): HelmResult {
   const result = spawnSync(resolveHelm(), [...args], { encoding: "utf8" });
   if (result.error) throw result.error;
-  if (result.signal)
-    throw new Error(`Helm terminated by signal ${result.signal}`);
+  if (result.signal) throw new Error(`Helm terminated by signal ${result.signal}`);
   return {
     status: result.status,
     stdout: result.stdout,
@@ -158,10 +148,7 @@ export function helm(args: readonly string[]): HelmResult {
 }
 
 export function loadExampleValues(): Record<string, unknown> {
-  return parse(readFileSync(exampleValuesPath, "utf8")) as Record<
-    string,
-    unknown
-  >;
+  return parse(readFileSync(exampleValuesPath, "utf8")) as Record<string, unknown>;
 }
 
 /** Writes values to a temporary file for the duration of one callback. */
@@ -179,10 +166,7 @@ export function withValuesFile<T>(
   }
 }
 
-export function templateArgs(
-  valuesPath: string,
-  extra: readonly string[] = [],
-): readonly string[] {
+export function templateArgs(valuesPath: string, extra: readonly string[] = []): readonly string[] {
   return [
     "template",
     "weeklyreport",
@@ -203,11 +187,7 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 function isManifest(value: unknown): value is Manifest {
   if (!isRecord(value)) return false;
   const { kind, metadata } = value;
-  return (
-    typeof kind === "string" &&
-    isRecord(metadata) &&
-    typeof metadata.name === "string"
-  );
+  return typeof kind === "string" && isRecord(metadata) && typeof metadata.name === "string";
 }
 
 export function parseManifests(output: string): readonly Manifest[] {
@@ -242,9 +222,7 @@ export function renderExample(extra: readonly string[] = []): {
 }
 
 export function podSpecOf(manifest: Manifest): PodSpec {
-  const pod =
-    manifest.spec.template?.spec ??
-    manifest.spec.jobTemplate?.spec.template.spec;
+  const pod = manifest.spec.template?.spec ?? manifest.spec.jobTemplate?.spec.template.spec;
   assert.ok(pod, `${manifest.kind}/${manifest.metadata.name} has no pod spec`);
   return pod;
 }
@@ -260,11 +238,7 @@ export function mainContainer(
   return container;
 }
 
-export function findManifest(
-  manifests: readonly Manifest[],
-  kind: string,
-  name: string,
-): Manifest {
+export function findManifest(manifests: readonly Manifest[], kind: string, name: string): Manifest {
   const found = manifests.find(
     (manifest) => manifest.kind === kind && manifest.metadata.name === name,
   );

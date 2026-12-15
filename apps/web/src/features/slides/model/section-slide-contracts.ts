@@ -1,10 +1,6 @@
-import type {
-  DbRole,
-  ReportSectionReadModel,
-  TrafficLightStatus,
-} from "@weeklyreport/shared";
+import type { DbRole, ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
 
-import type { SlideGridModel } from "./slide-grid-model";
+import type { SlideGridModel } from "./slide-grid-authors/slide-grid-model";
 
 export type SlideTone = "ready" | "warning" | "blocked" | "empty";
 

@@ -7,16 +7,16 @@ import { type RefObject, useMemo, useRef } from "react";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
-import { ReportToolbar } from "../../../../shared/ui/report-shell/report-toolbar";
+import { ReportToolbar } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import {
   type ReportShellScopeValue,
   useReportShellUrlState,
-} from "../../../../shared/ui/report-shell/use-report-shell-url-state";
+} from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { ExportPdfButton } from "../../../pdf-export";
 import { deriveHeadPeriods } from "../../../period";
 import type { ReportPeriod } from "../../../report-sections";
 import { DeckToolbarControls, HeadSlidesClient } from "../../../slides";
-import { WeeklyReportPage } from "../weekly/weekly-report-page";
+import { WeeklyReportPage } from "../weekly/weekly-report-page/weekly-report-page";
 import {
   HEAD_DEPARTMENT_LABEL,
   HeadContextControls,
@@ -40,9 +40,7 @@ interface HeadReportShellProps {
 // a reportId so the navigator can always return to the active week.
 function useHeadPeriodData(reportId: string, includeArchive: boolean) {
   const trpc = useTRPC();
-  const historyQ = useQuery(
-    trpc.reports.compiledHistory.queryOptions({ includeArchive }),
-  );
+  const historyQ = useQuery(trpc.reports.compiledHistory.queryOptions({ includeArchive }));
   const displayedQ = useQuery(trpc.weeklyReport.get.queryOptions({ reportId }));
   const activeQ = useQuery(trpc.weeklyReport.get.queryOptions({}));
 
@@ -60,13 +58,7 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
   });
 
   const periods: readonly ReportPeriod[] = useMemo(
-    () =>
-      deriveHeadPeriods(
-        historyQ.data?.entries ?? [],
-        activeQ.data,
-        displayedQ.data,
-        reportId,
-      ),
+    () => deriveHeadPeriods(historyQ.data?.entries ?? [], activeQ.data, displayedQ.data, reportId),
     [historyQ.data, activeQ.data, displayedQ.data, reportId],
   );
 
@@ -81,16 +73,9 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
 
 // `undefined` (not a null-rendering element) when there is no period, so the
 // action groups receive no child at all.
-function renderExportPdf(
-  displayed: WeeklyReportGetResponse | undefined,
-): React.ReactNode {
+function renderExportPdf(displayed: WeeklyReportGetResponse | undefined): React.ReactNode {
   if (!displayed || displayed.status === "no-period") return undefined;
-  return (
-    <ExportPdfButton
-      reportId={displayed.reportId}
-      periodStatus={displayed.periodStatus}
-    />
-  );
+  return <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />;
 }
 
 interface HeadReportBodyProps extends HeadReportShellProps {
@@ -111,9 +96,7 @@ function HeadReportBody(props: HeadReportBodyProps) {
     <div
       className="space-y-4"
       data-layout-key={props.mode === "slides" ? "report-page" : undefined}
-      data-layout-stability={
-        props.mode === "slides" ? "position-width" : undefined
-      }
+      data-layout-stability={props.mode === "slides" ? "position-width" : undefined}
     >
       {props.mode === "slides" ? (
         <>
@@ -156,22 +139,16 @@ function HeadReportBody(props: HeadReportBodyProps) {
   );
 }
 
-export function HeadReportShell({
-  reportId,
-  mode,
-  authorId,
-}: HeadReportShellProps) {
+export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellProps) {
   // Scope + archive filter in the URL so refresh/shared links restore them.
   const urlState = useReportShellUrlState({ stripParams: HEAD_STRIP_PARAMS });
   const deckRef = useRef<HTMLDivElement>(null);
   const fullscreenToggleRef = useRef<HTMLButtonElement>(null);
-  const fullscreen = useFullscreen(
-    deckRef,
-    fullscreenToggleRef,
-    mode === "slides",
+  const fullscreen = useFullscreen(deckRef, fullscreenToggleRef, mode === "slides");
+  const { periods, displayed, historyError, historyTruncated, isLoading } = useHeadPeriodData(
+    reportId,
+    urlState.includeArchive,
   );
-  const { periods, displayed, historyError, historyTruncated, isLoading } =
-    useHeadPeriodData(reportId, urlState.includeArchive);
 
   const exportPdf = renderExportPdf(displayed);
   const contextControls = (

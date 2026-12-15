@@ -23,12 +23,7 @@ import {
   say,
   sourceEnv,
 } from "../shared/proc.ts";
-import {
-  env,
-  requireSecrets,
-  requireSecretShapes,
-  SECRET_SPECS,
-} from "../shared/secrets.ts";
+import { env, requireSecrets, requireSecretShapes, SECRET_SPECS } from "../shared/secrets.ts";
 import { APP_PORT, HERE, KC_PORT, NS, STATE_DIR } from "./env.ts";
 
 const PRIVATE_DIRECTORY = 0o700;
@@ -96,10 +91,7 @@ async function kubectlApply(
   source: readonly [string, readonly string[]],
   namespace: readonly string[] = ["-n", NS],
 ): Promise<void> {
-  const status = await pipeline(source, [
-    "kubectl",
-    [...namespace, "apply", "-f", "-"],
-  ]);
+  const status = await pipeline(source, ["kubectl", [...namespace, "apply", "-f", "-"]]);
   if (status !== 0) exit(status);
 }
 
@@ -115,8 +107,7 @@ async function createResources(): Promise<void> {
     [],
   );
   say("Creating Kubernetes secrets...");
-  const literal = (name: string): string =>
-    `--from-literal=${name}=${env(name)}`;
+  const literal = (name: string): string => `--from-literal=${name}=${env(name)}`;
   await kubectlApply(
     create(
       "secret",
@@ -159,8 +150,7 @@ async function deploy(): Promise<void> {
   if (status !== 0) exit(status);
   await check("kubectl", ["-n", NS, "apply", "-f", `${HERE}/mailpit.yaml`]);
   say("Waiting for deployments...");
-  const rollout =
-    "rollout status deploy/keycloak deploy/mailpit --timeout=300s";
+  const rollout = "rollout status deploy/keycloak deploy/mailpit --timeout=300s";
   await check("kubectl", ["-n", NS, ...rollout.split(" ")]);
   say("✓ Infrastructure ready");
 }

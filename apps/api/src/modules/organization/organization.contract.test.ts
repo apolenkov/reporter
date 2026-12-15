@@ -22,40 +22,30 @@ describe("organizationSchema", () => {
   });
 
   it("rejects id values other than singleton", () => {
-    expect(() =>
-      organizationSchema.parse({ ...validRow, id: "other" }),
-    ).toThrow();
+    expect(() => organizationSchema.parse({ ...validRow, id: "other" })).toThrow();
   });
 
   it("rejects shortName at 17 chars (boundary +1)", () => {
-    expect(() =>
-      organizationSchema.parse({ ...validRow, shortName: "A".repeat(17) }),
-    ).toThrow();
+    expect(() => organizationSchema.parse({ ...validRow, shortName: "A".repeat(17) })).toThrow();
   });
 
   it("accepts shortName at exactly 16 chars (boundary)", () => {
     expect(
-      organizationSchema.parse({ ...validRow, shortName: "A".repeat(16) })
-        .shortName,
+      organizationSchema.parse({ ...validRow, shortName: "A".repeat(16) }).shortName,
     ).toHaveLength(16);
   });
 
   it("rejects empty shortName", () => {
-    expect(() =>
-      organizationSchema.parse({ ...validRow, shortName: "" }),
-    ).toThrow();
+    expect(() => organizationSchema.parse({ ...validRow, shortName: "" })).toThrow();
   });
 
   it("rejects fullName at 201 chars (boundary +1)", () => {
-    expect(() =>
-      organizationSchema.parse({ ...validRow, fullName: "A".repeat(201) }),
-    ).toThrow();
+    expect(() => organizationSchema.parse({ ...validRow, fullName: "A".repeat(201) })).toThrow();
   });
 
   it("accepts fullName at exactly 200 chars (boundary)", () => {
     expect(
-      organizationSchema.parse({ ...validRow, fullName: "A".repeat(200) })
-        .fullName,
+      organizationSchema.parse({ ...validRow, fullName: "A".repeat(200) }).fullName,
     ).toHaveLength(200);
   });
 });
@@ -85,23 +75,20 @@ describe("organizationUpdateSchema", () => {
     { field: "shortName", value: "A>B" },
     { field: "fullName", value: "A<B" },
     { field: "fullName", value: "A>B" },
-  ] as const)(
-    "rejects $field containing a breakout character",
-    ({ field, value }) => {
-      const result = organizationUpdateSchema.safeParse({
-        shortName: "OK",
-        fullName: "OK",
-        [field]: value,
-      });
+  ] as const)("rejects $field containing a breakout character", ({ field, value }) => {
+    const result = organizationUpdateSchema.safeParse({
+      shortName: "OK",
+      fullName: "OK",
+      [field]: value,
+    });
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues).toContainEqual(
-          expect.objectContaining({ message: breakoutMessage, path: [field] }),
-        );
-      }
-    },
-  );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({ message: breakoutMessage, path: [field] }),
+      );
+    }
+  });
 
   it("accepts boundary-length values without breakout characters", () => {
     expect(

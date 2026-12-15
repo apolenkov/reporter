@@ -5,8 +5,8 @@ import {
   type UserSession,
 } from "@weeklyreport/shared";
 
-import { guardGroupScope } from "../../../lib/group-scope.js";
-import type { AppLogger } from "../../../lib/logger";
+import { guardGroupScope } from "../../../lib/dev-auth-fence/group-scope.js";
+import type { AppLogger } from "../../../lib/logger/logger";
 import { emitPublishSideEffects } from "../../period/index.js";
 import {
   NOOP_PUBLICATION_TELEMETRY,
@@ -55,10 +55,7 @@ export interface PublicationRepository {
 // boundary — the service depends on the port, not the concrete prisma class.
 export const PUBLICATION_REPOSITORY = Symbol("PublicationRepository");
 
-function compareSections(
-  left: ReportSectionReadModel,
-  right: ReportSectionReadModel,
-): number {
+function compareSections(left: ReportSectionReadModel, right: ReportSectionReadModel): number {
   return left.authorName.localeCompare(right.authorName, "ru");
 }
 
@@ -66,10 +63,7 @@ function compareSections(
 // with no human head to attribute it to.
 const SYSTEM_PUBLISHER_NAME = "system";
 
-function deriveAutoPublishedReport(
-  report: AssembledReport,
-  publishAt: Date,
-): AssembledReport {
+function deriveAutoPublishedReport(report: AssembledReport, publishAt: Date): AssembledReport {
   return assembledReportSchema.parse({
     ...report,
     status: "published",
@@ -92,14 +86,9 @@ export class PublicationService {
     session: UserSession,
   ): Promise<AssembledReport> {
     guardGroupScope(session);
-    const report = await this.repository.getAssembledPreview(
-      activeReportId,
-      session,
-    );
+    const report = await this.repository.getAssembledPreview(activeReportId, session);
     if (!report) {
-      throw new PublicationNotFoundError(
-        `Report ${activeReportId} was not found.`,
-      );
+      throw new PublicationNotFoundError(`Report ${activeReportId} was not found.`);
     }
     return assembledReportSchema.parse(report);
   }
@@ -108,9 +97,7 @@ export class PublicationService {
     const report = await this.repository.getAssembledReport(activeReportId);
 
     if (!report) {
-      throw new PublicationNotFoundError(
-        `Report ${activeReportId} was not found.`,
-      );
+      throw new PublicationNotFoundError(`Report ${activeReportId} was not found.`);
     }
 
     const sortedSections = [...report.sections].sort(compareSections);

@@ -183,11 +183,7 @@ describe("filterSectionToSharedProducts", () => {
       sectionWithComments(),
       new Set([SHARED_PRODUCT_ID]),
     );
-    const retainedRows = [
-      ...result.items,
-      ...result.risks,
-      ...result.decisions,
-    ];
+    const retainedRows = [...result.items, ...result.risks, ...result.decisions];
 
     expect(retainedRows).toHaveLength(3);
     expect(retainedRows.every((row) => !("comments" in row))).toBe(true);
@@ -241,10 +237,7 @@ describe("filterSectionToSharedProducts", () => {
       groupId: "99999999-9999-4999-8999-999999999991",
       groupName: "Frozen group",
     };
-    const result = filterSectionToSharedProducts(
-      frozenSource,
-      new Set([SHARED_PRODUCT_ID]),
-    );
+    const result = filterSectionToSharedProducts(frozenSource, new Set([SHARED_PRODUCT_ID]));
     const parsed = sharedPublishedReportSectionReadModelSchema.parse(result);
 
     expect(parsed.items[0]).toMatchObject({
@@ -265,12 +258,8 @@ describe("filterSectionToSharedProducts", () => {
 
     expect(result.items.map((row) => row.text)).toEqual(["Shared item"]);
     expect(result.risks.map((row) => row.risk)).toEqual(["Shared risk"]);
-    expect(result.decisions.map((row) => row.text)).toEqual([
-      "Shared decision",
-    ]);
-    expect(result.projects.map((row) => row.projectId)).toEqual([
-      SHARED_PRODUCT_ID,
-    ]);
+    expect(result.decisions.map((row) => row.text)).toEqual(["Shared decision"]);
+    expect(result.projects.map((row) => row.projectId)).toEqual([SHARED_PRODUCT_ID]);
     expect(result.referencedProjects).toEqual([
       { projectId: SHARED_PRODUCT_ID, projectName: "Shared product" },
     ]);

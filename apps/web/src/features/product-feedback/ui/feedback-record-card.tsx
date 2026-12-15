@@ -72,19 +72,15 @@ export function FeedbackRecordCard({
 }: {
   readonly item: FeedbackCardItem;
   readonly onChangeStatus: (id: string, status: FeedbackStatus) => void;
-  readonly onEdit?:
-    ((id: string, comment: string) => Promise<void>) | undefined;
-  readonly onReply?:
-    ((id: string, content: string) => Promise<void>) | undefined;
-  readonly onDismiss?:
-    ((id: string, reason: string) => Promise<void>) | undefined;
+  readonly onEdit?: ((id: string, comment: string) => Promise<void>) | undefined;
+  readonly onReply?: ((id: string, content: string) => Promise<void>) | undefined;
+  readonly onDismiss?: ((id: string, reason: string) => Promise<void>) | undefined;
   readonly onDelete?: ((id: string) => Promise<void>) | undefined;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const hasAnnotation = item.annotations.length > 0;
   const hasCapture = hasAnnotation && Boolean(item.screenshotUrl);
-  const sourceLabel =
-    item.source === "agentation" ? "Agentation" : "Legacy feedback";
+  const sourceLabel = item.source === "agentation" ? "Agentation" : "Legacy feedback";
   const capabilities = item.capabilities;
   return (
     <article className="min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
@@ -125,9 +121,7 @@ export function FeedbackRecordCard({
         onDelete={onDelete}
       />
       <div id={`feedback-details-${item.id}`} hidden={!detailsOpen}>
-        {detailsOpen ? (
-          <FeedbackRecordDetails item={item} hasCapture={hasCapture} />
-        ) : null}
+        {detailsOpen ? <FeedbackRecordDetails item={item} hasCapture={hasCapture} /> : null}
       </div>
     </article>
   );
@@ -147,16 +141,11 @@ function CardActionBar({
   readonly item: FeedbackCardItem;
   readonly hasCapture: boolean;
   readonly detailsOpen: boolean;
-  readonly setDetailsOpen: (
-    value: boolean | ((current: boolean) => boolean),
-  ) => void;
+  readonly setDetailsOpen: (value: boolean | ((current: boolean) => boolean)) => void;
   readonly capabilities: FeedbackCapability;
-  readonly onEdit?:
-    ((id: string, comment: string) => Promise<void>) | undefined;
-  readonly onReply?:
-    ((id: string, content: string) => Promise<void>) | undefined;
-  readonly onDismiss?:
-    ((id: string, reason: string) => Promise<void>) | undefined;
+  readonly onEdit?: ((id: string, comment: string) => Promise<void>) | undefined;
+  readonly onReply?: ((id: string, content: string) => Promise<void>) | undefined;
+  readonly onDismiss?: ((id: string, reason: string) => Promise<void>) | undefined;
   readonly onDelete?: ((id: string) => Promise<void>) | undefined;
 }) {
   const showDismiss = capabilities.dismiss && item.status !== "wont_fix";
@@ -171,10 +160,7 @@ function CardActionBar({
         aria-expanded={detailsOpen}
       >
         {hasCapture ? (
-          <ChevronDown
-            aria-hidden="true"
-            className={`size-4 ${detailsOpen ? "rotate-180" : ""}`}
-          />
+          <ChevronDown aria-hidden="true" className={`size-4 ${detailsOpen ? "rotate-180" : ""}`} />
         ) : null}
         {detailsOpen ? "Hide details" : "Details"}
       </button>
@@ -225,9 +211,7 @@ function StatusField({
       <select
         aria-label={`Status for feedback from ${item.authorName}`}
         className="rounded-lg border border-[var(--color-border)] bg-transparent px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-        onChange={(event) =>
-          onChangeStatus(item.id, event.target.value as FeedbackStatus)
-        }
+        onChange={(event) => onChangeStatus(item.id, event.target.value as FeedbackStatus)}
         value={item.status}
       >
         {statuses.map((status) => (

@@ -21,13 +21,7 @@ export function RankMark({ rank }: { readonly rank: number }) {
 }
 
 // Stage and author share the mobile row above the item content.
-export function Gutter({
-  stage,
-  owner,
-}: {
-  readonly stage: string;
-  readonly owner: string;
-}) {
+export function Gutter({ stage, owner }: { readonly stage: string; readonly owner: string }) {
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-px sm:flex-col sm:items-start sm:gap-x-0">
       {stage ? (
@@ -44,11 +38,7 @@ export function Gutter({
   );
 }
 
-export function StatusBadge({
-  status,
-}: {
-  readonly status: StatusBadgeStatus;
-}) {
+export function StatusBadge({ status }: { readonly status: StatusBadgeStatus }) {
   const cfg = STATUS_BADGE[status];
   return (
     <span className="flex justify-start pt-px sm:justify-end">

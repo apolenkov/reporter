@@ -48,8 +48,7 @@ export const reviewAcknowledgeInputSchema = z
   .readonly();
 
 /** Validates acknowledgement-list scope for one report group. */
-export const reviewListAcknowledgementsInputSchema =
-  reviewAcknowledgeInputSchema;
+export const reviewListAcknowledgementsInputSchema = reviewAcknowledgeInputSchema;
 
 /** Validates a comment anchored to exactly one item, risk, or decision. */
 export const reviewCommentInputSchema = z
@@ -66,8 +65,7 @@ export const reviewCommentInputSchema = z
     if (anchors.length !== 1) {
       ctx.addIssue({
         code: "custom",
-        message:
-          "A comment must anchor to exactly one of itemId, riskId, or decisionId.",
+        message: "A comment must anchor to exactly one of itemId, riskId, or decisionId.",
       });
     }
   })
@@ -144,8 +142,6 @@ export type SectionReviewView = z.infer<typeof sectionReviewViewSchema>;
 /** Command creating a comment at exactly one item, risk, or decision anchor. */
 export type ReviewCommentInput = z.infer<typeof reviewCommentInputSchema>;
 /** User read receipt for one report and reporting group. */
-export type ReviewAcknowledgementView = z.infer<
-  typeof reviewAcknowledgementViewSchema
->;
+export type ReviewAcknowledgementView = z.infer<typeof reviewAcknowledgementViewSchema>;
 /** Applied verdict plus whether the section returned to draft. */
 export type ReviewVerdictResult = z.infer<typeof reviewVerdictResultSchema>;

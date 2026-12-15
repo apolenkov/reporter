@@ -10,10 +10,7 @@ import { MS_PER_DAY } from "@weeklyreport/shared";
 
 import type { LeadStatus } from "../../report-sections";
 import { deriveLeadStatus, trafficToStageStatus } from "../../report-sections";
-import {
-  countActivityLiveContent,
-  countSectionContent,
-} from "./dashboard-counts";
+import { countActivityLiveContent, countSectionContent } from "./dashboard-counts";
 import {
   type LeadInfo,
   type ProductStatus,
@@ -62,9 +59,7 @@ function trafficLightsForLead(
     .map((status) => {
       const presentation = trafficToStageStatus(status);
       const normalized: ProductStatus =
-        presentation === "blocked" || presentation === "at-risk"
-          ? presentation
-          : "on-track";
+        presentation === "blocked" || presentation === "at-risk" ? presentation : "on-track";
       return { status: normalized, icon: TRAFFIC_ICON[normalized] };
     });
 }
@@ -73,10 +68,7 @@ function leadContentCount(
   section: ReportSectionReadModel | undefined,
   activity: ActivityLiveRow | undefined,
 ): number {
-  return Math.max(
-    section ? countSectionContent(section) : 0,
-    countActivityLiveContent(activity),
-  );
+  return Math.max(section ? countSectionContent(section) : 0, countActivityLiveContent(activity));
 }
 
 function leadStatus(
@@ -98,9 +90,7 @@ function leadIsStale(
   now: Date,
 ): boolean {
   if (!editable || status === "submitted") return false;
-  return (
-    lastEditAt === null || now.getTime() - lastEditAt.getTime() > MS_PER_DAY
-  );
+  return lastEditAt === null || now.getTime() - lastEditAt.getTime() > MS_PER_DAY;
 }
 
 function leadCanReview(
@@ -109,9 +99,7 @@ function leadCanReview(
   reviewer: boolean,
   reviewState: LeadInfo["reviewState"],
 ): boolean {
-  return (
-    editable && status === "submitted" && reviewer && reviewState !== "approved"
-  );
+  return editable && status === "submitted" && reviewer && reviewState !== "approved";
 }
 
 export function deriveLeadQueueState(
@@ -124,9 +112,7 @@ export function deriveLeadQueueState(
   const status = leadStatus(row, section, activity, contentCount);
   const reviews = section?.reviews ?? [];
   const review = reviewPresentation(reviews);
-  const editable = ["open", "reopened"].includes(
-    context.weeklyReport.periodStatus,
-  );
+  const editable = ["open", "reopened"].includes(context.weeklyReport.periodStatus);
   const lastEditAt = activity?.lastEditAt ?? null;
   const reviewer = Boolean(section?.canReview);
 
@@ -138,15 +124,11 @@ export function deriveLeadQueueState(
     reviews,
     review,
     editable,
-    remindersEnabled:
-      context.weeklyReport.activeDeadlineReminderRuleId !== null,
+    remindersEnabled: context.weeklyReport.activeDeadlineReminderRuleId !== null,
     lastEditAt,
     isStale: leadIsStale(editable, status, lastEditAt, context.now),
     reviewer,
     canReview: leadCanReview(editable, status, reviewer, review.reviewState),
-    trafficLights: trafficLightsForLead(
-      row.leadId,
-      context.weeklyReport.portfolioOverview,
-    ),
+    trafficLights: trafficLightsForLead(row.leadId, context.weeklyReport.portfolioOverview),
   };
 }

@@ -15,10 +15,7 @@ export interface Logged {
 
 export const collapse = (s: string): string => s.replaceAll(/\s+/g, " ").trim();
 
-export const nodes = (n: PlanNode): PlanNode[] => [
-  n,
-  ...(n.Plans ?? []).flatMap(nodes),
-];
+export const nodes = (n: PlanNode): PlanNode[] => [n, ...(n.Plans ?? []).flatMap(nodes)];
 
 export const describe = (all: readonly PlanNode[]): string =>
   all
@@ -47,12 +44,9 @@ export function indexLog(log: string): Map<string, Logged> {
   entries.forEach((entry, i) => {
     const m = /LOG:\s+execute [^:]*: ([\s\S]*)$/.exec(entry);
     if (!m) return;
-    const detail = /DETAIL:\s+parameters: ([\s\S]*)$/.exec(
-      entries[i + 1] ?? "",
-    );
+    const detail = /DETAIL:\s+parameters: ([\s\S]*)$/.exec(entries[i + 1] ?? "");
     const params: string[] = [];
-    for (const [, n, v] of (detail?.[1] ?? "").matchAll(PARAM))
-      params[Number(n)] = v ?? "NULL";
+    for (const [, n, v] of (detail?.[1] ?? "").matchAll(PARAM)) params[Number(n)] = v ?? "NULL";
     index.set(signature(m[1] ?? ""), { sql: m[1] ?? "", params });
   });
   return index;
@@ -60,10 +54,7 @@ export function indexLog(log: string): Map<string, Logged> {
 
 /** The logged statement with its bind parameters written in. */
 export function withParameters(logged: Logged): string {
-  return logged.sql.replaceAll(
-    /\$(\d+)/g,
-    (_, n: string) => logged.params[Number(n)] ?? "NULL",
-  );
+  return logged.sql.replaceAll(/\$(\d+)/g, (_, n: string) => logged.params[Number(n)] ?? "NULL");
 }
 
 const OPERATORS = new Set(["=", ">=", "<=", "<", ">", "IS"]);
@@ -74,10 +65,8 @@ export function filterColumns(filter: string): string[] {
   const columns: string[] = [];
   tokens.forEach((token, i) => {
     if (!OPERATORS.has(token)) return;
-    const name =
-      (tokens[i - 1] ?? "").replaceAll(/[()"]/g, "").split("::")[0] ?? "";
-    if (/^[A-Za-z_]\w*$/.test(name) && !columns.includes(name))
-      columns.push(name);
+    const name = (tokens[i - 1] ?? "").replaceAll(/[()"]/g, "").split("::")[0] ?? "";
+    if (/^[A-Za-z_]\w*$/.test(name) && !columns.includes(name)) columns.push(name);
   });
   return columns;
 }

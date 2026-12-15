@@ -12,7 +12,7 @@ Zod string-format validation in the shared schemas, the tRPC router, and the API
 
 #### Scenario: No deprecated method-style string-format validator remains
 
-- **WHEN** the schema surface (`packages/shared/src/**/*.schema.ts`, `apps/api/src/infrastructure/trpc/trpc.router.ts`, `apps/api/src/infrastructure/config/env.schema.ts`) is scanned for `z.string().uuid(`, `z.string().email(`, `z.string().url(`, or `z.string().datetime(`
+- **WHEN** the schema surface (`packages/shared/src/**/*.schema.ts`, `apps/api/src/infrastructure/trpc/trpc/trpc.router.ts`, `apps/api/src/infrastructure/config/env.schema.ts`) is scanned for `z.string().uuid(`, `z.string().email(`, `z.string().url(`, or `z.string().datetime(`
 - **THEN** zero matches are found
 - **AND** every string-format validation site uses the equivalent top-level validator
 

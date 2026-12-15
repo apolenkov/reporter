@@ -10,10 +10,10 @@ import { DEV_LOGIN_EMAIL_BY_ROLE } from "@weeklyreport/shared";
 
 import { E2E_BASE_URL } from "../setup/base-url.js";
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
-import { prepareE2eData } from "../setup/reset.js";
-import { assertRunningAppTarget } from "../setup/running-app-target.js";
-import { validateE2eRuntimeTarget } from "../setup/runtime-target.js";
-import { runtimeSignal } from "../setup/shutdown.js";
+import { prepareE2eData } from "../setup/lane/reset.js";
+import { assertRunningAppTarget } from "../setup/running-app-target/running-app-target.js";
+import { validateE2eRuntimeTarget } from "../setup/running-app-target/runtime-target.js";
+import { runtimeSignal } from "../setup/running-app-target/shutdown.js";
 
 // The demo ends with a PDF. This test drives that last step against the real
 // renderer: a head exports a published report, the worker has Gotenberg print
@@ -85,23 +85,13 @@ async function trpc(
   return job;
 }
 
-async function waitForExport(
-  cookie: string,
-  jobId: string,
-): Promise<ExportJob> {
+async function waitForExport(cookie: string, jobId: string): Promise<ExportJob> {
   const deadline = Date.now() + EXPORT_TIMEOUT_MS;
   for (;;) {
     const job = await trpc(cookie, "pdfExport.status", { jobId }, "query");
     if (job.status === "completed") return job;
-    assert.notEqual(
-      job.status,
-      "failed",
-      `export failed: ${JSON.stringify(job)}`,
-    );
-    assert.ok(
-      Date.now() < deadline,
-      `export still ${job.status} after ${EXPORT_TIMEOUT_MS} ms`,
-    );
+    assert.notEqual(job.status, "failed", `export failed: ${JSON.stringify(job)}`);
+    assert.ok(Date.now() < deadline, `export still ${job.status} after ${EXPORT_TIMEOUT_MS} ms`);
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
 }
@@ -121,12 +111,7 @@ void test("the exported PDF contains the published report's own lines", async (c
   const cookie = await loginAsHead();
   const reportId = LEAD_FORM_FIXTURE.previousReportId;
 
-  const requested = await trpc(
-    cookie,
-    "pdfExport.request",
-    { reportId },
-    "mutation",
-  );
+  const requested = await trpc(cookie, "pdfExport.request", { reportId }, "mutation");
   assert.equal(requested.reportId, reportId);
   const finished = await waitForExport(cookie, requested.jobId);
   assert.ok(finished.artifactUrl, "a completed export must expose its file");
@@ -135,16 +120,9 @@ void test("the exported PDF contains the published report's own lines", async (c
     headers: { cookie },
   });
   assert.equal(download.status, 200);
-  assert.match(
-    download.headers.get("content-type") ?? "",
-    /^application\/pdf/u,
-  );
+  assert.match(download.headers.get("content-type") ?? "", /^application\/pdf/u);
   const pdf = new Uint8Array(await download.arrayBuffer());
-  assert.equal(
-    new TextDecoder().decode(pdf.subarray(0, 5)),
-    "%PDF-",
-    "the download must be a PDF",
-  );
+  assert.equal(new TextDecoder().decode(pdf.subarray(0, 5)), "%PDF-", "the download must be a PDF");
 
   const text = await extractText(pdf);
   assert.ok(

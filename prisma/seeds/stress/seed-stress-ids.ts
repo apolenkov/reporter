@@ -25,7 +25,6 @@ const suffix = (kind: StressIdKind, index: number): string =>
 export const stressId = (kind: StressIdKind, index: number): string =>
   `${UUID_PREFIX}${suffix(kind, index)}`;
 
-export const STRESS_PROJECT_IDS = Array.from(
-  { length: STRESS_PROJECT_COUNT },
-  (_, offset) => stressId(STRESS_ID_KIND.project, offset + 1),
+export const STRESS_PROJECT_IDS = Array.from({ length: STRESS_PROJECT_COUNT }, (_, offset) =>
+  stressId(STRESS_ID_KIND.project, offset + 1),
 );

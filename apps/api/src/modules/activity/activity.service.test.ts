@@ -34,10 +34,7 @@ describe("ActivityService", () => {
   it("preserves the no-report sentinel", async () => {
     const empty = { ...response, reportId: null, periodStatus: null };
     const getLiveActivity = vi.fn().mockResolvedValue(empty);
-    const service = new ActivityService(
-      { getLiveActivity },
-      vi.fn().mockResolvedValue(null),
-    );
+    const service = new ActivityService({ getLiveActivity }, vi.fn().mockResolvedValue(null));
 
     await expect(service.getLiveActivity(session)).resolves.toEqual(empty);
     expect(getLiveActivity).toHaveBeenCalledWith(null, session);

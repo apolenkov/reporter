@@ -1,10 +1,7 @@
 "use client";
 
 import type { TrafficLightStatus } from "@weeklyreport/shared";
-import {
-  CANONICAL_STATUS_PRECEDENCE,
-  trafficLightToCanonical,
-} from "@weeklyreport/shared";
+import { CANONICAL_STATUS_PRECEDENCE, trafficLightToCanonical } from "@weeklyreport/shared";
 import { useState } from "react";
 
 import type { LeadActivityCard } from "../../report-sections";
@@ -32,26 +29,14 @@ function trafficRank(status: TrafficLightStatus): number {
 
 interface ActivityStatusHandlers {
   readonly readOnly: boolean;
-  readonly onStatusChange: (
-    activityId: string,
-    status: TrafficLightStatus,
-  ) => void;
+  readonly onStatusChange: (activityId: string, status: TrafficLightStatus) => void;
   // Unbacked raise (At risk/Blocked with no covering risk) routes here so the
   // host can open risk creation instead of writing status alone.
-  readonly onRaiseRequiresRisk: (
-    activityId: string,
-    severity: "at-risk" | "blocked",
-  ) => void;
+  readonly onRaiseRequiresRisk: (activityId: string, severity: "at-risk" | "blocked") => void;
   // Weekly title override; null resets to the catalogue name.
-  readonly onTitleChange: (
-    activityId: string,
-    titleOverride: string | null,
-  ) => void;
+  readonly onTitleChange: (activityId: string, titleOverride: string | null) => void;
   // Weekly description (the note column).
-  readonly onDescriptionChange: (
-    activityId: string,
-    note: string | null,
-  ) => void;
+  readonly onDescriptionChange: (activityId: string, note: string | null) => void;
 }
 
 interface ActivityStatusSectionProps extends ActivityStatusHandlers {
@@ -126,10 +111,7 @@ function StatusPill({
     >
       <span
         aria-hidden="true"
-        className={[
-          "inline-block h-2 w-2 shrink-0 rounded-full",
-          option.dotClass,
-        ].join(" ")}
+        className={["inline-block h-2 w-2 shrink-0 rounded-full", option.dotClass].join(" ")}
       />
       {option.label}
     </button>
@@ -145,10 +127,7 @@ export function ActivityStatusPills({
   readOnly,
   onStatusChange,
   onRaiseRequiresRisk,
-}: Pick<
-  ActivityPillsProps,
-  "card" | "readOnly" | "onStatusChange" | "onRaiseRequiresRisk"
->) {
+}: Pick<ActivityPillsProps, "card" | "readOnly" | "onStatusChange" | "onRaiseRequiresRisk">) {
   // The refusal notice explains the floor observed at pick time. Keeping the
   // observed floor beside it lets an observed floor change invalidate the
   // stored explanation — a stale "resolve the risk" hint must not outlive the
@@ -255,9 +234,7 @@ function ActivityCard({
             value={card.titleOverride ?? ""}
             placeholder={card.activityName}
             disabled={readOnly}
-            onChange={(event) =>
-              onTitleChange(card.activityId, event.target.value)
-            }
+            onChange={(event) => onTitleChange(card.activityId, event.target.value)}
             data-testid={`activity-title-${card.activityId}`}
             className="mt-1 block w-full rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-2 py-1 text-sm text-[var(--color-foreground)] disabled:opacity-60"
           />
@@ -268,9 +245,7 @@ function ActivityCard({
             value={card.note ?? ""}
             rows={2}
             disabled={readOnly}
-            onChange={(event) =>
-              onDescriptionChange(card.activityId, event.target.value)
-            }
+            onChange={(event) => onDescriptionChange(card.activityId, event.target.value)}
             data-testid={`activity-description-${card.activityId}`}
             className="mt-1 block w-full rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-2 py-1 text-sm text-[var(--color-foreground)] disabled:opacity-60"
           />

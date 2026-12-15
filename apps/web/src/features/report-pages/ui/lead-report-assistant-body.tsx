@@ -1,12 +1,5 @@
-import type {
-  ClarificationOption,
-  ReportAssistantOutcome,
-} from "@weeklyreport/shared";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@weeklyreport/ui/components/ui/alert";
+import type { ClarificationOption, ReportAssistantOutcome } from "@weeklyreport/shared";
+import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 
@@ -36,8 +29,7 @@ export function LeadReportAssistantBody({
       <div className="space-y-5" aria-live="polite">
         {!showResult && !isBusy && (
           <p className="text-sm leading-6 text-[var(--color-muted-foreground)]">
-            Try “What changed this week?” or ask for a count, comparison, risk,
-            or decision.
+            Try “What changed this week?” or ask for a count, comparison, risk, or decision.
           </p>
         )}
         {isBusy && (

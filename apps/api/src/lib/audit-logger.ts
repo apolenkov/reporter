@@ -8,7 +8,7 @@ import {
   createPeriodManualAuditEvents,
 } from "./audit-logger-events.js";
 import type { AuditLogger } from "./audit-logger-types.js";
-import type { AppLogger } from "./logger.js";
+import type { AppLogger } from "./logger/logger.js";
 
 export type * from "./audit-logger-types.js";
 

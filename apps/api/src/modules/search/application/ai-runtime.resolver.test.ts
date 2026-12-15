@@ -9,14 +9,11 @@ import {
 import type {
   StoredAiProviderControl,
   StoredAiProviderRevision,
-} from "../../ai-provider/infrastructure/ai-provider.repository.js";
-import { AesGcmCredentialCodec } from "../../ai-provider/infrastructure/credential-codec.js";
-import {
-  AiRuntimeNotConfiguredError,
-  AiRuntimeResolver,
-} from "./ai-runtime.resolver.js";
-import type { SemanticEmbeddingRepository } from "./semantic-embedding.repository.js";
-import type { SemanticIndexEnqueuer } from "./semantic-index.enqueuer.js";
+} from "../../ai-provider/infrastructure/ai-provider/ai-provider.repository.js";
+import { AesGcmCredentialCodec } from "../../ai-provider/infrastructure/ai-provider/credential-codec.js";
+import { AiRuntimeNotConfiguredError, AiRuntimeResolver } from "./ai-runtime.resolver.js";
+import type { SemanticEmbeddingRepository } from "./report-assistant-2/semantic-embedding.repository.js";
+import type { SemanticIndexEnqueuer } from "./report-assistant-2/semantic-index.enqueuer.js";
 
 const codec = new AesGcmCredentialCodec("a".repeat(64), 1);
 const encrypted = codec.encrypt("provider-secret", {
@@ -25,9 +22,7 @@ const encrypted = codec.encrypt("provider-secret", {
 });
 const now = new Date("2026-08-10T00:00:00.000Z");
 
-const revision = (
-  lifecycle: AiProviderLifecycle,
-): StoredAiProviderRevision => ({
+const revision = (lifecycle: AiProviderLifecycle): StoredAiProviderRevision => ({
   id: "revision-1",
   generationProfile: AiProviderProfile.mistral,
   generationBaseUrl: "https://api.mistral.ai/v1",
@@ -71,9 +66,7 @@ const revision = (
   updatedAt: now,
 });
 
-const control = (
-  active: StoredAiProviderRevision | null,
-): StoredAiProviderControl => ({
+const control = (active: StoredAiProviderRevision | null): StoredAiProviderControl => ({
   id: "singleton",
   activeConfigurationId: active?.id ?? null,
   enabled: active?.lifecycle === AiProviderLifecycle.active,
@@ -120,14 +113,9 @@ const createResolver = (active: StoredAiProviderRevision | null) => {
     enqueue: vi.fn().mockResolvedValue(undefined),
   } as unknown as SemanticIndexEnqueuer;
   return {
-    resolver: new AiRuntimeResolver(
-      repository as never,
-      codec,
-      semanticRepository,
-      enqueuer,
-      env,
-      { resolveReportAssistant },
-    ),
+    resolver: new AiRuntimeResolver(repository as never, codec, semanticRepository, enqueuer, env, {
+      resolveReportAssistant,
+    }),
     getControl,
     getRevision,
     resolveReportAssistant,
@@ -152,9 +140,7 @@ describe("AiRuntimeResolver", () => {
 
     await expect(resolver.resolveActive()).resolves.toBeNull();
     expect(harness.resolveReportAssistant).not.toHaveBeenCalled();
-    await expect(resolver.resolveExact(active.id)).rejects.toThrow(
-      "AI provider is not configured",
-    );
+    await expect(resolver.resolveExact(active.id)).rejects.toThrow("AI provider is not configured");
     expect(harness.getRevision).not.toHaveBeenCalled();
   });
 
@@ -208,12 +194,10 @@ describe("AiRuntimeResolver", () => {
     const harness = createResolver(active);
     const first = await harness.resolver.resolveActive();
     const baseline = baselineReportAssistantPrompts();
-    const changed = aiFeaturePromptCatalog
-      .require(REPORT_ASSISTANT_FEATURE_KEY)
-      .compose({
-        ...baseline.prompts,
-        planner: `${baseline.prompts.planner}\nUse the stored serving revision.`,
-      });
+    const changed = aiFeaturePromptCatalog.require(REPORT_ASSISTANT_FEATURE_KEY).compose({
+      ...baseline.prompts,
+      planner: `${baseline.prompts.planner}\nUse the stored serving revision.`,
+    });
     harness.resolveReportAssistant.mockResolvedValue({
       provider: active,
       featureKey: REPORT_ASSISTANT_FEATURE_KEY,
@@ -235,9 +219,7 @@ describe("AiRuntimeResolver", () => {
     const active = revision(AiProviderLifecycle.active);
     const harness = createResolver(active);
     const baseline = baselineReportAssistantPrompts();
-    const catalog = aiFeaturePromptCatalog.require(
-      REPORT_ASSISTANT_FEATURE_KEY,
-    );
+    const catalog = aiFeaturePromptCatalog.require(REPORT_ASSISTANT_FEATURE_KEY);
     const first = await harness.resolver.resolveActive();
 
     [2, 3, 4, 5].forEach((version) => {
@@ -273,9 +255,9 @@ describe("AiRuntimeResolver", () => {
   it("fails exact worker resolution when the revision no longer exists", async () => {
     const harness = createResolver(null);
 
-    await expect(
-      harness.resolver.resolveExact("missing"),
-    ).rejects.toBeInstanceOf(AiRuntimeNotConfiguredError);
+    await expect(harness.resolver.resolveExact("missing")).rejects.toBeInstanceOf(
+      AiRuntimeNotConfiguredError,
+    );
   });
 
   it("fails closed when the durable prompt snapshot is unavailable", async () => {

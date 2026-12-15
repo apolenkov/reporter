@@ -1,12 +1,12 @@
 import type { UserSession } from "@weeklyreport/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { groupScopeFilter } from "../lib/group-scope";
+import { groupScopeFilter } from "../lib/dev-auth-fence/group-scope";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
-} from "../test-utils/prisma-test-helper";
+} from "../test-utils/prisma-test-helper/prisma-test-helper";
 
 // Live-Prisma cross-group visibility matrix: seeds two groups, one section per
 // group, one admin, one viewer; each role sees exactly the rows it should via
@@ -174,23 +174,17 @@ describe("group-scope visibility matrix (integration)", () => {
   });
 
   it("admin sees both sections", async () => {
-    const ids = await querySections(
-      makeSession(IDS.admin, "admin", IDS.groupA),
-    );
+    const ids = await querySections(makeSession(IDS.admin, "admin", IDS.groupA));
     expect(ids).toEqual([IDS.sectionA, IDS.sectionB].sort());
   });
 
   it("viewer with group-A access sees only group-A section", async () => {
-    const ids = await querySections(
-      makeSession(IDS.viewer, "viewer", IDS.groupA, [IDS.groupA]),
-    );
+    const ids = await querySections(makeSession(IDS.viewer, "viewer", IDS.groupA, [IDS.groupA]));
     expect(ids).toEqual([IDS.sectionA]);
   });
 
   it("viewer with group-B access sees only group-B section", async () => {
-    const ids = await querySections(
-      makeSession(IDS.viewer, "viewer", IDS.groupA, [IDS.groupB]),
-    );
+    const ids = await querySections(makeSession(IDS.viewer, "viewer", IDS.groupA, [IDS.groupB]));
     expect(ids).toEqual([IDS.sectionB]);
   });
 
@@ -202,9 +196,7 @@ describe("group-scope visibility matrix (integration)", () => {
   });
 
   it("viewer with empty access sees zero sections", async () => {
-    const ids = await querySections(
-      makeSession(IDS.viewer, "viewer", IDS.groupA, []),
-    );
+    const ids = await querySections(makeSession(IDS.viewer, "viewer", IDS.groupA, []));
     expect(ids).toHaveLength(0);
   });
 });

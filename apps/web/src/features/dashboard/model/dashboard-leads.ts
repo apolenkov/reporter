@@ -9,11 +9,7 @@ import { shortNameFromName } from "@weeklyreport/shared";
 
 import { toIsoDateString } from "../../../shared/lib/format/format-date";
 import { initialsFromName } from "../../../shared/lib/format/user-initials";
-import {
-  countActivityRecords,
-  countProductRecords,
-  productColumnCounts,
-} from "./dashboard-counts";
+import { countActivityRecords, countProductRecords, productColumnCounts } from "./dashboard-counts";
 import { attentionLabel, type LeadInfo } from "./dashboard-lead-presentation";
 import { compareLeadPriority, queuePriority } from "./dashboard-lead-priority";
 import { buildDashboardLeadRows } from "./dashboard-lead-rows";
@@ -45,22 +41,14 @@ function sectionIdentity(
 function leadActions(state: LeadQueueState): LeadInfo["actions"] {
   return {
     canOpen: state.contentCount > 0,
-    canRemind:
-      state.editable && state.status !== "submitted" && state.remindersEnabled,
+    canRemind: state.editable && state.status !== "submitted" && state.remindersEnabled,
     canReview: state.canReview,
-    canRequestChanges:
-      state.editable && state.status === "submitted" && state.reviewer,
-    canRevoke:
-      state.editable &&
-      state.status === "submitted" &&
-      state.section !== undefined,
+    canRequestChanges: state.editable && state.status === "submitted" && state.reviewer,
+    canRevoke: state.editable && state.status === "submitted" && state.section !== undefined,
   };
 }
 
-function buildLeadInfo(
-  row: SubmissionDashboardRow,
-  context: LeadBuildContext,
-): LeadInfo {
+function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): LeadInfo {
   const state = deriveLeadQueueState(row, context);
   const sectionSubmittedAt = state.section?.submittedAt;
 
@@ -72,31 +60,21 @@ function buildLeadInfo(
     status: state.status,
     trafficLights: [...state.trafficLights],
     lastEditAt: state.lastEditAt,
-    submittedAt:
-      state.activity?.submittedAt ??
-      state.section?.submittedAt ??
-      row.submittedAt,
+    submittedAt: state.activity?.submittedAt ?? state.section?.submittedAt ?? row.submittedAt,
     isStale: state.isStale,
     isCurrentUser: context.currentUserId === row.leadId,
     productCount: row.projectNames.length,
     reportContentCount: state.section ? countProductRecords(state.section) : 0,
     ...productColumnCounts(state.section),
     activityCount: state.section ? countActivityRecords(state.section) : 0,
-    submittedAtLabel: sectionSubmittedAt
-      ? toIsoDateString(sectionSubmittedAt)
-      : null,
+    submittedAtLabel: sectionSubmittedAt ? toIsoDateString(sectionSubmittedAt) : null,
     ...sectionIdentity(state.section, state.activity),
     reviews: state.reviews,
     ...state.review,
     attentionLabel: attentionLabel(state.trafficLights),
     reminderRuleId: context.weeklyReport.activeDeadlineReminderRuleId,
     actions: leadActions(state),
-    priority: queuePriority(
-      state.review.reviewState,
-      state.canReview,
-      state.isStale,
-      state.status,
-    ),
+    priority: queuePriority(state.review.reviewState, state.canReview, state.isStale, state.status),
   };
 }
 
@@ -112,9 +90,7 @@ export function buildLeadInfos({
     sectionByAuthor: new Map(
       weeklyReport.leadSections.map((section) => [section.authorId, section]),
     ),
-    activityByLead: new Map(
-      (activity?.rows ?? []).map((row) => [row.leadId, row]),
-    ),
+    activityByLead: new Map((activity?.rows ?? []).map((row) => [row.leadId, row])),
     now,
     ...(currentUserId ? { currentUserId } : {}),
   };

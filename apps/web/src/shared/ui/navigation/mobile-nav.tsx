@@ -7,13 +7,13 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@weeklyreport/ui/components/ui/sheet";
+} from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { Menu } from "lucide-react";
 import { useState } from "react";
 
 import { MobileNavLinks } from "./mobile-nav-links";
-import type { NavLink } from "./nav-links";
-import { NAV_RAIL_BUTTON_CLASS } from "./nav-logout-button";
+import type { NavLink } from "./nav-links/nav-links";
+import { NAV_RAIL_BUTTON_CLASS } from "./nav-links/nav-logout-button";
 
 export function MobileNav({
   links,

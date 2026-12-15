@@ -20,10 +20,7 @@ function Card({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
 /**
  * Header grid for card heading content.
  */
-function CardHeader({
-  className,
-  ...props
-}: Readonly<React.ComponentProps<"div">>) {
+function CardHeader({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="card-header"
@@ -39,17 +36,8 @@ function CardHeader({
 /**
  * Main body content slot of Card.
  */
-function CardContent({
-  className,
-  ...props
-}: Readonly<React.ComponentProps<"div">>) {
-  return (
-    <div
-      data-slot="card-content"
-      className={cn("px-6", className)}
-      {...props}
-    />
-  );
+function CardContent({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
+  return <div data-slot="card-content" className={cn("px-6", className)} {...props} />;
 }
 
 export { Card, CardContent, CardHeader };

@@ -26,10 +26,7 @@ describe("LockBadge", () => {
   it("outer div aria-label matches /Read-only — authored by/", () => {
     render(<LockBadge authorName="Alice" />);
     const el = screen.getByRole("img");
-    expect(el).toHaveAttribute(
-      "aria-label",
-      expect.stringMatching(/Read-only — authored by/),
-    );
+    expect(el).toHaveAttribute("aria-label", expect.stringMatching(/Read-only — authored by/));
   });
 
   it("outer div aria-label includes the supplied authorName", () => {
@@ -48,9 +45,7 @@ describe("LockBadge", () => {
 
   it("accessible name is surfaced via getByRole('img', { name })", () => {
     render(<LockBadge authorName="Alice" />);
-    expect(
-      screen.getByRole("img", { name: /Read-only — authored by/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Read-only — authored by/ })).toBeInTheDocument();
   });
 
   it("lock-badge div is skipped by Tab (keyboard not focusable)", async () => {

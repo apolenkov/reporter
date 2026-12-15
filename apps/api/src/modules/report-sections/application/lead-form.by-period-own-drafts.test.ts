@@ -5,6 +5,8 @@
 import type { AuthorReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { LeadFormService } from "./lead-form/lead-form.service";
+import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./lead-form/report-sections-telemetry.port.js";
 import {
   AUTHOR_ID,
   createMockRepository,
@@ -14,9 +16,7 @@ import {
   OTHER_USER_ID,
   PROJECT_ID,
   REPORT_ID,
-} from "./__tests__/lead-form-contract-harness.js";
-import { LeadFormService } from "./lead-form.service";
-import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./report-sections-telemetry.port.js";
+} from "./tests/lead-form-contract-harness.js";
 
 const UNFINISHED_RISK_ID = "99999999-9999-4999-8999-999999999991";
 
@@ -58,8 +58,7 @@ function setup(
   };
 }
 
-const riskIds = (section: AuthorReportSectionReadModel) =>
-  section.risks.map((risk) => risk.id);
+const riskIds = (section: AuthorReportSectionReadModel) => section.risks.map((risk) => risk.id);
 
 describe("LeadFormService — getByPeriod own unfinished drafts", () => {
   it("gives the entitled author their unfinished records", async () => {
@@ -93,12 +92,7 @@ describe("LeadFormService — getByPeriod own unfinished drafts", () => {
   it("never asks for drafts when a head reads another author's section", async () => {
     const { service, getOwnDraftSection } = setup();
 
-    const result = await service.getByPeriod(
-      REPORT_ID,
-      AUTHOR_ID,
-      "head",
-      OTHER_USER_ID,
-    );
+    const result = await service.getByPeriod(REPORT_ID, AUTHOR_ID, "head", OTHER_USER_ID);
 
     expect(getOwnDraftSection).not.toHaveBeenCalled();
     expect(riskIds(result.section)).not.toContain(UNFINISHED_RISK_ID);

@@ -22,10 +22,7 @@ export function reusesCardSurfaceShadow(text: string): boolean {
   return text.includes(CARD_SURFACE_SHADOW_LITERAL);
 }
 
-export function handRollsRotatingChevron(
-  text: string,
-  fileName: string,
-): boolean {
+export function handRollsRotatingChevron(text: string, fileName: string): boolean {
   return (
     (text.includes(ROTATING_CHEVRON_LITERAL) ||
       ((INLINE_CHEVRON_PATH.test(text) || INLINE_CHEVRON_POLYLINE.test(text)) &&
@@ -38,7 +35,7 @@ function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      return entry.name === "__snapshots__" ? [] : sourceFiles(full);
+      return entry.name === "snapshots" ? [] : sourceFiles(full);
     }
     if (!/\.tsx?$/.test(entry.name)) return [];
     if (entry.name.endsWith(".test.ts") || entry.name.endsWith(".test.tsx")) {
@@ -55,30 +52,21 @@ const files = sourceFiles(SRC_DIR).map((file) => ({
 
 describe("web-shared-idioms source guards — predicate probes", () => {
   it("detects a planted re-inlined card-surface shadow literal", () => {
-    expect(
-      reusesCardSurfaceShadow(`shadow-[0_8px_18px_-14px_rgba(0,0,0,0.18)]`),
-    ).toBe(true);
+    expect(reusesCardSurfaceShadow(`shadow-[0_8px_18px_-14px_rgba(0,0,0,0.18)]`)).toBe(true);
   });
 
   it("does not flag a clean source without the card-surface literal", () => {
-    expect(
-      reusesCardSurfaceShadow("boxShadow: var(--card-surface-shadow)"),
-    ).toBe(false);
+    expect(reusesCardSurfaceShadow("boxShadow: var(--card-surface-shadow)")).toBe(false);
   });
 
   it("detects a planted hand-rolled rotating chevron outside its home file", () => {
-    expect(
-      handRollsRotatingChevron("transform: rotate(-90deg)", "other.tsx"),
-    ).toBe(true);
+    expect(handRollsRotatingChevron("transform: rotate(-90deg)", "other.tsx")).toBe(true);
   });
 
   it("does not flag the rotating-chevron home file itself", () => {
-    expect(
-      handRollsRotatingChevron(
-        "transform: rotate(-90deg",
-        "rotating-chevron.tsx",
-      ),
-    ).toBe(false);
+    expect(handRollsRotatingChevron("transform: rotate(-90deg", "rotating-chevron.tsx")).toBe(
+      false,
+    );
   });
 
   it("detects an inline right-chevron rotated down when expanded", () => {
@@ -123,9 +111,7 @@ describe("web-shared-idioms source guards — predicate probes", () => {
 
   it("no web source hand-rolls a rotating chevron outside the shared one", () => {
     const offenders = files
-      .filter(({ file, text }) =>
-        handRollsRotatingChevron(text, path.basename(file)),
-      )
+      .filter(({ file, text }) => handRollsRotatingChevron(text, path.basename(file)))
       .map(({ file }) => path.relative(SRC_DIR, file));
     expect(offenders).toEqual([]);
   });

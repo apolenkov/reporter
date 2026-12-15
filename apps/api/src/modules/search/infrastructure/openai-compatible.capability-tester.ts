@@ -9,7 +9,7 @@ import { runCompositeCapabilityProbes } from "./openai-compatible.capability-pro
 import {
   type OpenAiCompatibleFetch,
   OpenAiCompatibleTransport,
-} from "./openai-compatible.transport.js";
+} from "./openai-compatible/openai-compatible.transport.js";
 
 export class OpenAiCompatibleCapabilityTester implements AiProviderCapabilityTester {
   constructor(
@@ -33,10 +33,7 @@ export class OpenAiCompatibleCapabilityTester implements AiProviderCapabilityTes
       embeddingDimensions: number | null;
     }>
   > {
-    if (
-      this.config.embeddingBatchSize < 2 ||
-      this.config.embeddingTokenBudget < 1
-    ) {
+    if (this.config.embeddingBatchSize < 2 || this.config.embeddingTokenBudget < 1) {
       throw new Error("Embedding capability probe requires a batch budget");
     }
     const generationTransport = new OpenAiCompatibleTransport({

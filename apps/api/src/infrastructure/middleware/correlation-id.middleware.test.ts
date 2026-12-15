@@ -25,8 +25,7 @@ function buildMocks(headerId?: string): {
 
 function requestId(req: CorrelationRequest): string {
   const value = req.headers["x-request-id"];
-  if (typeof value !== "string")
-    throw new TypeError("Request id is not a string");
+  if (typeof value !== "string") throw new TypeError("Request id is not a string");
   return value;
 }
 
@@ -47,9 +46,7 @@ describe("CorrelationIdMiddleware", () => {
     middleware.use(req, res, next);
 
     const generated = requestId(req);
-    expect(generated).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-    );
+    expect(generated).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     expect(setHeader).toHaveBeenCalledWith("x-request-id", generated);
     expect(set).toHaveBeenCalledWith("correlationId", generated);
     expect(next).toHaveBeenCalledOnce();
@@ -80,8 +77,7 @@ describe("CorrelationIdMiddleware", () => {
     expect(set).toHaveBeenCalledWith("correlationId", requestId(req));
   });
 
-  const UUID_RE =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
   it("replaces an oversized (>128 char) x-request-id with a fresh UUID", () => {
     const { cls, set } = buildClsMock();

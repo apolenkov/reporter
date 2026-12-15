@@ -23,10 +23,7 @@ export function readRetainedDraftCopy(
   query: Pick<URLSearchParams, "getAll">,
 ): RetainedDraftCopySource | null {
   const source = Object.fromEntries(
-    Object.entries(queryKeys).map(([field, key]) => [
-      field,
-      getScalarSearchParam(query, key),
-    ]),
+    Object.entries(queryKeys).map(([field, key]) => [field, getScalarSearchParam(query, key)]),
   );
   const parsed = sourceSchema.safeParse(source);
   return parsed.success ? parsed.data : null;

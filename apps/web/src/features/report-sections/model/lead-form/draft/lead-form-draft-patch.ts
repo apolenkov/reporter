@@ -1,7 +1,4 @@
-import type {
-  ReportSectionReadModel,
-  TrafficLightStatus,
-} from "@weeklyreport/shared";
+import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
 
 import {
   buildMoveItemPatch,
@@ -9,14 +6,14 @@ import {
   markCompletePatch,
   pauseItemPatch,
 } from "../../lead-actions/lead-item-actions";
-import { trafficToStageStatus } from "../../traffic-light";
+import { trafficToStageStatus } from "../../status-overview-next-step/traffic-light";
 import type {
   DecisionEntry,
   KanbanItem,
   Product,
   ProductsUpdater,
   RiskEntry,
-} from "../../types";
+} from "../../status-overview-next-step/types";
 import {
   confirmCarriedDraft,
   mergeActivityStatusDraft,
@@ -26,10 +23,7 @@ import {
   mergeRiskDraft,
   patchDraftItem,
 } from "./lead-form-draft-merge-helpers";
-import {
-  applyCreatedRecordPatch,
-  type CreatedRecordPatch,
-} from "./lead-form-draft-record";
+import { applyCreatedRecordPatch, type CreatedRecordPatch } from "./lead-form-draft-record";
 
 // Each patch applies to the latest section; collection patches replace their
 // owned collection, while item patches update one identified row.
@@ -99,13 +93,9 @@ function applyItemCommand(
       (command.target === "next"
         ? buildNextWeekPlanAcknowledgementPatch(section, command.itemId)
         : null);
-    return next?.kind === "item-patch"
-      ? patchDraftItem(section, next.itemId, next.patch)
-      : section;
+    return next?.kind === "item-patch" ? patchDraftItem(section, next.itemId, next.patch) : section;
   }
-  const item = section.items.find(
-    (candidate) => candidate.id === command.itemId,
-  );
+  const item = section.items.find((candidate) => candidate.id === command.itemId);
   if (
     section.status !== "draft" ||
     !item ||
@@ -150,9 +140,7 @@ export function applyDraftPatch(
     case "activity-status":
       return mergeActivityStatusDraft(section, patch.activityId, {
         ...(patch.status === undefined ? {} : { status: patch.status }),
-        ...(patch.titleOverride === undefined
-          ? {}
-          : { titleOverride: patch.titleOverride }),
+        ...(patch.titleOverride === undefined ? {} : { titleOverride: patch.titleOverride }),
         ...(patch.note === undefined ? {} : { note: patch.note }),
       });
     case "risks":

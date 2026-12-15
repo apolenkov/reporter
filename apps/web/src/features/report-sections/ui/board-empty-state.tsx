@@ -25,9 +25,7 @@ export function BoardEmptyState({
   }
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-8 text-center">
-      <p className="text-sm text-[var(--color-muted-foreground)]">
-        {editableLabel}
-      </p>
+      <p className="text-sm text-[var(--color-muted-foreground)]">{editableLabel}</p>
       {addButton}
     </div>
   );

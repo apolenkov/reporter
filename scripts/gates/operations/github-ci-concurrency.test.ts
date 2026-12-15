@@ -14,10 +14,9 @@ interface Workflow {
   readonly concurrency?: Concurrency;
 }
 
-const workflow = parse(
-  readFileSync(resolve(".github/workflows/ci.yml"), "utf8"),
-  { maxAliasCount: 50 },
-) as Workflow;
+const workflow = parse(readFileSync(resolve(".github/workflows/ci.yml"), "utf8"), {
+  maxAliasCount: 50,
+}) as Workflow;
 
 const concurrency = workflow.concurrency;
 if (concurrency === undefined) {
@@ -30,10 +29,7 @@ if (group === undefined) {
 }
 
 // GitHub expression syntax, kept out of a JS template-looking literal.
-const PULL_REQUEST_ONLY = [
-  "$",
-  "{{ github.event_name == 'pull_request' }}",
-].join("");
+const PULL_REQUEST_ONLY = ["$", "{{ github.event_name == 'pull_request' }}"].join("");
 
 const cancelInProgress = concurrency["cancel-in-progress"];
 
@@ -43,10 +39,7 @@ test("push runs are grouped by ref and commit so distinct commits do not replace
 });
 
 test("pull requests use a distinct group branch and cancel stale runs", () => {
-  assert.match(
-    group,
-    /github\.event_name == 'pull_request' && 'pr' \|\| github\.sha/u,
-  );
+  assert.match(group, /github\.event_name == 'pull_request' && 'pr' \|\| github\.sha/u);
   assert.equal(
     cancelInProgress,
     PULL_REQUEST_ONLY,

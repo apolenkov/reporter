@@ -4,7 +4,7 @@ import {
   type UserSession,
 } from "@weeklyreport/shared";
 
-import { type AppLogger } from "../../../lib/logger.js";
+import { type AppLogger } from "../../../lib/logger/logger.js";
 
 export class ReviewAccessError extends Error {
   constructor(message: string) {
@@ -62,9 +62,7 @@ const statusOrder: Record<SubmissionDashboardRow["status"], number> = {
   submitted: 1,
 };
 
-function sortRows(
-  rows: readonly SubmissionDashboardRow[],
-): readonly SubmissionDashboardRow[] {
+function sortRows(rows: readonly SubmissionDashboardRow[]): readonly SubmissionDashboardRow[] {
   return [...rows].sort((left, right) => {
     const statusDiff = statusOrder[left.status] - statusOrder[right.status];
 
@@ -86,10 +84,7 @@ export class ReviewService {
     activeReportId: string,
     session: DashboardScopeSession,
   ): Promise<SubmissionDashboardRow[]> {
-    const rows = await this.repository.getSubmissionDashboard(
-      activeReportId,
-      session,
-    );
+    const rows = await this.repository.getSubmissionDashboard(activeReportId, session);
 
     const result = submissionDashboardRowSchema.array().parse(sortRows(rows));
     this.logger.info("submission dashboard fetched", {

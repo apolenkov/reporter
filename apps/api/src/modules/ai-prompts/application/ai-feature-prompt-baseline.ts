@@ -1,10 +1,7 @@
 export const REPORT_SEARCH_PLANNER_PROMPT_VERSION = "report-search-planner/v1";
-export const REPORT_SEARCH_PLANNER_REPAIR_PROMPT_VERSION =
-  "report-search-planner-repair/v1";
-export const REPORT_GROUNDED_ANSWER_PROMPT_VERSION =
-  "report-grounded-answer/v1";
-export const REPORT_CITATION_REPAIR_PROMPT_VERSION =
-  "report-citation-repair/v1";
+export const REPORT_SEARCH_PLANNER_REPAIR_PROMPT_VERSION = "report-search-planner-repair/v1";
+export const REPORT_GROUNDED_ANSWER_PROMPT_VERSION = "report-grounded-answer/v1";
+export const REPORT_CITATION_REPAIR_PROMPT_VERSION = "report-citation-repair/v1";
 
 export const REPORT_SEARCH_PLANNER_SYSTEM_PROMPT = `You are the search planner for WeeklyReport weekly reports.
 

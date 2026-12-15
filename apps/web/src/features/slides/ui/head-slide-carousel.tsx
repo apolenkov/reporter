@@ -65,9 +65,7 @@ function SlideCard({
       </span>
       <span className="truncate text-xs text-[var(--color-muted-foreground)]">
         {item.pageLabel ??
-          (item.products.length > 0
-            ? item.products.join(" / ")
-            : "No product scope")}
+          (item.products.length > 0 ? item.products.join(" / ") : "No product scope")}
       </span>
       <span className="flex items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">
         <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
@@ -77,17 +75,13 @@ function SlideCard({
   );
 }
 
-function keepSelectedCardVisible(
-  viewport: HTMLDivElement,
-  selectedCard: HTMLButtonElement,
-): void {
+function keepSelectedCardVisible(viewport: HTMLDivElement, selectedCard: HTMLButtonElement): void {
   const viewportRect = viewport.getBoundingClientRect();
   const selectedCardRect = selectedCard.getBoundingClientRect();
   const currentScrollLeft = viewport.scrollLeft;
   // Match snap-start so snapping cannot undo a right-edge visibility scroll.
   const targetScrollLeft =
-    selectedCardRect.left < viewportRect.left ||
-    selectedCardRect.right > viewportRect.right
+    selectedCardRect.left < viewportRect.left || selectedCardRect.right > viewportRect.right
       ? currentScrollLeft + selectedCardRect.left - viewportRect.left
       : currentScrollLeft;
   if (targetScrollLeft === currentScrollLeft) return;
@@ -157,9 +151,7 @@ export function HeadSlideCarousel({
 
       <CarouselArrow
         direction="next"
-        onClick={() =>
-          onSelect(Math.min(selectedIndex + 1, Math.max(slides.length - 1, 0)))
-        }
+        onClick={() => onSelect(Math.min(selectedIndex + 1, Math.max(slides.length - 1, 0)))}
         disabled={slides.length === 0 || selectedIndex >= slides.length - 1}
       />
     </div>

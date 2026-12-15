@@ -2,16 +2,13 @@ import type { Prisma } from "@prisma/client";
 import { isCompleteDecision, isCompleteRisk } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import {
-  ReviewAccessError,
-  ReviewNotFoundError,
-} from "../application/review.service.js";
+import { ReviewAccessError, ReviewNotFoundError } from "../application/review.service.js";
 import type { ReviewWriteActor } from "../application/review-actions.service.js";
 import {
   assertReviewEntitlement,
   lockEditableReport,
   lockReviewUsers,
-} from "./review-write-gate.js";
+} from "./review-lead-discussion/review-write-gate.js";
 
 const COMMENT_NOT_FOUND = "Comment not found.";
 const COMMENT_TARGET_NOT_FOUND = "Comment target not found.";
@@ -85,8 +82,7 @@ async function readCurrentComment(
     select: currentTargetSelect,
   });
   if (!current) throw new ReviewNotFoundError(COMMENT_NOT_FOUND);
-  const section = (current.item ?? current.risk ?? current.decision)
-    ?.reportSection;
+  const section = (current.item ?? current.risk ?? current.decision)?.reportSection;
   if (section?.reportId !== locked.reportId) {
     throw new ReviewNotFoundError(COMMENT_TARGET_NOT_FOUND);
   }
@@ -122,9 +118,7 @@ export function deleteCoordinatedComment(
       actor.userId === current.reviewerId ||
       (actor.role === "head" && actor.reportingGroupId === groupId);
     if (!allowed) {
-      throw new ReviewAccessError(
-        "You can only delete your own review comment.",
-      );
+      throw new ReviewAccessError("You can only delete your own review comment.");
     }
     await tx.recordComment.delete({ where: { id: commentId } });
   });

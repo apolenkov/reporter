@@ -18,10 +18,7 @@ interface RecordTarget {
 const detail = (value: unknown): string | null =>
   typeof value === "string" && hasVisibleText(value) ? value : null;
 
-function scopeMatches(
-  receipt: AutosaveSaveReceipt,
-  target: RecordTarget,
-): boolean {
+function scopeMatches(receipt: AutosaveSaveReceipt, target: RecordTarget): boolean {
   return !(
     ![target.stableId, target.scope, target.attemptToken].every(Boolean) ||
     receipt.scope !== target.scope ||
@@ -35,23 +32,15 @@ function scopeMatches(
 }
 
 /** Confirms one record on a direct save response, never the whole payload. */
-export function confirmSavedRecord(
-  receipt: AutosaveSaveReceipt,
-  target: RecordTarget,
-): boolean {
+export function confirmSavedRecord(receipt: AutosaveSaveReceipt, target: RecordTarget): boolean {
   if (!scopeMatches(receipt, target) || !receipt.submittedPayload) return false;
   const payload = receipt.submittedPayload;
   if (target.kind === "risk") {
-    const submitted = payload.risks.filter(
-      (r) => r.stableId === target.stableId,
-    );
-    const returned =
-      receipt.persistedRisks?.filter((r) => r.stableId === target.stableId) ??
-      [];
+    const submitted = payload.risks.filter((r) => r.stableId === target.stableId);
+    const returned = receipt.persistedRisks?.filter((r) => r.stableId === target.stableId) ?? [];
     const [a] = submitted;
     const [b] = returned;
-    if (submitted.length !== 1 || returned.length !== 1 || !a || !b)
-      return false;
+    if (submitted.length !== 1 || returned.length !== 1 || !a || !b) return false;
     const fields = (r: typeof a | typeof b) => ({
       projectId: r.projectId ?? null,
       activityId: r.activityId ?? null,
@@ -61,17 +50,10 @@ export function confirmSavedRecord(
       severity: r.severity,
       stageNames: r.stageNames,
     });
-    return (
-      encodeAutosaveComparisonKey(fields(a)) ===
-      encodeAutosaveComparisonKey(fields(b))
-    );
+    return encodeAutosaveComparisonKey(fields(a)) === encodeAutosaveComparisonKey(fields(b));
   }
-  const submitted = payload.decisions.filter(
-    (d) => d.stableId === target.stableId,
-  );
-  const returned =
-    receipt.persistedDecisions?.filter((d) => d.stableId === target.stableId) ??
-    [];
+  const submitted = payload.decisions.filter((d) => d.stableId === target.stableId);
+  const returned = receipt.persistedDecisions?.filter((d) => d.stableId === target.stableId) ?? [];
   const [a] = submitted;
   const [b] = returned;
   if (submitted.length !== 1 || returned.length !== 1 || !a || !b) return false;
@@ -85,10 +67,7 @@ export function confirmSavedRecord(
     resolvedAt: d.resolvedAt ?? null,
     stageNames: d.stageNames,
   });
-  return (
-    encodeAutosaveComparisonKey(fields(a)) ===
-    encodeAutosaveComparisonKey(fields(b))
-  );
+  return encodeAutosaveComparisonKey(fields(a)) === encodeAutosaveComparisonKey(fields(b));
 }
 
 /** A compensation is confirmed only when the exact scoped request and reply omit the lineage. */
@@ -98,13 +77,8 @@ export function confirmSavedRecordRemoval(
 ): boolean {
   if (!scopeMatches(receipt, target) || !receipt.submittedPayload) return false;
   const submitted =
-    target.kind === "risk"
-      ? receipt.submittedPayload.risks
-      : receipt.submittedPayload.decisions;
-  const returned =
-    target.kind === "risk"
-      ? receipt.persistedRisks
-      : receipt.persistedDecisions;
+    target.kind === "risk" ? receipt.submittedPayload.risks : receipt.submittedPayload.decisions;
+  const returned = target.kind === "risk" ? receipt.persistedRisks : receipt.persistedDecisions;
   return (
     returned !== undefined &&
     !submitted.some((row) => row.stableId === target.stableId) &&

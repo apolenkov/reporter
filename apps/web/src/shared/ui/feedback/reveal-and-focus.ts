@@ -17,9 +17,7 @@ export function revealAndFocus(
         ) ?? [],
       ).filter((button) => {
         const panelId = button.getAttribute("aria-controls");
-        return panelId
-          ? document.getElementById(panelId)?.contains(target)
-          : false;
+        return panelId ? document.getElementById(panelId)?.contains(target) : false;
       })
     : [];
   for (const button of expanders) button.click();

@@ -19,10 +19,7 @@ const toCommentViews = (comments: readonly RecordCommentRow[]) =>
     createdAt: comment.createdAt,
   }));
 
-export const toReviewViews = (
-  reviews: readonly SectionReviewRow[],
-  version: number,
-) =>
+export const toReviewViews = (reviews: readonly SectionReviewRow[], version: number) =>
   reviews.map((review) => ({
     reviewerId: review.reviewerId,
     reviewerName: review.reviewer.name,
@@ -68,10 +65,7 @@ export const toItemViews = (
     priorityRank: item.priorityRank ?? null,
     pausedReason: item.pausedReason ?? null,
     nextStepText: item.nextStepText ?? null,
-    resolution:
-      item.resolution == null
-        ? null
-        : itemResolutionSchema.parse(item.resolution),
+    resolution: item.resolution == null ? null : itemResolutionSchema.parse(item.resolution),
     outcomeHistory: history.get(item.stableId) ?? [],
     stageNames: item.stageNames,
     comments: toCommentViews(item.recordComments),

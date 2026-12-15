@@ -37,10 +37,7 @@ describe("desktop application paper surface", () => {
     // Keep the assertion scoped to the surface rules. Global keyframes below
     // the component layer are intentionally used by status indicators and do
     // not make the paper surface itself animated or semantic.
-    const keyframesStart = appCss.indexOf(
-      "/* Pulsing red dot anchored",
-      paperStart,
-    );
+    const keyframesStart = appCss.indexOf("/* Pulsing red dot anchored", paperStart);
     const paperCss = appCss.slice(
       paperStart,
       keyframesStart === -1 ? appCss.length : keyframesStart,
@@ -54,9 +51,7 @@ describe("desktop application paper surface", () => {
 describe("risk-summary motion preference", () => {
   it("keeps the risk signal static when reduced motion is requested", () => {
     expect(appCss).toContain(".risk-pulse {");
-    expect(appCss).toContain(
-      "animation: risk-pulse 1.6s ease-in-out infinite;",
-    );
+    expect(appCss).toContain("animation: risk-pulse 1.6s ease-in-out infinite;");
     expect(appCss).toMatch(
       /@media \(prefers-reduced-motion: reduce\)\s*{\s*\.risk-pulse\s*{\s*animation: none;/,
     );

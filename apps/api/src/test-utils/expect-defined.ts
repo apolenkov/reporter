@@ -5,10 +5,7 @@
 // tests where you assert that a value MUST be present and want
 // an immediate, descriptive failure if it isn't.
 
-export function expectDefined<T>(
-  value: T | null | undefined,
-  message?: string,
-): T {
+export function expectDefined<T>(value: T | null | undefined, message?: string): T {
   if (value === null || value === undefined) {
     throw new Error(message ?? "expected defined value");
   }

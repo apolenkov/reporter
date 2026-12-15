@@ -1,13 +1,6 @@
-import {
-  collectDefaultMetrics,
-  Counter,
-  Gauge,
-  Histogram,
-  Registry,
-} from "@prometheus-io/client";
+import { collectDefaultMetrics, Counter, Gauge, Histogram, Registry } from "@prometheus-io/client";
 
-const metricBuckets = (values: readonly string[]): number[] =>
-  values.map(Number);
+const metricBuckets = (values: readonly string[]): number[] => values.map(Number);
 
 const HTTP_DURATION_BUCKETS = metricBuckets([
   "0.005",

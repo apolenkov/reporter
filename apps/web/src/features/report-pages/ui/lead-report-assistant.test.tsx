@@ -1,20 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { reportAssistantOutcomeSchema } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  SessionContext,
-  type SessionUser,
-} from "../../../shared/lib/auth/session-provider";
+import { SessionContext, type SessionUser } from "../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
 import { LeadReportAssistant } from "./lead-report-assistant";
@@ -38,8 +28,7 @@ describe("LeadReportAssistant", () => {
     const trigger = await screen.findByRole("button", {
       name: "Report chat unavailable",
     });
-    const reason =
-      "Report chat is unavailable until an administrator configures AI";
+    const reason = "Report chat is unavailable until an administrator configures AI";
     expect(trigger).toHaveAttribute("aria-disabled", "true");
     expect(trigger).toBeEnabled();
     expect(trigger).toHaveAccessibleDescription(reason);
@@ -55,9 +44,7 @@ describe("LeadReportAssistant", () => {
     expect(screen.queryByText("Lead workspace")).not.toBeInTheDocument();
 
     act(() => trigger.blur());
-    await waitFor(() =>
-      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
     expect(trigger).toHaveAccessibleDescription(reason);
   });
 
@@ -69,18 +56,16 @@ describe("LeadReportAssistant", () => {
     });
     expect(trigger).toHaveAttribute("aria-disabled", "true");
     expect(trigger).toHaveAttribute("aria-busy", "true");
-    expect(trigger.querySelector("svg")).toHaveClass(
-      "animate-spin",
-      "motion-reduce:animate-none",
-    );
+    expect(trigger.querySelector("svg")).toHaveClass("animate-spin", "motion-reduce:animate-none");
   });
 
   it("keeps Chat disabled when availability fails", async () => {
     renderAssistant("error");
 
-    expect(
-      await screen.findByRole("button", { name: "Report chat unavailable" }),
-    ).toHaveAttribute("aria-disabled", "true");
+    expect(await screen.findByRole("button", { name: "Report chat unavailable" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(
       screen.getByRole("button", {
         name: "Retry report chat availability check",
@@ -95,9 +80,7 @@ describe("LeadReportAssistant", () => {
     });
     expect(retry).toBeEnabled();
     fireEvent.click(retry);
-    expect(
-      await screen.findByRole("button", { name: "Open report chat" }),
-    ).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Open report chat" })).toBeEnabled();
   });
 
   it("opens a focus-safe Sheet and retains transient state on close", async () => {
@@ -112,14 +95,10 @@ describe("LeadReportAssistant", () => {
     ).toBeInTheDocument();
     fireEvent.change(question, { target: { value: "A temporary question" } });
     // R66: the dismiss control is a full-size touch target, not a bare glyph.
-    expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
-      "size-11",
-    );
+    expect(screen.getByRole("button", { name: "Close" })).toHaveClass("size-11");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Report chat" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Report chat" })).toBeNull());
     await openAssistant();
     expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue(
       "A temporary question",
@@ -132,12 +111,11 @@ describe("LeadReportAssistant", () => {
     await openAssistant();
     submitQuestion();
 
-    expect(
-      await screen.findByText("The release is on track."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /S1.*Week 31.*Portal/u }),
-    ).toHaveAttribute("href", `/reporter/report/${REPORT_ID}`);
+    expect(await screen.findByText("The release is on track.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /S1.*Week 31.*Portal/u })).toHaveAttribute(
+      "href",
+      `/reporter/report/${REPORT_ID}`,
+    );
 
     const { container } = render(
       <LeadReportAssistantMarkdown markdown="<script>alert(1)</script>" />,
@@ -149,11 +127,7 @@ describe("LeadReportAssistant", () => {
   it("renders repeated Markdown lines and inline segments without duplicate keys", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(vi.fn());
 
-    render(
-      <LeadReportAssistantMarkdown
-        markdown={"Repeated\nRepeated\n\n\nSame **bold** Same"}
-      />,
-    );
+    render(<LeadReportAssistantMarkdown markdown={"Repeated\nRepeated\n\n\nSame **bold** Same"} />);
 
     expect(
       consoleError.mock.calls.some((call) =>
@@ -194,15 +168,9 @@ describe("LeadReportAssistant", () => {
       expect(
         within(dialog).getByRole("heading", { level: 2, name: "Details" }),
       ).toBeInTheDocument();
-      expect(
-        within(dialog).getByRole("heading", { level: 3, name: "Note" }),
-      ).toBeInTheDocument();
-      expect(
-        within(within(dialog).getByRole("list")).getAllByRole("listitem"),
-      ).toHaveLength(2);
-      expect(
-        within(dialog).getByRole("heading", { level, name: heading }),
-      ).toBeInTheDocument();
+      expect(within(dialog).getByRole("heading", { level: 3, name: "Note" })).toBeInTheDocument();
+      expect(within(within(dialog).getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
+      expect(within(dialog).getByRole("heading", { level, name: heading })).toBeInTheDocument();
     },
   );
 
@@ -215,42 +183,34 @@ describe("LeadReportAssistant", () => {
       bold: ["one", "two"],
     },
     { markdown: "**", visible: "**", bold: [] },
-  ])(
-    "keeps unmatched emphasis literal in Chat: $markdown",
-    async ({ markdown, visible, bold }) => {
-      const mutation = renderAssistant();
-      mutation.mutationFn.mockResolvedValueOnce(
-        reportAssistantOutcomeSchema.parse({
-          ...successOutcome,
-          answerMarkdown: markdown,
-        }),
-      );
-      const dialog = await openAssistant();
-      submitQuestion();
+  ])("keeps unmatched emphasis literal in Chat: $markdown", async ({ markdown, visible, bold }) => {
+    const mutation = renderAssistant();
+    mutation.mutationFn.mockResolvedValueOnce(
+      reportAssistantOutcomeSchema.parse({
+        ...successOutcome,
+        answerMarkdown: markdown,
+      }),
+    );
+    const dialog = await openAssistant();
+    submitQuestion();
 
-      await within(dialog).findByRole("link", { name: /S1.*Week 31.*Portal/u });
-      expect(
-        Array.from(
-          dialog.querySelectorAll("p"),
-          (element) => element.textContent,
-        ),
-      ).toContain(visible);
-      expect(
-        Array.from(
-          dialog.querySelectorAll("strong"),
-          (element) => element.textContent,
-        ),
-      ).toEqual(bold);
-    },
-  );
+    await within(dialog).findByRole("link", { name: /S1.*Week 31.*Portal/u });
+    expect(Array.from(dialog.querySelectorAll("p"), (element) => element.textContent)).toContain(
+      visible,
+    );
+    expect(Array.from(dialog.querySelectorAll("strong"), (element) => element.textContent)).toEqual(
+      bold,
+    );
+  });
 
   it("uses the shared mobile touch target for assistant submit", async () => {
     renderAssistant();
     await openAssistant();
 
-    expect(
-      screen.getByRole("button", { name: "Ask report chat" }),
-    ).toHaveAttribute("data-size", "touch");
+    expect(screen.getByRole("button", { name: "Ask report chat" })).toHaveAttribute(
+      "data-size",
+      "touch",
+    );
   });
 
   it("states how many clarification matches are shown when the list is truncated", async () => {
@@ -265,9 +225,7 @@ describe("LeadReportAssistant", () => {
     submitQuestion("What changed in CRM?");
 
     expect(
-      await screen.findByText(
-        "Showing 1 of 21 matches. Refine your question to narrow them down.",
-      ),
+      await screen.findByText("Showing 1 of 21 matches. Refine your question to narrow them down."),
     ).toBeInTheDocument();
   });
 
@@ -282,9 +240,7 @@ describe("LeadReportAssistant", () => {
     await openAssistant();
     submitQuestion("What changed in CRM?");
 
-    expect(
-      await screen.findByRole("button", { name: "CRM Portal" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "CRM Portal" })).toBeInTheDocument();
     expect(screen.queryByText(/Showing .* matches/)).not.toBeInTheDocument();
   });
 
@@ -374,14 +330,10 @@ describe("LeadReportAssistant", () => {
     );
 
     await waitFor(() =>
-      expect(
-        screen.queryByText("The release is on track."),
-      ).not.toBeInTheDocument(),
+      expect(screen.queryByText("The release is on track.")).not.toBeInTheDocument(),
     );
     expect(screen.queryByText("Lead one's private question")).toBeNull();
-    expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue(
-      "",
-    );
+    expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue("");
   });
 
   it("keeps the new user's exchange empty when a pending answer resolves after switching accounts", async () => {
@@ -445,12 +397,8 @@ describe("LeadReportAssistant", () => {
     );
 
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-    expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue(
-      "",
-    );
-    expect(
-      screen.getByRole("button", { name: "Ask report chat" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Ask report chat" })).toBeInTheDocument();
 
     await act(async () => {
       resolveRequest?.(successOutcome);
@@ -459,13 +407,9 @@ describe("LeadReportAssistant", () => {
 
     expect(screen.queryByText("The release is on track.")).toBeNull();
     expect(screen.queryByText("Lead one's pending question")).toBeNull();
-    expect(
-      screen.queryByRole("link", { name: /S1.*Week 31.*Portal/u }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: /S1.*Week 31.*Portal/u })).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue(
-      "",
-    );
+    expect(screen.getByRole("textbox", { name: "Your question" })).toHaveValue("");
   });
 
   it("completes a pending exchange while the assistant surface is unmounted", async () => {
@@ -479,9 +423,7 @@ describe("LeadReportAssistant", () => {
     submitQuestion("What changed while I navigate?");
 
     fireEvent.click(screen.getByText("Navigate away from report"));
-    expect(
-      screen.queryByRole("button", { name: "Open report chat" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open report chat" })).toBeNull();
 
     await act(async () => {
       resolveRequest?.(successOutcome);
@@ -490,11 +432,7 @@ describe("LeadReportAssistant", () => {
     fireEvent.click(screen.getByRole("button", { name: "Return to report" }));
     await openAssistant();
 
-    expect(
-      await screen.findByText("The release is on track."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Ask report chat" }),
-    ).toBeEnabled();
+    expect(await screen.findByText("The release is on track.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask report chat" })).toBeEnabled();
   });
 });

@@ -11,10 +11,7 @@ export const telemetrySummarySchema = z
     lateSections: z.number().int().nonnegative(),
     pendingReopens: z.number().int().nonnegative(),
     pdfExportsLast7d: z.number().int().nonnegative(),
-    sparkline: z
-      .array(z.number().min(0).max(1))
-      .max(SPARKLINE_PERIOD_COUNT)
-      .readonly(),
+    sparkline: z.array(z.number().min(0).max(1)).max(SPARKLINE_PERIOD_COUNT).readonly(),
   })
   .readonly();
 

@@ -10,16 +10,16 @@ import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import {
   currentEditableReportWhere,
   lockCurrentEditableReport,
-} from "../../lib/report-lifecycle.js";
-import { lockStatusGraph } from "../../lib/status-graph-lock.js";
-import { lockUser } from "../../lib/user-activity-assignment.js";
+} from "../../lib/logger/report-lifecycle.js";
+import { lockStatusGraph } from "../../lib/saml-env-keys/status-graph-lock.js";
+import { lockUser } from "../../lib/saml-env-keys/user-activity-assignment.js";
 import {
   assertGroupMoveAllowed,
   assertLeadAttachable,
   reconcileProducts,
 } from "./project-activity.persistence-guards.js";
 import type { ProjectActivityRepository } from "./project-activity.service.js";
-import { runProjectActivityTransaction } from "./project-activity.transaction.js";
+import { runProjectActivityTransaction } from "./project-activity/project-activity.transaction.js";
 
 // Prisma row shape shared by every read below (leads joined for `leadIds`,
 // label-only product links joined for `linkedProducts`).
@@ -57,9 +57,7 @@ function toReadModel(row: ActivityRow): ProjectActivity {
       .sort((a, b) => a.productName.localeCompare(b.productName)),
     jiraAccounts: row.jiraAccounts,
     archived: row.archived,
-    leadIds: [...row.leads.map((lead) => lead.leadId)].sort((a, b) =>
-      a.localeCompare(b),
-    ),
+    leadIds: [...row.leads.map((lead) => lead.leadId)].sort((a, b) => a.localeCompare(b)),
   });
 }
 
@@ -93,9 +91,7 @@ export class ProjectActivityPrismaRepository implements ProjectActivityRepositor
     // The column is case-sensitive text, so ids are compared in the wire
     // schema's canonical lowercase form; dedup keeps an in-payload repeat off
     // the (activityId, productId) unique constraint.
-    const uniqueProductIds = [
-      ...new Set(linkedProductIds.map((id) => id.toLowerCase())),
-    ];
+    const uniqueProductIds = [...new Set(linkedProductIds.map((id) => id.toLowerCase()))];
     const row = await this.prisma.projectActivity.create({
       data: {
         ...data,
@@ -129,10 +125,7 @@ export class ProjectActivityPrismaRepository implements ProjectActivityRepositor
     return toReadModel(row);
   }
 
-  async setArchived(
-    activityId: string,
-    archived: boolean,
-  ): Promise<ProjectActivity> {
+  async setArchived(activityId: string, archived: boolean): Promise<ProjectActivity> {
     const row = await this.prisma.projectActivity.update({
       where: { id: activityId },
       data: { archived },
@@ -219,9 +212,7 @@ export class ProjectActivityPrismaRepository implements ProjectActivityRepositor
     return group !== null;
   }
 
-  async findExistingProductIds(
-    productIds: readonly string[],
-  ): Promise<string[]> {
+  async findExistingProductIds(productIds: readonly string[]): Promise<string[]> {
     const products = await this.prisma.project.findMany({
       where: { id: { in: [...productIds] } },
       select: { id: true },
@@ -230,9 +221,7 @@ export class ProjectActivityPrismaRepository implements ProjectActivityRepositor
   }
 }
 
-async function lockAllEditableReports(
-  tx: Prisma.TransactionClient,
-): Promise<string[]> {
+async function lockAllEditableReports(tx: Prisma.TransactionClient): Promise<string[]> {
   const candidates = await tx.report.findMany({
     where: currentEditableReportWhere(),
     select: { id: true },

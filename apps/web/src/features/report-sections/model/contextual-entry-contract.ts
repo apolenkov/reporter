@@ -1,7 +1,4 @@
-import type {
-  ItemWorkflowStatus,
-  RecordCommentView,
-} from "@weeklyreport/shared";
+import type { ItemWorkflowStatus, RecordCommentView } from "@weeklyreport/shared";
 
 export interface Parent {
   readonly kind: "product" | "activity";

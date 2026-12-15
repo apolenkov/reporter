@@ -1,21 +1,9 @@
 import type { Role } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import {
-  isAdmin,
-  isHead,
-  isHeadLike,
-  isLead,
-  isViewer,
-} from "./role-predicates";
+import { isAdmin, isHead, isHeadLike, isLead, isViewer } from "./role-predicates";
 
-const ROLE_STATES: readonly (Role | null)[] = [
-  "lead",
-  "head",
-  "admin",
-  "viewer",
-  null,
-];
+const ROLE_STATES: readonly (Role | null)[] = ["lead", "head", "admin", "viewer", null];
 
 const TRUTH_TABLE: readonly {
   name: string;
@@ -29,12 +17,9 @@ const TRUTH_TABLE: readonly {
   { name: "isHeadLike", predicate: isHeadLike, trueFor: ["head", "admin"] },
 ];
 
-describe.each(TRUTH_TABLE)(
-  "role-predicates: $name",
-  ({ predicate, trueFor }) => {
-    it.each(ROLE_STATES)("%s", (state) => {
-      const expected = trueFor.includes(state);
-      expect(predicate(state)).toBe(expected);
-    });
-  },
-);
+describe.each(TRUTH_TABLE)("role-predicates: $name", ({ predicate, trueFor }) => {
+  it.each(ROLE_STATES)("%s", (state) => {
+    const expected = trueFor.includes(state);
+    expect(predicate(state)).toBe(expected);
+  });
+});

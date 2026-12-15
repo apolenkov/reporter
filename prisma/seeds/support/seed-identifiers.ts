@@ -3,10 +3,7 @@
 // 0001-0009, leads 0011-0016, admin 0097, viewer 0098, head 0099, products
 // 0201-020c, groups 0301-0399, stages 0701-0707.
 
-import {
-  DEFAULT_REPORTING_GROUP,
-  DEV_LOGIN_EMAIL_BY_ROLE,
-} from "@weeklyreport/shared";
+import { DEFAULT_REPORTING_GROUP, DEV_LOGIN_EMAIL_BY_ROLE } from "@weeklyreport/shared";
 
 export const HEAD_USER_ID = "a0000000-0000-4000-8000-000000000099";
 export const VIEWER_USER_ID = "a0000000-0000-4000-8000-000000000098";

@@ -16,7 +16,7 @@ import {
 import {
   type AiProviderServiceDependencies,
   safeRevision,
-} from "./ai-provider.service-support.js";
+} from "./ai-provider/ai-provider.service-support.js";
 
 export const saveAiProviderDraft = async (
   dependencies: AiProviderServiceDependencies,
@@ -32,11 +32,7 @@ export const saveAiProviderDraft = async (
   const revisionId = randomUUID();
   const control = await dependencies.repository.getControl();
   const active = control?.activeConfiguration ?? null;
-  const credentialSource = await credentialSourceFor(
-    dependencies,
-    draft.baseRevisionId,
-    active,
-  );
+  const credentialSource = await credentialSourceFor(dependencies, draft.baseRevisionId, active);
   const credentials = resolveDraftCredentials({
     dependencies,
     draft,

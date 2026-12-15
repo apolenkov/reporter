@@ -7,11 +7,8 @@ import {
 import { stringifySetCookie } from "cookie";
 import jwt from "jsonwebtoken";
 
-import { requireEnv } from "../../lib/env.js";
-import {
-  isStrongJwtSecret,
-  MIN_JWT_SECRET_LENGTH,
-} from "../../lib/jwt-secret.js";
+import { requireEnv } from "../../lib/dev-auth-fence/env.js";
+import { isStrongJwtSecret, MIN_JWT_SECRET_LENGTH } from "../../lib/dev-auth-fence/jwt-secret.js";
 
 const ONE_HOUR_IN_SECONDS = SECONDS_PER_HOUR;
 

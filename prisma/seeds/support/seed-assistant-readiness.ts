@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { SEED_PROCESS_REFERENCE_DATE } from "./seed-reference-date.js";
+import { SEED_PROCESS_REFERENCE_DATE } from "./seed-periods/seed-reference-date.js";
 
 export type SeedReadinessTier = "full" | "demo";
 
@@ -16,14 +16,9 @@ export function assertAssistantReadiness(tier: unknown): void {
   }
   const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
   const apiScript = fileURLToPath(
-    new URL(
-      "../../../apps/api/scripts/assert-seed-assistant-readiness.ts",
-      import.meta.url,
-    ),
+    new URL("../../../apps/api/scripts/assert-seed-assistant-readiness.ts", import.meta.url),
   );
-  const apiTsconfig = fileURLToPath(
-    new URL("../../../apps/api/tsconfig.json", import.meta.url),
-  );
+  const apiTsconfig = fileURLToPath(new URL("../../../apps/api/tsconfig.json", import.meta.url));
   const result = spawnSync(
     process.execPath,
     ["--import", import.meta.resolve("tsx"), apiScript, tier],
@@ -45,9 +40,7 @@ export function assertAssistantReadiness(tier: unknown): void {
     );
   }
   if (result.signal !== null) {
-    throw new Error(
-      `Seed assistant readiness terminated by ${result.signal} for ${tier}`,
-    );
+    throw new Error(`Seed assistant readiness terminated by ${result.signal} for ${tier}`);
   }
   if (result.status !== 0) {
     throw new Error(

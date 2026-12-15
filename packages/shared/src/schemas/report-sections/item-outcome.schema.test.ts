@@ -13,7 +13,7 @@ import { publishedItemReadModelSchema } from "./published-section-record.schema.
 import {
   itemReadModelSchema,
   itemWriteSchema,
-} from "./section-record.schema.js";
+} from "./record-omission-disclosure/section-record.schema.js";
 
 const IDs = {
   record: "10000000-0000-4000-8000-000000000001",
@@ -91,10 +91,7 @@ describe("item outcome contracts", () => {
         }).success,
       ).toBe(true);
     }
-    expect(
-      resolvePlanInputSchema.safeParse({ ...base, outcome: "plan_next" })
-        .success,
-    ).toBe(false);
+    expect(resolvePlanInputSchema.safeParse({ ...base, outcome: "plan_next" }).success).toBe(false);
     expect(
       resolvePlanInputSchema.safeParse({
         ...base,
@@ -131,13 +128,8 @@ describe("item outcome contracts", () => {
       outcome: "done" as const,
     };
 
-    expect(
-      resolvePlanInputSchema.safeParse({ ...base, stableId: IDs.stable })
-        .success,
-    ).toBe(false);
-    expect(
-      resolvePlanInputSchema.safeParse({ ...base, actorId: IDs.actor }).success,
-    ).toBe(false);
+    expect(resolvePlanInputSchema.safeParse({ ...base, stableId: IDs.stable }).success).toBe(false);
+    expect(resolvePlanInputSchema.safeParse({ ...base, actorId: IDs.actor }).success).toBe(false);
     expect(
       resolvePlanInputSchema.safeParse({
         ...base,
@@ -157,10 +149,9 @@ describe("item outcome contracts", () => {
         reason: " ".repeat(3),
       }).success,
     ).toBe(false);
-    expect(
-      resolvePlanInputSchema.safeParse({ ...base, reason: "Not applicable" })
-        .success,
-    ).toBe(false);
+    expect(resolvePlanInputSchema.safeParse({ ...base, reason: "Not applicable" }).success).toBe(
+      false,
+    );
     for (const outcome of ["done", "plan_next"] as const) {
       expect(
         resolvePlanInputSchema.safeParse({
@@ -189,10 +180,7 @@ describe("item outcome contracts", () => {
     };
 
     expect(restorePlanInputSchema.safeParse(input).success).toBe(true);
-    expect(
-      restorePlanInputSchema.safeParse({ ...input, actorId: IDs.actor })
-        .success,
-    ).toBe(false);
+    expect(restorePlanInputSchema.safeParse({ ...input, actorId: IDs.actor }).success).toBe(false);
   });
 
   it("enforces the canonical current/next state tuple", () => {
@@ -290,29 +278,17 @@ describe("item outcome contracts", () => {
     };
 
     expect(promotePlanInputSchema.safeParse(promotion).success).toBe(true);
-    expect(
-      promotePlanInputSchema.safeParse({ ...promotion, target: "next" })
-        .success,
-    ).toBe(true);
-    expect(
-      promotePlanInputSchema.safeParse({ ...promotion, target: "later" })
-        .success,
-    ).toBe(false);
-    expect(
-      promotePlanInputSchema.safeParse({ ...promotion, text: "Not allowed" })
-        .success,
-    ).toBe(false);
-    expect(
-      promotePlanInputSchema.safeParse({ ...promotion, version: 0 }).success,
-    ).toBe(false);
+    expect(promotePlanInputSchema.safeParse({ ...promotion, target: "next" }).success).toBe(true);
+    expect(promotePlanInputSchema.safeParse({ ...promotion, target: "later" }).success).toBe(false);
+    expect(promotePlanInputSchema.safeParse({ ...promotion, text: "Not allowed" }).success).toBe(
+      false,
+    );
+    expect(promotePlanInputSchema.safeParse({ ...promotion, version: 0 }).success).toBe(false);
   });
 
   it("validates server-owned resolution/audit metadata and reconciled results", () => {
     expect(itemResolutionSchema.safeParse(resolution).success).toBe(true);
-    expect(
-      itemResolutionSchema.safeParse({ ...resolution, actorName: "  " })
-        .success,
-    ).toBe(false);
+    expect(itemResolutionSchema.safeParse({ ...resolution, actorName: "  " }).success).toBe(false);
     expect(itemOutcomeEventSchema.safeParse(outcomeEvent).success).toBe(true);
     expect(
       itemOutcomeEventSchema.safeParse({

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
-import { Skeleton } from "@weeklyreport/ui/components/ui/skeleton";
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 
@@ -13,20 +13,14 @@ import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import {
   DocumentActionGroup,
   ReportToolbar,
-} from "../../../shared/ui/report-shell/report-toolbar";
-import { useReportShellUrlState } from "../../../shared/ui/report-shell/use-report-shell-url-state";
+} from "../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
+import { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { ExportPdfButton } from "../../pdf-export";
 import { WeeklyReportPage } from "../../report-pages";
 import { HeadSlidesClient } from "../../slides";
 import { deriveViewerPeriods } from "./derive-viewer-periods";
-import {
-  useStatusEntryRecovery,
-  VIEWER_STRIP_PARAMS,
-} from "./use-status-entry-recovery";
-import {
-  deriveViewerAuthority,
-  ViewerAuthorityLabel,
-} from "./viewer-authority-label";
+import { useStatusEntryRecovery, VIEWER_STRIP_PARAMS } from "./use-status-entry-recovery";
+import { deriveViewerAuthority, ViewerAuthorityLabel } from "./viewer-authority-label";
 import { ViewerShellControls } from "./viewer-shell-controls";
 
 interface ViewerReportShellProps {
@@ -39,10 +33,7 @@ interface ViewerReportShellProps {
 // terminal "invalid link" notice never flashes during recovery.
 function ViewerRecoveryNotice() {
   return (
-    <p
-      className="py-16 text-center text-sm text-[var(--color-muted-foreground)]"
-      role="status"
-    >
+    <p className="py-16 text-center text-sm text-[var(--color-muted-foreground)]" role="status">
       Opening the status report…
     </p>
   );
@@ -91,11 +82,7 @@ function ViewerSlidesView({
           <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
             Status Report
           </h1>
-          {chrome.isLoading ? (
-            <ViewerAuthoritySkeleton />
-          ) : (
-            chrome.headerContextLabel
-          )}
+          {chrome.isLoading ? <ViewerAuthoritySkeleton /> : chrome.headerContextLabel}
         </div>
         <DocumentActionGroup>
           {chrome.documentActionsLoading ? (
@@ -108,15 +95,8 @@ function ViewerSlidesView({
           )}
         </DocumentActionGroup>
       </header>
-      <ReportToolbar
-        contextControls={chrome.contextControls}
-        layoutKey="report-context-toolbar"
-      />
-      <HeadSlidesClient
-        reportId={reportId}
-        scope={reportScope}
-        enableActivity={false}
-      />
+      <ReportToolbar contextControls={chrome.contextControls} layoutKey="report-context-toolbar" />
+      <HeadSlidesClient reportId={reportId} scope={reportScope} enableActivity={false} />
     </>
   );
 }
@@ -141,11 +121,7 @@ function ViewerReportBody({
       data-layout-stability={mode === "slides" ? "position-width" : undefined}
     >
       {mode === "slides" ? (
-        <ViewerSlidesView
-          reportId={reportId}
-          reportScope={reportScope}
-          chrome={chrome}
-        />
+        <ViewerSlidesView reportId={reportId} reportScope={reportScope} chrome={chrome} />
       ) : (
         <div className="min-w-0">
           <WeeklyReportPage
@@ -179,15 +155,10 @@ function deriveViewerDisplay(
   return {
     headerContextLabel:
       mode === "form" && displayed.periodStatus === "published" ? undefined : (
-        <ViewerAuthorityLabel
-          authority={deriveViewerAuthority(displayed.periodStatus)}
-        />
+        <ViewerAuthorityLabel authority={deriveViewerAuthority(displayed.periodStatus)} />
       ),
     exportPdf: canExportPdf ? (
-      <ExportPdfButton
-        reportId={displayed.reportId}
-        periodStatus={displayed.periodStatus}
-      />
+      <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />
     ) : undefined,
   };
 }
@@ -204,18 +175,10 @@ function isDocumentActionsPending(
   if (reportIsLoading) {
     return true;
   }
-  return (
-    sessionIsLoading &&
-    displayed !== undefined &&
-    displayed.status !== "no-period"
-  );
+  return sessionIsLoading && displayed !== undefined && displayed.status !== "no-period";
 }
 
-export function ViewerReportShell({
-  reportId,
-  mode,
-  authorId,
-}: ViewerReportShellProps) {
+export function ViewerReportShell({ reportId, mode, authorId }: ViewerReportShellProps) {
   const trpc = useTRPC();
   const session = useSession();
 
@@ -252,8 +215,7 @@ export function ViewerReportShell({
   );
 
   const periods = useMemo(
-    () =>
-      deriveViewerPeriods(historyQ.data?.entries, displayedQ.data, reportId),
+    () => deriveViewerPeriods(historyQ.data?.entries, displayedQ.data, reportId),
     [historyQ.data, displayedQ.data, reportId],
   );
 

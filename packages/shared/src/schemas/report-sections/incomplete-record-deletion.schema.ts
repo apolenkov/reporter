@@ -39,17 +39,14 @@ export const fillFromInputSchema = z.object({
 });
 
 /** One explicit deletion of an incomplete risk or decision. */
-export type IncompleteRecordDeletion = z.infer<
-  typeof incompleteRecordDeletionSchema
->;
+export type IncompleteRecordDeletion = z.infer<typeof incompleteRecordDeletionSchema>;
 
 interface IdentifiedRecord {
   readonly stableId?: string | undefined;
 }
 
 interface DeletionIntentCarrier {
-  readonly deletedIncompleteRecords?:
-    readonly IncompleteRecordDeletion[] | undefined;
+  readonly deletedIncompleteRecords?: readonly IncompleteRecordDeletion[] | undefined;
   readonly risks: readonly IdentifiedRecord[];
   readonly decisions: readonly IdentifiedRecord[];
 }
@@ -62,8 +59,7 @@ export const deletedIncompleteRecordsOf = (
 const stableIds = (records: readonly IdentifiedRecord[]): ReadonlySet<string> =>
   new Set(records.flatMap((record) => record.stableId ?? []));
 
-const intentKey = (intent: IncompleteRecordDeletion): string =>
-  `${intent.kind}:${intent.stableId}`;
+const intentKey = (intent: IncompleteRecordDeletion): string => `${intent.kind}:${intent.stableId}`;
 
 /**
  * Rejects a repeated deletion intent and an intent for a record the same save

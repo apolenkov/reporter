@@ -2,8 +2,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { expect, it, vi } from "vitest";
 
 vi.mock("../support/seed-constants.js", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../support/seed-constants.js")>();
+  const actual = await importOriginal<typeof import("../support/seed-constants.js")>();
   const products = Array.from({ length: 18 }, (_, index) => ({
     id: `a0000000-0000-4000-8000-${(0x20_00 + index).toString(16).padStart(12, "0")}`,
     name: `Synthetic expanded product ${index}`,
@@ -14,11 +13,10 @@ vi.mock("../support/seed-constants.js", async (importOriginal) => {
 
 import { SEED_PRODUCTS, SEED_STAGES } from "../support/seed-constants.js";
 import { seedHistoryPeriods } from "./seed-advanced.history.js";
-import { seedPublishedSections } from "./seed-advanced.published-sections.js";
-import { seedStageAssignments } from "./seed-advanced.stage-assignments.js";
+import { seedPublishedSections } from "./seed-advanced/seed-advanced.published-sections.js";
+import { seedStageAssignments } from "./seed-advanced/seed-advanced.stage-assignments.js";
 
-const validUuid =
-  /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-8[\da-f]{3}-[\da-f]{12}$/u;
+const validUuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-8[\da-f]{3}-[\da-f]{12}$/u;
 
 it("keeps expanded assignment, published and history rows valid and repeatable through their real writers", async () => {
   const assignments = new Map<string, Prisma.StageAssignmentCreateManyInput>();
@@ -38,11 +36,7 @@ it("keeps expanded assignment, published and history rows valid and repeatable t
   }
   const prisma = {
     stageAssignment: {
-      upsert: ({
-        create,
-      }: {
-        create: Prisma.StageAssignmentCreateManyInput;
-      }) => {
+      upsert: ({ create }: { create: Prisma.StageAssignmentCreateManyInput }) => {
         expect(create.id).toMatch(validUuid);
         assignments.set(`${create.projectId}|${create.stageId}`, create);
         return Promise.resolve(create);
@@ -50,9 +44,7 @@ it("keeps expanded assignment, published and history rows valid and repeatable t
       findUnique: ({ where }: Prisma.StageAssignmentFindUniqueArgs) => {
         const key = where.stageId_projectId;
         return Promise.resolve(
-          key
-            ? (assignments.get(`${key.projectId}|${key.stageId}`) ?? null)
-            : null,
+          key ? (assignments.get(`${key.projectId}|${key.stageId}`) ?? null) : null,
         );
       },
       findMany: () => Promise.resolve([...assignments.values()]),
@@ -87,9 +79,7 @@ it("keeps expanded assignment, published and history rows valid and repeatable t
     const names = Array.isArray(item.stageNames) ? item.stageNames : [];
     expect(names).toHaveLength(1);
     const stage = SEED_STAGES.find((entry) => names.includes(entry.name));
-    expect(
-      assignments.get(`${String(item.projectId)}|${String(stage?.id)}`)?.userId,
-    ).toBe(author);
+    expect(assignments.get(`${String(item.projectId)}|${String(stage?.id)}`)?.userId).toBe(author);
     expect(item.stableId).toBe(item.id);
   }
   const repeat = await seedStageAssignments(prisma);

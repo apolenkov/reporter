@@ -6,17 +6,17 @@ import type { EnvConfig } from "../infrastructure/config/env.schema.js";
 import { validateEnv } from "../infrastructure/config/env.schema.js";
 import type { OtelBootstrapResult } from "../infrastructure/otel/otel.bootstrap.js";
 import { shutdownOtel } from "../infrastructure/otel/otel.bootstrap.js";
-import type { AppLogger } from "../lib/logger.js";
+import type { AppLogger } from "../lib/logger/logger.js";
 import { mountApiIngress } from "./api-ingress.js";
 import { registerApiShutdown, shutdownApi } from "./api-shutdown.js";
 import { createAppServices } from "./app-services.js";
 import { mountAuthIngress } from "./auth-ingress.js";
-import { configureHttpPipeline } from "./http-pipeline.js";
-import { createNestApp } from "./nest-app.js";
-import { registerProcessErrorHandlers } from "./process-error-handlers.js";
-import { shutdownSentry } from "./sentry-bootstrap.js";
-import type { ShutdownCoordinator } from "./shutdown-coordinator.js";
-import { createShutdownCoordinator } from "./shutdown-coordinator.js";
+import { configureHttpPipeline } from "./auto-carry-over/http-pipeline.js";
+import { createNestApp } from "./lead-workspace-provisioner/nest-app.js";
+import { registerProcessErrorHandlers } from "./lead-workspace-provisioner/process-error-handlers.js";
+import { shutdownSentry } from "./lead-workspace-provisioner/sentry-bootstrap.js";
+import type { ShutdownCoordinator } from "./lead-workspace-provisioner/shutdown-coordinator.js";
+import { createShutdownCoordinator } from "./lead-workspace-provisioner/shutdown-coordinator.js";
 
 // Before the container logger exists the drain still needs an AppLogger for
 // its barrier line; stderr keeps the event without claiming a file sink.
@@ -55,13 +55,8 @@ const runStartupStages = async (deps: StartupStagesDeps): Promise<void> => {
   owned.logger = logger;
   registerProcessErrorHandlers(logger, shutdown);
 
-  const {
-    authLimiter,
-    trpcLimiter,
-    vitalsLimiter,
-    feedbackLimiter,
-    shutdownRateLimitStore,
-  } = await configureHttpPipeline({ app, env, logger });
+  const { authLimiter, trpcLimiter, vitalsLimiter, feedbackLimiter, shutdownRateLimitStore } =
+    await configureHttpPipeline({ app, env, logger });
   if (shutdownRequested()) {
     // Same race one stage later: drain already ran the no-op closer.
     await shutdownRateLimitStore().catch(() => undefined);
@@ -103,9 +98,7 @@ const runStartupStages = async (deps: StartupStagesDeps): Promise<void> => {
   logger.info(`API server listening on ${env.API_HOST}:${env.PORT}`);
 };
 
-export async function bootstrapApi(
-  otelDecision: OtelBootstrapResult,
-): Promise<void> {
+export async function bootstrapApi(otelDecision: OtelBootstrapResult): Promise<void> {
   const env = validateEnv();
 
   // The coordinator exists before the first async acquisition stage so a

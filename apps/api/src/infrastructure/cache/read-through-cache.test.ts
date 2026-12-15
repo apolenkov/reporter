@@ -88,11 +88,7 @@ vi.mock("ioredis", () => {
       return Promise.resolve(next);
     }
     // Mirrors WRITE_IF_GENERATION_MATCHES: compare the epoch, then SET with EX.
-    eval(
-      _script: string,
-      numKeys: number,
-      ...args: string[]
-    ): Promise<unknown> {
+    eval(_script: string, numKeys: number, ...args: string[]): Promise<unknown> {
       const keys = args.slice(0, numKeys);
       const argv = args.slice(numKeys);
       if (argv.length === 0) {
@@ -169,7 +165,7 @@ describe("createRedisReadThroughCache", () => {
       ttlSeconds: 60,
       keyPrefix: "p:",
     });
-    const release = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<undefined>();
     const compute = vi.fn(async () => {
       await release.promise;
       return "pre-publish";
@@ -180,14 +176,12 @@ describe("createRedisReadThroughCache", () => {
     await vi.waitFor(() => expect(compute).toHaveBeenCalledOnce());
     // The publish commits while the compute is still running.
     await cache.invalidateByPrefix("k");
-    release.resolve();
+    release.resolve(undefined);
     await expect(pending).resolves.toBe("pre-publish");
 
     // The stale value must not be readable, and the next call recomputes.
     expect(storeOf().has("p:k")).toBe(false);
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve("post")),
-    ).resolves.toBe("post");
+    await expect(cache.getOrCompute("k", () => Promise.resolve("post"))).resolves.toBe("post");
     expect(storeOf().get("p:k")).toBe(JSON.stringify("post"));
   });
 
@@ -202,7 +196,7 @@ describe("createRedisReadThroughCache", () => {
     const incSpy = vi.spyOn(redisCacheErrorsTotal, "inc");
     const warnSpy = vi.spyOn(Logger.prototype, "warn");
     vi.spyOn(redisOf(), "incr").mockRejectedValueOnce(new Error("incr failed"));
-    const release = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<undefined>();
     const compute = vi.fn(async () => {
       await release.promise;
       return "pre-publish";
@@ -211,7 +205,7 @@ describe("createRedisReadThroughCache", () => {
     const pending = cache.getOrCompute("k", compute);
     await vi.waitFor(() => expect(compute).toHaveBeenCalledOnce());
     await expect(cache.invalidateByPrefix("k")).resolves.toBeUndefined();
-    release.resolve();
+    release.resolve(undefined);
     await expect(pending).resolves.toBe("pre-publish");
 
     // The stale write is fenced even though the shared epoch never advanced.
@@ -229,9 +223,7 @@ describe("createRedisReadThroughCache", () => {
       }),
     );
     // The fence does not stick: the next read caches normally.
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve("post")),
-    ).resolves.toBe("post");
+    await expect(cache.getOrCompute("k", () => Promise.resolve("post"))).resolves.toBe("post");
     expect(storeOf().get("p:k")).toBe(JSON.stringify("post"));
   });
 
@@ -245,18 +237,14 @@ describe("createRedisReadThroughCache", () => {
     const incSpy = vi.spyOn(redisCacheErrorsTotal, "inc");
 
     await expect(
-      cache.getOrCompute<string | undefined>("k", () =>
-        Promise.resolve(undefined),
-      ),
+      cache.getOrCompute<string | undefined>("k", () => Promise.resolve(undefined)),
     ).resolves.toBeUndefined();
 
     expect(storeOf().has("p:k")).toBe(false);
     expect(incSpy).not.toHaveBeenCalled();
     // A second call recomputes cleanly: no empty-string parse failure.
     await expect(
-      cache.getOrCompute<string | undefined>("k", () =>
-        Promise.resolve(undefined),
-      ),
+      cache.getOrCompute<string | undefined>("k", () => Promise.resolve(undefined)),
     ).resolves.toBeUndefined();
     expect(incSpy).not.toHaveBeenCalled();
   });
@@ -288,9 +276,9 @@ describe("createRedisReadThroughCache", () => {
       throw new Error("validator exploded");
     };
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve("fresh"), validate),
-    ).resolves.toBe("fresh");
+    await expect(cache.getOrCompute("k", () => Promise.resolve("fresh"), validate)).resolves.toBe(
+      "fresh",
+    );
 
     expect(incSpy).toHaveBeenCalledWith({ operation: "validation" });
     expect(incSpy).not.toHaveBeenCalledWith({ operation: "parse" });
@@ -391,9 +379,7 @@ describe("createRedisReadThroughCache", () => {
       keyPrefix: "",
     });
 
-    await cache.getOrCompute("weeklyreport:analytics:k", () =>
-      Promise.resolve(1),
-    );
+    await cache.getOrCompute("weeklyreport:analytics:k", () => Promise.resolve(1));
 
     expect(storeOf().has("weeklyreport:analytics:k")).toBe(true);
   });
@@ -420,9 +406,7 @@ describe("createRedisReadThroughCache", () => {
       ttlSeconds: 60,
       keyPrefix: "p:",
     });
-    vi.spyOn(redisOf(), "eval").mockRejectedValueOnce(
-      new Error("Redis unavailable"),
-    );
+    vi.spyOn(redisOf(), "eval").mockRejectedValueOnce(new Error("Redis unavailable"));
     const compute = vi.fn().mockResolvedValue({ fresh: true });
 
     await expect(cache.getOrCompute("k", compute)).resolves.toEqual({
@@ -439,9 +423,7 @@ describe("createRedisReadThroughCache", () => {
       keyPrefix: "p:",
     });
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve(10n)),
-    ).resolves.toBe(10n);
+    await expect(cache.getOrCompute("k", () => Promise.resolve(10n))).resolves.toBe(10n);
     expect(storeOf().has("p:k")).toBe(false);
   });
 
@@ -455,9 +437,7 @@ describe("createRedisReadThroughCache", () => {
     const circular: { self?: unknown; name: string } = { name: "loop" };
     circular.self = circular;
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve(circular)),
-    ).resolves.toBe(circular);
+    await expect(cache.getOrCompute("k", () => Promise.resolve(circular))).resolves.toBe(circular);
     expect(storeOf().has("p:k")).toBe(false);
   });
 
@@ -472,16 +452,12 @@ describe("createRedisReadThroughCache", () => {
     // before the atomic write runs, which is the window the script closes.
     redisOf().injectInvalidationOnEval = true;
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve("stale")),
-    ).resolves.toBe("stale");
+    await expect(cache.getOrCompute("k", () => Promise.resolve("stale"))).resolves.toBe("stale");
     expect(storeOf().has("p:k")).toBe(false);
 
     // With the window closed the next compute stores normally.
     redisOf().injectInvalidationOnEval = false;
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve("fresh")),
-    ).resolves.toBe("fresh");
+    await expect(cache.getOrCompute("k", () => Promise.resolve("fresh"))).resolves.toBe("fresh");
     expect(storeOf().get("p:k")).toBe(JSON.stringify("fresh"));
   });
 
@@ -495,9 +471,9 @@ describe("createRedisReadThroughCache", () => {
     storeOf().set("p:k", JSON.stringify("cached"));
     const getSpy = vi.spyOn(redisOf(), "get");
 
-    await expect(
-      cache.getOrCompute("k", () => Promise.resolve("recomputed")),
-    ).resolves.toBe("cached");
+    await expect(cache.getOrCompute("k", () => Promise.resolve("recomputed"))).resolves.toBe(
+      "cached",
+    );
     // The hit came from the atomic state script, not from pairwise GETs:
     // an invalidation has no window between the entry and epoch reads.
     expect(getSpy).not.toHaveBeenCalled();

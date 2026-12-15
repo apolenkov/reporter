@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  AiProviderKeyMaterialError,
-  parseAiProviderKeyMaterial,
-} from "./ai-provider-key-material";
+import { AiProviderKeyMaterialError, parseAiProviderKeyMaterial } from "./ai-provider-key-material";
 
 const KEY_BYTES = Buffer.alloc(32, 7);
 const BASE64_KEY = KEY_BYTES.toString("base64");
@@ -23,10 +20,7 @@ describe("parseAiProviderKeyMaterial", () => {
     ["empty", ""],
     ["whitespace-only", " ".repeat(3)],
     ["invalid character", `!${BASE64_KEY.slice(1)}`],
-    [
-      "interior whitespace",
-      `${BASE64_KEY.slice(0, 20)} ${BASE64_KEY.slice(21)}`,
-    ],
+    ["interior whitespace", `${BASE64_KEY.slice(0, 20)} ${BASE64_KEY.slice(21)}`],
     ["missing padding", BASE64_KEY.slice(0, -1)],
     ["excess padding", `${BASE64_KEY}=`],
     ["misplaced padding", `=${BASE64_KEY.slice(1)}`],
@@ -35,9 +29,7 @@ describe("parseAiProviderKeyMaterial", () => {
     ["hex of 63 chars", HEX_KEY.slice(0, -1)],
     ["non-hex character", `g${HEX_KEY.slice(1)}`],
   ])("rejects %s", (_label, material) => {
-    expect(() => parseAiProviderKeyMaterial(material)).toThrow(
-      AiProviderKeyMaterialError,
-    );
+    expect(() => parseAiProviderKeyMaterial(material)).toThrow(AiProviderKeyMaterialError);
   });
 
   it("never embeds the submitted material in the error", () => {

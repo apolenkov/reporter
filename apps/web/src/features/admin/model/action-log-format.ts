@@ -15,9 +15,7 @@ const SHORT_ID_MAX = 16;
 
 /** Keeps the distinctive tail of a long id; the full value belongs in a title or copy action. */
 export function shortId(value: string): string {
-  return value.length <= SHORT_ID_MAX
-    ? value
-    : `…${value.slice(-SHORT_ID_TAIL)}`;
+  return value.length <= SHORT_ID_MAX ? value : `…${value.slice(-SHORT_ID_TAIL)}`;
 }
 
 const graphemeSegmenter = new Intl.Segmenter(undefined, {
@@ -30,9 +28,7 @@ const graphemeSegmenter = new Intl.Segmenter(undefined, {
 export function truncate(value: string, max: number): string {
   if (value.length <= max) return value;
   const graphemes = [...graphemeSegmenter.segment(value)];
-  const firstOver = graphemes.find(
-    ({ segment, index }) => index + segment.length > max - 1,
-  );
+  const firstOver = graphemes.find(({ segment, index }) => index + segment.length > max - 1);
   return `${value.slice(0, firstOver?.index ?? 0).trimEnd()}…`;
 }
 

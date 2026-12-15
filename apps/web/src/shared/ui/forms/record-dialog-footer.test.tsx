@@ -10,12 +10,7 @@ describe("RecordDialogFooter", () => {
   it("communicates and blocks a pending save", () => {
     const onSave = vi.fn();
     render(
-      <RecordDialogFooter
-        saveLabel="Save item"
-        onCancel={vi.fn()}
-        onSave={onSave}
-        savePending
-      />,
+      <RecordDialogFooter saveLabel="Save item" onCancel={vi.fn()} onSave={onSave} savePending />,
     );
 
     const save = screen.getByRole("button", { name: "Saving…" });
@@ -29,12 +24,7 @@ describe("RecordDialogFooter", () => {
 
   it("still supports a disabled save before submission starts", () => {
     render(
-      <RecordDialogFooter
-        saveLabel="Save item"
-        onCancel={vi.fn()}
-        onSave={vi.fn()}
-        saveDisabled
-      />,
+      <RecordDialogFooter saveLabel="Save item" onCancel={vi.fn()} onSave={vi.fn()} saveDisabled />,
     );
 
     expect(screen.getByRole("button", { name: "Save item" })).toBeDisabled();
@@ -43,12 +33,7 @@ describe("RecordDialogFooter", () => {
 
   it("sticks flush to the scroll container bottom, cancelling its padding", () => {
     const { container } = render(
-      <RecordDialogFooter
-        sticky
-        saveLabel="Save item"
-        onCancel={vi.fn()}
-        onSave={vi.fn()}
-      />,
+      <RecordDialogFooter sticky saveLabel="Save item" onCancel={vi.fn()} onSave={vi.fn()} />,
     );
 
     expect(container.firstElementChild).toHaveClass(

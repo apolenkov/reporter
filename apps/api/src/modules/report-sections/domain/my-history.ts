@@ -119,8 +119,6 @@ function toHistoryEntry(s: MyHistorySectionRow) {
   };
 }
 
-export function buildMyHistoryEntries(
-  sections: readonly MyHistorySectionRow[],
-): MyHistoryEntry[] {
+export function buildMyHistoryEntries(sections: readonly MyHistorySectionRow[]): MyHistoryEntry[] {
   return myHistoryEntrySchema.array().parse(sections.map(toHistoryEntry));
 }

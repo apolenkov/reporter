@@ -1,8 +1,8 @@
 import type { SourceCitation } from "@weeklyreport/shared";
 
-import type { GroundedAnswer } from "../application/report-assistant.ports.js";
+import type { GroundedAnswer } from "../application/report-assistant/report-assistant.ports.js";
 import type { GroundingBundle } from "./context-builder.js";
-import { uniqueStrings } from "./entity-resolver.catalog.js";
+import { uniqueStrings } from "./decision-classification/entity-resolver.catalog.js";
 
 export type CitationValidationResult =
   | Readonly<{ kind: "valid"; citations: readonly SourceCitation[] }>
@@ -17,14 +17,9 @@ export function validateCitationIds(
   bundle: GroundingBundle,
 ): CitationValidationResult {
   const sources = new Map(
-    bundle.evidence.map((evidence) => [
-      evidence.source.sourceId,
-      evidence.source,
-    ]),
+    bundle.evidence.map((evidence) => [evidence.source.sourceId, evidence.source]),
   );
-  const unknownSourceIds = uniqueStrings(
-    sourceIds.filter((sourceId) => !sources.has(sourceId)),
-  );
+  const unknownSourceIds = uniqueStrings(sourceIds.filter((sourceId) => !sources.has(sourceId)));
   return unknownSourceIds.length > 0
     ? { kind: "invalid", unknownSourceIds }
     : {
@@ -39,12 +34,8 @@ export function validateCitationIds(
 const inlineSourceIds = (answerMarkdown: string): readonly string[] =>
   [...answerMarkdown.matchAll(/\[(S\d+)\]/gu)].map((match) => match[1] ?? "");
 
-const sameSequence = (
-  left: readonly string[],
-  right: readonly string[],
-): boolean =>
-  left.length === right.length &&
-  left.every((value, index) => value === right[index]);
+const sameSequence = (left: readonly string[], right: readonly string[]): boolean =>
+  left.length === right.length && left.every((value, index) => value === right[index]);
 
 export function validateGroundedAnswerCitations(
   answer: GroundedAnswer,
@@ -56,14 +47,12 @@ export function validateGroundedAnswerCitations(
   const idValidation = validateCitationIds(declared, bundle);
   const inlineValidation = validateCitationIds(inline, bundle);
   const issues = [
-    ...(!answer.insufficientEvidence &&
-    (declaredUnique.length === 0 || inline.length === 0)
+    ...(!answer.insufficientEvidence && (declaredUnique.length === 0 || inline.length === 0)
       ? ["missing_citation"]
       : []),
     ...(idValidation.kind === "invalid" ? ["unknown_source"] : []),
     ...(inlineValidation.kind === "invalid" ? ["unknown_source"] : []),
-    ...(declared.length !== declaredUnique.length ||
-    !sameSequence(declaredUnique, inline)
+    ...(declared.length !== declaredUnique.length || !sameSequence(declaredUnique, inline)
       ? ["citation_order_invalid"]
       : []),
   ];

@@ -11,38 +11,27 @@ import {
 
 import { provisionalPublishedSnapshot } from "../support/published-snapshot.js";
 import type { SeedHistoryReport } from "../support/seed-constants.js";
-import {
-  HEAD_USER_ID,
-  SEED_HISTORY_REPORTS,
-} from "../support/seed-constants.js";
+import { HEAD_USER_ID, SEED_HISTORY_REPORTS } from "../support/seed-constants.js";
 import type { ReportSuffix } from "./seed-advanced.ids.js";
-import {
-  HISTORY_SUFFIXES,
-  itemId,
-  projectStatusId,
-  sectionId,
-} from "./seed-advanced.ids.js";
-import type { LeadConfig } from "./seed-advanced.leads.js";
-import { ACTIVE_LEAD_CONFIGS } from "./seed-advanced.leads.js";
+import { HISTORY_SUFFIXES, itemId, projectStatusId, sectionId } from "./seed-advanced.ids.js";
+import type { LeadConfig } from "./seed-advanced/seed-advanced.leads.js";
+import { ACTIVE_LEAD_CONFIGS } from "./seed-advanced/seed-advanced.leads.js";
 import {
   FIRST_SUBMIT_HOUR_UTC,
   periodOffset,
   SUBMIT_DAY_SPAN,
-} from "./seed-advanced.period.js";
+} from "./seed-advanced/seed-advanced.period.js";
 import {
   upsertItem,
   upsertProjectStatus,
   upsertSection,
-} from "./seed-advanced.rows.js";
+} from "./seed-advanced/seed-advanced.rows.js";
 import {
   ownedStageNameAt,
   type StageOwnership,
-} from "./seed-advanced.stage-names.js";
-import type { SectionCounts } from "./seed-advanced.summary.js";
-import {
-  addSectionCounts,
-  NO_SECTION_COUNTS,
-} from "./seed-advanced.summary.js";
+} from "./seed-advanced-2/seed-advanced.stage-names.js";
+import type { SectionCounts } from "./seed-advanced-2/seed-advanced.summary.js";
+import { addSectionCounts, NO_SECTION_COUNTS } from "./seed-advanced-2/seed-advanced.summary.js";
 
 const CLOSING_ITEM_TAG = "feature";
 
@@ -51,9 +40,7 @@ const CLOSING_ITEM_TAG = "feature";
 const HISTORY_PERIODS = SEED_HISTORY_REPORTS.map((report, index) => {
   const suffix = HISTORY_SUFFIXES[index];
   if (suffix === undefined) {
-    throw new Error(
-      "Product seed: every archive period needs its own report suffix",
-    );
+    throw new Error("Product seed: every archive period needs its own report suffix");
   }
   return { report, suffix };
 });
@@ -63,10 +50,7 @@ export interface HistorySeedResult {
   readonly sections: SectionCounts;
 }
 
-async function upsertHistoryReport(
-  prisma: PrismaClient,
-  report: SeedHistoryReport,
-): Promise<void> {
+async function upsertHistoryReport(prisma: PrismaClient, report: SeedHistoryReport): Promise<void> {
   const fields = {
     periodStart: new Date(report.periodStart),
     periodEnd: new Date(report.periodEnd),
@@ -136,14 +120,7 @@ async function seedHistorySection(
       text: `Завершили этап по продукту «${product.name}»`,
       tag: CLOSING_ITEM_TAG,
       workflowStatus: ItemWorkflowStatus.done,
-      stageNames: [
-        ownedStageNameAt(
-          cfg.leadId,
-          product.id,
-          cfg.leadIndex + productIdx,
-          ownership,
-        ),
-      ],
+      stageNames: [ownedStageNameAt(cfg.leadId, product.id, cfg.leadIndex + productIdx, ownership)],
     });
   }
 
@@ -166,12 +143,7 @@ async function seedHistoryPeriod(
     async (total, cfg, leadIdx) =>
       addSectionCounts(
         await total,
-        await seedHistorySection(
-          prisma,
-          { report, suffix },
-          { cfg, leadIdx },
-          ownership,
-        ),
+        await seedHistorySection(prisma, { report, suffix }, { cfg, leadIdx }, ownership),
       ),
     Promise.resolve(NO_SECTION_COUNTS),
   );
@@ -184,10 +156,7 @@ export async function seedHistoryPeriods(
 ): Promise<HistorySeedResult> {
   const sections = await HISTORY_PERIODS.reduce<Promise<SectionCounts>>(
     async (total, { report, suffix }) =>
-      addSectionCounts(
-        await total,
-        await seedHistoryPeriod(prisma, report, suffix, ownership),
-      ),
+      addSectionCounts(await total, await seedHistoryPeriod(prisma, report, suffix, ownership)),
     Promise.resolve(NO_SECTION_COUNTS),
   );
   return { reports: HISTORY_PERIODS.length, sections };

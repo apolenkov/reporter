@@ -6,8 +6,8 @@ import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../../test-utils/prisma-test-helper.js";
-import { ReportSearchPrismaRepository } from "../infrastructure/report-search.prisma-repository.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
+import { ReportSearchPrismaRepository } from "../infrastructure/report-search/report-search.prisma-repository.js";
 import { authorizeReportOccurrences } from "./authorized-report-retrieval.js";
 
 const GROUP_ID = "d0000000-0000-4000-a000-000000000001";
@@ -239,24 +239,15 @@ describe("authorized report retrieval (integration)", () => {
     const result = await authorizeReportOccurrences(repository, ACTOR_ID, [
       await currentOccurrence(),
     ]);
-    const own = result.sectionScopes.find(
-      (scope) => scope.authorId === ACTOR_ID,
-    );
-    const foreign = result.sectionScopes.find(
-      (scope) => scope.authorId === FOREIGN_ID,
-    );
+    const own = result.sectionScopes.find((scope) => scope.authorId === ACTOR_ID);
+    const foreign = result.sectionScopes.find((scope) => scope.authorId === FOREIGN_ID);
 
     expect(own?.section.activities[0]?.note).toBe("Own activity note");
     expect(foreign?.visibility).toBe("shared_products");
-    expect(foreign?.section.items.map((item) => item.text)).toEqual([
-      "Shared foreign item",
-    ]);
+    expect(foreign?.section.items.map((item) => item.text)).toEqual(["Shared foreign item"]);
     expect(foreign?.section.items[0]).not.toHaveProperty("pausedReason");
     expect(foreign?.section.activities).toEqual([]);
-    expect(result.sectionScopes.map((scope) => scope.authorId)).toEqual([
-      ACTOR_ID,
-      FOREIGN_ID,
-    ]);
+    expect(result.sectionScopes.map((scope) => scope.authorId)).toEqual([ACTOR_ID, FOREIGN_ID]);
   });
 
   it("rechecks current assignments for historical snapshots and hides inaccessible authors", async () => {
@@ -273,14 +264,8 @@ describe("authorized report retrieval (integration)", () => {
     });
 
     const published = await currentOccurrence();
-    const beforeAclChange = await authorizeReportOccurrences(
-      repository,
-      ACTOR_ID,
-      [published],
-    );
-    expect(
-      beforeAclChange.sectionScopes.map((scope) => scope.authorId),
-    ).toContain(FOREIGN_ID);
+    const beforeAclChange = await authorizeReportOccurrences(repository, ACTOR_ID, [published]);
+    expect(beforeAclChange.sectionScopes.map((scope) => scope.authorId)).toContain(FOREIGN_ID);
 
     await prisma.stageAssignment.delete({
       where: {
@@ -290,18 +275,12 @@ describe("authorized report retrieval (integration)", () => {
         },
       },
     });
-    const afterAclChange = await authorizeReportOccurrences(
-      repository,
-      ACTOR_ID,
-      [await currentOccurrence()],
-    );
+    const afterAclChange = await authorizeReportOccurrences(repository, ACTOR_ID, [
+      await currentOccurrence(),
+    ]);
 
-    expect(afterAclChange.sectionScopes.map((scope) => scope.authorId)).toEqual(
-      [ACTOR_ID],
-    );
-    expect(afterAclChange.sectionScopes[0]?.section.activities[0]?.note).toBe(
-      "Own activity note",
-    );
+    expect(afterAclChange.sectionScopes.map((scope) => scope.authorId)).toEqual([ACTOR_ID]);
+    expect(afterAclChange.sectionScopes[0]?.section.activities[0]?.note).toBe("Own activity note");
     expect(afterAclChange.occurrences[0]?.sections).toHaveLength(1);
   });
 });

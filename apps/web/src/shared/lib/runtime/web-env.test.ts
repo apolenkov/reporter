@@ -89,9 +89,7 @@ describe("webEnvSchema", () => {
       NEXT_PUBLIC_SENTRY_DSN: "https://key@o0.ingest.sentry.io/0",
     });
     expect(result.success).toBe(true);
-    expect(result.data?.NEXT_PUBLIC_SENTRY_DSN).toBe(
-      "https://key@o0.ingest.sentry.io/0",
-    );
+    expect(result.data?.NEXT_PUBLIC_SENTRY_DSN).toBe("https://key@o0.ingest.sentry.io/0");
   });
 
   it("carries no .default() — an absent field parses to undefined", () => {

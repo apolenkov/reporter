@@ -50,10 +50,7 @@ describe("createLogoutHandler origin gate", () => {
   const handler = createLogoutHandler({
     auditLogger: createNullAuditLogger(),
     env: STUB_ENV,
-    allowedOrigins: deriveLogoutOrigins(
-      "https://app.example.com/",
-      "https://www.example.com",
-    ),
+    allowedOrigins: deriveLogoutOrigins("https://app.example.com/", "https://www.example.com"),
   });
 
   it("accepts a browser Origin matching a trailing-slash FRONTEND_URL", () => {

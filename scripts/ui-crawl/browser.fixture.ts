@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 
-import { createBrowser } from "./driver.ts";
+import { createBrowser } from "./crawl/driver.ts";
 
 /** A separate HTTP process can respond while the synchronous production CLI waits. */
 export async function browserFixture(html: string) {
@@ -13,13 +13,9 @@ export async function browserFixture(html: string) {
       response.end(${JSON.stringify(html)});
     });
     server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port));`;
-  const server = spawn(
-    process.execPath,
-    ["--input-type=module", "-e", source],
-    {
-      stdio: ["ignore", "pipe", "inherit"],
-    },
-  );
+  const server = spawn(process.execPath, ["--input-type=module", "-e", source], {
+    stdio: ["ignore", "pipe", "inherit"],
+  });
   resources.defer(async () => {
     if (server.exitCode === null && server.signalCode === null) {
       const exited = once(server, "exit");

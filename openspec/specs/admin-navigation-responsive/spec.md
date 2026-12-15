@@ -38,7 +38,7 @@ The products-tab deep-link auto-expand effect MUST auto-expand the
 `?product=<id>` panel on initial load, but MUST NOT re-open a panel the user
 has manually collapsed solely because the underlying `products` data
 reference changed. This governs `ProductsTab`
-(`apps/web/src/features/admin/ui/products-tab.tsx`). The effect MUST distinguish
+(`apps/web/src/features/admin/ui/products-tab/products-tab.tsx`). The effect MUST distinguish
 a genuine new deep-link target (`productFilter` changing) from a data-only
 refetch, and only the former re-triggers auto-expand once the user has manually
 toggled the panel.

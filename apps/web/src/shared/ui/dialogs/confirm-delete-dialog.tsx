@@ -9,7 +9,7 @@ import {
 import { type RefObject, useEffect, useRef } from "react";
 
 import { usePortalTarget } from "./document-body-portal";
-import { usePendingFocusPark } from "./use-pending-focus-park";
+import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
 
 interface ConfirmDeleteDialogProps {
   readonly open: boolean;
@@ -176,22 +176,16 @@ function ConfirmDeleteBody({
           </p>
 
           {subtitle && (
-            <p className="mt-2 text-[12px] text-[var(--color-muted-foreground)]">
-              {subtitle}
-            </p>
+            <p className="mt-2 text-[12px] text-[var(--color-muted-foreground)]">{subtitle}</p>
           )}
 
           {consequence && (
-            <p className="mt-3 text-[12px] text-[var(--color-destructive)]">
-              {consequence}
-            </p>
+            <p className="mt-3 text-[12px] text-[var(--color-destructive)]">{consequence}</p>
           )}
 
           {showReversibility ? (
             <p className="mt-4 text-xs text-[var(--color-muted-foreground)]">
-              {reversible
-                ? "This can be reversed later."
-                : "This action cannot be undone."}
+              {reversible ? "This can be reversed later." : "This action cannot be undone."}
             </p>
           ) : null}
         </div>
@@ -237,9 +231,7 @@ function ConfirmDeleteActions({
       </button>
       <button
         type="button"
-        className={
-          tone === "primary" ? CONFIRM_PRIMARY_CLASS : CONFIRM_DESTRUCTIVE_CLASS
-        }
+        className={tone === "primary" ? CONFIRM_PRIMARY_CLASS : CONFIRM_DESTRUCTIVE_CLASS}
         onClick={onConfirm}
         disabled={isPending}
       >

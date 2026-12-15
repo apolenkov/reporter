@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
-import { LeadFormWriteError } from "./lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "./lead-form-write-port.in-memory";
+import { LeadFormWriteError } from "./lead-form-write-port/lead-form-write-port";
+import { InMemoryLeadFormWriteAdapter } from "./lead-form-write-port/lead-form-write-port.in-memory";
 
 const section = makeReportSectionFixture({
   reportSectionId: "11111111-1111-4111-8111-111111111111",
@@ -38,31 +38,28 @@ describe("InMemoryLeadFormWriteAdapter", () => {
     expect(adapter.calls.fillFrom).toHaveLength(1);
   });
 
-  it.each(["conflict", "error"] as const)(
-    "propagates a normalized %s result",
-    async (kind) => {
-      const failure = new LeadFormWriteError(kind, "failed");
-      const adapter = new InMemoryLeadFormWriteAdapter({
-        saveDraft: () => Promise.reject(failure),
-        submit: () => Promise.resolve(section),
-      });
+  it.each(["conflict", "error"] as const)("propagates a normalized %s result", async (kind) => {
+    const failure = new LeadFormWriteError(kind, "failed");
+    const adapter = new InMemoryLeadFormWriteAdapter({
+      saveDraft: () => Promise.reject(failure),
+      submit: () => Promise.resolve(section),
+    });
 
-      await expect(
-        adapter.saveDraft({
-          reportSectionId: section.reportSectionId,
-          version: 1,
-          status: "draft",
-          projectStatuses: [],
-          stageStatuses: [],
-          activityStatuses: [],
-          items: [],
-          risks: [],
-          decisions: [],
-        }),
-      ).rejects.toBe(failure);
-      expect(adapter.calls.saveDraft).toHaveLength(1);
-    },
-  );
+    await expect(
+      adapter.saveDraft({
+        reportSectionId: section.reportSectionId,
+        version: 1,
+        status: "draft",
+        projectStatuses: [],
+        stageStatuses: [],
+        activityStatuses: [],
+        items: [],
+        risks: [],
+        decisions: [],
+      }),
+    ).rejects.toBe(failure);
+    expect(adapter.calls.saveDraft).toHaveLength(1);
+  });
 
   it("records configured outcome commands and fails loudly without handlers", async () => {
     const outcome = {
@@ -88,9 +85,7 @@ describe("InMemoryLeadFormWriteAdapter", () => {
       outcome: "done" as const,
       stageNames: [],
     };
-    await expect(configured.resolvePlan(resolveInput)).resolves.toEqual(
-      outcome,
-    );
+    await expect(configured.resolvePlan(resolveInput)).resolves.toEqual(outcome);
     expect(configured.calls.resolvePlan).toEqual([resolveInput]);
 
     const unsupported = new InMemoryLeadFormWriteAdapter({

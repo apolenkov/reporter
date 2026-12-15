@@ -69,8 +69,7 @@ export const activateAiProviderRevision = async (
         const currentSource = await transaction.$queryRaw<
           readonly { generation: bigint }[]
         >`SELECT "generation" FROM "SemanticSourceState" WHERE "id" = 'singleton' FOR UPDATE`;
-        if (!matchesCurrentSourceGeneration(currentSource, readiness))
-          return false;
+        if (!matchesCurrentSourceGeneration(currentSource, readiness)) return false;
       }
       const preparationEvidence = await resolvePreparationEvidence(
         transaction,
@@ -86,12 +85,7 @@ export const activateAiProviderRevision = async (
         candidate.compositeTestIdentity,
       );
       if (!hasExecution) return false;
-      await supersedePrevious(
-        transaction,
-        control.activeConfigurationId,
-        id,
-        now,
-      );
+      await supersedePrevious(transaction, control.activeConfigurationId, id, now);
       await promoteCandidate(transaction, {
         id,
         now,
@@ -122,25 +116,24 @@ const promoteCandidate = async (
     preparationEvidence: PreparationEvidence;
   }>,
 ): Promise<void> => {
-  const activatedCandidate =
-    await transaction.aiProviderConfiguration.updateMany({
-      where: {
-        id,
-        lifecycle: {
-          in: [
-            AiProviderLifecycle.validated,
-            AiProviderLifecycle.preparing,
-            AiProviderLifecycle.active,
-            AiProviderLifecycle.superseded,
-          ],
-        },
+  const activatedCandidate = await transaction.aiProviderConfiguration.updateMany({
+    where: {
+      id,
+      lifecycle: {
+        in: [
+          AiProviderLifecycle.validated,
+          AiProviderLifecycle.preparing,
+          AiProviderLifecycle.active,
+          AiProviderLifecycle.superseded,
+        ],
       },
-      data: {
-        ...preparationEvidence,
-        lifecycle: AiProviderLifecycle.active,
-        activatedAt: now,
-      },
-    });
+    },
+    data: {
+      ...preparationEvidence,
+      lifecycle: AiProviderLifecycle.active,
+      activatedAt: now,
+    },
+  });
   if (activatedCandidate.count !== 1) throw new ActivationRaceError();
   const pointer = await transaction.aiProviderControl.updateMany({
     where: {
@@ -199,8 +192,7 @@ const supersedePrevious = async (
 const matchesCurrentSourceGeneration = (
   current: readonly { generation: bigint }[],
   readiness: AiProviderActivationReadiness,
-): boolean =>
-  current.length === 1 && current[0]?.generation === readiness.sourceGeneration;
+): boolean => current.length === 1 && current[0]?.generation === readiness.sourceGeneration;
 
 const matchingPreparationEvidence = (
   value: Readonly<Record<keyof PreparationEvidence, unknown>>,
@@ -217,8 +209,7 @@ const matchingPreparationEvidence = (
     evidence.preparationTotal < 0 ||
     evidence.preparationCompleted !== evidence.preparationTotal ||
     evidence.preparationFailed !== 0 ||
-    (evidence.preparationStartedAt !== null &&
-      !(evidence.preparationStartedAt instanceof Date)) ||
+    (evidence.preparationStartedAt !== null && !(evidence.preparationStartedAt instanceof Date)) ||
     !(evidence.preparationFinishedAt instanceof Date) ||
     typeof evidence.preparationElapsedMs !== "number" ||
     evidence.preparationElapsedMs < 0
@@ -259,9 +250,7 @@ const passingCompositeEvidence = (value: unknown): boolean => {
     );
   };
   return (
-    result.status === "passed" &&
-    lanePassed(result.generation) &&
-    lanePassed(result.embeddings)
+    result.status === "passed" && lanePassed(result.generation) && lanePassed(result.embeddings)
   );
 };
 

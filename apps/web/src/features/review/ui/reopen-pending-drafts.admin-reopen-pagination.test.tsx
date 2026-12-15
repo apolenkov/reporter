@@ -19,38 +19,31 @@ const clientErrorReporting = vi.hoisted(() => ({
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock(
-  "../../../shared/lib/errors/client-error-reporting",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../shared/lib/errors/client-error-reporting")
-    >()),
-    logClientError: clientErrorReporting.logClientError,
-  }),
-);
+vi.mock("../../../shared/lib/errors/client-error-reporting", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/errors/client-error-reporting")>()),
+  logClientError: clientErrorReporting.logClientError,
+}));
 
 afterEach(() => {
   vi.unstubAllGlobals();
   clientErrorReporting.logClientError.mockClear();
 });
 
-const requests: readonly ReopenRequest[] = ["Alice", "Bob"].map(
-  (name, index) => ({
-    id: `request-${index}`,
-    status: "pending",
-    reason: `${name} reason`,
-    reviewNote: null,
-    reviewedAt: null,
-    reviewedBy: null,
-    createdAt: "2026-04-06T12:00:00.000Z",
-    requestedBy: { name, email: `${name.toLowerCase()}@example.com` },
-    report: {
-      periodStart: "2026-04-06T00:00:00.000Z",
-      periodEnd: "2026-04-10T00:00:00.000Z",
-      weekLabel: null,
-    },
-  }),
-);
+const requests: readonly ReopenRequest[] = ["Alice", "Bob"].map((name, index) => ({
+  id: `request-${index}`,
+  status: "pending",
+  reason: `${name} reason`,
+  reviewNote: null,
+  reviewedAt: null,
+  reviewedBy: null,
+  createdAt: "2026-04-06T12:00:00.000Z",
+  requestedBy: { name, email: `${name.toLowerCase()}@example.com` },
+  report: {
+    periodStart: "2026-04-06T00:00:00.000Z",
+    periodEnd: "2026-04-10T00:00:00.000Z",
+    weekLabel: null,
+  },
+}));
 
 const NEXT_CURSOR = {
   id: "00000000-0000-4000-8000-000000000002",
@@ -74,9 +67,7 @@ function renderAdminList(
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
@@ -145,22 +136,13 @@ describe("Admin reopen pagination", () => {
       return Promise.resolve({ items: [requests[1]], nextCursor: null });
     });
 
-    const alice = expectDefined(
-      (await screen.findByText("Alice")).closest("li"),
-    );
+    const alice = expectDefined((await screen.findByText("Alice")).closest("li"));
     expect(screen.getByText("1 loaded")).toBeInTheDocument();
-    await userEvent.click(
-      within(alice).getByRole("button", { name: "Respond" }),
-    );
-    await userEvent.type(
-      within(alice).getByRole("textbox"),
-      "Keep admin draft",
-    );
+    await userEvent.click(within(alice).getByRole("button", { name: "Respond" }));
+    await userEvent.type(within(alice).getByRole("textbox"), "Keep admin draft");
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "older requests failed",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("older requests failed");
     expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(within(alice).getByRole("textbox")).toHaveValue("Keep admin draft");
 
@@ -252,16 +234,9 @@ function trpcResponse(data: unknown): Response {
 
 function transportInput(request: RequestInfo | URL): Record<string, unknown> {
   const href =
-    typeof request === "string"
-      ? request
-      : request instanceof URL
-        ? request.href
-        : request.url;
+    typeof request === "string" ? request : request instanceof URL ? request.href : request.url;
   const encoded = new URL(href, "http://localhost").searchParams.get("input");
-  const batch = JSON.parse(encoded ?? "{}") as Record<
-    string,
-    { json?: Record<string, unknown> }
-  >;
+  const batch = JSON.parse(encoded ?? "{}") as Record<string, { json?: Record<string, unknown> }>;
   return batch["0"]?.json ?? {};
 }
 
@@ -289,9 +264,7 @@ describe("Admin reopen pagination through the real tRPC transport", () => {
     function Wrapper({ children }: { readonly children: ReactNode }) {
       return (
         <QueryClientProvider client={queryClient}>
-          <TRPCProxyContext.Provider value={proxy}>
-            {children}
-          </TRPCProxyContext.Provider>
+          <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
         </QueryClientProvider>
       );
     }
@@ -313,8 +286,7 @@ it("preserves response focus when a background refetch fails", async () => {
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
   renderAdminList(() => {
-    if (failRefresh)
-      return Promise.reject(new Error("background refresh failed"));
+    if (failRefresh) return Promise.reject(new Error("background refresh failed"));
     return { items: [requests[0]], nextCursor: NEXT_CURSOR };
   }, queryClient);
   const alice = expectDefined((await screen.findByText("Alice")).closest("li"));
@@ -326,9 +298,7 @@ it("preserves response focus when a background refetch fails", async () => {
   await act(async () => {
     await queryClient.refetchQueries({ type: "active" });
   });
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "background refresh failed",
-  );
+  expect(await screen.findByRole("alert")).toHaveTextContent("background refresh failed");
   expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   expect(response).toHaveFocus();
   expect(response).toHaveValue("Unsaved response");

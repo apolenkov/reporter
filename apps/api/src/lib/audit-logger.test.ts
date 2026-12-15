@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createNullAuditLogger } from "../test-utils/audit-logger.js";
 import { expectDefined } from "../test-utils/expect-defined.js";
 import { createAuditLogger } from "./audit-logger.js";
-import type { AppLogger } from "./logger.js";
+import type { AppLogger } from "./logger/logger.js";
 
 interface Captured {
   level: "info" | "warn" | "error" | "debug";
@@ -23,8 +23,7 @@ const sensitiveFields = {
 function makeCapturingLogger(): { logger: AppLogger; entries: Captured[] } {
   const entries: Captured[] = [];
   const push =
-    (level: Captured["level"]) =>
-    (message: string, context?: Record<string, unknown>) => {
+    (level: Captured["level"]) => (message: string, context?: Record<string, unknown>) => {
       entries.push({
         level,
         message,
@@ -282,15 +281,9 @@ describe("audit.mutation", () => {
 describe("createNullAuditLogger", () => {
   it("all methods are no-ops and do not throw", () => {
     const audit = createNullAuditLogger();
-    expect(() =>
-      audit.loginSuccess({ userId: "u", role: "lead", ip: "x" }),
-    ).not.toThrow();
-    expect(() =>
-      audit.loginFail({ userId: "u", role: null, ip: "x", reason: "r" }),
-    ).not.toThrow();
-    expect(() =>
-      audit.logout({ userId: "u", role: "lead", ip: "x" }),
-    ).not.toThrow();
+    expect(() => audit.loginSuccess({ userId: "u", role: "lead", ip: "x" })).not.toThrow();
+    expect(() => audit.loginFail({ userId: "u", role: null, ip: "x", reason: "r" })).not.toThrow();
+    expect(() => audit.logout({ userId: "u", role: "lead", ip: "x" })).not.toThrow();
     expect(() =>
       audit.roleDenied({
         userId: "u",

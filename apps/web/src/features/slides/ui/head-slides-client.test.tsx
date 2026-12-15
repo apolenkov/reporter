@@ -3,13 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ActivityLiveResponse } from "@weeklyreport/shared";
 import type { ComponentProps } from "react";
 import { toast } from "sonner";
@@ -94,8 +88,7 @@ function setup({
     ...client.getDefaultOptions(),
     queries: { ...client.getDefaultOptions().queries, retry: false },
   });
-  if (cachedActivity)
-    client.setQueryData(proxy.activity.live.queryKey(), cachedActivity);
+  if (cachedActivity) client.setQueryData(proxy.activity.live.queryKey(), cachedActivity);
   const view = (nextProps = props) => (
     <QueryClientProvider client={client}>
       <TRPCProxyContext.Provider value={proxy}>
@@ -131,17 +124,13 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     const { liveRequest } = setup();
     await screen.findByTestId("head-slide-card-0");
     expect(liveRequest).toHaveBeenCalledOnce();
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent(
-      "Activity",
-    );
+    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Activity");
   });
 
   it("does not expose a density control on head decks", async () => {
     setup({ weekly: () => report(true) });
     await screen.findByTestId("head-slide-card-0");
-    expect(
-      screen.queryByRole("group", { name: "Slide density" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Slide density" })).not.toBeInTheDocument();
   });
 
   it("keeps populated report slides visible during an unrelated activity read", async () => {
@@ -153,9 +142,7 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     await screen.findByTestId("head-slide-card-0");
     const fetching = client.query(proxy.activity.live.queryOptions());
     await waitFor(() => expect(client.isFetching()).toBe(1));
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent(
-      "Owner A",
-    );
+    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Owner A");
     expect(screen.queryByTestId("slide-skeleton")).not.toBeInTheDocument();
     await act(async () => {
       pending.resolve(activity());
@@ -170,13 +157,9 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     });
     await screen.findByTestId("head-slide-card-0");
     await act(async () => {
-      await client
-        .query(proxy.activity.live.queryOptions())
-        .catch(() => undefined);
+      await client.query(proxy.activity.live.queryOptions()).catch(() => undefined);
     });
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent(
-      "Owner A",
-    );
+    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Owner A");
     expect(screen.queryByText("Slides could not load")).not.toBeInTheDocument();
     expect(logClientError).not.toHaveBeenCalled();
   });
@@ -244,9 +227,7 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
       await fetching;
     });
     await screen.findByTestId("head-slide-card-0");
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent(
-      "Activity",
-    );
+    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Activity");
   });
 
   it("keeps one valid selected card through a shrinking and growing report refetch", async () => {
@@ -254,33 +235,21 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     const { client, proxy } = setup({ weekly: () => weekly });
     await screen.findByTestId("head-slide-card-1");
     fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
-    expect(screen.getByTestId("head-slide-card-1")).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    expect(screen.getByTestId("head-slide-card-1")).toHaveAttribute("aria-current", "true");
     weekly = { ...weekly, leadSections: weekly.leadSections.slice(0, 1) };
     await act(async () => {
       await client.refetchQueries(proxy.weeklyReport.get.pathFilter());
     });
-    await waitFor(() =>
-      expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(1),
-    );
-    expect(screen.getByTestId("head-slide-card-0")).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    await waitFor(() => expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(1));
+    expect(screen.getByTestId("head-slide-card-0")).toHaveAttribute("aria-current", "true");
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
     weekly = report(true);
     await act(async () => {
       await client.refetchQueries(proxy.weeklyReport.get.pathFilter());
     });
-    await waitFor(() =>
-      expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(2),
-    );
+    await waitFor(() => expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(2));
     const cards = screen.getAllByTestId(/head-slide-card-/);
-    expect(
-      cards.filter((card) => card.getAttribute("aria-current") === "true"),
-    ).toHaveLength(1);
+    expect(cards.filter((card) => card.getAttribute("aria-current") === "true")).toHaveLength(1);
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
   });
 });
@@ -294,9 +263,7 @@ describe("HeadSlidesClient record omissions", () => {
       }),
     });
     await screen.findByTestId("head-slide-card-0");
-    expect(
-      screen.getByRole("note", { name: "Records not shown" }),
-    ).toHaveTextContent(
+    expect(screen.getByRole("note", { name: "Records not shown" })).toHaveTextContent(
       "Not shown: 2 unfinished risks and 1 unfinished decision, still being written.",
     );
   });
@@ -313,15 +280,11 @@ describe("HeadSlidesClient query error policy", () => {
     const first = new Error("Activity unavailable");
     const second = new Error("Activity unavailable again");
     const deferred = Promise.withResolvers<ActivityLiveResponse>();
-    let response: ActivityLiveResponse | Error | Promise<ActivityLiveResponse> =
-      deferred.promise;
+    let response: ActivityLiveResponse | Error | Promise<ActivityLiveResponse> = deferred.promise;
     const { client, proxy, rerender } = setup({
-      live: () =>
-        response instanceof Error ? Promise.reject(response) : response,
+      live: () => (response instanceof Error ? Promise.reject(response) : response),
     });
-    await waitFor(() =>
-      expect(client.isFetching(proxy.activity.live.pathFilter())).toBe(1),
-    );
+    await waitFor(() => expect(client.isFetching(proxy.activity.live.pathFilter())).toBe(1));
     expect(screen.getByTestId("slide-skeleton")).toBeInTheDocument();
     expect(logClientError).not.toHaveBeenCalled();
     await act(async () => {
@@ -351,14 +314,10 @@ describe("HeadSlidesClient query error policy", () => {
     });
     await screen.findByText("Slides could not load");
     expect(logClientError).toHaveBeenCalledTimes(2);
-    expect(logClientError).toHaveBeenLastCalledWith(
-      "headSlides.activity.load_failed",
-      second,
-      {
-        component: "HeadSlidesClient",
-        procedure: "activity.live",
-      },
-    );
+    expect(logClientError).toHaveBeenLastCalledWith("headSlides.activity.load_failed", second, {
+      component: "HeadSlidesClient",
+      procedure: "activity.live",
+    });
     expect(toastError).not.toHaveBeenCalled();
   });
 
@@ -409,9 +368,7 @@ describe("HeadSlidesClient query error policy", () => {
       });
       await waitFor(() => expect(client.isFetching()).toBe(0));
       await act(async () => {
-        await client
-          .query(proxy.activity.live.queryOptions())
-          .catch(() => undefined);
+        await client.query(proxy.activity.live.queryOptions()).catch(() => undefined);
       });
       expect(logClientError).not.toHaveBeenCalled();
       expect(toastError).not.toHaveBeenCalled();

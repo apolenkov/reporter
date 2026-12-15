@@ -2,8 +2,8 @@ import { HealthIndicatorService } from "@nestjs/terminus";
 import type { Queue } from "bullmq";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { QueueRegistry } from "../bullmq/queue-registry.js";
-import { WorkerLivenessRegistry } from "../bullmq/worker-liveness.registry.js";
+import { QueueRegistry } from "../bullmq/pdf-export/queue-registry.js";
+import { WorkerLivenessRegistry } from "../bullmq/terminal-job-removal/worker-liveness.registry.js";
 import { BullMQHealthIndicator } from "./bullmq.health.js";
 
 function readyWorkers(): WorkerLivenessRegistry {
@@ -30,12 +30,7 @@ describe("BullMQHealthIndicator timeout", () => {
   it("resolves down when all four job-count probes never settle", async () => {
     vi.useFakeTimers();
     const indicator = new BullMQHealthIndicator(
-      new QueueRegistry([
-        pendingQueue(),
-        pendingQueue(),
-        pendingQueue(),
-        pendingQueue(),
-      ]),
+      new QueueRegistry([pendingQueue(), pendingQueue(), pendingQueue(), pendingQueue()]),
       readyWorkers(),
       new HealthIndicatorService(),
     );

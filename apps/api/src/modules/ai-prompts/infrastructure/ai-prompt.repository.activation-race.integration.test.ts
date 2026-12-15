@@ -6,7 +6,7 @@ import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../../test-utils/prisma-test-helper.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import {
   aiFeaturePromptCatalog,
   baselineReportAssistantPrompts,
@@ -32,10 +32,7 @@ const activation = (allowedLifecycle: AiPromptBundleLifecycle[]) => ({
   contract: { servingContractVersion: baseline.servingContractVersion },
 });
 
-const createRevision = async (
-  revision: number,
-  lifecycle: AiPromptBundleLifecycle,
-) =>
+const createRevision = async (revision: number, lifecycle: AiPromptBundleLifecycle) =>
   prisma.aiPromptBundleRevision.create({
     data: {
       id: `a0000000-0000-4000-8000-00000000c00${revision}`,
@@ -47,8 +44,7 @@ const createRevision = async (
       lockedCoreSnapshot: Object.fromEntries(
         baseline.slots.map(({ slot, lockedCore }) => [slot, lockedCore]),
       ),
-      promptContents:
-        aiFeaturePromptCatalog.require(featureKey).defaultEditableInstructions,
+      promptContents: aiFeaturePromptCatalog.require(featureKey).defaultEditableInstructions,
       effectiveContentHash: `${baseline.contentHash}-${revision}`,
       lifecycle,
       createdBy: "test",
@@ -86,9 +82,7 @@ const pausedActivationClient = (pauses: readonly (() => Promise<void>)[]) =>
               if (method !== "updateMany") {
                 return Reflect.get(delegate, method, delegate) as unknown;
               }
-              return async (
-                ...args: Parameters<typeof delegate.updateMany>
-              ) => {
+              return async (...args: Parameters<typeof delegate.updateMany>) => {
                 await pauses[writes.count++]?.();
                 return delegate.updateMany(...args);
               };
@@ -135,29 +129,25 @@ describe("AI prompt activation lock order (integration)", () => {
         activeRevisionId: previous.id,
       },
     });
-    const atCandidate = Promise.withResolvers<void>();
-    const atSupersede = Promise.withResolvers<void>();
-    const releaseCandidate = Promise.withResolvers<void>();
-    const releaseSupersede = Promise.withResolvers<void>();
+    const atCandidate = Promise.withResolvers<undefined>();
+    const atSupersede = Promise.withResolvers<undefined>();
+    const releaseCandidate = Promise.withResolvers<undefined>();
+    const releaseSupersede = Promise.withResolvers<undefined>();
     const staleRepository = new AiPromptRepository(
       pausedActivationClient([
         async () => {
-          atCandidate.resolve();
+          atCandidate.resolve(undefined);
           await releaseCandidate.promise;
         },
         async () => {
-          atSupersede.resolve();
+          atSupersede.resolve(undefined);
           await releaseSupersede.promise;
         },
       ]) as unknown as PrismaService,
     );
 
     const stale = settle(
-      staleRepository.activate(
-        featureKey,
-        candidate.id,
-        activation(ACTIVATION),
-      ),
+      staleRepository.activate(featureKey, candidate.id, activation(ACTIVATION)),
     );
     const restore = Promise.withResolvers<{
       value?: boolean;
@@ -166,9 +156,7 @@ describe("AI prompt activation lock order (integration)", () => {
     try {
       // The stale activation has read pointer = previous and holds no row lock.
       await withinTimeout(atCandidate.promise);
-      const winner = settle(
-        repository.activate(featureKey, candidate.id, activation(ACTIVATION)),
-      );
+      const winner = settle(repository.activate(featureKey, candidate.id, activation(ACTIVATION)));
       // Without a control-row lock the winner commits here; with one it waits.
       await expect
         .poll(
@@ -183,21 +171,20 @@ describe("AI prompt activation lock order (integration)", () => {
         .toBe(true);
       // The stale activation now holds the candidate row and pauses before it
       // supersedes the previous revision.
-      releaseCandidate.resolve();
+      releaseCandidate.resolve(undefined);
       await withinTimeout(atSupersede.promise);
-      settle(
-        repository.activate(featureKey, previous.id, activation(RESTORE)),
-      ).then(restore.resolve, restore.reject);
-      await expect.poll(lockWaiters, { timeout: 5000 }).toBeGreaterThan(0);
-      releaseSupersede.resolve();
-      const outcomes = await withinTimeout(
-        Promise.all([stale, winner, restore.promise]),
+      settle(repository.activate(featureKey, previous.id, activation(RESTORE))).then(
+        restore.resolve,
+        restore.reject,
       );
+      await expect.poll(lockWaiters, { timeout: 5000 }).toBeGreaterThan(0);
+      releaseSupersede.resolve(undefined);
+      const outcomes = await withinTimeout(Promise.all([stale, winner, restore.promise]));
 
       expect(outcomes.filter((outcome) => "error" in outcome)).toEqual([]);
     } finally {
-      releaseCandidate.resolve();
-      releaseSupersede.resolve();
+      releaseCandidate.resolve(undefined);
+      releaseSupersede.resolve(undefined);
     }
 
     const active = await prisma.aiPromptBundleRevision.findMany({

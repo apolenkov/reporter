@@ -104,10 +104,7 @@ async function seedGroupAndOrganization(prisma: PrismaClient): Promise<void> {
   });
 }
 
-async function seedUsers(
-  prisma: PrismaClient,
-  leads: readonly DemoLead[],
-): Promise<void> {
+async function seedUsers(prisma: PrismaClient, leads: readonly DemoLead[]): Promise<void> {
   await prisma.user.createMany({
     data: [...STATIC_USER_ROWS, ...leads.map(leadUserRow)],
   });
@@ -125,10 +122,7 @@ async function seedUsers(
   });
 }
 
-async function seedStagesAndProducts(
-  prisma: PrismaClient,
-  dataset: SeedDataset,
-): Promise<void> {
+async function seedStagesAndProducts(prisma: PrismaClient, dataset: SeedDataset): Promise<void> {
   await prisma.stage.createMany({
     data: SEED_STAGES.map((s) => ({
       id: s.id,
@@ -158,10 +152,7 @@ async function seedStagesAndProducts(
   });
 }
 
-export async function seedScaffold(
-  prisma: PrismaClient,
-  dataset: SeedDataset,
-): Promise<void> {
+export async function seedScaffold(prisma: PrismaClient, dataset: SeedDataset): Promise<void> {
   await seedGroupAndOrganization(prisma);
   await seedUsers(prisma, dataset.leads);
   await seedStagesAndProducts(prisma, dataset);

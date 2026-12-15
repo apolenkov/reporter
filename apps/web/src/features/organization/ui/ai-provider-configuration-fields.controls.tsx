@@ -1,7 +1,4 @@
-import type {
-  AiProviderConnectionRole,
-  AiProviderProfile,
-} from "@weeklyreport/shared";
+import type { AiProviderConnectionRole, AiProviderProfile } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 
 import { profileLabel } from "./ai-provider-configuration-fields.types";
@@ -37,12 +34,8 @@ export function SectionHeading({
       <p className="text-xs font-semibold tracking-[0.12em] text-[var(--color-brand-accent)] uppercase">
         {eyebrow}
       </p>
-      <h4 className="mt-1 text-sm font-semibold text-[var(--color-foreground)]">
-        {title}
-      </h4>
-      <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-        {description}
-      </p>
+      <h4 className="mt-1 text-sm font-semibold text-[var(--color-foreground)]">{title}</h4>
+      <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{description}</p>
     </div>
   );
 }
@@ -92,9 +85,7 @@ export function EndpointField({
   onChange: (value: string) => void;
 }>) {
   const accessibleLabel =
-    connectionRole === "generation"
-      ? "Generation endpoint"
-      : "Embeddings endpoint";
+    connectionRole === "generation" ? "Generation endpoint" : "Embeddings endpoint";
   return (
     <Field label="Endpoint">
       <input

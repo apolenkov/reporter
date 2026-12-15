@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { mapLeadProducts } from "../../lead-form-periods-products";
-import { sectionToDraftPayload } from "../../lead-section-draft-payload";
+import { mapLeadProducts } from "../../item-status/lead-form-periods-products";
+import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
 import type {
   DecisionEntry,
   KanbanItem,
   Product,
   RiskEntry,
-} from "../../types";
+} from "../../status-overview-next-step/types";
 import {
   mergeActivityStatusDraft,
   mergeDecisionDraft,
@@ -109,12 +109,8 @@ describe("lead form draft merge helpers", () => {
     const result = mergeItemsDraft(section, "current", next);
 
     expect(result.items).toHaveLength(2);
-    expect(
-      result.items.find((item) => item.id === "foreign-item"),
-    ).toBeUndefined();
-    const productItem = result.items.find(
-      (item) => item.id === CURRENT_ITEM_ID,
-    );
+    expect(result.items.find((item) => item.id === "foreign-item")).toBeUndefined();
+    const productItem = result.items.find((item) => item.id === CURRENT_ITEM_ID);
     expect(productItem).toMatchObject({
       stableId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
       projectId: PROJECT_ID,
@@ -125,9 +121,7 @@ describe("lead form draft merge helpers", () => {
       pausedReason: null,
       text: "Updated product item",
     });
-    const activityItem = result.items.find(
-      (item) => item.id === ACTIVITY_ITEM_ID,
-    );
+    const activityItem = result.items.find((item) => item.id === ACTIVITY_ITEM_ID);
     expect(activityItem).toMatchObject({
       stableId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
       projectId: null,
@@ -155,9 +149,9 @@ describe("lead form draft merge helpers", () => {
       },
     ]);
 
-    expect(
-      result.items.find((item) => item.id === CURRENT_ITEM_ID),
-    ).toMatchObject({ workflowStatus: "in_progress" });
+    expect(result.items.find((item) => item.id === CURRENT_ITEM_ID)).toMatchObject({
+      workflowStatus: "in_progress",
+    });
   });
 
   it("merges risks and decisions with activity-parent XOR fields and foreign rows stripped", () => {
@@ -235,9 +229,7 @@ describe("lead form draft merge helpers", () => {
       owner: "New owner",
       resolvedAt: new Date("2026-06-01T00:00:00Z"),
     });
-    expect(decisionResult.decisions[0]?.deadline?.toISOString()).toBe(
-      "2026-07-09T00:00:00.000Z",
-    );
+    expect(decisionResult.decisions[0]?.deadline?.toISOString()).toBe("2026-07-09T00:00:00.000Z");
   });
 
   it("merges product and activity status updates without changing unrelated rows", () => {
@@ -278,11 +270,9 @@ describe("lead form draft merge helpers", () => {
     ];
 
     const productResult = mergeProductDraft(section, products);
-    const activityResult = mergeActivityStatusDraft(
-      productResult,
-      ACTIVITY_ID,
-      { status: "yellow" },
-    );
+    const activityResult = mergeActivityStatusDraft(productResult, ACTIVITY_ID, {
+      status: "yellow",
+    });
 
     expect(productResult.projects[0]?.trafficLight).toBe("red");
     expect(productResult.projects[0]?.ownedStages).toEqual([
@@ -453,11 +443,8 @@ it("preserves identical risk text across different lineages and rejects duplicat
     base,
     { ...base, id: "two", stableId: "second" },
   ]);
-  expect(result.risks.map((risk) => risk.stableId)).toEqual([
-    "first",
-    "second",
-  ]);
-  expect(() =>
-    mergeRiskDraft({ ...section, risks: [] }, [base, { ...base, id: "two" }]),
-  ).toThrow(/lineage/);
+  expect(result.risks.map((risk) => risk.stableId)).toEqual(["first", "second"]);
+  expect(() => mergeRiskDraft({ ...section, risks: [] }, [base, { ...base, id: "two" }])).toThrow(
+    /lineage/,
+  );
 });

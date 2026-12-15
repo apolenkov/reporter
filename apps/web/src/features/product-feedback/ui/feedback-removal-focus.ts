@@ -17,9 +17,7 @@ export function adjacentRecordId(
 // A dismissed or deleted record removes the control that opened its workflow,
 // so the opener cannot take focus back. After the list re-renders, focus the
 // first surviving `Details` button in priority order, else the list heading.
-export function focusAfterRemoval(
-  candidateIds: readonly (string | undefined)[],
-): void {
+export function focusAfterRemoval(candidateIds: readonly (string | undefined)[]): void {
   requestAnimationFrame(() => {
     for (const id of candidateIds) {
       if (id === undefined) continue;

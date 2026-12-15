@@ -67,7 +67,7 @@ context: |
     boundary principle in `docs/exemplary-code-standard.md`. Prisma implementations
     live in `*.prisma-repository.ts` and are wired via `useFactory` in the module
   - Domain errors extend `Error`; map to tRPC errors in
-    `apps/api/src/infrastructure/trpc/trpc.error-mapper.ts`; never leak
+    `apps/api/src/infrastructure/trpc/trpc/trpc.error-mapper.ts`; never leak
     internal messages to clients
   - Zod parse at every layer boundary (service input, repository output,
     router input); use `safeText()` helper for user-facing text fields
@@ -76,7 +76,7 @@ context: |
   - Static production UI strings in `apps/web/src/**/*.tsx` stay English;
     Russian is allowed only as data, seeds, comments, or tests
   - Disposable-database operations use the one exact validator in
-    `prisma/guards/_destructive-guard.ts`: loopback only, raw URL path exactly
+    `prisma/guards/destructive-guard.ts`: loopback only, raw URL path exactly
     `weeklyreport_e2e` or `weeklyreport_e2e_lane_[a-o]_test`, no query/fragment
     or encoded aliases, `NODE_ENV != production`, and exact per-run
     `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'`; no
@@ -90,7 +90,7 @@ context: |
     per-run consent
 
   # Quality gates (must stay green)
-  pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm spec:check
+  pnpm check && pnpm build && pnpm spec:check
 
   # Sources of truth (read before proposing)
   - `prisma/schema.prisma` and `prisma/models/` — current data model

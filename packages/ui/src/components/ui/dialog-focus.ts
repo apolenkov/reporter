@@ -4,20 +4,15 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
 
 type DialogContentProps = React.ComponentProps<typeof DialogPrimitive.Content>;
-type DialogAutoFocusEvent = Parameters<
-  NonNullable<DialogContentProps["onOpenAutoFocus"]>
->[0];
+type DialogAutoFocusEvent = Parameters<NonNullable<DialogContentProps["onOpenAutoFocus"]>>[0];
 
 interface DialogFocusOptions {
   readonly initialFocusRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly restoreFocusRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly restoreFocusToPrevious: boolean;
-  readonly restoreFocusFallbackRef?:
-    React.RefObject<HTMLElement | null> | undefined;
-  readonly onOpenAutoFocus?:
-    ((event: DialogAutoFocusEvent) => void) | undefined;
-  readonly onCloseAutoFocus?:
-    ((event: DialogAutoFocusEvent) => void) | undefined;
+  readonly restoreFocusFallbackRef?: React.RefObject<HTMLElement | null> | undefined;
+  readonly onOpenAutoFocus?: ((event: DialogAutoFocusEvent) => void) | undefined;
+  readonly onCloseAutoFocus?: ((event: DialogAutoFocusEvent) => void) | undefined;
 }
 
 const focusedElement = (): HTMLElement | null =>
@@ -54,9 +49,7 @@ export function useDialogFocus({
       : restoreFocusToPrevious
         ? previousFocusRef.current
         : null;
-    const target = opener?.isConnected
-      ? opener
-      : restoreFocusFallbackRef?.current;
+    const target = opener?.isConnected ? opener : restoreFocusFallbackRef?.current;
     if (!target?.isConnected) return;
     event.preventDefault();
     target.focus();

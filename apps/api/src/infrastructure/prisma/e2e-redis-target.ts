@@ -1,6 +1,6 @@
 // Redis half of the E2E target contract: loopback endpoint and reserved DB 15.
 // Shared by E2E setup and the guarded Redis cleanup; the PostgreSQL half lives
-// in e2e-destructive-target.ts, which prisma/guards/_destructive-guard.ts
+// in e2e-destructive-target.ts, which prisma/guards/destructive-guard.ts
 // re-exports together with this module.
 import {
   E2E_DATABASE_NAME,
@@ -66,20 +66,13 @@ export function parseE2eRuntimeRedisTarget(
   if (!env.DATABASE_URL) {
     throw new Error(`[${scriptName}] DATABASE_URL must be set.`);
   }
-  const { database } = parseE2eRuntimeDatabaseTarget(
-    scriptName,
-    env.DATABASE_URL,
-  );
+  const { database } = parseE2eRuntimeDatabaseTarget(scriptName, env.DATABASE_URL);
   const db = redisDbForDatabase(database);
   if (db === undefined) {
-    throw new Error(
-      `[${scriptName}] Database ${database} has no Redis DB assigned.`,
-    );
+    throw new Error(`[${scriptName}] Database ${database} has no Redis DB assigned.`);
   }
   if (env.REDIS_DB !== db) {
-    throw new Error(
-      `[${scriptName}] REDIS_DB must be exactly ${db} for ${database}.`,
-    );
+    throw new Error(`[${scriptName}] REDIS_DB must be exactly ${db} for ${database}.`);
   }
   const host = env.REDIS_HOST;
   if (!host) throw new Error(`[${scriptName}] REDIS_HOST must be set.`);
@@ -87,17 +80,13 @@ export function parseE2eRuntimeRedisTarget(
   // "[::1]" is accepted input but not a dialable DNS name.
   const dialableHost = parseLoopbackHost(host);
   if (dialableHost === null) {
-    throw new Error(
-      `[${scriptName}] REDIS_HOST must be a loopback address: ${host}`,
-    );
+    throw new Error(`[${scriptName}] REDIS_HOST must be a loopback address: ${host}`);
   }
   const rawPort = env.REDIS_PORT;
   if (!rawPort) throw new Error(`[${scriptName}] REDIS_PORT must be set.`);
   const port = Number(rawPort);
   if (!/^[1-9]\d*$/u.test(rawPort) || port > MAX_TCP_PORT) {
-    throw new Error(
-      `[${scriptName}] REDIS_PORT must be a decimal TCP port: ${rawPort}`,
-    );
+    throw new Error(`[${scriptName}] REDIS_PORT must be a decimal TCP port: ${rawPort}`);
   }
   return { host: dialableHost, port, db };
 }

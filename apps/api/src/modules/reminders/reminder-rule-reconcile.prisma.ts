@@ -1,9 +1,6 @@
 import type { Prisma, ReminderPolicy, ReminderRule } from "@prisma/client";
 import type { ReminderRecoverySnapshot } from "@weeklyreport/shared";
-import {
-  computeReminderFireAt,
-  reminderPolicyAppliesTo,
-} from "@weeklyreport/shared";
+import { computeReminderFireAt, reminderPolicyAppliesTo } from "@weeklyreport/shared";
 
 type LockedReminderReport = ReminderRecoverySnapshot["periods"][number];
 
@@ -65,10 +62,7 @@ export async function lockLiveReminderReports(
   `;
 }
 
-export function pauseReminderRulesForReport(
-  tx: Prisma.TransactionClient,
-  reportId: string,
-) {
+export function pauseReminderRulesForReport(tx: Prisma.TransactionClient, reportId: string) {
   return tx.reminderRule.updateMany({
     where: { reportId, status: "active" },
     data: { status: "paused" },
@@ -163,12 +157,7 @@ async function reconcileCurrentRule(
   schedule: ReminderRuleSchedule,
 ): Promise<ReminderRuleReconcileOutcome> {
   const { policy, report, fireAt, status } = schedule;
-  const identityChanged = ruleScheduleChanged(
-    current,
-    policy,
-    report.deadline,
-    fireAt,
-  );
+  const identityChanged = ruleScheduleChanged(current, policy, report.deadline, fireAt);
   if (identityChanged && current._count.executions > 0) {
     if (current.status !== "paused") {
       await tx.reminderRule.update({
@@ -207,8 +196,7 @@ export async function repairMissingRuleForLockedReport(
     where: { reportId: report.id, policyId: policy.id },
     select: { id: true },
   });
-  if (existing || !isLiveReport(report) || report.deadline === null)
-    return "skipped";
+  if (existing || !isLiveReport(report) || report.deadline === null) return "skipped";
   const now = new Date();
   if (!reminderPolicyAppliesTo(policy, report.deadline)) return "skipped";
   const fireAt = computeReminderFireAt(report.deadline, policy.offsetMinutes);
@@ -248,10 +236,7 @@ export async function reconcileLockedPolicyForReport(
   }
   const schedulableReport = { ...report, deadline: report.deadline };
 
-  const fireAt = computeReminderFireAt(
-    schedulableReport.deadline,
-    policy.offsetMinutes,
-  );
+  const fireAt = computeReminderFireAt(schedulableReport.deadline, policy.offsetMinutes);
   const active =
     reminderPolicyAppliesTo(policy, schedulableReport.deadline) &&
     (now === undefined || fireAt.getTime() > now.getTime());

@@ -40,8 +40,7 @@ export function moveToCurrentWeekPatch(): Partial<LeadItem> {
   return { type: "current" };
 }
 
-const hasSavedNextStep = (item: LeadItem): boolean =>
-  Boolean(item.nextStepText?.trim());
+const hasSavedNextStep = (item: LeadItem): boolean => Boolean(item.nextStepText?.trim());
 
 const cannotMove = (item: LeadItem): boolean =>
   item.workflowStatus === "done" || item.resolution != null;
@@ -50,10 +49,7 @@ const cannotMove = (item: LeadItem): boolean =>
 // acknowledges that plan in place: the record keeps its placement and its
 // commitment, and the Next column keeps projecting both. Only unfinished
 // Current draft work that is not cancelled may be acknowledged this way.
-export function isSavedNextWeekPlan(
-  section: ReportSectionReadModel,
-  itemId: string,
-): boolean {
+export function isSavedNextWeekPlan(section: ReportSectionReadModel, itemId: string): boolean {
   if (section.status !== "draft") return false;
   const item = section.items.find((candidate) => candidate.id === itemId);
   return (
@@ -94,10 +90,7 @@ export function buildMoveItemPatch(
   // A saved next step plans the next week already: a placement move would have
   // to drop that commitment, so only the acknowledgement below may act on it.
   if (target === "next" && hasSavedNextStep(item)) return null;
-  return itemPatch(
-    itemId,
-    target === "next" ? moveToNextWeekPatch() : moveToCurrentWeekPatch(),
-  );
+  return itemPatch(itemId, target === "next" ? moveToNextWeekPatch() : moveToCurrentWeekPatch());
 }
 
 // A saved next step already plans this occurrence for the next week, so Move
@@ -107,9 +100,7 @@ export function buildNextWeekPlanAcknowledgementPatch(
   section: ReportSectionReadModel,
   itemId: string,
 ): DraftPatch | null {
-  return isSavedNextWeekPlan(section, itemId)
-    ? itemPatch(itemId, { carriedOver: false })
-    : null;
+  return isSavedNextWeekPlan(section, itemId) ? itemPatch(itemId, { carriedOver: false }) : null;
 }
 
 // The submit blocker (UNCONFIRMED_CARRIED_ITEM) and the review counter share
@@ -134,13 +125,9 @@ export function buildConfirmCarriedItemPatch(
 
 // One patch clears the marker on every pending continuation; rows without it
 // (already decided) stay untouched. Null when nothing is pending.
-export function buildConfirmAllCarriedPatch(
-  section: ReportSectionReadModel,
-): DraftPatch | null {
+export function buildConfirmAllCarriedPatch(section: ReportSectionReadModel): DraftPatch | null {
   if (section.status !== "draft") return null;
-  return section.items.some(isUnconfirmedCarried)
-    ? { kind: "confirm-carried" }
-    : null;
+  return section.items.some(isUnconfirmedCarried) ? { kind: "confirm-carried" } : null;
 }
 
 // Reason is required at the UI entry point; the write schema validates it.

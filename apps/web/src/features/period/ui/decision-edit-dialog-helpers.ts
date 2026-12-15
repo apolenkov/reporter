@@ -1,11 +1,7 @@
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 
 import { getRequiredProseError } from "../../../shared/ui/forms/record-prose-validation";
-import type {
-  DecisionEntry,
-  ParentActivityOption,
-  Product,
-} from "../../report-sections";
+import type { DecisionEntry, ParentActivityOption, Product } from "../../report-sections";
 import { canonicalStageNames } from "../../report-sections";
 
 export interface DecisionFieldErrors {
@@ -23,14 +19,12 @@ export function collectDecisionErrors(args: {
   readonly impactOptional?: boolean;
   readonly publishedLocked?: boolean | undefined;
 }): DecisionFieldErrors {
-  const stageRequired =
-    args.availableStages.length > 0 && args.effectiveStageNames.length === 0;
+  const stageRequired = args.availableStages.length > 0 && args.effectiveStageNames.length === 0;
   return {
     ...decisionProseError("Decision text", args.text, "text"),
     ...(args.publishedLocked === true && args.impact.trim().length === 0
       ? {
-          impact:
-            "This decision has been published. Restore its Impact or enter a new one.",
+          impact: "This decision has been published. Restore its Impact or enter a new one.",
         }
       : args.impactOptional === true && args.impact.trim().length === 0
         ? {}

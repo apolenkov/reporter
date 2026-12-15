@@ -9,7 +9,7 @@ A PR that adds a non-compliant procedure MUST fail local verification before the
 The 7 canonical builders are: `publicProcedure`, `protectedProcedure`,
 `headProcedure`, `leadProcedure`, `anyRoleProcedure`, `adminProcedure`, and
 `leadershipProcedure`. All are exported from
-`apps/api/src/infrastructure/trpc/trpc.middleware.ts`.
+`apps/api/src/infrastructure/trpc/trpc/trpc.middleware.ts`.
 
 Consumer surfaces: `apps/api/src/infrastructure/trpc/` (canonical builders),
 all `*.router.ts` files under `apps/api/src/` (targets), and the
@@ -57,7 +57,7 @@ The gate allow-list MUST enumerate exactly the 7 canonical builders named in
 this spec's Purpose: `publicProcedure`, `protectedProcedure`, `headProcedure`,
 `leadProcedure`, `anyRoleProcedure`, `adminProcedure`, and `leadershipProcedure`.
 The allow-list lives in `ALLOWED_CHAINS` in
-`apps/api/src/infrastructure/trpc/__tests__/role-coverage.test.ts`.
+`apps/api/src/infrastructure/trpc/tests/role-coverage.test.ts`.
 Documentation that states the builder count (e.g. `openspec/config.yaml`
 conventions) MUST say 7 and include `leadProcedure`.
 
@@ -84,7 +84,7 @@ lead is EXCLUDED (FORBIDDEN) — the lead surface does not show an Export button
 The shared middleware chain MUST have exactly one definition site:
 the chain (metrics → logging → auth/role → pdf-export guard → mutation audit)
 lives in a local `buildProtectedProcedure(authMiddleware)` factory inside
-`apps/api/src/infrastructure/trpc/trpc.middleware.ts`, and the protected
+`apps/api/src/infrastructure/trpc/trpc/trpc.middleware.ts`, and the protected
 canonical builders MUST be created through it. The 7 exported builder
 references MUST remain identity-stable so the
 reference-identity gate keeps passing.

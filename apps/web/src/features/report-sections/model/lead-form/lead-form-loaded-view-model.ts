@@ -7,25 +7,25 @@ import type {
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import type { UnifiedActivityEntry } from "../activity/unified-activity-entry";
 import { deriveActivityAlarmFloor } from "../alarms/activity-alarm";
-import type { CrossAuthorRow } from "../lead-cross-author";
+import type { CrossAuthorRow } from "../item-status/lead-cross-author";
 import {
   applyCrossAuthorStageOverrides,
   buildCrossAuthorStageMap,
-} from "../lead-cross-author";
-import type { CrossAuthorContentRow } from "../lead-cross-author-content";
+} from "../item-status/lead-cross-author";
+import type { CrossAuthorContentRow } from "../item-status/lead-cross-author-content";
 import {
   type LeadActivityCard,
   type LeadCurrentUser,
   mapLeadFormData,
   type MappedLeadForm,
-} from "../lead-form";
+} from "../lead-form-2/lead-form";
 import type {
   DecisionEntry,
   KanbanItem,
   Product,
   ReportPeriod,
   RiskEntry,
-} from "../types";
+} from "../status-overview-next-step/types";
 import {
   buildUnifiedEntries,
   filterVisiblePeriods,
@@ -101,15 +101,9 @@ interface OwnDraftRecords {
 // Foreign stage CHIPS show only in Everyone; Mine skips the override so
 // co-owners' stages stay hidden. Product HEALTH stays honest in BOTH — it
 // derives from the always-fetched status read inside SdlcPipeline.
-function resolveDisplayProducts(
-  data: MappedLeadForm,
-  input: LeadFormLoadedInput,
-): Product[] {
+function resolveDisplayProducts(data: MappedLeadForm, input: LeadFormLoadedInput): Product[] {
   return input.isEveryone
-    ? applyCrossAuthorStageOverrides(
-        data.products,
-        buildCrossAuthorStageMap(input.crossAuthors),
-      )
+    ? applyCrossAuthorStageOverrides(data.products, buildCrossAuthorStageMap(input.crossAuthors))
     : data.products;
 }
 
@@ -152,9 +146,7 @@ const collectOwnPeriodRanks = (own: OwnDraftRecords): readonly number[] =>
 // A reopened section still carries published-lineage records, so the server's
 // fillFrom guard rejects every source. Mirror the RAW check to disable the
 // control rather than offer an always-failing action; the server still guards.
-const isFillFromLocked = (
-  lineage: LeadFormLoadedInput["publishedLineage"],
-): boolean =>
+const isFillFromLocked = (lineage: LeadFormLoadedInput["publishedLineage"]): boolean =>
   lineage.itemStableIds.length > 0 || lineage.decisionStableIds.length > 0;
 
 interface LoadedModelParts {
@@ -186,10 +178,7 @@ function assembleLoadedViewModel({
     activityCards: withLiveAlarmFloors(data.activityCards, own.ownRisks),
     ...foreign,
     ownPeriodRanks: collectOwnPeriodRanks(own),
-    publishedLockedItemIds: publishedLockedIds(
-      draftSection.items,
-      publishedLineage.itemStableIds,
-    ),
+    publishedLockedItemIds: publishedLockedIds(draftSection.items, publishedLineage.itemStableIds),
     publishedLockedDecisionIds: publishedLockedIds(
       draftSection.decisions,
       publishedLineage.decisionStableIds,
@@ -213,9 +202,7 @@ function assembleLoadedViewModel({
 // Pure projection of the loaded lead-form state into its display model.
 // Cross-author gating, own-only write arrays, lineage locks, unified buckets
 // and period visibility follow openspec/specs/lead-form-loaded-view-model.
-export function buildLeadFormLoadedViewModel(
-  input: LeadFormLoadedInput,
-): LeadFormLoadedViewModel {
+export function buildLeadFormLoadedViewModel(input: LeadFormLoadedInput): LeadFormLoadedViewModel {
   // Map raw draft state -> Lead* presentation shapes for existing children.
   const mapped = mapLeadFormData({
     active: input.active,
@@ -228,11 +215,7 @@ export function buildLeadFormLoadedViewModel(
     history: input.history,
   });
 
-  const data = withDraftRecordSaveStates(
-    mapped,
-    input.draftSection,
-    input.draftPersistence,
-  );
+  const data = withDraftRecordSaveStates(mapped, input.draftSection, input.draftPersistence);
   const products = resolveDisplayProducts(data, input);
   const own = pickOwnDraftRecords(data);
   const foreign = mergeForeignDisplayRecords({

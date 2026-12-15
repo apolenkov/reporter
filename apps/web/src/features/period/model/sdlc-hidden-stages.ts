@@ -30,10 +30,7 @@ export function foreignOwnersForProduct(
   );
 }
 
-function hiddenStageLine(
-  s: StageAssignment,
-  foreignOwners: Map<string, ForeignOwner>,
-): string {
+function hiddenStageLine(s: StageAssignment, foreignOwners: Map<string, ForeignOwner>): string {
   const foreign = foreignOwners.get(s.stageName);
   if (foreign) {
     return foreign.status === "empty"

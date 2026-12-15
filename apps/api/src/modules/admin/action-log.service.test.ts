@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ActionLogPrismaRepository } from "./action-log.prisma-repository.js";
-import {
-  type ActionLogRepository,
-  ActionLogService,
-} from "./action-log.service.js";
+import { type ActionLogRepository, ActionLogService } from "./action-log.service.js";
 
 const ROW = {
   id: "log-1",
@@ -89,9 +86,7 @@ describe("ActionLogService.list", () => {
   });
 
   it("fails closed when a repository row violates the public DTO", async () => {
-    const listActionLog = vi
-      .fn()
-      .mockResolvedValue([{ ...ROW, role: "director" }]);
+    const listActionLog = vi.fn().mockResolvedValue([{ ...ROW, role: "director" }]);
     const service = new ActionLogService({ listActionLog });
 
     await expect(service.list({ limit: 20 })).rejects.toThrow();
@@ -100,9 +95,8 @@ describe("ActionLogService.list", () => {
 
 describe("ActionLogPrismaRepository", () => {
   it("selects only the durable public allowlist", async () => {
-    const findMany = vi.fn(
-      (_query: { readonly select: Readonly<Record<string, boolean>> }) =>
-        Promise.resolve([]),
+    const findMany = vi.fn((_query: { readonly select: Readonly<Record<string, boolean>> }) =>
+      Promise.resolve([]),
     );
     const repository = new ActionLogPrismaRepository({
       userActionLog: { findMany },
@@ -131,8 +125,6 @@ describe("ActionLogPrismaRepository", () => {
         },
       }),
     );
-    expect(Object.keys(findMany.mock.calls[0]?.[0]?.select ?? {})).toHaveLength(
-      11,
-    );
+    expect(Object.keys(findMany.mock.calls[0]?.[0]?.select ?? {})).toHaveLength(11);
   });
 });

@@ -35,10 +35,7 @@ export function rightAlignedClampedPosition(
   preferredWidth: number,
   options?: AnchoredPanelOptions,
 ): AnchoredPanelCoordinates {
-  const width = Math.min(
-    preferredWidth,
-    viewportWidth - 2 * PANEL_VIEWPORT_GUTTER_PX,
-  );
+  const width = Math.min(preferredWidth, viewportWidth - 2 * PANEL_VIEWPORT_GUTTER_PX);
   const left = Math.min(
     Math.max(rect.right - width, PANEL_VIEWPORT_GUTTER_PX),
     viewportWidth - PANEL_VIEWPORT_GUTTER_PX - width,
@@ -51,17 +48,10 @@ export function rightAlignedClampedPosition(
 
   const roomBelow = Math.max(
     0,
-    viewportHeight -
-      PANEL_VIEWPORT_GUTTER_PX -
-      rect.bottom -
-      ANCHORED_PANEL_GAP_PX,
+    viewportHeight - PANEL_VIEWPORT_GUTTER_PX - rect.bottom - ANCHORED_PANEL_GAP_PX,
   );
-  const preferredMaxHeight =
-    options?.preferredMaxHeight ?? DEFAULT_ANCHORED_PANEL_MAX_HEIGHT_PX;
-  const roomAbove = Math.max(
-    0,
-    (rect.top ?? 0) - ANCHORED_PANEL_GAP_PX - PANEL_VIEWPORT_GUTTER_PX,
-  );
+  const preferredMaxHeight = options?.preferredMaxHeight ?? DEFAULT_ANCHORED_PANEL_MAX_HEIGHT_PX;
+  const roomAbove = Math.max(0, (rect.top ?? 0) - ANCHORED_PANEL_GAP_PX - PANEL_VIEWPORT_GUTTER_PX);
   const above = roomBelow < preferredMaxHeight && roomAbove > roomBelow;
 
   return {
@@ -69,10 +59,7 @@ export function rightAlignedClampedPosition(
       ? undefined
       : Math.max(PANEL_VIEWPORT_GUTTER_PX, rect.bottom + ANCHORED_PANEL_GAP_PX),
     bottom: above
-      ? Math.max(
-          PANEL_VIEWPORT_GUTTER_PX,
-          viewportHeight - (rect.top ?? 0) + ANCHORED_PANEL_GAP_PX,
-        )
+      ? Math.max(PANEL_VIEWPORT_GUTTER_PX, viewportHeight - (rect.top ?? 0) + ANCHORED_PANEL_GAP_PX)
       : undefined,
     maxHeight: Math.min(preferredMaxHeight, above ? roomAbove : roomBelow),
     left,

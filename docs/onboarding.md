@@ -167,7 +167,7 @@ Moved to [База данных](onboarding-database.md#5-база-данных)
 Перед коммитом должны быть зелёными шесть обязательных гейтов:
 
 ```bash
-pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm spec:check
+pnpm check && pnpm build && pnpm spec:check
 ```
 
 Инструменты:
@@ -175,7 +175,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && p
 - **ESLint** (`eslint.config.ts`) — логический линт TS/JS. Строгие правила:
   `no-explicit-any: error`, `no-floating-promises: error`, неиспользуемые
   переменные — ошибка.
-- **Prettier** (`.prettierrc.json`) — форматирование всего (TS/JS/JSON/CSS/YAML/
+- **Prettier** (`prettier.config.ts`) — форматирование всего (TS/JS/JSON/CSS/YAML/
   Markdown); `pnpm format:check` проверяет результат.
 - **stylelint** (`.stylelintrc.json`) — линт CSS.
 

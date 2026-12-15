@@ -34,9 +34,9 @@ describe("CorrelationCell", () => {
     render(<CorrelationCell value="req-123" />);
 
     expect(screen.getByText("req-123")).toHaveAttribute("title", "req-123");
-    expect(
-      screen.getByRole("button", { name: /copy reference id req-123/i }),
-    ).toHaveTextContent("Copy");
+    expect(screen.getByRole("button", { name: /copy reference id req-123/i })).toHaveTextContent(
+      "Copy",
+    );
   });
 
   it("shows copied feedback on a successful copy", async () => {
@@ -54,9 +54,7 @@ describe("CorrelationCell", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /copy reference id/i }));
     await vi.waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith(
-        expect.stringContaining("Copy failed"),
-      );
+      expect(toastError).toHaveBeenCalledWith(expect.stringContaining("Copy failed"));
     });
     expect(screen.queryByText("Copied")).not.toBeInTheDocument();
   });
@@ -68,9 +66,7 @@ describe("CorrelationCell", () => {
     const { unmount } = render(<CorrelationCell value="req-123" />);
 
     await act(async () => {
-      fireEvent.click(
-        screen.getByRole("button", { name: /copy reference id/i }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: /copy reference id/i }));
       await Promise.resolve();
     });
     expect(screen.getByRole("status")).toHaveTextContent("Copied");

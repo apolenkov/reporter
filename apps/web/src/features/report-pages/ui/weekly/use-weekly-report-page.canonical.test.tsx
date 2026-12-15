@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { createTRPCClient, TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
-import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc.router";
+import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -43,16 +43,12 @@ describe("active report canonical entry", () => {
               observable((observer) => {
                 if (op.path !== "weeklyReport.get") {
                   observer.error(
-                    TRPCClientError.from<AppRouter>(
-                      new Error(`Unexpected request: ${op.path}`),
-                    ),
+                    TRPCClientError.from<AppRouter>(new Error(`Unexpected request: ${op.path}`)),
                   );
                   return;
                 }
                 const input = op.input as { reportId?: string };
-                const response = input.reportId
-                  ? Promise.resolve(reportA)
-                  : activeResponse;
+                const response = input.reportId ? Promise.resolve(reportA) : activeResponse;
                 void response.then((data) => {
                   observer.next({ result: { data } });
                   observer.complete();
@@ -67,9 +63,7 @@ describe("active report canonical entry", () => {
       function Providers({ children }: { readonly children: ReactNode }) {
         return (
           <QueryClientProvider client={queryClient}>
-            <TRPCProxyContext.Provider value={proxy}>
-              {children}
-            </TRPCProxyContext.Provider>
+            <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
           </QueryClientProvider>
         );
       }
@@ -97,16 +91,13 @@ describe("active report canonical entry", () => {
         {
           wrapper: Providers,
           initialProps: {
-            reportId:
-              entry === "pinned-to-unpinned" ? reportA.reportId : undefined,
+            reportId: entry === "pinned-to-unpinned" ? reportA.reportId : undefined,
           },
         },
       );
       try {
         if (entry === "pinned-to-unpinned") {
-          await waitFor(() =>
-            expect(returningVisit.result.current.kind).toBe("ready"),
-          );
+          await waitFor(() => expect(returningVisit.result.current.kind).toBe("ready"));
           returningVisit.rerender({ reportId: undefined });
         }
         expect(replace).not.toHaveBeenCalled();

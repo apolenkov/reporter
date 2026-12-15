@@ -3,8 +3,8 @@ import { HealthIndicatorService } from "@nestjs/terminus";
 import type { Queue } from "bullmq";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { QueueRegistry } from "../bullmq/queue-registry.js";
-import { WorkerLivenessRegistry } from "../bullmq/worker-liveness.registry.js";
+import { QueueRegistry } from "../bullmq/pdf-export/queue-registry.js";
+import { WorkerLivenessRegistry } from "../bullmq/terminal-job-removal/worker-liveness.registry.js";
 import type { EnvConfig } from "../config/env.schema.js";
 import { BullMQHealthIndicator } from "./bullmq.health.js";
 import { PdfRendererHealthIndicator } from "./pdf-renderer.health.js";
@@ -52,10 +52,7 @@ describe("BullMQHealthIndicator", () => {
   }
 
   it("returns up result keyed `bullmq` with per-queue counts when queues are healthy", async () => {
-    const { indicator } = makeIndicator(
-      { waiting: 3, active: 1 },
-      { waiting: 0, active: 2 },
-    );
+    const { indicator } = makeIndicator({ waiting: 3, active: 1 }, { waiting: 0, active: 2 });
 
     const result = await indicator.isHealthy("bullmq");
 
@@ -81,9 +78,7 @@ describe("BullMQHealthIndicator", () => {
       const emailQueue = {
         getJobCounts: vi.fn().mockResolvedValue({ waiting: 0, active: 0 }),
       } as unknown as Queue;
-      const errorSpy = vi
-        .spyOn(Logger.prototype, "error")
-        .mockImplementation(() => undefined);
+      const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
       const indicator = new BullMQHealthIndicator(
         new QueueRegistry([
           emailQueue,
@@ -124,8 +119,7 @@ describe("BullMQHealthIndicator", () => {
     await expect(indicator.isHealthy("bullmq")).resolves.toMatchObject({
       bullmq: { status: "down" },
     });
-    for (const queue of queues)
-      expect(queue.getJobCounts).toHaveBeenCalledOnce();
+    for (const queue of queues) expect(queue.getJobCounts).toHaveBeenCalledOnce();
   });
 
   it("returns down on timeout and safely absorbs a later queue rejection", async () => {
@@ -215,10 +209,7 @@ describe("PdfRendererHealthIndicator", () => {
   });
 
   function makeIndicator() {
-    return new PdfRendererHealthIndicator(
-      new HealthIndicatorService(),
-      RENDERER_ENV,
-    );
+    return new PdfRendererHealthIndicator(new HealthIndicatorService(), RENDERER_ENV);
   }
 
   function okResponse() {
@@ -246,13 +237,8 @@ describe("PdfRendererHealthIndicator", () => {
   });
 
   it("reports down on a transport failure without leaking the error", async () => {
-    const warnSpy = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => undefined);
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockRejectedValue(new Error("ENOTFOUND gotenberg")),
-    );
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ENOTFOUND gotenberg")));
     const indicator = makeIndicator();
 
     const result = await indicator.isHealthy("pdf_renderer");

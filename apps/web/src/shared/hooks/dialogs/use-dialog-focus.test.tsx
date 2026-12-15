@@ -68,12 +68,7 @@ function Harness({ autoFocusField }: { autoFocusField: boolean }) {
       <button type="button" data-testid="trigger" onClick={() => setOpen(true)}>
         Open
       </button>
-      {open ? (
-        <Dialog
-          onClose={() => setOpen(false)}
-          autoFocusField={autoFocusField}
-        />
-      ) : null}
+      {open ? <Dialog onClose={() => setOpen(false)} autoFocusField={autoFocusField} /> : null}
     </>
   );
 }
@@ -150,11 +145,7 @@ describe("useDialogFocus focus restore", () => {
           </button>
           {open ? (
             <>
-              <Dialog
-                onClose={() => setOpen(false)}
-                autoFocusField={true}
-                label={label}
-              />
+              <Dialog onClose={() => setOpen(false)} autoFocusField={true} label={label} />
               <button type="button" onClick={() => setLabel("renamed field")}>
                 Rerender
               </button>
@@ -188,13 +179,9 @@ describe("useDialogFocus keyboard handling", () => {
       expect(screen.getByLabelText("Pending field")).toBeDisabled();
 
       await user.tab({ shift });
-      expect(
-        screen.getByRole("dialog", { name: "Pending form" }),
-      ).toHaveFocus();
+      expect(screen.getByRole("dialog", { name: "Pending form" })).toHaveFocus();
       await user.tab({ shift });
-      expect(
-        screen.getByRole("dialog", { name: "Pending form" }),
-      ).toHaveFocus();
+      expect(screen.getByRole("dialog", { name: "Pending form" })).toHaveFocus();
 
       rerender(<PendingDialog pending={false} />);
       await user.tab({ shift });
@@ -243,11 +230,7 @@ describe("useDialogFocus keyboard handling", () => {
               Back
             </button>
           ) : (
-            <button
-              type="button"
-              data-testid="panel-one"
-              onClick={() => setShowPanel(true)}
-            >
+            <button type="button" data-testid="panel-one" onClick={() => setShowPanel(true)}>
               Next panel
             </button>
           )}
@@ -304,15 +287,11 @@ describe("useDialogFocus keyboard handling", () => {
 
     await user.keyboard("{Escape}");
 
-    expect(
-      screen.queryByRole("dialog", { name: "Inner dialog" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Inner dialog" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Outer dialog" })).toBeVisible();
 
     await user.keyboard("{Escape}");
 
-    expect(
-      screen.queryByRole("dialog", { name: "Outer dialog" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Outer dialog" })).not.toBeInTheDocument();
   });
 });

@@ -2,11 +2,8 @@ import { type OrganizationUpdate } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 
-import { createNullLogger } from "../../lib/logger.js";
-import {
-  type OrganizationRepository,
-  OrganizationService,
-} from "./organization.service";
+import { createNullLogger } from "../../lib/logger/logger.js";
+import { type OrganizationRepository, OrganizationService } from "./organization.service";
 
 const logger = createNullLogger();
 
@@ -76,22 +73,18 @@ describe("OrganizationService", () => {
     // Force the repo to return an invalid row so the parse on the way out
     // catches the bound. This proves the service's outbound parse is the
     // active gate even if the repo somehow returns dirty data.
-    (repo.updateOrganization as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
-      {
-        previous: await repo.getOrganization(),
-        next: {
-          id: "singleton",
-          shortName: "A".repeat(17),
-          fullName: "OK",
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
+    (repo.updateOrganization as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      previous: await repo.getOrganization(),
+      next: {
+        id: "singleton",
+        shortName: "A".repeat(17),
+        fullName: "OK",
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
-    );
+    });
     const svc = new OrganizationService(repo, logger);
-    await expect(
-      svc.updateOrganization({ shortName: "OK", fullName: "OK" }),
-    ).rejects.toThrow();
+    await expect(svc.updateOrganization({ shortName: "OK", fullName: "OK" })).rejects.toThrow();
   });
 
   it("rejects empty fullName at the parse boundary", async () => {
@@ -119,8 +112,7 @@ describe("OrganizationService", () => {
       (repo.getOrganization as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
         id: "singleton",
         shortName: field === "shortName" ? blankBrand : "Demo",
-        fullName:
-          field === "fullName" ? blankBrand : "Example Software Department",
+        fullName: field === "fullName" ? blankBrand : "Example Software Department",
         createdAt: new Date("2026-05-10T00:00:00Z"),
         updatedAt: new Date("2026-05-10T00:00:00Z"),
       });

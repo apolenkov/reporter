@@ -1,13 +1,13 @@
 import type { INestApplication } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../lib/logger";
+import { createNullLogger } from "../../lib/logger/logger";
 import { SessionRevocationService } from "../../modules/admin/index.js";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   buildPdfExportSession,
   createContextFactory as createContextFactoryImpl,
-} from "./trpc.context";
+} from "./trpc/trpc.context";
 
 const testContextEnv = () => ({
   NODE_ENV: "test" as const,
@@ -17,10 +17,7 @@ const testContextEnv = () => ({
   PDF_EXPORT_JWT_SECRET: "test-pdf-export-secret-at-least-32-chars",
 });
 
-function createContextFactory(
-  app: INestApplication,
-  logger: ReturnType<typeof createNullLogger>,
-) {
+function createContextFactory(app: INestApplication, logger: ReturnType<typeof createNullLogger>) {
   return createContextFactoryImpl(app, logger, testContextEnv());
 }
 
@@ -59,10 +56,8 @@ function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
     reportSection: { findFirst: () => Promise.resolve(null) },
     reportingGroup: { findUnique: () => Promise.resolve(null) },
     organization: {
-      findUnique: () =>
-        Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
-      upsert: () =>
-        Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
+      findUnique: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
+      upsert: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
     },
   };
   return stub as unknown as PrismaService;

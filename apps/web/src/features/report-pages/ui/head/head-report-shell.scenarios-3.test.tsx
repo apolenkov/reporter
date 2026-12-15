@@ -9,12 +9,10 @@ vi.mock("../../../period", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../period")>();
   return {
     ...actual,
-    HeadPublishLockAction: () => (
-      <div data-testid="head-publish-lock-action-stub" />
-    ),
+    HeadPublishLockAction: () => <div data-testid="head-publish-lock-action-stub" />,
   };
 });
-vi.mock("../weekly/weekly-report-page", () => ({
+vi.mock("../weekly/weekly-report-page/weekly-report-page", () => ({
   // Synthesize header + Document/Context toolbar groups so routing is pinable.
   WeeklyReportPage: ({
     documentActionsLeading,
@@ -74,9 +72,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname(),
 }));
 vi.mock("@tanstack/react-query", async () => {
-  const actual = await vi.importActual<typeof import("@tanstack/react-query")>(
-    "@tanstack/react-query",
-  );
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
   return {
     ...actual,
     useQuery: vi.fn((opts: { queryKey?: unknown[] }) => {
@@ -116,15 +113,12 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
     },
   }),
 }));
-vi.mock(
-  "../../../../shared/lib/errors/client-error-reporting",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../../shared/lib/errors/client-error-reporting")
-    >()),
-    logClientError: vi.fn(),
-  }),
-);
+vi.mock("../../../../shared/lib/errors/client-error-reporting", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../../shared/lib/errors/client-error-reporting")
+  >()),
+  logClientError: vi.fn(),
+}));
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -174,14 +168,10 @@ describe("HeadReportShell — view-mode toggle reflects mode + URL view state �
 
     // The Slides link preserves scope and flips mode; the Edit link preserves
     // scope and drops mode — so a shared link keeps the active scope.
-    const slidesHref = screen
-      .getByRole("link", { name: /slides/i })
-      .getAttribute("href");
+    const slidesHref = screen.getByRole("link", { name: /slides/i }).getAttribute("href");
     expect(slidesHref).toContain("scope=lead");
     expect(slidesHref).toContain("mode=slides");
-    const editHref = screen
-      .getByRole("link", { name: /^report$/i })
-      .getAttribute("href");
+    const editHref = screen.getByRole("link", { name: /^report$/i }).getAttribute("href");
     expect(editHref).toContain("scope=lead");
     expect(editHref).not.toContain("mode=");
   });
@@ -237,18 +227,13 @@ describe("HeadReportShell active query failure policy — 5", () => {
                 : { entries: [] },
           }),
     );
-    const rendered = render(
-      <HeadReportShell reportId={TEST_REPORT_ID} mode="form" />,
-    );
+    const rendered = render(<HeadReportShell reportId={TEST_REPORT_ID} mode="form" />);
     expect(screen.getByTestId("weekly-report-page-stub")).toBeInTheDocument();
-    expect(logClientError).toHaveBeenCalledWith(
-      "headReport.active.load_failed",
-      error,
-      { component: "HeadReportShell", procedure: "weeklyReport.get" },
-    );
-    rendered.rerender(
-      <HeadReportShell reportId={TEST_REPORT_ID} mode="form" />,
-    );
+    expect(logClientError).toHaveBeenCalledWith("headReport.active.load_failed", error, {
+      component: "HeadReportShell",
+      procedure: "weeklyReport.get",
+    });
+    rendered.rerender(<HeadReportShell reportId={TEST_REPORT_ID} mode="form" />);
     expect(logClientError).toHaveBeenCalledTimes(1);
   });
 });

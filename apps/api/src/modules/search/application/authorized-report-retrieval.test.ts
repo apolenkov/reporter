@@ -1,20 +1,17 @@
-import type {
-  RecordOmission,
-  ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import type { RecordOmission, ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import type {
   ReportOccurrence,
   ResolvedSearchPlan,
-} from "../domain/report-retrieval.types.js";
+} from "../domain/period-source-selection/report-retrieval.types.js";
 import {
   type AuthorizedReportRetrieval,
   authorizeReportOccurrences,
 } from "./authorized-report-retrieval.js";
 import { summarizeAssistantCoverage } from "./report-assistant.coverage.js";
-import { basePlan } from "./report-assistant.test-support.js";
-import type { ReportSearchAccessRepository } from "./report-search.repository.js";
+import { basePlan } from "./report-assistant-2/report-assistant.test-support.js";
+import type { ReportSearchAccessRepository } from "./report-assistant-2/report-search.repository.js";
 
 const ACTOR_ID = "659b2767-0f86-41e2-b025-49730ca010e4";
 const FOREIGN_ID = "2a223d8b-c4b2-473c-8a7b-15ecc52195c7";
@@ -133,11 +130,7 @@ function accessRepository(
   const getAuthorizationSnapshot = vi
     .fn()
     .mockImplementation(
-      (
-        _actorId: string,
-        reportIds: readonly string[],
-        authorIds: readonly string[],
-      ) => ({
+      (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
         ownSectionReportIds: ownSection ? reportIds : [],
         sharedProductIdsByAuthor: new Map(
           authorIds.map((authorId) => [authorId, sharedProductIds]),
@@ -157,11 +150,9 @@ function foreignScope(result: AuthorizedReportRetrieval) {
 describe("authorizeReportOccurrences", () => {
   it("proves report access and lenses foreign sections before projection", async () => {
     const access = accessRepository(true, [SHARED_PRODUCT_ID]);
-    const result = await authorizeReportOccurrences(
-      access.repository,
-      ACTOR_ID,
-      [occurrence([section(ACTOR_ID), section(FOREIGN_ID)])],
-    );
+    const result = await authorizeReportOccurrences(access.repository, ACTOR_ID, [
+      occurrence([section(ACTOR_ID), section(FOREIGN_ID)]),
+    ]);
 
     expect(access.getAuthorizationSnapshot).toHaveBeenCalledOnce();
     expect(result.sectionScopes.map((scope) => scope.visibility)).toEqual([
@@ -169,9 +160,7 @@ describe("authorizeReportOccurrences", () => {
       "shared_products",
     ]);
     expect(foreignScope(result)?.section.items).toHaveLength(1);
-    expect(foreignScope(result)?.section.items[0]).not.toHaveProperty(
-      "pausedReason",
-    );
+    expect(foreignScope(result)?.section.items[0]).not.toHaveProperty("pausedReason");
     expect(foreignScope(result)?.section.activities).toEqual([]);
     expect(foreignScope(result)?.section.reviews).toEqual([]);
     expect(result.occurrences[0]?.sections).toHaveLength(2);
@@ -180,11 +169,9 @@ describe("authorizeReportOccurrences", () => {
 
   it("exposes no foreign sections without an own section proof", async () => {
     const access = accessRepository(false, [SHARED_PRODUCT_ID]);
-    const result = await authorizeReportOccurrences(
-      access.repository,
-      ACTOR_ID,
-      [occurrence([section(FOREIGN_ID)])],
-    );
+    const result = await authorizeReportOccurrences(access.repository, ACTOR_ID, [
+      occurrence([section(FOREIGN_ID)]),
+    ]);
 
     expect(result).toEqual({
       occurrences: [],
@@ -195,11 +182,9 @@ describe("authorizeReportOccurrences", () => {
 
   it("drops foreign sections when the current shared-product scope is empty", async () => {
     const access = accessRepository(true, []);
-    const result = await authorizeReportOccurrences(
-      access.repository,
-      ACTOR_ID,
-      [occurrence([section(ACTOR_ID), section(FOREIGN_ID)])],
-    );
+    const result = await authorizeReportOccurrences(access.repository, ACTOR_ID, [
+      occurrence([section(ACTOR_ID), section(FOREIGN_ID)]),
+    ]);
 
     expect(result.sectionScopes).toHaveLength(1);
     expect(result.sectionScopes[0]?.visibility).toBe("own");
@@ -226,11 +211,7 @@ const coverage = (
   });
 
 const omission = (
-  ...buckets: readonly (readonly [
-    RecordOmission["buckets"][number]["kind"],
-    string,
-    number,
-  ])[]
+  ...buckets: readonly (readonly [RecordOmission["buckets"][number]["kind"], string, number])[]
 ): RecordOmission => ({
   version: 1,
   buckets: buckets.map(([kind, parentId, count]) => ({
@@ -253,9 +234,7 @@ describe("authorizeReportOccurrences coverage", () => {
         ...own,
         activities: own.activities.map((activity) => ({
           ...activity,
-          linkedProducts: [
-            { productId: SHARED_PRODUCT_ID, productName: "Shared Product" },
-          ],
+          linkedProducts: [{ productId: SHARED_PRODUCT_ID, productName: "Shared Product" }],
         })),
       };
       const metadata: RecordOmission = {
@@ -364,18 +343,10 @@ describe("authorizeReportOccurrences coverage", () => {
         productIds: [UNSHARED_PRODUCT_ID],
       }),
     ).toEqual(zero);
-    expect(
-      coverage(result, { authorIds: [], productIds: [SHARED_PRODUCT_ID] }),
-    ).toEqual(zero);
-    expect(coverage(result, { periodIds: ["not-a-selected-period"] })).toEqual(
-      zero,
-    );
-    expect(
-      coverage(result, { plan: { ...basePlan, recordKinds: ["item"] } }),
-    ).toEqual(zero);
-    expect(
-      coverage(result, { authorIds: [FOREIGN_ID], activityIds: [ACTIVITY_ID] }),
-    ).toEqual(zero);
+    expect(coverage(result, { authorIds: [], productIds: [SHARED_PRODUCT_ID] })).toEqual(zero);
+    expect(coverage(result, { periodIds: ["not-a-selected-period"] })).toEqual(zero);
+    expect(coverage(result, { plan: { ...basePlan, recordKinds: ["item"] } })).toEqual(zero);
+    expect(coverage(result, { authorIds: [FOREIGN_ID], activityIds: [ACTIVITY_ID] })).toEqual(zero);
     expect(
       coverage(result, {
         authorIds: [ACTOR_ID],
@@ -393,9 +364,10 @@ describe("authorizeReportOccurrences coverage", () => {
         stageIds: ["Development"],
       }),
     ).toEqual({ ...zero, unknown: true });
-    expect(
-      coverage(result, { authorIds: [ACTOR_ID], activityIds: [ACTIVITY_ID] }),
-    ).toEqual({ ...zero, unknown: true });
+    expect(coverage(result, { authorIds: [ACTOR_ID], activityIds: [ACTIVITY_ID] })).toEqual({
+      ...zero,
+      unknown: true,
+    });
   });
 
   it("counts an own section whole and a foreign one through its shared products", async () => {
@@ -409,10 +381,7 @@ describe("authorizeReportOccurrences coverage", () => {
             [sectionId(ACTOR_ID), omission(["risk", UNSHARED_PRODUCT_ID, 2])],
             [
               sectionId(FOREIGN_ID),
-              omission(
-                ["decision", SHARED_PRODUCT_ID, 1],
-                ["risk", UNSHARED_PRODUCT_ID, 5],
-              ),
+              omission(["decision", SHARED_PRODUCT_ID, 1], ["risk", UNSHARED_PRODUCT_ID, 5]),
             ],
           ]),
         ),
@@ -433,9 +402,7 @@ describe("authorizeReportOccurrences coverage", () => {
       [
         occurrence(
           [section(ACTOR_ID), section(FOREIGN_ID)],
-          new Map([
-            [sectionId(ACTOR_ID), omission(["risk", SHARED_PRODUCT_ID, 1])],
-          ]),
+          new Map([[sectionId(ACTOR_ID), omission(["risk", SHARED_PRODUCT_ID, 1])]]),
         ),
       ],
     );

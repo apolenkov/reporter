@@ -11,8 +11,8 @@ import type {
   AdminReminderExecutionView,
   AdminReminderPolicyView,
   AdminReminderView,
-} from "../../model/admin-types";
-import { RemindersTab } from "./reminders-tab";
+} from "../../model/admin-types/admin-types";
+import { RemindersTab } from "./reminders-tab/reminders-tab";
 
 const toastSuccess: (...args: unknown[]) => void = vi.fn();
 const toastError: (...args: unknown[]) => void = vi.fn();
@@ -75,9 +75,7 @@ function renderTab(args?: {
     { path: ["weeklyReport", "get"] },
   ]);
 
-  expectDefined(captured["admin.savePolicy"]).mutationFn.mockResolvedValue(
-    undefined,
-  );
+  expectDefined(captured["admin.savePolicy"]).mutationFn.mockResolvedValue(undefined);
   expectDefined(captured["admin.removePolicy"]).mutationFn.mockResolvedValue({
     success: true,
   });
@@ -96,9 +94,7 @@ function renderTab(args?: {
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
@@ -124,9 +120,7 @@ describe("RemindersTab — add / edit form", () => {
     const user = userEvent.setup();
     renderTab({ policies: [], derivedRulesByPolicyId: {} });
 
-    const offsetInput = screen.getByLabelText<HTMLInputElement>(
-      /reminder offset amount/i,
-    );
+    const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.clear(offsetInput);
     await user.type(offsetInput, "3");
     expect(offsetInput).toHaveValue(3);
@@ -147,13 +141,9 @@ describe("RemindersTab — add / edit form", () => {
     savePolicyEntry.mutationFn.mockReturnValue(pendingSave.promise);
 
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
-    const offsetInput = screen.getByLabelText<HTMLInputElement>(
-      /reminder offset amount/i,
-    );
+    const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.click(screen.getByTestId("policy-save-button"));
-    await waitFor(() =>
-      expect(savePolicyEntry.mutationFn).toHaveBeenCalledOnce(),
-    );
+    await waitFor(() => expect(savePolicyEntry.mutationFn).toHaveBeenCalledOnce());
 
     await waitFor(() => expect(offsetInput).toBeDisabled());
     expect(screen.getByLabelText(/Reminder type/i)).toBeDisabled();
@@ -169,9 +159,7 @@ describe("RemindersTab — add / edit form", () => {
     expect(offsetInput).toHaveValue(24);
 
     pendingSave.resolve(undefined);
-    await waitFor(() =>
-      expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument());
     expect(screen.getByTestId(`edit-${policyDeadline.id}`)).toHaveFocus();
   });
 
@@ -183,9 +171,7 @@ describe("RemindersTab — add / edit form", () => {
     savePolicyEntry.mutationFn.mockReturnValue(pendingSave.promise);
 
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
-    const offsetInput = screen.getByLabelText<HTMLInputElement>(
-      /reminder offset amount/i,
-    );
+    const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.clear(offsetInput);
     await user.type(offsetInput, "3");
     await user.click(screen.getByTestId("policy-save-button"));
@@ -211,16 +197,12 @@ describe("RemindersTab — add / edit form", () => {
       .mockReturnValueOnce(toggleSave.promise);
 
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
-    const offsetInput = screen.getByLabelText<HTMLInputElement>(
-      /reminder offset amount/i,
-    );
+    const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.click(screen.getByTestId("policy-save-button"));
     await waitFor(() => expect(offsetInput).toBeDisabled());
 
     await user.click(screen.getByTestId(`toggle-${policyEscalation.id}`));
-    await waitFor(() =>
-      expect(savePolicyEntry.mutationFn).toHaveBeenCalledTimes(2),
-    );
+    await waitFor(() => expect(savePolicyEntry.mutationFn).toHaveBeenCalledTimes(2));
     toggleSave.resolve(undefined);
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
@@ -232,9 +214,7 @@ describe("RemindersTab — add / edit form", () => {
 
     editorSave.resolve(undefined);
 
-    await waitFor(() =>
-      expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument());
     expect(toastSuccess).toHaveBeenCalledTimes(2);
     expect(toastSuccess).toHaveBeenLastCalledWith("Reminder updated");
     expect(screen.getByTestId(`edit-${policyDeadline.id}`)).toHaveFocus();
@@ -251,18 +231,14 @@ describe("RemindersTab — add / edit form", () => {
       .mockReturnValueOnce(toggleSave.promise);
 
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
-    const offsetInput = screen.getByLabelText<HTMLInputElement>(
-      /reminder offset amount/i,
-    );
+    const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.clear(offsetInput);
     await user.type(offsetInput, "3");
     await user.click(screen.getByTestId("policy-save-button"));
     await waitFor(() => expect(offsetInput).toBeDisabled());
 
     await user.click(screen.getByTestId(`toggle-${policyEscalation.id}`));
-    await waitFor(() =>
-      expect(savePolicyEntry.mutationFn).toHaveBeenCalledTimes(2),
-    );
+    await waitFor(() => expect(savePolicyEntry.mutationFn).toHaveBeenCalledTimes(2));
     toggleSave.resolve(undefined);
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
@@ -285,8 +261,7 @@ describe("RemindersTab — add / edit form", () => {
     renderTab();
 
     await user.click(screen.getByTestId(`edit-${policyEscalation.id}`));
-    const typeSelect =
-      screen.getByLabelText<HTMLSelectElement>(/Reminder type/i);
+    const typeSelect = screen.getByLabelText<HTMLSelectElement>(/Reminder type/i);
     expect(typeSelect.value).toBe("escalation-head");
   });
 
@@ -295,13 +270,9 @@ describe("RemindersTab — add / edit form", () => {
     renderTab();
 
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
-    expect(
-      screen.queryByTestId(`policy-row-${policyDeadline.id}`),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`policy-row-${policyDeadline.id}`)).not.toBeInTheDocument();
     const form = screen.getByTestId("policy-form");
-    const offsetInput = screen.getByLabelText<HTMLInputElement>(
-      /reminder offset amount/i,
-    );
+    const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.clear(offsetInput);
 
     await user.type(screen.getByLabelText(/Search reminders/i), "head");
@@ -319,9 +290,7 @@ describe("RemindersTab — add / edit form", () => {
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    await waitFor(() =>
-      expect(screen.getByTestId(`edit-${policyDeadline.id}`)).toHaveFocus(),
-    );
+    await waitFor(() => expect(screen.getByTestId(`edit-${policyDeadline.id}`)).toHaveFocus());
   });
 
   it("clearing the offset magnitude does not silently become 0", async () => {
@@ -330,29 +299,17 @@ describe("RemindersTab — add / edit form", () => {
 
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
 
-    const offsetInput = screen.getByLabelText<HTMLInputElement>(
-      /reminder offset amount/i,
-    );
+    const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.clear(offsetInput);
 
     // The raw empty value is kept and an inline error surfaces; Save stays
     // blocked until a deliberate magnitude is entered (no fabricated 0).
     expect(offsetInput.value).toBe("");
-    expect(offsetInput).toHaveAttribute(
-      "aria-describedby",
-      "policy-offset-minutes-error",
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Enter a non-negative whole number",
-    );
-    expect(screen.getByRole("alert")).toHaveAttribute(
-      "id",
-      "policy-offset-minutes-error",
-    );
+    expect(offsetInput).toHaveAttribute("aria-describedby", "policy-offset-minutes-error");
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a non-negative whole number");
+    expect(screen.getByRole("alert")).toHaveAttribute("id", "policy-offset-minutes-error");
     expect(screen.getByTestId("policy-save-button")).toBeDisabled();
-    expect(
-      expectDefined(captured["admin.savePolicy"]).mutationFn,
-    ).not.toHaveBeenCalled();
+    expect(expectDefined(captured["admin.savePolicy"]).mutationFn).not.toHaveBeenCalled();
   });
 
   it("keeps Save blocked when the offset unit changes after the magnitude is cleared", async () => {
@@ -360,79 +317,53 @@ describe("RemindersTab — add / edit form", () => {
     renderTab({ policies: [policyDeadline] });
 
     await user.click(screen.getByTestId(`edit-${policyDeadline.id}`));
-    const offsetInput = screen.getByLabelText<HTMLInputElement>(
-      /reminder offset amount/i,
-    );
+    const offsetInput = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     await user.clear(offsetInput);
     expect(screen.getByTestId("policy-save-button")).toBeDisabled();
 
-    await user.selectOptions(
-      screen.getByLabelText(/reminder offset unit/i),
-      "days",
-    );
+    await user.selectOptions(screen.getByLabelText(/reminder offset unit/i), "days");
     expect(screen.getByTestId("policy-save-button")).toBeDisabled();
   });
 
-  it.each(["-1", "1.5"])(
-    "explains the whole-number rule for offset %j",
-    async (raw) => {
-      const user = userEvent.setup();
-      const { captured } = renderTab({ policies: [policyEscalation] });
-      await user.click(screen.getByTestId(`edit-${policyEscalation.id}`));
-      const amount = screen.getByLabelText<HTMLInputElement>(
-        /reminder offset amount/i,
-      );
-      await user.clear(amount);
-      if (raw) await user.type(amount, raw);
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Enter a non-negative whole number",
-      );
-      expect(screen.getByTestId("policy-save-button")).toBeDisabled();
-      expect(
-        expectDefined(captured["admin.savePolicy"]).mutationFn,
-      ).not.toHaveBeenCalled();
-      await user.clear(amount);
-      await user.type(amount, "3");
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-      expect(screen.getByTestId("policy-save-button")).toBeEnabled();
-    },
-  );
+  it.each(["-1", "1.5"])("explains the whole-number rule for offset %j", async (raw) => {
+    const user = userEvent.setup();
+    const { captured } = renderTab({ policies: [policyEscalation] });
+    await user.click(screen.getByTestId(`edit-${policyEscalation.id}`));
+    const amount = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
+    await user.clear(amount);
+    if (raw) await user.type(amount, raw);
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a non-negative whole number");
+    expect(screen.getByTestId("policy-save-button")).toBeDisabled();
+    expect(expectDefined(captured["admin.savePolicy"]).mutationFn).not.toHaveBeenCalled();
+    await user.clear(amount);
+    await user.type(amount, "3");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByTestId("policy-save-button")).toBeEnabled();
+  });
 
   it("preserves invalid offset draft through normalized units and direction until valid retype", async () => {
     const user = userEvent.setup();
     const { captured } = renderTab({ policies: [policyEscalation] });
     await user.click(screen.getByTestId(`edit-${policyEscalation.id}`));
-    const amount = screen.getByLabelText<HTMLInputElement>(
-      /reminder offset amount/i,
-    );
+    const amount = screen.getByLabelText<HTMLInputElement>(/reminder offset amount/i);
     expect(amount).toHaveValue(2);
     await user.clear(amount);
     for (const unit of ["days", "minutes", "hours"]) {
-      await user.selectOptions(
-        screen.getByLabelText(/reminder offset unit/i),
-        unit,
-      );
-      await user.selectOptions(
-        screen.getByLabelText(/before or after deadline/i),
-        "before",
-      );
+      await user.selectOptions(screen.getByLabelText(/reminder offset unit/i), unit);
+      await user.selectOptions(screen.getByLabelText(/before or after deadline/i), "before");
       expect(amount.value).toBe("");
       expect(amount).toHaveAttribute("aria-invalid", "true");
       expect(screen.getByRole("alert")).toBeInTheDocument();
       expect(screen.getByTestId("policy-save-button")).toBeDisabled();
     }
-    expect(
-      expectDefined(captured["admin.savePolicy"]).mutationFn,
-    ).not.toHaveBeenCalled();
+    expect(expectDefined(captured["admin.savePolicy"]).mutationFn).not.toHaveBeenCalled();
     await user.type(amount, "4");
     expect(amount).toHaveValue(4);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByTestId("policy-save-button")).toBeEnabled();
     await user.click(screen.getByTestId("policy-save-button"));
     await waitFor(() =>
-      expect(
-        expectDefined(captured["admin.savePolicy"]).mutationFn,
-      ).toHaveBeenCalledTimes(1),
+      expect(expectDefined(captured["admin.savePolicy"]).mutationFn).toHaveBeenCalledTimes(1),
     );
   });
 });

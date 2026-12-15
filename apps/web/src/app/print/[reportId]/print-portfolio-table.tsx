@@ -7,7 +7,7 @@ import {
   printStatusColor,
   TEXT_SECONDARY,
   TEXT_TERTIARY,
-} from "./print-report-theme";
+} from "./print-report-sections/print-report-theme";
 
 interface PrintPortfolioTableProps {
   readonly products: readonly WeeklyPortfolioProduct[];
@@ -32,29 +32,17 @@ function PrintPortfolioHead() {
         }}
       >
         <th style={{ padding: "6px 8px", textAlign: "left" }}>Product</th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "80px" }}>
-          Status
-        </th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "80px" }}>Status</th>
         <th style={{ padding: "6px 8px", textAlign: "left" }}>Reporters</th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>
-          This Week
-        </th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>
-          Next Week
-        </th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "50px" }}>
-          Risks
-        </th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>This Week</th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>Next Week</th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "50px" }}>Risks</th>
       </tr>
     </thead>
   );
 }
 
-function PrintPortfolioRow({
-  product,
-}: {
-  readonly product: WeeklyPortfolioProduct;
-}) {
+function PrintPortfolioRow({ product }: { readonly product: WeeklyPortfolioProduct }) {
   return (
     <tr style={{ borderBottom: BORDER_LIGHT }}>
       <td

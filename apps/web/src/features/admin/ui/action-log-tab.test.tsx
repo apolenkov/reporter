@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
-import type { AdminUserView } from "../model/admin-types";
+import type { AdminUserView } from "../model/admin-types/admin-types";
 import { ActionLogTab } from "./action-log-tab";
 
 interface ActionLogPage {
@@ -44,9 +44,7 @@ function renderTab(
   query: (input: ActionLogInput) => Promise<ActionLogPage>,
   users?: readonly Pick<AdminUserView, "id" | "name">[],
 ) {
-  const { proxy } = createMockTRPC([
-    { path: ["admin", "actionLog", "list"], query },
-  ]);
+  const { proxy } = createMockTRPC([{ path: ["admin", "actionLog", "list"], query }]);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -54,9 +52,7 @@ function renderTab(
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
@@ -86,19 +82,14 @@ describe("ActionLogTab pagination", () => {
       "Scroll horizontally to see status and details.",
     );
 
-    await user.type(
-      screen.getByRole("searchbox", { name: "Search loaded actions" }),
-      "alice",
-    );
+    await user.type(screen.getByRole("searchbox", { name: "Search loaded actions" }), "alice");
     expect(screen.getByText("1 matches · 2 loaded")).toBeInTheDocument();
     expect(screen.getByText("Alice Ivanova")).toBeInTheDocument();
     expect(screen.queryByText("unknown-id")).toBeNull();
-    await user.click(
-      screen.getByRole("button", { name: "Show action details" }),
+    await user.click(screen.getByRole("button", { name: "Show action details" }));
+    expect(screen.getByRole("region", { name: "Action details for first" })).toHaveTextContent(
+      "known-id",
     );
-    expect(
-      screen.getByRole("region", { name: "Action details for first" }),
-    ).toHaveTextContent("known-id");
   });
   it("distinguishes loaded rows from visible matches and updates the loaded count", async () => {
     const firstPage = Array.from({ length: 20 }, (_, index) =>
@@ -117,26 +108,18 @@ describe("ActionLogTab pagination", () => {
     renderTab(list);
     const user = userEvent.setup();
 
-    expect(
-      await screen.findByText("20 loaded · more available"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("20 loaded · more available")).toBeInTheDocument();
     const search = screen.getByRole("searchbox", {
       name: "Search loaded actions",
     });
 
     await user.type(search, "matching-user");
-    expect(
-      screen.getByText("2 matches · 20 loaded · more available"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("2 matches · 20 loaded · more available")).toBeInTheDocument();
 
     await user.clear(search);
     await user.type(search, "no-such-action");
-    expect(
-      screen.getByText("0 matches · 20 loaded · more available"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("No loaded actions match the search."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("0 matches · 20 loaded · more available")).toBeInTheDocument();
+    expect(screen.getByText("No loaded actions match the search.")).toBeInTheDocument();
 
     await user.clear(search);
     expect(screen.getByText("20 loaded · more available")).toBeInTheDocument();
@@ -171,9 +154,7 @@ describe("ActionLogTab pagination", () => {
       cursor: "cursor-2",
       direction: "forward",
     });
-    expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
 
     await userEvent.type(
       screen.getByRole("searchbox", { name: "Search loaded actions" }),

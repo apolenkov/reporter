@@ -6,12 +6,7 @@ import type {
   AgentationAnnotationCreate,
   AgentationAnnotationResponse,
 } from "@weeklyreport/shared";
-import {
-  Agentation,
-  type Annotation,
-  loadAnnotations,
-  saveAnnotations,
-} from "agentation";
+import { Agentation, type Annotation, loadAnnotations, saveAnnotations } from "agentation";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import webPackage from "../../../package.json";
@@ -50,13 +45,11 @@ describe("Agentation web contract", () => {
       JsonFields<Pick<Annotation, keyof AgentationAnnotationCreate>>
     >();
     type CommonFields = keyof AgentationAnnotationResponse & keyof Annotation;
-    expectTypeOf<
-      JsonFields<Pick<AgentationAnnotationResponse, CommonFields>>
-    >().toEqualTypeOf<JsonFields<Pick<Annotation, CommonFields>>>();
+    expectTypeOf<JsonFields<Pick<AgentationAnnotationResponse, CommonFields>>>().toEqualTypeOf<
+      JsonFields<Pick<Annotation, CommonFields>>
+    >();
     // attributes and frame (3.1) are stripped by the create schema: not persisted.
-    expectTypeOf<
-      Exclude<keyof Annotation, keyof AgentationAnnotationCreate>
-    >().toEqualTypeOf<
+    expectTypeOf<Exclude<keyof Annotation, keyof AgentationAnnotationCreate>>().toEqualTypeOf<
       | "attributes"
       | "frame"
       | "sessionId"

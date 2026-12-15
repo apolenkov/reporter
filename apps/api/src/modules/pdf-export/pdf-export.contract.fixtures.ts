@@ -5,9 +5,9 @@ import type {
   UserSession,
 } from "@weeklyreport/shared";
 
-import { type AppLogger, createNullLogger } from "../../lib/logger.js";
+import { type AppLogger, createNullLogger } from "../../lib/logger/logger.js";
 import { NOOP_PDF_EXPORT_TELEMETRY } from "../../test-utils/pdf-export.js";
-import { PdfExportStateConflictError } from "./pdf-export.job-state.js";
+import { PdfExportStateConflictError } from "./pdf-export/pdf-export.job-state.js";
 import {
   type PdfExportEnqueuer,
   type PdfExportJobRecord,
@@ -16,8 +16,8 @@ import {
   type PdfExportPendingCursor,
   type PdfExportRepository,
   type PdfExportTelemetry,
-} from "./pdf-export.ports.js";
-import { PdfExportService } from "./pdf-export.service";
+} from "./pdf-export/pdf-export.ports.js";
+import { PdfExportService } from "./pdf-export-2/pdf-export.service";
 
 export const reportId = "22222222-2222-4222-8222-222222222222";
 
@@ -89,10 +89,7 @@ export function createRepository(
 
   function runLockedExportJob<T>(
     jobId: string,
-    run: (
-      job: PdfExportJobRecord | null,
-      writes: PdfExportLockedJobWrites,
-    ) => Promise<T>,
+    run: (job: PdfExportJobRecord | null, writes: PdfExportLockedJobWrites) => Promise<T>,
   ): Promise<T> {
     const execute = async (): Promise<T> => {
       const snapshot = jobs.get(jobId);
@@ -100,10 +97,7 @@ export function createRepository(
       const writes: PdfExportLockedJobWrites = {
         markFailed: (generation: number, _error: string) => {
           const current = jobs.get(jobId);
-          if (
-            current?.status === "queued" &&
-            current.generation === generation
-          ) {
+          if (current?.status === "queued" && current.generation === generation) {
             jobs.set(jobId, {
               ...current,
               status: "failed",
@@ -113,19 +107,10 @@ export function createRepository(
           }
           return Promise.resolve();
         },
-        markCompleted: (
-          generation: number,
-          artifactUrl: string,
-          checksum: string,
-        ) => {
+        markCompleted: (generation: number, artifactUrl: string, checksum: string) => {
           const current = jobs.get(jobId);
-          if (
-            current?.status !== "queued" ||
-            current.generation !== generation
-          ) {
-            return Promise.reject(
-              new Error(`PDF export job ${jobId} is not pending.`),
-            );
+          if (current?.status !== "queued" || current.generation !== generation) {
+            return Promise.reject(new Error(`PDF export job ${jobId} is not pending.`));
           }
           const completed: PdfExportJobRecord = {
             ...current,
@@ -139,13 +124,8 @@ export function createRepository(
         },
         markRecoveryRequired: (generation: number) => {
           const current = jobs.get(jobId);
-          if (
-            current?.status !== "queued" ||
-            current.generation !== generation
-          ) {
-            return Promise.reject(
-              new Error(`PDF export job ${jobId} is not pending.`),
-            );
+          if (current?.status !== "queued" || current.generation !== generation) {
+            return Promise.reject(new Error(`PDF export job ${jobId} is not pending.`));
           }
           jobs.set(jobId, { ...current, status: "recovery_required" });
           return Promise.resolve();
@@ -153,8 +133,7 @@ export function createRepository(
         advanceGeneration: (expectedGeneration: number) => {
           const current = jobs.get(jobId);
           if (
-            (current?.status !== "failed" &&
-              current?.status !== "recovery_required") ||
+            (current?.status !== "failed" && current?.status !== "recovery_required") ||
             current.generation !== expectedGeneration
           ) {
             return Promise.reject(
@@ -194,9 +173,7 @@ export function createRepository(
 
   return {
     getPublishedReportForExport(id: string) {
-      return Promise.resolve(
-        canRead && id === report?.reportId ? structuredClone(report) : null,
-      );
+      return Promise.resolve(canRead && id === report?.reportId ? structuredClone(report) : null);
     },
     getPublishedReportForJob() {
       return Promise.resolve(null as PublishedReportSnapshot | null);
@@ -217,10 +194,7 @@ export function createRepository(
       // only while the row is queued at the claimed generation; an identical
       // completed artifact reads back as an idempotent success.
       const current = jobs.get(job.jobId);
-      if (
-        current?.status === "queued" &&
-        current.generation === job.generation
-      ) {
+      if (current?.status === "queued" && current.generation === job.generation) {
         const completed: PdfExportJobRecord = {
           ...structuredClone(job),
           requestedBy: current.requestedBy,
@@ -236,10 +210,7 @@ export function createRepository(
         return Promise.resolve(structuredClone(current));
       }
       return Promise.reject(
-        new PdfExportStateConflictError(
-          job.jobId,
-          current?.status ?? "missing",
-        ),
+        new PdfExportStateConflictError(job.jobId, current?.status ?? "missing"),
       );
     },
     markExportFailed(jobId: string, generation: number, _error: string) {
@@ -266,8 +237,7 @@ export function createRepository(
         )
         .sort(
           (a, b) =>
-            a.requestedAt.getTime() - b.requestedAt.getTime() ||
-            a.jobId.localeCompare(b.jobId),
+            a.requestedAt.getTime() - b.requestedAt.getTime() || a.jobId.localeCompare(b.jobId),
         )
         .slice(0, limit)
         .map((job) => ({

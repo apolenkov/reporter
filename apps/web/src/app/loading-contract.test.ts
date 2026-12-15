@@ -7,13 +7,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 function sourceFileFromText(path: string, text: string): ts.SourceFile {
-  return ts.createSourceFile(
-    path,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
+  return ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 }
 
 const SEARCH_PARAM_BOUNDARIES = [
@@ -44,16 +38,11 @@ function containsJsxElement(node: ts.Node, name: string): boolean {
 
 // The detection predicate, extracted over an in-memory source so a planted
 // positive/negative probe pins what it catches.
-export function hasSuspenseBoundaryInSource(
-  source: string,
-  owner: string,
-): boolean {
+export function hasSuspenseBoundaryInSource(source: string, owner: string): boolean {
   const file = sourceFileFromText("page.tsx", source);
   const hasFallback = (element: ts.JsxElement): boolean =>
     element.openingElement.attributes.properties.some(
-      (attribute) =>
-        ts.isJsxAttribute(attribute) &&
-        attribute.name.getText(file) === "fallback",
+      (attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(file) === "fallback",
     );
   return file.statements.some((statement) => {
     let found = false;
@@ -74,10 +63,7 @@ export function hasSuspenseBoundaryInSource(
 }
 
 function hasSuspenseBoundary(path: string, owner: string): boolean {
-  return hasSuspenseBoundaryInSource(
-    readFileSync(resolve(process.cwd(), path), "utf8"),
-    owner,
-  );
+  return hasSuspenseBoundaryInSource(readFileSync(resolve(process.cwd(), path), "utf8"), owner);
 }
 
 describe("App Router loading ownership — predicate probes", () => {

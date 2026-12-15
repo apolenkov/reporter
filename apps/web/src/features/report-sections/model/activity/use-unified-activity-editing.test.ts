@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
-import type { KanbanItem } from "../types";
+import type { KanbanItem } from "../status-overview-next-step/types";
 import type { UnifiedActivityEntry } from "./unified-activity-entry";
 import { useUnifiedActivityEditing } from "./use-unified-activity-editing";
 

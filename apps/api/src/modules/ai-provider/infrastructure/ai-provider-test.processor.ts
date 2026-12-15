@@ -3,16 +3,16 @@ import type { AiProviderTestOutcome } from "@weeklyreport/shared";
 import { type Job, UnrecoverableError } from "bullmq";
 import { ClsService } from "nestjs-cls";
 
-import { RawBullMqProcessor } from "../../../infrastructure/bullmq/raw-bullmq-processor.js";
-import { WorkerLivenessRegistry } from "../../../infrastructure/bullmq/worker-liveness.registry.js";
-import { jobDataStringField } from "../../../infrastructure/bullmq/worker-observability.js";
+import { RawBullMqProcessor } from "../../../infrastructure/bullmq/pdf-export/raw-bullmq-processor.js";
+import { WorkerLivenessRegistry } from "../../../infrastructure/bullmq/terminal-job-removal/worker-liveness.registry.js";
+import { jobDataStringField } from "../../../infrastructure/bullmq/terminal-job-removal/worker-observability.js";
 import { ENV_CONFIG } from "../../../infrastructure/config/config.module.js";
 import type { EnvConfig } from "../../../infrastructure/config/env.schema.js";
 import { APP_LOGGER } from "../../../lib/audit-logger.js";
-import type { AppLogger } from "../../../lib/logger.js";
-import { AiProviderConfigurationService } from "../application/ai-provider.service.js";
-import type { ProviderExecutionCompletion } from "./ai-provider.repository.executions.js";
-import { AiProviderConfigurationRepository } from "./ai-provider.repository.js";
+import type { AppLogger } from "../../../lib/logger/logger.js";
+import { AiProviderConfigurationService } from "../application/ai-provider/ai-provider.service.js";
+import type { ProviderExecutionCompletion } from "./ai-provider/ai-provider.repository.executions.js";
+import { AiProviderConfigurationRepository } from "./ai-provider/ai-provider.repository.js";
 import {
   AI_PROVIDER_TEST_QUEUE_NAME,
   type AiProviderTestJobData,
@@ -63,10 +63,7 @@ export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJo
     // counter BullMQ never produced cannot prove exhaustion.
     const executionAttempt = job.attemptsStarted;
     if (!Number.isSafeInteger(executionAttempt) || executionAttempt < 1) return;
-    if (
-      !Number.isSafeInteger(job.attemptsMade) ||
-      job.attemptsMade < (job.opts.attempts ?? 1)
-    ) {
+    if (!Number.isSafeInteger(job.attemptsMade) || job.attemptsMade < (job.opts.attempts ?? 1)) {
       return;
     }
     try {
@@ -88,9 +85,7 @@ export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJo
     }
   };
 
-  protected readonly processJob = async (
-    job: Job<AiProviderTestJobData>,
-  ): Promise<void> => {
+  protected readonly processJob = async (job: Job<AiProviderTestJobData>): Promise<void> => {
     const parsed = aiProviderTestJobDataSchema.safeParse(job.data);
     if (!parsed.success) {
       throw new UnrecoverableError("AI provider test job data is invalid");
@@ -100,19 +95,16 @@ export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJo
     if (!Number.isSafeInteger(executionAttempt) || executionAttempt < 1) {
       throw new Error("AI provider test job has no processing attempt");
     }
-    if (
-      !(await this.repository.startExecution(executionId, executionAttempt))
-    ) {
+    if (!(await this.repository.startExecution(executionId, executionAttempt))) {
       return;
     }
     const execution = await this.repository.getExecution(executionId);
     if (!execution) return;
     try {
-      await this.providerService.executeTest(
-        execution.providerRevisionId,
-        "worker",
-        { id: executionId, attempt: executionAttempt },
-      );
+      await this.providerService.executeTest(execution.providerRevisionId, "worker", {
+        id: executionId,
+        attempt: executionAttempt,
+      });
     } catch (error) {
       const classification = classifyFailure(error);
       await this.completeClaimedExecution(
@@ -133,11 +125,10 @@ export class AiProviderTestProcessor extends RawBullMqProcessor<AiProviderTestJo
       executionAttempt: number;
     }>,
   ): Promise<void> => {
-    const completed = await this.repository.completeExecution(
-      executionId,
-      outcome,
-      { failureCode, ...claim },
-    );
+    const completed = await this.repository.completeExecution(executionId, outcome, {
+      failureCode,
+      ...claim,
+    });
     if (completed) return;
     this.logger.warn("AI provider test execution claim was superseded", {
       executionId,
@@ -153,10 +144,7 @@ const classifyFailure = (
   failureCode: string;
 }> => {
   if (isProviderFailure(error)) {
-    if (
-      error.statusCode === HTTP_UNAUTHORIZED ||
-      error.statusCode === HTTP_FORBIDDEN
-    ) {
+    if (error.statusCode === HTTP_UNAUTHORIZED || error.statusCode === HTTP_FORBIDDEN) {
       return {
         outcome: "configuration_error",
         failureCode: "provider_authentication_failed",
@@ -169,10 +157,7 @@ const classifyFailure = (
       };
     }
   }
-  if (
-    error instanceof Error &&
-    /protocol|schema|shape|invalid/iu.test(error.message)
-  ) {
+  if (error instanceof Error && /protocol|schema|shape|invalid/iu.test(error.message)) {
     return {
       outcome: "incompatible",
       failureCode: "provider_contract_incompatible",
@@ -186,11 +171,7 @@ const isProviderFailure = (
 ): error is Readonly<{
   statusCode: number | undefined;
   retryable: boolean;
-}> =>
-  typeof error === "object" &&
-  error !== null &&
-  "statusCode" in error &&
-  "retryable" in error;
+}> => typeof error === "object" && error !== null && "statusCode" in error && "retryable" in error;
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;

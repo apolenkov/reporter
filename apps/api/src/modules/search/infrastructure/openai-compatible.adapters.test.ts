@@ -4,7 +4,7 @@ import { baselineReportAssistantPrompts } from "../../ai-prompts/application/ai-
 import type {
   GroundedAnswerInput,
   PlannerInput,
-} from "../application/report-assistant.ports.js";
+} from "../application/report-assistant/report-assistant.ports.js";
 import {
   OpenAiCompatibleEmbeddingAdapter,
   OpenAiCompatiblePlannerAdapter,
@@ -15,7 +15,7 @@ import {
   type OpenAiCompatibleFetch,
   OpenAiCompatibleProtocolError,
   OpenAiCompatibleTransport,
-} from "./openai-compatible.transport.js";
+} from "./openai-compatible/openai-compatible.transport.js";
 
 const plannerInput: PlannerInput = {
   question: "What changed?",
@@ -42,10 +42,7 @@ const prompts = baselineReportAssistantPrompts();
 const transportFor = (responses: readonly unknown[]) => {
   const bodies: unknown[] = [];
   const fetcher: OpenAiCompatibleFetch = (_input, init) => {
-    const body =
-      typeof init?.body === "string"
-        ? init.body
-        : JSON.stringify(init?.body ?? null);
+    const body = typeof init?.body === "string" ? init.body : JSON.stringify(init?.body ?? null);
     bodies.push(JSON.parse(body) as unknown);
     const response = responses[bodies.length - 1];
     return Promise.resolve(
@@ -66,9 +63,7 @@ const transportFor = (responses: readonly unknown[]) => {
   };
 };
 
-const transportForHttp = (
-  responses: readonly Readonly<{ status: number; body: unknown }>[],
-) => {
+const transportForHttp = (responses: readonly Readonly<{ status: number; body: unknown }>[]) => {
   const bodies: unknown[] = [];
   const fetcher: OpenAiCompatibleFetch = (_input, init) => {
     const body = typeof init?.body === "string" ? init.body : "null";
@@ -186,9 +181,7 @@ describe("OpenAI-compatible report assistant adapters", () => {
     expect(harness.bodies).toHaveLength(2);
     expect(harness.bodies[1]).toMatchObject({ temperature: 0.2 });
     expect(harness.bodies).toSatisfy((bodies: unknown[]) =>
-      bodies.every(
-        (body) => !(body as Record<string, unknown>).response_format,
-      ),
+      bodies.every((body) => !(body as Record<string, unknown>).response_format),
     );
   });
 
@@ -215,9 +208,7 @@ describe("OpenAI-compatible report assistant adapters", () => {
       prompts,
     });
 
-    await expect(
-      answerer.answer({ question: "Question", grounding }),
-    ).resolves.toMatchObject({
+    await expect(answerer.answer({ question: "Question", grounding })).resolves.toMatchObject({
       answerMarkdown: "Answer",
       sourceIds: ["S1"],
       usage: { promptTokens: 2, completionTokens: 3, totalTokens: 5 },
@@ -266,25 +257,20 @@ describe("OpenAI-compatible report assistant adapters", () => {
         choices: [{ message: { tool_calls: [] } }],
       },
     ]);
-    const planner = new OpenAiCompatiblePlannerAdapter(
-      plannerHarness.transport,
-      {
-        model: "planner",
-        maxTokens: 100,
-        prompts,
-      },
-    );
-    await expect(planner.plan(plannerInput)).rejects.toBeInstanceOf(
-      OpenAiCompatibleProtocolError,
-    );
+    const planner = new OpenAiCompatiblePlannerAdapter(plannerHarness.transport, {
+      model: "planner",
+      maxTokens: 100,
+      prompts,
+    });
+    await expect(planner.plan(plannerInput)).rejects.toBeInstanceOf(OpenAiCompatibleProtocolError);
 
-    const embeddingHarness = transportFor([
-      { data: [{ index: 0, embedding: [Number.NaN, 1] }] },
-    ]);
-    const embeddings = new OpenAiCompatibleEmbeddingAdapter(
-      embeddingHarness.transport,
-      { model: "embed", dimensions: 2, batchSize: 1, tokenBudget: 100 },
-    );
+    const embeddingHarness = transportFor([{ data: [{ index: 0, embedding: [Number.NaN, 1] }] }]);
+    const embeddings = new OpenAiCompatibleEmbeddingAdapter(embeddingHarness.transport, {
+      model: "embed",
+      dimensions: 2,
+      batchSize: 1,
+      tokenBudget: 100,
+    });
     await expect(
       embeddings.embedDocuments([{ contentHash: "a", text: "first" }]),
     ).rejects.toBeInstanceOf(OpenAiCompatibleProtocolError);

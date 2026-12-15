@@ -5,7 +5,7 @@ import {
   isCompleteRisk,
 } from "@weeklyreport/shared";
 
-import { ReportSectionDomainError } from "../application/report-sections.service";
+import { ReportSectionDomainError } from "../application/report-sections/report-sections.service";
 import {
   findIncompleteRecordViolation,
   type ReplacementRecords,

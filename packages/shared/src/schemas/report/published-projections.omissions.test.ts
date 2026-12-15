@@ -2,7 +2,7 @@
 // its section left out (openspec: lead-incomplete-record-drafts, task 4.2).
 import { describe, expect, it } from "vitest";
 
-import type { RecordOmission } from "../report-sections/record-omission.schema.js";
+import type { RecordOmission } from "../report-sections/record-omission-disclosure/record-omission.schema.js";
 import { buildPublishedProjections } from "./published-projections.js";
 
 const REPORT_ID = "40000000-0000-4000-8000-000000000001";
@@ -49,9 +49,7 @@ function snapshotWith(recordOmission?: RecordOmission) {
 }
 
 function totalsFor(recordOmission?: RecordOmission) {
-  const [scope] = buildPublishedProjections(
-    snapshotWith(recordOmission),
-  ).sectionScopes;
+  const [scope] = buildPublishedProjections(snapshotWith(recordOmission)).sectionScopes;
   return [scope?.omittedRisks, scope?.omittedDecisions];
 }
 

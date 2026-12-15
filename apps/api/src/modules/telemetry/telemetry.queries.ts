@@ -1,8 +1,5 @@
 import { Prisma, type Prisma as PrismaTypes } from "@prisma/client";
-import type {
-  PublishedReportSnapshot,
-  UserSession,
-} from "@weeklyreport/shared";
+import type { PublishedReportSnapshot, UserSession } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import {
@@ -44,9 +41,7 @@ export async function querySettledPeriodSnapshots(
 
   return rows.flatMap((row) => {
     const snapshot = requirePublishedSnapshot(row.publishedSnapshot, row.id);
-    const scoped = session
-      ? requireScopedPublishedSnapshot(snapshot, session)
-      : snapshot;
+    const scoped = session ? requireScopedPublishedSnapshot(snapshot, session) : snapshot;
     return [scoped];
   });
 }

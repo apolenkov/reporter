@@ -119,10 +119,7 @@ describe("buildNextWeekPlanAcknowledgementPatch", () => {
       ),
     ).toBeNull();
     expect(
-      buildNextWeekPlanAcknowledgementPatch(
-        section(committed, "submitted"),
-        committed.id ?? "",
-      ),
+      buildNextWeekPlanAcknowledgementPatch(section(committed, "submitted"), committed.id ?? ""),
     ).toBeNull();
   });
 });
@@ -131,9 +128,7 @@ describe("isSavedNextWeekPlan", () => {
   it("recognizes a draft Current occurrence that already plans next week", () => {
     const committed = { ...currentItem(), nextStepText: "Follow up" };
 
-    expect(isSavedNextWeekPlan(section(committed), committed.id ?? "")).toBe(
-      true,
-    );
+    expect(isSavedNextWeekPlan(section(committed), committed.id ?? "")).toBe(true);
   });
 
   it("is false outside unfinished Current draft work", () => {
@@ -158,10 +153,7 @@ describe("isSavedNextWeekPlan", () => {
     };
 
     expect(
-      isSavedNextWeekPlan(
-        section({ ...committed, type: "next" as const }),
-        committed.id ?? "",
-      ),
+      isSavedNextWeekPlan(section({ ...committed, type: "next" as const }), committed.id ?? ""),
     ).toBe(false);
     expect(
       isSavedNextWeekPlan(
@@ -176,16 +168,9 @@ describe("isSavedNextWeekPlan", () => {
       ),
     ).toBe(false);
     expect(
-      isSavedNextWeekPlan(
-        section({ ...committed, nextStepText: null }),
-        committed.id ?? "",
-      ),
+      isSavedNextWeekPlan(section({ ...committed, nextStepText: null }), committed.id ?? ""),
     ).toBe(false);
-    expect(isSavedNextWeekPlan(section(resolved), committed.id ?? "")).toBe(
-      false,
-    );
-    expect(
-      isSavedNextWeekPlan(section(committed, "submitted"), committed.id ?? ""),
-    ).toBe(false);
+    expect(isSavedNextWeekPlan(section(resolved), committed.id ?? "")).toBe(false);
+    expect(isSavedNextWeekPlan(section(committed, "submitted"), committed.id ?? "")).toBe(false);
   });
 });

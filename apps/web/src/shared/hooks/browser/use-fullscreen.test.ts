@@ -1,15 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { createRef } from "react";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type MockInstance,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
 import { useFullscreen } from "./use-fullscreen";
 
@@ -43,9 +35,7 @@ describe("useFullscreen — single-listener invariant", () => {
   });
 
   it("registers exactly one keydown + one fullscreenchange listener and cleans them up", () => {
-    const { unmount } = renderHook(() =>
-      useFullscreen(createRef<HTMLElement>()),
-    );
+    const { unmount } = renderHook(() => useFullscreen(createRef<HTMLElement>()));
 
     expect(countType(addSpy, "keydown")).toBe(1);
     expect(countType(addSpy, "fullscreenchange")).toBe(1);
@@ -155,9 +145,7 @@ describe("useFullscreen — behaviour", () => {
     const input = document.createElement("input");
     document.body.append(input);
     act(() => {
-      input.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "f", bubbles: true }),
-      );
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true }));
     });
 
     expect(requestFullscreen).not.toHaveBeenCalled();
@@ -173,9 +161,7 @@ describe("useFullscreen — behaviour", () => {
     Object.defineProperty(editor, "isContentEditable", { value: true });
     document.body.append(editor);
     act(() => {
-      editor.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "f", bubbles: true }),
-      );
+      editor.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true }));
     });
 
     expect(requestFullscreen).not.toHaveBeenCalled();
@@ -208,9 +194,7 @@ describe("useFullscreen — behaviour", () => {
 
     function rejectingTarget() {
       const el = document.createElement("div");
-      const requestFullscreen = vi.fn(() =>
-        Promise.reject(new Error("denied")),
-      );
+      const requestFullscreen = vi.fn(() => Promise.reject(new Error("denied")));
       Object.defineProperty(el, "requestFullscreen", {
         configurable: true,
         value: requestFullscreen,
@@ -239,17 +223,13 @@ describe("useFullscreen — behaviour", () => {
     it("reports a rejected exitFullscreen through the typed failure callback", async () => {
       setFullscreenElement(document.createElement("div"));
       const onError = vi.fn();
-      const exitFullscreen = vi.fn(() =>
-        Promise.reject(new Error("exit-failed")),
-      );
+      const exitFullscreen = vi.fn(() => Promise.reject(new Error("exit-failed")));
       Object.defineProperty(document, "exitFullscreen", {
         configurable: true,
         value: exitFullscreen,
       });
       const { ref } = rejectingTarget();
-      const { result } = renderHook(() =>
-        useFullscreen(ref, undefined, true, onError),
-      );
+      const { result } = renderHook(() => useFullscreen(ref, undefined, true, onError));
 
       act(() => {
         result.current.toggle();
@@ -282,9 +262,7 @@ describe("useFullscreen — behaviour", () => {
     const button = document.createElement("button");
     document.body.append(button);
     const focusSpy = vi.spyOn(button, "focus");
-    renderHook(() =>
-      useFullscreen(createRef<HTMLElement>(), { current: button }),
-    );
+    renderHook(() => useFullscreen(createRef<HTMLElement>(), { current: button }));
 
     // Enter fullscreen — focus must NOT move yet.
     setFullscreenElement(document.createElement("div"));
@@ -371,11 +349,8 @@ describe("useFullscreen — reset when the deck surface leaves slides mode", () 
     const onErrorA = vi.fn();
     const onErrorB = vi.fn();
     const { rerender, result } = renderHook(
-      ({
-        onError,
-      }: {
-        readonly onError: (kind: "request" | "exit", error: unknown) => void;
-      }) => useFullscreen(ref, undefined, true, onError),
+      ({ onError }: { readonly onError: (kind: "request" | "exit", error: unknown) => void }) =>
+        useFullscreen(ref, undefined, true, onError),
       { initialProps: { onError: onErrorA } },
     );
 

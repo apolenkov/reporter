@@ -30,9 +30,9 @@ describe("seed profile product scope integrity", () => {
   });
 
   it("rejects a canonical product id absent from the catalogue", () => {
-    expect(() =>
-      assertCanonicalProduct("a0000000-0000-4000-8000-00000000ffff"),
-    ).toThrow(/missing from SEED_PRODUCTS/);
+    expect(() => assertCanonicalProduct("a0000000-0000-4000-8000-00000000ffff")).toThrow(
+      /missing from SEED_PRODUCTS/,
+    );
   });
 
   it("addresses every demo product by stable named id present in the catalogue", () => {

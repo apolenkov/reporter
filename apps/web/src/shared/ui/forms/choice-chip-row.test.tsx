@@ -26,27 +26,17 @@ const CHOICES = [
 
 describe("ChoiceChipRow", () => {
   it("renders one button per choice, labelled per choice.label", () => {
-    render(
-      <ChoiceChipRow choices={CHOICES} value="at-risk" onSelect={vi.fn()} />,
-    );
+    render(<ChoiceChipRow choices={CHOICES} value="at-risk" onSelect={vi.fn()} />);
     for (const button of screen.getAllByRole("button")) {
       expect(button).toHaveClass("min-h-[var(--touch-target-min)]");
       expect(button).not.toHaveClass("md:min-h-[34px]");
     }
-    expect(screen.getByRole("button", { name: "! At Risk" })).toHaveAttribute(
-      "type",
-      "button",
-    );
-    expect(screen.getByRole("button", { name: "✕ Blocked" })).toHaveAttribute(
-      "type",
-      "button",
-    );
+    expect(screen.getByRole("button", { name: "! At Risk" })).toHaveAttribute("type", "button");
+    expect(screen.getByRole("button", { name: "✕ Blocked" })).toHaveAttribute("type", "button");
   });
 
   it("marks the selected choice aria-pressed=true and others false", () => {
-    render(
-      <ChoiceChipRow choices={CHOICES} value="blocked" onSelect={vi.fn()} />,
-    );
+    render(<ChoiceChipRow choices={CHOICES} value="blocked" onSelect={vi.fn()} />);
     expect(screen.getByRole("button", { name: "! At Risk" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -60,9 +50,7 @@ describe("ChoiceChipRow", () => {
   it("calls onSelect when a labelled choice is activated from the keyboard", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
-    render(
-      <ChoiceChipRow choices={CHOICES} value="at-risk" onSelect={onSelect} />,
-    );
+    render(<ChoiceChipRow choices={CHOICES} value="at-risk" onSelect={onSelect} />);
     await user.tab();
     await user.tab();
     await user.keyboard("{Enter}");
@@ -70,15 +58,11 @@ describe("ChoiceChipRow", () => {
   });
 
   it("styles the selected chip with its own bg/color/border and the idle chip with the neutral outline", () => {
-    render(
-      <ChoiceChipRow choices={CHOICES} value="at-risk" onSelect={vi.fn()} />,
-    );
+    render(<ChoiceChipRow choices={CHOICES} value="at-risk" onSelect={vi.fn()} />);
     const selectedBtn = screen.getByRole("button", { name: "! At Risk" });
     expect(selectedBtn.style.background).toBe("var(--color-status-at-risk-bg)");
     expect(selectedBtn.style.color).toBe("var(--color-status-at-risk-fg)");
-    expect(selectedBtn.style.border).toBe(
-      "1.5px solid var(--color-status-dot-at-risk)",
-    );
+    expect(selectedBtn.style.border).toBe("1.5px solid var(--color-status-dot-at-risk)");
     const idleBtn = screen.getByRole("button", { name: "✕ Blocked" });
     expect(idleBtn.style.background).toBe("transparent");
     expect(idleBtn.style.border).toBe("1.5px solid var(--color-border-strong)");

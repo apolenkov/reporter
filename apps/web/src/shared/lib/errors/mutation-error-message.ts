@@ -20,10 +20,7 @@ function isRawValidationIssues(message: string): boolean {
   }
 }
 
-export function mutationErrorMessage(
-  error: unknown,
-  actionFailure: string,
-): string {
+export function mutationErrorMessage(error: unknown, actionFailure: string): string {
   // An empty message names nothing, so the action stands alone.
   if (!(error instanceof Error) || !error.message.trim()) return actionFailure;
   if (

@@ -2,8 +2,7 @@ import { z } from "zod";
 
 // Presence-only validation preserves formatting in accepted multilingual text and emoji.
 /** Whether text has a character safeText treats as visible; clients reuse it to match the server. */
-export const hasVisibleText = (val: string) =>
-  /[^\s\p{Default_Ignorable_Code_Point}]/u.test(val);
+export const hasVisibleText = (val: string) => /[^\s\p{Default_Ignorable_Code_Point}]/u.test(val);
 
 // Null bytes are PostgreSQL-incompatible.
 const noNullBytes = (val: string) => !val.includes("\u0000");
@@ -18,9 +17,7 @@ export const SAFE_TEXT_MAX_LENGTH = 500;
 export const INVISIBLE_TEXT_MESSAGE = "Text must contain visible characters";
 
 /** Zod string for user-facing text: rejects null bytes and invisible-only values. */
-export const safeText = (
-  opts: { readonly min?: number; readonly max?: number } = {},
-) =>
+export const safeText = (opts: { readonly min?: number; readonly max?: number } = {}) =>
   z
     .string()
     .min(opts.min ?? 1)
@@ -99,15 +96,11 @@ export function addNextStepTextIssue(
   },
   ctx: z.RefinementCtx,
 ): void {
-  if (
-    value.nextStepText != null &&
-    (value.type !== "current" || value.workflowStatus === "done")
-  ) {
+  if (value.nextStepText != null && (value.type !== "current" || value.workflowStatus === "done")) {
     ctx.addIssue({
       code: "custom",
       path: ["nextStepText"],
-      message:
-        "Only unfinished current work may have a next-period commitment.",
+      message: "Only unfinished current work may have a next-period commitment.",
     });
   }
 }
@@ -136,12 +129,7 @@ export const periodStatusSchema = z.enum(["open", "published", "reopened"]);
  * Explicit lifecycle state; writers must also update the companion lifecycle fields atomically.
  * Transitions: `openspec/specs/period-dual-state`.
  */
-export const periodStateSchema = z.enum([
-  "scheduled",
-  "open",
-  "published",
-  "archived",
-]);
+export const periodStateSchema = z.enum(["scheduled", "open", "published", "archived"]);
 
 // Payload guard against pathological stage selections; normal is 1–7 stages.
 const MAX_SELECTED_STAGES = 20;
@@ -183,8 +171,7 @@ export function addParentXorIssue(
   ctx.addIssue({
     code: "custom",
     path: [hasActivity ? "activityId" : productPath],
-    message:
-      "A record must have exactly one parent — a product or an activity.",
+    message: "A record must have exactly one parent — a product or an activity.",
   });
   return false;
 }

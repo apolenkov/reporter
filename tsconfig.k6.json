@@ -4,6 +4,7 @@
     "noEmit": true,
     "lib": ["ES2024"],
     "types": ["k6"],
+    "allowImportingTsExtensions": true,
     // k6 strips types itself, so only erasable syntax may appear.
     "erasableSyntaxOnly": true
   },

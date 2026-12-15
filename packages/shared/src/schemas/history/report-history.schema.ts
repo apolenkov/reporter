@@ -6,9 +6,9 @@ import {
   reportStatusSchema,
   trafficLightStatusSchema,
 } from "../primitives/report-primitives.schema.js";
-import { assembledReportSchema } from "../report/report.schema.js";
-import { recordOmissionSummarySchema } from "../report-sections/record-omission.schema.js";
-import { retainedDraftCountsSchema } from "../report-sections/retained-incomplete-records.schema.js";
+import { assembledReportSchema } from "../report/report/report.schema.js";
+import { recordOmissionSummarySchema } from "../report-sections/record-omission-disclosure/record-omission.schema.js";
+import { retainedDraftCountsSchema } from "../report-sections/record-omission-disclosure/retained-incomplete-records.schema.js";
 
 const MAX_PAGE_SIZE = 100;
 

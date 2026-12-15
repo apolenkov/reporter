@@ -50,11 +50,7 @@ export class MockResponse extends Writable {
     this.headers[name] = value;
   }
 
-  override _write(
-    chunk: Buffer,
-    _enc: BufferEncoding,
-    cb: (error?: Error | null) => void,
-  ): void {
+  override _write(chunk: Buffer, _enc: BufferEncoding, cb: (error?: Error | null) => void): void {
     this.chunks.push(Buffer.from(chunk));
     cb();
   }
@@ -68,15 +64,9 @@ export function asResponse(res: MockResponse): Response {
   return res as unknown as Response;
 }
 
-export function makeReq(opts: {
-  cookie?: string;
-  cookieName?: string;
-  file?: string;
-}): Request {
+export function makeReq(opts: { cookie?: string; cookieName?: string; file?: string }): Request {
   return {
-    cookies: opts.cookie
-      ? { [opts.cookieName ?? AUTH_COOKIE_NAME]: opts.cookie }
-      : {},
+    cookies: opts.cookie ? { [opts.cookieName ?? AUTH_COOKIE_NAME]: opts.cookie } : {},
     params: { file: opts.file ?? `${JOB_ID}.pdf` },
   } as unknown as Request;
 }
@@ -100,31 +90,21 @@ export function makePrisma(opts: PrismaStubOptions = {}): PrismaService {
       findUnique: () => Promise.resolve({ isActive: opts.isActive ?? true }),
     },
     viewerGroupAccess: {
-      findMany: () =>
-        Promise.resolve(
-          (opts.viewerGroups ?? []).map((groupId) => ({ groupId })),
-        ),
+      findMany: () => Promise.resolve((opts.viewerGroups ?? []).map((groupId) => ({ groupId }))),
     },
     reportSection: { findFirst: () => Promise.resolve(null) },
     reportingGroup: { findUnique: () => Promise.resolve(null) },
     organization: {
-      findUnique: () =>
-        Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
-      upsert: () =>
-        Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
+      findUnique: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
+      upsert: () => Promise.resolve({ shortName: "Demo", fullName: "Product Team" }),
     },
     pdfExportJob: {
       findUnique: () => Promise.resolve(opts.job ?? null),
     },
     report: {
-      findFirst: () =>
-        Promise.resolve(
-          (opts.reportAuthorized ?? false) ? { id: REPORT_ID } : null,
-        ),
+      findFirst: () => Promise.resolve((opts.reportAuthorized ?? false) ? { id: REPORT_ID } : null),
       findUnique: () =>
-        Promise.resolve(
-          (opts.reportAuthorized ?? false) ? { id: REPORT_ID } : null,
-        ),
+        Promise.resolve((opts.reportAuthorized ?? false) ? { id: REPORT_ID } : null),
     },
   };
   return stub as unknown as PrismaService;

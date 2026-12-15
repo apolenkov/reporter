@@ -5,22 +5,17 @@ import type {
 } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../../lib/logger.js";
+import { createNullLogger } from "../../../../lib/logger/logger.js";
 import type { AiPromptService } from "../../../../modules/ai-prompts/index.js";
 import { createNullAuditLogger } from "../../../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../../../test-utils/stub-app-router-deps.js";
-import { createAppRouter } from "../../trpc.router.js";
+import { createStubAppRouterDeps } from "../../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { createAppRouter } from "../../trpc/trpc.router.js";
 
 const featureKey = "lead-report-assistant" as const;
 const revisionId = "11111111-1111-4111-8111-111111111111";
 const baseRevisionId = "22222222-2222-4222-8222-222222222222";
 const now = new Date("2026-08-10T00:00:00.000Z");
-const slots = [
-  "planner",
-  "planner-repair",
-  "grounded-answer",
-  "citation-repair",
-] as const;
+const slots = ["planner", "planner-repair", "grounded-answer", "citation-repair"] as const;
 const contents: AiPromptContents = {
   planner: "planner prompt",
   "planner-repair": "planner-repair prompt",
@@ -82,17 +77,10 @@ const callerFor = (role: "admin" | "lead") => {
     draft: vi.fn().mockResolvedValue(bundle),
     activate: vi.fn().mockResolvedValue(operation),
     restore: vi.fn().mockResolvedValue(operation),
-    discard: vi
-      .fn()
-      .mockResolvedValue({ featureKey, revisionId, discarded: true }),
-  } satisfies Pick<
-    AiPromptService,
-    "list" | "read" | "draft" | "activate" | "restore" | "discard"
-  >;
+    discard: vi.fn().mockResolvedValue({ featureKey, revisionId, discarded: true }),
+  } satisfies Pick<AiPromptService, "list" | "read" | "draft" | "activate" | "restore" | "discard">;
   return {
-    caller: createAppRouter(
-      createStubAppRouterDeps({ aiPromptService: service }),
-    ).createCaller({
+    caller: createAppRouter(createStubAppRouterDeps({ aiPromptService: service })).createCaller({
       session: {
         userId: `${role}-1`,
         email: `${role}@test.local`,
@@ -117,16 +105,10 @@ describe("admin.aiPrompts procedures", () => {
     await expect(caller.admin.aiPrompts.list()).resolves.toEqual({
       features: [feature],
     });
-    await expect(caller.admin.aiPrompts.get({ featureKey })).resolves.toEqual(
-      feature,
-    );
+    await expect(caller.admin.aiPrompts.get({ featureKey })).resolves.toEqual(feature);
     await expect(caller.admin.aiPrompts.draft(draft)).resolves.toEqual(bundle);
-    await expect(caller.admin.aiPrompts.activate(revision)).resolves.toEqual(
-      operation,
-    );
-    await expect(caller.admin.aiPrompts.restore(revision)).resolves.toEqual(
-      operation,
-    );
+    await expect(caller.admin.aiPrompts.activate(revision)).resolves.toEqual(operation);
+    await expect(caller.admin.aiPrompts.restore(revision)).resolves.toEqual(operation);
     await expect(caller.admin.aiPrompts.discard(revision)).resolves.toEqual({
       featureKey,
       revisionId,
@@ -159,9 +141,7 @@ describe("admin.aiPrompts procedures", () => {
       caller.admin.aiPrompts.restore(revision),
       caller.admin.aiPrompts.discard(revision),
     ];
-    for (const call of calls)
-      await expect(call).rejects.toMatchObject({ code: "FORBIDDEN" });
-    for (const method of Object.values(service))
-      expect(method).not.toHaveBeenCalled();
+    for (const call of calls) await expect(call).rejects.toMatchObject({ code: "FORBIDDEN" });
+    for (const method of Object.values(service)) expect(method).not.toHaveBeenCalled();
   });
 });

@@ -1,11 +1,7 @@
 import { worstCanonicalStatus } from "@weeklyreport/shared";
 import type { CSSProperties } from "react";
 
-import type {
-  Product,
-  StageAssignment,
-  StageStatus,
-} from "../../report-sections";
+import type { Product, StageAssignment, StageStatus } from "../../report-sections";
 import { STATUS_CONFIG, trafficToStageStatus } from "../../report-sections";
 import type { CrossAuthorEntry } from "./sdlc-cross-author";
 
@@ -42,9 +38,7 @@ export function collapsedIndicatorColors(statuses: readonly StageStatus[]): {
 }
 
 function worstOwnStatus(stages: readonly StageAssignment[]): StageStatus {
-  return worstStatusOf(
-    stages.filter((s) => s.ownership === "mine").map((s) => s.status),
-  );
+  return worstStatusOf(stages.filter((s) => s.ownership === "mine").map((s) => s.status));
 }
 
 // Health = max(own, foreign). Foreign is risk-derived via crossAuthors; empty/null no-ops.
@@ -80,9 +74,7 @@ export interface CompletenessState {
 
 export function computeCompleteness(product: Product): CompletenessState {
   const mine = product.stages.filter((s) => s.ownership === "mine");
-  const filled = mine.filter(
-    (s) => s.status !== "empty" || s.coveredByOwnRisk === true,
-  ).length;
+  const filled = mine.filter((s) => s.status !== "empty" || s.coveredByOwnRisk === true).length;
   return {
     filled,
     total: mine.length,

@@ -5,19 +5,16 @@ import jwt from "jsonwebtoken";
 import {
   type AliasKind,
   normalizeEntityReference,
-} from "../domain/entity-alias-index.js";
+} from "../domain/decision-classification/entity-alias-index.js";
 
 const CLARIFICATION_TOKEN_TTL_MINUTES = 5;
 const SECONDS_PER_MINUTE = 60;
-const CLARIFICATION_TOKEN_TTL_SECONDS =
-  CLARIFICATION_TOKEN_TTL_MINUTES * SECONDS_PER_MINUTE;
+const CLARIFICATION_TOKEN_TTL_SECONDS = CLARIFICATION_TOKEN_TTL_MINUTES * SECONDS_PER_MINUTE;
 const MIN_AUTH_JWT_SECRET_LENGTH = 32;
-const CLARIFICATION_TOKEN_PURPOSE =
-  "weeklyreport/lead-report-assistant/clarification/v1";
+const CLARIFICATION_TOKEN_PURPOSE = "weeklyreport/lead-report-assistant/clarification/v1";
 const CLARIFICATION_TOKEN_ALGORITHM = "HS256" as const;
 
-export const CLARIFICATION_TOKEN_KIND =
-  "lead-report-assistant-clarification" as const;
+export const CLARIFICATION_TOKEN_KIND = "lead-report-assistant-clarification" as const;
 export const CLARIFICATION_TOKEN_AUDIENCE = "lead-report-assistant" as const;
 
 export type ClarificationTokenClaims = Readonly<{
@@ -45,16 +42,11 @@ function requireAuthJwtSecret(env: ClarificationTokenEnv): string {
 }
 
 export function deriveClarificationSigningKey(secret: string): string {
-  return createHmac("sha256", secret)
-    .update(CLARIFICATION_TOKEN_PURPOSE)
-    .digest("hex");
+  return createHmac("sha256", secret).update(CLARIFICATION_TOKEN_PURPOSE).digest("hex");
 }
 
 const isAliasKind = (value: unknown): value is AliasKind =>
-  value === "author" ||
-  value === "product" ||
-  value === "activity" ||
-  value === "period";
+  value === "author" || value === "product" || value === "activity" || value === "period";
 
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
@@ -111,10 +103,7 @@ export function createClarificationTokenCodec(env: ClarificationTokenEnv) {
           algorithms: [CLARIFICATION_TOKEN_ALGORITHM],
           audience: CLARIFICATION_TOKEN_AUDIENCE,
         });
-        if (
-          typeof decoded !== "object" ||
-          decoded.kind !== CLARIFICATION_TOKEN_KIND
-        ) {
+        if (typeof decoded !== "object" || decoded.kind !== CLARIFICATION_TOKEN_KIND) {
           return null;
         }
         return parseClaims(decoded, actorId);

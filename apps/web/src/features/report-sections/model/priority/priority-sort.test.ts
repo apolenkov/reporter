@@ -21,12 +21,7 @@ describe("sortByPriorityRank", () => {
       { id: "p1", priorityRank: 1 },
     ];
 
-    expect(sortByPriorityRank(rows).map((r) => r.id)).toEqual([
-      "p1",
-      "p2",
-      "u1",
-      "u2",
-    ]);
+    expect(sortByPriorityRank(rows).map((r) => r.id)).toEqual(["p1", "p2", "u1", "u2"]);
   });
 
   it("keeps duplicate-rank rows adjacent in source order (stable)", () => {

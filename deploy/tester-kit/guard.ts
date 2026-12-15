@@ -1,11 +1,5 @@
 // Shared local target admission; stop must also work without a live API pod.
-import {
-  mkdirSync,
-  readFileSync,
-  rmdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 
 import { capture, fail, isFile, run, warn } from "../shared/proc.ts";
 import { NS, STATE_DIR } from "./env.ts";

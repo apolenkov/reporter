@@ -7,7 +7,7 @@ import express from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../infrastructure/prisma/prisma.service";
-import type { AppLogger } from "../lib/logger";
+import type { AppLogger } from "../lib/logger/logger";
 import type { AutoCarryOverOutcome } from "../modules/carry-over/index.js";
 
 vi.mock("../modules/auth/index.js", () => ({
@@ -18,7 +18,7 @@ vi.mock("../modules/auth/index.js", () => ({
   mountAuthRoutes: vi.fn(),
 }));
 
-vi.mock("./lead-workspace-provisioner", () => ({
+vi.mock("./lead-workspace-provisioner/lead-workspace-provisioner", () => ({
   createProvisionLeadWorkspace: vi.fn(() => vi.fn()),
 }));
 
@@ -76,49 +76,43 @@ describe("mountAuthIngress", () => {
   it.each([
     ["GET", "/auth/dev-login", "dev-login"],
     ["POST", "/auth/logout", "logout"],
-  ] as const)(
-    "rate-limits %s %s before the terminal handler",
-    async (method, path, terminal) => {
-      const app = express();
-      const limiterPaths: string[] = [];
-      const authLimiter = vi.fn<RequestHandler>(
-        (req: Request, res: Response) => {
-          limiterPaths.push(req.path);
-          res.status(429).send("rate limited");
-        },
-      );
-      const autoCarryOver = vi.fn(
-        (targetReportId: string): Promise<AutoCarryOverOutcome> =>
-          Promise.resolve({
-            status: "skipped",
-            targetReportId,
-            reason: "no-prior-period",
-          }),
-      );
+  ] as const)("rate-limits %s %s before the terminal handler", async (method, path, terminal) => {
+    const app = express();
+    const limiterPaths: string[] = [];
+    const authLimiter = vi.fn<RequestHandler>((req: Request, res: Response) => {
+      limiterPaths.push(req.path);
+      res.status(429).send("rate limited");
+    });
+    const autoCarryOver = vi.fn((targetReportId: string): Promise<AutoCarryOverOutcome> =>
+      Promise.resolve({
+        status: "skipped",
+        targetReportId,
+        reason: "no-prior-period",
+      }),
+    );
 
-      mountAuthIngress({
-        app: {} as INestApplication,
-        expressApp: app,
-        logger: createLogger(),
-        prisma: {} as PrismaService,
-        autoCarryOver,
-        authLimiter,
+    mountAuthIngress({
+      app: {} as INestApplication,
+      expressApp: app,
+      logger: createLogger(),
+      prisma: {} as PrismaService,
+      autoCarryOver,
+      authLimiter,
+    });
+
+    const server = await listen(app);
+    const { port } = server.address() as AddressInfo;
+
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`, {
+        method,
       });
 
-      const server = await listen(app);
-      const { port } = server.address() as AddressInfo;
-
-      try {
-        const response = await fetch(`http://127.0.0.1:${port}${path}`, {
-          method,
-        });
-
-        expect(response.status).toBe(429);
-        expect(limiterPaths).toEqual([path.slice("/auth".length)]);
-        expect(terminalHits).not.toContain(terminal);
-      } finally {
-        await close(server);
-      }
-    },
-  );
+      expect(response.status).toBe(429);
+      expect(limiterPaths).toEqual([path.slice("/auth".length)]);
+      expect(terminalHits).not.toContain(terminal);
+    } finally {
+      await close(server);
+    }
+  });
 });

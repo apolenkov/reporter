@@ -24,9 +24,7 @@ export function parseEnvFile(text: string): Record<string, string> {
     if (!trimmed || trimmed.startsWith("#")) continue;
     const splitIndex = trimmed.indexOf("=");
     if (splitIndex > 0) {
-      parsed[trimmed.slice(0, splitIndex).trim()] = trimmed
-        .slice(splitIndex + 1)
-        .trim();
+      parsed[trimmed.slice(0, splitIndex).trim()] = trimmed.slice(splitIndex + 1).trim();
     }
   }
   return parsed;
@@ -116,16 +114,11 @@ export function buildxArgs(
 
 // The registry index of a pushed image must list the release platform. buildx
 // also adds an attestation entry (unknown/unknown), which does not count.
-export function assertPlatformInIndex(
-  rawManifest: string,
-  image: string,
-  platform: string,
-): void {
+export function assertPlatformInIndex(rawManifest: string, image: string, platform: string): void {
   const [os, architecture] = platform.split("/");
   let index: {
     readonly manifests?:
-      | readonly { readonly platform?: Readonly<Record<string, string>> }[]
-      | undefined;
+      readonly { readonly platform?: Readonly<Record<string, string>> }[] | undefined;
   };
   try {
     index = JSON.parse(rawManifest) as typeof index;
@@ -133,13 +126,9 @@ export function assertPlatformInIndex(
     throw new Error(`Registry returned no readable manifest for ${image}.`);
   }
   const listed = (index.manifests ?? []).some(
-    (manifest) =>
-      manifest.platform?.os === os &&
-      manifest.platform?.architecture === architecture,
+    (manifest) => manifest.platform?.os === os && manifest.platform?.architecture === architecture,
   );
   if (!listed) {
-    throw new Error(
-      `${image} does not list platform ${platform} in its registry index.`,
-    );
+    throw new Error(`${image} does not list platform ${platform} in its registry index.`);
   }
 }

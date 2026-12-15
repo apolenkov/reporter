@@ -36,8 +36,7 @@ describe("useEditableListDialog", () => {
 
   it("does NOT reopen when readOnly toggles false→true→false with a stale signal", () => {
     const { result, rerender } = renderHook(
-      ({ readOnly, addSignal }) =>
-        useEditableListDialog<TestEntity>({ readOnly, addSignal }),
+      ({ readOnly, addSignal }) => useEditableListDialog<TestEntity>({ readOnly, addSignal }),
       { initialProps: { readOnly: false, addSignal: 0 } },
     );
 
@@ -67,8 +66,7 @@ describe("useEditableListDialog", () => {
     // Slides/edit remounts the section while LeadForm keeps a stale non-zero
     // addSignal; remount must not auto-open create.
     const first = renderHook(
-      ({ addSignal }) =>
-        useEditableListDialog<TestEntity>({ readOnly: false, addSignal }),
+      ({ addSignal }) => useEditableListDialog<TestEntity>({ readOnly: false, addSignal }),
       { initialProps: { addSignal: 0 } },
     );
     first.rerender({ addSignal: 1 });
@@ -81,8 +79,7 @@ describe("useEditableListDialog", () => {
 
     // Return to edit → the section REMOUNTS carrying the SAME stale signal.
     const second = renderHook(
-      ({ addSignal }) =>
-        useEditableListDialog<TestEntity>({ readOnly: false, addSignal }),
+      ({ addSignal }) => useEditableListDialog<TestEntity>({ readOnly: false, addSignal }),
       { initialProps: { addSignal: 1 } },
     );
     // Must stay closed — the mount-time seed short-circuits the stale signal.

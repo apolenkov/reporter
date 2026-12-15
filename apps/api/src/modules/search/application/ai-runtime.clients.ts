@@ -1,26 +1,20 @@
 import type { EnvConfig } from "../../../infrastructure/config/env.schema.js";
 import type { AiComposedPromptSet } from "../../ai-prompts/index.js";
-import type {
-  AesGcmCredentialCodec,
-  StoredAiProviderRevision,
-} from "../../ai-provider/index.js";
+import type { AesGcmCredentialCodec, StoredAiProviderRevision } from "../../ai-provider/index.js";
 import { toSharedProfile } from "../../ai-provider/index.js";
 import { OpenAiCompatiblePlannerAdapter } from "../infrastructure/openai-compatible.adapters.js";
 import { OpenAiCompatibleAnswerAdapter } from "../infrastructure/openai-compatible.answer-adapter.js";
 import { OpenAiCompatibleEmbeddingAdapter } from "../infrastructure/openai-compatible.embedding-adapter.js";
-import { OpenAiCompatibleTransport } from "../infrastructure/openai-compatible.transport.js";
-import {
-  runtimeOnlyAnswererWithRepair,
-  runtimeOnlyPlannerWithRepair,
-} from "../search.runtime.js";
+import { OpenAiCompatibleTransport } from "../infrastructure/openai-compatible/openai-compatible.transport.js";
+import { runtimeOnlyAnswererWithRepair, runtimeOnlyPlannerWithRepair } from "../search.runtime.js";
 import type {
   EmbeddingPort,
   ReportAssistantAnswerPort,
   ReportAssistantCitationRepairPort,
   ReportAssistantPlannerPort,
   ReportAssistantPlannerRepairPort,
-} from "./report-assistant.ports.js";
-import type { SemanticEmbeddingScope } from "./semantic-embedding.repository.js";
+} from "./report-assistant/report-assistant.ports.js";
+import type { SemanticEmbeddingScope } from "./report-assistant-2/semantic-embedding.repository.js";
 
 export type RuntimeClients = Readonly<{
   planner: ReportAssistantPlannerPort & ReportAssistantPlannerRepairPort;
@@ -41,10 +35,7 @@ export type RuntimeClientEnvironment = Pick<
 
 type RuntimeErrorFactory = () => Error;
 
-const required = <Value>(
-  value: Value | null,
-  createError: RuntimeErrorFactory,
-): Value => {
+const required = <Value>(value: Value | null, createError: RuntimeErrorFactory): Value => {
   if (value === null) throw createError();
   return value;
 };
@@ -78,9 +69,7 @@ const decryptCredential = (
       maskedSuffix:
         role === "generation"
           ? revision.generationCredentialMaskedSuffix
-          : requiredEmbeddingCredential(
-              revision.embeddingCredentialMaskedSuffix,
-            ),
+          : requiredEmbeddingCredential(revision.embeddingCredentialMaskedSuffix),
     },
     { revisionId: revision.id, role },
   );

@@ -62,9 +62,7 @@ describe("RoleGate (ui-role-route-access)", () => {
   it("denies a role outside allowedRoles with the joined label and the role's home", async () => {
     mockedGetServerSession.mockResolvedValue(sessionWithRole("viewer"));
     await renderGate(["head", "admin"]);
-    expect(
-      screen.getByText(/available to the head or admin role only/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/available to the head or admin role only/i)).toBeInTheDocument();
     expectForbiddenWall("/reports/latest");
   });
 

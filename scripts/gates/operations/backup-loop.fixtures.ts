@@ -33,10 +33,7 @@ export const writeCommandStub = (
   body: string,
 ): void => {
   const file = join(bin, name);
-  writeFileSync(
-    file,
-    `#!/bin/sh\nprintf '%s\\n' '${name}' >> '${probeLog}'\n${body}\n`,
-  );
+  writeFileSync(file, `#!/bin/sh\nprintf '%s\\n' '${name}' >> '${probeLog}'\n${body}\n`);
   chmodSync(file, 0o755);
 };
 
@@ -69,9 +66,7 @@ export const createBackupFixture = (
   for (const [name, body] of Object.entries(commandStubs.additional ?? {})) {
     writeCommandStub(bin, probeLog, name, body);
   }
-  const environment = (
-    extraEnv: NodeJS.ProcessEnv = {},
-  ): NodeJS.ProcessEnv => ({
+  const environment = (extraEnv: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
     ...process.env,
     PATH: `${bin}:${path}`,
     PGHOST: "postgres",
@@ -92,10 +87,7 @@ export const createBackupFixture = (
   };
 };
 
-export const runBackup = (
-  overrides: NodeJS.ProcessEnv,
-  commandStubs: BackupCommandStubs = {},
-) => {
+export const runBackup = (overrides: NodeJS.ProcessEnv, commandStubs: BackupCommandStubs = {}) => {
   const { directory, environment, probeLog, timeoutMs } = createBackupFixture(
     overrides,
     commandStubs,

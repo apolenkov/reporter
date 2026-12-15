@@ -48,11 +48,8 @@ import {
   queueDepth,
   redisMemoryUsedBytes,
 } from "../metrics/metrics.registry.js";
-import {
-  DLQMonitorService,
-  type QueueRegistryLike,
-} from "./dlq-monitor.service.js";
-import { QUEUE_NAMES, type QueueName } from "./queue-registry.js";
+import { DLQMonitorService, type QueueRegistryLike } from "./dlq-monitor.service.js";
+import { QUEUE_NAMES, type QueueName } from "./pdf-export/queue-registry.js";
 
 // The service touches the registry/env only in onModuleInit (not exercised by
 // these Redis-free seam tests); minimal stubs satisfy the constructor.
@@ -74,11 +71,7 @@ const STUB_MEMORY_CLIENT = {
 // Seam onto the private, Redis-free logic so it can be tested without a live
 // queue connection.
 interface DlqTestSeam {
-  recordTerminalFailure(
-    name: QueueName,
-    jobId: string,
-    failedReason: string,
-  ): void;
+  recordTerminalFailure(name: QueueName, jobId: string, failedReason: string): void;
 }
 
 function seam(): DlqTestSeam {
@@ -118,11 +111,7 @@ describe("DLQMonitorService.recordTerminalFailure", () => {
   it("counts an early unrecoverable failure that never exhausted retries", () => {
     const inc = vi.spyOn(dlqFailedTotal, "inc");
 
-    seam().recordTerminalFailure(
-      "pdf-export",
-      "job-1-g1",
-      "payload is missing a valid generation",
-    );
+    seam().recordTerminalFailure("pdf-export", "job-1-g1", "payload is missing a valid generation");
 
     expect(inc).toHaveBeenCalledExactlyOnceWith({ queue: "pdf-export" });
   });
@@ -142,9 +131,7 @@ describe("DLQMonitorService.recordTerminalFailure", () => {
 
     seam().recordTerminalFailure("pdf-export", "job-9", "renderer gone");
 
-    expect(error).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining("job-9"),
-    );
+    expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("job-9"));
     const message = String(error.mock.calls[0]?.[0]);
     expect(message).toContain("pdf-export");
     expect(message).toContain("renderer gone");
@@ -187,16 +174,10 @@ describe("DLQMonitorService failed-event wiring", () => {
 
   it("counts 'failed' events and ignores 'waiting'/'delayed' retry transitions", async () => {
     const inc = vi.spyOn(dlqFailedTotal, "inc");
-    const monitor = new DLQMonitorService(
-      STUB_REGISTRY,
-      STUB_ENV,
-      STUB_MEMORY_CLIENT,
-    );
+    const monitor = new DLQMonitorService(STUB_REGISTRY, STUB_ENV, STUB_MEMORY_CLIENT);
     try {
       monitor.onModuleInit();
-      const pdfEvents = queueEventsInstances().find(
-        (instance) => instance.name === "pdf-export",
-      );
+      const pdfEvents = queueEventsInstances().find((instance) => instance.name === "pdf-export");
       expect(pdfEvents?.handlers.failed).toBeTypeOf("function");
       expect(pdfEvents?.handlers.waiting).toBeUndefined();
       expect(pdfEvents?.handlers.delayed).toBeUndefined();
@@ -220,11 +201,7 @@ interface PollSeam {
 }
 
 function pollSeam(registry: QueueRegistryLike): PollSeam {
-  return new DLQMonitorService(
-    registry,
-    STUB_ENV,
-    STUB_MEMORY_CLIENT,
-  ) as unknown as PollSeam;
+  return new DLQMonitorService(registry, STUB_ENV, STUB_MEMORY_CLIENT) as unknown as PollSeam;
 }
 
 describe("DLQMonitorService.pollQueueMetrics", () => {
@@ -262,18 +239,9 @@ describe("DLQMonitorService.pollQueueMetrics", () => {
     expect(depthSet).toHaveBeenCalledTimes(QUEUE_NAMES.length * 3);
     expect(failedSet).toHaveBeenCalledTimes(QUEUE_NAMES.length);
     QUEUE_NAMES.forEach((name, index) => {
-      expect(depthSet).toHaveBeenCalledWith(
-        { queue: name, state: "waiting" },
-        index + 1,
-      );
-      expect(depthSet).toHaveBeenCalledWith(
-        { queue: name, state: "active" },
-        index + 2,
-      );
-      expect(depthSet).toHaveBeenCalledWith(
-        { queue: name, state: "delayed" },
-        index + 3,
-      );
+      expect(depthSet).toHaveBeenCalledWith({ queue: name, state: "waiting" }, index + 1);
+      expect(depthSet).toHaveBeenCalledWith({ queue: name, state: "active" }, index + 2);
+      expect(depthSet).toHaveBeenCalledWith({ queue: name, state: "delayed" }, index + 3);
       expect(failedSet).toHaveBeenCalledWith({ queue: name }, index + 4);
     });
   });

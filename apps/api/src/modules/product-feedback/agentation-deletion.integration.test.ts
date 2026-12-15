@@ -6,10 +6,10 @@ import { createPauseGate } from "../../test-utils/paused-prisma";
 import {
   createTestPrisma,
   disconnectTestPrisma,
-} from "../../test-utils/prisma-test-helper";
-import { AgentationPrismaRepository } from "./agentation.repository";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
+import { AgentationPrismaRepository } from "./agentation/agentation.repository";
+import type { FeedbackAccess } from "./agentation/product-feedback.repository";
 import { AgentationInboxActions } from "./agentation-inbox-actions";
-import type { FeedbackAccess } from "./product-feedback.repository";
 
 describe("Agentation deletion protocol", () => {
   const prisma = createTestPrisma();
@@ -72,36 +72,29 @@ describe("Agentation deletion protocol", () => {
     return { session, input, row };
   }
 
-  it.each(["client", "server"])(
-    "does not recreate a deleted %s ID",
-    async (kind) => {
-      const { session, input, row } = await fixture();
-      await actions.delete(admin, `agentation_${row.id}`);
-      const replay = await repository.addAnnotation(author, session.id, {
-        ...input,
-        id: kind === "client" ? input.id : row.id,
-      });
-      expect(replay?.status).toBe("dismissed");
-      expect(
-        await prisma.agentationAnnotation.count({
-          where: { sessionId: session.id },
-        }),
-      ).toBe(0);
-      const events = await prisma.agentationEvent.findMany({
+  it.each(["client", "server"])("does not recreate a deleted %s ID", async (kind) => {
+    const { session, input, row } = await fixture();
+    await actions.delete(admin, `agentation_${row.id}`);
+    const replay = await repository.addAnnotation(author, session.id, {
+      ...input,
+      id: kind === "client" ? input.id : row.id,
+    });
+    expect(replay?.status).toBe("dismissed");
+    expect(
+      await prisma.agentationAnnotation.count({
         where: { sessionId: session.id },
-      });
-      expect(
-        JSON.stringify(events.map((event) => event.payload)),
-      ).not.toContain(input.comment);
-    },
-  );
+      }),
+    ).toBe(0);
+    const events = await prisma.agentationEvent.findMany({
+      where: { sessionId: session.id },
+    });
+    expect(JSON.stringify(events.map((event) => event.payload))).not.toContain(input.comment);
+  });
 
   it("replays only deletions made after the page snapshot within the authorized session", async () => {
     const { session, row } = await fixture();
     const snapshot = await repository.getSession(author, session.id);
-    expect(snapshot?.annotations?.map((annotation) => annotation.id)).toContain(
-      row.id,
-    );
+    expect(snapshot?.annotations?.map((annotation) => annotation.id)).toContain(row.id);
     await repository.updateAnnotation(admin, row.id, { status: "resolved" });
     expect(
       await repository.deletionEvents(author, session.id, {
@@ -124,11 +117,11 @@ describe("Agentation deletion protocol", () => {
       status: "dismissed",
     });
     expect(
-      await repository.deletionEvents(
-        { ...author, userId: admin.userId },
-        session.id,
-        { after: 0n, through: cursor, limit: 1 },
-      ),
+      await repository.deletionEvents({ ...author, userId: admin.userId }, session.id, {
+        after: 0n,
+        through: cursor,
+        limit: 1,
+      }),
     ).toEqual([]);
     expect(
       await repository.deletionEvents(author, session.id, {
@@ -167,67 +160,59 @@ describe("Agentation deletion protocol", () => {
     ["post", "server"],
     ["delete", "client"],
     ["delete", "server"],
-  ])(
-    "serializes %s first with a concurrent %s ID replay",
-    async (first, kind) => {
-      const { session, input, row } = await fixture();
-      const holder = createPauseGate();
-      const waiting = Promise.withResolvers<void>();
-      const heldClient = prisma.$extends({
-        query: {
-          async $allOperations({ operation, args, query }) {
-            const result: unknown = await query(args);
-            if (operation === "$queryRaw") await holder.pause();
-            return result;
-          },
+  ])("serializes %s first with a concurrent %s ID replay", async (first, kind) => {
+    const { session, input, row } = await fixture();
+    const holder = createPauseGate();
+    const waiting = Promise.withResolvers<undefined>();
+    const heldClient = prisma.$extends({
+      query: {
+        async $allOperations({ operation, args, query }) {
+          const result: unknown = await query(args);
+          if (operation === "$queryRaw") await holder.pause();
+          return result;
         },
-      });
-      const waitingClient = prisma.$extends({
-        query: {
-          async $allOperations({ operation, args, query }) {
-            if (operation === "$queryRaw") waiting.resolve();
-            const result: unknown = await query(args);
-            return result;
-          },
+      },
+    });
+    const waitingClient = prisma.$extends({
+      query: {
+        async $allOperations({ operation, args, query }) {
+          if (operation === "$queryRaw") waiting.resolve(undefined);
+          const result: unknown = await query(args);
+          return result;
         },
-      });
-      const replayInput = {
-        ...input,
-        id: kind === "client" ? input.id : row.id,
-      };
-      const post = (client: typeof heldClient | typeof prisma) =>
-        new AgentationPrismaRepository(client as never).addAnnotation(
-          author,
-          session.id,
-          replayInput,
-        );
-      const remove = (client: typeof heldClient | typeof prisma) =>
-        new AgentationInboxActions(client as never).delete(
-          admin,
-          `agentation_${row.id}`,
-        );
-      const firstOperation =
-        first === "post" ? post(heldClient) : remove(heldClient);
-      try {
-        await holder.paused;
-        const secondOperation =
-          first === "post" ? remove(waitingClient) : post(waitingClient);
-        await waiting.promise;
-        holder.release();
-        await Promise.all([firstOperation, secondOperation]);
-        expect(
-          await prisma.agentationAnnotation.count({
-            where: { sessionId: session.id },
-          }),
-        ).toBe(0);
-        const replay = await post(prisma);
-        expect(replay?.status).toBe("dismissed");
-      } finally {
-        holder.release();
-        await firstOperation;
-      }
-    },
-  );
+      },
+    });
+    const replayInput = {
+      ...input,
+      id: kind === "client" ? input.id : row.id,
+    };
+    const post = (client: typeof heldClient | typeof prisma) =>
+      new AgentationPrismaRepository(client as never).addAnnotation(
+        author,
+        session.id,
+        replayInput,
+      );
+    const remove = (client: typeof heldClient | typeof prisma) =>
+      new AgentationInboxActions(client as never).delete(admin, `agentation_${row.id}`);
+    const firstOperation = first === "post" ? post(heldClient) : remove(heldClient);
+    try {
+      await holder.paused;
+      const secondOperation = first === "post" ? remove(waitingClient) : post(waitingClient);
+      await waiting.promise;
+      holder.release();
+      await Promise.all([firstOperation, secondOperation]);
+      expect(
+        await prisma.agentationAnnotation.count({
+          where: { sessionId: session.id },
+        }),
+      ).toBe(0);
+      const replay = await post(prisma);
+      expect(replay?.status).toBe("dismissed");
+    } finally {
+      holder.release();
+      await firstOperation;
+    }
+  });
 
   it("allows a status writer to finish its event while deletion holds the session", async () => {
     const { session, row } = await fixture();
@@ -253,9 +238,11 @@ describe("Agentation deletion protocol", () => {
         },
       },
     });
-    const status = new AgentationInboxActions(
-      statusClient as never,
-    ).updateStatus(admin, `agentation_${row.id}`, "in_progress");
+    const status = new AgentationInboxActions(statusClient as never).updateStatus(
+      admin,
+      `agentation_${row.id}`,
+      "in_progress",
+    );
     await updated.paused;
     const deletion = new AgentationInboxActions(deleteClient as never).delete(
       admin,

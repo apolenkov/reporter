@@ -8,7 +8,7 @@ import {
   pdfRecoveryJobSchema,
   pdfRecoveryRetryInputSchema,
   pdfRecoveryRetryResultSchema,
-} from "./report-admin.schema.js";
+} from "./report-admin/report-admin.schema.js";
 
 const USER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const REPORT_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -120,9 +120,7 @@ function snapshotWithReminderExecution() {
   };
 }
 
-function firstReminderRule(
-  snapshot: ReturnType<typeof snapshotWithReminderExecution>,
-) {
+function firstReminderRule(snapshot: ReturnType<typeof snapshotWithReminderExecution>) {
   const first = snapshot.reminderRules.at(0);
   if (!first) throw new Error("Missing reminder rule fixture.");
   return first;
@@ -153,9 +151,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
   );
 
   it("accepts a lifecycle-complete execution with its exact current payload", () => {
-    expect(
-      adminSnapshotSchema.safeParse(snapshotWithReminderExecution()).success,
-    ).toBe(true);
+    expect(adminSnapshotSchema.safeParse(snapshotWithReminderExecution()).success).toBe(true);
   });
 
   it("preserves a sent execution against its historical rule after schedule and policy edits", () => {
@@ -235,9 +231,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
     (field) => {
       const snapshot = snapshotWithReminderExecution();
       const { [field]: _omitted, ...withoutRequiredArray } = snapshot;
-      expect(adminSnapshotSchema.safeParse(withoutRequiredArray).success).toBe(
-        false,
-      );
+      expect(adminSnapshotSchema.safeParse(withoutRequiredArray).success).toBe(false);
     },
   );
 
@@ -291,10 +285,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
         errorMessage: "unexpected",
       },
     ],
-    [
-      "queued with sentAt",
-      { status: "queued", sentAt: "2026-08-29T15:01:00.000Z" },
-    ],
+    ["queued with sentAt", { status: "queued", sentAt: "2026-08-29T15:01:00.000Z" }],
     ["queued with error", { status: "queued", errorMessage: "unexpected" }],
     [
       "sending with outcome",
@@ -305,10 +296,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
       },
     ],
     ["failed without error", { status: "failed", errorMessage: null }],
-    [
-      "failed with whitespace-only error",
-      { status: "failed", errorMessage: " ".repeat(3) },
-    ],
+    ["failed with whitespace-only error", { status: "failed", errorMessage: " ".repeat(3) }],
     [
       "failed with sentAt",
       {
@@ -322,9 +310,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
     expect(
       adminSnapshotSchema.safeParse({
         ...snapshot,
-        reminderExecutions: [
-          { ...snapshot.reminderExecutions[0], ...override },
-        ],
+        reminderExecutions: [{ ...snapshot.reminderExecutions[0], ...override }],
       }).success,
     ).toBe(false);
   });
@@ -362,9 +348,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
     expect(
       adminSnapshotSchema.safeParse({
         ...snapshot,
-        reminderExecutions: [
-          { ...snapshot.reminderExecutions[0], ...override },
-        ],
+        reminderExecutions: [{ ...snapshot.reminderExecutions[0], ...override }],
       }).success,
     ).toBe(false);
   });
@@ -388,9 +372,7 @@ describe("adminReportPeriodSchema — publication recovery", () => {
         status: "published",
       }).success,
     ).toBe(false);
-    expect(adminReportPeriodSchema.safeParse(publishedPeriod).success).toBe(
-      true,
-    );
+    expect(adminReportPeriodSchema.safeParse(publishedPeriod).success).toBe(true);
     expect(
       adminReportPeriodSchema.safeParse({
         ...lifecycle,
@@ -460,9 +442,7 @@ describe("adminReportPeriodSchema — week label recovery", () => {
   it("requires the nullable admin-owned week label", () => {
     expect(adminReportPeriodSchema.safeParse(draft).success).toBe(true);
     const { weekLabel: _omitted, ...withoutWeekLabel } = draft;
-    expect(adminReportPeriodSchema.safeParse(withoutWeekLabel).success).toBe(
-      false,
-    );
+    expect(adminReportPeriodSchema.safeParse(withoutWeekLabel).success).toBe(false);
   });
 });
 
@@ -491,21 +471,15 @@ describe("PDF export recovery contracts", () => {
   it.each(["queued", "completed"] as const)(
     "rejects a recovery list row in the %s state",
     (status) => {
-      expect(
-        pdfRecoveryJobSchema.safeParse({ ...recoveryJob, status }).success,
-      ).toBe(false);
+      expect(pdfRecoveryJobSchema.safeParse({ ...recoveryJob, status }).success).toBe(false);
     },
   );
 
   it("wraps one DB-backed recovery page, empty or populated", () => {
     expect(
-      pdfRecoveryJobListSchema.parse({ jobs: [recoveryJob], nextCursor: null })
-        .jobs,
+      pdfRecoveryJobListSchema.parse({ jobs: [recoveryJob], nextCursor: null }).jobs,
     ).toHaveLength(1);
-    expect(
-      pdfRecoveryJobListSchema.safeParse({ jobs: [], nextCursor: null })
-        .success,
-    ).toBe(true);
+    expect(pdfRecoveryJobListSchema.safeParse({ jobs: [], nextCursor: null }).success).toBe(true);
   });
 
   it("carries the last row as the next-page cursor", () => {
@@ -520,10 +494,9 @@ describe("PDF export recovery contracts", () => {
         nextCursor: cursor,
       }).nextCursor,
     ).toEqual(cursor);
-    expect(
-      pdfRecoveryCursorSchema.safeParse({ ...cursor, jobId: "not-a-uuid" })
-        .success,
-    ).toBe(false);
+    expect(pdfRecoveryCursorSchema.safeParse({ ...cursor, jobId: "not-a-uuid" }).success).toBe(
+      false,
+    );
   });
 
   it("round-trips the generation-bound retry input", () => {

@@ -1,18 +1,9 @@
 /** Presses a series of controls inside the page: one browser call for many presses. */
-import {
-  DOM_GRACE_MS,
-  MAX_QUIET_MS,
-  QUIET_MS,
-  RETURN_WAIT_MS,
-} from "./constants.ts";
-import type { Browser } from "./driver.ts";
-import {
-  pageProbeScript,
-  type ProbedControl,
-  SIGNATURE_ONLY,
-} from "./probe.ts";
-import { SELECT_ASSIGNMENT } from "./select-script.ts";
-import { VISIBILITY_SCRIPT } from "./visibility.ts";
+import { DOM_GRACE_MS, MAX_QUIET_MS, QUIET_MS, RETURN_WAIT_MS } from "./constants.ts";
+import type { Browser } from "./crawl/driver.ts";
+import { pageProbeScript, type ProbedControl, SIGNATURE_ONLY } from "./pairwise/probe.ts";
+import { SELECT_ASSIGNMENT } from "./report/select-script.ts";
+import { VISIBILITY_SCRIPT } from "./states/visibility.ts";
 
 export type PressLog = Readonly<{ kind: string; detail: string }>;
 
@@ -296,9 +287,7 @@ export function escapeState(browser: Browser): string {
 /** tRPC requests since the last call (counted from page load, so a fresh document reports its own). */
 export function takeRequests(browser: Browser): number {
   return Number(
-    browser.evaluate(
-      `(() => { const S = ${HOOKS}; const n = S.req; S.req = 0; return n; })()`,
-    ),
+    browser.evaluate(`(() => { const S = ${HOOKS}; const n = S.req; S.req = 0; return n; })()`),
   );
 }
 
@@ -315,9 +304,7 @@ export function recoverResults(browser: Browser): Readonly<{
   error: unknown;
 }> {
   try {
-    const raw = browser.evaluate(
-      "sessionStorage.getItem('__crawlRes') ?? '[]'",
-    );
+    const raw = browser.evaluate("sessionStorage.getItem('__crawlRes') ?? '[]'");
     return { results: JSON.parse(String(raw)) as PressResult[], error: null };
   } catch (error) {
     return { results: [], error };
@@ -325,11 +312,7 @@ export function recoverResults(browser: Browser): Readonly<{
 }
 
 /** Waits, driven by DOM mutations, until the page state equals `baseline` or `ms` pass; returns the state seen last. */
-export function waitForState(
-  browser: Browser,
-  baseline: string,
-  ms = RETURN_WAIT_MS,
-): string {
+export function waitForState(browser: Browser, baseline: string, ms = RETURN_WAIT_MS): string {
   return String(
     browser.evaluate(`(async () => {
   const S = ${HOOKS};

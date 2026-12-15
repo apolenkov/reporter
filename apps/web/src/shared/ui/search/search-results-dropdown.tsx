@@ -3,12 +3,7 @@ import { type ReactNode, useEffect } from "react";
 
 import { formatDateWithYear } from "../../lib/format/format-date";
 import { searchOmissionNote } from "../../lib/format/record-omission-text";
-import {
-  renderSnippet,
-  searchOptionId,
-  targetUrlFor,
-  TYPE_BADGE,
-} from "./search-input-utils";
+import { renderSnippet, searchOptionId, targetUrlFor, TYPE_BADGE } from "./search-input-utils";
 
 export interface SearchResultsDropdownProps {
   readonly resultsId: string;
@@ -165,8 +160,7 @@ export function SearchResultsDropdown({
 }: SearchResultsDropdownProps) {
   const showEmpty = !isError && !isFetching && hits.length === 0;
   // Said beside the results, zero hits included, once a search has answered.
-  const omissionNote =
-    omissions && !isError && !isFetching ? searchOmissionNote(omissions) : null;
+  const omissionNote = omissions && !isError && !isFetching ? searchOmissionNote(omissions) : null;
   useRevealActiveOption(resultsId, activeIndex);
 
   return (

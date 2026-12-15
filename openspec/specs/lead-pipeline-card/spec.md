@@ -70,7 +70,7 @@ by the current lead's OWN non-empty staged risk. A risk is the lead's
 input about that stage, so a stage the lead never explicitly set still
 counts when their own risk covers it. The counter MUST be derived from a
 `coveredByOwnRisk` annotation placed on the raw stage by the read-model
-mapper (`mapLeadProducts` in `apps/web/src/features/report-sections/model/lead-form.ts`),
+mapper (`mapLeadProducts` in `apps/web/src/features/report-sections/model/lead-form-2/lead-form.ts`),
 where `computeCompleteness` counts a stage when
 `status !== "empty" || coveredByOwnRisk`. Foreign coverage MUST NOT inflate the
 counter:
@@ -116,7 +116,7 @@ floored display state.
 
 A stage chip MUST visually distinguish risk-covered from explicit
 status. The chip in `SdlcPipeline`
-(`apps/web/src/features/period/ui/sdlc-pipeline.tsx`) MUST visually
+(`apps/web/src/features/period/ui/report-history-toolbar/sdlc-pipeline.tsx`) MUST visually
 distinguish a stage that is addressed because it is `coveredByOwnRisk`
 from a stage that is addressed because the lead set an explicit status,
 even when both render at the same severity color. The distinction MUST

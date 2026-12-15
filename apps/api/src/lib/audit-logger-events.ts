@@ -8,10 +8,7 @@ export type AuditEmit = (
   payload: { event: AuditEvent } & Record<string, unknown>,
 ) => void;
 
-type ActorFields = Pick<
-  Parameters<AuditLogger["loginSuccess"]>[0],
-  "userId" | "role" | "ip"
->;
+type ActorFields = Pick<Parameters<AuditLogger["loginSuccess"]>[0], "userId" | "role" | "ip">;
 
 function pickActor(input: ActorFields): ActorFields {
   return { userId: input.userId, role: input.role, ip: input.ip };
@@ -75,9 +72,7 @@ export function createAuthorizationAuditEvents(
   };
 }
 
-export function createMutationAuditEvents(
-  emit: AuditEmit,
-): Pick<AuditLogger, "mutation"> {
+export function createMutationAuditEvents(emit: AuditEmit): Pick<AuditLogger, "mutation"> {
   return {
     mutation(input) {
       emit(input.status === "success" ? "info" : "warn", {
@@ -138,10 +133,7 @@ const CRON_ACTOR = {
 
 export function createPeriodCronAuditEvents(
   emit: AuditEmit,
-): Pick<
-  AuditLogger,
-  "periodAutoCreate" | "periodAutoPublish" | "periodAutoArchive"
-> {
+): Pick<AuditLogger, "periodAutoCreate" | "periodAutoPublish" | "periodAutoArchive"> {
   return {
     periodAutoCreate(input) {
       emit("info", {

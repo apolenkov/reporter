@@ -1,9 +1,6 @@
 "use client";
 
-import type {
-  InvalidateQueryFilters,
-  QueryClient,
-} from "@tanstack/react-query";
+import type { InvalidateQueryFilters, QueryClient } from "@tanstack/react-query";
 
 import type { TRPCProxy } from "../trpc/trpc";
 
@@ -27,10 +24,7 @@ export function invalidateLeadForm(qc: QueryClient, trpc: TRPCProxy): void {
   invalidate(qc, trpc.leadForm.byPeriod.pathFilter());
 }
 
-export function invalidateLeadPlanOutcome(
-  qc: QueryClient,
-  trpc: TRPCProxy,
-): void {
+export function invalidateLeadPlanOutcome(qc: QueryClient, trpc: TRPCProxy): void {
   invalidateLeadForm(qc, trpc);
   invalidate(qc, trpc.leadForm.statusOverview.pathFilter());
 }
@@ -53,10 +47,7 @@ export function invalidateLeadHistory(qc: QueryClient, trpc: TRPCProxy): void {
 
 // Period edits and lifecycle transitions change report and period projections,
 // regardless of which screen initiated the mutation.
-export function invalidatePeriodLifecycle(
-  qc: QueryClient,
-  trpc: TRPCProxy,
-): void {
+export function invalidatePeriodLifecycle(qc: QueryClient, trpc: TRPCProxy): void {
   invalidateDashboard(qc, trpc);
   invalidateLeadForm(qc, trpc);
   invalidateLeadHistory(qc, trpc);
@@ -72,10 +63,7 @@ export function invalidatePeriodLifecycle(
 
 // Submission revocation changes both report projections and the live activity
 // stream shown beside them on the dashboard.
-export function invalidateSubmissionDashboard(
-  qc: QueryClient,
-  trpc: TRPCProxy,
-): void {
+export function invalidateSubmissionDashboard(qc: QueryClient, trpc: TRPCProxy): void {
   invalidateDashboard(qc, trpc);
   invalidate(qc, trpc.activity.live.pathFilter());
 }

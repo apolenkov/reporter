@@ -11,11 +11,7 @@ export default async function HeadReportPage({ searchParams }: Props) {
   const resolvedAuthorId = typeof authorId === "string" ? authorId : undefined;
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="min-h-screen bg-[var(--color-background)]"
-    >
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[var(--color-background)]">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <WeeklyReportPage authorId={resolvedAuthorId} redirectToCanonical />
       </div>

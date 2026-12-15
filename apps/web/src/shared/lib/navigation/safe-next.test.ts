@@ -10,15 +10,11 @@ describe("sanitizeNext — same-origin redirect validation", () => {
   });
 
   it("preserves the query string and hash of a same-origin path", () => {
-    expect(sanitizeNext("/admin?tab=products#top", FALLBACK)).toBe(
-      "/admin?tab=products#top",
-    );
+    expect(sanitizeNext("/admin?tab=products#top", FALLBACK)).toBe("/admin?tab=products#top");
   });
 
   it("rejects the backslash bypass (slash then backslash)", () => {
-    expect(sanitizeNext(String.raw`/\other.example.test`, FALLBACK)).toBe(
-      FALLBACK,
-    );
+    expect(sanitizeNext(String.raw`/\other.example.test`, FALLBACK)).toBe(FALLBACK);
   });
 
   it("rejects the scheme-relative bypass //other.example.test", () => {
@@ -41,9 +37,7 @@ describe("sanitizeNext — same-origin redirect validation", () => {
   });
 
   it("rejects a leading-backslash target", () => {
-    expect(sanitizeNext(String.raw`\other.example.test`, FALLBACK)).toBe(
-      FALLBACK,
-    );
+    expect(sanitizeNext(String.raw`\other.example.test`, FALLBACK)).toBe(FALLBACK);
   });
 
   it("falls back when the target is empty or absent", () => {

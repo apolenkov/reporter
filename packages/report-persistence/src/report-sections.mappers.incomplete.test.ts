@@ -8,8 +8,7 @@ import {
 
 type Row = Parameters<typeof mapPrismaToReportSection>[0];
 
-const id = (suffix: number) =>
-  `10000000-0000-4000-8000-${suffix.toString().padStart(12, "0")}`;
+const id = (suffix: number) => `10000000-0000-4000-8000-${suffix.toString().padStart(12, "0")}`;
 
 const OWNED = id(4);
 const REFERENCED_BY_COMPLETE = id(5);
@@ -84,9 +83,7 @@ const section = (records: {
             id: OWNED,
             name: "Owned",
             archived: false,
-            stageAssignments: [
-              { stageId: id(14), stage: { name: STAGE, sortOrder: 1 } },
-            ],
+            stageAssignments: [{ stageId: id(14), stage: { name: STAGE, sortOrder: 1 } }],
             groupProducts: [],
           },
         },
@@ -114,11 +111,7 @@ const MIXED = section({
   risks: [
     risk(20, { projectId: OWNED, projectName: "Owned" }, NO_MITIGATION),
     risk(21, { activityId: ACTIVITY }, NO_DETAILS),
-    risk(
-      22,
-      { projectId: REFERENCED_BY_INCOMPLETE, projectName: "Private" },
-      NO_DETAILS,
-    ),
+    risk(22, { projectId: REFERENCED_BY_INCOMPLETE, projectName: "Private" }, NO_DETAILS),
   ],
   decisions: [
     decision(30, REFERENCED_BY_COMPLETE, "Shared", "Scope moves"),
@@ -137,9 +130,7 @@ describe("complete section projection", () => {
   it("does not let an incomplete blocked risk floor a Product or an Activity", () => {
     const read = mapPrismaToReportSection(MIXED);
 
-    expect(read.projects).toMatchObject([
-      { projectId: OWNED, trafficLight: "green" },
-    ]);
+    expect(read.projects).toMatchObject([{ projectId: OWNED, trafficLight: "green" }]);
     expect(read.activities).toMatchObject([
       { activityId: ACTIVITY, derivedStatus: "green", alarmFloor: null },
     ]);
@@ -205,8 +196,6 @@ describe("author section read", () => {
     const own = mapPrismaToAuthorReportSection(MIXED);
 
     expect(own.projects).toMatchObject([{ trafficLight: "green" }]);
-    expect(own.activities).toMatchObject([
-      { derivedStatus: "green", alarmFloor: null },
-    ]);
+    expect(own.activities).toMatchObject([{ derivedStatus: "green", alarmFloor: null }]);
   });
 });

@@ -2,14 +2,8 @@ import { reminderPolicySchema } from "@weeklyreport/shared";
 import { z } from "zod";
 
 import type { ReminderAdminService } from "../../../../modules/admin/index.js";
-import {
-  mapDomainError,
-  withDomainErrorMapping,
-} from "../../trpc.error-mapper.js";
-import {
-  adminProcedure,
-  captureMutationAuditInputMiddleware,
-} from "../../trpc.middleware.js";
+import { mapDomainError, withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
+import { adminProcedure, captureMutationAuditInputMiddleware } from "../../trpc/trpc.middleware.js";
 
 export interface AdminReminderPoliciesDeps {
   readonly reminderAdminService: ReminderAdminService;
@@ -27,8 +21,7 @@ function buildSavePolicy(deps: AdminReminderPoliciesDeps) {
     .use(captureMutationAuditInputMiddleware)
     .mutation(async ({ ctx, input }) => {
       try {
-        const { policy, created } =
-          await deps.reminderAdminService.savePolicy(input);
+        const { policy, created } = await deps.reminderAdminService.savePolicy(input);
         ctx.auditLogger.policySave({
           userId: ctx.session.userId,
           role: ctx.session.role,
@@ -65,9 +58,7 @@ function buildRemovePolicy(deps: AdminReminderPoliciesDeps) {
     });
 }
 
-export function createAdminReminderPoliciesProcedures(
-  deps: AdminReminderPoliciesDeps,
-) {
+export function createAdminReminderPoliciesProcedures(deps: AdminReminderPoliciesDeps) {
   return {
     listPolicies: buildListPolicies(deps),
     savePolicy: buildSavePolicy(deps),

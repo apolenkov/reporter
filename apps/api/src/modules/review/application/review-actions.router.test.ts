@@ -1,17 +1,11 @@
-import type {
-  ReviewAcknowledgementView,
-  UserSession,
-} from "@weeklyreport/shared";
+import type { ReviewAcknowledgementView, UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createAppRouter } from "../../../infrastructure/trpc/trpc.router.js";
-import { createNullLogger } from "../../../lib/logger.js";
+import { createAppRouter } from "../../../infrastructure/trpc/trpc/trpc.router.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../../test-utils/stub-app-router-deps.js";
-import {
-  type ReviewActionsRepository,
-  ReviewActionsService,
-} from "./review-actions.service.js";
+import { createStubAppRouterDeps } from "../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { type ReviewActionsRepository, ReviewActionsService } from "./review-actions.service.js";
 
 const VALID_UUID = "00000000-0000-4000-8000-000000000000";
 
@@ -159,10 +153,7 @@ function rosterCaller(
 describe("review.acknowledgements response contract", () => {
   // Root adopted own-receipt-only Viewer payloads.
   it("Viewer receives only their four-field receipt", async () => {
-    const { caller, getViewerCanReview } = rosterCaller("viewer", [
-      PEER_ACK,
-      OWN_ACK,
-    ]);
+    const { caller, getViewerCanReview } = rosterCaller("viewer", [PEER_ACK, OWN_ACK]);
     await expect(
       caller.review.acknowledgements({
         reportId: REPORT_ID,
@@ -234,19 +225,16 @@ describe("review.acknowledgements response contract", () => {
     },
   );
 
-  it.each(["viewer", "head"] as const)(
-    "%s cannot read a foreign group",
-    async (role) => {
-      const { caller, listAcknowledgements } = rosterCaller(role);
-      await expect(
-        caller.review.acknowledgements({
-          reportId: REPORT_ID,
-          groupId: FOREIGN_GROUP_ID,
-        }),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
-      expect(listAcknowledgements).not.toHaveBeenCalled();
-    },
-  );
+  it.each(["viewer", "head"] as const)("%s cannot read a foreign group", async (role) => {
+    const { caller, listAcknowledgements } = rosterCaller(role);
+    await expect(
+      caller.review.acknowledgements({
+        reportId: REPORT_ID,
+        groupId: FOREIGN_GROUP_ID,
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(listAcknowledgements).not.toHaveBeenCalled();
+  });
 
   it("Admin retains the named roster outside their reporting group", async () => {
     const foreignAck = { ...PEER_ACK, groupId: FOREIGN_GROUP_ID };

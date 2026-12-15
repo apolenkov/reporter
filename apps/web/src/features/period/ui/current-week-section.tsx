@@ -18,10 +18,8 @@ import { usePauseReason } from "../model/controls/use-pause-reason";
 import { useScrollFade } from "../model/controls/use-scroll-fade";
 import { AddItemButton } from "./current-week-add-button";
 import type { CurrentWeekSectionProps } from "./current-week-section.types";
-import { PauseReasonDialog } from "./pause-reason-dialog";
-type CurrentWeekItemHandlers = ReturnType<
-  typeof createEditableListHandlers<KanbanItem>
->;
+import { PauseReasonDialog } from "./lead-history-skeleton/pause-reason-dialog";
+type CurrentWeekItemHandlers = ReturnType<typeof createEditableListHandlers<KanbanItem>>;
 type PauseReasonPrompt = ReturnType<typeof usePauseReason<KanbanItem>>;
 
 // Bind a card renderer to this section's props; the grid calls it per item.
@@ -45,9 +43,7 @@ function createItemRenderer({
       onDelete={handlers.handleDelete}
       onMarkComplete={props.onMarkComplete}
       onMoveToNextWeek={props.onMoveToNextWeek}
-      {...(props.onPauseItem && !props.readOnly
-        ? { onPause: () => pause.request(item) }
-        : {})}
+      {...(props.onPauseItem && !props.readOnly ? { onPause: () => pause.request(item) } : {})}
     />
   );
 }
@@ -86,8 +82,7 @@ function ScrollFadeOverlay() {
     <div
       className="pointer-events-none absolute bottom-0 left-0 right-0 h-12 rounded-b-lg"
       style={{
-        background:
-          "linear-gradient(to bottom, transparent, var(--color-card))",
+        background: "linear-gradient(to bottom, transparent, var(--color-card))",
       }}
       aria-hidden="true"
     />

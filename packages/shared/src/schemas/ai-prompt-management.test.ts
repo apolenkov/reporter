@@ -55,9 +55,7 @@ const validBundleRead = () => ({
 
 describe("AI prompt management contracts", () => {
   it("accepts only registered feature keys", () => {
-    expect(aiFeatureKeySchema.safeParse("lead-report-assistant").success).toBe(
-      true,
-    );
+    expect(aiFeatureKeySchema.safeParse("lead-report-assistant").success).toBe(true);
     expect(aiFeatureKeySchema.safeParse("future-feature").success).toBe(false);
   });
 
@@ -104,21 +102,15 @@ describe("AI prompt management contracts", () => {
     ).toBe(false);
   });
 
-  it.each(AI_PROMPT_SLOT_KEYS)(
-    "rejects a bundle missing locked core slot %s",
-    (slot) => {
-      const bundle = validBundleRead();
-      const lockedCoreSnapshot = Object.fromEntries(
-        Object.entries(bundle.lockedCoreSnapshot).filter(
-          ([key]) => key !== slot,
-        ),
-      );
-      expect(
-        aiPromptBundleReadSchema.safeParse({ ...bundle, lockedCoreSnapshot })
-          .success,
-      ).toBe(false);
-    },
-  );
+  it.each(AI_PROMPT_SLOT_KEYS)("rejects a bundle missing locked core slot %s", (slot) => {
+    const bundle = validBundleRead();
+    const lockedCoreSnapshot = Object.fromEntries(
+      Object.entries(bundle.lockedCoreSnapshot).filter(([key]) => key !== slot),
+    );
+    expect(aiPromptBundleReadSchema.safeParse({ ...bundle, lockedCoreSnapshot }).success).toBe(
+      false,
+    );
+  });
 
   it("requires every slot and enforces safe text limits", () => {
     expect(
@@ -156,9 +148,7 @@ describe("AI prompt management contracts", () => {
   });
 
   it("pins the shared composition separator bytes", () => {
-    expect(AI_PROMPT_EDITABLE_TAIL_SEPARATOR).toBe(
-      "\n\nOperator guidance (editable tail):\n",
-    );
+    expect(AI_PROMPT_EDITABLE_TAIL_SEPARATOR).toBe("\n\nOperator guidance (editable tail):\n");
   });
 
   it("accepts a composed slot at the derived effective-prompt boundary", () => {
@@ -203,9 +193,7 @@ describe("AI prompt management contracts", () => {
     });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues).toContainEqual(
-        expect.objectContaining({ path: ["slots"] }),
-      );
+      expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ["slots"] }));
     }
   });
 });

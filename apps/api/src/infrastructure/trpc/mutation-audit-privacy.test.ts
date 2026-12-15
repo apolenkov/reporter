@@ -3,13 +3,13 @@ import type { UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
 import {
   captureMutationAuditInputMiddleware,
   protectedProcedure,
   router,
-} from "./trpc.middleware.js";
+} from "./trpc/trpc.middleware.js";
 
 const PRIVATE_INPUT = {
   id: "safe-target-id",
@@ -22,9 +22,7 @@ const PRIVATE_INPUT = {
   body: "raw transport body",
 } as const;
 
-const PRIVATE_VALUES = Object.values(PRIVATE_INPUT).filter(
-  (value) => value !== PRIVATE_INPUT.id,
-);
+const PRIVATE_VALUES = Object.values(PRIVATE_INPUT).filter((value) => value !== PRIVATE_INPUT.id);
 
 const privateInputSchema = z.object({
   id: z.string(),
@@ -148,24 +146,15 @@ describe("mutation audit privacy boundary", () => {
       nested: { id: "unknown-nested-id" },
     } as { safe: string });
 
-    const event = mutation.mock.calls[0]?.[0] as
-      Record<string, unknown> | undefined;
+    const event = mutation.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
     expect(event).not.toHaveProperty("target");
     expect(event).not.toHaveProperty("targets");
     expect(create).toHaveBeenCalledWith({
       data: expect.objectContaining({ targetId: null }) as unknown,
     });
-    expect(JSON.stringify(mutation.mock.calls)).not.toContain(
-      "unknown-nested-id",
-    );
-    expect(JSON.stringify(mutation.mock.calls)).not.toContain(
-      "unknown-top-level-id",
-    );
-    expect(JSON.stringify(create.mock.calls)).not.toContain(
-      "unknown-nested-id",
-    );
-    expect(JSON.stringify(create.mock.calls)).not.toContain(
-      "unknown-top-level-id",
-    );
+    expect(JSON.stringify(mutation.mock.calls)).not.toContain("unknown-nested-id");
+    expect(JSON.stringify(mutation.mock.calls)).not.toContain("unknown-top-level-id");
+    expect(JSON.stringify(create.mock.calls)).not.toContain("unknown-nested-id");
+    expect(JSON.stringify(create.mock.calls)).not.toContain("unknown-top-level-id");
   });
 });

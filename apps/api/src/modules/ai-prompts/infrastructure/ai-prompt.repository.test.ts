@@ -2,10 +2,7 @@ import { AiPromptBundleLifecycle } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import {
-  AiPromptRepository,
-  type NewAiPromptBundleRevision,
-} from "./ai-prompt.repository.js";
+import { AiPromptRepository, type NewAiPromptBundleRevision } from "./ai-prompt.repository.js";
 
 const featureKey = "lead-report-assistant";
 const revisionId = "659b2767-0f86-41e2-b025-49730ca010e4";
@@ -54,9 +51,7 @@ const buildHarness = () => {
   const create = vi.fn().mockResolvedValue(revision({ revision: 2 }));
   const updateMany = vi.fn().mockResolvedValue({ count: 1 });
   const controlUpsert = vi.fn().mockResolvedValue(undefined);
-  const controlFindUnique = vi
-    .fn()
-    .mockResolvedValue({ activeRevisionId: oldRevisionId });
+  const controlFindUnique = vi.fn().mockResolvedValue({ activeRevisionId: oldRevisionId });
   const providerControlFindUnique = vi
     .fn()
     .mockResolvedValue({ enabled: true, activeConfigurationId: oldRevisionId });
@@ -79,9 +74,8 @@ const buildHarness = () => {
     },
     aiPromptBundleRevision: { aggregate, create, updateMany },
   };
-  const transactionRunner = vi.fn(
-    (callback: (value: typeof transaction) => unknown) =>
-      Promise.resolve(callback(transaction)),
+  const transactionRunner = vi.fn((callback: (value: typeof transaction) => unknown) =>
+    Promise.resolve(callback(transaction)),
   );
   const prisma = {
     $transaction: transactionRunner,
@@ -129,9 +123,7 @@ describe("AiPromptRepository", () => {
   it("conditionally deletes only draft and failed revisions", async () => {
     const harness = buildHarness();
 
-    await expect(
-      harness.repository.discardDisposable(featureKey, revisionId),
-    ).resolves.toBe(true);
+    await expect(harness.repository.discardDisposable(featureKey, revisionId)).resolves.toBe(true);
     expect(
       (
         harness.prisma.aiPromptBundleRevision as unknown as {
@@ -181,10 +173,7 @@ describe("AiPromptRepository", () => {
       Readonly<{ where: Readonly<Record<string, unknown>> }>,
     ][];
     expect(
-      updateCalls.some(
-        ([input]) =>
-          input.where.servingContractVersion === servingContractVersion,
-      ),
+      updateCalls.some(([input]) => input.where.servingContractVersion === servingContractVersion),
     ).toBe(true);
   });
 
@@ -203,9 +192,7 @@ describe("AiPromptRepository", () => {
 
   it("reports a lost supersede compare-and-set without moving the feature pointer", async () => {
     const harness = buildHarness();
-    harness.updateMany
-      .mockResolvedValueOnce({ count: 1 })
-      .mockResolvedValueOnce({ count: 0 });
+    harness.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
 
     await expect(
       harness.repository.activate(featureKey, revisionId, {

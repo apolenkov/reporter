@@ -14,14 +14,14 @@ export default mergeConfig(
   baseConfig,
   defineConfig({
     test: {
-      setupFiles: ["./src/test-utils/test-env.setup.ts"],
+      setupFiles: ["./src/test-utils/test-env/test-env.setup.ts"],
       include: ["src/**/*.test.ts"],
       // The Redis isolation test asserts the unit contour only; this contour
       // deliberately targets the guarded Redis from `.env.test` (C2139).
       exclude: [
         "**/dist/**",
         "**/node_modules/**",
-        "src/test-utils/test-env.redis-isolation.test.ts",
+        "src/test-utils/prisma-test-helper/test-env.redis-isolation.test.ts",
       ],
       fileParallelism: false,
       maxWorkers: 1,
@@ -29,7 +29,7 @@ export default mergeConfig(
         include: ["src/**/*.ts"],
         exclude: [
           "src/**/*.test.ts",
-          "src/**/__tests__/**",
+          "src/**/tests/**",
           "src/**/test-utils/**",
           "src/main.ts",
           "src/**/*.module.ts",

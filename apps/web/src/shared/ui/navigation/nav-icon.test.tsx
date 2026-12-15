@@ -5,7 +5,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { NavIcon } from "./nav-icon";
-import { NAV_LINKS } from "./nav-links";
+import { NAV_LINKS } from "./nav-links/nav-links";
 
 describe("NavIcon", () => {
   it("gives every nav link except Feedback an icon, Trends included", () => {

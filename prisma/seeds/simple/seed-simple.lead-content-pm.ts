@@ -1,12 +1,8 @@
 import { ItemWorkflowStatus } from "@prisma/client";
 
-import {
-  LEAD_CLOUD_PM,
-  LEAD_DEVOPS_PM,
-  LEAD_MOBILE_PM,
-} from "./seed-simple.ids.js";
+import { LEAD_CLOUD_PM, LEAD_DEVOPS_PM, LEAD_MOBILE_PM } from "./seed-simple.ids.js";
 import type { LeadContent } from "./seed-simple.leads.js";
-import { ACTIVE_MONDAY, plusDaysUTC } from "./seed-simple.period.js";
+import { ACTIVE_MONDAY, plusDaysUTC } from "./seed-simple/seed-simple.period.js";
 
 // Demo decision deadlines, as day offsets from the active Monday.
 const AB_TEST_LAUNCH_DAYS = 10;

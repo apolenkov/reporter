@@ -4,9 +4,7 @@ import { describe, expect, it } from "vitest";
 import { useRecordCommentDraft } from "./record-comment-drafts";
 
 function renderDraft() {
-  const rendered = renderHook(() =>
-    useRecordCommentDraft({ itemId: "item-1" }, "head-1"),
-  );
+  const rendered = renderHook(() => useRecordCommentDraft({ itemId: "item-1" }, "head-1"));
   return {
     ...rendered,
     begin: () => {

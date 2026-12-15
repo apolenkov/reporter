@@ -1,24 +1,20 @@
 "use client";
 
 import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
-import { Skeleton } from "@weeklyreport/ui/components/ui/skeleton";
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { type ReactNode, useCallback, useContext } from "react";
 
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
-import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links";
+import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { ArchiveToggle } from "../../../../shared/ui/report-shell/archive-toggle";
 import {
   DocumentActionGroup,
   ReportToolbarCenterLabel,
-} from "../../../../shared/ui/report-shell/report-toolbar";
-import { ScopeToggle } from "../../../../shared/ui/report-shell/scope-toggle";
-import type { ReportShellUrlState } from "../../../../shared/ui/report-shell/use-report-shell-url-state";
-import { ViewModeToggle } from "../../../../shared/ui/report-shell/view-mode-toggle";
-import {
-  HeadPublishLockAction,
-  PeriodNavigationSkeleton,
-  PeriodNavigator,
-} from "../../../period";
+} from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
+import { ScopeToggle } from "../../../../shared/ui/report-shell/report-breadcrumb/scope-toggle";
+import type { ReportShellUrlState } from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
+import { ViewModeToggle } from "../../../../shared/ui/report-shell/segmented-toggle/view-mode-toggle";
+import { HeadPublishLockAction, PeriodNavigationSkeleton, PeriodNavigator } from "../../../period";
 import type { ReportPeriod } from "../../../report-sections";
 
 const FALLBACK_DEPARTMENT_LABEL = "WeeklyReport";
@@ -115,18 +111,12 @@ export function HeadContextControls({
           <PeriodNavigator periods={periods} urlBuilder={urlBuilder} />
         ) : null}
         {historyTruncated && (
-          <span
-            role="status"
-            className="min-w-0 text-xs text-[var(--color-muted-foreground)]"
-          >
+          <span role="status" className="min-w-0 text-xs text-[var(--color-muted-foreground)]">
             Showing the latest {COMPILED_HISTORY_LIMIT} periods.
           </span>
         )}
         <span className="shrink-0">
-          <ArchiveToggle
-            checked={includeArchive}
-            onChange={setIncludeArchive}
-          />
+          <ArchiveToggle checked={includeArchive} onChange={setIncludeArchive} />
         </span>
       </div>
       <div className="grow" aria-hidden="true" />

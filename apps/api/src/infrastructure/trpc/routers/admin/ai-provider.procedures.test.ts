@@ -5,11 +5,11 @@ import {
 } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../../lib/logger.js";
+import { createNullLogger } from "../../../../lib/logger/logger.js";
 import type { AiProviderConfigurationService } from "../../../../modules/ai-provider/index.js";
 import { createNullAuditLogger } from "../../../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../../../test-utils/stub-app-router-deps.js";
-import { createAppRouter } from "../../trpc.router.js";
+import { createStubAppRouterDeps } from "../../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { createAppRouter } from "../../trpc/trpc.router.js";
 
 const revisionId = "11111111-1111-4111-8111-111111111111";
 const now = new Date("2026-08-10T00:00:00.000Z");
@@ -85,19 +85,10 @@ const callerFor = (role: "admin" | "lead") => {
     progress: vi.fn().mockResolvedValue(progress),
   } satisfies Pick<
     AiProviderConfigurationService,
-    | "read"
-    | "save"
-    | "test"
-    | "activate"
-    | "disable"
-    | "restore"
-    | "discard"
-    | "progress"
+    "read" | "save" | "test" | "activate" | "disable" | "restore" | "discard" | "progress"
   >;
   return {
-    caller: createAppRouter(
-      createStubAppRouterDeps({ aiProviderService: service }),
-    ).createCaller({
+    caller: createAppRouter(createStubAppRouterDeps({ aiProviderService: service })).createCaller({
       session: {
         userId: `${role}-1`,
         email: `${role}@test.local`,
@@ -122,25 +113,15 @@ describe("admin.aiProvider procedures", () => {
     const revision = { revisionId };
 
     await expect(caller.admin.aiProvider.get()).resolves.toEqual(control);
-    await expect(caller.admin.aiProvider.save(draft)).resolves.toEqual(
-      configuration,
-    );
-    await expect(caller.admin.aiProvider.test(revision)).resolves.toEqual(
-      configuration,
-    );
-    await expect(caller.admin.aiProvider.activate(revision)).resolves.toEqual(
-      control,
-    );
+    await expect(caller.admin.aiProvider.save(draft)).resolves.toEqual(configuration);
+    await expect(caller.admin.aiProvider.test(revision)).resolves.toEqual(configuration);
+    await expect(caller.admin.aiProvider.activate(revision)).resolves.toEqual(control);
     await expect(caller.admin.aiProvider.disable()).resolves.toEqual(control);
-    await expect(caller.admin.aiProvider.restore(revision)).resolves.toEqual(
-      control,
-    );
+    await expect(caller.admin.aiProvider.restore(revision)).resolves.toEqual(control);
     await expect(caller.admin.aiProvider.discard(revision)).resolves.toEqual({
       discarded: true,
     });
-    await expect(caller.admin.aiProvider.progress(revision)).resolves.toEqual(
-      progress,
-    );
+    await expect(caller.admin.aiProvider.progress(revision)).resolves.toEqual(progress);
 
     expect(service.read).toHaveBeenCalledOnce();
     expect(service.save).toHaveBeenCalledWith(draft, "admin-1");
@@ -174,9 +155,7 @@ describe("admin.aiProvider procedures", () => {
       caller.admin.aiProvider.discard(revision),
       caller.admin.aiProvider.progress(revision),
     ];
-    for (const call of calls)
-      await expect(call).rejects.toMatchObject({ code: "FORBIDDEN" });
-    for (const method of Object.values(service))
-      expect(method).not.toHaveBeenCalled();
+    for (const call of calls) await expect(call).rejects.toMatchObject({ code: "FORBIDDEN" });
+    for (const method of Object.values(service)) expect(method).not.toHaveBeenCalled();
   });
 });

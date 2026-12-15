@@ -4,7 +4,7 @@ import {
   decisionReadModelSchema,
   itemReadModelSchema,
   riskReadModelSchema,
-} from "./section-record.schema.js";
+} from "./record-omission-disclosure/section-record.schema.js";
 
 const publishedRecordIdentitySchema = {
   id: z.uuid(),

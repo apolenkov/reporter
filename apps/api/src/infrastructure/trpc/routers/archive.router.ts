@@ -3,16 +3,13 @@ import { z } from "zod";
 
 import type { PeriodAdminService } from "../../../modules/admin/index.js";
 import type { ArchiveService } from "../../../modules/archive/index.js";
-import {
-  mapDomainError,
-  withDomainErrorMapping,
-} from "../trpc.error-mapper.js";
+import { mapDomainError, withDomainErrorMapping } from "../trpc/trpc.error-mapper.js";
 import {
   anyRoleProcedure,
   captureMutationAuditInputMiddleware,
   headProcedure,
   router,
-} from "../trpc.middleware.js";
+} from "../trpc/trpc.middleware.js";
 
 export interface ArchiveRouterDeps {
   archiveService: ArchiveService;
@@ -28,17 +25,17 @@ function buildListProcedure(deps: ArchiveRouterDeps) {
   return anyRoleProcedure
     .input(paginationInputSchema.optional())
     .query(({ input, ctx }) =>
-      withDomainErrorMapping(() =>
-        deps.archiveService.listArchiveReports(input, ctx.session),
-      ),
+      withDomainErrorMapping(() => deps.archiveService.listArchiveReports(input, ctx.session)),
     );
 }
 
 function buildDetailProcedure(deps: ArchiveRouterDeps) {
   return anyRoleProcedure.input(reportIdInput).query(async ({ input, ctx }) => {
     try {
-      const { detail, totalSectionCount } =
-        await deps.archiveService.getArchiveReport(input.reportId, ctx.session);
+      const { detail, totalSectionCount } = await deps.archiveService.getArchiveReport(
+        input.reportId,
+        ctx.session,
+      );
       // Zero scoped sections with sections present in the report = the caller
       // is scoped out of every one; a genuinely section-less report is not a
       // denial, so empty data must not read as denied.

@@ -160,9 +160,7 @@ describe("ActivityStatusStrip — 2", () => {
     for (const button of screen.getAllByRole("button", { name: /details for/ }))
       fireEvent.click(button);
     const strip = screen.getByTestId("activity-status-strip");
-    const cards = Array.from(
-      strip.querySelector(":scope > ul")?.children ?? [],
-    );
+    const cards = Array.from(strip.querySelector(":scope > ul")?.children ?? []);
     expect(cards.map((card) => card.textContent)).toEqual([
       expect.stringContaining("Alpha dutyAt riskLead A.Products: Payments"),
       expect.stringContaining("Alpha dutyOn trackLead B."),

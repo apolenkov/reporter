@@ -1,8 +1,4 @@
-import {
-  BullModule,
-  getQueueToken,
-  type RegisterQueueOptions,
-} from "@nestjs/bullmq";
+import { BullModule, getQueueToken, type RegisterQueueOptions } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import type { DefaultJobOptions, Queue } from "bullmq";
 import { Redis } from "ioredis";
@@ -16,16 +12,12 @@ import {
   DLQMonitorService,
   type RedisMemoryClient,
 } from "./dlq-monitor.service.js";
-import {
-  QUEUE_NAMES,
-  type QueueName,
-  QueueRegistry,
-} from "./queue-registry.js";
+import { QUEUE_NAMES, type QueueName, QueueRegistry } from "./pdf-export/queue-registry.js";
 import {
   SEMANTIC_INDEX_JOB_OPTS,
   SEMANTIC_INDEX_QUEUE_NAME,
-} from "./semantic-index-queue-contract.js";
-import { WorkerLivenessRegistry } from "./worker-liveness.registry.js";
+} from "./pdf-export/semantic-index-queue-contract.js";
+import { WorkerLivenessRegistry } from "./terminal-job-removal/worker-liveness.registry.js";
 
 // Bound retained job hashes so they don't accumulate in Redis without limit.
 const BOUNDED_RETENTION_JOB_OPTS: DefaultJobOptions = {
@@ -39,9 +31,7 @@ function registerQueueOptionsFor(name: QueueName): RegisterQueueOptions {
   return {
     name,
     defaultJobOptions:
-      name === SEMANTIC_INDEX_QUEUE_NAME
-        ? SEMANTIC_INDEX_JOB_OPTS
-        : BOUNDED_RETENTION_JOB_OPTS,
+      name === SEMANTIC_INDEX_QUEUE_NAME ? SEMANTIC_INDEX_JOB_OPTS : BOUNDED_RETENTION_JOB_OPTS,
   };
 }
 
@@ -54,9 +44,7 @@ function registerQueueOptionsFor(name: QueueName): RegisterQueueOptions {
       inject: [ENV_CONFIG],
       useFactory: (env: EnvConfig) => getBullMQOptions(env),
     }),
-    ...QUEUE_NAMES.map((name) =>
-      BullModule.registerQueue(registerQueueOptionsFor(name)),
-    ),
+    ...QUEUE_NAMES.map((name) => BullModule.registerQueue(registerQueueOptionsFor(name))),
   ],
   providers: [
     WorkerLivenessRegistry,
@@ -78,11 +66,8 @@ function registerQueueOptionsFor(name: QueueName): RegisterQueueOptions {
     },
     {
       provide: DLQMonitorService,
-      useFactory: (
-        registry: QueueRegistry,
-        env: EnvConfig,
-        memoryClient: RedisMemoryClient,
-      ) => new DLQMonitorService(registry, env, memoryClient),
+      useFactory: (registry: QueueRegistry, env: EnvConfig, memoryClient: RedisMemoryClient) =>
+        new DLQMonitorService(registry, env, memoryClient),
       inject: [QueueRegistry, ENV_CONFIG, DLQ_MEMORY_CLIENT],
     },
   ],

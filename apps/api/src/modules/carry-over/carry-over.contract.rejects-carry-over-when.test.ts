@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../lib/logger";
+import { createNullLogger } from "../../lib/logger/logger";
 import {
   createInMemoryRepository,
   leadAlphaId,
@@ -9,7 +9,7 @@ import {
   sourceReportId,
   targetReportId,
 } from "./carry-over.contract.fixtures";
-import { CarryOverDomainError, CarryOverService } from "./carry-over.service";
+import { CarryOverDomainError, CarryOverService } from "./carry-over-2/carry-over.service";
 
 describe("CarryOverService — contract tests", () => {
   it("rejects carry-over when a matched target section is submitted (no write)", async () => {
@@ -30,9 +30,9 @@ describe("CarryOverService — contract tests", () => {
     const saveSpy = vi.spyOn(repo, "saveCarryOver");
     const service = new CarryOverService(repo, createNullLogger());
 
-    await expect(
-      service.executeCarryOver(sourceReportId, targetReportId),
-    ).rejects.toThrow(CarryOverDomainError);
+    await expect(service.executeCarryOver(sourceReportId, targetReportId)).rejects.toThrow(
+      CarryOverDomainError,
+    );
     expect(saveSpy).not.toHaveBeenCalled();
   });
 });

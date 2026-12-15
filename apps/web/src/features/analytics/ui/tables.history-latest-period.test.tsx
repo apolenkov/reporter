@@ -1,9 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type {
-  TrafficLightHistoryOutput,
-  TrafficLightStatus,
-} from "@weeklyreport/shared";
+import type { TrafficLightHistoryOutput, TrafficLightStatus } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../../test-utils/expect-defined.js";
@@ -42,13 +39,11 @@ describe("History latest period", () => {
       name: "Aug 24\u201330, 2026",
     });
     expect(latest).toHaveClass("bg-[var(--color-surface-muted)]");
-    expect(
-      screen.getByRole("columnheader", { name: "Aug 17\u201323, 2026" }),
-    ).not.toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(screen.getByRole("columnheader", { name: "Aug 17\u201323, 2026" })).not.toHaveClass(
+      "bg-[var(--color-surface-muted)]",
+    );
     for (const row of screen.getAllByRole("rowheader")) {
-      const cells = within(expectDefined(row.closest("tr"))).getAllByRole(
-        "cell",
-      );
+      const cells = within(expectDefined(row.closest("tr"))).getAllByRole("cell");
       expect(cells[0]).toHaveClass("bg-[var(--color-surface-muted)]");
       expect(cells[1]).not.toHaveClass("bg-[var(--color-surface-muted)]");
     }
@@ -91,40 +86,37 @@ describe("History latest period", () => {
     ["green", undefined, null],
     [undefined, undefined, null],
   ];
-  it.each(transitions)(
-    "marks %s → %s as %s only in the latest cell",
-    (previous, latest, word) => {
-      const statuses: TrafficLightHistoryOutput["rows"][number]["statuses"] = [
-        previous ?? null,
-        latest ?? null,
-      ];
-      render(
-        <TrafficLightHistoryTable
-          headingId="history-heading"
-          periods={periods}
-          rows={[
-            {
-              projectId: "a",
-              projectName: "A",
-              statuses: latest === undefined ? statuses.slice(0, 1) : statuses,
-            },
-          ]}
-        />,
+  it.each(transitions)("marks %s → %s as %s only in the latest cell", (previous, latest, word) => {
+    const statuses: TrafficLightHistoryOutput["rows"][number]["statuses"] = [
+      previous ?? null,
+      latest ?? null,
+    ];
+    render(
+      <TrafficLightHistoryTable
+        headingId="history-heading"
+        periods={periods}
+        rows={[
+          {
+            projectId: "a",
+            projectName: "A",
+            statuses: latest === undefined ? statuses.slice(0, 1) : statuses,
+          },
+        ]}
+      />,
+    );
+    const cells = screen.getAllByRole("cell");
+    expect(cells[1]).not.toHaveTextContent(/Recovered|Slipped/);
+    if (word === null) {
+      expect(cells[0]).not.toHaveTextContent(/Recovered|Slipped/);
+    } else {
+      const marker = within(expectDefined(cells[0])).getByText(word);
+      expect(marker).toHaveClass("text-muted-foreground");
+      expect(marker.querySelector('[aria-hidden="true"]')).toHaveTextContent(
+        word === "Recovered" ? "↑" : "↓",
       );
-      const cells = screen.getAllByRole("cell");
-      expect(cells[1]).not.toHaveTextContent(/Recovered|Slipped/);
-      if (word === null) {
-        expect(cells[0]).not.toHaveTextContent(/Recovered|Slipped/);
-      } else {
-        const marker = within(expectDefined(cells[0])).getByText(word);
-        expect(marker).toHaveClass("text-muted-foreground");
-        expect(marker.querySelector('[aria-hidden="true"]')).toHaveTextContent(
-          word === "Recovered" ? "↑" : "↓",
-        );
-        expect(screen.getAllByText(word)).toHaveLength(1);
-      }
-    },
-  );
+      expect(screen.getAllByText(word)).toHaveLength(1);
+    }
+  });
 
   it("does not mark a single published period", () => {
     render(
@@ -135,9 +127,7 @@ describe("History latest period", () => {
       />,
     );
     expect(screen.getByRole("cell")).not.toHaveTextContent(/Recovered|Slipped/);
-    expect(
-      screen.getByRole("columnheader", { name: "Aug 17\u201323, 2026" }),
-    ).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Aug 17\u201323, 2026" })).toBeVisible();
     expect(screen.queryByText(/Scroll horizontally/)).toBeNull();
   });
 });
@@ -206,31 +196,20 @@ describe("Native table affordances", () => {
         expect(name?.className).toMatch(/z-10|z-20/);
       }
       for (const cell of within(table).getAllByRole("cell")) {
-        if (
-          /On track|At risk|Blocked|No status|Submitted|Missing/.test(
-            cell.textContent,
-          )
-        )
+        if (/On track|At risk|Blocked|No status|Submitted|Missing/.test(cell.textContent))
           expect(cell).toHaveClass("whitespace-nowrap");
       }
     }
     const submitted = screen.getByRole("cell", { name: "Submitted" });
-    expect(submitted.querySelector('[aria-hidden="true"]')).toHaveTextContent(
-      "✓",
-    );
-    expect(screen.getByRole("cell", { name: "Missing" })).toHaveClass(
-      "text-muted-foreground",
-    );
+    expect(submitted.querySelector('[aria-hidden="true"]')).toHaveTextContent("✓");
+    expect(screen.getByRole("cell", { name: "Missing" })).toHaveClass("text-muted-foreground");
     const comparison = screen.getByRole("region", {
       name: "Period comparison",
     });
     expect(comparison).toHaveAttribute("tabindex", "0");
     expect(comparison).toHaveAttribute("aria-labelledby", "comparison-heading");
     expect(comparison).toHaveClass("focus-visible:ring-[var(--color-primary)]");
-    expect(comparison).toHaveAttribute(
-      "aria-describedby",
-      "comparison-heading-scroll-hint",
-    );
+    expect(comparison).toHaveAttribute("aria-describedby", "comparison-heading-scroll-hint");
     expect(
       screen.getByText(/Scroll horizontally/, {
         selector: "#comparison-heading-scroll-hint",
@@ -282,60 +261,49 @@ describe("Trends real frozen ranges", () => {
       label: "Jun 17, 2026–Jun 17, 2027",
     },
   ];
-  it.each(ranges)(
-    "renders $label in all three tables and the summary",
-    ({ label, ...period }) => {
-      render(
-        <>
-          <TrafficLightHistoryTable
-            headingId="history-heading"
-            periods={[period]}
-            rows={[
-              { projectId: "a", projectName: "Alpha", statuses: ["green"] },
-            ]}
-          />
-          <LeadSubmissionsTable
-            headingId="lead-heading"
-            rows={[
-              {
-                ...period,
-                leads: [
-                  { leadId: "a", leadName: "Alex", submittedSections: 1 },
-                ],
-              },
-            ]}
-          />
-          <PeriodComparisonTable
-            headingId="comparison-heading"
-            periodA={period}
-            periodB={null}
-            rows={[
-              {
-                projectId: "a",
-                projectName: "Alpha",
-                statusA: "green",
-                statusB: null,
-                riskCountA: 0,
-                riskCountB: 0,
-                riskDelta: 0,
-              },
-            ]}
-          />
-        </>,
-      );
-      expect(screen.getAllByRole("columnheader", { name: label })).toHaveLength(
-        2,
-      );
-      expect(
-        screen.getByText(`Period ${label}: 1 project on track`),
-      ).toBeVisible();
-      expect(
-        screen.getByText(
-          `Latest period — compared with previous period ${label}. Risk change is latest minus previous.`,
-        ),
-      ).toBeVisible();
-    },
-  );
+  it.each(ranges)("renders $label in all three tables and the summary", ({ label, ...period }) => {
+    render(
+      <>
+        <TrafficLightHistoryTable
+          headingId="history-heading"
+          periods={[period]}
+          rows={[{ projectId: "a", projectName: "Alpha", statuses: ["green"] }]}
+        />
+        <LeadSubmissionsTable
+          headingId="lead-heading"
+          rows={[
+            {
+              ...period,
+              leads: [{ leadId: "a", leadName: "Alex", submittedSections: 1 }],
+            },
+          ]}
+        />
+        <PeriodComparisonTable
+          headingId="comparison-heading"
+          periodA={period}
+          periodB={null}
+          rows={[
+            {
+              projectId: "a",
+              projectName: "Alpha",
+              statusA: "green",
+              statusB: null,
+              riskCountA: 0,
+              riskCountB: 0,
+              riskDelta: 0,
+            },
+          ]}
+        />
+      </>,
+    );
+    expect(screen.getAllByRole("columnheader", { name: label })).toHaveLength(2);
+    expect(screen.getByText(`Period ${label}: 1 project on track`)).toBeVisible();
+    expect(
+      screen.getByText(
+        `Latest period — compared with previous period ${label}. Risk change is latest minus previous.`,
+      ),
+    ).toBeVisible();
+  });
 });
 
 describe("Trends table layout", () => {
@@ -378,9 +346,7 @@ describe("Trends table layout", () => {
     expect(table).toHaveClass("table-fixed", "tabular-nums");
     expect(table.className).toContain("[&_tr]:border-[var(--color-border)]");
     expect(table.querySelectorAll("col")).toHaveLength(6);
-    expect(
-      screen.getByRole("columnheader", { name: "Risk change" }),
-    ).toHaveClass("text-right");
+    expect(screen.getByRole("columnheader", { name: "Risk change" })).toHaveClass("text-right");
     expect(screen.getByText("+1")).toHaveClass("text-right");
   });
 
@@ -407,9 +373,11 @@ describe("Trends table layout", () => {
         ]}
       />,
     );
-    expect(
-      screen.getAllByRole("rowheader").map((header) => header.textContent),
-    ).toEqual(["Zulu", "Alpha", "Beta"]);
+    expect(screen.getAllByRole("rowheader").map((header) => header.textContent)).toEqual([
+      "Zulu",
+      "Alpha",
+      "Beta",
+    ]);
   });
 
   it("folds an unchanged comparison behind a disclosure", () => {

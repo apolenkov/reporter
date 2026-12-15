@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { isActiveLink } from "./nav-active";
 import { NavIcon } from "./nav-icon";
-import type { NavLink } from "./nav-links";
+import type { NavLink } from "./nav-links/nav-links";
 
 export function DesktopNav({
   links,
@@ -17,10 +17,7 @@ export function DesktopNav({
   // whitespace-nowrap on each pill prevents wrapping when the right-rail
   // period+avatar squeeze the available width.
   return (
-    <nav
-      aria-label="Main navigation"
-      className="hidden sm:flex sm:items-center sm:gap-0.5"
-    >
+    <nav aria-label="Main navigation" className="hidden sm:flex sm:items-center sm:gap-0.5">
       {links.map((link) => {
         const active = isActiveLink(pathname, link.href, role);
         return (

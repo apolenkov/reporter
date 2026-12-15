@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvConfig } from "../../infrastructure/config/env.schema.js";
 import { GotenbergPdfRenderer } from "./gotenberg-pdf-renderer.adapter.js";
-import type { PdfRenderRequest } from "./pdf-export.ports.js";
+import type { PdfRenderRequest } from "./pdf-export/pdf-export.ports.js";
 
 const STUB_ENV = { GOTENBERG_URL: "http://gotenberg:3000" } as EnvConfig;
 
@@ -66,32 +66,23 @@ describe("GotenbergPdfRenderer", () => {
     fetchMock.mockResolvedValue(new Response("forbidden", { status: 403 }));
     const renderer = new GotenbergPdfRenderer(STUB_ENV);
 
-    await expect(renderer.render(renderInput)).rejects.toBeInstanceOf(
-      UnrecoverableError,
-    );
+    await expect(renderer.render(renderInput)).rejects.toBeInstanceOf(UnrecoverableError);
   });
 
-  it.each([400, 409, 503, 502])(
-    "keeps renderer status %i retryable",
-    async (status) => {
-      fetchMock.mockResolvedValue(new Response("nope", { status }));
-      const renderer = new GotenbergPdfRenderer(STUB_ENV);
+  it.each([400, 409, 503, 502])("keeps renderer status %i retryable", async (status) => {
+    fetchMock.mockResolvedValue(new Response("nope", { status }));
+    const renderer = new GotenbergPdfRenderer(STUB_ENV);
 
-      await expect(renderer.render(renderInput)).rejects.toBeInstanceOf(Error);
-      await expect(renderer.render(renderInput)).rejects.not.toBeInstanceOf(
-        UnrecoverableError,
-      );
-    },
-  );
+    await expect(renderer.render(renderInput)).rejects.toBeInstanceOf(Error);
+    await expect(renderer.render(renderInput)).rejects.not.toBeInstanceOf(UnrecoverableError);
+  });
 
   it("keeps transport failures retryable", async () => {
     fetchMock.mockRejectedValue(new TypeError("connect ECONNREFUSED"));
     const renderer = new GotenbergPdfRenderer(STUB_ENV);
 
     await expect(renderer.render(renderInput)).rejects.toBeInstanceOf(Error);
-    await expect(renderer.render(renderInput)).rejects.not.toBeInstanceOf(
-      UnrecoverableError,
-    );
+    await expect(renderer.render(renderInput)).rejects.not.toBeInstanceOf(UnrecoverableError);
   });
 
   it("keeps the transport error as the cause", async () => {
@@ -105,21 +96,15 @@ describe("GotenbergPdfRenderer", () => {
   });
 
   it("keeps a client-side abort/timeout retryable", async () => {
-    fetchMock.mockRejectedValue(
-      new DOMException("The operation timed out", "TimeoutError"),
-    );
+    fetchMock.mockRejectedValue(new DOMException("The operation timed out", "TimeoutError"));
     const renderer = new GotenbergPdfRenderer(STUB_ENV);
 
-    await expect(renderer.render(renderInput)).rejects.not.toBeInstanceOf(
-      UnrecoverableError,
-    );
+    await expect(renderer.render(renderInput)).rejects.not.toBeInstanceOf(UnrecoverableError);
   });
 
   it("keeps a timeout while the PDF body is still streaming retryable", async () => {
     const deadline = new AbortController();
-    const timeout = vi
-      .spyOn(AbortSignal, "timeout")
-      .mockReturnValue(deadline.signal);
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
     fetchMock.mockImplementation((_target: string, init: RequestInit) => {
       const body = new ReadableStream<Uint8Array>({
         start(stream) {
@@ -152,9 +137,9 @@ describe("GotenbergPdfRenderer", () => {
   it("rejects an invalid print URL before any byte leaves as terminal", async () => {
     const renderer = new GotenbergPdfRenderer(STUB_ENV);
 
-    await expect(
-      renderer.render({ ...renderInput, url: "not a url" }),
-    ).rejects.toBeInstanceOf(UnrecoverableError);
+    await expect(renderer.render({ ...renderInput, url: "not a url" })).rejects.toBeInstanceOf(
+      UnrecoverableError,
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -168,9 +153,7 @@ describe("GotenbergPdfRenderer", () => {
   });
 
   it("treats a 200 with a non-PDF body as retryable", async () => {
-    fetchMock.mockResolvedValue(
-      new Response("<html>oops</html>", { status: 200 }),
-    );
+    fetchMock.mockResolvedValue(new Response("<html>oops</html>", { status: 200 }));
     const renderer = new GotenbergPdfRenderer(STUB_ENV);
 
     const failure = renderer.render(renderInput);
@@ -186,9 +169,7 @@ describe("GotenbergPdfRenderer", () => {
     );
     const renderer = new GotenbergPdfRenderer(STUB_ENV);
 
-    await expect(renderer.render(renderInput)).rejects.not.toBeInstanceOf(
-      UnrecoverableError,
-    );
+    await expect(renderer.render(renderInput)).rejects.not.toBeInstanceOf(UnrecoverableError);
   });
 
   it("bounds the response body at 64 MiB while streaming", async () => {

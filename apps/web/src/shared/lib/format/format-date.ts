@@ -71,10 +71,7 @@ export function formatDateWithYear(date: Date): string {
   return `${formatTimestampShort(date)}, ${date.getUTCFullYear()}`;
 }
 
-function formatRelativeHours(
-  hours: number,
-  variant: RelativePastVariant,
-): string {
+function formatRelativeHours(hours: number, variant: RelativePastVariant): string {
   if (variant === "long") {
     return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
   }
@@ -86,10 +83,7 @@ export function formatRelativePast(
   now: Date,
   variant: RelativePastVariant = "compact",
 ): string {
-  const diffSeconds = Math.max(
-    0,
-    Math.floor((now.getTime() - date.getTime()) / MS_PER_SECOND),
-  );
+  const diffSeconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / MS_PER_SECOND));
   if (
     variant === "activity" &&
     diffSeconds >= ACTIVITY_JUST_NOW_THRESHOLD_SECONDS &&
@@ -117,9 +111,7 @@ function toDate(date: Date | string): Date {
 // milliseconds is exact here because the input is UTC midnight (no DST steps).
 function isoWeekThursday(utcMidnight: Date): Date {
   const dayNum = (utcMidnight.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
-  return new Date(
-    utcMidnight.getTime() + (ISO_PIVOT_WEEKDAY_OFFSET - dayNum) * MS_PER_DAY,
-  );
+  return new Date(utcMidnight.getTime() + (ISO_PIVOT_WEEKDAY_OFFSET - dayNum) * MS_PER_DAY);
 }
 
 export function isoWeekNumber(date: Date | string): number {
@@ -155,10 +147,7 @@ export function formatPeriodRange(start: DateInput, end: DateInput): string {
   return `${sMonth} ${sDay}\u2013${eMonth} ${eDay}`;
 }
 
-export function formatPeriodRangeWithYear(
-  start: DateInput,
-  end: DateInput,
-): string {
+export function formatPeriodRangeWithYear(start: DateInput, end: DateInput): string {
   if (!start || !end) return "\u2014";
   const s = toDate(start);
   const e = toDate(end);
@@ -167,10 +156,7 @@ export function formatPeriodRangeWithYear(
   const sDay = s.getUTCDate();
   const eDay = e.getUTCDate();
   const eYear = e.getUTCFullYear();
-  if (
-    s.getUTCMonth() === e.getUTCMonth() &&
-    s.getUTCFullYear() === e.getUTCFullYear()
-  ) {
+  if (s.getUTCMonth() === e.getUTCMonth() && s.getUTCFullYear() === e.getUTCFullYear()) {
     if (sDay === eDay) return `${sMonth} ${sDay}, ${eYear}`;
     return `${sMonth} ${sDay}–${eDay}, ${eYear}`;
   }

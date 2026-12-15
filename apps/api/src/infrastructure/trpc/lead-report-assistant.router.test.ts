@@ -7,12 +7,12 @@ import type {
 } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import type { AiProviderConfigurationService } from "../../modules/ai-provider/index.js";
 import type { ReportAssistantService } from "../../modules/search/index.js";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../test-utils/stub-app-router-deps.js";
-import { createAppRouter } from "./trpc.router.js";
+import { createStubAppRouterDeps } from "../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { createAppRouter } from "./trpc/trpc.router.js";
 
 const USER_ID = "44444444-4444-4444-8444-444444444444";
 const GROUP_ID = "99999999-9999-4999-8999-999999999999";
@@ -32,9 +32,7 @@ const AVAILABILITY: AiProviderAvailabilityRead = {
 };
 
 const callerFor = (role: Role | null) => {
-  const answer = vi
-    .fn<ReportAssistantService["answer"]>()
-    .mockResolvedValue(SUCCESSFUL_OUTCOME);
+  const answer = vi.fn<ReportAssistantService["answer"]>().mockResolvedValue(SUCCESSFUL_OUTCOME);
   const availability = vi
     .fn<AiProviderConfigurationService["availability"]>()
     .mockResolvedValue(AVAILABILITY);
@@ -83,18 +81,14 @@ describe("leadForm.assistant role gate", () => {
   it("rejects unauthenticated callers before input processing", async () => {
     const { caller, answer } = callerFor(null);
 
-    await expect(caller.leadForm.assistant(REQUEST)).rejects.toBeInstanceOf(
-      TRPCError,
-    );
+    await expect(caller.leadForm.assistant(REQUEST)).rejects.toBeInstanceOf(TRPCError);
     expect(answer).not.toHaveBeenCalled();
   });
 
   it("forwards the exact Lead request and actor to the assistant service", async () => {
     const { caller, answer } = callerFor("lead");
 
-    await expect(caller.leadForm.assistant(REQUEST)).resolves.toEqual(
-      SUCCESSFUL_OUTCOME,
-    );
+    await expect(caller.leadForm.assistant(REQUEST)).resolves.toEqual(SUCCESSFUL_OUTCOME);
     expect(answer).toHaveBeenCalledOnce();
     expect(answer).toHaveBeenCalledWith(REQUEST, USER_ID);
   });

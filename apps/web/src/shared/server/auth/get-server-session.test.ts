@@ -37,16 +37,12 @@ describe("decodeAuthMeResponse", () => {
   });
 
   it("returns null for an explicit null payload (auth.me unauthenticated)", () => {
-    expect(
-      decodeAuthMeResponse([{ result: { data: { json: null } } }]),
-    ).toBeNull();
+    expect(decodeAuthMeResponse([{ result: { data: { json: null } } }])).toBeNull();
     expect(decodeAuthMeResponse([{ result: { data: null } }])).toBeNull();
   });
 
   it("returns null for an error envelope", () => {
-    expect(
-      decodeAuthMeResponse([{ error: { message: "UNAUTHORIZED" } }]),
-    ).toBeNull();
+    expect(decodeAuthMeResponse([{ error: { message: "UNAUTHORIZED" } }])).toBeNull();
   });
 
   it("returns null for a malformed body", () => {
@@ -108,9 +104,7 @@ describe("getServerSession", () => {
     const result = await getServerSession();
     expect(result).toEqual(SESSION);
 
-    const [url, init] = expectDefined(
-      fetchMock.mock.calls[0] as [string, RequestInit],
-    );
+    const [url, init] = expectDefined(fetchMock.mock.calls[0] as [string, RequestInit]);
     expect(url).toContain("/trpc/auth.me");
     expect(init.headers).toBeUndefined();
     expect(init.cache).toBe("no-store");
@@ -127,9 +121,7 @@ describe("getServerSession", () => {
     const result = await getServerSession();
     expect(result).toEqual(SESSION);
 
-    const [url, init] = expectDefined(
-      fetchMock.mock.calls[0] as [string, RequestInit],
-    );
+    const [url, init] = expectDefined(fetchMock.mock.calls[0] as [string, RequestInit]);
     expect(url).toContain("/trpc/auth.me");
     expect(init.headers).toMatchObject({
       cookie: `${AUTH_COOKIE_NAME}=a-jwt-cookie-value`,

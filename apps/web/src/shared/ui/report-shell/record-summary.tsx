@@ -29,8 +29,7 @@ export function RecordSummary<T extends SummaryRecord>({
       {records.map((record) => {
         const identity = `${kind}:${record.stableId ?? record.id}`;
         const targetId = `show-in-report:${identity}`;
-        const missing =
-          !record.impact.trim() || record.mitigation?.trim() === "";
+        const missing = !record.impact.trim() || record.mitigation?.trim() === "";
         return (
           <li
             key={record.id}

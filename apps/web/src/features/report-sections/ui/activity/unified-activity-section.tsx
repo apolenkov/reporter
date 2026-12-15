@@ -3,12 +3,9 @@
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import type { UnifiedActivityEntry } from "../../model/activity/unified-activity-entry";
 import { useUnifiedActivityEditing } from "../../model/activity/use-unified-activity-editing";
-import type { KanbanItem, Product, RiskEntry } from "../../model/types";
-import { ItemEditDialog, type ItemEditDialogProps } from "../item-edit-dialog";
-import {
-  ActivityBucketList,
-  EmptyActivityPlaceholder,
-} from "./activity-bucket-list";
+import type { KanbanItem, Product, RiskEntry } from "../../model/status-overview-next-step/types";
+import { ItemEditDialog, type ItemEditDialogProps } from "../item-edit-dialog/item-edit-dialog";
+import { ActivityBucketList, EmptyActivityPlaceholder } from "./activity-bucket-list";
 import { UnifiedActivityDialogs } from "./unified-activity-dialogs";
 
 interface UnifiedActivitySectionProps {
@@ -23,8 +20,7 @@ interface UnifiedActivitySectionProps {
   readonly currentUserName?: string | undefined;
   readonly products?: readonly Product[] | undefined;
   readonly activities?: ItemEditDialogProps["activities"];
-  readonly stagesForProduct?:
-    ((productId: string) => readonly string[]) | undefined;
+  readonly stagesForProduct?: ((productId: string) => readonly string[]) | undefined;
   readonly ownPeriodRanks?: readonly number[] | undefined;
   readonly addSignal?: number | undefined;
   readonly publishedLockedIds?: ReadonlySet<string> | undefined;
@@ -52,8 +48,7 @@ function useActivityCreation({
     seedActivityId: defaultActivityId,
     requireSeed: true,
   });
-  const isCreating =
-    creation.dialogState.open && creation.dialogState.mode === "create";
+  const isCreating = creation.dialogState.open && creation.dialogState.mode === "create";
   const currentItems = entries
     .filter((entry) => entry.week === "current")
     .map((entry) => entry.item);

@@ -1,14 +1,11 @@
 import type { PdfRecoveryJob, Role } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../../lib/logger.js";
-import {
-  ActionLogService,
-  type JobsService,
-} from "../../../../modules/admin/index.js";
+import { createNullLogger } from "../../../../lib/logger/logger.js";
+import { ActionLogService, type JobsService } from "../../../../modules/admin/index.js";
 import { createNullAuditLogger } from "../../../../test-utils/audit-logger.js";
-import { createStubAppRouterDeps } from "../../../../test-utils/stub-app-router-deps.js";
-import { createAppRouter } from "../../trpc.router.js";
+import { createStubAppRouterDeps } from "../../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
+import { createAppRouter } from "../../trpc/trpc.router.js";
 
 const ACTION_ROW = {
   id: "action-1",
@@ -107,9 +104,7 @@ describe("admin ops dependency wiring", () => {
   });
 
   it("jobs.listPdfRecovery fails loud when the jobs service is unwired", async () => {
-    await expect(
-      buildAdminCaller().admin.jobs.listPdfRecovery(),
-    ).rejects.toMatchObject({
+    await expect(buildAdminCaller().admin.jobs.listPdfRecovery()).rejects.toMatchObject({
       code: "INTERNAL_SERVER_ERROR",
       message: "Jobs service is not configured.",
     });
@@ -209,21 +204,19 @@ describe("jobs contract uses the canonical Head authority", () => {
     const countFailed = vi.fn().mockResolvedValue(counts);
     const service = { countFailed } as unknown as JobsService;
 
-    await expect(
-      buildJobsCaller(service, "admin").admin.dlqCount(),
-    ).resolves.toEqual(counts);
+    await expect(buildJobsCaller(service, "admin").admin.dlqCount()).resolves.toEqual(counts);
     expect(countFailed).toHaveBeenCalledOnce();
   });
 
   it("allows a head to list, retry, and remove failed jobs", async () => {
-    const { service, listFailed, retryFailed, removeFailed } =
-      makeJobsService();
+    const { service, listFailed, retryFailed, removeFailed } = makeJobsService();
     const caller = buildJobsCaller(service, "head");
     const input = { queue: "pdf-export" as const, jobId: "job-1" };
 
-    await expect(
-      caller.admin.jobs.listFailed({ queue: input.queue }),
-    ).resolves.toEqual({ jobs: [], nextCursor: null });
+    await expect(caller.admin.jobs.listFailed({ queue: input.queue })).resolves.toEqual({
+      jobs: [],
+      nextCursor: null,
+    });
     await expect(caller.admin.jobs.retryFailed(input)).resolves.toEqual({
       retried: true,
       jobId: "job-1",
@@ -241,22 +234,19 @@ describe("jobs contract uses the canonical Head authority", () => {
   it.each(["lead", "viewer"] as const)(
     "rejects the %s role before reading or mutating queue state",
     async (role) => {
-      const { service, listFailed, retryFailed, removeFailed } =
-        makeJobsService();
+      const { service, listFailed, retryFailed, removeFailed } = makeJobsService();
       const caller = buildJobsCaller(service, role);
       const input = { queue: "pdf-export" as const, jobId: "job-1" };
 
-      await expect(
-        caller.admin.jobs.listFailed({ queue: input.queue }),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(caller.admin.jobs.listFailed({ queue: input.queue })).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
       await expect(caller.admin.jobs.retryFailed(input)).rejects.toMatchObject({
         code: "FORBIDDEN",
       });
-      await expect(caller.admin.jobs.removeFailed(input)).rejects.toMatchObject(
-        {
-          code: "FORBIDDEN",
-        },
-      );
+      await expect(caller.admin.jobs.removeFailed(input)).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
 
       expect(listFailed).not.toHaveBeenCalled();
       expect(retryFailed).not.toHaveBeenCalled();
@@ -301,9 +291,10 @@ describe("jobs pdf recovery contract", () => {
     async (role) => {
       const { service, listPdfRecovery } = makeRecoveryService();
 
-      await expect(
-        buildJobsCaller(service, role).admin.jobs.listPdfRecovery(),
-      ).resolves.toEqual({ jobs: [RECOVERY_ROW], nextCursor: null });
+      await expect(buildJobsCaller(service, role).admin.jobs.listPdfRecovery()).resolves.toEqual({
+        jobs: [RECOVERY_ROW],
+        nextCursor: null,
+      });
       expect(listPdfRecovery).toHaveBeenCalledOnce();
     },
   );
@@ -356,9 +347,7 @@ describe("jobs pdf recovery contract", () => {
       });
 
       await expect(
-        buildJobsCaller(service, "head").admin.jobs.retryPdfRecovery(
-          RECOVERY_RETRY_INPUT,
-        ),
+        buildJobsCaller(service, "head").admin.jobs.retryPdfRecovery(RECOVERY_RETRY_INPUT),
       ).resolves.toEqual({ jobId: RECOVERY_ROW.jobId, outcome });
       expect(retryPdfRecovery).toHaveBeenCalledWith(RECOVERY_RETRY_INPUT);
     },
@@ -370,9 +359,7 @@ describe("jobs pdf recovery contract", () => {
       const { service, retryPdfRecovery } = makeRecoveryService();
 
       await expect(
-        buildJobsCaller(service, role).admin.jobs.retryPdfRecovery(
-          RECOVERY_RETRY_INPUT,
-        ),
+        buildJobsCaller(service, role).admin.jobs.retryPdfRecovery(RECOVERY_RETRY_INPUT),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
       expect(retryPdfRecovery).not.toHaveBeenCalled();
     },
@@ -383,17 +370,14 @@ describe("jobs pdf recovery contract", () => {
     [{ jobId: RECOVERY_ROW.jobId, expectedGeneration: 0 }],
     [{ jobId: RECOVERY_ROW.jobId, expectedGeneration: 1.5 }],
     [{ jobId: RECOVERY_ROW.jobId }],
-  ])(
-    "rejects malformed retry input %o before the service runs",
-    async (input) => {
-      const { service, retryPdfRecovery } = makeRecoveryService();
+  ])("rejects malformed retry input %o before the service runs", async (input) => {
+    const { service, retryPdfRecovery } = makeRecoveryService();
 
-      await expect(
-        buildJobsCaller(service, "head").admin.jobs.retryPdfRecovery(
-          input as typeof RECOVERY_RETRY_INPUT,
-        ),
-      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-      expect(retryPdfRecovery).not.toHaveBeenCalled();
-    },
-  );
+    await expect(
+      buildJobsCaller(service, "head").admin.jobs.retryPdfRecovery(
+        input as typeof RECOVERY_RETRY_INPUT,
+      ),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(retryPdfRecovery).not.toHaveBeenCalled();
+  });
 });

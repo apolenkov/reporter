@@ -1,5 +1,5 @@
 import { type BatchOutcome, recoverResults } from "./batch.ts";
-import { add, type Ctx } from "./logs.ts";
+import { add, type Ctx } from "./full-probe/logs.ts";
 
 export function recoverBatch(
   ctx: Ctx,
@@ -7,14 +7,11 @@ export function recoverBatch(
   primaryError: unknown,
   restorePage: () => void,
 ): Readonly<{ outcome: BatchOutcome; hungReason: string; restored: boolean }> {
-  const hungReason =
-    primaryError instanceof Error ? primaryError.message : String(primaryError);
+  const hungReason = primaryError instanceof Error ? primaryError.message : String(primaryError);
   const saved = recoverResults(ctx.browser);
   const failures: string[] = [];
   const record = (source: string, error: unknown): void => {
-    failures.push(
-      `${source}: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    failures.push(`${source}: ${error instanceof Error ? error.message : String(error)}`);
   };
   if (saved.error !== null) record("recovery evidence", saved.error);
   try {

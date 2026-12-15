@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { sectionActivitySchema } from "../report-sections/section-record.schema.js";
-import {
-  projectActivityCreateSchema,
-  projectActivitySchema,
-} from "./project-activity.schema.js";
+import { sectionActivitySchema } from "../report-sections/record-omission-disclosure/section-record.schema.js";
+import { projectActivityCreateSchema, projectActivitySchema } from "./project-activity.schema.js";
 
 // activity names and Jira accounts earlier write rules admitted
 // and the current ones reject. The catalogue read keeps them exactly; the
@@ -43,19 +40,15 @@ describe("activity reads of stored text the write rule now rejects", () => {
     };
 
     expect(sectionActivitySchema.parse(stored)).toMatchObject(stored);
-    expect(
-      sectionActivitySchema.parse({ ...stored, titleOverride: "" })
-        .titleOverride,
-    ).toBe("");
+    expect(sectionActivitySchema.parse({ ...stored, titleOverride: "" }).titleOverride).toBe("");
   });
 
   it.each([
     ["name", { name: LEGACY }],
     ["Jira account", { name: "Visible", jiraAccounts: [LEGACY] }],
   ])("keeps rejecting that %s on a catalogue write", (_field, input) => {
-    expect(
-      projectActivityCreateSchema.safeParse({ groupId: GROUP_ID, ...input })
-        .success,
-    ).toBe(false);
+    expect(projectActivityCreateSchema.safeParse({ groupId: GROUP_ID, ...input }).success).toBe(
+      false,
+    );
   });
 });

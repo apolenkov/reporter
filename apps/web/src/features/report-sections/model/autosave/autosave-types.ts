@@ -2,10 +2,10 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { LeadFormGeneration } from "../lead-form/lead-form-generation";
-import type { LeadFormWritePort } from "../lead-form/lead-form-write-port";
-import type { DraftSaveContent } from "../lead-section-draft-payload";
+import type { LeadFormWritePort } from "../lead-form/lead-form-write-port/lead-form-write-port";
+import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
 
-export type { DraftSaveContent } from "../lead-section-draft-payload";
+export type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
 
 export type AutosaveState = "idle" | "pending" | "saving" | "saved" | "error";
 
@@ -113,10 +113,7 @@ export interface UseLeadFormAutosaveArgs {
   ) => SavedDraftReconciliation;
   readonly onUncertainWrite?: (request: AutosaveRequest) => void;
   // Conflict handler lets the caller refetch and suppress the generic toast.
-  readonly onConflict?: (
-    contextualAttempt?: boolean,
-    failed?: AutosaveRequest,
-  ) => void;
+  readonly onConflict?: (contextualAttempt?: boolean, failed?: AutosaveRequest) => void;
   // A draft equal to this key holds conflict-retained text: it is unsaved and
   // must wait for the Lead instead of autosaving over the newer revision.
   readonly heldKey?: string | null;
@@ -133,9 +130,7 @@ interface SavedDraftReconciliation {
 
 // Internal engine types; the live object stays private to its owning module.
 export interface AutosaveSinks {
-  readonly setFailureKind?: (
-    kind: "rejected" | "uncertain" | undefined,
-  ) => void;
+  readonly setFailureKind?: (kind: "rejected" | "uncertain" | undefined) => void;
   readonly setRecovery?: (state: AutosaveRecovery | null) => void;
   readonly setState: Dispatch<SetStateAction<AutosaveState>>;
   readonly setLastSavedAt: (savedAt: Date | null) => void;

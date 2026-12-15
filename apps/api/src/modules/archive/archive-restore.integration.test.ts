@@ -1,16 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createNullLogger } from "../../lib/logger";
+import { createNullLogger } from "../../lib/logger/logger";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
   TEST_IDS,
-} from "../../test-utils/prisma-test-helper";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
 import { AdminPrismaRepository, PeriodAdminService } from "../admin/index.js";
 import { PeriodPrismaRepository } from "../period/test-seams/index.js";
-import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report.prisma-repository.js";
+import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report/weekly-report.prisma-repository.js";
 import { ArchivePrismaRepository } from "./archive.prisma-repository";
 
 // The pair behind the head's Archive / Restore toolbar controls: the same
@@ -70,19 +70,12 @@ describe("Archive → restore round-trip (integration)", () => {
   });
 
   async function nonArchivedHistoryIds(): Promise<string[]> {
-    const { reports } = await historyRepo.getCompiledHistory(
-      headSession,
-      false,
-    );
+    const { reports } = await historyRepo.getCompiledHistory(headSession, false);
     return reports.map((report) => report.snapshot.reportId);
   }
 
   async function archivedIds(): Promise<string[]> {
-    const { items } = await archiveRepo.listArchiveReports(
-      undefined,
-      undefined,
-      headSession,
-    );
+    const { items } = await archiveRepo.listArchiveReports(undefined, undefined, headSession);
     return items.map((item) => item.reportId);
   }
 

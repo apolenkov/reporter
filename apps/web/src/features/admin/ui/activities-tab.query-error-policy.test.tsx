@@ -11,14 +11,9 @@ import { ActivitiesTab } from "./activities-tab";
 
 const clientErrorReporting = vi.hoisted(() => ({
   logClientError: vi.fn(),
-  formatClientErrorMessage: vi.fn(
-    (prefix: string, _error: unknown): string => `${prefix}.`,
-  ),
+  formatClientErrorMessage: vi.fn((prefix: string, _error: unknown): string => `${prefix}.`),
 }));
-vi.mock(
-  "../../../shared/lib/errors/client-error-reporting",
-  () => clientErrorReporting,
-);
+vi.mock("../../../shared/lib/errors/client-error-reporting", () => clientErrorReporting);
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
@@ -50,9 +45,7 @@ function renderTab(listQuery: () => unknown) {
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {children}
-        </TRPCProxyContext.Provider>
+        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
   }
@@ -79,9 +72,7 @@ describe("ActivitiesTab — query error policy", () => {
     const { qc, view } = renderTab(fetchImpl);
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(clientErrorReporting.logClientError).toHaveBeenCalledTimes(1),
-    );
+    await waitFor(() => expect(clientErrorReporting.logClientError).toHaveBeenCalledTimes(1));
     expect(clientErrorReporting.logClientError).toHaveBeenLastCalledWith(
       "admin.activities.load_failed",
       expect.any(Error),
@@ -103,8 +94,6 @@ describe("ActivitiesTab — query error policy", () => {
       });
     });
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(clientErrorReporting.logClientError).toHaveBeenCalledTimes(2),
-    );
+    await waitFor(() => expect(clientErrorReporting.logClientError).toHaveBeenCalledTimes(2));
   });
 });

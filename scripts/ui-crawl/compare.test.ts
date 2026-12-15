@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { countRuns, differences } from "./compare.ts";
-import type { PageRecord, RoleResult, StepRecord } from "./types.ts";
+import type { PageRecord, RoleResult, StepRecord } from "./states/types.ts";
 
 function step(action: StepRecord["action"], reason: string | null): StepRecord {
   return {
@@ -44,10 +44,7 @@ describe("run comparison", () => {
 
   it("counts presses and gone controls per role and width", () => {
     const counts = countRuns(
-      report([
-        pressed,
-        step("skipped", "gone: an earlier press changed the view"),
-      ]),
+      report([pressed, step("skipped", "gone: an earlier press changed the view")]),
     );
     expect(counts.get("lead@375")).toMatchObject({
       pressed: 1,

@@ -1,14 +1,14 @@
 import type { UserSession } from "@weeklyreport/shared";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../lib/logger.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
   seedTestData,
-} from "../../../test-utils/prisma-test-helper.js";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { AnalyticsService } from "../../analytics/index.js";
 import {
   type AnalyticsCachePort,
@@ -94,10 +94,7 @@ describe("PublicationService analytics invalidation (integration)", () => {
 
     const beforePublish = await analytics.trafficLightHistory(input, session);
     await analytics.trafficLightHistory(input, session);
-    await publication.publishAuto(
-      data.report.id,
-      new Date("2026-04-13T12:00:00.000Z"),
-    );
+    await publication.publishAuto(data.report.id, new Date("2026-04-13T12:00:00.000Z"));
     const afterPublish = await analytics.trafficLightHistory(input, session);
 
     expect(beforePublish).toEqual({ periods: [], rows: [] });

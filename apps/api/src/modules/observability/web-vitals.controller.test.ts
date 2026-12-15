@@ -12,13 +12,7 @@ import {
 } from "../../infrastructure/metrics/web-vitals.metrics";
 import { WebVitalsController } from "./web-vitals.controller";
 
-const ALL_VITALS = [
-  webVitalLcp,
-  webVitalCls,
-  webVitalFcp,
-  webVitalInp,
-  webVitalTtfb,
-];
+const ALL_VITALS = [webVitalLcp, webVitalCls, webVitalFcp, webVitalInp, webVitalTtfb];
 
 // Read the observed `_count` for one navigation_type label off a histogram.
 // A recorded sample increments the per-label count; an absent label yields 0.
@@ -28,9 +22,7 @@ async function countFor(
 ): Promise<number> {
   const metric = await histogram.get();
   const entry = metric.values.find(
-    (v) =>
-      v.metricName?.endsWith("_count") === true &&
-      v.labels.navigation_type === navigationType,
+    (v) => v.metricName?.endsWith("_count") === true && v.labels.navigation_type === navigationType,
   );
   return entry?.value ?? 0;
 }
@@ -54,18 +46,16 @@ describe("WebVitalsController.record", () => {
   });
 
   it("rejects a missing value with 400 and records nothing", async () => {
-    expect(() => controller.record({ name: "LCP", id: "v1-abc" })).toThrow(
-      BadRequestException,
-    );
+    expect(() => controller.record({ name: "LCP", id: "v1-abc" })).toThrow(BadRequestException);
 
     expect(await countFor(webVitalLcp, "navigate")).toBe(0);
     expect(await countFor(webVitalLcp, "other")).toBe(0);
   });
 
   it("rejects a non-numeric value with 400 and records nothing", async () => {
-    expect(() =>
-      controller.record({ name: "LCP", value: "slow", id: "v1-abc" }),
-    ).toThrow(BadRequestException);
+    expect(() => controller.record({ name: "LCP", value: "slow", id: "v1-abc" })).toThrow(
+      BadRequestException,
+    );
 
     expect(await countFor(webVitalLcp, "other")).toBe(0);
   });
@@ -86,9 +76,9 @@ describe("WebVitalsController.record", () => {
   );
 
   it("rejects a negative value with 400 and records nothing", async () => {
-    expect(() =>
-      controller.record({ name: "LCP", value: -1e308, id: "x" }),
-    ).toThrow(BadRequestException);
+    expect(() => controller.record({ name: "LCP", value: -1e308, id: "x" })).toThrow(
+      BadRequestException,
+    );
 
     expect(await countFor(webVitalLcp, "other")).toBe(0);
   });
@@ -140,29 +130,24 @@ describe("WebVitalsController.record", () => {
     ["FCP", webVitalFcp],
     ["INP", webVitalInp],
     ["TTFB", webVitalTtfb],
-  ] as const)(
-    "preserves the inclusive %s timing boundary",
-    async (name, histogram) => {
-      controller.record({
-        name,
-        value: MAX_WEB_VITAL_VALUE,
-        id: "timing-boundary",
-      });
+  ] as const)("preserves the inclusive %s timing boundary", async (name, histogram) => {
+    controller.record({
+      name,
+      value: MAX_WEB_VITAL_VALUE,
+      id: "timing-boundary",
+    });
 
-      expect(await countFor(histogram, "other")).toBe(1);
-    },
-  );
+    expect(await countFor(histogram, "other")).toBe(1);
+  });
 
   it("rejects an empty id with 400", () => {
-    expect(() => controller.record({ name: "LCP", value: 1, id: "" })).toThrow(
-      BadRequestException,
-    );
+    expect(() => controller.record({ name: "LCP", value: 1, id: "" })).toThrow(BadRequestException);
   });
 
   it("rejects an unknown metric name with 400 and records nothing", async () => {
-    expect(() =>
-      controller.record({ name: "BOGUS", value: 1, id: "v1-abc" }),
-    ).toThrow(BadRequestException);
+    expect(() => controller.record({ name: "BOGUS", value: 1, id: "v1-abc" })).toThrow(
+      BadRequestException,
+    );
 
     for (const histogram of ALL_VITALS) {
       expect(await countFor(histogram, "other")).toBe(0);
@@ -210,14 +195,10 @@ describe("WebVitalsController.record", () => {
 
     const metric = await webVitalCls.get();
     const count = metric.values.find(
-      (v) =>
-        v.metricName === "web_vital_cls_count" &&
-        v.labels.navigation_type === "reload",
+      (v) => v.metricName === "web_vital_cls_count" && v.labels.navigation_type === "reload",
     );
     const sum = metric.values.find(
-      (v) =>
-        v.metricName === "web_vital_cls_sum" &&
-        v.labels.navigation_type === "reload",
+      (v) => v.metricName === "web_vital_cls_sum" && v.labels.navigation_type === "reload",
     );
 
     expect(count?.value).toBe(3);

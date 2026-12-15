@@ -64,10 +64,7 @@ describe("findPublishedRecordViolation", () => {
   });
 
   it("rejects a payload that omits a published item lineage (a delete)", () => {
-    const violation = findPublishedRecordViolation(
-      published,
-      payload({ items: [] }),
-    );
+    const violation = findPublishedRecordViolation(published, payload({ items: [] }));
     expect(violation?.code).toBe("PUBLISHED_RECORD_LOCKED");
   });
 
@@ -84,10 +81,7 @@ describe("findPublishedRecordViolation", () => {
   });
 
   it("rejects a payload that omits a published decision lineage", () => {
-    const violation = findPublishedRecordViolation(
-      published,
-      payload({ decisions: [] }),
-    );
+    const violation = findPublishedRecordViolation(published, payload({ decisions: [] }));
     expect(violation?.code).toBe("PUBLISHED_RECORD_LOCKED");
   });
 

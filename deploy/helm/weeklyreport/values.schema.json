@@ -3,15 +3,7 @@
   "title": "WeeklyReport chart values",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "images",
-    "postgres",
-    "pgbouncer",
-    "persistence",
-    "api",
-    "edge",
-    "backup"
-  ],
+  "required": ["images", "postgres", "pgbouncer", "persistence", "api", "edge", "backup"],
   "properties": {
     "global": {
       "type": "object"
@@ -119,13 +111,7 @@
     "persistence": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "storageClass",
-        "postgresSize",
-        "redisSize",
-        "pdfSize",
-        "backupSize"
-      ],
+      "required": ["storageClass", "postgresSize", "redisSize", "pdfSize", "backupSize"],
       "properties": {
         "storageClass": {
           "type": "string"

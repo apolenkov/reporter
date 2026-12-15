@@ -56,7 +56,7 @@ describe("closeBullMqResource", () => {
 
   it("observes a force-close rejection that arrives after its deadline", async () => {
     vi.useFakeTimers();
-    const late = Promise.withResolvers<void>();
+    const late = Promise.withResolvers<undefined>();
     const observed: unknown[] = [];
     const close = vi.fn(() => new Promise<void>(() => undefined));
     const forceClose = vi.fn(() => late.promise);
@@ -91,8 +91,8 @@ describe("closeBullMqResource", () => {
     const close = vi.fn(() => Promise.reject(new Error("normal")));
     const forceClose = vi.fn(() => Promise.reject(new Error("force")));
 
-    await expect(
-      closeBullMqResource("worker", close, forceClose),
-    ).rejects.toMatchObject({ message: "BullMQ worker force close failed" });
+    await expect(closeBullMqResource("worker", close, forceClose)).rejects.toMatchObject({
+      message: "BullMQ worker force close failed",
+    });
   });
 });

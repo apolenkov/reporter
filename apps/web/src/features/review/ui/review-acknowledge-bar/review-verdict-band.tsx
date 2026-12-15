@@ -1,0 +1,87 @@
+"use client";
+
+import { useState } from "react";
+
+import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
+import type { SectionReviewRow } from "../../model/section-review-rows";
+import { isSubmittedReviewableSection } from "../../model/section-review-rows";
+import { SectionVerdictControl } from "../section-verdict-control/section-verdict-control";
+
+// In-report section verdicts for designated reviewers; no publish/lock control
+// (viewer-reviewers judge only). Self-suppresses when nothing is reviewable,
+// but stays mounted after the last row is actioned so focus has a target.
+export function ReviewVerdictBand({
+  sections,
+  onMutated,
+  inline = false,
+  onNavigateSection,
+}: {
+  readonly sections: readonly SectionReviewRow[];
+  readonly onMutated: () => void;
+  readonly inline?: boolean;
+  readonly onNavigateSection?: ((reportSectionId: string) => void) | undefined;
+}) {
+  const actionable = sections.filter(isSubmittedReviewableSection);
+  // Stays mounted after the last row is actioned; the caller keys it by report.
+  const [hadRows, setHadRows] = useState(actionable.length > 0);
+  if (actionable.length > 0 && !hadRows) setHadRows(true);
+  const bandRef = useFocusAfterRowRemoved<HTMLElement>(actionable.length);
+  if (actionable.length === 0 && !hadRows) return null;
+
+  return (
+    <section
+      ref={bandRef}
+      tabIndex={-1}
+      aria-label={inline ? "Section verdict" : "Section reviews"}
+      className={
+        inline
+          ? "min-w-0"
+          : "flex flex-col gap-1.5 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      }
+    >
+      {!inline ? (
+        <span className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--color-muted-foreground)]">
+          Review
+        </span>
+      ) : null}
+      {actionable.length === 0 ? (
+        <p role="status" className="px-2.5 py-1.5 text-xs text-[var(--color-muted-foreground)]">
+          No submitted sections left to review.
+        </p>
+      ) : null}
+      {actionable.map((section) => (
+        <div
+          key={section.reportSectionId}
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--color-background)] px-2.5 py-1.5"
+        >
+          {!inline ? (
+            <span className="flex min-w-0 items-center gap-2">
+              {onNavigateSection ? (
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection(section.reportSectionId)}
+                  className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] text-left text-[13px] font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                >
+                  {section.authorName}
+                </button>
+              ) : (
+                <span className="truncate text-[13px] font-semibold text-[var(--color-foreground)]">
+                  {section.authorName}
+                </span>
+              )}
+              <span className="text-xs text-[var(--color-muted-foreground)]">Submitted</span>
+            </span>
+          ) : null}
+          <SectionVerdictControl
+            reportSectionId={section.reportSectionId}
+            version={section.version}
+            reviews={section.reviews}
+            canReview
+            subjectName={section.authorName}
+            onMutated={onMutated}
+          />
+        </div>
+      ))}
+    </section>
+  );
+}

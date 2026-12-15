@@ -31,9 +31,7 @@ function fakePrisma(
   const transaction = vi
     .fn()
     .mockImplementationOnce(firstAttempt)
-    .mockImplementationOnce((operation: TransactionOperation) =>
-      operation(retry),
-    );
+    .mockImplementationOnce((operation: TransactionOperation) => operation(retry));
   return {
     prisma: { $transaction: transaction } as unknown as PrismaService,
     transaction,
@@ -47,9 +45,7 @@ function moveTransaction(
   const conflict = () => Promise.reject(adapterConflict());
   return {
     report: {
-      findMany: vi
-        .fn()
-        .mockResolvedValue([{ id: "55555555-5555-4555-8555-555555555555" }]),
+      findMany: vi.fn().mockResolvedValue([{ id: "55555555-5555-4555-8555-555555555555" }]),
     },
     $executeRaw: vi.fn().mockResolvedValue(0),
     $queryRaw: vi.fn().mockResolvedValue([
@@ -80,10 +76,7 @@ function moveTransaction(
           : vi.fn().mockResolvedValue(attachedLeadCount),
     },
     projectActivityProduct: {
-      findMany:
-        conflictAt === "product-read"
-          ? vi.fn(conflict)
-          : vi.fn().mockResolvedValue([]),
+      findMany: conflictAt === "product-read" ? vi.fn(conflict) : vi.fn().mockResolvedValue([]),
       deleteMany: vi.fn(),
       createMany: vi.fn(),
     },
@@ -97,9 +90,7 @@ function attachTransaction(
   const conflict = () => Promise.reject(adapterConflict());
   return {
     report: {
-      findMany: vi
-        .fn()
-        .mockResolvedValue([{ id: "55555555-5555-4555-8555-555555555555" }]),
+      findMany: vi.fn().mockResolvedValue([{ id: "55555555-5555-4555-8555-555555555555" }]),
     },
     $executeRaw: vi.fn().mockResolvedValue(0),
     $queryRaw: vi.fn().mockResolvedValue([
@@ -132,10 +123,7 @@ function attachTransaction(
             }),
     },
     projectActivityLead: {
-      upsert:
-        conflictAt === "edge-upsert"
-          ? vi.fn(conflict)
-          : vi.fn().mockResolvedValue({}),
+      upsert: conflictAt === "edge-upsert" ? vi.fn(conflict) : vi.fn().mockResolvedValue({}),
     },
     reportSection: {
       findMany: vi.fn().mockResolvedValue([]),
@@ -195,9 +183,7 @@ describe("ProjectActivityPrismaRepository conflict retries", () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const tx = {
       report: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([{ id: "55555555-5555-4555-8555-555555555555" }]),
+        findMany: vi.fn().mockResolvedValue([{ id: "55555555-5555-4555-8555-555555555555" }]),
       },
       $executeRaw: vi.fn().mockResolvedValue(0),
       $queryRaw: vi.fn().mockResolvedValue([
@@ -241,9 +227,7 @@ describe("ProjectActivityPrismaRepository conflict retries", () => {
       .fn()
       .mockImplementation(({ where }: { where?: { status?: string } }) =>
         Promise.resolve(
-          where?.status === "draft"
-            ? []
-            : [{ id: "submitted-section", reportId: "report-1" }],
+          where?.status === "draft" ? [] : [{ id: "submitted-section", reportId: "report-1" }],
         ),
       );
     const createMany = vi.fn().mockResolvedValue({ count: 0 });
@@ -312,9 +296,7 @@ describe("ProjectActivityPrismaRepository conflict retries", () => {
     const reportSectionFindMany = vi
       .fn()
       .mockImplementation(({ where }: { where?: { status?: string } }) =>
-        Promise.resolve(
-          where?.status === "draft" ? [] : [{ id: "submitted-section" }],
-        ),
+        Promise.resolve(where?.status === "draft" ? [] : [{ id: "submitted-section" }]),
       );
     const deleteMany = vi.fn().mockResolvedValue({ count: 0 });
     const updateMany = vi.fn().mockResolvedValue({ count: 0 });

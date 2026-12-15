@@ -26,8 +26,9 @@ it("links to PDF exports without requesting a new export", () => {
     </QueryClientProvider>,
   );
   expect(screen.getByRole("alert")).toHaveTextContent("Recovery required");
-  expect(
-    screen.getByRole("link", { name: "Open PDF exports" }),
-  ).toHaveAttribute("href", "/pdf-exports");
+  expect(screen.getByRole("link", { name: "Open PDF exports" })).toHaveAttribute(
+    "href",
+    "/pdf-exports",
+  );
   expect(handleExport).not.toHaveBeenCalled();
 });

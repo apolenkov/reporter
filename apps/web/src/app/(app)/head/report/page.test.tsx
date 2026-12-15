@@ -28,9 +28,6 @@ describe("HeadReportPage — query parameters", () => {
   });
 
   it("ignores repeated author values", async () => {
-    expect(await renderPage(["lead-7", "lead-8"])).toHaveAttribute(
-      "data-author",
-      "",
-    );
+    expect(await renderPage(["lead-7", "lead-8"])).toHaveAttribute("data-author", "");
   });
 });

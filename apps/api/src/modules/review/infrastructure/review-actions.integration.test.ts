@@ -9,12 +9,9 @@ import {
   publishedSnapshotFixture,
   seedTestData,
   TEST_IDS,
-} from "../../../test-utils/prisma-test-helper";
+} from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { ReportSectionsPrismaRepository } from "../../report-sections/test-seams/index.js";
-import {
-  ReviewConstraintError,
-  ReviewNotFoundError,
-} from "../application/review.service.js";
+import { ReviewConstraintError, ReviewNotFoundError } from "../application/review.service.js";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository";
 
 const STABLE_A = "aaaa1111-0000-4000-8000-00000000aaaa";
@@ -28,12 +25,8 @@ describe("review-actions (integration)", () => {
   let admin: { id: string };
 
   beforeAll(() => {
-    repo = new ReviewActionsPrismaRepository(
-      prisma as unknown as PrismaService,
-    );
-    sectionsRepo = new ReportSectionsPrismaRepository(
-      prisma as unknown as PrismaService,
-    );
+    repo = new ReviewActionsPrismaRepository(prisma as unknown as PrismaService);
+    sectionsRepo = new ReportSectionsPrismaRepository(prisma as unknown as PrismaService);
   });
 
   beforeEach(async () => {
@@ -100,9 +93,7 @@ describe("review-actions (integration)", () => {
         "fix me",
       );
 
-      const model = expectDefined(
-        await sectionsRepo.getSectionById(testData.section.id),
-      );
+      const model = expectDefined(await sectionsRepo.getSectionById(testData.section.id));
       await sectionsRepo.saveSection(model, model.version);
 
       const recreated = expectDefined(
@@ -131,9 +122,7 @@ describe("review-actions (integration)", () => {
         "fix me",
       );
 
-      const model = expectDefined(
-        await sectionsRepo.getSectionById(testData.section.id),
-      );
+      const model = expectDefined(await sectionsRepo.getSectionById(testData.section.id));
       // Remove the item from the payload → its comment must not survive.
       await sectionsRepo.saveSection({ ...model, items: [] }, model.version);
 
@@ -142,9 +131,7 @@ describe("review-actions (integration)", () => {
 
     it("preserves or rejects a comment racing the same record's save", async () => {
       const item = await seedItem();
-      const model = expectDefined(
-        await sectionsRepo.getSectionById(testData.section.id),
-      );
+      const model = expectDefined(await sectionsRepo.getSectionById(testData.section.id));
 
       const [saveResult, commentResult] = await Promise.allSettled([
         sectionsRepo.saveSection(model, model.version),
@@ -161,9 +148,7 @@ describe("review-actions (integration)", () => {
 
       expect(saveResult.status).toBe("fulfilled");
       if (commentResult.status === "rejected") {
-        expect(commentResult.reason as unknown).toBeInstanceOf(
-          ReviewNotFoundError,
-        );
+        expect(commentResult.reason as unknown).toBeInstanceOf(ReviewNotFoundError);
         return;
       }
 
@@ -187,9 +172,7 @@ describe("review-actions (integration)", () => {
 
     it("returns ReviewNotFoundError for a PK deleted by a completed save", async () => {
       const item = await seedItem();
-      const model = expectDefined(
-        await sectionsRepo.getSectionById(testData.section.id),
-      );
+      const model = expectDefined(await sectionsRepo.getSectionById(testData.section.id));
       await sectionsRepo.saveSection({ ...model, items: [] }, model.version);
 
       await expect(
@@ -269,12 +252,8 @@ describe("review-actions (integration)", () => {
         comment: "Add the missing risk owner.",
         expectedVersion: 1,
       });
-      const returned = expectDefined(
-        await sectionsRepo.getSectionById(testData.section.id),
-      );
-      expect(expectDefined(returned.reviews[0]).comment).toBe(
-        "Add the missing risk owner.",
-      );
+      const returned = expectDefined(await sectionsRepo.getSectionById(testData.section.id));
+      expect(expectDefined(returned.reviews[0]).comment).toBe("Add the missing risk owner.");
 
       await repo.postVerdict({
         sectionId: testData.section.id,
@@ -282,19 +261,14 @@ describe("review-actions (integration)", () => {
         verdict: "approved",
         expectedVersion: 1,
       });
-      const approved = expectDefined(
-        await sectionsRepo.getSectionById(testData.section.id),
-      );
+      const approved = expectDefined(await sectionsRepo.getSectionById(testData.section.id));
       expect(expectDefined(approved.reviews[0]).comment).toBeUndefined();
     });
   });
 
   describe("review write lifecycle gate", () => {
     it.each([
-      [
-        "scheduled",
-        { status: "draft", periodState: "scheduled", periodStatus: "open" },
-      ],
+      ["scheduled", { status: "draft", periodState: "scheduled", periodStatus: "open" }],
       [
         "published tuple",
         {
@@ -346,9 +320,9 @@ describe("review-actions (integration)", () => {
         await expect(
           repo.insertComment(actor, { itemId: item.id }, "must not write"),
         ).rejects.toBeInstanceOf(ReviewConstraintError);
-        await expect(
-          repo.deleteComment(comment.id, actor),
-        ).rejects.toBeInstanceOf(ReviewConstraintError);
+        await expect(repo.deleteComment(comment.id, actor)).rejects.toBeInstanceOf(
+          ReviewConstraintError,
+        );
 
         await expect(
           prisma.recordComment.findUnique({ where: { id: comment.id } }),
@@ -391,29 +365,14 @@ describe("review-actions (integration)", () => {
           seenAt: new Date("2026-01-06T09:00:00.000Z"),
         },
       });
-      const rosterBefore = await repo.listAcknowledgements(
-        testData.report.id,
-        TEST_IDS.group,
-      );
+      const rosterBefore = await repo.listAcknowledgements(testData.report.id, TEST_IDS.group);
 
-      const repeat = await repo.acknowledge(
-        actor,
-        testData.report.id,
-        TEST_IDS.group,
-      );
+      const repeat = await repo.acknowledge(actor, testData.report.id, TEST_IDS.group);
 
       expect(repeat.seenAt).toEqual(firstSeenAt);
-      const rosterAfter = await repo.listAcknowledgements(
-        testData.report.id,
-        TEST_IDS.group,
-      );
-      expect(rosterAfter.map((ack) => ack.userId)).toEqual(
-        rosterBefore.map((ack) => ack.userId),
-      );
-      expect(rosterAfter.map((ack) => ack.userId)).toEqual([
-        admin.id,
-        actor.userId,
-      ]);
+      const rosterAfter = await repo.listAcknowledgements(testData.report.id, TEST_IDS.group);
+      expect(rosterAfter.map((ack) => ack.userId)).toEqual(rosterBefore.map((ack) => ack.userId));
+      expect(rosterAfter.map((ack) => ack.userId)).toEqual([admin.id, actor.userId]);
     });
 
     it("stores one receipt with the first seenAt when the same reviewer acknowledges twice at once", async () => {

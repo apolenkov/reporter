@@ -1,14 +1,11 @@
 import type { Prisma, ReminderPolicy, ReminderRule } from "@prisma/client";
-import {
-  computeReminderFireAt,
-  reminderPolicyAppliesTo,
-} from "@weeklyreport/shared";
+import { computeReminderFireAt, reminderPolicyAppliesTo } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import type { DueDeadlineRule, DueEscalationRule } from "./reminders.types.js";
-import { editableReminderReportWhere } from "./reminders-editable-report.prisma.js";
-import { buildEscalationGroups } from "./reminders-escalation-grouping.js";
-import { formatPeriodLabel } from "./reminders-row-mappers.js";
+import type { DueDeadlineRule, DueEscalationRule } from "./reminders-3/reminders.types.js";
+import { editableReminderReportWhere } from "./reminders-editable-report/reminders-editable-report.prisma.js";
+import { buildEscalationGroups } from "./reminders-editable-report/reminders-escalation-grouping.js";
+import { formatPeriodLabel } from "./reminders-queue-payload/reminders-row-mappers.js";
 
 // Minimal logging surface `queryDueEscalationRules` needs — matches both NestJS
 // `Logger` and `AppLogger`.
@@ -87,10 +84,7 @@ function sameInstant(left: Date, right: Date): boolean {
 }
 
 function isCurrentPolicyRule(
-  rule: Pick<
-    ReminderRule,
-    "deadline" | "fireAt" | "kind" | "status" | "timezone"
-  >,
+  rule: Pick<ReminderRule, "deadline" | "fireAt" | "kind" | "status" | "timezone">,
   policy: ReminderPolicy,
   reportDeadline: Date | null,
 ): reportDeadline is Date {
@@ -104,10 +98,7 @@ function isCurrentPolicyRule(
   ) {
     return false;
   }
-  return sameInstant(
-    rule.fireAt,
-    computeReminderFireAt(reportDeadline, policy.offsetMinutes),
-  );
+  return sameInstant(rule.fireAt, computeReminderFireAt(reportDeadline, policy.offsetMinutes));
 }
 
 export async function queryDueDeadlineRules(
@@ -144,10 +135,7 @@ export async function queryDueDeadlineRules(
         reportId: report.id,
         fireAt: rule.fireAt,
         deadline: rule.deadline,
-        reportPeriodLabel: formatPeriodLabel(
-          report.periodStart,
-          report.periodEnd,
-        ),
+        reportPeriodLabel: formatPeriodLabel(report.periodStart, report.periodEnd),
         recipients,
       },
     ];
@@ -191,10 +179,7 @@ export async function queryDueEscalationRules(
         id: rule.id,
         reportId: report.id,
         fireAt: rule.fireAt,
-        reportPeriodLabel: formatPeriodLabel(
-          report.periodStart,
-          report.periodEnd,
-        ),
+        reportPeriodLabel: formatPeriodLabel(report.periodStart, report.periodEnd),
         groups,
       },
     ];

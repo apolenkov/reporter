@@ -25,7 +25,7 @@ import {
   requireRevision,
   resolveProfileFromRevision,
   toSharedProfile,
-} from "./ai-provider.service-support.js";
+} from "./ai-provider/ai-provider.service-support.js";
 
 const RETAINED_LIFECYCLES: readonly AiProviderLifecycle[] = [
   AiProviderLifecycle.validated,
@@ -40,24 +40,14 @@ export class AiProviderActivationService {
     private readonly dependencies: AiProviderServiceDependencies,
     private readonly reader: AiProviderReadService,
   ) {
-    this.preparationState = new AiProviderActivationPreparation(
-      dependencies,
-      reader,
-    );
+    this.preparationState = new AiProviderActivationPreparation(dependencies, reader);
   }
 
-  async activate(
-    revisionId: string,
-    actorId: string,
-  ): Promise<AiProviderControlRead> {
+  async activate(revisionId: string, actorId: string): Promise<AiProviderControlRead> {
     return this.activateWithLifecycles(
       revisionId,
       actorId,
-      [
-        AiProviderLifecycle.validated,
-        AiProviderLifecycle.preparing,
-        AiProviderLifecycle.failed,
-      ],
+      [AiProviderLifecycle.validated, AiProviderLifecycle.preparing, AiProviderLifecycle.failed],
       "activate",
     );
   }
@@ -76,10 +66,7 @@ export class AiProviderActivationService {
     const embeddingScope = resolveProfileFromRevision(revision);
     const generationProfile = toSharedProfile(revision.generationProfile);
     const changed = previous
-      ? embeddingScopeChanged(
-          embeddingScope,
-          resolveProfileFromRevision(previous),
-        )
+      ? embeddingScopeChanged(embeddingScope, resolveProfileFromRevision(previous))
       : true;
     this.recordActivationRequested(actorId, revisionId, generationProfile);
     const requested = { actorId, revisionId };
@@ -96,20 +83,11 @@ export class AiProviderActivationService {
       previous,
       revision,
     ).catch((error: unknown) =>
-      this.preparationState.rethrowConflict(
-        error,
-        generationProfile,
-        requested,
-      ),
+      this.preparationState.rethrowConflict(error, generationProfile, requested),
     );
     if (preparationFailure) return preparationFailure;
     const readyRevision = changed
-      ? await requirePreparedRevision(
-          this.dependencies,
-          revisionId,
-          generationProfile,
-          requested,
-        )
+      ? await requirePreparedRevision(this.dependencies, revisionId, generationProfile, requested)
       : requirePreparationEvidence(
           this.dependencies,
           generationProfile,
@@ -228,10 +206,7 @@ export class AiProviderActivationService {
     if (!changed || !this.dependencies.preparation) return null;
     const embeddingScope = resolveProfileFromRevision(revision);
     const { revisionId, actorId } = requested;
-    const preparing = await this.preparationState.start(
-      revision,
-      embeddingScope,
-    );
+    const preparing = await this.preparationState.start(revision, embeddingScope);
     const state: { progress: PreparationResult | null } = { progress: null };
     const fail = (result: PreparationResult, cause: PreparationFailureCause) =>
       this.preparationState.fail(revisionId, actorId, embeddingScope, {
@@ -271,10 +246,7 @@ export class AiProviderActivationService {
           completed: observed?.completed ?? preparing.preparationCompleted,
           total: Math.max(1, observed?.total ?? preparing.preparationTotal),
           failed: observed?.failed ?? Math.max(1, preparing.preparationFailed),
-          elapsedMs: Math.max(
-            0,
-            Date.now() - (preparing.preparationStartedAt ?? now()).getTime(),
-          ),
+          elapsedMs: Math.max(0, Date.now() - (preparing.preparationStartedAt ?? now()).getTime()),
         },
         "preparation_exception",
       );
@@ -291,21 +263,11 @@ export class AiProviderActivationService {
     return this.reader.read();
   }
 
-  async restore(
-    revisionId: string,
-    actorId: string,
-  ): Promise<AiProviderControlRead> {
+  async restore(revisionId: string, actorId: string): Promise<AiProviderControlRead> {
     const revision = await requireRevision(this.dependencies, revisionId);
     if (!RETAINED_LIFECYCLES.includes(revision.lifecycle)) {
-      throw new AiProviderConfigurationError(
-        "Only a tested retained revision can be restored",
-      );
+      throw new AiProviderConfigurationError("Only a tested retained revision can be restored");
     }
-    return this.activateWithLifecycles(
-      revisionId,
-      actorId,
-      RETAINED_LIFECYCLES,
-      "restore",
-    );
+    return this.activateWithLifecycles(revisionId, actorId, RETAINED_LIFECYCLES, "restore");
   }
 }

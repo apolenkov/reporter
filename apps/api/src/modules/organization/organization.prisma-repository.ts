@@ -7,10 +7,7 @@ import {
 } from "@weeklyreport/shared";
 
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
-import type {
-  OrganizationRepository,
-  OrganizationTransition,
-} from "./organization.service.js";
+import type { OrganizationRepository, OrganizationTransition } from "./organization.service.js";
 
 // The init migration and seed establish this singleton before the API starts.
 // Reads and updates must expose a missing row instead of silently rebuilding it.

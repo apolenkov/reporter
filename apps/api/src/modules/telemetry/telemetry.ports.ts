@@ -7,12 +7,8 @@ export interface TelemetryOnTimeWindow {
 
 export interface TelemetryRepository {
   readonly reportsThisPeriodCount: (session: UserSession) => Promise<number>;
-  readonly activeLeadsLastPublishedPeriod: (
-    session: UserSession,
-  ) => Promise<number>;
-  readonly lateSectionsLastPublishedPeriod: (
-    session: UserSession,
-  ) => Promise<number>;
+  readonly activeLeadsLastPublishedPeriod: (session: UserSession) => Promise<number>;
+  readonly lateSectionsLastPublishedPeriod: (session: UserSession) => Promise<number>;
   readonly pendingReopenCount: (session: UserSession) => Promise<number>;
   readonly pdfExportsLast7d: (session: UserSession) => Promise<number>;
   readonly onTimeRatioPerPeriod: (

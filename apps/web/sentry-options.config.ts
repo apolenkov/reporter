@@ -26,9 +26,7 @@ function readSentryRuntimeEnv(): z.infer<typeof sentryRuntimeEnvSchema> {
   });
 
   if (!result.success) {
-    throw new Error(
-      `Invalid Sentry environment:\n${z.prettifyError(result.error)}`,
-    );
+    throw new Error(`Invalid Sentry environment:\n${z.prettifyError(result.error)}`);
   }
 
   return result.data;

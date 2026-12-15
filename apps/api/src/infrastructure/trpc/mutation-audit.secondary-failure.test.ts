@@ -4,14 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import type { AuditLogger } from "../../lib/audit-logger.js";
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import { createNullAuditLogger } from "../../test-utils/audit-logger.js";
 import { auditPersistFailuresTotal } from "../metrics/metrics.registry.js";
 import {
   captureMutationAuditInputMiddleware,
   protectedProcedure,
   router,
-} from "./trpc.middleware.js";
+} from "./trpc/trpc.middleware.js";
 
 const leadSession: UserSession = {
   userId: "u1",
@@ -66,9 +66,7 @@ describe("audit reporting failures never replace the mutation outcome", () => {
   });
 
   it("control: the mutation succeeds when no audit sink fails", async () => {
-    await expect(caller({}).saveDraft({ sectionId: "sec-42" })).resolves.toBe(
-      "saved",
-    );
+    await expect(caller({}).saveDraft({ sectionId: "sec-42" })).resolves.toBe("saved");
   });
 
   it("keeps a succeeded mutation when the audit log stream throws (C0558)", async () => {
@@ -79,9 +77,7 @@ describe("audit reporting failures never replace the mutation outcome", () => {
       },
     };
 
-    await expect(
-      caller({ auditLogger }).saveDraft({ sectionId: "sec-42" }),
-    ).resolves.toBe("saved");
+    await expect(caller({ auditLogger }).saveDraft({ sectionId: "sec-42" })).resolves.toBe("saved");
   });
 
   it("keeps a succeeded mutation when the drop metric throws after a persist failure (C0540)", async () => {
@@ -146,9 +142,7 @@ describe("audit reporting failures never replace the mutation outcome", () => {
   });
 
   it("writes one stderr line when the loss cannot be logged", async () => {
-    const write = vi
-      .spyOn(process.stderr, "write")
-      .mockImplementation(() => true);
+    const write = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const logger = {
       ...createNullLogger(),
       error: () => {

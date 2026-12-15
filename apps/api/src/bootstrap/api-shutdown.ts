@@ -2,8 +2,8 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import type { INestApplication } from "@nestjs/common";
 
-import type { AppLogger } from "../lib/logger.js";
-import type { ShutdownCoordinator } from "./shutdown-coordinator.js";
+import type { AppLogger } from "../lib/logger/logger.js";
+import type { ShutdownCoordinator } from "./lead-workspace-provisioner/shutdown-coordinator.js";
 
 export interface ApiShutdownDependencies {
   readonly app: Pick<INestApplication, "close">;
@@ -53,9 +53,7 @@ const attempt = async (
   }
 };
 
-export const shutdownApi = async (
-  dependencies: ApiShutdownDependencies,
-): Promise<void> => {
+export const shutdownApi = async (dependencies: ApiShutdownDependencies): Promise<void> => {
   const closeFailures = await attempt([], "app close", CLOSE_TIMEOUT_MS, () =>
     dependencies.app.close(),
   );
@@ -70,9 +68,7 @@ export const shutdownApi = async (
     "log barrier",
     LOG_FLUSH_TIMEOUT_MS,
     () =>
-      Promise.resolve().then(() =>
-        dependencies.logger.info("API shutdown log barrier reached"),
-      ),
+      Promise.resolve().then(() => dependencies.logger.info("API shutdown log barrier reached")),
   );
   const logFailures = await attempt(
     barrierFailures,
@@ -86,11 +82,8 @@ export const shutdownApi = async (
     OTEL_SHUTDOWN_TIMEOUT_MS,
     dependencies.shutdownOtel,
   );
-  const failures = await attempt(
-    otelFailures,
-    "Sentry close",
-    SENTRY_FLUSH_TIMEOUT_MS,
-    () => dependencies.shutdownSentry(SENTRY_FLUSH_TIMEOUT_MS),
+  const failures = await attempt(otelFailures, "Sentry close", SENTRY_FLUSH_TIMEOUT_MS, () =>
+    dependencies.shutdownSentry(SENTRY_FLUSH_TIMEOUT_MS),
   );
   if (failures.length > 0)
     throw new AggregateError(failures, "API shutdown telemetry drain failed");

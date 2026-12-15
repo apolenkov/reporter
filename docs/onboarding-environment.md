@@ -38,7 +38,7 @@ Kubernetes OrbStack, namespace `wr-dev`. `pnpm deps:up` применяет
 - `AUTH_DEV_MODE=true` включает dev-вход через `/auth/dev-login`.
 - `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` показывает переключатель ролей в UI.
 - В продакшене dev-флаги запрещены — api не стартует с ними при
-  `NODE_ENV=production` (защита в `apps/api/src/lib/dev-auth-fence.ts`). Там
+  `NODE_ENV=production` (защита в `apps/api/src/lib/dev-auth-fence/dev-auth-fence.ts`). Там
   работает только Keycloak SAML.
 
 Для проверки обратной связи с переключением ролей запусти отдельный локальный

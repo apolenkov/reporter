@@ -18,9 +18,7 @@ describe("createSentryInitOptions", () => {
     vi.stubEnv("SENTRY_DSN", "https://server-key@bugsink.test/1");
     vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://browser-key@bugsink.test/2");
 
-    expect(createSentryInitOptions().dsn).toBe(
-      "https://server-key@bugsink.test/1",
-    );
+    expect(createSentryInitOptions().dsn).toBe("https://server-key@bugsink.test/1");
   });
 
   it("keeps the static lifecycle and drops every transaction", () => {

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import type { AuditLogger } from "../../../lib/audit-logger.js";
 import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
-import { silenceNestLogger } from "../../../test-utils/silence-logs";
+import { silenceNestLogger } from "../../../test-utils/prisma-test-helper/silence-logs";
 import type { SnapshotAdminService } from "../../admin/index.js";
 import type { PublicationService } from "../../publication/index.js";
 import { AutoPublisherScheduler } from "./auto-publisher.scheduler.js";
@@ -41,10 +41,7 @@ type SchedulerReportSectionCount = (
 type PublishAutoResult = Awaited<ReturnType<PublicationService["publishAuto"]>>;
 type SchedulerPublishAutoResult =
   | Pick<Extract<PublishAutoResult, { published: false }>, "published">
-  | (Pick<
-      Extract<PublishAutoResult, { published: true }>,
-      "published" | "wasAlreadyPublished"
-    > & {
+  | (Pick<Extract<PublishAutoResult, { published: true }>, "published" | "wasAlreadyPublished"> & {
       readonly report: {
         readonly sections: readonly {
           readonly status: "draft" | "submitted";
@@ -471,11 +468,7 @@ describe("AutoPublisherScheduler", () => {
           published: true,
           wasAlreadyPublished: false,
           report: {
-            sections: [
-              { status: "draft" },
-              { status: "draft" },
-              { status: "draft" },
-            ],
+            sections: [{ status: "draft" }, { status: "draft" }, { status: "draft" }],
           },
         }),
     };

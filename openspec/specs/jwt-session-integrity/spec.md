@@ -12,7 +12,7 @@ Every verification of a session JWT MUST pass an explicit `algorithms` allow-lis
 of `["HS256"]` to `jwt.verify`, so a token presenting any other `alg` is rejected
 regardless of the secret. This applies to the session verify sites, including
 `apps/api/src/modules/auth/auth.controller.ts`, while the separate PDF artifact
-token is verified in `apps/api/src/modules/pdf-export/pdf-export.token.ts` with
+token is verified in `apps/api/src/modules/pdf-export/pdf-export-2/pdf-export.token.ts` with
 its own pinned algorithm.
 
 #### Scenario: A non-HS256 token is rejected

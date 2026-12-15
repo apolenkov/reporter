@@ -16,19 +16,13 @@ function inZone(iso: string, tz: string): Date {
 const TZ_NYC = "America/New_York";
 
 describe("getCurrentWeekBounds — periodLengthDays override", () => {
-  it.each([0, -1, 1.5])(
-    "rejects non-positive and non-integer length %s",
-    (periodLengthDays) => {
-      expect(() =>
-        getCurrentWeekBounds(
-          new Date("2026-04-30T09:00:00.000Z"),
-          periodLengthDays,
-        ),
-      ).toThrow(
-        `business-date: periodLengthDays must be a positive integer (got ${periodLengthDays})`,
-      );
-    },
-  );
+  it.each([0, -1, 1.5])("rejects non-positive and non-integer length %s", (periodLengthDays) => {
+    expect(() =>
+      getCurrentWeekBounds(new Date("2026-04-30T09:00:00.000Z"), periodLengthDays),
+    ).toThrow(
+      `business-date: periodLengthDays must be a positive integer (got ${periodLengthDays})`,
+    );
+  });
 
   it("computes periodEnd = periodStart + (length - 1) days at 23:59:59.999 UTC for length=14", () => {
     // Thursday 2026-04-30 — Monday anchor is 2026-04-27, +13 days = 2026-05-10.
@@ -70,15 +64,10 @@ describe("business-date: computeDeadline DST gap and fold", () => {
     inZone("2026-10-26T00:10:00", TZ_NYC),
     inZone("2026-10-26T09:00:00", TZ_NYC),
   ];
-  const GAP_STARTS = [
-    inZone("2026-03-02T00:10:00", TZ_NYC),
-    inZone("2026-03-02T09:00:00", TZ_NYC),
-  ];
+  const GAP_STARTS = [inZone("2026-03-02T00:10:00", TZ_NYC), inZone("2026-03-02T09:00:00", TZ_NYC)];
 
   it("resolves an ambiguous fold time independently of periodStart's clock time", () => {
-    const [early, late] = FOLD_STARTS.map((start) =>
-      computeDeadline(start, 6, schedule(1, 30)),
-    );
+    const [early, late] = FOLD_STARTS.map((start) => computeDeadline(start, 6, schedule(1, 30)));
 
     expect(early?.toISOString()).toBe(late?.toISOString());
   });

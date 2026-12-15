@@ -16,7 +16,7 @@ migration, verify it against an exact disposable target, and deploy it with
 `prisma migrate deploy`.
 Validate every schema rewrite by recreating only an exact disposable target
 listed in `AGENTS.md`, section **Database safety**.
-`prisma/guards/_destructive-guard.ts` must accept the resolved target before any
+`prisma/guards/destructive-guard.ts` must accept the resolved target before any
 destructive command. Product or shared databases are never reset; leave
 `ALLOW_PROD_DESTRUCTIVE` unset.
 

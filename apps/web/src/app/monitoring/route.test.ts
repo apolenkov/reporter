@@ -13,10 +13,7 @@ import {
 } from "./sentry-tunnel";
 import { SentryTunnelQuota } from "./sentry-tunnel-quota";
 
-function makeRequest(
-  headers: Record<string, string> = {},
-  body = '{"envelope":true}',
-): Request {
+function makeRequest(headers: Record<string, string> = {}, body = '{"envelope":true}'): Request {
   return new Request("https://web.test/monitoring", {
     method: "POST",
     headers,
@@ -54,9 +51,7 @@ describe("same-origin Sentry tunnel route", () => {
   });
 
   it("derives the Bugsink envelope endpoint and query auth from the DSN", () => {
-    const endpoint = resolveSentryEnvelopeEndpoint(
-      "http://public-key@bugsink.test:8000/sentry/42",
-    );
+    const endpoint = resolveSentryEnvelopeEndpoint("http://public-key@bugsink.test:8000/sentry/42");
 
     expect(endpoint?.toString()).toBe(
       "http://bugsink.test:8000/sentry/api/42/envelope/?sentry_version=7&sentry_key=public-key",
@@ -70,9 +65,7 @@ describe("same-origin Sentry tunnel route", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await POST(
-      makeRequest({ "content-type": "application/x-sentry-envelope" }),
-    );
+    await POST(makeRequest({ "content-type": "application/x-sentry-envelope" }));
 
     const init = fetchMock.mock.calls[0]?.[1];
     expect(init?.signal).toBeInstanceOf(AbortSignal);
@@ -86,9 +79,7 @@ describe("same-origin Sentry tunnel route", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const res = await POST(
-      makeRequest({ "content-type": "application/x-sentry-envelope" }),
-    );
+    const res = await POST(makeRequest({ "content-type": "application/x-sentry-envelope" }));
 
     expect(res.status).toBe(200);
     const call = fetchMock.mock.calls[0];
@@ -102,9 +93,7 @@ describe("same-origin Sentry tunnel route", () => {
       "https://bugsink.test/api/42/envelope/?sentry_version=7&sentry_key=public-key",
     );
     expect(init.method).toBe("POST");
-    expect(new Headers(init.headers).get("content-type")).toBe(
-      "application/x-sentry-envelope",
-    );
+    expect(new Headers(init.headers).get("content-type")).toBe("application/x-sentry-envelope");
     expect(await new Response(init.body).text()).toBe('{"envelope":true}');
   });
 
@@ -120,9 +109,7 @@ describe("same-origin Sentry tunnel route", () => {
 
     expect(res.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledWith(
-      new URL(
-        "https://bugsink.test/api/42/envelope/?sentry_version=7&sentry_key=public-key",
-      ),
+      new URL("https://bugsink.test/api/42/envelope/?sentry_version=7&sentry_key=public-key"),
       expect.objectContaining({ method: "POST" }),
     );
   });
@@ -156,17 +143,11 @@ describe("same-origin Sentry tunnel route", () => {
 
   it("enforces a per-client request quota before forwarding", async () => {
     vi.stubEnv("SENTRY_DSN", "https://public-key@bugsink.test/42");
-    const fetchMock = vi.fn(() =>
-      Promise.resolve(new Response(null, { status: 200 })),
-    );
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 200 })));
     vi.stubGlobal("fetch", fetchMock);
     const headers = { "x-forwarded-for": "198.51.100.10" };
 
-    for (
-      let index = 0;
-      index < SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW;
-      index += 1
-    ) {
+    for (let index = 0; index < SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW; index += 1) {
       await expect(POST(makeRequest(headers))).resolves.toMatchObject({
         status: 200,
       });
@@ -174,12 +155,8 @@ describe("same-origin Sentry tunnel route", () => {
 
     const limited = await POST(makeRequest(headers));
     expect(limited.status).toBe(429);
-    expect(limited.headers.get("retry-after")).toBe(
-      String(SENTRY_TUNNEL_RETRY_AFTER_SECONDS),
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(
-      SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
-    );
+    expect(limited.headers.get("retry-after")).toBe(String(SENTRY_TUNNEL_RETRY_AFTER_SECONDS));
+    expect(fetchMock).toHaveBeenCalledTimes(SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW);
   });
 
   it("keeps quotas independent and bounded by client bucket count", () => {
@@ -205,18 +182,12 @@ describe("same-origin Sentry tunnel route", () => {
       128,
     );
     const now = 1000;
-    for (
-      let index = 0;
-      index < SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW;
-      index += 1
-    ) {
+    for (let index = 0; index < SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW; index += 1) {
       expect(quota.consume("expiring-client", now)).toBe(true);
     }
 
     expect(quota.consume("expiring-client", now)).toBe(false);
-    expect(
-      quota.consume("expiring-client", now + SENTRY_TUNNEL_WINDOW_MS),
-    ).toBe(true);
+    expect(quota.consume("expiring-client", now + SENTRY_TUNNEL_WINDOW_MS)).toBe(true);
   });
 
   it("measures quota windows on the monotonic clock, not wall time", () => {
@@ -229,11 +200,7 @@ describe("same-origin Sentry tunnel route", () => {
     const perfNow = vi.spyOn(performance, "now").mockReturnValue(0);
     vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
     try {
-      for (
-        let index = 0;
-        index < SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW;
-        index += 1
-      ) {
+      for (let index = 0; index < SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW; index += 1) {
         expect(quota.consume("monotonic-client")).toBe(true);
       }
       expect(quota.consume("monotonic-client")).toBe(false);
@@ -259,9 +226,7 @@ describe("same-origin Sentry tunnel route", () => {
       "set-cookie": "session=upstream-secret",
     });
     const fetchMock = vi.fn<typeof fetch>(() =>
-      Promise.resolve(
-        new Response(null, { status: 429, headers: upstreamHeaders }),
-      ),
+      Promise.resolve(new Response(null, { status: 429, headers: upstreamHeaders })),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -269,9 +234,7 @@ describe("same-origin Sentry tunnel route", () => {
 
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("3600");
-    expect(res.headers.get("x-sentry-rate-limits")).toBe(
-      "3600;error;organization",
-    );
+    expect(res.headers.get("x-sentry-rate-limits")).toBe("3600;error;organization");
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
@@ -290,9 +253,7 @@ describe("same-origin Sentry tunnel route", () => {
     const res = await POST(makeRequest({ "x-real-ip": "198.51.100.56" }));
 
     expect(res.status).toBe(200);
-    expect(res.headers.get("x-sentry-rate-limits")).toBe(
-      "120;transaction;organization",
-    );
+    expect(res.headers.get("x-sentry-rate-limits")).toBe("120;transaction;organization");
   });
 
   it("uses the edge-provided real address before forwarded chains", () => {
@@ -329,11 +290,7 @@ describe("same-origin Sentry tunnel route", () => {
 
     const oversized = await POST(makeStreamingRequest(headers).request);
     expect(oversized.status).toBe(413);
-    for (
-      let admitted = 1;
-      admitted < SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW;
-      admitted += 1
-    ) {
+    for (let admitted = 1; admitted < SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW; admitted += 1) {
       expect(consumeSentryTunnelQuota(clientKey)).toBe(true);
     }
 

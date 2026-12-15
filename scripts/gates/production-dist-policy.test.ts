@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,9 +26,7 @@ const apiEntrypoints = [
   "apps/api/dist/packages/report-persistence/src/index.js",
 ];
 const sharedEntrypoint = "packages/shared/dist/index.js";
-const typescriptPackageRoot = dirname(
-  dirname(fileURLToPath(import.meta.resolve("typescript"))),
-);
+const typescriptPackageRoot = dirname(dirname(fileURLToPath(import.meta.resolve("typescript"))));
 
 const scenarios = [
   { name: "empty API", mode: "--api", files: [], status: 1 },
@@ -73,18 +64,11 @@ for (const scenario of scenarios) {
     try {
       await mkdir(join(root, "scripts/gates"), { recursive: true });
       for (const name of ["production-dist.ts", "production-dist-policy.ts"]) {
-        await copyFile(
-          join(import.meta.dirname, name),
-          join(root, "scripts/gates", name),
-        );
+        await copyFile(join(import.meta.dirname, name), join(root, "scripts/gates", name));
       }
       await writeFile(join(root, "package.json"), '{"type":"module"}');
       await mkdir(join(root, "node_modules"));
-      await symlink(
-        typescriptPackageRoot,
-        join(root, "node_modules/typescript"),
-        "dir",
-      );
+      await symlink(typescriptPackageRoot, join(root, "node_modules/typescript"), "dir");
       for (const path of ["apps/api/dist", "packages/shared/dist"]) {
         await mkdir(join(root, path), { recursive: true });
       }

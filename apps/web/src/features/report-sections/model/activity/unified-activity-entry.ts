@@ -1,4 +1,4 @@
-import type { KanbanItem } from "../types";
+import type { KanbanItem } from "../status-overview-next-step/types";
 import type { ActivityBucket } from "./activity-buckets";
 
 // Shared projection model for the unified activity view. It is deliberately

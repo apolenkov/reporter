@@ -1,22 +1,19 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
-import { lockCurrentEditableReport } from "../../../lib/report-lifecycle.js";
-import { lockStatusGraph } from "../../../lib/status-graph-lock.js";
+import { lockCurrentEditableReport } from "../../../lib/logger/report-lifecycle.js";
+import { lockStatusGraph } from "../../../lib/saml-env-keys/status-graph-lock.js";
 import { PeriodLifecycleIntegrityError } from "../../period/index.js";
 import {
   ReportSectionDomainError,
   ReportSectionNotFoundError,
-} from "./report-sections.contract.js";
+} from "./lead-form/report-sections.contract.js";
 
 // Provision a lead's `ReportSection` + seeded `ProjectStatus` rows at login.
 // Parent-first locking serializes provisioning with publish/archive transitions
 // and concurrent first logins before either reads or creates the child row.
 const INITIAL_STATUS = null;
 
-async function assertEditableReport(
-  tx: Prisma.TransactionClient,
-  reportId: string,
-): Promise<void> {
+async function assertEditableReport(tx: Prisma.TransactionClient, reportId: string): Promise<void> {
   const gate = await lockCurrentEditableReport(tx, { reportId });
   if (gate.kind === "not-found") {
     throw new ReportSectionNotFoundError("The report no longer exists.");

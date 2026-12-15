@@ -24,7 +24,7 @@ test("Docker build context excludes TypeScript test harnesses", () => {
     "**/*.spec.tsx",
     "**/*.integration.test.ts",
     "**/*.integration.test.tsx",
-    "**/__tests__",
+    "**/tests",
     "**/test-utils",
     "**/*-fixtures.ts",
     "**/*-fixtures.tsx",
@@ -37,7 +37,7 @@ test("Docker build context excludes TypeScript test harnesses", () => {
     "**/*harness*.ts",
     "**/*harness*.tsx",
     "**/test-seams",
-    "**/__snapshots__",
+    "**/snapshots",
     "**/*.snap",
   ]) {
     assert.ok(
@@ -53,18 +53,12 @@ test("Docker build context retains the production-prune self-test", () => {
     dockerIgnoreContent.split("\n").includes(`!${fixture}`),
     `${dockerIgnore} must retain ${fixture}`,
   );
-  assert.ok(
-    apiDockerfile.includes(`COPY ${fixture} `),
-    `Dockerfile.api must copy ${fixture}`,
-  );
+  assert.ok(apiDockerfile.includes(`COPY ${fixture} `), `Dockerfile.api must copy ${fixture}`);
 });
 
 test("the production image receives one release identity", () => {
   for (const dockerfile of [apiDockerfile, webDockerfile, backupDockerfile]) {
-    assert.match(
-      dockerfile,
-      /LABEL org\.opencontainers\.image\.revision=\$\{/u,
-    );
+    assert.match(dockerfile, /LABEL org\.opencontainers\.image\.revision=\$\{/u);
   }
 });
 
@@ -109,26 +103,16 @@ test("the migrator target contains only the canonical migration runtime", () => 
   const start = apiDockerfile.indexOf(`FROM ${baseImage} AS migrator`);
   const end = apiDockerfile.indexOf("\n# Stage 6: Build", start);
   assert.notEqual(start, -1, "Dockerfile.api must define a migrator target");
-  assert.notEqual(
-    end,
-    -1,
-    "Dockerfile.api must keep the builder after migrator",
-  );
+  assert.notEqual(end, -1, "Dockerfile.api must keep the builder after migrator");
   const migrator = apiDockerfile.slice(start, end);
   assert.doesNotMatch(migrator, /FROM installer/u);
   assert.doesNotMatch(migrator, /FROM base AS migrator/u);
   assert.doesNotMatch(migrator, /printf .*package\.json/u);
   assert.match(
-    apiDockerfile.slice(
-      apiDockerfile.indexOf("FROM installer AS migrator-deps"),
-      start,
-    ),
+    apiDockerfile.slice(apiDockerfile.indexOf("FROM installer AS migrator-deps"), start),
     /deploy --prod --legacy --frozen-lockfile \/tmp\/migrate-deps/u,
   );
-  assert.match(
-    migrator,
-    /COPY --from=migrator-deps \/tmp\/migrate-deps\/node_modules/u,
-  );
+  assert.match(migrator, /COPY --from=migrator-deps \/tmp\/migrate-deps\/node_modules/u);
   assert.match(
     migrator,
     /COPY --from=migrator-deps \/app\/prisma\/migrations \.\/prisma\/migrations/u,
@@ -138,15 +122,9 @@ test("the migrator target contains only the canonical migration runtime", () => 
     /COPY --from=migrator-deps \/app\/prisma\/migration\.config\.ts \.\/prisma\.config\.ts/u,
   );
   assert.match(migrator, /\/app\/prisma\/schema\.prisma/u);
-  assert.match(
-    migrator,
-    /! grep -Eq 'seed\|apps\/api\|tsx\|pnpm' \/app\/prisma\.config\.ts/u,
-  );
+  assert.match(migrator, /! grep -Eq 'seed\|apps\/api\|tsx\|pnpm' \/app\/prisma\.config\.ts/u);
   assert.match(migrator, /\/app\/prisma\/migrations\/migration_lock\.toml/u);
-  assert.match(
-    migrator,
-    /find \/app\/prisma\/migrations -type f -name '\*\.sql'/u,
-  );
+  assert.match(migrator, /find \/app\/prisma\/migrations -type f -name '\*\.sql'/u);
   assert.match(migrator, /test ! -e \/app\/apps/u);
   assert.match(migrator, /test ! -e \/app\/packages/u);
   assert.match(migrator, /test ! -e \/app\/node_modules\/\.bin\/pnpm/u);
@@ -158,14 +136,8 @@ test("the migrator target contains only the canonical migration runtime", () => 
   assert.match(migrator, /test ! -e \/app\/prisma\/operations/u);
   assert.match(migrator, /test ! -e \/app\/prisma\/guards/u);
   assert.match(migrator, /test ! -e \/app\/prisma\/seeds/u);
-  assert.match(
-    migrator,
-    /test ! -e \/app\/prisma\/migrations\/canonical-init-contract\.test\.ts/u,
-  );
-  assert.match(
-    migrator,
-    /CMD \["\.\/node_modules\/\.bin\/prisma", "migrate", "deploy"\]/u,
-  );
+  assert.match(migrator, /test ! -e \/app\/prisma\/migrations\/canonical-init-contract\.test\.ts/u);
+  assert.match(migrator, /CMD \["\.\/node_modules\/\.bin\/prisma", "migrate", "deploy"\]/u);
 });
 
 test("the API runner excludes migration-only tooling", () => {
@@ -185,10 +157,7 @@ test("the API runner excludes migration-only tooling", () => {
   );
   const runner = apiDockerfile.slice(apiDockerfile.indexOf(" AS runner"));
   assert.match(runner, /test ! -e \/app\/node_modules\/\.bin\/prisma/u);
-  assert.match(
-    runner,
-    /test ! -e \/app\/node_modules\/@weeklyreport\/migrator-runtime/u,
-  );
+  assert.match(runner, /test ! -e \/app\/node_modules\/@weeklyreport\/migrator-runtime/u);
   assert.match(runner, /find \/app\/node_modules\/\.pnpm -maxdepth 1 -type d/u);
   assert.match(
     runner,
@@ -201,8 +170,7 @@ test("the API runner CMD resolves its emitted entrypoint from WORKDIR", () => {
   const runner = apiDockerfile.slice(apiDockerfile.indexOf(" AS runner"));
   const workdir = /^WORKDIR (\S+)$/mu.exec(runner)?.[1];
   assert.equal(workdir, "/app", "the API runner must declare its WORKDIR");
-  const distCopy =
-    /^COPY --from=builder --chown=node:node \S+ (\.\/\S+)$/mu.exec(runner)?.[1];
+  const distCopy = /^COPY --from=builder --chown=node:node \S+ (\.\/\S+)$/mu.exec(runner)?.[1];
   assert.ok(distCopy, "the runner must copy the built API dist tree");
   const cmd = /^CMD \["node", "([^"]+)"\]$/mu.exec(runner)?.[1];
   assert.ok(cmd, "the API runner must start node in exec form");
@@ -214,9 +182,7 @@ test("the API runner CMD resolves its emitted entrypoint from WORKDIR", () => {
 });
 
 test("post-install production tools bypass pnpm dependency preflight", () => {
-  assert.ok(
-    turboConfig.globalEnv?.includes("PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"),
-  );
+  assert.ok(turboConfig.globalEnv?.includes("PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"));
 
   const dependencyPolicy = "ENV PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false";
   for (const [path, dockerfile, buildCommand] of [
@@ -240,16 +206,9 @@ test("post-install production tools bypass pnpm dependency preflight", () => {
     const policyIndex = builderStage.indexOf(dependencyPolicy);
     const commandIndex = builderStage.indexOf(buildCommand);
 
-    assert.notEqual(
-      policyIndex,
-      -1,
-      `${path} must scope the policy to its builder`,
-    );
+    assert.notEqual(policyIndex, -1, `${path} must scope the policy to its builder`);
     assert.notEqual(commandIndex, -1, `${path} must define its Turbo command`);
-    assert.ok(
-      policyIndex < commandIndex,
-      `${path} must apply the policy before Turbo starts`,
-    );
+    assert.ok(policyIndex < commandIndex, `${path} must apply the policy before Turbo starts`);
 
     const installerStart = dockerfile.indexOf("FROM base AS installer");
     const installerStage = dockerfile.slice(installerStart, builderStart);
@@ -260,14 +219,8 @@ test("post-install production tools bypass pnpm dependency preflight", () => {
     );
   }
 
-  assert.match(
-    apiDockerfile,
-    /RUN DATABASE_URL=[^\n]+ \.\/node_modules\/\.bin\/prisma generate/u,
-  );
-  assert.match(
-    apiDockerfile,
-    /CMD \["\.\/node_modules\/\.bin\/prisma", "migrate", "deploy"\]/u,
-  );
+  assert.match(apiDockerfile, /RUN DATABASE_URL=[^\n]+ \.\/node_modules\/\.bin\/prisma generate/u);
+  assert.match(apiDockerfile, /CMD \["\.\/node_modules\/\.bin\/prisma", "migrate", "deploy"\]/u);
   assert.match(
     apiDockerfile,
     /RUN \.\/node_modules\/\.bin\/turbo build --filter=@weeklyreport\/api/u,
@@ -307,20 +260,9 @@ test("production build stages make pnpm explicitly non-interactive", () => {
     ["Dockerfile.web", webDockerfile],
   ] as const) {
     const installerStart = dockerfile.indexOf("FROM base AS installer");
-    const inheritedStageStart = dockerfile.indexOf(
-      "FROM installer AS",
-      installerStart,
-    );
-    assert.notEqual(
-      installerStart,
-      -1,
-      `${path} must define an installer stage`,
-    );
-    assert.notEqual(
-      inheritedStageStart,
-      -1,
-      `${path} must inherit its build stage from installer`,
-    );
+    const inheritedStageStart = dockerfile.indexOf("FROM installer AS", installerStart);
+    assert.notEqual(installerStart, -1, `${path} must define an installer stage`);
+    assert.notEqual(inheritedStageStart, -1, `${path} must inherit its build stage from installer`);
     const installer = dockerfile.slice(installerStart, inheritedStageStart);
     assert.match(
       installer,
@@ -357,18 +299,12 @@ test("release labels do not invalidate heavyweight runner layers", () => {
     const baseImage = /^FROM (node:\S+) AS base$/mu.exec(dockerfile)?.[1];
     const runnerImage = /^FROM (node:\S+) AS runner$/mu.exec(dockerfile)?.[1];
     assert.ok(baseImage, `${path} must define a pinned Node base image`);
-    assert.equal(
-      runnerImage,
-      baseImage,
-      `${path} runner must use the same Node image as its base`,
-    );
+    assert.equal(runnerImage, baseImage, `${path} runner must use the same Node image as its base`);
   }
   assert.doesNotMatch(apiRunner, /COPY[^\n]*(?:pnpm|turbo)/);
   assert.ok(
     apiRunner.indexOf("LABEL org.opencontainers.image.revision=") >
-      apiRunner.indexOf(
-        "COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules",
-      ),
+      apiRunner.indexOf("COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules"),
     "the release label must follow the heavyweight production dependency layer",
   );
   assert.ok(
@@ -393,25 +329,20 @@ test("untracked environment variants stay ignored while examples remain tracked"
     .map((directory) => join(directory, "git"))
     .find(existsSync);
   assert.ok(git, "git is required for the environment-ignore contract");
-  const production = spawnSync(
-    git,
-    ["check-ignore", "--quiet", "--no-index", ".env.production"],
-    { cwd: resolve("."), encoding: "utf8" },
-  );
-  const example = spawnSync(
-    git,
-    ["check-ignore", "--quiet", "--no-index", ".env.example"],
-    { cwd: resolve("."), encoding: "utf8" },
-  );
+  const production = spawnSync(git, ["check-ignore", "--quiet", "--no-index", ".env.production"], {
+    cwd: resolve("."),
+    encoding: "utf8",
+  });
+  const example = spawnSync(git, ["check-ignore", "--quiet", "--no-index", ".env.example"], {
+    cwd: resolve("."),
+    encoding: "utf8",
+  });
   assert.equal(production.status, 0, ".env.production must be ignored");
   assert.equal(example.status, 1, ".env.example must remain trackable");
 });
 
 test("web health probes use the IPv4 address the standalone server binds", () => {
-  assert.match(
-    webDockerfile,
-    /HEALTHCHECK[\s\S]*http:\/\/127\.0\.0\.1:3000\//u,
-  );
+  assert.match(webDockerfile, /HEALTHCHECK[\s\S]*http:\/\/127\.0\.0\.1:3000\//u);
   assert.doesNotMatch(webDockerfile, /http:\/\/localhost:3000\//u);
 });
 
@@ -429,10 +360,7 @@ test("backup entrypoints are baked into the pinned image", () => {
 test("the standalone API image checks readiness after its bootstrap budget", () => {
   const healthcheck = /^HEALTHCHECK[^\n]*\\\n[^\n]+/mu.exec(apiDockerfile)?.[0];
   assert.ok(healthcheck, "the API image must define a healthcheck");
-  assert.match(
-    healthcheck,
-    /http:\/\/(?:127\.0\.0\.1|localhost):3001\/health\/ready/u,
-  );
+  assert.match(healthcheck, /http:\/\/(?:127\.0\.0\.1|localhost):3001\/health\/ready/u);
   const startPeriod = /--start-period=(\d+)s/u.exec(healthcheck)?.[1];
   assert.ok(startPeriod !== undefined && Number(startPeriod) >= 60);
 });

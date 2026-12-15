@@ -15,11 +15,7 @@ describe("stress id kind catalogue", () => {
   });
 
   it("embeds the kind in the deterministic id prefix", () => {
-    expect(stressId(STRESS_ID_KIND.project, 1)).toBe(
-      "e0000000-0000-4000-8000-010000000001",
-    );
-    expect(stressId(STRESS_ID_KIND.item, 1)).toBe(
-      "e0000000-0000-4000-8000-060000000001",
-    );
+    expect(stressId(STRESS_ID_KIND.project, 1)).toBe("e0000000-0000-4000-8000-010000000001");
+    expect(stressId(STRESS_ID_KIND.item, 1)).toBe("e0000000-0000-4000-8000-060000000001");
   });
 });

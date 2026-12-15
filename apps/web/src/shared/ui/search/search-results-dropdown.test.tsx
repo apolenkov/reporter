@@ -44,9 +44,10 @@ describe("SearchResultsDropdown — loading semantics", () => {
   it("exposes the debounced query as a busy status", () => {
     renderDropdown([], { isFetching: true });
 
-    expect(
-      screen.getByRole("status", { name: "Searching reports" }),
-    ).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status", { name: "Searching reports" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
   });
 
   it.each([
@@ -62,9 +63,10 @@ describe("SearchResultsDropdown — loading semantics", () => {
   it("keeps the busy status while retained hits remain visible", () => {
     renderDropdown([makeHit()], { isFetching: true });
 
-    expect(
-      screen.getByRole("status", { name: "Searching reports" }),
-    ).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status", { name: "Searching reports" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
     expect(screen.getByText("Ship v2")).toBeInTheDocument();
   });
 
@@ -74,9 +76,7 @@ describe("SearchResultsDropdown — loading semantics", () => {
 
     expect(screen.getByText("Search failed")).toBeInTheDocument();
     const retry = screen.getByRole("button", { name: "Try again" });
-    expect(
-      screen.getByRole("listbox", { name: "Search results" }),
-    ).not.toContainElement(retry);
+    expect(screen.getByRole("listbox", { name: "Search results" })).not.toContainElement(retry);
     fireEvent.click(retry);
     expect(onRetry).toHaveBeenCalledOnce();
   });

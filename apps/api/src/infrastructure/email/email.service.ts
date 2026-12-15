@@ -3,7 +3,7 @@ import type { SendMailOptions } from "nodemailer";
 import nodemailer from "nodemailer";
 
 import { APP_LOGGER } from "../../lib/audit-logger.js";
-import type { AppLogger } from "../../lib/logger.js";
+import type { AppLogger } from "../../lib/logger/logger.js";
 import { ENV_CONFIG } from "../config/config.module";
 import type { EnvConfig } from "../config/env.schema";
 
@@ -67,9 +67,7 @@ export class EmailService implements EmailPort {
       // env.schema guarantees the pair is all-or-none; the pass check keeps
       // the types honest for callers that bypass env validation.
       const auth =
-        env.SMTP_USER && env.SMTP_PASS
-          ? { user: env.SMTP_USER, pass: env.SMTP_PASS }
-          : undefined;
+        env.SMTP_USER && env.SMTP_PASS ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined;
       this.transporter = createMailTransport({
         host,
         port: env.SMTP_PORT ?? DEFAULT_SMTP_PORT,
@@ -118,11 +116,7 @@ export class EmailService implements EmailPort {
       text,
     });
 
-    this.logDevDelivery(
-      "email sent (dev/streamTransport, multipart)",
-      fromAddr,
-      to,
-    );
+    this.logDevDelivery("email sent (dev/streamTransport, multipart)", fromAddr, to);
   };
 
   // Dev no-send diagnostics go through the shared logger so LOG_LEVEL gates

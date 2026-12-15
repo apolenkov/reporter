@@ -80,21 +80,12 @@ describe("Sentry SDK privacy", () => {
       );
       const breadcrumbs = isolationScope
         .getScopeData()
-        .breadcrumbs.filter(
-          (breadcrumb) => breadcrumb.category === "navigation",
-        );
+        .breadcrumbs.filter((breadcrumb) => breadcrumb.category === "navigation");
       expect(breadcrumbs).toHaveLength(1);
       expect(breadcrumbs[0]?.data?.to).toContain("safe=navigation-keep");
-      expect(JSON.stringify(breadcrumbs)).not.toContain(
-        "navigation-private-marker",
-      );
+      expect(JSON.stringify(breadcrumbs)).not.toContain("navigation-private-marker");
 
-      client.captureMessage(
-        "controlled navigation privacy test",
-        "error",
-        {},
-        scope,
-      );
+      client.captureMessage("controlled navigation privacy test", "error", {}, scope);
       expect(await client.flush(1000)).toBe(true);
       expect(send).toHaveBeenCalledOnce();
       const envelope = JSON.stringify(send.mock.calls);

@@ -91,14 +91,10 @@ describe("ActivityStatusStrip — 1", () => {
       decisions: [],
     });
 
-    const { rerender } = render(
-      <ActivityStatusStrip sections={[detachedSection]} />,
-    );
+    const { rerender } = render(<ActivityStatusStrip sections={[detachedSection]} />);
 
     fireEvent.click(screen.getByRole("button", { name: /details for/ }));
-    const detachedGroup = screen
-      .getByText("Activity details unavailable")
-      .closest("li");
+    const detachedGroup = screen.getByText("Activity details unavailable").closest("li");
     expect(detachedGroup).toHaveTextContent("Detached Lead");
     expect(detachedGroup).toHaveTextContent("Detached current item");
     expect(detachedGroup).toHaveTextContent("Detached next item");
@@ -106,29 +102,22 @@ describe("ActivityStatusStrip — 1", () => {
     expect(detachedGroup).toHaveTextContent("DecisionsDetached decision");
     expect(screen.queryByText("Current week draft item")).toBeNull();
 
-    rerender(
-      <ActivityStatusStrip sections={[detachedSection, otherSection]} />,
-    );
+    rerender(<ActivityStatusStrip sections={[detachedSection, otherSection]} />);
 
     for (const button of screen.getAllByRole("button", {
       name: /details for/,
     })) {
-      if (button.getAttribute("aria-expanded") === "false")
-        fireEvent.click(button);
+      if (button.getAttribute("aria-expanded") === "false") fireEvent.click(button);
     }
     const unavailableGroups = screen
       .getAllByText("Activity details unavailable")
       .map((label) => expectDefined(label.closest("li")));
     expect(unavailableGroups).toHaveLength(2);
     const detached = expectDefined(
-      unavailableGroups.find((group) =>
-        within(group).queryByText("Detached Lead"),
-      ),
+      unavailableGroups.find((group) => within(group).queryByText("Detached Lead")),
     );
     const other = expectDefined(
-      unavailableGroups.find((group) =>
-        within(group).queryByText("Other Lead"),
-      ),
+      unavailableGroups.find((group) => within(group).queryByText("Other Lead")),
     );
     expect(detached).toHaveTextContent("Detached current item");
     expect(detached).toHaveTextContent("Detached next item");
@@ -164,8 +153,7 @@ describe("ActivityStatusStrip — 2", () => {
             activities: [
               {
                 activityId: ACTIVITY_ID_A,
-                activityName:
-                  "Long running incident duty rotation for the holiday week",
+                activityName: "Long running incident duty rotation for the holiday week",
                 status: "yellow",
                 linkedProducts: [{ productId: "p1", productName: "Payments" }],
                 derivedStatus: null,
@@ -180,16 +168,12 @@ describe("ActivityStatusStrip — 2", () => {
     const grid = label.closest("li")?.firstElementChild;
     expect(grid).toHaveClass("grid");
     expect(grid?.firstElementChild).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByText(/^Products: Payments$/).textContent).not.toContain(
-      "·",
-    );
+    expect(screen.getByText(/^Products: Payments$/).textContent).not.toContain("·");
   });
 });
 describe("ActivityStatusStrip — 3", () => {
   it("self-suppresses when no section carries an activity", () => {
-    const { container } = render(
-      <ActivityStatusStrip sections={[createDemoSection()]} />,
-    );
+    const { container } = render(<ActivityStatusStrip sections={[createDemoSection()]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

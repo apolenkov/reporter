@@ -25,16 +25,12 @@ interface UseEditableListDialogOptions {
 // Sentinel meaning the add-signal effect has not yet handled any signal.
 const NO_SIGNAL_HANDLED = 0;
 
-function createModeState<TEntity>(
-  seed?: CreateSeed,
-): EditableListDialogState<TEntity> {
+function createModeState<TEntity>(seed?: CreateSeed): EditableListDialogState<TEntity> {
   return {
     open: true,
     mode: "create",
     ...(seed?.productId === undefined ? {} : { seedProductId: seed.productId }),
-    ...(seed?.activityId === undefined
-      ? {}
-      : { seedActivityId: seed.activityId }),
+    ...(seed?.activityId === undefined ? {} : { seedActivityId: seed.activityId }),
   };
 }
 
@@ -100,8 +96,7 @@ export function useEditableListDialog<TEntity extends { id: string }>({
   );
 
   const close = useCallback(() => setDialogState({ open: false }), []);
-  const { pendingDelete, requestDelete, clearPendingDelete } =
-    usePendingDelete<TEntity>(readOnly);
+  const { pendingDelete, requestDelete, clearPendingDelete } = usePendingDelete<TEntity>(readOnly);
 
   useEffect(() => {
     if (addSignal === NO_SIGNAL_HANDLED) return;
@@ -114,9 +109,7 @@ export function useEditableListDialog<TEntity extends { id: string }>({
       open: true,
       mode: "create",
       ...(seedProductId === undefined ? {} : { seedProductId }),
-      ...(seedProductId !== undefined || seedActivityId === undefined
-        ? {}
-        : { seedActivityId }),
+      ...(seedProductId !== undefined || seedActivityId === undefined ? {} : { seedActivityId }),
     });
   }, [addSignal, readOnly, seedProductId, seedActivityId, requireSeed]);
 

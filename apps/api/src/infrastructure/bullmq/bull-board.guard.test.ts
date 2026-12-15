@@ -23,8 +23,7 @@ const headSession: UserSession = {
 function makePrisma(isActive: boolean, role = "head"): PrismaService {
   return {
     user: {
-      findUnique: () =>
-        Promise.resolve({ isActive, role, reportingGroupId: null }),
+      findUnique: () => Promise.resolve({ isActive, role, reportingGroupId: null }),
     },
   } as unknown as PrismaService;
 }

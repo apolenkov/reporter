@@ -2,13 +2,9 @@ import { spawnSync } from "node:child_process";
 
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  type LocalBootstrapSpawn,
-  runLocalBootstrap,
-} from "./bootstrap-local.js";
+import { type LocalBootstrapSpawn, runLocalBootstrap } from "./bootstrap-local.js";
 
-const DATABASE_URL =
-  "postgresql://weeklyreport:localdev@127.0.0.1:5432/weeklyreport_e2e";
+const DATABASE_URL = "postgresql://weeklyreport:localdev@127.0.0.1:5432/weeklyreport_e2e";
 const environment = {
   DATABASE_URL,
   E2E_DATABASE_URL: DATABASE_URL,
@@ -29,10 +25,8 @@ describe("local disposable database bootstrap", () => {
     },
     {
       ...environment,
-      DATABASE_URL:
-        "postgresql://weeklyreport:localdev@127.0.0.1:5432/weeklyreport_dev",
-      E2E_DATABASE_URL:
-        "postgresql://weeklyreport:localdev@127.0.0.1:5432/weeklyreport_dev",
+      DATABASE_URL: "postgresql://weeklyreport:localdev@127.0.0.1:5432/weeklyreport_dev",
+      E2E_DATABASE_URL: "postgresql://weeklyreport:localdev@127.0.0.1:5432/weeklyreport_dev",
     },
     {
       ...environment,
@@ -41,28 +35,22 @@ describe("local disposable database bootstrap", () => {
     },
     {
       ...environment,
-      E2E_DATABASE_URL:
-        "postgresql://weeklyreport:localdev@localhost:5432/weeklyreport_e2e",
+      E2E_DATABASE_URL: "postgresql://weeklyreport:localdev@localhost:5432/weeklyreport_e2e",
     },
     {
       ...environment,
-      E2E_DATABASE_URL:
-        "postgresql://weeklyreport:localdev@127.0.0.2:5432/weeklyreport_e2e",
+      E2E_DATABASE_URL: "postgresql://weeklyreport:localdev@127.0.0.2:5432/weeklyreport_e2e",
     },
   ])("rejects unsafe input before spawning a child", (unsafeEnvironment) => {
     const spawn = vi.fn<LocalBootstrapSpawn>(passingSpawn);
-    expect(() =>
-      runLocalBootstrap("minimal", unsafeEnvironment, spawn),
-    ).toThrow();
+    expect(() => runLocalBootstrap("minimal", unsafeEnvironment, spawn)).toThrow();
     expect(spawn).not.toHaveBeenCalled();
   });
 
   it("rejects a missing or unknown profile before spawning a child", () => {
     for (const profile of [undefined, "unknown"]) {
       const spawn = vi.fn<LocalBootstrapSpawn>(passingSpawn);
-      expect(() => runLocalBootstrap(profile, environment, spawn)).toThrow(
-        /Seed profile/u,
-      );
+      expect(() => runLocalBootstrap(profile, environment, spawn)).toThrow(/Seed profile/u);
       expect(spawn).not.toHaveBeenCalled();
     }
   });
@@ -76,9 +64,7 @@ describe("local disposable database bootstrap", () => {
       ["--filter", "@weeklyreport/api", "db:generate"],
     ]);
     expect(
-      spawn.mock.calls
-        .slice(1)
-        .map(([, args]) => args.find((arg) => arg.endsWith(".ts"))),
+      spawn.mock.calls.slice(1).map(([, args]) => args.find((arg) => arg.endsWith(".ts"))),
     ).toEqual([
       expect.stringMatching(/create-e2e-database\.ts$/u),
       expect.stringMatching(/migrate-deploy\.ts$/u),
@@ -91,9 +77,7 @@ describe("local disposable database bootstrap", () => {
     const spawn = vi
       .fn<LocalBootstrapSpawn>(passingSpawn)
       .mockReturnValueOnce({ status: 1, signal: null });
-    expect(() => runLocalBootstrap("demo", environment, spawn)).toThrow(
-      /db:generate failed/u,
-    );
+    expect(() => runLocalBootstrap("demo", environment, spawn)).toThrow(/db:generate failed/u);
     expect(spawn).toHaveBeenCalledTimes(1);
   });
 
@@ -150,8 +134,7 @@ it("keeps context and cause when the spawn boundary itself throws", () => {
     failure = error;
   }
   expect(failure).toBeInstanceOf(Error);
-  if (!(failure instanceof Error))
-    throw new Error("Expected contextual producer failure");
+  if (!(failure instanceof Error)) throw new Error("Expected contextual producer failure");
   expect(failure.message).toContain("db:generate");
   expect(failure.cause).toBe(primary);
 });

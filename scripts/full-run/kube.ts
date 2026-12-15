@@ -25,9 +25,8 @@ export function psql(sql: string): string {
 
 /** The statement log of the run (log_statement=all). */
 export function postgresLog(): string {
-  return execFileSync(
-    KUBECTL,
-    ["-n", NAMESPACE, "exec", "postgres-0", "--", "cat", POSTGRES_LOG],
-    { encoding: "utf8", maxBuffer: LOG_BUFFER_BYTES },
-  );
+  return execFileSync(KUBECTL, ["-n", NAMESPACE, "exec", "postgres-0", "--", "cat", POSTGRES_LOG], {
+    encoding: "utf8",
+    maxBuffer: LOG_BUFFER_BYTES,
+  });
 }

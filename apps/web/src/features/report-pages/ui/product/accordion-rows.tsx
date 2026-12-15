@@ -8,35 +8,19 @@ import {
   ItemRecordContent,
   RiskRecordContent,
 } from "../../../report-sections";
-import {
-  Gutter,
-  Rail,
-  RankMark,
-  StatusBadge,
-} from "./accordion-row-primitives";
-import {
-  CSS,
-  itemRailTone,
-  ROW_GRID,
-  severityRailTone,
-} from "./accordion-tokens";
+import { Gutter, Rail, RankMark, StatusBadge } from "./accordion-row-primitives";
+import { CSS, itemRailTone, ROW_GRID, severityRailTone } from "./accordion-tokens";
 
 export function ItemRow({ item }: { readonly item: WeeklyReportItem }) {
   return (
     <div className={ROW_GRID} data-accordion-row="item">
       <span className="flex min-h-[18px] justify-center pt-px">
-        {item.priorityRank != null ? (
-          <RankMark rank={item.priorityRank} />
-        ) : null}
+        {item.priorityRank != null ? <RankMark rank={item.priorityRank} /> : null}
       </span>
       <Rail tone={item.resolution ? CSS.muted : itemRailTone(item.status)} />
       <Gutter stage={item.stage} owner={item.owner} />
       <ItemRecordContent item={item} />
-      {item.resolution ? (
-        <span aria-hidden="true" />
-      ) : (
-        <StatusBadge status={item.status} />
-      )}
+      {item.resolution ? <span aria-hidden="true" /> : <StatusBadge status={item.status} />}
     </div>
   );
 }
@@ -94,11 +78,7 @@ export function EscalationRow({
   );
 }
 
-export function DecisionRow({
-  decision,
-}: {
-  readonly decision: WeeklyReportDecision;
-}) {
+export function DecisionRow({ decision }: { readonly decision: WeeklyReportDecision }) {
   return (
     <div className={ROW_GRID} data-accordion-row="decision">
       <span className="min-h-[18px]" aria-hidden="true" />

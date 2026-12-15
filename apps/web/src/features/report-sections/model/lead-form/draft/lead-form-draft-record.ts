@@ -1,12 +1,9 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { encodeAutosaveComparisonKey } from "../../autosave/autosave-stable-stringify";
-import { sectionToDraftPayload } from "../../lead-section-draft-payload";
-import type { DecisionEntry, RiskEntry } from "../../types";
-import {
-  mergeDecisionDraft,
-  mergeRiskDraft,
-} from "./lead-form-draft-merge-helpers";
+import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
+import type { DecisionEntry, RiskEntry } from "../../status-overview-next-step/types";
+import { mergeDecisionDraft, mergeRiskDraft } from "./lead-form-draft-merge-helpers";
 
 type CreatedRecord =
   | { readonly kind: "risk"; readonly entry: RiskEntry }
@@ -62,10 +59,7 @@ export function matchesCreatedRecord(
   );
 }
 
-function canApply(
-  section: ReportSectionReadModel,
-  patch: CreatedRecordPatch,
-): boolean {
+function canApply(section: ReportSectionReadModel, patch: CreatedRecordPatch): boolean {
   const { entry } = patch.record;
   return (
     section.status === "draft" &&
@@ -82,33 +76,24 @@ function replaceCreatedRecord(
 ): ReportSectionReadModel {
   const { record, previous } = patch;
   const stableId = record.entry.stableId;
-  if (record.kind !== previous.kind || stableId !== previous.entry.stableId)
-    return section;
+  if (record.kind !== previous.kind || stableId !== previous.entry.stableId) return section;
   if (!matchesCreatedRecord(section, previous)) return section;
   if (record.kind === "risk") {
     const own = section.risks.filter((row) => row.stableId === stableId);
-    const [updated] = mergeRiskDraft({ ...section, risks: own }, [
-      record.entry,
-    ]).risks;
+    const [updated] = mergeRiskDraft({ ...section, risks: own }, [record.entry]).risks;
     return updated
       ? {
           ...section,
-          risks: section.risks.map((row) =>
-            row.stableId === stableId ? updated : row,
-          ),
+          risks: section.risks.map((row) => (row.stableId === stableId ? updated : row)),
         }
       : section;
   }
   const own = section.decisions.filter((row) => row.stableId === stableId);
-  const [updated] = mergeDecisionDraft({ ...section, decisions: own }, [
-    record.entry,
-  ]).decisions;
+  const [updated] = mergeDecisionDraft({ ...section, decisions: own }, [record.entry]).decisions;
   return updated
     ? {
         ...section,
-        decisions: section.decisions.map((row) =>
-          row.stableId === stableId ? updated : row,
-        ),
+        decisions: section.decisions.map((row) => (row.stableId === stableId ? updated : row)),
       }
     : section;
 }
@@ -141,14 +126,10 @@ export function applyCreatedRecordPatch(
   const candidate = candidateSection(section, record);
   const expected = canonicalRecord(candidate, record);
   if (!expected) return section;
-  if (patch.kind === "replace-created-record")
-    return replaceCreatedRecord(section, patch);
+  if (patch.kind === "replace-created-record") return replaceCreatedRecord(section, patch);
   if (patch.kind === "create-record") {
     // Repeated intent never overwrites a row that another edit now owns.
-    if (
-      rows.some((row) => row.id === entry.id || row.stableId === entry.stableId)
-    )
-      return section;
+    if (rows.some((row) => row.id === entry.id || row.stableId === entry.stableId)) return section;
     return record.kind === "risk"
       ? { ...section, risks: [...section.risks, ...candidate.risks] }
       : {

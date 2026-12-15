@@ -10,27 +10,24 @@ import {
   type StoredAiProviderRevision,
 } from "../../ai-provider/index.js";
 import { AiRuntimeConfigurationRepository } from "../infrastructure/ai-runtime-configuration.prisma-repository.js";
-import { SemanticEmbeddingPrismaRepository } from "../infrastructure/semantic-embedding.prisma-repository.js";
-import {
-  createRuntimeClients,
-  type RuntimeClients,
-} from "./ai-runtime.clients.js";
+import { SemanticEmbeddingPrismaRepository } from "../infrastructure/semantic-embedding/semantic-embedding.prisma-repository.js";
+import { createRuntimeClients, type RuntimeClients } from "./ai-runtime.clients.js";
 import type {
   EmbeddingPort,
   ReportAssistantAnswerPort,
   ReportAssistantCitationRepairPort,
   ReportAssistantPlannerPort,
   ReportAssistantPlannerRepairPort,
-} from "./report-assistant.ports.js";
+} from "./report-assistant/report-assistant.ports.js";
 import type {
   SemanticEmbeddingRepository,
   SemanticEmbeddingScope,
-} from "./semantic-embedding.repository.js";
+} from "./report-assistant-2/semantic-embedding.repository.js";
 import {
   SEMANTIC_INDEX_ENQUEUER,
   type SemanticIndexEnqueuer,
-} from "./semantic-index.enqueuer.js";
-import { SemanticRetrievalService } from "./semantic-retrieval.service.js";
+} from "./report-assistant-2/semantic-index.enqueuer.js";
+import { SemanticRetrievalService } from "./semantic-preparation/semantic-retrieval.service.js";
 
 export type AiRuntimeSnapshot = Readonly<{
   revisionId: string;
@@ -100,11 +97,8 @@ export class AiRuntimeResolver implements AiRuntimeResolverPort {
     if (!this.env.REPORT_ASSISTANT_OUTBOUND_DATA_APPROVED) {
       return null;
     }
-    const configuration =
-      await this.configurationRepository.resolveReportAssistant();
-    return configuration
-      ? this.resolveRevision(configuration.provider, configuration)
-      : null;
+    const configuration = await this.configurationRepository.resolveReportAssistant();
+    return configuration ? this.resolveRevision(configuration.provider, configuration) : null;
   }
 
   async resolveExact(revisionId: string): Promise<AiRuntimeSnapshot> {
@@ -133,13 +127,8 @@ export class AiRuntimeResolver implements AiRuntimeResolverPort {
       | "coreContractVersion"
     >,
   ): AiRuntimeSnapshot {
-    const {
-      prompts,
-      featureKey,
-      promptRevisionId,
-      servingContractVersion,
-      coreContractVersion,
-    } = prompt;
+    const { prompts, featureKey, promptRevisionId, servingContractVersion, coreContractVersion } =
+      prompt;
     // Exact embedding workers intentionally have no generation prompts. The
     // active assistant has a persisted prompt identity, so its client set is
     // kept separate even when both snapshots use the same provider revision.
@@ -173,26 +162,19 @@ export class AiRuntimeResolver implements AiRuntimeResolverPort {
       planner: clients.planner,
       answerer: clients.answerer,
       embeddings: clients.embeddings,
-      semanticRetrieval: new SemanticRetrievalService(
-        clients.embeddings,
-        this.semanticRepository,
-        {
-          configurationRevisionId: revision.id,
-          scope: clients.scope,
-          similarityThreshold: this.env.REPORT_ASSISTANT_SIMILARITY_THRESHOLD,
-          readThroughLimit: this.env.REPORT_ASSISTANT_READ_THROUGH_LIMIT,
-          enqueuer: this.semanticEnqueuer,
-        },
-      ),
+      semanticRetrieval: new SemanticRetrievalService(clients.embeddings, this.semanticRepository, {
+        configurationRevisionId: revision.id,
+        scope: clients.scope,
+        similarityThreshold: this.env.REPORT_ASSISTANT_SIMILARITY_THRESHOLD,
+        readThroughLimit: this.env.REPORT_ASSISTANT_READ_THROUGH_LIMIT,
+        enqueuer: this.semanticEnqueuer,
+      }),
       scope: clients.scope,
       model: clients.model,
     };
   }
 
-  private getOrCreateClients(
-    cacheKey: string,
-    create: () => RuntimeClients,
-  ): RuntimeClients {
+  private getOrCreateClients(cacheKey: string, create: () => RuntimeClients): RuntimeClients {
     const cached = this.clients.get(cacheKey);
     if (cached) {
       this.clients.delete(cacheKey);

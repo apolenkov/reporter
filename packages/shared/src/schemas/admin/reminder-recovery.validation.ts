@@ -5,7 +5,7 @@ import {
   reminderPolicyAppliesTo,
 } from "../../admin/reminder-policy-time.js";
 import type { ReportStatus } from "../primitives/report-primitives.schema.js";
-import type { PeriodState, PeriodStatus } from "../report/report.schema.js";
+import type { PeriodState, PeriodStatus } from "../report/report/report.schema.js";
 import type {
   AdminSnapshotReminderExecution,
   AdminSnapshotReminderRule,
@@ -29,10 +29,7 @@ type RecoveryRule = Omit<AdminSnapshotReminderRule, "deadline" | "fireAt"> & {
   readonly fireAt: Date | null;
 };
 
-type RecoveryExecution = Omit<
-  AdminSnapshotReminderExecution,
-  "scheduledFor"
-> & {
+type RecoveryExecution = Omit<AdminSnapshotReminderExecution, "scheduledFor"> & {
   readonly scheduledFor: Date | null;
 };
 
@@ -91,10 +88,7 @@ function validateRuleOwners(
 }
 
 function isLiveReport(report: RecoveryReport): boolean {
-  return (
-    !report.archived &&
-    (report.periodState === "scheduled" || report.periodState === "open")
-  );
+  return !report.archived && (report.periodState === "scheduled" || report.periodState === "open");
 }
 
 function validateLatestIdentity(
@@ -122,10 +116,7 @@ function validateLatestIdentity(
   // snapshot impossible to export again. Active rules remain fully checked.
   if (rule.status !== "active") return;
 
-  const expectedFireAt = computeReminderFireAt(
-    report.deadline,
-    policy.offsetMinutes,
-  );
+  const expectedFireAt = computeReminderFireAt(report.deadline, policy.offsetMinutes);
   // A null date is already rejected on its own field; comparing it here would
   // add a second, misleading "must match" issue for the same path.
   const checks: readonly [string, boolean, string][] = [
@@ -141,14 +132,12 @@ function validateLatestIdentity(
     ],
     [
       "deadline",
-      rule.deadline !== null &&
-        rule.deadline.getTime() !== report.deadline.getTime(),
+      rule.deadline !== null && rule.deadline.getTime() !== report.deadline.getTime(),
       "The latest live reminder rule deadline must match its report.",
     ],
     [
       "fireAt",
-      rule.fireAt !== null &&
-        rule.fireAt.getTime() !== expectedFireAt.getTime(),
+      rule.fireAt !== null && rule.fireAt.getTime() !== expectedFireAt.getTime(),
       "The latest live reminder rule fireAt must match its report and policy.",
     ],
   ];
@@ -170,9 +159,7 @@ function validateVersionGroup(
   policiesById: ReadonlyMap<string, RecoveryPolicy>,
   context: z.RefinementCtx,
 ): void {
-  const sorted = [...entries].sort(
-    (left, right) => left.rule.version - right.rule.version,
-  );
+  const sorted = [...entries].sort((left, right) => left.rule.version - right.rule.version);
   const latest = sorted.at(-1);
   if (!latest) return;
   sorted.forEach((entry, sequenceIndex) => {
@@ -211,13 +198,8 @@ function validateRules(
   indexedRules.forEach((entry) => {
     validateRuleOwners(entry, reportsById, policiesById, context);
   });
-  const groups = Map.groupBy(
-    indexedRules,
-    ({ rule }) => `${rule.reportId}\u0000${rule.policyId}`,
-  );
-  groups.forEach((entries) =>
-    validateVersionGroup(entries, reportsById, policiesById, context),
-  );
+  const groups = Map.groupBy(indexedRules, ({ rule }) => `${rule.reportId}\u0000${rule.policyId}`);
+  groups.forEach((entries) => validateVersionGroup(entries, reportsById, policiesById, context));
 }
 
 function validatePayloadSchedule(
@@ -286,9 +268,7 @@ function validateExecution(
   // A null mandatory date is already rejected on its own field; the derived
   // checks below need every date, so this row's cross-checks are skipped.
   if (!execution.scheduledFor || !rule.fireAt || !rule.deadline) return;
-  const cycleDate = execution.scheduledFor
-    .toISOString()
-    .slice(0, ISO_DATE_LENGTH);
+  const cycleDate = execution.scheduledFor.toISOString().slice(0, ISO_DATE_LENGTH);
   const dedupeKey = `${rule.id}:${rule.kind}:${cycleDate}:${execution.recipientEmail}`;
   const checks: readonly [string, boolean, string][] = [
     [
@@ -303,8 +283,7 @@ function validateExecution(
     ],
     [
       "queuePayload",
-      execution.queuePayload.kind !== rule.kind ||
-        execution.queuePayload.cycleDate !== cycleDate,
+      execution.queuePayload.kind !== rule.kind || execution.queuePayload.cycleDate !== cycleDate,
       "Reminder execution payload must match its rule kind and cycle.",
     ],
     [

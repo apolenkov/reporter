@@ -35,10 +35,7 @@ function rect({
 function TooltipProbe({ anchorRect }: { readonly anchorRect: DOMRect }) {
   const tooltip = useSdlcTooltip();
   return (
-    <button
-      type="button"
-      onMouseEnter={() => tooltip.show(anchorRect, "probe tooltip")}
-    >
+    <button type="button" onMouseEnter={() => tooltip.show(anchorRect, "probe tooltip")}>
       Show tooltip
     </button>
   );
@@ -86,36 +83,18 @@ describe("SdlcTooltipProvider positioning", () => {
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Show tooltip" }));
     await screen.findByRole("tooltip", { name: "probe tooltip" });
 
-    expect(addEventListener).toHaveBeenCalledWith(
-      "scroll",
-      expect.any(Function),
-      true,
-    );
-    expect(addEventListener).toHaveBeenCalledWith(
-      "resize",
-      expect.any(Function),
-    );
+    expect(addEventListener).toHaveBeenCalledWith("scroll", expect.any(Function), true);
+    expect(addEventListener).toHaveBeenCalledWith("resize", expect.any(Function));
 
     fireEvent.scroll(window);
-    await waitFor(() =>
-      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
-    );
-    expect(removeEventListener).toHaveBeenCalledWith(
-      "scroll",
-      expect.any(Function),
-      true,
-    );
-    expect(removeEventListener).toHaveBeenCalledWith(
-      "resize",
-      expect.any(Function),
-    );
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+    expect(removeEventListener).toHaveBeenCalledWith("scroll", expect.any(Function), true);
+    expect(removeEventListener).toHaveBeenCalledWith("resize", expect.any(Function));
 
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Show tooltip" }));
     await screen.findByRole("tooltip", { name: "probe tooltip" });
     fireEvent(window, new Event("resize"));
-    await waitFor(() =>
-      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
   });
 });
 
@@ -149,9 +128,7 @@ describe("SdlcTooltipProvider anchor lifetime", () => {
       const alice = screen.getByRole("img", { name: /authored by Alice/ });
       fireEvent.mouseEnter(alice);
       expect(await screen.findByRole("tooltip")).toHaveTextContent("Alice");
-      fireEvent.mouseEnter(
-        screen.getByRole("img", { name: /authored by Bob/ }),
-      );
+      fireEvent.mouseEnter(screen.getByRole("img", { name: /authored by Bob/ }));
       expect(screen.getByRole("tooltip")).toHaveTextContent("Bob");
 
       if (cleanup === "unmount") {
@@ -161,9 +138,7 @@ describe("SdlcTooltipProvider anchor lifetime", () => {
       }
 
       expect(screen.getByRole("tooltip")).toHaveTextContent("Bob");
-      fireEvent.mouseLeave(
-        screen.getByRole("img", { name: /authored by Bob/ }),
-      );
+      fireEvent.mouseLeave(screen.getByRole("img", { name: /authored by Bob/ }));
       expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     },
   );
@@ -205,8 +180,6 @@ describe("SdlcTooltipProvider anchor lifetime", () => {
 
     rerender(tree(false));
 
-    expect(
-      screen.getByRole("tooltip", { name: "probe tooltip" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("tooltip", { name: "probe tooltip" })).toBeInTheDocument();
   });
 });

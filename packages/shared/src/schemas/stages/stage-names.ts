@@ -17,9 +17,7 @@ export const STAGE = Object.freeze({
 export type StageName = (typeof STAGE)[keyof typeof STAGE];
 
 /** Ordered canonical stage labels used to render an SDLC pipeline. */
-export const STAGE_NAMES: readonly StageName[] = Object.freeze(
-  Object.values(STAGE),
-);
+export const STAGE_NAMES: readonly StageName[] = Object.freeze(Object.values(STAGE));
 
 /** Whether an explicitly staged risk covers a stage. */
 export function riskCoversStage(

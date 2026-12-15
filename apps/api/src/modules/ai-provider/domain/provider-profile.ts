@@ -71,15 +71,9 @@ export const normalizeProviderBaseUrl = (value: string): string => {
   return `${parsed.origin}${path}`;
 };
 
-const endpointFor = (
-  profile: AiProviderProfile,
-  baseUrl: string | undefined,
-): string => {
+const endpointFor = (profile: AiProviderProfile, baseUrl: string | undefined): string => {
   if (profile === CUSTOM_PROFILE) {
-    if (!baseUrl)
-      throw new ProviderUrlPolicyError(
-        "A custom provider endpoint is required",
-      );
+    if (!baseUrl) throw new ProviderUrlPolicyError("A custom provider endpoint is required");
     return baseUrl;
   }
   return BUILT_IN_ENDPOINTS[profile];
@@ -90,9 +84,7 @@ const resolveConnection = (
   baseUrl: string | undefined,
   allowed: ReadonlySet<string>,
 ): ResolvedConnection => {
-  const normalizedBaseUrl = normalizeProviderBaseUrl(
-    endpointFor(profile, baseUrl),
-  );
+  const normalizedBaseUrl = normalizeProviderBaseUrl(endpointFor(profile, baseUrl));
   if (!allowed.has(new URL(normalizedBaseUrl).origin)) {
     throw new ProviderUrlPolicyError("Provider endpoint is not allowlisted");
   }
@@ -147,11 +139,7 @@ export const resolveProviderProfile = (
       },
     };
   }
-  const connection = resolveConnection(
-    draft.embeddings.profile,
-    draft.embeddings.baseUrl,
-    allowed,
-  );
+  const connection = resolveConnection(draft.embeddings.profile, draft.embeddings.baseUrl, allowed);
   return {
     generation,
     embeddings: {

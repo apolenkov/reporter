@@ -13,23 +13,17 @@ describe("archive keyset cursor", () => {
   });
 
   it("returns null for a token missing the separator", () => {
-    const noSeparator = Buffer.from("no-separator-here", "utf8").toString(
-      "base64",
-    );
+    const noSeparator = Buffer.from("no-separator-here", "utf8").toString("base64");
     expect(decodeArchiveCursor(noSeparator)).toBeNull();
   });
 
   it("returns null for an unparseable date half", () => {
-    const badDate = Buffer.from("not-a-date|some-id", "utf8").toString(
-      "base64",
-    );
+    const badDate = Buffer.from("not-a-date|some-id", "utf8").toString("base64");
     expect(decodeArchiveCursor(badDate)).toBeNull();
   });
 
   it("returns null for an empty id half", () => {
-    const emptyId = Buffer.from("2026-04-08T10:00:00.000Z|", "utf8").toString(
-      "base64",
-    );
+    const emptyId = Buffer.from("2026-04-08T10:00:00.000Z|", "utf8").toString("base64");
     expect(decodeArchiveCursor(emptyId)).toBeNull();
   });
 

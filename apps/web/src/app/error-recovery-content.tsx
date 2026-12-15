@@ -1,11 +1,7 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@weeklyreport/ui/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { useEffect } from "react";
 
@@ -14,10 +10,7 @@ interface ErrorRecoveryContentProps {
   readonly reset: () => void;
 }
 
-export function ErrorRecoveryContent({
-  error,
-  reset,
-}: ErrorRecoveryContentProps) {
+export function ErrorRecoveryContent({ error, reset }: ErrorRecoveryContentProps) {
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
@@ -28,12 +21,7 @@ export function ErrorRecoveryContent({
         <AlertTitle>Something went wrong</AlertTitle>
         <AlertDescription>
           An unexpected error interrupted this page. Try again to continue.
-          <Button
-            type="button"
-            variant="outline"
-            onClick={reset}
-            className="mt-3"
-          >
+          <Button type="button" variant="outline" onClick={reset} className="mt-3">
             Try again
           </Button>
         </AlertDescription>

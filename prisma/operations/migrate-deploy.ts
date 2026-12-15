@@ -4,9 +4,9 @@ import path from "node:path";
 import {
   assertE2eRuntimeDestructive,
   type DestructiveTargetEnv,
-} from "../guards/_destructive-guard.js";
-import { isEntrypoint } from "../guards/_entrypoint.js";
-import { requireEnv } from "../guards/_require-env.js";
+} from "../guards/destructive-guard.js";
+import { isEntrypoint } from "../guards/entrypoint.js";
+import { requireEnv } from "../guards/require-env.js";
 
 interface SpawnResult {
   readonly status: number | null;
@@ -35,8 +35,7 @@ export function runMigrateDeploy(
     ...environment,
   };
   // These safety inputs must remain explicit even when ambient values exist.
-  if (environment.DATABASE_URL === undefined)
-    delete childEnvironment.DATABASE_URL;
+  if (environment.DATABASE_URL === undefined) delete childEnvironment.DATABASE_URL;
   if (environment.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION === undefined)
     delete childEnvironment.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION;
   assertE2eRuntimeDestructive("migrate-deploy", childEnvironment);

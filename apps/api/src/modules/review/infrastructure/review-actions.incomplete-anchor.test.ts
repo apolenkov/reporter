@@ -113,9 +113,7 @@ function buildTx(actor: ReviewWriteActor) {
 
 function repositoryOver(tx: ReturnType<typeof buildTx>) {
   const prisma = {
-    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    ),
+    $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
   };
   return new ReviewActionsPrismaRepository(prisma as never);
 }
@@ -161,9 +159,7 @@ describe("review comments on an unfinished risk or decision", () => {
       const { tx, result } = commentOn(kind, actor, UNFINISHED[kind]);
 
       // Same answer as a record that does not exist.
-      await expect(result).rejects.toThrow(
-        new ReviewNotFoundError(RECORD_NOT_FOUND),
-      );
+      await expect(result).rejects.toThrow(new ReviewNotFoundError(RECORD_NOT_FOUND));
       expect(tx.recordComment.create).not.toHaveBeenCalled();
     },
   );
@@ -227,9 +223,7 @@ describe("deleting a review comment from an unfinished risk or decision", () => 
       const { tx, result } = deleteFrom(kind, actor, UNFINISHED[kind]);
 
       // Same answer as a comment that does not exist.
-      await expect(result).rejects.toThrow(
-        new ReviewNotFoundError(COMMENT_NOT_FOUND),
-      );
+      await expect(result).rejects.toThrow(new ReviewNotFoundError(COMMENT_NOT_FOUND));
       expect(tx.recordComment.delete).not.toHaveBeenCalled();
     },
   );

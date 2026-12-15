@@ -9,14 +9,11 @@ import {
   createTestPrisma,
   disconnectTestPrisma,
   publishedSnapshotFixture,
-} from "../../test-utils/prisma-test-helper";
+} from "../../test-utils/prisma-test-helper/prisma-test-helper";
 import { ensureLeadSection } from "../report-sections/index.js";
 import { ReportSectionsPrismaRepository } from "../report-sections/test-seams/index.js";
 import { ProjectActivityPrismaRepository } from "./project-activity.prisma-repository";
-import {
-  ProjectActivityDomainError,
-  ProjectActivityService,
-} from "./project-activity.service";
+import { ProjectActivityDomainError, ProjectActivityService } from "./project-activity.service";
 
 describe("ProjectActivity (integration)", () => {
   const prisma = createTestPrisma();
@@ -31,12 +28,8 @@ describe("ProjectActivity (integration)", () => {
   const activityId = "b0000000-0000-4000-a000-000000000006";
 
   beforeAll(() => {
-    repo = new ProjectActivityPrismaRepository(
-      prisma as unknown as PrismaService,
-    );
-    sectionsRepo = new ReportSectionsPrismaRepository(
-      prisma as unknown as PrismaService,
-    );
+    repo = new ProjectActivityPrismaRepository(prisma as unknown as PrismaService);
+    sectionsRepo = new ReportSectionsPrismaRepository(prisma as unknown as PrismaService);
   });
 
   beforeEach(async () => {
@@ -116,9 +109,7 @@ describe("ProjectActivity (integration)", () => {
       jiraAccounts: ["OPS", "SUP-billing"],
       archived: false,
     });
-    expect(activity?.linkedProducts).toEqual([
-      { productId, productName: "CRM Portal" },
-    ]);
+    expect(activity?.linkedProducts).toEqual([{ productId, productName: "CRM Portal" }]);
     expect(activity?.leadIds).toEqual([leadA, leadB].sort());
   });
 
@@ -155,16 +146,8 @@ describe("ProjectActivity (integration)", () => {
   });
 
   it("saves independent activity statuses without changing the checked report lifecycle fields and bounds", async () => {
-    const { sectionId: sectionA } = await ensureLeadSection(
-      prisma,
-      reportId,
-      leadA,
-    );
-    const { sectionId: sectionB } = await ensureLeadSection(
-      prisma,
-      reportId,
-      leadB,
-    );
+    const { sectionId: sectionA } = await ensureLeadSection(prisma, reportId, leadA);
+    const { sectionId: sectionB } = await ensureLeadSection(prisma, reportId, leadB);
     const reportBefore = await prisma.report.findUniqueOrThrow({
       where: { id: reportId },
     });
@@ -215,12 +198,8 @@ describe("ProjectActivity (integration)", () => {
     expect(reportAfter.periodStatus).toBe(reportBefore.periodStatus);
     expect(reportAfter.status).toBe(reportBefore.status);
     expect(reportAfter.archived).toBe(reportBefore.archived);
-    expect(reportAfter.periodStart.getTime()).toBe(
-      reportBefore.periodStart.getTime(),
-    );
-    expect(reportAfter.periodEnd.getTime()).toBe(
-      reportBefore.periodEnd.getTime(),
-    );
+    expect(reportAfter.periodStart.getTime()).toBe(reportBefore.periodStart.getTime());
+    expect(reportAfter.periodEnd.getTime()).toBe(reportBefore.periodEnd.getTime());
   });
 
   it("the section read model surfaces the seeded activity with its name", async () => {
@@ -246,16 +225,8 @@ describe("ProjectActivity (integration)", () => {
   it("detach cascades the lead's ActivityStatus rows on open periods and leaves published history frozen", async () => {
     const publishedReportId = "b0000000-0000-4000-a000-000000000007";
     const publishedSectionId = "b0000000-0000-4000-a000-000000000008";
-    const { sectionId: openSectionA } = await ensureLeadSection(
-      prisma,
-      reportId,
-      leadA,
-    );
-    const { sectionId: openSectionB } = await ensureLeadSection(
-      prisma,
-      reportId,
-      leadB,
-    );
+    const { sectionId: openSectionA } = await ensureLeadSection(prisma, reportId, leadA);
+    const { sectionId: openSectionB } = await ensureLeadSection(prisma, reportId, leadB);
     // A prior published period carries leadB's frozen status for the activity —
     // detach must never rewrite that history.
     await prisma.report.create({
@@ -345,9 +316,7 @@ describe("ProjectActivity (integration)", () => {
       linkedProductIds: [productId, productId],
       jiraAccounts: [],
     });
-    expect(created.linkedProducts).toEqual([
-      { productId, productName: "CRM Portal" },
-    ]);
+    expect(created.linkedProducts).toEqual([{ productId, productName: "CRM Portal" }]);
   });
 
   it("dedupes a repository create whose linkedProductIds repeats a case-variant id (no P2002)", async () => {
@@ -358,9 +327,7 @@ describe("ProjectActivity (integration)", () => {
       linkedProductIds: [productId.toUpperCase(), productId],
       jiraAccounts: [],
     });
-    expect(created.linkedProducts).toEqual([
-      { productId, productName: "CRM Portal" },
-    ]);
+    expect(created.linkedProducts).toEqual([{ productId, productName: "CRM Portal" }]);
   });
 
   it("skips a repository update whose linkedProductIds repeats a new id (no P2002)", async () => {

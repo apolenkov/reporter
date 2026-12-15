@@ -1,8 +1,8 @@
 import type { DraftSaveInput } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { makeReportSectionReadModel } from "../../../test-utils/report-section-fixtures.js";
-import { mergeSection } from "./report-section-merge";
+import { makeReportSectionReadModel } from "../../../test-utils/prisma-test-helper/report-section-fixtures.js";
+import { mergeSection } from "./report-section-merge/report-section-merge";
 
 // U+2060 alone passed the earlier write rule (and still passes
 // the SSO display-name check); the current text write rule rejects it. The
@@ -37,8 +37,6 @@ describe("mergeSection over a stored author name the write rule now rejects", ()
 
     const merged = mergeSection(section, input, "draft", NOW);
 
-    expect(merged.decisions.map((decision) => decision.owner)).toEqual([
-      LEGACY,
-    ]);
+    expect(merged.decisions.map((decision) => decision.owner)).toEqual([LEGACY]);
   });
 });

@@ -9,13 +9,7 @@ function omittedKinds(summary: RecordOmissionSummary): readonly string[] {
       ? [countLabel(summary.risks, "unfinished risk", "unfinished risks")]
       : []),
     ...(summary.decisions > 0
-      ? [
-          countLabel(
-            summary.decisions,
-            "unfinished decision",
-            "unfinished decisions",
-          ),
-        ]
+      ? [countLabel(summary.decisions, "unfinished decision", "unfinished decisions")]
       : []),
   ];
 }
@@ -29,9 +23,7 @@ function omittedKinds(summary: RecordOmissionSummary): readonly string[] {
  * unfinished records could not be stored until counting shipped with them, so
  * such a report left nothing out and a warning on it would be false.
  */
-export function recordOmissionNoticeText(
-  summary: RecordOmissionSummary,
-): string | null {
+export function recordOmissionNoticeText(summary: RecordOmissionSummary): string | null {
   const kinds = omittedKinds(summary);
   return kinds.length === 0
     ? null
@@ -56,9 +48,7 @@ export function publishOmissionNote(
  * What a search is told it cannot reach (openspec: search-contract-precision).
  * It describes the searched corpus and never says an omitted record matched.
  */
-export function searchOmissionNote(
-  summary: RecordOmissionSummary,
-): string | null {
+export function searchOmissionNote(summary: RecordOmissionSummary): string | null {
   const kinds = omittedKinds(summary);
   return kinds.length === 0
     ? null
@@ -69,9 +59,7 @@ export function searchOmissionNote(
  * What the report assistant is told it cannot read. Like the search note it
  * describes the readable corpus and never says an omitted record matched.
  */
-export function assistantOmissionNote(
-  summary: RecordOmissionSummary,
-): string | null {
+export function assistantOmissionNote(summary: RecordOmissionSummary): string | null {
   const kinds = omittedKinds(summary);
   return kinds.length === 0
     ? null
@@ -83,9 +71,7 @@ export function assistantOmissionNote(
  * analytics-query-correctness): what its figures leave out. Null when the
  * period leaves nothing out.
  */
-export function periodOmissionNote(
-  summary: RecordOmissionSummary,
-): string | null {
+export function periodOmissionNote(summary: RecordOmissionSummary): string | null {
   const kinds = omittedKinds(summary);
   return kinds.length === 0 ? null : kinds.join(" and ");
 }

@@ -39,11 +39,7 @@
   body {
     background-color: var(--color-background);
     background-image:
-      linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.68),
-        rgba(255, 255, 255, 0) 17rem
-      ),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0) 17rem),
       linear-gradient(90deg, rgba(0, 0, 0, 0.022) 1px, transparent 1px),
       linear-gradient(0deg, rgba(0, 0, 0, 0.016) 1px, transparent 1px);
     background-size:
@@ -105,11 +101,7 @@
         transparent 1px,
         transparent 2rem
       ),
-      linear-gradient(
-        90deg,
-        rgba(194, 154, 70, 0.045),
-        rgba(194, 154, 70, 0) 22rem
-      );
+      linear-gradient(90deg, rgba(194, 154, 70, 0.045), rgba(194, 154, 70, 0) 22rem);
     background-attachment: fixed;
   }
 }
@@ -154,11 +146,7 @@
         transparent 1px,
         transparent 2rem
       ),
-      linear-gradient(
-        90deg,
-        rgba(194, 154, 70, 0.045),
-        rgba(194, 154, 70, 0) 22rem
-      );
+      linear-gradient(90deg, rgba(194, 154, 70, 0.045), rgba(194, 154, 70, 0) 22rem);
   }
 
   .operational-paper-shell > main#main-content {
@@ -295,20 +283,11 @@ body:has([data-slot="dialog-content"][data-state="open"])
     display: none;
   }
   [data-week="previous"]
-    li:has(
-      > .overview-week-grid
-        > .overview-empty-lane[data-overview-lineage-lane="previous"]
-    ),
+    li:has(> .overview-week-grid > .overview-empty-lane[data-overview-lineage-lane="previous"]),
   [data-week="current"]
-    li:has(
-      > .overview-week-grid
-        > .overview-empty-lane[data-overview-lineage-lane="current"]
-    ),
+    li:has(> .overview-week-grid > .overview-empty-lane[data-overview-lineage-lane="current"]),
   [data-week="next"]
-    li:has(
-      > .overview-week-grid
-        > .overview-empty-lane[data-overview-lineage-lane="next"]
-    ) {
+    li:has(> .overview-week-grid > .overview-empty-lane[data-overview-lineage-lane="next"]) {
     display: none;
   }
   .overview-table button {
@@ -365,15 +344,11 @@ body:has([data-slot="dialog-content"][data-state="open"])
   .overview-record:has([data-overview-detail-action]) {
     padding-right: 3rem;
   }
-  .overview-record:has([data-overview-detail-action]):has(
-      [data-review-discussion]
-    ) {
+  .overview-record:has([data-overview-detail-action]):has([data-review-discussion]) {
     padding-right: 6rem;
   }
   /* The inline editor takes the whole line; the detail action hides meanwhile. */
-  .overview-record:has([data-overview-detail-action]):has(
-      [data-overview-inline-editor]
-    ) {
+  .overview-record:has([data-overview-detail-action]):has([data-overview-inline-editor]) {
     padding-right: 0;
   }
   .overview-record:has([data-editable="true"]):hover {
@@ -388,8 +363,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
     opacity: 1;
     pointer-events: auto;
   }
-  .overview-record:has([data-overview-inline-editor]:focus)
-    .overview-record-detail-action {
+  .overview-record:has([data-overview-inline-editor]:focus) .overview-record-detail-action {
     opacity: 0;
     pointer-events: none;
   }

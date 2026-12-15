@@ -21,12 +21,8 @@ describe("TrendsSection", () => {
       </TrendsSection>,
     );
 
-    expect(
-      screen.getByRole("heading", { name: "Traffic-light history" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Could not load this trend.",
-    );
+    expect(screen.getByRole("heading", { name: "Traffic-light history" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load this trend.");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
@@ -41,9 +37,7 @@ describe("TrendsSection", () => {
     // landmark with the same name would fail axe landmark-unique.
     expect(screen.queryByRole("region")).toBeNull();
     expect(
-      screen
-        .getByRole("heading", { name: "Traffic-light history" })
-        .closest("section"),
+      screen.getByRole("heading", { name: "Traffic-light history" }).closest("section"),
     ).toHaveClass("card-surface");
   });
 

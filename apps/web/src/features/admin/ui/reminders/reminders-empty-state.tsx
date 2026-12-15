@@ -26,10 +26,7 @@ function BellIcon() {
   );
 }
 
-export function RemindersEmptyState({
-  hasNoPolicies,
-  onCreate,
-}: RemindersEmptyStateProps) {
+export function RemindersEmptyState({ hasNoPolicies, onCreate }: RemindersEmptyStateProps) {
   return (
     <div
       data-testid="reminders-empty-state"
@@ -40,12 +37,10 @@ export function RemindersEmptyState({
           <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-border)]">
             <BellIcon />
           </div>
-          <p className="text-sm font-medium text-[var(--color-foreground)]">
-            No reminders yet
-          </p>
+          <p className="text-sm font-medium text-[var(--color-foreground)]">No reminders yet</p>
           <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-            Reminders fire automatically before each deadline — for every period
-            inside the validity window.
+            Reminders fire automatically before each deadline — for every period inside the validity
+            window.
           </p>
           <button
             type="button"

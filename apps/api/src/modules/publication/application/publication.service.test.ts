@@ -1,18 +1,15 @@
-import type {
-  AssembledReport,
-  ReportSectionReadModel,
-} from "@weeklyreport/shared";
+import type { AssembledReport, ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   weeklyreportPeriodStateTransitionsTotal,
   weeklyreportReportsSubmittedTotal,
 } from "../../../infrastructure/metrics/metrics.registry.js";
-import { createNullLogger } from "../../../lib/logger";
+import { createNullLogger } from "../../../lib/logger/logger";
 import {
   makeProjectReadModel,
   makeReportSectionReadModel,
-} from "../../../test-utils/report-section-fixtures.js";
+} from "../../../test-utils/prisma-test-helper/report-section-fixtures.js";
 import { PublicationPrometheusTelemetry } from "../infrastructure/publication-prometheus-telemetry.adapter.js";
 import {
   type AutoPublishResult,
@@ -35,10 +32,7 @@ const publishAt = new Date("2026-04-10T18:00:00.000Z");
 /* ------------------------------------------------------------------ */
 
 type ProjectFixture = Partial<ReportSectionReadModel["projects"][number]> &
-  Pick<
-    ReportSectionReadModel["projects"][number],
-    "projectId" | "projectName" | "trafficLight"
-  >;
+  Pick<ReportSectionReadModel["projects"][number], "projectId" | "projectName" | "trafficLight">;
 
 function makeSection(
   overrides: Omit<Partial<ReportSectionReadModel>, "projects"> & {
@@ -82,16 +76,12 @@ function makeReport(
 /*  Shared in-memory fake repository                                   */
 /* ------------------------------------------------------------------ */
 
-function createRepository(
-  report: AssembledReport | null,
-): PublicationRepository {
+function createRepository(report: AssembledReport | null): PublicationRepository {
   let currentReport = report ? structuredClone(report) : null;
 
   return {
     getAssembledPreview: () => {
-      throw new Error(
-        "Unexpected preview read in an internal publication test",
-      );
+      throw new Error("Unexpected preview read in an internal publication test");
     },
     getAssembledReport(activeReportId: string) {
       if (activeReportId !== currentReport?.reportId) {
@@ -323,11 +313,7 @@ describe("PublicationService", () => {
       );
       const result = await service.getAssembledReport(reportId);
 
-      expect(result.sections.map((s) => s.authorName)).toEqual([
-        "Андрей",
-        "Борис",
-        "Яков",
-      ]);
+      expect(result.sections.map((s) => s.authorName)).toEqual(["Андрей", "Борис", "Яков"]);
     });
   });
 
@@ -342,9 +328,7 @@ describe("PublicationService", () => {
         noopInvalidateAnalyticsCache,
       );
 
-      const published = expectPublished(
-        await service.publishAuto(reportId, publishAt),
-      );
+      const published = expectPublished(await service.publishAuto(reportId, publishAt));
 
       expect(published.status).toBe("published");
       expect(published.publishedById).toBeNull();
@@ -359,12 +343,8 @@ describe("PublicationService", () => {
         noopInvalidateAnalyticsCache,
       );
 
-      const first = expectPublished(
-        await service.publishAuto(reportId, publishAt),
-      );
-      const second = expectPublished(
-        await service.publishAuto(reportId, publishAt),
-      );
+      const first = expectPublished(await service.publishAuto(reportId, publishAt));
+      const second = expectPublished(await service.publishAuto(reportId, publishAt));
 
       expect(first.status).toBe("published");
       expect(second.status).toBe("published");
@@ -438,12 +418,9 @@ describe("PublicationService", () => {
           }),
       );
       const repository: PublicationRepository = {
-        getAssembledReport: () =>
-          Promise.resolve(structuredClone(assembledReport)),
+        getAssembledReport: () => Promise.resolve(structuredClone(assembledReport)),
         getAssembledPreview: () => {
-          throw new Error(
-            "Unexpected preview read in an internal publication test",
-          );
+          throw new Error("Unexpected preview read in an internal publication test");
         },
         saveAutoPublishedReport,
       };
@@ -486,14 +463,13 @@ describe("PublicationService", () => {
         noopInvalidateAnalyticsCache,
         new PublicationPrometheusTelemetry(),
       );
-      const submittedBefore = await getCounterValue(
-        weeklyreportReportsSubmittedTotal,
-        { state: "published" },
-      );
-      const transitionsBefore = await getCounterValue(
-        weeklyreportPeriodStateTransitionsTotal,
-        { from: "open", to: "published" },
-      );
+      const submittedBefore = await getCounterValue(weeklyreportReportsSubmittedTotal, {
+        state: "published",
+      });
+      const transitionsBefore = await getCounterValue(weeklyreportPeriodStateTransitionsTotal, {
+        from: "open",
+        to: "published",
+      });
 
       await service.publishAuto(reportId, publishAt);
 

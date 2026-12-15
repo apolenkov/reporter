@@ -2,10 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-const sql = readFileSync(
-  new URL("./20260530162224_init/migration.sql", import.meta.url),
-  "utf8",
-);
+const sql = readFileSync(new URL("./20260530162224_init/migration.sql", import.meta.url), "utf8");
 const upgradeUrl = new URL(
   "./20260915100000_activity_title_override/migration.sql",
   import.meta.url,
@@ -13,9 +10,7 @@ const upgradeUrl = new URL(
 
 describe("activity title override canonical migration", () => {
   it("declares exactly one nullable column on the canonical ActivityStatus table", () => {
-    const table = /CREATE TABLE "ActivityStatus" \([\s\S]*?\n\);/u.exec(
-      sql,
-    )?.[0];
+    const table = /CREATE TABLE "ActivityStatus" \([\s\S]*?\n\);/u.exec(sql)?.[0];
     expect(table).toBeDefined();
     expect(table).toContain('"titleOverride" TEXT');
     expect(table).not.toMatch(/"titleOverride" TEXT NOT NULL/u);

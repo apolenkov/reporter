@@ -20,15 +20,13 @@ function minimalPrisma(status: ReportSectionStatus): PrismaClient {
 }
 
 it("accepts the minimal draft fixture containing an item", async () => {
-  await expect(
-    runProfileJourney(minimalPrisma("draft"), "minimal"),
-  ).resolves.toBeUndefined();
+  await expect(runProfileJourney(minimalPrisma("draft"), "minimal")).resolves.toBeUndefined();
 });
 
 it("rejects a submitted minimal section even when an item exists", async () => {
-  await expect(
-    runProfileJourney(minimalPrisma("submitted"), "minimal"),
-  ).rejects.toThrow("Seed journey failed: minimal lead section is draft");
+  await expect(runProfileJourney(minimalPrisma("submitted"), "minimal")).rejects.toThrow(
+    "Seed journey failed: minimal lead section is draft",
+  );
 });
 
 it.each(["minimal", "demo", "full"] as const)(

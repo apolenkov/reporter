@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { assertE2eRuntimeDestructive } from "../../guards/_destructive-guard.js";
-import { seedReferenceDate } from "../support/seed-reference-date.js";
+import { assertE2eRuntimeDestructive } from "../../guards/destructive-guard.js";
+import { seedReferenceDate } from "../support/seed-periods/seed-reference-date.js";
 import type { SeedProfile } from "./seed-profile-contract.js";
 
 interface SeedStep {
@@ -10,7 +10,7 @@ interface SeedStep {
   readonly args: readonly string[];
 }
 
-const SIMPLE_WRITER = { script: "../simple/seed-simple.ts", args: [] } as const;
+const SIMPLE_WRITER = { script: "../simple/seed-simple-2/seed-simple.ts", args: [] } as const;
 const PROFILE_STEPS = {
   minimal: [{ script: "../minimal/seed-minimal.ts", args: [] }],
   demo: [SIMPLE_WRITER],
@@ -36,17 +36,12 @@ export function runSeedProfile(profile: SeedProfile): void {
     ...seedStepsFor(profile),
     // Opt-in overlay: no-ops unless E2E_AI_PROVIDER_API_KEY is set.
     { script: "../../seed-ai-provider.ts", args: [] },
-    { script: "./seed-profile-validate.ts", args: [profile] },
+    { script: "./seed-profile-validate/seed-profile-validate.ts", args: [profile] },
   ];
   for (const step of steps) {
     const result = spawnSync(
       process.execPath,
-      [
-        "--import",
-        "tsx",
-        fileURLToPath(new URL(step.script, import.meta.url)),
-        ...step.args,
-      ],
+      ["--import", "tsx", fileURLToPath(new URL(step.script, import.meta.url)), ...step.args],
       {
         cwd: repoRoot,
         env: { ...process.env, SEED_REFERENCE_DATE: referenceDate },

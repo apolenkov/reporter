@@ -10,7 +10,7 @@ vi.mock("./record-comments", () => ({
   ),
 }));
 
-import { ReviewedRow } from "./reviewed-row";
+import { ReviewedRow } from "./reviewed-row/reviewed-row";
 
 const review = {
   currentUserId: "11111111-1111-4111-8111-111111111111",
@@ -45,9 +45,7 @@ describe("ReviewedRow", () => {
       </ReviewedRow>,
     );
 
-    expect(screen.getByTestId("record-comments")).toHaveTextContent(
-      review.currentUserId,
-    );
+    expect(screen.getByTestId("record-comments")).toHaveTextContent(review.currentUserId);
   });
 
   it("does not mount comments when the review context is absent", () => {

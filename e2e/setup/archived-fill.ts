@@ -17,19 +17,16 @@ import { DEMO_PRODUCTS } from "../../prisma/seeds/demo/seed-demo.demo-cast.js";
 import {
   plusDaysUTC,
   SUBMIT_DAY_OFFSET,
-} from "../../prisma/seeds/simple/seed-simple.period.js";
+} from "../../prisma/seeds/simple/seed-simple/seed-simple.period.js";
 import {
   finalizePublishedSnapshots,
   provisionalPublishedSnapshot,
 } from "../../prisma/seeds/support/published-snapshot.js";
 import { SEED_STAGES } from "../../prisma/seeds/support/seed-catalog.js";
-import {
-  HEAD_USER_ID,
-  LEAD_1_ID,
-} from "../../prisma/seeds/support/seed-identifiers.js";
-import { SEED_REPORTS } from "../../prisma/seeds/support/seed-periods.js";
+import { HEAD_USER_ID, LEAD_1_ID } from "../../prisma/seeds/support/seed-identifiers.js";
+import { SEED_REPORTS } from "../../prisma/seeds/support/seed-periods/seed-periods.js";
 import { ARCHIVED_FILL_FIXTURE } from "./fixture-data.js";
-import { validateE2eRuntimeTarget } from "./runtime-target.js";
+import { validateE2eRuntimeTarget } from "./running-app-target/runtime-target.js";
 
 const SCRIPT_NAME = "e2e-archived-fill-fixture";
 const SECTION_ID = "e2e00000-0000-4000-8000-0000000000f1";
@@ -37,16 +34,9 @@ const ITEM_ID = "e2e00000-0000-4000-8000-0000000000f2";
 
 async function createArchivedSource(prisma: PrismaClient): Promise<void> {
   const period = SEED_REPORTS.published;
-  const product = DEMO_PRODUCTS.find(
-    ({ name }) => name === ARCHIVED_FILL_FIXTURE.productName,
-  );
-  assert(
-    product,
-    "Minimal seed product is required for the archived Fill fixture",
-  );
-  const stage = SEED_STAGES.find(
-    ({ name }) => name === ARCHIVED_FILL_FIXTURE.stageName,
-  );
+  const product = DEMO_PRODUCTS.find(({ name }) => name === ARCHIVED_FILL_FIXTURE.productName);
+  assert(product, "Minimal seed product is required for the archived Fill fixture");
+  const stage = SEED_STAGES.find(({ name }) => name === ARCHIVED_FILL_FIXTURE.stageName);
   assert(stage, "Planning stage is required for the archived Fill fixture");
   const head = await prisma.user.findUniqueOrThrow({
     where: { id: HEAD_USER_ID },
@@ -154,8 +144,5 @@ export async function applyArchivedFillFixture(): Promise<void> {
     throw primary;
   }
   if (cleanupErrors.length > 0)
-    throw new AggregateError(
-      cleanupErrors,
-      "Archived Fill fixture cleanup failed",
-    );
+    throw new AggregateError(cleanupErrors, "Archived Fill fixture cleanup failed");
 }

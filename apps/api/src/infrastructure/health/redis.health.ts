@@ -4,7 +4,7 @@ import type { HealthIndicatorResult } from "@nestjs/terminus";
 import { HealthIndicatorService } from "@nestjs/terminus";
 import { Redis } from "ioredis";
 
-import { errorMessage } from "../../lib/error-message.js";
+import { errorMessage } from "../../lib/dev-auth-fence/error-message.js";
 import { ENV_CONFIG } from "../config/config.module";
 import type { EnvConfig } from "../config/env.schema";
 import { buildFailOpenRedisConnectionOptions } from "../config/redis-connection";

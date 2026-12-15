@@ -40,15 +40,9 @@ function useRestoreFocusOnClose(openState: unknown) {
 export function usePeriodDialogState(): PeriodDialogState {
   const [showCreate, setShowCreate] = useState(false);
   const [editingRow, setEditingRow] = useState<PeriodListItem | null>(null);
-  const [publishConfirm, setPublishConfirm] = useState<PeriodListItem | null>(
-    null,
-  );
-  const [reopenConfirm, setReopenConfirm] = useState<PeriodListItem | null>(
-    null,
-  );
-  const [deleteConfirm, setDeleteConfirm] = useState<PeriodListItem | null>(
-    null,
-  );
+  const [publishConfirm, setPublishConfirm] = useState<PeriodListItem | null>(null);
+  const [reopenConfirm, setReopenConfirm] = useState<PeriodListItem | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<PeriodListItem | null>(null);
   const captureCreateTrigger = useRestoreFocusOnClose(showCreate);
   const captureEditTrigger = useRestoreFocusOnClose(editingRow);
 

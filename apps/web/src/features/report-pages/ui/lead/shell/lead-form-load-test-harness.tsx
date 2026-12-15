@@ -18,12 +18,8 @@ export function buildLeadLoadHarness(
   } = {},
 ) {
   const section = makeReportSectionFixture();
-  const activeQuery = vi.fn(
-    opts.activeQueryFn ?? (() => makeReportSectionFixture()),
-  );
-  const historyQuery = vi.fn(
-    opts.historyQueryFn ?? (() => ({ items: [], nextCursor: null })),
-  );
+  const activeQuery = vi.fn(opts.activeQueryFn ?? (() => makeReportSectionFixture()));
+  const historyQuery = vi.fn(opts.historyQueryFn ?? (() => ({ items: [], nextCursor: null })));
   const viewSettingsQuery = vi.fn(
     opts.viewSettingsQueryFn ?? (() => ({ unifiedActivityView: false })),
   );

@@ -3,17 +3,11 @@ import { Test } from "@nestjs/testing";
 import { ClsModule } from "nestjs-cls";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  ConfigModule,
-  ENV_CONFIG,
-} from "../../infrastructure/config/config.module.js";
+import { ConfigModule, ENV_CONFIG } from "../../infrastructure/config/config.module.js";
 import { PrismaModule } from "../../infrastructure/prisma/prisma.module.js";
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { APP_LOGGER, AUDIT_LOGGER } from "../../lib/audit-logger.js";
-import {
-  SessionRevocationService,
-  SnapshotAdminService,
-} from "../admin/index.js";
+import { SessionRevocationService, SnapshotAdminService } from "../admin/index.js";
 import { AnalyticsCache } from "../analytics/index.js";
 import {
   type AutoCarryOver,
@@ -81,9 +75,7 @@ describe("PeriodModule wiring", () => {
       .useValue({})
       .overrideProvider(CarryOverPrismaRepository)
       .useValue({
-        findPreviousReportId: vi
-          .fn()
-          .mockRejectedValue(new Error("source read unavailable")),
+        findPreviousReportId: vi.fn().mockRejectedValue(new Error("source read unavailable")),
       })
       .overrideProvider(PublicationService)
       .useValue({})
@@ -98,21 +90,11 @@ describe("PeriodModule wiring", () => {
       .compile();
 
     expect(moduleRef.get(PeriodService)).toBeInstanceOf(PeriodService);
-    expect(moduleRef.get(PERIOD_SETTINGS)).toBe(
-      moduleRef.get(SnapshotAdminService),
-    );
-    expect(moduleRef.get(PERIOD_ANALYTICS_CACHE)).toBe(
-      moduleRef.get(AnalyticsCache),
-    );
-    expect(moduleRef.get(PeriodCreatorScheduler)).toBeInstanceOf(
-      PeriodCreatorScheduler,
-    );
-    expect(moduleRef.get(AutoPublisherScheduler)).toBeInstanceOf(
-      AutoPublisherScheduler,
-    );
-    expect(moduleRef.get(AutoArchiverScheduler)).toBeInstanceOf(
-      AutoArchiverScheduler,
-    );
+    expect(moduleRef.get(PERIOD_SETTINGS)).toBe(moduleRef.get(SnapshotAdminService));
+    expect(moduleRef.get(PERIOD_ANALYTICS_CACHE)).toBe(moduleRef.get(AnalyticsCache));
+    expect(moduleRef.get(PeriodCreatorScheduler)).toBeInstanceOf(PeriodCreatorScheduler);
+    expect(moduleRef.get(AutoPublisherScheduler)).toBeInstanceOf(AutoPublisherScheduler);
+    expect(moduleRef.get(AutoArchiverScheduler)).toBeInstanceOf(AutoArchiverScheduler);
     expect(moduleRef.get(AUDIT_LOGGER)).toBeDefined();
     expect(moduleRef.get(PERIOD_AUTO_CARRY_OVER)).toEqual(expect.any(Function));
     const carry = moduleRef.get<AutoCarryOver>(PERIOD_AUTO_CARRY_OVER);

@@ -73,13 +73,10 @@ describe("canonicalToTrafficLight / trafficLightToCanonical round-trips", () => 
   ] satisfies {
     canonical: CanonicalStatus;
     traffic: TrafficLightStatus;
-  }[])(
-    "$canonical <-> $traffic round-trips both ways",
-    ({ canonical, traffic }) => {
-      expect(canonicalToTrafficLight(canonical)).toBe(traffic);
-      expect(trafficLightToCanonical(traffic)).toBe(canonical);
-    },
-  );
+  }[])("$canonical <-> $traffic round-trips both ways", ({ canonical, traffic }) => {
+    expect(canonicalToTrafficLight(canonical)).toBe(traffic);
+    expect(trafficLightToCanonical(traffic)).toBe(canonical);
+  });
 
   it("empty/null is the asymmetric edge: empty -> null, but null -> empty", () => {
     expect(canonicalToTrafficLight("empty")).toBeNull();

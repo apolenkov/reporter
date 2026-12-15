@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
-import { AdminPeriodStaleStateError } from "../admin-shared.js";
+import { AdminPeriodStaleStateError } from "../admin-reopen-request-lifecycle/admin-shared.js";
 import { updatePeriodManual } from "./manual-update.js";
 
 function sqlText(query: unknown): string {
@@ -60,9 +60,7 @@ describe("updatePeriodManual reminder reconciliation", () => {
       reminderRule: { findFirst: vi.fn() },
     };
     const prisma = {
-      $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-        callback(tx),
-      ),
+      $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
     } as unknown as PrismaService;
 
     await expect(
@@ -150,9 +148,7 @@ describe("updatePeriodManual reminder reconciliation", () => {
     const $executeRaw = vi.fn().mockResolvedValue(0);
     const tx = { $executeRaw, $queryRaw, report, reminderRule };
     const prisma = {
-      $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) =>
-        callback(tx),
-      ),
+      $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
     } as unknown as PrismaService;
 
     await expect(

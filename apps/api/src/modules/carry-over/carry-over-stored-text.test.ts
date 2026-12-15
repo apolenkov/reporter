@@ -1,7 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { makeReportSectionReadModel } from "../../test-utils/report-section-fixtures.js";
+import { makeReportSectionReadModel } from "../../test-utils/prisma-test-helper/report-section-fixtures.js";
 import { mergeCarriedIntoTargets } from "./carry-over-plan.js";
 
 // U+2060 alone passed the earlier write rule; the current write
@@ -9,10 +9,7 @@ import { mergeCarriedIntoTargets } from "./carry-over-plan.js";
 const LEGACY = "⁠";
 const ACTIVITY_ID = "10000000-0000-4000-8000-000000000005";
 
-const storedItem = (
-  id: string,
-  stableId: string,
-): ReportSectionReadModel["items"][number] => ({
+const storedItem = (id: string, stableId: string): ReportSectionReadModel["items"][number] => ({
   id,
   stableId,
   projectId: null,
@@ -44,10 +41,7 @@ describe("mergeCarriedIntoTargets over stored text the write rule now rejects", 
       "10800000-0000-4000-8000-000000000024",
     );
     const carriedItem = {
-      ...storedItem(
-        "10800000-0000-4000-8000-000000000025",
-        "10800000-0000-4000-8000-000000000026",
-      ),
+      ...storedItem("10800000-0000-4000-8000-000000000025", "10800000-0000-4000-8000-000000000026"),
       carriedOver: true,
     };
     const target = makeReportSectionReadModel({

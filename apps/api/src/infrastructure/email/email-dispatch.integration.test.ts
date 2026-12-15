@@ -24,22 +24,16 @@ vi.mock("bullmq", () => ({
   },
 }));
 
-import { createNullLogger } from "../../lib/logger.js";
+import { createNullLogger } from "../../lib/logger/logger.js";
 import { expectDefined } from "../../test-utils/expect-defined.js";
-import {
-  isMailpitUp,
-  mailpitBase,
-  pollForMessage,
-} from "../../test-utils/mailpit.js";
-import { EmailReminderProcessor as ProductionEmailReminderProcessor } from "../bullmq/email-reminder.processor.js";
+import { isMailpitUp, mailpitBase, pollForMessage } from "../../test-utils/mailpit.js";
+import { EmailReminderProcessor as ProductionEmailReminderProcessor } from "../bullmq/email-reminder/email-reminder.processor.js";
 import type { EnvConfig } from "../config/env.schema.js";
 import { EmailService } from "./email.service.js";
 
 class EmailReminderProcessor extends ProductionEmailReminderProcessor {
   constructor(
-    reminders: ConstructorParameters<
-      typeof ProductionEmailReminderProcessor
-    >[0],
+    reminders: ConstructorParameters<typeof ProductionEmailReminderProcessor>[0],
     email: ConstructorParameters<typeof ProductionEmailReminderProcessor>[1],
     env: EnvConfig,
     snapshot: ConstructorParameters<typeof ProductionEmailReminderProcessor>[3],
@@ -60,16 +54,13 @@ const SMTP_ENV = {
 } as unknown as EnvConfig;
 
 let mailpitUp = false;
-const REQUIRED_INTEGRATION_DEPS =
-  process.env.REQUIRED_INTEGRATION_DEPS === "true";
+const REQUIRED_INTEGRATION_DEPS = process.env.REQUIRED_INTEGRATION_DEPS === "true";
 
 beforeAll(async () => {
   mailpitUp = await isMailpitUp();
   if (!mailpitUp) {
     if (REQUIRED_INTEGRATION_DEPS) {
-      throw new Error(
-        `Required integration dependency unavailable: Mailpit at ${mailpitBase()}`,
-      );
+      throw new Error(`Required integration dependency unavailable: Mailpit at ${mailpitBase()}`);
     }
     console.warn(
       `[email-dispatch] Mailpit unreachable at ${mailpitBase()} — start local stack to run live assertions.`,
@@ -108,9 +99,7 @@ describe("email-dispatch integration", () => {
     async (ctx) => {
       if (!mailpitUp) {
         if (REQUIRED_INTEGRATION_DEPS) {
-          throw new Error(
-            "Required integration dependency unavailable: Mailpit",
-          );
+          throw new Error("Required integration dependency unavailable: Mailpit");
         }
         ctx.skip();
         return;
@@ -166,9 +155,7 @@ describe("email-dispatch integration", () => {
     async (ctx) => {
       if (!mailpitUp) {
         if (REQUIRED_INTEGRATION_DEPS) {
-          throw new Error(
-            "Required integration dependency unavailable: Mailpit",
-          );
+          throw new Error("Required integration dependency unavailable: Mailpit");
         }
         ctx.skip();
         return;

@@ -81,7 +81,7 @@ When a covering risk/blocker exists, the lead MUST NOT be able to clear or downg
 
 ### Requirement: Setting an item to at-risk/blocked routes through blocker creation
 
-The system MUST NOT offer any item-level gesture that stores an alarm on the item. Blockers are created in Risks & Blockers or via the quick-add "blocker" entry (`apps/web/src/features/report-pages/ui/lead/chrome/quick-add-button.tsx`) — a risk of severity `blocked`, never a free-blocked item. No item dialog may expose a separate "mark as blocked" gesture.
+The system MUST NOT offer any item-level gesture that stores an alarm on the item. Blockers are created in Risks & Blockers or via the quick-add "blocker" entry (`apps/web/src/features/report-pages/ui/lead/chrome/overview-completion-focus/quick-add-button.tsx`) — a risk of severity `blocked`, never a free-blocked item. No item dialog may expose a separate "mark as blocked" gesture.
 
 #### Scenario: the blocker quick-add creates a blocker record
 

@@ -16,9 +16,7 @@ export function assertAgentBrowserVersion(output: string): void {
 }
 
 /** Fails fast before any browser session when the installed CLI is not the pinned version. */
-export async function verifyInstalledAgentBrowser(
-  signal: AbortSignal,
-): Promise<void> {
+export async function verifyInstalledAgentBrowser(signal: AbortSignal): Promise<void> {
   const { stdout } = await execute("agent-browser", ["--version"], {
     encoding: "utf8",
     timeout: 40_000,

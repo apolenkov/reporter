@@ -25,8 +25,7 @@ for (const mode of [
     calls.length = 0;
     const original = new Error("original focus timeout");
     if (mode === "abort") original.name = "AbortError";
-    const failure: unknown =
-      mode === "non-error" ? "original non-error" : original;
+    const failure: unknown = mode === "non-error" ? "original non-error" : original;
     execute = async (args) => {
       await Promise.resolve();
       if (args[0] === "wait") {
@@ -36,8 +35,7 @@ for (const mode of [
       if (mode === "reject") throw new Error("secondary diagnostic failure");
       if (mode === "serialize") return { result: 1n };
       return {
-        result:
-          mode === "success" ? "Inspect" : { marker: "diagnostic available" },
+        result: mode === "success" ? "Inspect" : { marker: "diagnostic available" },
       };
     };
     let caught: unknown;
@@ -48,14 +46,10 @@ for (const mode of [
     }
     // Sanity proves the canonical physical module mock drove the real helper;
     // a loader failure is not a product RED.
-    assert.deepEqual(
-      calls,
-      mode === "abort" || mode === "non-error" ? ["wait"] : ["wait", "eval"],
-    );
+    assert.deepEqual(calls, mode === "abort" || mode === "non-error" ? ["wait"] : ["wait", "eval"]);
     if (mode === "success") assert.equal(caught, undefined);
     else assert.equal(caught, failure);
-    if (mode === "diagnostic")
-      assert.match(original.message, /diagnostic available/u);
+    if (mode === "diagnostic") assert.match(original.message, /diagnostic available/u);
     if (mode === "reject" || mode === "serialize")
       assert.equal(original.message, "original focus timeout");
   });

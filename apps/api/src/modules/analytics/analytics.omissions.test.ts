@@ -25,11 +25,7 @@ const head: UserSession = {
 };
 const admin: UserSession = { ...head, role: "admin" };
 
-const bucket = (
-  kind: "risk" | "decision",
-  parentId: string,
-  count: number,
-) => ({
+const bucket = (kind: "risk" | "decision", parentId: string, count: number) => ({
   kind,
   parentKind: "product" as const,
   parentId,
@@ -162,14 +158,8 @@ describe("AnalyticsPrismaRepository omission totals", () => {
   it("follows the Product and lead filters of the history", async () => {
     const repo = repositoryFor([ownSection, foreignSection]);
 
-    const byProduct = await repo.trafficLightHistory(
-      { ...INPUT, projectId: PROJECT_B },
-      admin,
-    );
-    const byLead = await repo.trafficLightHistory(
-      { ...INPUT, leadId: LEAD_B },
-      admin,
-    );
+    const byProduct = await repo.trafficLightHistory({ ...INPUT, projectId: PROJECT_B }, admin);
+    const byLead = await repo.trafficLightHistory({ ...INPUT, leadId: LEAD_B }, admin);
 
     expect(byProduct.periods[0]?.omissions).toEqual({
       risks: 5,
@@ -188,10 +178,7 @@ describe("AnalyticsPrismaRepository omission totals", () => {
     // decision under it: the total is told, no status row appears for it.
     const repo = repositoryFor([ownSection]);
 
-    const history = await repo.trafficLightHistory(
-      { ...INPUT, projectId: PROJECT_B },
-      head,
-    );
+    const history = await repo.trafficLightHistory({ ...INPUT, projectId: PROJECT_B }, head);
 
     expect(history.rows).toEqual([]);
     expect(history.periods[0]?.omissions).toEqual({
@@ -228,9 +215,7 @@ describe("AnalyticsPrismaRepository omission totals", () => {
   });
 
   it("answers zero for a counted period and unknown for a legacy one", async () => {
-    const counted = repositoryFor([
-      { ...ownSection, recordOmission: { version: 1, buckets: [] } },
-    ]);
+    const counted = repositoryFor([{ ...ownSection, recordOmission: { version: 1, buckets: [] } }]);
     const { recordOmission: _dropped, ...legacySection } = ownSection;
     const legacy = repositoryFor([legacySection]);
 

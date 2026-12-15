@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { ConfigModule } from "../../infrastructure/config/config.module.js";
 import { APP_LOGGER } from "../../lib/audit-logger.js";
-import type { AppLogger } from "../../lib/logger.js";
+import type { AppLogger } from "../../lib/logger/logger.js";
 import { OrganizationPrismaRepository } from "./organization.prisma-repository.js";
 import { OrganizationService } from "./organization.service.js";
 

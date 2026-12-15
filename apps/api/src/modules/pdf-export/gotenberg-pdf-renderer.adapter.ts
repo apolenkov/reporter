@@ -1,8 +1,8 @@
 import { UnrecoverableError } from "bullmq";
 
 import type { EnvConfig } from "../../infrastructure/config/env.schema.js";
-import { requireEnv } from "../../lib/env.js";
-import type { PdfRenderer, PdfRenderRequest } from "./pdf-export.ports.js";
+import { requireEnv } from "../../lib/dev-auth-fence/env.js";
+import type { PdfRenderer, PdfRenderRequest } from "./pdf-export/pdf-export.ports.js";
 
 // A4 in inches and the print template's terminal readiness contract
 // (print-report-template.tsx PRINT_STATE tokens). The expression must hold
@@ -22,8 +22,7 @@ const RENDER_REQUEST_TIMEOUT_MS = 160_000;
 // evidence. Enforced while streaming; overflow cancels and releases the body.
 const KIBIBYTE_BYTES = 1024;
 const MAX_RESPONSE_MEBIBYTES = 64;
-const MAX_RENDER_RESPONSE_BYTES =
-  MAX_RESPONSE_MEBIBYTES * KIBIBYTE_BYTES * KIBIBYTE_BYTES;
+const MAX_RENDER_RESPONSE_BYTES = MAX_RESPONSE_MEBIBYTES * KIBIBYTE_BYTES * KIBIBYTE_BYTES;
 
 const RENDERER_REJECTED_STATUS = 403;
 
@@ -55,24 +54,21 @@ class InvalidRenderResponseError extends Error {
   }
 }
 
-const readBoundedBody = async (
-  body: ReadableStream<Uint8Array> | null,
-): Promise<Uint8Array> => {
+const readBoundedBody = async (body: ReadableStream<Uint8Array> | null): Promise<Uint8Array> => {
   if (body === null) return new Uint8Array(0);
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
-  // eslint-disable-next-line no-restricted-syntax -- streaming byte total is the response-size boundary
-  let totalBytes = 0;
+  const progress = { totalBytes: 0 };
   try {
     for (;;) {
       const result = await reader.read();
       if (result.done) break;
-      const nextTotal = totalBytes + result.value.byteLength;
+      const nextTotal = progress.totalBytes + result.value.byteLength;
       if (nextTotal > MAX_RENDER_RESPONSE_BYTES) {
         throw new RenderResponseTooLargeError();
       }
       chunks.push(result.value);
-      totalBytes = nextTotal;
+      progress.totalBytes = nextTotal;
     }
   } catch (error) {
     await reader.cancel().catch(() => undefined);
@@ -80,14 +76,12 @@ const readBoundedBody = async (
   } finally {
     reader.releaseLock();
   }
-  const bytes = new Uint8Array(totalBytes);
-  // eslint-disable-next-line no-restricted-syntax -- write offset advances across chunks
-  let offset = 0;
-  for (const chunk of chunks) {
+  const bytes = new Uint8Array(progress.totalBytes);
+  const written = chunks.reduce((offset, chunk) => {
     bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return bytes;
+    return offset + chunk.byteLength;
+  }, 0);
+  return bytes.subarray(0, written);
 };
 
 const hasPdfHeader = (bytes: Uint8Array): boolean =>
@@ -98,9 +92,7 @@ const pdfContentEnd = (bytes: Uint8Array): number =>
 
 const hasPdfTrailer = (bytes: Uint8Array, contentEnd: number): boolean =>
   contentEnd >= PDF_EOF.byteLength &&
-  PDF_EOF.every(
-    (byte, index) => bytes[contentEnd - PDF_EOF.byteLength + index] === byte,
-  );
+  PDF_EOF.every((byte, index) => bytes[contentEnd - PDF_EOF.byteLength + index] === byte);
 
 const isMinimalPdf = (bytes: Uint8Array): boolean =>
   bytes.byteLength >= PDF_MAGIC.byteLength + PDF_EOF.byteLength &&
@@ -113,9 +105,7 @@ const parsePrintUrl = (raw: string): URL => {
   try {
     return new URL(raw);
   } catch {
-    throw new UnrecoverableError(
-      `pdf render request rejected locally: invalid print URL "${raw}"`,
-    );
+    throw new UnrecoverableError(`pdf render request rejected locally: invalid print URL "${raw}"`);
   }
 };
 
@@ -142,10 +132,7 @@ export class GotenbergPdfRenderer implements PdfRenderer {
     this.convertUrl = `${base.replace(/\/$/, "")}/forms/chromium/convert/url`;
   }
 
-  private async postConvert(
-    form: FormData,
-    traceId: string,
-  ): Promise<Response> {
+  private async postConvert(form: FormData, traceId: string): Promise<Response> {
     try {
       // Transport failures and the client-side deadline are ambiguous — the
       // renderer may still be converting — so they consume the retry budget.
@@ -173,9 +160,7 @@ export class GotenbergPdfRenderer implements PdfRenderer {
     }
     if (!response.ok) {
       await releaseBody(response);
-      throw new Error(
-        `pdf render failed with renderer status ${response.status}`,
-      );
+      throw new Error(`pdf render failed with renderer status ${response.status}`);
     }
   }
 

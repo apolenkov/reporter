@@ -17,14 +17,10 @@ import {
   withCleanup,
 } from "../shared/proc.ts";
 
-const setting = (name: string, fallback: string): string =>
-  process.env[name] || fallback;
+const setting = (name: string, fallback: string): string => process.env[name] || fallback;
 
 export const NS = setting("NS", "wr-tester");
-export const STATE_DIR = setting(
-  "STATE_DIR",
-  `${process.env.HOME ?? ""}/.local/state/wr-tester`,
-);
+export const STATE_DIR = setting("STATE_DIR", `${process.env.HOME ?? ""}/.local/state/wr-tester`);
 export const HERE = import.meta.dirname;
 export const REPO = resolve(HERE, "../..");
 // Browser-facing ports. Override them (with NS and STATE_DIR) to run a second
@@ -109,9 +105,7 @@ export async function pfStop(name: string): Promise<number> {
       // It ended between the identity check and the signal.
     }
   } else if (isAlive(pid)) {
-    warn(
-      `pf-${name}: PID ${pid} is alive but is not the recorded port-forward; leaving it alone.`,
-    );
+    warn(`pf-${name}: PID ${pid} is alive but is not the recorded port-forward; leaving it alone.`);
   }
   return run("rm", ["-f", file]);
 }
@@ -145,22 +139,14 @@ async function reused(forward: Forward): Promise<boolean> {
 }
 
 const gone = (child: ChildProcess): boolean =>
-  child.pid === undefined ||
-  child.exitCode !== null ||
-  child.signalCode !== null;
+  child.pid === undefined || child.exitCode !== null || child.signalCode !== null;
 
-async function recorded(
-  forward: Forward,
-  child: ChildProcess,
-): Promise<boolean> {
+async function recorded(forward: Forward, child: ChildProcess): Promise<boolean> {
   const pid = String(child.pid);
   for (let attempt = 0; attempt < LISTEN_ATTEMPTS; attempt += 1) {
     if (await listens(pid, forward.localPort)) {
       const started = await inspect(["-o", "lstart="], pid);
-      writeFileSync(
-        pidPath(forward.name),
-        `${pid}\t${started}\t${describe(forward)}\n`,
-      );
+      writeFileSync(pidPath(forward.name), `${pid}\t${started}\t${describe(forward)}\n`);
       return true;
     }
     if (gone(child)) break;
@@ -175,18 +161,14 @@ async function startLocked(forward: Forward): Promise<void> {
   if (await reused(forward)) return;
   rmSync(pidPath(name), { force: true });
   if (await portBusy(localPort)) {
-    fail(
-      `Port ${localPort} is busy (another stand or program). Free it and re-run.`,
-    );
+    fail(`Port ${localPort} is busy (another stand or program). Free it and re-run.`);
   }
   // The forward outlives this script: own session, no inherited pipes.
   const kubectl = ["kubectl", "-n", NS, ...describe(forward).split(" ")];
   const child = background(["nohup", kubectl], log, true);
   if (await recorded(forward, child)) return;
   child.kill();
-  warn(
-    `pf-${name}: port-forward to svc/${service} did not listen on ${localPort}; see ${log}`,
-  );
+  warn(`pf-${name}: port-forward to svc/${service} did not listen on ${localPort}; see ${log}`);
   await run("tail", ["-n", LOG_TAIL, log], { stdout: 2 });
   exit(1);
 }

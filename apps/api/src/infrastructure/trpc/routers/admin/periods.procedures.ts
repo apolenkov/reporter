@@ -14,12 +14,9 @@ import {
   type AutoCarryOver,
   runAutoCarryOverWithRetry,
 } from "../../../../modules/carry-over/index.js";
-import { withDomainErrorMapping } from "../../trpc.error-mapper.js";
-import {
-  adminProcedure,
-  captureMutationAuditInputMiddleware,
-} from "../../trpc.middleware.js";
-import { createReopenRequestsProcedures } from "./reopen-requests.procedures.js";
+import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
+import { adminProcedure, captureMutationAuditInputMiddleware } from "../../trpc/trpc.middleware.js";
+import { createReopenRequestsProcedures } from "./reopen-requests/reopen-requests.procedures.js";
 
 const MAX_PERIOD_LIST_LIMIT = 200;
 // A keyset cursor names a real row. Accept a Date (superjson transport) or a
@@ -39,9 +36,7 @@ export interface AdminPeriodsDeps {
   readonly autoCarryOver?: AutoCarryOver;
 }
 
-type PeriodPatchDiff = Awaited<
-  ReturnType<PeriodAdminService["updatePeriodManual"]>
->["diff"];
+type PeriodPatchDiff = Awaited<ReturnType<PeriodAdminService["updatePeriodManual"]>>["diff"];
 
 // Date → ISO for audit payload (aggregators serialize to JSON).
 function buildPeriodEditChanges(diff: PeriodPatchDiff) {
@@ -50,8 +45,7 @@ function buildPeriodEditChanges(diff: PeriodPatchDiff) {
     to: range.to.toISOString(),
   });
   // Three-state deadline: `to: null` records an explicit clear.
-  const toIsoOrNull = (value: Date | null) =>
-    value === null ? null : value.toISOString();
+  const toIsoOrNull = (value: Date | null) => (value === null ? null : value.toISOString());
   return {
     ...(diff.periodStart ? { periodStart: toIso(diff.periodStart) } : {}),
     ...(diff.periodEnd ? { periodEnd: toIso(diff.periodEnd) } : {}),
@@ -76,8 +70,7 @@ function createManualPeriodProcedures(deps: AdminPeriodsDeps) {
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ ctx, input }) =>
         withDomainErrorMapping(async () => {
-          const result =
-            await deps.periodAdminService.createPeriodManual(input);
+          const result = await deps.periodAdminService.createPeriodManual(input);
           ctx.auditLogger.periodManualCreate({
             userId: ctx.session.userId,
             role: ctx.session.role,
@@ -92,10 +85,7 @@ function createManualPeriodProcedures(deps: AdminPeriodsDeps) {
           // Only an open-born period carries now; a future-dated one is
           // minted `scheduled` and the scheduler carries it at flip time.
           if (result.periodState === "open" && deps.autoCarryOver) {
-            await runAutoCarryOverWithRetry(
-              deps.autoCarryOver,
-              result.periodId,
-            );
+            await runAutoCarryOverWithRetry(deps.autoCarryOver, result.periodId);
           }
           return result;
         }),
@@ -106,8 +96,7 @@ function createManualPeriodProcedures(deps: AdminPeriodsDeps) {
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ ctx, input }) =>
         withDomainErrorMapping(async () => {
-          const { result, diff } =
-            await deps.periodAdminService.updatePeriodManual(input);
+          const { result, diff } = await deps.periodAdminService.updatePeriodManual(input);
           if (Object.keys(diff).length > 0) {
             ctx.auditLogger.periodManualEdit({
               userId: ctx.session.userId,
@@ -136,9 +125,7 @@ function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
       )
       .query(({ input }) =>
         withDomainErrorMapping(() =>
-          deps.periodAdminService.listPeriodsByState(
-            omitUndefinedProperties(input),
-          ),
+          deps.periodAdminService.listPeriodsByState(omitUndefinedProperties(input)),
         ),
       ),
     // Atomic archived=true + periodState=archived (dual-state invariant).
@@ -146,9 +133,7 @@ function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
       .input(z.object({ periodId: z.uuid() }))
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.periodAdminService.archivePeriod(input.periodId),
-        ),
+        withDomainErrorMapping(() => deps.periodAdminService.archivePeriod(input.periodId)),
       ),
     // Derive next periodState from companion (status, periodStatus) fields — the
     // column lost the pre-archive distinction when overwritten with archived.
@@ -156,18 +141,14 @@ function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
       .input(z.object({ periodId: z.uuid() }))
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.periodAdminService.unarchivePeriod(input.periodId),
-        ),
+        withDomainErrorMapping(() => deps.periodAdminService.unarchivePeriod(input.periodId)),
       ),
     // Guard: published periods cannot be deleted.
     deleteReport: adminProcedure
       .input(z.object({ reportId: z.uuid() }))
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input }) =>
-        withDomainErrorMapping(() =>
-          deps.periodAdminService.deleteReport(input.reportId),
-        ),
+        withDomainErrorMapping(() => deps.periodAdminService.deleteReport(input.reportId)),
       ),
   };
 }
