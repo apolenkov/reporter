@@ -32,7 +32,7 @@ const DEFAULT_RESEED_TIMEOUT_MS = DEFAULT_RESEED_TIMEOUT_MINUTES * MS_PER_MINUTE
 // Async so a multi-minute reset never blocks the API event loop.
 const execFileAsync = promisify(execFile);
 
-export interface DevRouterDeps {
+interface DevRouterDeps {
   prisma: PrismaClient;
   // Validated env from main.ts — dev-mode gate + reseed root override, so
   // neither reads raw process.env.

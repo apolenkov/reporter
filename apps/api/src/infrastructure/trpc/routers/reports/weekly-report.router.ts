@@ -15,7 +15,7 @@ const WEEKLY_REPORT_GET_PROCEDURE = "weeklyReport.get";
 // Domain failures are expected outcomes of a valid request (warn); anything
 // else is a defect and must surface at error level.
 
-export interface WeeklyReportRouterDeps {
+interface WeeklyReportRouterDeps {
   readonly weeklyReportService: WeeklyReportService;
 }
 

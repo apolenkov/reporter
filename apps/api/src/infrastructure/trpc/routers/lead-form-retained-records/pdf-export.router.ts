@@ -8,7 +8,7 @@ import {
   router,
 } from "../../trpc/trpc.middleware.js";
 
-export interface PdfExportRouterDeps {
+interface PdfExportRouterDeps {
   pdfExportService: PdfExportService;
 }
 

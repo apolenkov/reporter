@@ -13,7 +13,7 @@ import {
 
 const DEFAULT_EXECUTION_LIST_LIMIT = 20;
 
-export interface RemindersRouterDeps {
+interface RemindersRouterDeps {
   remindersService: RemindersService;
   weeklyReportService: Pick<WeeklyReportService, "getCurrentEditableId">;
 }

@@ -24,7 +24,7 @@ export type CallRecord = Readonly<{
   code: string;
 }>;
 
-export type Outcome = Readonly<{
+type Outcome = Readonly<{
   ok: boolean;
   status: number;
   code: string;

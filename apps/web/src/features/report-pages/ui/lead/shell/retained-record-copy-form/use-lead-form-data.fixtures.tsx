@@ -44,7 +44,7 @@ export function makeSession(
   };
 }
 
-export interface HarnessOptions {
+interface HarnessOptions {
   session?: SessionState;
   active?: unknown;
   pinnedReportId?: string;

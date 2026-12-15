@@ -8,7 +8,7 @@ import type { AnalyticsService } from "../../../modules/analytics/index.js";
 import { withDomainErrorMapping } from "../trpc/trpc.error-mapper.js";
 import { anyRoleProcedure, router } from "../trpc/trpc.middleware.js";
 
-export interface AnalyticsRouterDeps {
+interface AnalyticsRouterDeps {
   readonly analyticsService: AnalyticsService;
 }
 

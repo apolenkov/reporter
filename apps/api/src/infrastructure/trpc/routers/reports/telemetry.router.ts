@@ -2,7 +2,7 @@ import type { TelemetryService } from "../../../../modules/telemetry/index.js";
 import { mapDomainError } from "../../trpc/trpc.error-mapper.js";
 import { leadershipProcedure, router } from "../../trpc/trpc.middleware.js";
 
-export interface TelemetryRouterDeps {
+interface TelemetryRouterDeps {
   // Required: a missing service must fail loud (resolver throws), never
   // fabricate a valid-looking zero payload. createAppRouter always wires it.
   telemetryService: TelemetryService;

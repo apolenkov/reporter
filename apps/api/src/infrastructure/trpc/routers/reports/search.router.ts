@@ -5,7 +5,7 @@ import { SearchAuthorizationError, type SearchService } from "../../../../module
 import { mapDomainError } from "../../trpc/trpc.error-mapper.js";
 import { protectedProcedure, router } from "../../trpc/trpc.middleware.js";
 
-export interface SearchRouterDeps {
+interface SearchRouterDeps {
   searchService: SearchService;
 }
 

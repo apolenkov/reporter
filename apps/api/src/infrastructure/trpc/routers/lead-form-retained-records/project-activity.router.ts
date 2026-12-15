@@ -13,7 +13,7 @@ import {
   router,
 } from "../../trpc/trpc.middleware.js";
 
-export interface ProjectActivityRouterDeps {
+interface ProjectActivityRouterDeps {
   readonly projectActivityService: ProjectActivityService;
 }
 

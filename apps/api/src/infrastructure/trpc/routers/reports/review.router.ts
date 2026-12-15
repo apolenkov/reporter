@@ -22,7 +22,7 @@ import {
   router,
 } from "../../trpc/trpc.middleware.js";
 
-export interface ReviewRouterDeps {
+interface ReviewRouterDeps {
   weeklyReportService: WeeklyReportService;
   reviewService: ReviewService;
   publicationService: PublicationService;

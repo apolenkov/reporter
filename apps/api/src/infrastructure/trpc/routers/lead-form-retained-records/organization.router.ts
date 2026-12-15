@@ -2,7 +2,7 @@ import type { OrganizationService } from "../../../../modules/organization/index
 import { withDomainErrorMapping } from "../../trpc/trpc.error-mapper.js";
 import { publicProcedure, router } from "../../trpc/trpc.middleware.js";
 
-export interface OrganizationRouterDeps {
+interface OrganizationRouterDeps {
   readonly organizationService: OrganizationService;
 }
 

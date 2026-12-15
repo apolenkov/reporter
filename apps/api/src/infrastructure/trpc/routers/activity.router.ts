@@ -2,7 +2,7 @@ import type { ActivityService } from "../../../modules/activity/index.js";
 import { withDomainErrorMapping } from "../trpc/trpc.error-mapper.js";
 import { headProcedure, router } from "../trpc/trpc.middleware.js";
 
-export interface ActivityRouterDeps {
+interface ActivityRouterDeps {
   readonly activityService: ActivityService;
 }
 

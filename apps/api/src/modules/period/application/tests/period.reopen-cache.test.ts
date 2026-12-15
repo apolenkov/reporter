@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createNullLogger } from "../../../lib/logger/logger.js";
-import { PeriodService } from "./period.service.js";
-import { NOOP_PERIOD_TELEMETRY } from "./period-telemetry.port.js";
+import { createNullLogger } from "../../../../lib/logger/logger.js";
+import { PeriodService } from "../period.service.js";
+import { NOOP_PERIOD_TELEMETRY } from "../period-telemetry.port.js";
 import {
   createSpyRepository,
   headSession,
   noGatingReopenPolicy,
   reportId,
-} from "./tests/period-service-harness.js";
+} from "./period-service-harness.js";
 
 describe("reopening with unavailable analytics cache", () => {
   it.each([false, true])(

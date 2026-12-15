@@ -20,7 +20,7 @@ import {
   createAdminUsersProcedures,
 } from "./reopen-requests/users.procedures.js";
 
-export interface AdminRouterDeps
+interface AdminRouterDeps
   extends
     AdminSettingsDeps,
     AdminUsersDeps,

@@ -38,7 +38,7 @@ import {
   type RetainedRecordsRouterDeps,
 } from "../lead-form-retained-records.procedure.js";
 
-export interface LeadFormRouterDeps extends RetainedRecordsRouterDeps {
+interface LeadFormRouterDeps extends RetainedRecordsRouterDeps {
   snapshotAdminService: SnapshotAdminService;
   leadFormService: LeadFormService;
   reportAssistantService: ReportAssistantService;

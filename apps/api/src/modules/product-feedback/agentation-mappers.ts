@@ -3,7 +3,7 @@ import type { Prisma as PrismaTypes } from "@prisma/client";
 export type AnnotationWithThread = PrismaTypes.AgentationAnnotationGetPayload<{
   include: { threadMessages: { orderBy: { timestamp: "asc" } } };
 }>;
-export type SessionWithAnnotations = PrismaTypes.AgentationSessionGetPayload<{
+type SessionWithAnnotations = PrismaTypes.AgentationSessionGetPayload<{
   include: {
     annotations: {
       include: { threadMessages: { orderBy: { timestamp: "asc" } } };

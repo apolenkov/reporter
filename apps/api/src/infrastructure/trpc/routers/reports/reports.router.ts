@@ -19,7 +19,7 @@ import {
   router,
 } from "../../trpc/trpc.middleware.js";
 
-export interface ReportsRouterDeps {
+interface ReportsRouterDeps {
   readonly reportSectionsService: ReportSectionsService;
   readonly weeklyReportService: WeeklyReportService;
 }

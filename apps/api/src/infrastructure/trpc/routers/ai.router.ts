@@ -4,7 +4,7 @@ import type { AiProviderConfigurationService } from "../../../modules/ai-provide
 import { withDomainErrorMapping } from "../trpc/trpc.error-mapper.js";
 import { protectedProcedure, router } from "../trpc/trpc.middleware.js";
 
-export interface AiRouterDeps {
+interface AiRouterDeps {
   aiProviderService: AiProviderConfigurationService;
 }
 

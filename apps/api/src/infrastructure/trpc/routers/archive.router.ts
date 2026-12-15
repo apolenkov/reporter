@@ -11,7 +11,7 @@ import {
   router,
 } from "../trpc/trpc.middleware.js";
 
-export interface ArchiveRouterDeps {
+interface ArchiveRouterDeps {
   archiveService: ArchiveService;
   periodAdminService: PeriodAdminService;
 }
