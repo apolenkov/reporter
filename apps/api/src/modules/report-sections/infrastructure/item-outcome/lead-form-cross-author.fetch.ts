@@ -154,6 +154,39 @@ const foreignContentSectionSelect = {
   },
 } as const;
 
+interface ForeignContentItemRow {
+  type: $Enums.ItemType;
+  id: string;
+  tag: string;
+  projectId: string | null;
+  text: string;
+  workflowStatus: $Enums.ItemWorkflowStatus;
+  carriedOver: boolean;
+  priorityRank: number | null;
+  stageNames: string[];
+}
+
+interface ForeignContentRiskRow {
+  risk: string;
+  id: string;
+  projectId: string | null;
+  stageNames: string[];
+  impact: string | null;
+  mitigation: string | null;
+  severity: string;
+}
+
+interface ForeignContentDecisionRow {
+  id: string;
+  deadline: Date | null;
+  productId: string | null;
+  text: string;
+  stageNames: string[];
+  impact: string | null;
+  owner: string;
+  resolvedAt: Date | null;
+}
+
 export function fetchForeignContentSections(
   prisma: PrismaReader,
   reportId: string,
@@ -165,36 +198,9 @@ export function fetchForeignContentSections(
       stageId: string;
       projectId: string;
     }[];
-    items: {
-      type: $Enums.ItemType;
-      id: string;
-      tag: string;
-      projectId: string | null;
-      text: string;
-      workflowStatus: $Enums.ItemWorkflowStatus;
-      carriedOver: boolean;
-      priorityRank: number | null;
-      stageNames: string[];
-    }[];
-    risks: {
-      risk: string;
-      id: string;
-      projectId: string | null;
-      stageNames: string[];
-      impact: string | null;
-      mitigation: string | null;
-      severity: string;
-    }[];
-    decisions: {
-      id: string;
-      deadline: Date | null;
-      productId: string | null;
-      text: string;
-      stageNames: string[];
-      impact: string | null;
-      owner: string;
-      resolvedAt: Date | null;
-    }[];
+    items: ForeignContentItemRow[];
+    risks: ForeignContentRiskRow[];
+    decisions: ForeignContentDecisionRow[];
     authorId: string;
   }[]
 > {

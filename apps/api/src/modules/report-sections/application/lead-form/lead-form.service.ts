@@ -1,6 +1,8 @@
 import {
   type IncompleteRecordDeletion,
   type LeadOpenWorkHistoryInput,
+  type LeadOpenWorkHistoryOutput,
+  type LeadStatusOverviewOutput,
   type PromotePlanInput,
   promotePlanInputSchema,
   type ReportSectionReadModel,
@@ -84,10 +86,7 @@ export class LeadFormService {
     return this.repository.promotePlan(promotePlanInputSchema.parse(command), userId);
   }
 
-  getOpenWork(
-    input: LeadOpenWorkHistoryInput,
-    userId: string,
-  ): ReturnType<typeof readLeadOpenWork> {
+  getOpenWork(input: LeadOpenWorkHistoryInput, userId: string): Promise<LeadOpenWorkHistoryOutput> {
     return readLeadOpenWork(this.repository, input, userId);
   }
 
@@ -205,7 +204,7 @@ export class LeadFormService {
     userId: string,
     role: Role,
     requestedAuthorId?: string,
-  ): ReturnType<typeof readStatusOverview> {
+  ): Promise<LeadStatusOverviewOutput> {
     return readStatusOverview(this.repository, {
       reportId,
       userId,

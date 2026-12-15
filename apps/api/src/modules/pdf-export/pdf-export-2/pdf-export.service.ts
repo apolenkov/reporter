@@ -4,6 +4,7 @@ import {
   type PdfExportJob,
   pdfExportJobSchema,
   type UserSession,
+  type WeeklyReportReadModel,
 } from "@weeklyreport/shared";
 
 import { ENV_CONFIG } from "../../../infrastructure/config/config.module.js";
@@ -176,7 +177,7 @@ export class PdfExportService {
     jobId: string,
     requestedBy: string,
     reportId: string,
-  ): Promise<ReturnType<typeof buildPublishedReadModelFromSnapshot>> {
+  ): Promise<WeeklyReportReadModel> {
     const job = await this.repository.getExportJob(jobId);
     if (job?.requestedBy !== requestedBy || job.reportId !== reportId) {
       throw new PdfExportDomainError(`PDF export job ${jobId} was not found.`);

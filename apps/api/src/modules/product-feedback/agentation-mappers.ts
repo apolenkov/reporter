@@ -11,14 +11,14 @@ type SessionWithAnnotations = PrismaTypes.AgentationSessionGetPayload<{
   };
 }>;
 
-interface MappedAgentationThreadMessage extends PrismaTypes.InputJsonObject {
+interface MappedAgentationThreadMessage {
   id: string;
   role: string;
   content: string;
   timestamp: number;
 }
 
-export interface MappedAgentationAnnotation extends PrismaTypes.InputJsonObject {
+export interface MappedAgentationAnnotation {
   id: string;
   clientId: string;
   sessionId: string;
@@ -57,7 +57,7 @@ export interface MappedAgentationAnnotation extends PrismaTypes.InputJsonObject 
   authorId: string;
 }
 
-export interface MappedAgentationSession extends PrismaTypes.InputJsonObject {
+export interface MappedAgentationSession {
   id: string;
   url: string;
   status: string;
@@ -136,13 +136,21 @@ export function mapSession(
   };
 }
 
+export interface MappedAgentationEvent {
+  payload: unknown;
+  timestamp: string;
+  sessionId?: string;
+  sequence: bigint;
+  type: string;
+}
+
 export function mapEvent(row: {
   sequence: bigint;
   type: string;
   sessionId: string | null;
   payload: unknown;
   createdAt: Date;
-}): { payload: unknown; timestamp: string; sessionId?: string; sequence: bigint; type: string } {
+}): MappedAgentationEvent {
   return {
     sequence: row.sequence,
     type: row.type,

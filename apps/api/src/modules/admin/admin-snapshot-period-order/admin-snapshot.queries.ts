@@ -14,7 +14,19 @@ import {
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { audienceFromPrisma } from "../admin-enum-mappers";
 
-async function fetchSnapshotRows(prisma: Prisma.TransactionClient) {
+interface SnapshotRows {
+  groups: Prisma.ReportingGroupGetPayload<object>[];
+  users: Prisma.UserGetPayload<{ include: { reportingGroup: true } }>[];
+  projects: Prisma.ProjectGetPayload<{ include: { lead: true } }>[];
+  periods: Prisma.ReportGetPayload<object>[];
+  reminderRules: Prisma.ReminderRuleGetPayload<object>[];
+  reminderExecutions: Prisma.ReminderExecutionGetPayload<{
+    include: { rule: { select: { reportId: true; fireAt: true } } };
+  }>[];
+  reminderPolicies: Prisma.ReminderPolicyGetPayload<object>[];
+}
+
+async function fetchSnapshotRows(prisma: Prisma.TransactionClient): Promise<SnapshotRows> {
   const [groups, users, projects, periods, reminderRules, reminderExecutions, reminderPolicies] =
     await Promise.all([
       prisma.reportingGroup.findMany({ orderBy: { name: "asc" } }),
@@ -47,8 +59,6 @@ async function fetchSnapshotRows(prisma: Prisma.TransactionClient) {
     reminderPolicies,
   };
 }
-
-type SnapshotRows = Awaited<ReturnType<typeof fetchSnapshotRows>>;
 
 function toAdminUser(u: SnapshotRows["users"][number]) {
   return adminUserSchema.parse({

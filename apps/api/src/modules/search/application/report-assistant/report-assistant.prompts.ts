@@ -2,7 +2,7 @@ import { searchReportEntriesToolInputSchema } from "@weeklyreport/shared";
 import { z } from "zod";
 
 import type { AiComposedPromptSet } from "../../../ai-prompts/index.js";
-import { groundingPromptData } from "../../domain/context-builder.js";
+import { type GroundingPromptData, groundingPromptData } from "../../domain/context-builder.js";
 import { compactDefaultedSchema } from "../report-assistant-2/report-assistant.tool-schema.js";
 import type {
   CitationRepairInput,
@@ -184,7 +184,7 @@ const answerData = (
   input: GroundedAnswerInput,
 ): Readonly<{
   question: string;
-  grounding: ReturnType<typeof groundingPromptData>;
+  grounding: GroundingPromptData;
 }> => ({
   question: input.question,
   grounding: groundingPromptData(input.grounding),

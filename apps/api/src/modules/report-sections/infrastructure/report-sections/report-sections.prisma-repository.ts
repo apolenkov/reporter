@@ -7,6 +7,7 @@ import {
 import {
   type AuthorReportSectionReadModel,
   type IncompleteRecordDeletion,
+  type MyHistoryResult,
   type PublishedLineage,
   type ReportStatus,
 } from "@weeklyreport/shared";
@@ -128,41 +129,7 @@ export class ReportSectionsPrismaRepository implements ReportSectionsRepository 
   getMyHistoryPage(
     authorId: string,
     pagination: { cursor?: string | undefined; limit: number },
-  ): Promise<
-    Readonly<{
-      items: readonly Readonly<{
-        sectionId: string;
-        reportId: string;
-        periodStart: Date;
-        periodEnd: Date;
-        reportStatus: "draft" | "published";
-        sectionStatus: "draft" | "submitted";
-        submittedAt: Date | null;
-        publishedAt: Date | null;
-        publishedOmissions?:
-          Readonly<{ risks: number; decisions: number; unknown: boolean }> | undefined;
-        retainedDrafts?:
-          | Readonly<{
-              risks: number;
-              decisions: number;
-              readOnlyReason: "archived" | "published" | "reopened" | "not-current";
-            }>
-          | undefined;
-        trafficLights?: Readonly<{ green: number; yellow: number; red: number }> | undefined;
-        itemCount?: number | undefined;
-        riskCount?: number | undefined;
-        decisionCount?: number | undefined;
-        priorityCount?: number | undefined;
-        productCount?: number | undefined;
-        archived?: boolean | undefined;
-        reopened?: boolean | undefined;
-        createdAt?: Date | undefined;
-        updatedAt?: Date | undefined;
-        lastEditAt?: Date | null | undefined;
-      }>[];
-      nextCursor: string | null;
-    }>
-  > {
+  ): Promise<MyHistoryResult> {
     return queryMyHistoryPage(this.prisma, authorId, pagination);
   }
 }

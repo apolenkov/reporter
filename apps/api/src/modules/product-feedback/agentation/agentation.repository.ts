@@ -12,7 +12,13 @@ import {
   normalizeAgentationPath,
 } from "@weeklyreport/shared";
 
-import { mapAnnotation, mapEvent, mapSession } from "../agentation-mappers.js";
+import {
+  mapAnnotation,
+  mapEvent,
+  type MappedAgentationAnnotation,
+  type MappedAgentationSession,
+  mapSession,
+} from "../agentation-mappers.js";
 import {
   actorId,
   annotationData,
@@ -88,7 +94,7 @@ export class AgentationPrismaRepository extends AgentationReadRepository {
   async createSession(
     access: FeedbackAccess,
     input: AgentationSessionCreate,
-  ): Promise<ReturnType<typeof mapSession>> {
+  ): Promise<MappedAgentationSession> {
     const url = normalizeAgentationPath(input.url);
     return this.prisma.$transaction(async (db) => {
       const proposedId = randomUUID();
@@ -173,7 +179,7 @@ export class AgentationPrismaRepository extends AgentationReadRepository {
       readonly role?: AgentationRole;
       readonly source?: "patch" | "native-delete";
     } = {},
-  ): Promise<ReturnType<typeof mapAnnotation> | null> {
+  ): Promise<MappedAgentationAnnotation | null> {
     const { role = "human", source = "patch" } = options;
     return this.prisma.$transaction(async (db) => {
       const current = await db.agentationAnnotation.findFirst({
@@ -205,7 +211,7 @@ export class AgentationPrismaRepository extends AgentationReadRepository {
     id: string,
     input: AgentationThread | string,
     role: AgentationRole = "human",
-  ): Promise<ReturnType<typeof mapAnnotation> | null> {
+  ): Promise<MappedAgentationAnnotation | null> {
     const row = await this.addThreadMessageForInbox(access, id, input, role);
     return row ? mapAnnotation(row) : null;
   }

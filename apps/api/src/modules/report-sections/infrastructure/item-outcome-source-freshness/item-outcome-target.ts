@@ -23,11 +23,16 @@ type Command = ResolvePlanInput | RestorePlanInput | PromotePlanInput;
 type OutcomeTargetActor = Prisma.UserGetPayload<{
   select: { id: true; name: true; isActive: true };
 }>;
+interface ReplayedOutcomeTarget {
+  section: ItemOutcomeResult["section"];
+  stableId: string;
+  replayed: true;
+}
 interface LoadedOutcomeTarget {
   section: ReportSectionReadModel;
   actor: OutcomeTargetActor;
   requestHash: string;
-  replay: ItemOutcomeResult | null;
+  replay: ReplayedOutcomeTarget | null;
 }
 const SECTION_UNAVAILABLE = "The report section is not available.";
 const VERSION_CONFLICT = "This section changed. Reload it before resolving the plan.";

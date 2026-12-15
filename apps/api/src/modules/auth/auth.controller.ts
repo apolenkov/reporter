@@ -81,21 +81,7 @@ export function createSessionCookie({
 
 export function createAuthController(env: Record<string, unknown>): {
   issueSessionCookie(payload: UserSession): { token: string; setCookieHeader: string };
-  verifySessionToken(token: string): Readonly<{
-    userId: string;
-    email: string;
-    name: string;
-    role: "lead" | "head" | "viewer" | "admin";
-    lastName?: string | undefined;
-    firstName?: string | undefined;
-    middleName?: string | null | undefined;
-    activeReportId?: string | null | undefined;
-    activeReportSectionId?: string | null | undefined;
-    reportingGroupId?: string | undefined;
-    reportingGroupName?: string | undefined;
-    viewerGroupAccess?: readonly string[] | undefined;
-    organization?: Readonly<Readonly<{ shortName: string; fullName: string }>> | undefined;
-  }>;
+  verifySessionToken(token: string): UserSession;
 } {
   const jwtSigner = createJwtSigner(env);
 

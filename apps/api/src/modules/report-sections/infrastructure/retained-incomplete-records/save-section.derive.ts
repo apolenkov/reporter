@@ -62,11 +62,7 @@ export function toActivityStatusRows(
   }));
 }
 
-export function toItemRows(
-  section: AuthorReportSectionReadModel,
-  sectionId: string,
-  resolutionByStableId: ReadonlyMap<string, Prisma.InputJsonValue> = new Map(),
-): {
+interface ItemSaveRow {
   stageNames: string[];
   resolution?: Prisma.InputJsonValue;
   projectId: string | null;
@@ -81,7 +77,13 @@ export function toItemRows(
   nextStepText: string | null;
   stableId?: string;
   reportSectionId: string;
-}[] {
+}
+
+export function toItemRows(
+  section: AuthorReportSectionReadModel,
+  sectionId: string,
+  resolutionByStableId: ReadonlyMap<string, Prisma.InputJsonValue> = new Map(),
+): ItemSaveRow[] {
   return section.items.map((i) => {
     const resolution = i.stableId === undefined ? undefined : resolutionByStableId.get(i.stableId);
     return {
@@ -113,10 +115,7 @@ export function toItemRows(
   });
 }
 
-export function toRiskRows(
-  section: AuthorReportSectionReadModel,
-  sectionId: string,
-): {
+interface RiskSaveRow {
   projectId: string | null;
   activityId: string | null;
   risk: string;
@@ -126,7 +125,12 @@ export function toRiskRows(
   stageNames: string[];
   stableId?: string;
   reportSectionId: string;
-}[] {
+}
+
+export function toRiskRows(
+  section: AuthorReportSectionReadModel,
+  sectionId: string,
+): RiskSaveRow[] {
   return section.risks.map((r) => ({
     reportSectionId: sectionId,
     // Preserve the durable lineage key (see items above).
@@ -157,10 +161,7 @@ export function assertPersistableDecisionParents(
   }
 }
 
-export function toDecisionRows(
-  decisions: readonly AuthorReportSectionReadModel["decisions"][number][],
-  sectionId: string,
-): {
+interface DecisionSaveRow {
   text: string;
   owner: string;
   deadline: Date | null;
@@ -171,7 +172,12 @@ export function toDecisionRows(
   activityId: string | null;
   stableId?: string;
   reportSectionId: string;
-}[] {
+}
+
+export function toDecisionRows(
+  decisions: readonly AuthorReportSectionReadModel["decisions"][number][],
+  sectionId: string,
+): DecisionSaveRow[] {
   return decisions.map((d) => ({
     reportSectionId: sectionId,
     // Preserve the durable lineage key (see items above).

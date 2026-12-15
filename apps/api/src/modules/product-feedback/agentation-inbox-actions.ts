@@ -92,15 +92,12 @@ export class AgentationInboxActions {
         },
         include: ANNOTATION_WITH_THREAD,
       });
-      await tx.agentationEvent.create({
-        data: {
-          id: randomUUID(),
-          type: ANNOTATION_UPDATED_EVENT,
-          sessionId: changed.sessionId,
-          annotationId: changed.id,
-          authorUserId: access.userId,
-          payload: mapAnnotation(changed),
-        },
+      await emit(tx, {
+        type: ANNOTATION_UPDATED_EVENT,
+        sessionId: changed.sessionId,
+        annotationId: changed.id,
+        authorUserId: access.userId,
+        payload: mapAnnotation(changed),
       });
       return projectAgentation(changed, access);
     });
@@ -124,15 +121,12 @@ export class AgentationInboxActions {
         data: { comment },
         include: ANNOTATION_WITH_THREAD,
       });
-      await tx.agentationEvent.create({
-        data: {
-          id: randomUUID(),
-          type: ANNOTATION_UPDATED_EVENT,
-          sessionId: changed.sessionId,
-          annotationId: id,
-          authorUserId: access.userId,
-          payload: mapAnnotation(changed),
-        },
+      await emit(tx, {
+        type: ANNOTATION_UPDATED_EVENT,
+        sessionId: changed.sessionId,
+        annotationId: id,
+        authorUserId: access.userId,
+        payload: mapAnnotation(changed),
       });
       return projectAgentation(changed, access);
     });

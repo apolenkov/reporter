@@ -18,7 +18,7 @@ import { createContextFactory } from "../../../infrastructure/trpc/trpc/trpc.con
 import { createAppRouter } from "../../../infrastructure/trpc/trpc/trpc.router.js";
 import { createNullLogger } from "../../../lib/logger/logger.js";
 import { createAuthController } from "../../../modules/auth/index.js";
-import { createNullAuditLogger } from "../../../test-utils/audit-logger.js";
+import { type AuditLogger, createNullAuditLogger } from "../../../test-utils/audit-logger.js";
 import {
   cleanDatabase,
   createTestPrisma,
@@ -74,8 +74,6 @@ function createSpy() {
   };
 }
 
-type AuditSpy = ReturnType<typeof createSpy>;
-
 function sessionFor(userId: string, role: UserSession["role"]): UserSession {
   return {
     userId,
@@ -90,7 +88,7 @@ function sessionFor(userId: string, role: UserSession["role"]): UserSession {
 
 // Every call builds a fresh context from the cookie, so the role is re-read
 // from the database exactly as a real request would do it.
-async function callerFor(userId: string, role: UserSession["role"], spy: AuditSpy) {
+async function callerFor(userId: string, role: UserSession["role"], spy: AuditLogger) {
   const { token } = createAuthController(env).issueSessionCookie(sessionFor(userId, role));
   const createContext = createContextFactory(nestApp, createNullLogger(), env);
   const ctx = await createContext({
