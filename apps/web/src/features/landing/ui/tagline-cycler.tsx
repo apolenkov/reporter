@@ -9,12 +9,20 @@ import { LANDING_TAGLINES } from "./landing-page.constants";
 export const TAGLINE_VISIBLE_MS = 3000;
 export const TAGLINE_FADE_MS = 250;
 
+const UINT32_RANGE = 0x1_00_00_00_00;
+
 function randomIndex(): number {
-  const [value = 0] = crypto.getRandomValues(new Uint32Array(1));
-  return value % LANDING_TAGLINES.length;
+  const bucketSize = Math.floor(UINT32_RANGE / LANDING_TAGLINES.length);
+  const draw = new Uint32Array(1);
+  // Reject the incomplete last bucket so every phrase has equal probability.
+  for (;;) {
+    const [value = 0] = crypto.getRandomValues(draw);
+    const index = Math.floor(value / bucketSize);
+    if (index < LANDING_TAGLINES.length) return index;
+  }
 }
 
-const nextTaglineIndex = (i: number): number => (i + 1) % LANDING_TAGLINES.length;
+const nextTaglineIndex = (i: number): number => (i + 1 === LANDING_TAGLINES.length ? 0 : i + 1);
 
 // setTimeout chain instead of setInterval: each tick re-arms itself, so at
 // any instant exactly one timer is live and cleanup is a single clearTimeout.

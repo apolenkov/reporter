@@ -121,16 +121,18 @@ const nodeEngineOk = (): boolean => {
 const majorless = (packageManager: string): string | undefined =>
   /^pnpm@(\d+\.\d+\.\d+)$/.exec(packageManager)?.[1];
 
+const dockerManifest = "scripts/tools/docker/package.json";
+const { dependencies: dockerTools } = JSON.parse(read(dockerManifest)) as {
+  dependencies: Record<string, string>;
+};
+
 // Every pnpm declaration must agree with the repository packageManager pin.
 const pnpmPins = (): readonly Declaration[] => [
   {
     source: "package.json packageManager",
     value: majorless(readRootManifest().packageManager),
   },
-  ...DOCKERFILES.map((file) => ({
-    source: `${file} npm install -g`,
-    value: /npm install -g pnpm@(\d+\.\d+\.\d+)/.exec(read(file))?.[1],
-  })),
+  { source: dockerManifest, value: dockerTools.pnpm },
 ];
 
 const turboPins = (): readonly Declaration[] => [
@@ -138,10 +140,7 @@ const turboPins = (): readonly Declaration[] => [
     source: "package.json devDependencies.turbo",
     value: /^(\d+\.\d+\.\d+)$/u.exec(readRootManifest().devDependencies.turbo)?.[1],
   },
-  ...DOCKERFILES.map((file) => ({
-    source: `${file} npm install -g`,
-    value: /npm install -g[^\n]*turbo@(\d+\.\d+\.\d+)/u.exec(read(file))?.[1],
-  })),
+  { source: dockerManifest, value: dockerTools.turbo },
 ];
 
 // Inspect literal executable positions without evaluating shell input.

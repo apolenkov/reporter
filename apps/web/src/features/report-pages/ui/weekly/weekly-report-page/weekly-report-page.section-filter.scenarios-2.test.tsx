@@ -1,3 +1,5 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { toastError, toastSuccess } from "./weekly-report-page.section-filter.test-support";
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
@@ -30,7 +32,6 @@ import {
   buildEscalationsFromReadSections,
   buildPortfolioProductsFromSnapshotSections,
 } from "@weeklyreport/shared";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";
 import type { ReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";

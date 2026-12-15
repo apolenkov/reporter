@@ -1,3 +1,5 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { toastError, toastSuccess } from "./weekly-report-page.section-filter.test-support";
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
@@ -26,7 +28,6 @@ vi.mock("next/navigation", () => ({
 // @vitest-environment jsdom
 import { screen, waitForElementToBeRemoved, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   AUTHOR_ID_A,

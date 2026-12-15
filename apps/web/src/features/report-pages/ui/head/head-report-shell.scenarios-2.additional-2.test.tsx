@@ -1,3 +1,5 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
 vi.mock("../../../slides", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../slides")>();
   return {
@@ -124,7 +126,6 @@ vi.mock("../../../../shared/lib/errors/client-error-reporting", async (importOri
 import "@testing-library/jest-dom/vitest";
 
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { makeQueryState } from "../../../../test-utils/query-state";
 import { HeadReportShell } from "./head-report-shell";
