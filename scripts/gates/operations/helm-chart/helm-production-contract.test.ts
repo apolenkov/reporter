@@ -24,8 +24,23 @@ function environment(container: Container): Record<string, string | undefined> {
   return Object.fromEntries((container.env ?? []).map((entry) => [entry.name, entry.value]));
 }
 
-function internalHttpUrl(host: string, port: string): string {
-  return ["http:", "//", host, ":", port].join("");
+function assertInternalHttpUrl(url: string | undefined, host: string, port: string): void {
+  assert.ok(url);
+  const parsed = new URL(url);
+  assert.deepEqual(
+    {
+      protocol: parsed.protocol,
+      hostname: parsed.hostname,
+      port: parsed.port,
+      pathname: parsed.pathname,
+    },
+    {
+      protocol: "http:",
+      hostname: host,
+      port,
+      pathname: "/",
+    },
+  );
 }
 
 function renderedApiEnvironment(manifests: readonly Manifest[]): Record<string, string> {
@@ -223,9 +238,9 @@ test("workloads remain private behind the edge without host networking or ports"
     readFileSync(join(chartDirectory, "files/Caddyfile"), "utf8").trimEnd(),
   );
   const web = environment(mainContainer(manifests, "Deployment", "web"));
-  assert.equal(web.API_URL, internalHttpUrl("api", "3001"));
+  assertInternalHttpUrl(web.API_URL, "api", "3001");
   const api = environment(mainContainer(manifests, "Deployment", "api"));
-  assert.equal(api.GOTENBERG_URL, internalHttpUrl("gotenberg", "3000"));
+  assertInternalHttpUrl(api.GOTENBERG_URL, "gotenberg", "3000");
 });
 
 // These are reviewed containment ceilings, not measured capacity claims.
