@@ -4,10 +4,11 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { useMemo } from "react";
 
 import type { CrossAuthorRow } from "../../item-status/lead-cross-author";
+import type { LeadSubmitReadiness } from "../../lead-submit-readiness/lead-submit-readiness";
 import type { LeadFormGeneration } from "../lead-form-generation";
 import { buildLeadSubmitReadiness, buildReadinessProducts } from "../lead-form-submit-context";
 import type { LeadFormWritePort } from "../lead-form-write-port/lead-form-write-port";
-import { useLeadFormDraftCore } from "./use-lead-form-draft-core";
+import { type LeadFormDraftCore, useLeadFormDraftCore } from "./use-lead-form-draft-core";
 
 interface UseLeadFormDraftArgs {
   readonly writePort: LeadFormWritePort;
@@ -21,9 +22,13 @@ interface UseLeadFormDraftArgs {
   readonly isEveryone: boolean;
 }
 
+interface LeadFormDraft extends LeadFormDraftCore {
+  readonly submitReadiness: LeadSubmitReadiness;
+}
+
 // Compose the core draft lifecycle with readiness derived from the current
 // draft and cross-author inputs.
-function useLeadFormDraftImpl({
+export function useLeadFormDraft({
   writePort,
   generation,
   serverSection,
@@ -32,7 +37,7 @@ function useLeadFormDraftImpl({
   refetchSection,
   crossAuthors,
   isEveryone,
-}: UseLeadFormDraftArgs) {
+}: UseLeadFormDraftArgs): LeadFormDraft {
   const core = useLeadFormDraftCore({
     writePort,
     generation,
@@ -54,9 +59,4 @@ function useLeadFormDraftImpl({
     submitPending: writePort.pending.submit,
   });
   return { ...core, submitReadiness };
-}
-export function useLeadFormDraft(
-  ...args: Parameters<typeof useLeadFormDraftImpl>
-): ReturnType<typeof useLeadFormDraftImpl> {
-  return useLeadFormDraftImpl(...args);
 }

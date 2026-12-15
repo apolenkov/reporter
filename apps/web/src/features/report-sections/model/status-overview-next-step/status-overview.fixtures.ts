@@ -34,42 +34,42 @@ export const WON_T_DO_RESOLUTION = {
   },
 };
 
-export function item(overrides: {
+interface OverviewFixtureComment {
+  readonly id: string;
+  readonly reviewerId: string;
+  readonly reviewerName: string;
+  readonly text: string;
+  readonly createdAt: Date;
+}
+
+interface OverviewFixtureItemOverrides {
   readonly id: string;
   readonly stableId: string;
   readonly projectId?: string;
   readonly activityId?: string;
   readonly type: "current" | "next";
   readonly text: string;
-  readonly comments?: readonly {
-    readonly id: string;
-    readonly reviewerId: string;
-    readonly reviewerName: string;
-    readonly text: string;
-    readonly createdAt: Date;
-  }[];
-}): {
-  tag: string;
-  workflowStatus: "planned" | "in_progress";
-  carriedOver: boolean;
-  id: string;
-  stableId: string;
-  projectId?: string;
-  activityId?: string;
-  type: "current" | "next";
-  text: string;
-  comments?: readonly {
-    readonly id: string;
-    readonly reviewerId: string;
-    readonly reviewerName: string;
-    readonly text: string;
-    readonly createdAt: Date;
-  }[];
-} {
+  readonly comments?: readonly OverviewFixtureComment[];
+}
+
+interface OverviewFixtureItem {
+  readonly tag: string;
+  readonly workflowStatus: "planned" | "in_progress";
+  readonly carriedOver: boolean;
+  readonly id: string;
+  readonly stableId: string;
+  readonly projectId?: string;
+  readonly activityId?: string;
+  readonly type: "current" | "next";
+  readonly text: string;
+  readonly comments?: readonly OverviewFixtureComment[];
+}
+
+export function item(overrides: OverviewFixtureItemOverrides): OverviewFixtureItem {
   return {
     ...overrides,
     tag: "delivery",
-    workflowStatus: overrides.type === "next" ? ("planned" as const) : ("in_progress" as const),
+    workflowStatus: overrides.type === "next" ? "planned" : "in_progress",
     carriedOver: false,
   };
 }

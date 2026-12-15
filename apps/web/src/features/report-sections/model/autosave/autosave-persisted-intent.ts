@@ -3,6 +3,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { sectionToDraftPayload } from "../lead-form-2/lead-section-draft-payload";
 import type {
   AutosaveRequest,
+  DraftSaveContent,
   PersistedSaveAttempt,
   PersistedSaveResult,
   UseLeadFormAutosaveArgs,
@@ -14,8 +15,39 @@ import {
   reconcileSavedPayloadIdentities,
 } from "./conflict-retained-edits/lead-form-draft-reconcile";
 
+export interface PersistedIntentOwner {
+  readonly queued: () => AutosaveRequest | null;
+  readonly queuedFor: (generation: symbol) => AutosaveRequest | null;
+  readonly replaceQueued: (next: AutosaveRequest | null) => void;
+  readonly takeQueued: () => AutosaveRequest | null;
+  readonly dropGeneration: (generation: symbol) => void;
+  readonly rebaseQueued: (
+    request: AutosaveRequest,
+    payload: DraftSaveContent | null,
+    version: number,
+  ) => void;
+  readonly reconcileObsolete: (
+    request: AutosaveRequest,
+    saved: ReportSectionReadModel,
+    generation: symbol,
+  ) => void;
+  readonly blocked: () => boolean;
+  readonly canComplete: (request: AutosaveRequest) => boolean;
+  readonly create: (
+    request: AutosaveRequest,
+    token: string,
+  ) => {
+    readonly request: AutosaveRequest;
+    readonly promise: Promise<PersistedSaveResult>;
+  };
+  readonly accept: (request: AutosaveRequest, saved: ReportSectionReadModel) => boolean | null;
+  readonly abandon: (token: string) => boolean;
+  readonly adopt: () => void;
+  readonly invalidate: () => void;
+}
+
 export function reconcileCurrentSave(
-  owner: ReturnType<typeof createPersistedIntentOwner>,
+  owner: PersistedIntentOwner,
   onSaved: UseLeadFormAutosaveArgs["onSaved"],
   saved: ReportSectionReadModel,
   request: AutosaveRequest,
@@ -80,7 +112,7 @@ function settleAll(active: Set<PersistedSaveAttempt>, status: "obsolete" | "supe
 
 // Only this engine activation's explicit persisted attempts, never transport or
 // render state. Callers receive operations rather than the mutable registry.
-function createPersistedIntentOwnerImpl() {
+export function createPersistedIntentOwner(): PersistedIntentOwner {
   const active = new Set<PersistedSaveAttempt>();
   const queued: { request: AutosaveRequest | null } = { request: null };
   const replaceQueued = (next: AutosaveRequest | null) => {
@@ -102,11 +134,8 @@ function createPersistedIntentOwnerImpl() {
     dropGeneration: (generation: symbol) => {
       if (queued.request?.generation === generation) replaceQueued(null);
     },
-    rebaseQueued: (
-      request: AutosaveRequest,
-      payload: import("./autosave-types").DraftSaveContent | null,
-      version: number,
-    ) => replaceQueued(rebaseQueuedRequest(request, payload, version)),
+    rebaseQueued: (request: AutosaveRequest, payload: DraftSaveContent | null, version: number) =>
+      replaceQueued(rebaseQueuedRequest(request, payload, version)),
     reconcileObsolete: (
       request: AutosaveRequest,
       saved: ReportSectionReadModel,
@@ -157,8 +186,4 @@ function createPersistedIntentOwnerImpl() {
       if (queued.request?.persistedAttempt) replaceQueued(null);
     },
   };
-}
-
-export function createPersistedIntentOwner(): ReturnType<typeof createPersistedIntentOwnerImpl> {
-  return createPersistedIntentOwnerImpl();
 }

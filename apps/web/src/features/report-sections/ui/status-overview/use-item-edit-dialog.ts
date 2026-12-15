@@ -1,11 +1,24 @@
-import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
+import type { ReactNode, RefObject, SetStateAction } from "react";
+
+import type { ItemStatus } from "../../model/item-status/item-status";
+import type {
+  ParentActivityOption,
+  RecordParent,
+} from "../../model/lead-submit-readiness/record-parent";
 import type { KanbanItem, Product, RiskEntry } from "../../model/status-overview-next-step/types";
 import { useDraftStageMemory } from "../draft-stage-memory-context";
 import { deriveItemEditFields } from "../item-card-status-icons/item-edit-dialog-derive";
-import { collectItemStatusErrors } from "../item-card-status-icons/item-edit-dialog-helpers";
+import {
+  collectItemStatusErrors,
+  type StatusSlot,
+} from "../item-card-status-icons/item-edit-dialog-helpers";
 import type { ItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-store";
 import { useInlineEditUnloadGuard } from "./use-inline-edit-unload-guard";
-import { type ItemEditDiscardBaseline, useItemEditFormState } from "./use-item-edit-form-state";
+import {
+  type ItemEditDiscardBaseline,
+  type ItemEditFormState,
+  useItemEditFormState,
+} from "./use-item-edit-form-state";
 import { useItemEditSave } from "./use-item-edit-save";
 
 interface UseItemEditDialogArgs {
@@ -29,9 +42,44 @@ interface UseItemEditDialogArgs {
   readonly isPending?: boolean | undefined;
 }
 
-type ItemEditFormState = ReturnType<typeof useItemEditFormState>;
 type ItemEditDerived = ReturnType<typeof deriveItemEditFields>;
 type ItemEditSave = ReturnType<typeof useItemEditSave>;
+
+interface ItemEditDialogHandle {
+  readonly dialogSurfaceRef: RefObject<HTMLDivElement | null>;
+  readonly requestClose: () => void;
+  readonly discardDialog: ReactNode;
+  readonly headerVerb: string;
+  readonly parentName: string;
+  readonly text: string;
+  readonly onTextChange: (v: string) => void;
+  readonly textError: string | undefined;
+  readonly nextStepText: string;
+  readonly nextStepTextError: string | undefined;
+  readonly onNextStepTextChange: (v: string) => void;
+  readonly priorityRank: number | null;
+  readonly onPriorityRankChange: (value: SetStateAction<number | null>) => void;
+  readonly rankOptions: number[];
+  readonly takenRanks: ReadonlySet<number>;
+  readonly parent: RecordParent;
+  readonly parentError: string | undefined;
+  readonly onParentChange: (nextParent: RecordParent) => void;
+  readonly isActivityParent: boolean;
+  readonly stageNames: string[];
+  readonly availableStages: readonly string[];
+  readonly isDeadEnd: boolean;
+  readonly stageError: string | undefined;
+  readonly onStageChange: (nextStages: string[]) => void;
+  readonly statusSlot: StatusSlot;
+  readonly status: ItemStatus;
+  readonly onStatusSelect: (next: ItemStatus) => void;
+  readonly pausedReason: string;
+  readonly pausedReasonError: string | undefined;
+  readonly onPausedReasonChange: (next: string) => void;
+  readonly handleSave: () => void;
+  readonly handleSaveAndAddAnother: (() => void) | undefined;
+  readonly handleKeyDown: (e: React.KeyboardEvent) => void;
+}
 
 // The dialog's whole surface. Every editable field clears its own validation
 // error on change, so a corrected field stops complaining before save.
@@ -40,7 +88,7 @@ function buildItemEditHandle(
   derived: ItemEditDerived,
   save: ItemEditSave,
   week: "current" | "next" | undefined,
-) {
+): ItemEditDialogHandle {
   return {
     dialogSurfaceRef: formState.dialogSurfaceRef,
     requestClose: formState.requestClose,
@@ -103,7 +151,7 @@ function buildItemEditHandle(
   };
 }
 
-function useItemEditDialogImpl(args: UseItemEditDialogArgs) {
+export function useItemEditDialog(args: UseItemEditDialogArgs): ItemEditDialogHandle {
   // A record dialog reads the open draft's stage memory; outside a lead-form
   // draft there is none, so the selector keeps its empty/sole-stage defaults.
   const stageMemory = useDraftStageMemory();
@@ -168,9 +216,4 @@ function useItemEditDialogImpl(args: UseItemEditDialogArgs) {
   });
 
   return buildItemEditHandle(formState, derived, save, args.item === null ? args.week : undefined);
-}
-export function useItemEditDialog(
-  ...args: Parameters<typeof useItemEditDialogImpl>
-): ReturnType<typeof useItemEditDialogImpl> {
-  return useItemEditDialogImpl(...args);
 }

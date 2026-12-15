@@ -1,6 +1,8 @@
 import {
+  type InfiniteData,
   type QueryClient,
   useInfiniteQuery,
+  type UseInfiniteQueryResult,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -14,11 +16,40 @@ import {
   invalidateLeadForm,
   invalidateSubmissionDashboard,
 } from "../../../../shared/lib/query/cache-keys";
-import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
+import type {
+  TRPCProcedureOutput,
+  TRPCProxy,
+  TRPCQueryResult,
+} from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import type { ReopenDecision } from "../../../../shared/ui/forms/reopen-respond-form";
+import type { ReopenRequest } from "../reopen-request-card";
 
 export type ReopenFilterStatus = ReopenRequestStatusFilter;
 const MAX_REOPEN_SEARCH_LENGTH = 500;
+
+type ReopenListProcedure = TRPCProxy["admin"]["listReopenRequests"];
+type ReopenListQuery = UseInfiniteQueryResult<
+  InfiniteData<TRPCProcedureOutput<ReopenListProcedure>>,
+  TRPCQueryResult<ReopenListProcedure>["error"]
+>;
+
+interface ReopenTabState {
+  readonly filter: ReopenFilterStatus;
+  readonly setFilter: (next: ReopenFilterStatus) => void;
+  readonly search: string;
+  readonly setSearch: (next: string) => void;
+  readonly requests: readonly ReopenRequest[];
+  readonly listQuery: ReopenListQuery;
+  readonly respondingId: string | null;
+  readonly note: string;
+  readonly onNoteChange: (note: string) => void;
+  readonly isSaving: boolean;
+  readonly pendingDecision: ReopenDecision | undefined;
+  readonly startRespond: (id: string) => void;
+  readonly cancelRespond: () => void;
+  readonly respond: (id: string, decision: ReopenDecision) => void;
+}
 
 function listInput(filter: ReopenFilterStatus, search: string) {
   const normalizedSearch = search.trim();
@@ -79,7 +110,7 @@ function useRespondReopenMutation(onResponded: () => void) {
   );
 }
 
-function useReopenTabStateImpl() {
+export function useReopenTabState(): ReopenTabState {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [filter, setFilterState] = useState<ReopenFilterStatus>("pending");
@@ -138,11 +169,8 @@ function useReopenTabStateImpl() {
     pendingDecision: respondMut.variables?.decision,
     startRespond: draft.start,
     cancelRespond: draft.reset,
-    respond: (id: string, decision: "approved" | "rejected") => {
+    respond: (id: string, decision: ReopenDecision) => {
       respondMut.mutate({ id, decision, note: draft.note.trim() || undefined });
     },
   };
-}
-export function useReopenTabState(): ReturnType<typeof useReopenTabStateImpl> {
-  return useReopenTabStateImpl();
 }

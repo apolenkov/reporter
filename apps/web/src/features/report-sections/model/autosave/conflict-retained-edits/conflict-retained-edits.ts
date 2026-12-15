@@ -208,11 +208,18 @@ function useObservedSection(
   }, [serverSection, historyRef, retainedRef]);
 }
 
+interface ConflictRetainedEdits {
+  readonly capture: (failed: AutosaveRequest) => ReportSectionReadModel | undefined;
+  readonly rememberSaved: (section: ReportSectionReadModel) => void;
+  readonly heldKey: string | null;
+  readonly setDraftSection: SetDraftSection;
+}
+
 // A conflicting save never replays the stale section, but the Lead's own item
 // text and unfinished record edits stay over the authoritative section, held
 // unsaved until the Lead edits or saves. Keep records before the newer revision
 // arrives too: its payload may be unchanged and only refresh metadata.
-function useConflictRetainedEditsImpl({
+export function useConflictRetainedEdits({
   acceptedVersion,
   serverSection,
   setDraftSection,
@@ -222,7 +229,7 @@ function useConflictRetainedEditsImpl({
   readonly serverSection: ReportSectionReadModel | null | undefined;
   readonly setDraftSection: SetDraftSection;
   readonly payload: DraftSaveContent | null;
-}) {
+}): ConflictRetainedEdits {
   const payloadKey = useMemo(
     () => (payload === null ? null : encodeDraftSaveComparisonKey(payload)),
     [payload],
@@ -292,9 +299,4 @@ function useConflictRetainedEditsImpl({
     }
   }, []);
   return { capture, rememberSaved, heldKey, setDraftSection: setDraft };
-}
-export function useConflictRetainedEdits(
-  ...args: Parameters<typeof useConflictRetainedEditsImpl>
-): ReturnType<typeof useConflictRetainedEditsImpl> {
-  return useConflictRetainedEditsImpl(...args);
 }

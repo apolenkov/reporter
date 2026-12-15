@@ -41,18 +41,22 @@ function idleRecoveryState(): RecoveryState {
   };
 }
 
+export interface SaveRecoveryHandle {
+  readonly blocked: () => boolean;
+  readonly owns: (request: AutosaveRequest) => boolean;
+  readonly start: (request: AutosaveRequest) => void;
+  readonly retry: (token: string) => AutosaveRequest | null;
+  readonly fail: (request: AutosaveRequest, error: unknown) => boolean;
+  readonly mismatch: (request: AutosaveRequest) => void;
+  readonly clear: () => void;
+  readonly admitsAbandon: (token: string) => boolean;
+}
+
 // One explicit whole-section operation owns all exact-version competitors.
 // An error is evidence, not settlement: a different response may still succeed.
-export function createSaveRecovery(publish: (state: AutosaveRecovery | null) => void): {
-  blocked: () => boolean;
-  owns: (request: AutosaveRequest) => boolean;
-  start: (request: AutosaveRequest) => void;
-  retry: (token: string) => AutosaveRequest | null;
-  fail: (request: AutosaveRequest, error: unknown) => boolean;
-  mismatch: (request: AutosaveRequest) => void;
-  clear: () => void;
-  admitsAbandon: (token: string) => boolean;
-} {
+export function createSaveRecovery(
+  publish: (state: AutosaveRecovery | null) => void,
+): SaveRecoveryHandle {
   const state = idleRecoveryState();
   const notify = () => {
     const { original, phase, pending } = state;

@@ -35,6 +35,29 @@ export interface ItemEditDraftFields {
   readonly stageNames: string[];
 }
 
+export interface ItemEditDraftSetters {
+  readonly setText: (value: SetStateAction<string>) => void;
+  readonly setNextStepText: (value: SetStateAction<string>) => void;
+  readonly setStatus: (value: SetStateAction<ItemStatus>) => void;
+  readonly setStartingStatus: (value: ItemStatus) => void;
+  readonly setPausedReason: (value: SetStateAction<string>) => void;
+  readonly setParent: (value: SetStateAction<RecordParent>) => void;
+  readonly setPriorityRank: (value: SetStateAction<number | null>) => void;
+  readonly setStageNames: (value: SetStateAction<string[]>) => void;
+}
+
+export interface ItemEditDraftStore {
+  readonly initial: KanbanItem;
+  readonly baseline: ItemEditDraftFields;
+  readonly isCreate: boolean;
+  readonly isDirty: (snapshot?: ItemEditDraftFields, reference?: ItemEditDraftFields) => boolean;
+  readonly getSnapshot: () => ItemEditDraftFields;
+  readonly isStatusChosen: () => boolean;
+  readonly restoreSnapshot: (snapshot: ItemEditDraftFields, statusChosen: boolean) => void;
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly setters: ItemEditDraftSetters;
+}
+
 function explicitStageSeed(args: ItemEditDraftSeed, productId: string | undefined) {
   return args.item === null && productId !== undefined && productId === args.defaultProductId
     ? args.defaultStageName
@@ -89,26 +112,7 @@ function seedDraft(args: ItemEditDraftSeed) {
 
 // Owned by one open composer, never shared between users or report sessions.
 // Keeping it above a timeline row preserves input when save echoes re-key rows.
-export function createItemEditDraftStore(args: ItemEditDraftSeed): {
-  initial: KanbanItem;
-  baseline: ItemEditDraftFields;
-  isCreate: boolean;
-  isDirty: (snapshot?: ItemEditDraftFields, reference?: ItemEditDraftFields) => boolean;
-  getSnapshot: () => ItemEditDraftFields;
-  isStatusChosen: () => boolean;
-  restoreSnapshot: (snapshot: ItemEditDraftFields, statusChosen: boolean) => void;
-  subscribe: (listener: () => void) => () => void;
-  setters: {
-    setText: (value: SetStateAction<string>) => void;
-    setNextStepText: (value: SetStateAction<string>) => void;
-    setStatus: (value: SetStateAction<ItemStatus>) => void;
-    setStartingStatus: (value: ItemStatus) => void;
-    setPausedReason: (value: SetStateAction<string>) => void;
-    setParent: (value: SetStateAction<RecordParent>) => void;
-    setPriorityRank: (value: SetStateAction<number | null>) => void;
-    setStageNames: (value: SetStateAction<string[]>) => void;
-  };
-} {
+export function createItemEditDraftStore(args: ItemEditDraftSeed): ItemEditDraftStore {
   const { isCreate, initial, snapshot } = seedDraft(args);
   // statusChosen is true once the lead picked a progress themselves: a later
   // week switch must not replace that choice with the week's starting progress.
@@ -165,5 +169,3 @@ export function createItemEditDraftStore(args: ItemEditDraftSeed): {
     },
   };
 }
-
-export type ItemEditDraftStore = ReturnType<typeof createItemEditDraftStore>;

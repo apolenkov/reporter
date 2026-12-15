@@ -1,15 +1,18 @@
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useRef, useState } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
-import type { ParentActivityOption, Product, RiskEntry } from "../../../report-sections";
+import type {
+  ParentActivityOption,
+  Product,
+  RecordParent,
+  RiskEntry,
+} from "../../../report-sections";
 import { hasCompleteRiskDetails } from "../../../report-sections";
 import type { RiskSeverity } from "../review-acknowledge-bar/risk-edit-dialog-helpers";
-import {
-  type RiskEditFields,
-  type RiskEditParentStage,
-  saveRisk,
-} from "../risk-edit-dialog/risk-edit-save";
+import type { RiskEditFields, RiskEditParentStage } from "../risk-edit-dialog/risk-edit-save";
+import { saveRisk } from "../risk-edit-dialog/risk-edit-save";
 import { useRiskEditFields } from "./use-risk-edit-fields";
 import { useRiskEditParentStage } from "./use-risk-edit-parent-stage";
 
@@ -30,9 +33,41 @@ interface UseRiskEditDialogArgs {
   readonly unfinishedAllowed?: boolean | undefined;
 }
 
+type RiskEditFieldsView = Omit<RiskEditFields, "setFieldErrors" | "focusFirstInvalid">;
+
+type RiskEditParentStageView = Omit<
+  RiskEditParentStage,
+  | "setParentAndStages"
+  | "setSeverity"
+  | "handleStageChange"
+  | "setParentError"
+  | "setStageError"
+  | "effectiveStageNames"
+  | "selectedActivity"
+> & {
+  readonly onParentChange: (nextParent: RecordParent) => void;
+  readonly onSeveritySelect: Dispatch<SetStateAction<RiskSeverity>>;
+  readonly onStageChange: (nextStageNames: string[]) => void;
+};
+
+type RiskEditDialogState = RiskEditFieldsView &
+  RiskEditParentStageView & {
+    readonly dialogSurfaceRef: RefObject<HTMLDivElement | null>;
+    readonly headerVerb: string;
+    readonly detailsOptional: boolean;
+    readonly handleSave: () => void;
+    readonly handleKeyDown: (e: React.KeyboardEvent) => void;
+    readonly requestClose: () => void;
+    readonly discardDialog: ReactNode;
+  };
+
 // The prose fields are exposed verbatim; only the error-routing entry points
 // stay internal to the save path.
-function toFieldView({ setFieldErrors, focusFirstInvalid, ...view }: RiskEditFields) {
+function toFieldView({
+  setFieldErrors,
+  focusFirstInvalid,
+  ...view
+}: RiskEditFields): RiskEditFieldsView {
   return view;
 }
 
@@ -47,7 +82,7 @@ function toParentStageView({
   effectiveStageNames,
   selectedActivity,
   ...view
-}: RiskEditParentStage) {
+}: RiskEditParentStage): RiskEditParentStageView {
   return {
     ...view,
     onParentChange: setParentAndStages,
@@ -56,7 +91,7 @@ function toParentStageView({
   };
 }
 
-function useRiskEditDialogImpl(args: UseRiskEditDialogArgs) {
+export function useRiskEditDialog(args: UseRiskEditDialogArgs): RiskEditDialogState {
   const { risk, products, onSave, onCancel } = args;
   const isCreate = risk === null;
   // A finished risk stays finished: its details may be reworded, not removed.
@@ -126,9 +161,4 @@ function useRiskEditDialogImpl(args: UseRiskEditDialogArgs) {
     requestClose,
     discardDialog,
   };
-}
-export function useRiskEditDialog(
-  ...args: Parameters<typeof useRiskEditDialogImpl>
-): ReturnType<typeof useRiskEditDialogImpl> {
-  return useRiskEditDialogImpl(...args);
 }

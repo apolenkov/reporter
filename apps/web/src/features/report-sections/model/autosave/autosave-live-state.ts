@@ -1,14 +1,19 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
 import * as effects from "./autosave-effects";
-import { unboundAutosaveMutation } from "./autosave-mutation";
+import { type AutosaveMutationHandle, unboundAutosaveMutation } from "./autosave-mutation";
 import {
   createPersistedIntentOwner,
+  type PersistedIntentOwner,
   persistedResponseMatches,
   reconcileCurrentSave,
   settleDropped,
 } from "./autosave-persisted-intent";
-import { captureAutosaveRequest, createSaveRecovery } from "./autosave-recovery";
+import {
+  captureAutosaveRequest,
+  createSaveRecovery,
+  type SaveRecoveryHandle,
+} from "./autosave-recovery";
 import { currentSaveRequest, draftSaveRequest as saveRequest } from "./autosave-request";
 import type {
   AutosaveRequest,
@@ -17,7 +22,36 @@ import type {
   UseLeadFormAutosaveArgs,
 } from "./autosave-types";
 
-type AutosaveLiveState = ReturnType<typeof createInitialAutosaveState>;
+interface AutosaveLiveState {
+  persisted: PersistedIntentOwner;
+  recovery: SaveRecoveryHandle;
+  inFlight: Set<AutosaveRequest>;
+  generation: symbol;
+  version: number;
+  lastSaved: string | null;
+  debounceTimer: ReturnType<typeof setTimeout> | null;
+  args: UseLeadFormAutosaveArgs;
+  mutation: AutosaveMutationHandle;
+}
+
+interface AutosaveEngine {
+  readonly stamp: (next: UseLeadFormAutosaveArgs, mutation: AutosaveMutationHandle) => void;
+  readonly onSaveSuccess: (saved: ReportSectionReadModel, request: AutosaveRequest) => void;
+  readonly onSaveError: (err: unknown, request: AutosaveRequest) => void;
+  readonly armDebounce: (
+    payloadKey: string,
+    reportSectionId: string,
+    debounceMs: number,
+  ) => () => void;
+  readonly forceSave: () => Promise<void>;
+  readonly savePersisted: (token: string) => Promise<PersistedSaveResult>;
+  readonly isRecoveryBlocked: () => boolean;
+  readonly retrySameAttempt: (token: string) => boolean;
+  readonly abandonPersisted: (token: string) => void;
+  readonly primeBaseline: (savedKey: string) => void;
+  readonly adoptBaseline: (savedKey: string, source: "read" | "write") => void;
+  readonly dispose: () => void;
+}
 
 function cancelDebounce(live: AutosaveLiveState): void {
   if (live.debounceTimer === null) return;
@@ -212,24 +246,11 @@ function retrySameAttempt(live: AutosaveLiveState, token: string): boolean {
 export function createAutosaveEngine(
   args: UseLeadFormAutosaveArgs,
   sinks: AutosaveSinks,
-): {
-  stamp: (next: UseLeadFormAutosaveArgs, mutation: AutosaveLiveState["mutation"]) => void;
-  onSaveSuccess: (saved: ReportSectionReadModel, request: AutosaveRequest) => void;
-  onSaveError: (err: unknown, request: AutosaveRequest) => void;
-  armDebounce: (payloadKey: string, reportSectionId: string, debounceMs: number) => () => void;
-  forceSave: () => Promise<void>;
-  savePersisted: (token: string) => Promise<PersistedSaveResult>;
-  isRecoveryBlocked: () => boolean;
-  retrySameAttempt: (token: string) => boolean;
-  abandonPersisted: (token: string) => void;
-  primeBaseline: (savedKey: string) => void;
-  adoptBaseline: (savedKey: string, source: "read" | "write") => void;
-  dispose: () => void;
-} {
+): AutosaveEngine {
   const live = createInitialAutosaveState(args, sinks);
   return {
     // Re-sync every live value from the latest committed args.
-    stamp: (next: UseLeadFormAutosaveArgs, mutation: AutosaveLiveState["mutation"]) => {
+    stamp: (next: UseLeadFormAutosaveArgs, mutation: AutosaveMutationHandle) => {
       if (live.args.reportSectionId !== next.reportSectionId) {
         sinks.setFailureKind?.(undefined);
         live.recovery.clear();
@@ -292,15 +313,18 @@ export function createAutosaveEngine(
   };
 }
 
-function createInitialAutosaveState(args: UseLeadFormAutosaveArgs, sinks: AutosaveSinks) {
+function createInitialAutosaveState(
+  args: UseLeadFormAutosaveArgs,
+  sinks: AutosaveSinks,
+): AutosaveLiveState {
   return {
     persisted: createPersistedIntentOwner(),
     recovery: createSaveRecovery((state) => sinks.setRecovery?.(state)),
     inFlight: new Set<AutosaveRequest>(),
     generation: Symbol("autosave-generation"),
     version: args.version,
-    lastSaved: "" as string | null,
-    debounceTimer: null as ReturnType<typeof setTimeout> | null,
+    lastSaved: "",
+    debounceTimer: null,
     args,
     mutation: unboundAutosaveMutation(),
   };

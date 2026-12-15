@@ -33,26 +33,28 @@ function focusFirstInvalidProseField(
   return true;
 }
 
+export interface RiskEditFields {
+  readonly text: string;
+  readonly onTextChange: (v: string) => void;
+  readonly textError: string | undefined;
+  readonly textRef: RefObject<HTMLTextAreaElement | null>;
+  readonly impact: string;
+  readonly onImpactChange: (v: string) => void;
+  readonly impactError: string | undefined;
+  readonly impactRef: RefObject<HTMLTextAreaElement | null>;
+  readonly mitigation: string;
+  readonly onMitigationChange: (v: string) => void;
+  readonly mitigationError: string | undefined;
+  readonly mitigationRef: RefObject<HTMLTextAreaElement | null>;
+  readonly setFieldErrors: Dispatch<SetStateAction<RiskEditProseErrors>>;
+  readonly focusFirstInvalid: (fieldErrors: RiskEditProseErrors) => boolean;
+}
+
 export function useRiskEditFields({
   initialText,
   initialImpact,
   initialMitigation,
-}: UseRiskEditFieldsArgs): {
-  text: string;
-  onTextChange: (v: string) => void;
-  textError: string | undefined;
-  textRef: RefObject<HTMLTextAreaElement | null>;
-  impact: string;
-  onImpactChange: (v: string) => void;
-  impactError: string | undefined;
-  impactRef: RefObject<HTMLTextAreaElement | null>;
-  mitigation: string;
-  onMitigationChange: (v: string) => void;
-  mitigationError: string | undefined;
-  mitigationRef: RefObject<HTMLTextAreaElement | null>;
-  setFieldErrors: Dispatch<SetStateAction<RiskEditProseErrors>>;
-  focusFirstInvalid: (fieldErrors: RiskEditProseErrors) => boolean;
-} {
+}: UseRiskEditFieldsArgs): RiskEditFields {
   const [text, setText] = useState(initialText ?? "");
   const [impact, setImpact] = useState(initialImpact ?? "");
   const [mitigation, setMitigation] = useState(initialMitigation ?? "");

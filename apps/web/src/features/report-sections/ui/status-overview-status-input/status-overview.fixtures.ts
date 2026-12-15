@@ -1,31 +1,16 @@
-import type { StatusOverviewModel } from "../../model/status-overview-next-step/status-overview";
+import type {
+  StatusOverviewItem,
+  StatusOverviewModel,
+} from "../../model/status-overview-next-step/status-overview";
 
-export function overviewItem(index: number): {
-  key: string;
-  recordId: string;
-  source: "current";
-  editTarget: { recordId: string; source: "current" };
-  stableId: string;
-  text: string;
-  tag: string;
-  stageNames: never[];
-  pausedReason: null;
-  resolution: null;
-  outcomeHistory: never[];
-  comments: never[];
-  canResolve: boolean;
-  canRestore: boolean;
-  workflowStatus: "in_progress";
-  needsConfirmation: boolean;
-  continuity: "unplanned" | "continued";
-} {
+export function overviewItem(index: number): StatusOverviewItem {
   return {
     key: `current:item-${String(index)}`,
     recordId: `item-${String(index)}`,
-    source: "current" as const,
+    source: "current",
     editTarget: {
       recordId: `item-${String(index)}`,
-      source: "current" as const,
+      source: "current",
     },
     stableId: `item-${String(index)}`,
     text: `Work item ${String(index)}`,
@@ -37,9 +22,9 @@ export function overviewItem(index: number): {
     comments: [],
     canResolve: true,
     canRestore: false,
-    workflowStatus: "in_progress" as const,
+    workflowStatus: "in_progress",
     needsConfirmation: false,
-    continuity: index === 1 ? ("unplanned" as const) : ("continued" as const),
+    continuity: index === 1 ? "unplanned" : "continued",
   };
 }
 

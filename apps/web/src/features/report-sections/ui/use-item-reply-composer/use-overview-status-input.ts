@@ -61,20 +61,26 @@ function statusLockReason(asking: StatusLockAsking, busy: boolean): string | nul
   return busy ? "Saving the status…" : null;
 }
 
+interface OverviewStatusInput {
+  readonly asking: StatusLockAsking;
+  readonly busy: boolean;
+  readonly error: string | null;
+  readonly lockReason: string | null;
+  readonly choose: (
+    _item: StatusOverviewItem,
+    status: ItemWorkflowStatus,
+    focusKey?: string,
+  ) => void;
+  readonly pause: (pausedReason: string) => undefined;
+  readonly finish: () => undefined;
+  readonly cancel: () => void;
+}
+
 export function useOverviewStatusInput(
   item: StatusOverviewItem,
   onSetStatus: ActionProps["onSetStatus"],
-): {
-  asking: "paused" | "done" | null;
-  busy: boolean;
-  error: string | null;
-  lockReason: string | null;
-  choose: (_item: StatusOverviewItem, status: ItemWorkflowStatus, focusKey?: string) => void;
-  pause: (pausedReason: string) => undefined;
-  finish: () => undefined;
-  cancel: () => void;
-} {
-  const [asking, setAsking] = useState<"paused" | "done" | null>(null);
+): OverviewStatusInput {
+  const [asking, setAsking] = useState<StatusLockAsking>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const running = useRef(false);

@@ -10,6 +10,7 @@ import { isConflictError } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import {
   type MappedLeadForm,
+  type ParentActivityOption,
   type Product,
   type RiskEntry,
   sectionToDraftPayload,
@@ -31,6 +32,15 @@ export type SaveOperation = "saved" | "deleted";
 // domain messages are kept by the shared mutation error policy.
 const SLIDE_SAVE_FAILURE_MESSAGE = "Slide save failed. Try again.";
 
+interface SlideDraftSaveMutation {
+  readonly saveDraftSection: (
+    section: ReportSectionReadModel,
+    nextSection: ReportSectionReadModel,
+    operation: SaveOperation,
+  ) => void;
+  readonly isPending: boolean;
+}
+
 // Single write path for inline save/delete; conflict reloads rather than toast-retrying.
 export function useSlideDraftSaveMutation({
   refetchSection,
@@ -38,14 +48,7 @@ export function useSlideDraftSaveMutation({
 }: {
   readonly refetchSection: () => Promise<unknown>;
   readonly onSaved: (sectionId: string) => void;
-}): {
-  saveDraftSection: (
-    section: ReportSectionReadModel,
-    nextSection: ReportSectionReadModel,
-    operation: SaveOperation,
-  ) => void;
-  isPending: boolean;
-} {
+}): SlideDraftSaveMutation {
   const trpc = useTRPC();
   const qc = useQueryClient();
   const ledger = useStoredDraftLedger();
@@ -121,6 +124,16 @@ function useSlideInlineRecord(
   );
 }
 
+interface InlineEditDialogData {
+  readonly dialogActivities: readonly ParentActivityOption[];
+  readonly inlineEditRecord: SlideInlineEditRecord | null;
+  readonly pendingDeleteRecord: SlideInlineEditRecord | null;
+  readonly stagesForProduct: (productId: string) => readonly string[];
+  readonly dialogProducts: Product[];
+  readonly dialogRanks: readonly number[];
+  readonly dialogRisks: RiskEntry[];
+}
+
 // Pure lookups for dialog options and the open/pending-delete records — no local state.
 export function useInlineEditDialogData({
   section,
@@ -132,15 +145,7 @@ export function useInlineEditDialogData({
   readonly formData: MappedLeadForm | null;
   readonly inlineEditRef: GridRowEditableRef | null;
   readonly pendingDeleteRef: GridRowEditableRef | null;
-}): {
-  dialogActivities: readonly { id: string; name: string }[];
-  inlineEditRecord: SlideInlineEditRecord | null;
-  pendingDeleteRecord: SlideInlineEditRecord | null;
-  stagesForProduct: (productId: string) => readonly string[];
-  dialogProducts: Product[];
-  dialogRanks: readonly number[];
-  dialogRisks: RiskEntry[];
-} {
+}): InlineEditDialogData {
   const fromFormData = useMemo(
     () => ({
       dialogProducts: formData ? toDialogProducts(formData) : [],
