@@ -1,10 +1,5 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-function rejectWith(reason: unknown): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    Reflect.apply(reject, undefined, [reason]);
-  });
-}
 
 const client = vi.hoisted(() => ({
   connect: vi.fn(() => Promise.resolve()),

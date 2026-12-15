@@ -1,15 +1,10 @@
 import { Prisma } from "@prisma/client";
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { AdminStageAssignmentNotFoundError } from "../admin-errors";
 import { AdminPrismaRepository } from "./admin.prisma-repository";
-
-function rejectWith(reason: unknown): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    Reflect.apply(reject, undefined, [reason]);
-  });
-}
 
 // StageAssignment DML joins the save/carry-over serialization lane: the
 // status-graph advisory lock, then every editable Report row in stable id
@@ -218,7 +213,7 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
   it("deleteStageAssignment propagates a non-P2025 failure unchanged", async () => {
     const boom = new Error("connection reset");
     const tx = lockedTx([], ["report-1"], {
-      delete: vi.fn(() => rejectWith(boom)),
+      delete: vi.fn(() => Promise.reject(boom)),
     });
     const { prisma } = prismaForTransactions([tx]);
     const repo = new AdminPrismaRepository(prisma);

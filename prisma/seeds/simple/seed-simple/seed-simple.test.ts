@@ -1,10 +1,5 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
-
-function rejectWith(reason: unknown): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    Reflect.apply(reject, undefined, [reason]);
-  });
-}
 
 const operationError = new Error("Synthetic operation failure");
 const constructorError = new Error("Synthetic constructor failure");

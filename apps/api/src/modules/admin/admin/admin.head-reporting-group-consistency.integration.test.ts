@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
+import { callUnchecked } from "@weeklyreport/shared/test-utils";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminUserActivityAssignmentConflictError } from "../../../lib/saml-env-keys/user-activity-assignment.js";
@@ -283,7 +284,7 @@ describe("AdminPrismaRepository (integration)", () => {
                         if (txProperty !== "$queryRaw")
                           return Reflect.get(txTarget, txProperty, txTarget) as unknown;
                         return async (...args: unknown[]) => {
-                          const result: unknown = await Reflect.apply(
+                          const result: unknown = await callUnchecked(
                             txTarget.$queryRaw,
                             txTarget,
                             args,

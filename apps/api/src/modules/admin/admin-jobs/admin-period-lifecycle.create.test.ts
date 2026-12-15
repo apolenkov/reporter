@@ -1,3 +1,4 @@
+import { callUnchecked } from "@weeklyreport/shared/test-utils";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
@@ -53,7 +54,7 @@ describe("createPeriodManual lifecycle input", () => {
       expectTypeOf(widenedInput).not.toExtend<Parameters<typeof createPeriodManual>[1]>();
 
       await expect(
-        Reflect.apply(createPeriodManual, undefined, [prisma, widenedInput]),
+        callUnchecked(createPeriodManual, undefined, [prisma, widenedInput]),
       ).rejects.toMatchObject({
         name: "ZodError",
       });

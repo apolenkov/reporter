@@ -9,12 +9,6 @@ import {
   useAgentationDeliveryStatus,
 } from "./use-agentation-delivery-status";
 
-function rejectWith(reason: unknown): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    Reflect.apply(reject, undefined, [reason]);
-  });
-}
-
 const SESSION_ID = "session-1";
 const USER_ID = "user-1";
 const NOW = "2026-09-06T18:00:00.000Z";
@@ -130,12 +124,10 @@ describe("useAgentationDeliveryStatus", () => {
       "fetch",
       vi.fn((_url: string, options?: RequestInit) => {
         if (options?.signal) signals.push(options.signal);
-        return new Promise<Response>((resolve) => {
-          options?.signal?.addEventListener(
-            "abort",
-            () => resolve(rejectWith(options.signal?.reason)),
-            { once: true },
-          );
+        return new Promise<Response>((_resolve, reject) => {
+          options?.signal?.addEventListener("abort", () => reject(new Error("Request aborted")), {
+            once: true,
+          });
         });
       }),
     );
@@ -429,12 +421,10 @@ describe("useAgentationDeliveryStatus", () => {
       "fetch",
       vi.fn((_url: string, options?: RequestInit) => {
         if (options?.signal) signals.push(options.signal);
-        return new Promise<Response>((resolve) => {
-          options?.signal?.addEventListener(
-            "abort",
-            () => resolve(rejectWith(options.signal?.reason)),
-            { once: true },
-          );
+        return new Promise<Response>((_resolve, reject) => {
+          options?.signal?.addEventListener("abort", () => reject(new Error("Request aborted")), {
+            once: true,
+          });
         });
       }),
     );

@@ -61,6 +61,17 @@ export const overrideConfig: Linter.Config[] = [
     files: ["deploy/tester-kit/load/**/*.ts"],
     rules: { "no-restricted-syntax": "off" },
   },
+  {
+    // Exception: this single shared test helper is the only place allowed to
+    // use `Reflect.apply` — `rejectWith` must preserve arbitrary non-Error
+    // rejection reasons (undefined/string/plain object/abort reason) instead of
+    // coercing them, and `callUnchecked` must call runtime guards with
+    // intentionally statically-invalid arguments; both need reflection to avoid
+    // call typing and rejection-shape coercion. Tests import these helpers from
+    // `@weeklyreport/shared/test-utils` instead of keeping local copies.
+    files: ["packages/shared/src/test-utils.ts"],
+    rules: { "no-restricted-syntax": "off" },
+  },
 
   // Tests keep type-aware safety and correctness checks, but product-only
   // structure/style budgets must not steer test design or product delivery.

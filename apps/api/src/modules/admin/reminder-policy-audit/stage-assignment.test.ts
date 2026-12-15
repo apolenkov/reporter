@@ -1,3 +1,4 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
@@ -12,12 +13,6 @@ import {
 } from "../admin-snapshot-period-order/admin-stage.queries";
 import { ProjectAdminService } from "../jobs/project-admin.service.js";
 import { createRepository, initialSnapshot } from "../tests/focused-admin-harness.js";
-
-function rejectWith(reason: unknown): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    Reflect.apply(reject, undefined, [reason]);
-  });
-}
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID_2 = "22222222-2222-4222-8222-222222222222";
@@ -200,7 +195,7 @@ describe("stage-assignment queries — missing reference classification", () => 
   it("saveStageAssignment re-throws a non-constraint failure unchanged", async () => {
     const original = new Error("connection reset");
     const tx = lockedTx({
-      upsert: vi.fn(() => rejectWith(original)),
+      upsert: vi.fn(() => Promise.reject(original)),
     });
     const prisma = {
       $transaction: vi.fn((run: (t: unknown) => Promise<unknown>) => run(tx)),

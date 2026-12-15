@@ -16,6 +16,7 @@
     "**/*.spec.tsx",
     "**/tests/**",
     "**/test-utils/**",
+    "**/test-utils.ts",
     "**/*.fixture.ts",
     "**/*.fixture.tsx",
     "**/*.fixtures.ts",

@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { callUnchecked } from "@weeklyreport/shared/test-utils";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
@@ -99,7 +100,7 @@ describe("AdminPrismaRepository.createPeriodManual — reminder parity", () => {
       >();
 
       await expect(
-        Reflect.apply(repo.createPeriodManual, repo, [widenedInput]),
+        callUnchecked(repo.createPeriodManual, repo, [widenedInput]),
       ).rejects.toMatchObject({
         name: "ZodError",
       });

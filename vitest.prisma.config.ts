@@ -31,6 +31,10 @@ export default mergeConfig(
     // tsconfig.prisma.json maps for this suite.
     resolve: {
       alias: {
+        "@weeklyreport/shared/test-utils": path.resolve(
+          import.meta.dirname,
+          "packages/shared/src/test-utils.ts",
+        ),
         "@weeklyreport/shared": path.resolve(import.meta.dirname, "packages/shared/src/index.ts"),
       },
     },

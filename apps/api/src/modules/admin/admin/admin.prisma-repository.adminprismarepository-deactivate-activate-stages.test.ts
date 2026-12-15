@@ -1,3 +1,4 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
@@ -10,12 +11,6 @@ import {
   AdminUserPublishedHistoryError,
 } from "../admin-reopen-request-lifecycle/admin-shared";
 import { AdminPrismaRepository } from "./admin.prisma-repository";
-
-function rejectWith(reason: unknown): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    Reflect.apply(reject, undefined, [reason]);
-  });
-}
 
 // Group-scope where-clause pinning lives at this repository boundary.
 // removeUser/deactivateUser run in a transaction that first locks the active
@@ -318,7 +313,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
       const rejection = new Error("connection reset");
       const delegate = {
         [delegateKey]: {
-          [verb]: vi.fn(() => rejectWith(rejection)),
+          [verb]: vi.fn(() => Promise.reject(rejection)),
         },
       };
       const repo = new AdminPrismaRepository({

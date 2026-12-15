@@ -33,12 +33,6 @@ import {
   source,
 } from "./report-assistant.service.fixtures.js";
 
-function rejectWith(reason: unknown): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    Reflect.apply(reject, undefined, [reason]);
-  });
-}
-
 vi.mock("node:timers/promises", async () => {
   const { timersPromisesOnGlobalTimers } =
     await import("../../../../test-utils/test-env/timers-promises-on-global-timers.js");
@@ -177,8 +171,8 @@ describe("ReportAssistantService", () => {
       });
       harness.answerer.mockImplementation(
         (_input, signal?: AbortSignal) =>
-          new Promise((resolve) => {
-            signal?.addEventListener("abort", () => resolve(rejectWith(signal.reason)));
+          new Promise((_resolve, reject) => {
+            signal?.addEventListener("abort", () => reject(new Error("Request aborted")));
           }),
       );
 

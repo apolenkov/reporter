@@ -1,12 +1,7 @@
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { formatSeedProfileValidationSummary } from "./seed-profile-validate/seed-profile-validate.js";
-
-function rejectWith(reason: unknown): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    Reflect.apply(reject, undefined, [reason]);
-  });
-}
 
 describe("seed profile validation summary", () => {
   it("prints only the profile and bounded row counts", () => {

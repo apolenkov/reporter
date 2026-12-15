@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-function rejectWith(reason: unknown): Promise<never> {
-  return new Promise<never>((_resolve, reject) => {
-    Reflect.apply(reject, undefined, [reason]);
-  });
-}
+import { rejectWith } from "@weeklyreport/shared/test-utils";
 
 interface Scenario {
   readonly name: string;
@@ -45,7 +41,7 @@ class PrismaClient {
   };
   $disconnect() {
     events.push("disconnect");
-    return scenario.disconnect ? rejectWith(disconnectError) : Promise.resolve();
+    return scenario.disconnect ? Promise.reject(disconnectError) : Promise.resolve();
   }
 }
 
