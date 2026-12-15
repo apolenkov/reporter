@@ -157,16 +157,16 @@ function useLeadFormReportQueries({
   };
 }
 
-export type LeadFormActiveData = TRPCProcedureOutput<TRPCProxy["reports"]["getActive"]> | undefined;
-export type LeadFormByPeriodData = Omit<
+type LeadFormActiveData = TRPCProcedureOutput<TRPCProxy["reports"]["getActive"]> | undefined;
+type LeadFormByPeriodData = Omit<
   TRPCProcedureOutput<TRPCProxy["leadForm"]["byPeriod"]>,
   "section"
 > & { readonly section: ReportSectionReadModel };
-export type LeadFormHistoryData =
+type LeadFormHistoryData =
   TRPCProcedureOutput<TRPCProxy["reports"]["myHistory"]>["items"] | undefined;
-export type LeadFormCrossAuthorsData =
+type LeadFormCrossAuthorsData =
   TRPCProcedureOutput<TRPCProxy["leadForm"]["crossAuthors"]> | undefined;
-export type LeadFormRefetchSection = () => Promise<undefined>;
+type LeadFormRefetchSection = () => Promise<undefined>;
 
 export interface LeadFormReportsResult {
   readonly errorSources: LeadFormErrorSources;

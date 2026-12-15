@@ -292,8 +292,6 @@ export type TrpcMutationProcedure<TInput, TOutput> = TRPCMutationProcedure<
   TrpcProcedureMetadata & { input: TInput; output: TOutput }
 >;
 
-export type TrpcRouter<TRecord extends TRPCRouterRecord> = TRPCBuiltRouter<TrpcRootTypes, TRecord>;
-
 export type TrpcRouterOf<TProcedures extends object> = TRPCBuiltRouter<
   TrpcRootTypes,
   { [TKey in keyof TProcedures]: TProcedures[TKey] } extends infer TRecord extends TRPCRouterRecord

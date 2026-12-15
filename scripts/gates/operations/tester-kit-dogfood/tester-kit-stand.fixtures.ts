@@ -25,7 +25,7 @@ const RUN_TIMEOUT = 25_000;
 
 export type Call = readonly string[];
 
-export interface StandRunResult {
+interface StandRunResult {
   calls: Call[];
   pid: number;
   output: (string | null)[];

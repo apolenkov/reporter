@@ -146,7 +146,7 @@ interface AppRouterRecordFields {
   telemetry: TelemetryRouterRecord;
 }
 
-export type AppRouterRecord = {
+type AppRouterRecord = {
   [TKey in keyof AppRouterRecordFields]: AppRouterRecordFields[TKey];
 };
 

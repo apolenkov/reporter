@@ -11,7 +11,7 @@ type SessionWithAnnotations = PrismaTypes.AgentationSessionGetPayload<{
   };
 }>;
 
-export interface MappedAgentationThreadMessage extends PrismaTypes.InputJsonObject {
+interface MappedAgentationThreadMessage extends PrismaTypes.InputJsonObject {
   id: string;
   role: string;
   content: string;

@@ -26,7 +26,7 @@ import {
   toDialogProducts,
   toDialogRisks,
 } from "../../model/slide-grid-authors/slide-inline-edit";
-export type SaveOperation = "saved" | "deleted";
+type SaveOperation = "saved" | "deleted";
 
 // A raw transport or input-validation payload is not actionable copy; curated
 // domain messages are kept by the shared mutation error policy.

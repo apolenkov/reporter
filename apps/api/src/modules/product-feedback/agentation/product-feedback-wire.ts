@@ -4,7 +4,7 @@ import type {
   FeedbackRecordAnnotation,
 } from "./product-feedback.repository.js";
 
-export type SerializedFeedbackAnnotation = Omit<FeedbackRecordAnnotation, "createdAt"> & {
+type SerializedFeedbackAnnotation = Omit<FeedbackRecordAnnotation, "createdAt"> & {
   createdAt: string;
 };
 
