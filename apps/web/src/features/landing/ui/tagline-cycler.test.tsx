@@ -24,11 +24,11 @@ describe("LANDING_TAGLINES", () => {
 });
 
 describe("TaglineCycler", () => {
-  it("redraws the incomplete top bucket before selecting a phrase", () => {
+  it("redraws a value past the last phrase", () => {
     const draw = vi
       .spyOn(crypto, "getRandomValues")
-      .mockReturnValueOnce(new Uint32Array([0xff_ff_ff_ff]))
-      .mockReturnValue(new Uint32Array([0x80_00_00_00]));
+      .mockReturnValueOnce(new Uint8Array([0xff]))
+      .mockReturnValue(new Uint8Array([0x82]));
     try {
       render(<TaglineCycler />);
       expect(screen.getByRole("paragraph").textContent).toBe(LANDING_TAGLINES[2]);

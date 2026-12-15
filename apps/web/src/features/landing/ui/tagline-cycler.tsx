@@ -9,15 +9,15 @@ import { LANDING_TAGLINES } from "./landing-page.constants";
 export const TAGLINE_VISIBLE_MS = 3000;
 export const TAGLINE_FADE_MS = 250;
 
-const UINT32_RANGE = 0x1_00_00_00_00;
+// Smallest all-ones mask that covers every phrase index.
+const INDEX_MASK = 2 ** Math.ceil(Math.log2(LANDING_TAGLINES.length)) - 1;
 
 function randomIndex(): number {
-  const bucketSize = Math.floor(UINT32_RANGE / LANDING_TAGLINES.length);
-  const draw = new Uint32Array(1);
-  // Reject the incomplete last bucket so every phrase has equal probability.
+  const draw = new Uint8Array(1);
+  // Redraw values past the last phrase so every phrase has equal probability.
   for (;;) {
     const [value = 0] = crypto.getRandomValues(draw);
-    const index = Math.floor(value / bucketSize);
+    const index = value & INDEX_MASK;
     if (index < LANDING_TAGLINES.length) return index;
   }
 }
