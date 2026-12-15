@@ -33,12 +33,16 @@ function assertInternalHttpUrl(url: string | undefined, host: string, port: stri
       hostname: parsed.hostname,
       port: parsed.port,
       pathname: parsed.pathname,
+      search: parsed.search,
+      hash: parsed.hash,
     },
     {
       protocol: "http:",
       hostname: host,
       port,
       pathname: "/",
+      search: "",
+      hash: "",
     },
   );
 }
