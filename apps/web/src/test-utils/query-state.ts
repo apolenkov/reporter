@@ -30,7 +30,7 @@ const BASE = {
 // result field (always equal to `isLoading`). Building it here, as an untyped
 // object spread into the result, keeps the field the contract demands without
 // naming the deprecated key inside every typed result literal.
-export function legacyInitialLoading(isLoading: boolean) {
+export function legacyInitialLoading(isLoading: boolean): { isInitialLoading: boolean } {
   return { isInitialLoading: isLoading };
 }
 
@@ -44,12 +44,22 @@ function resolveRefetch<TData, TError = Error>(
   };
 }
 
+function resolveQueryStatus(
+  status: "pending" | "error" | "success" | undefined,
+  isLoading: boolean | undefined,
+  error: unknown,
+): "pending" | "error" | "success" {
+  if (status != null) return status;
+  if (isLoading) return "pending";
+  if (error !== null) return "error";
+  return "success";
+}
+
 export function makeQueryState<TData, TError = Error>(
   input: QueryStateInput<TData, TError>,
 ): QueryObserverResult<TData, TError> {
   const error = input.error ?? null;
-  const status =
-    input.status ?? (input.isLoading ? "pending" : error !== null ? "error" : "success");
+  const status = resolveQueryStatus(input.status, input.isLoading, error);
   const fetchStatus = input.fetchStatus ?? (input.isLoading ? "fetching" : "idle");
   const isFetching = fetchStatus === "fetching";
   const isPending = status === "pending";

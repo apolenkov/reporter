@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { PAUSED_PROGRESS } from "../../../../shared/lib/status/item-progress-presentation";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { PlanVerdict } from "../../model/status-overview-next-step/status-overview-verdict";
@@ -78,7 +80,7 @@ const PROGRESS_SHAPES: Readonly<Record<ProgressIconStatus, React.ReactNode>> = {
   ),
 };
 
-export function ProgressIcon({ status }: { readonly status: ProgressIconStatus }) {
+export function ProgressIcon({ status }: { readonly status: ProgressIconStatus }): JSX.Element {
   return (
     <Glyph className={`${ICON_CLASS} ${PROGRESS_TONE[status]}`}>{PROGRESS_SHAPES[status]}</Glyph>
   );
@@ -100,7 +102,7 @@ const VERDICT_STATUS: Readonly<Record<Exclude<PlanVerdict, "next">, ProgressIcon
   wont_do: "wont_do",
 };
 
-export function VerdictIcon({ verdict }: { readonly verdict: PlanVerdict }) {
+export function VerdictIcon({ verdict }: { readonly verdict: PlanVerdict }): JSX.Element {
   if (verdict === "next")
     return <Glyph className={`${ICON_CLASS} ${NEUTRAL_TONE}`}>{NEXT_WEEK_SHAPE}</Glyph>;
   return <ProgressIcon status={VERDICT_STATUS[verdict]} />;

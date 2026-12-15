@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { JSX } from "react";
 import { toast } from "sonner";
 
 import { invalidateAdmin } from "../../lib/query/cache-keys";
@@ -23,7 +24,7 @@ export async function revalidateOrgLandingPage(): Promise<void> {
 }
 
 // Shared updateSettings wrapper so toast copy stays consistent; onSaved clears tab dirty state.
-export function useUpdateSettingsMut(label: string, onSaved?: () => void) {
+function useUpdateSettingsMutImpl(label: string, onSaved?: () => void) {
   const trpc = useTRPC();
   const qc = useQueryClient();
   return useMutation(
@@ -40,7 +41,12 @@ export function useUpdateSettingsMut(label: string, onSaved?: () => void) {
     }),
   );
 }
+export function useUpdateSettingsMut(
+  ...args: Parameters<typeof useUpdateSettingsMutImpl>
+): ReturnType<typeof useUpdateSettingsMutImpl> {
+  return useUpdateSettingsMutImpl(...args);
+}
 
-export function CheckIcon() {
+export function CheckIcon(): JSX.Element {
   return <SharedCheckIcon strokeWidth={2.5} />;
 }

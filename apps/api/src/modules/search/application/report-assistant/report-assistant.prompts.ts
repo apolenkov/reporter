@@ -107,15 +107,14 @@ const allowedIssueCodes = new Set([
   "unrecognized_keys",
 ]);
 
+const boundedIssueIndex = (index: number): number =>
+  Number.isSafeInteger(index) && index >= 0 ? index : 0;
+
 const safeIssuePath = (path: readonly (string | number)[]): readonly (string | number)[] =>
   path
     .slice(0, MAX_ISSUE_PATH_LENGTH)
     .map((part) =>
-      typeof part === "number"
-        ? Number.isSafeInteger(part) && part >= 0
-          ? part
-          : 0
-        : part.slice(0, MAX_ISSUE_KEY_LENGTH),
+      typeof part === "number" ? boundedIssueIndex(part) : part.slice(0, MAX_ISSUE_KEY_LENGTH),
     );
 
 const safeRepairIssues = (

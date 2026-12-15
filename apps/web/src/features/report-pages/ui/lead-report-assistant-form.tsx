@@ -1,6 +1,6 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ArrowRight, LoaderCircle } from "lucide-react";
-import { type RefObject, type SyntheticEvent, useId } from "react";
+import { type JSX, type RefObject, type SyntheticEvent, useId } from "react";
 
 interface LeadReportAssistantFormProps {
   readonly question: string;
@@ -16,7 +16,7 @@ export function LeadReportAssistantForm({
   isBusy,
   onQuestionChange,
   onSubmit,
-}: LeadReportAssistantFormProps) {
+}: LeadReportAssistantFormProps): JSX.Element {
   const questionId = useId();
 
   return (

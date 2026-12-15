@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { OrganizationPublic } from "@weeklyreport/shared";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useReducer } from "react";
+import { type JSX, Suspense, useEffect, useReducer } from "react";
 
 import { PulseBackground, PulseMark, TaglineCycler } from "../../features/landing";
 import { type LastRoleRecord, readLastRole } from "../../shared/lib/auth/last-role";
@@ -26,7 +26,7 @@ interface LoginPageClientProps {
   initialOrg: OrganizationPublic;
 }
 
-export function LoginPageClient({ initialOrg }: LoginPageClientProps) {
+export function LoginPageClient({ initialOrg }: LoginPageClientProps): JSX.Element {
   // Next 16 strict prerender: useSearchParams must run inside a Suspense
   // boundary or the / page bails out of static export. Wrap the body so
   // the client-only param read is suspended during prerender.

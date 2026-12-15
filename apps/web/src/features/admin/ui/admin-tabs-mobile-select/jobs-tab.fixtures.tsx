@@ -3,7 +3,9 @@ import { render } from "@testing-library/react";
 import type { FailedJob } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 
+import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
+import type { CapturedMutation } from "../../../../test-utils/mock-trpc";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import { JobsTab } from "../jobs-tab/jobs-tab";
 
@@ -13,7 +15,10 @@ export const BASE_DESCRIPTORS = [
   { path: ["admin", "dlqCount"], query: { count: 0, byQueue: [] } },
 ];
 
-export function withInfiniteListFilter(mock: ReturnType<typeof createMockTRPC>) {
+export function withInfiniteListFilter(mock: ReturnType<typeof createMockTRPC>): {
+  proxy: TRPCProxy;
+  captured: Record<string, CapturedMutation>;
+} {
   const listFailed = mock.proxy.admin.jobs.listFailed;
   Object.assign(listFailed, {
     infiniteQueryFilter: () => listFailed.pathFilter(),
@@ -44,7 +49,10 @@ export function makeJob(id: string, overrides: Partial<FailedJob> = {}): FailedJ
 }
 
 // Two cursor pages of 50; the factory pages by the injected `cursor`.
-export function makePagedMockTRPC() {
+export function makePagedMockTRPC(): {
+  proxy: TRPCProxy;
+  captured: Record<string, CapturedMutation>;
+} {
   const firstPage = Array.from({ length: 50 }, (_, i) =>
     makeJob(`job-${String(i).padStart(3, "0")}`),
   );
@@ -67,7 +75,7 @@ export function makePagedMockTRPC() {
   );
 }
 
-export function renderPendingTab() {
+export function renderPendingTab(): void {
   const { proxy } = makePendingMockTRPC();
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

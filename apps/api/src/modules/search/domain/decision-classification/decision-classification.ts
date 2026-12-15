@@ -3,6 +3,12 @@ import { DateTime } from "luxon";
 
 import type { DecisionCandidate } from "../period-source-selection/report-retrieval.types.js";
 
+function decisionTiming(deadline: string, today: string): DecisionTiming {
+  if (deadline < today) return "overdue";
+  if (deadline === today) return "due_today";
+  return "upcoming";
+}
+
 export type DecisionClassification = Readonly<{
   state: DecisionState;
   timing: DecisionTiming;
@@ -36,6 +42,6 @@ export function classifyDecision(
   const today = localCalendarDate(now, timeZone);
   return {
     state,
-    timing: deadline < today ? "overdue" : deadline === today ? "due_today" : "upcoming",
+    timing: decisionTiming(deadline, today),
   };
 }

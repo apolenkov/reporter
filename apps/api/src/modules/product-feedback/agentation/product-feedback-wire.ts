@@ -1,6 +1,6 @@
 import type { FeedbackAccess, FeedbackRecord } from "./product-feedback.repository.js";
 
-export function serializeFeedback(feedback: FeedbackRecord, access?: FeedbackAccess) {
+function serializeFeedbackImpl(feedback: FeedbackRecord, access?: FeedbackAccess) {
   const capabilities = access
     ? {
         editOriginal: access.userId === feedback.authorUserId,
@@ -22,4 +22,9 @@ export function serializeFeedback(feedback: FeedbackRecord, access?: FeedbackAcc
     })),
     capabilities,
   };
+}
+export function serializeFeedback(
+  ...args: Parameters<typeof serializeFeedbackImpl>
+): ReturnType<typeof serializeFeedbackImpl> {
+  return serializeFeedbackImpl(...args);
 }

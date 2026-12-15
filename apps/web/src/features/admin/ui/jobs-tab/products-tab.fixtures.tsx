@@ -51,7 +51,7 @@ export const secondProduct: AdminProductView = {
   name: "Second Product",
 };
 
-export function renderTab(opts?: {
+function renderTabImpl(opts?: {
   products?: AdminProductView[];
   users?: AdminUserView[];
   productFilter?: string | null;
@@ -100,8 +100,13 @@ export function renderTab(opts?: {
   );
   return { ...result, captured };
 }
+export function renderTab(
+  ...args: Parameters<typeof renderTabImpl>
+): ReturnType<typeof renderTabImpl> {
+  return renderTabImpl(...args);
+}
 
-export function openAddAndPickLead() {
+export function openAddAndPickLead(): void {
   const addBtn = screen.getByRole("button", { name: /add new product/i });
   fireEvent.click(addBtn);
   fireEvent.change(screen.getByLabelText(/^reporter$/i), {

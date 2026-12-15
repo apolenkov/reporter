@@ -1,8 +1,12 @@
 "use client";
-
+import type { RefObject } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
+import type { LeadFormOutcomeActions } from "../../../../../report-sections/client";
+import type { LeadFormWriteActions } from "../../chrome/overview-completion-focus/use-lead-form-write-actions";
+import type { LeadFormLoadedProps } from "../lead-form-loaded-inputs/lead-form-loaded";
+import type { LeadFormEditorDraftHandle } from "../use-lead-form-data/use-lead-form-editor";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
@@ -21,7 +25,21 @@ interface Waiter {
  * first committed editor that satisfies the predicate, or null on timeout or
  * unmount, so a caller can always report what did not happen.
  */
-export function useEditorSettle(editor: ReadyEditor | null) {
+export function useEditorSettle(editor: ReadyEditor | null): {
+  until: (
+    predicate: (ready: ReadyEditor) => boolean,
+    timeoutMs?: number,
+  ) => Promise<ReadyEditor | null>;
+  whenIdle: (action: (ready: ReadyEditor) => void) => void;
+  latest: RefObject<{
+    readonly status: "ready";
+    readonly generation: string | null;
+    readonly draft: LeadFormEditorDraftHandle;
+    readonly outcomes: LeadFormOutcomeActions;
+    readonly writes: LeadFormWriteActions;
+    readonly view: LeadFormLoadedProps;
+  } | null>;
+} {
   const latest = useRef(editor);
   const waiters = useRef(new Set<Waiter>());
 

@@ -5,6 +5,7 @@ import type {
   SubmissionDashboardRow,
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { mapReviewDashboardData, mapWeeklyDashboardData } from "../model/dashboard";
 import { AlertBar } from "./alert-bar";
@@ -195,7 +196,7 @@ function dashboardPanelModel(props: DashboardContentProps): DashboardPanelsProps
   };
 }
 
-export function DashboardContent(props: DashboardContentProps) {
+export function DashboardContent(props: DashboardContentProps): JSX.Element {
   const panelModel = dashboardPanelModel(props);
   const submittedCount = props.weeklyReport?.submissionCount ?? 0;
   const isLoading = dashboardIsLoading(panelModel);

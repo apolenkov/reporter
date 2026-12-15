@@ -2,6 +2,7 @@ import type { ClarificationOption, ReportAssistantOutcome } from "@weeklyreport/
 import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { AlertCircle, LoaderCircle } from "lucide-react";
+import type { JSX } from "react";
 
 import { LeadReportAssistantContent } from "./lead-report-assistant-content";
 
@@ -23,7 +24,7 @@ export function LeadReportAssistantBody({
   onClarification,
   onEditQuestion,
   onRetry,
-}: LeadReportAssistantBodyProps) {
+}: LeadReportAssistantBodyProps): JSX.Element {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
       <div className="space-y-5" aria-live="polite">

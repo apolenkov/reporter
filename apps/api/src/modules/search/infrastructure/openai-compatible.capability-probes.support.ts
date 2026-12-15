@@ -32,12 +32,11 @@ export type EmbeddingLaneResult = Readonly<{
   connectionFailed: boolean;
 }>;
 
-export const statusOf = (results: readonly CapabilityProbeResult[]): CapabilityStatus =>
-  results.some(({ status }) => status === "failed")
-    ? "failed"
-    : results.some(({ status }) => status === "inconclusive")
-      ? "inconclusive"
-      : "passed";
+export const statusOf = (results: readonly CapabilityProbeResult[]): CapabilityStatus => {
+  if (results.some(({ status }) => status === "failed")) return "failed";
+  if (results.some(({ status }) => status === "inconclusive")) return "inconclusive";
+  return "passed";
+};
 
 export const failureStatus = (error: unknown): CapabilityStatus =>
   error instanceof ReportAssistantProviderError && error.retryable ? "inconclusive" : "failed";

@@ -25,7 +25,7 @@ interface LeadFormDraftCoreArgs {
 
 // The local draft engine: editable section state, its optimistic-lock version,
 // and the autosave/reseed conversation with the server.
-export function useLeadFormDraftCore({
+function useLeadFormDraftCoreImpl({
   writePort,
   generation,
   serverSection,
@@ -102,4 +102,9 @@ export function useLeadFormDraftCore({
     reloadAfterConflict: handleConflict,
     apply,
   };
+}
+export function useLeadFormDraftCore(
+  ...args: Parameters<typeof useLeadFormDraftCoreImpl>
+): ReturnType<typeof useLeadFormDraftCoreImpl> {
+  return useLeadFormDraftCoreImpl(...args);
 }

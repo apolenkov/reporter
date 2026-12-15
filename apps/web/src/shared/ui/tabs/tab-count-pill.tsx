@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 interface TabCountPillProps {
   readonly ariaLabel: string;
   readonly count: number;
@@ -14,7 +15,12 @@ function formatTabCount(count: number): string {
 
 // Anchored to the label's trailing edge (left-full) so it never covers the
 // label's last letter, and absolute so it adds no width to the tab.
-export function TabCountPill({ ariaLabel, count, testId, unavailable = false }: TabCountPillProps) {
+export function TabCountPill({
+  ariaLabel,
+  count,
+  testId,
+  unavailable = false,
+}: TabCountPillProps): JSX.Element | null {
   const safeCount = Math.max(0, count);
   const visible = unavailable || safeCount > 0;
   if (!visible) return null;

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AiFeatureKey, AiPromptBundleRead, AiPromptContents } from "@weeklyreport/shared";
-import { type ReactNode, useCallback } from "react";
+import { type JSX, type ReactNode, useCallback } from "react";
 import { toast } from "sonner";
 
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -120,7 +120,7 @@ export function SettingsAiPromptLifecycle({
   onDirtyChange,
   onRefresh,
   children,
-}: PromptLifecycleProps) {
+}: PromptLifecycleProps): JSX.Element {
   const { draft, activate, restore, discard } = usePromptLifecycleMutations({
     active,
     onSelectionChange,

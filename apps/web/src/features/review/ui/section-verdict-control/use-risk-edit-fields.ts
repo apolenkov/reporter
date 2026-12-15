@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { type RefObject, useRef, useState } from "react";
 
 interface UseRiskEditFieldsArgs {
@@ -36,7 +37,22 @@ export function useRiskEditFields({
   initialText,
   initialImpact,
   initialMitigation,
-}: UseRiskEditFieldsArgs) {
+}: UseRiskEditFieldsArgs): {
+  text: string;
+  onTextChange: (v: string) => void;
+  textError: string | undefined;
+  textRef: RefObject<HTMLTextAreaElement | null>;
+  impact: string;
+  onImpactChange: (v: string) => void;
+  impactError: string | undefined;
+  impactRef: RefObject<HTMLTextAreaElement | null>;
+  mitigation: string;
+  onMitigationChange: (v: string) => void;
+  mitigationError: string | undefined;
+  mitigationRef: RefObject<HTMLTextAreaElement | null>;
+  setFieldErrors: Dispatch<SetStateAction<RiskEditProseErrors>>;
+  focusFirstInvalid: (fieldErrors: RiskEditProseErrors) => boolean;
+} {
   const [text, setText] = useState(initialText ?? "");
   const [impact, setImpact] = useState(initialImpact ?? "");
   const [mitigation, setMitigation] = useState(initialMitigation ?? "");

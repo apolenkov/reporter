@@ -44,6 +44,37 @@ function recordPending(
   );
 }
 
+function saveRecoveryMessage(needsReconciliation: boolean, retry: boolean): string | null {
+  if (needsReconciliation)
+    return "This save needs reconciliation. Keep a copy of your input and reload the report before saving again.";
+  if (retry)
+    return "The save is not confirmed. Save retries the original request; your later changes stay here.";
+  return null;
+}
+
+function recordMessage({
+  diverged,
+  detached,
+  unresolved,
+  message,
+  blocked,
+  recoveryMessage,
+}: {
+  readonly diverged: boolean;
+  readonly detached: boolean;
+  readonly unresolved: boolean;
+  readonly message: string | null;
+  readonly blocked: string | null;
+  readonly recoveryMessage: string | null;
+}): string | null {
+  if (diverged) return message;
+  if (detached)
+    return "This input cannot be saved from this editor. Closing it does not undo an earlier save, which may still finish. Check the report before creating another record.";
+  if (unresolved)
+    return "The save is not resolved and the report is not editable. Your input is kept here; this editor stays open until the save is resolved. Reload the report if the save needs reconciliation.";
+  return blocked ?? message ?? recoveryMessage;
+}
+
 function recordSaveProgress(editor: ReadyEditor | null, state: OverviewRecordState) {
   const submission = state.submission;
   const token = submission?.discard?.token ?? submission?.token;
@@ -52,12 +83,7 @@ function recordSaveProgress(editor: ReadyEditor | null, state: OverviewRecordSta
   const notSent = submission?.discard?.notSent === true;
   const pending = recordPending(editor, submission, matchingRecovery);
   const retry = notSent || matchingRecovery?.phase === "ambiguous";
-  const recoveryMessage =
-    matchingRecovery?.phase === "reconciliation"
-      ? "This save needs reconciliation. Keep a copy of your input and reload the report before saving again."
-      : retry
-        ? "The save is not confirmed. Save retries the original request; your later changes stay here."
-        : null;
+  const recoveryMessage = saveRecoveryMessage(matchingRecovery?.phase === "reconciliation", retry);
   return { pending, retry, recoveryMessage };
 }
 
@@ -76,14 +102,14 @@ function recordView(
     eligibleStages: overviewRecordEligibleStages(editor, state),
     authorName: editor?.draft.section.authorName ?? "Unavailable",
     errors: state.errors,
-    message:
-      state.submission?.phase === "diverged"
-        ? state.message
-        : detached
-          ? "This input cannot be saved from this editor. Closing it does not undo an earlier save, which may still finish. Check the report before creating another record."
-          : unresolved
-            ? "The save is not resolved and the report is not editable. Your input is kept here; this editor stays open until the save is resolved. Reload the report if the save needs reconciliation."
-            : (blocked ?? state.message ?? recoveryMessage),
+    message: recordMessage({
+      diverged: state.submission?.phase === "diverged",
+      detached,
+      unresolved,
+      message: state.message,
+      blocked,
+      recoveryMessage,
+    }),
     cancelLabel: detached ? "Close editor" : "Cancel",
     dirty: isRecordInputEdited(state),
     pending: !blocked && !detached && pending,

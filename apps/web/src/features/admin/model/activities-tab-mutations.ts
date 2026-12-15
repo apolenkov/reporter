@@ -8,7 +8,7 @@ import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 
 // Activities live outside admin.snapshot, so `invalidateAdmin` would refetch
 // six unrelated caches and still miss the list this tab reads.
-export function useActivityMutations(onSaved: () => void) {
+function useActivityMutationsImpl(onSaved: () => void) {
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -47,4 +47,9 @@ export function useActivityMutations(onSaved: () => void) {
   );
 
   return { createMut, updateMut, archiveMut };
+}
+export function useActivityMutations(
+  ...args: Parameters<typeof useActivityMutationsImpl>
+): ReturnType<typeof useActivityMutationsImpl> {
+  return useActivityMutationsImpl(...args);
 }

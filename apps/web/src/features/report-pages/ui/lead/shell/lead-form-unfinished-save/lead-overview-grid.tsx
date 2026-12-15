@@ -1,4 +1,5 @@
 import type { ComponentProps, RefObject } from "react";
+import type { JSX } from "react";
 
 import {
   OverviewRecordContext,
@@ -77,7 +78,20 @@ interface OverviewGridProps {
   readonly onActivityFieldsPendingChange: GridProps["onActivityFieldsPendingChange"];
   readonly detailsHref: GridProps["detailsHref"];
 }
-export function OverviewGrid(controller: OverviewGridProps) {
+const blockedVerdictHandler: NonNullable<GridProps["onVerdict"]> = () =>
+  Promise.resolve("Save or cancel your changes first.");
+
+function overviewOnVerdict(
+  canStartAction: boolean,
+  canEdit: boolean,
+  onVerdict: GridProps["onVerdict"],
+): GridProps["onVerdict"] {
+  if (canStartAction) return onVerdict;
+  if (canEdit) return blockedVerdictHandler;
+  return undefined;
+}
+
+export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
   const { readyEditor, model, itemSlot, dialog, plan, verdict, detailsHref, canStartAction } =
     controller;
   return (
@@ -101,13 +115,7 @@ export function OverviewGrid(controller: OverviewGridProps) {
         planActionsBlocked={controller.canEdit && !canStartAction}
         onAddItem={itemSlot?.mode === "create" || canStartAction ? dialog.addItem : undefined}
         {...overviewDirectActions(canStartAction, dialog, verdict)}
-        onVerdict={
-          canStartAction
-            ? verdict.onVerdict
-            : controller.canEdit
-              ? () => Promise.resolve("Save or cancel your changes first.")
-              : undefined
-        }
+        onVerdict={overviewOnVerdict(canStartAction, controller.canEdit, verdict.onVerdict)}
         onMoveItem={canStartAction ? controller.move : undefined}
         detailsHref={detailsHref}
         activityFieldsEditable={controller.canEdit}

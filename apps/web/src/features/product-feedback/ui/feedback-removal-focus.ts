@@ -20,11 +20,12 @@ export function adjacentRecordId(
 export function focusAfterRemoval(candidateIds: readonly (string | undefined)[]): void {
   requestAnimationFrame(() => {
     for (const id of candidateIds) {
-      if (id === undefined) continue;
-      const target = document.getElementById(detailsToggleId(id));
-      if (target !== null) {
-        target.focus();
-        return;
+      if (id !== undefined) {
+        const target = document.getElementById(detailsToggleId(id));
+        if (target !== null) {
+          target.focus();
+          return;
+        }
       }
     }
     document.getElementById(FEEDBACK_LIST_HEADING_ID)?.focus();

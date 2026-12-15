@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
+import type { JSX } from "react";
 
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 
@@ -18,7 +19,7 @@ export function PeriodDialogSurface({
   readonly onCancel: () => void;
   readonly surfaceRef: RefObject<HTMLDivElement | null>;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <DialogSurface
       surfaceRef={surfaceRef}
@@ -49,7 +50,7 @@ export function PeriodDialogActions({
   readonly isPending: boolean;
   readonly canSubmit: boolean;
   readonly submitLabel: string;
-}) {
+}): JSX.Element {
   return (
     <div className="mt-6 flex justify-end gap-3">
       <button

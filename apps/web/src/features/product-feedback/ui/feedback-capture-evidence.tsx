@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import type { JSX } from "react";
 
 export interface FeedbackCaptureItem {
   readonly viewport: string;
@@ -164,7 +165,11 @@ function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
   );
 }
 
-export function FeedbackCaptureEvidence({ item }: { readonly item: FeedbackCaptureItem }) {
+export function FeedbackCaptureEvidence({
+  item,
+}: {
+  readonly item: FeedbackCaptureItem;
+}): JSX.Element {
   return (
     <section
       aria-label="Captured annotation evidence"

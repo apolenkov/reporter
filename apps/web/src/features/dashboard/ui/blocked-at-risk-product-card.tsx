@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { initialsFromName } from "../../../shared/lib/format/user-initials";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import { Rail } from "../../../shared/ui/report-shell/rail";
@@ -88,7 +90,7 @@ function IssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
   );
 }
 
-export function ProductCard({ group }: { readonly group: ProductGroup }) {
+export function ProductCard({ group }: { readonly group: ProductGroup }): JSX.Element {
   const severity = groupSeverity(group);
   const tone = SEVERITY_TONE[severity];
   const avatar = AVATAR_CONFIG[severity];

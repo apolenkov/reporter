@@ -43,7 +43,16 @@ function idleRecoveryState(): RecoveryState {
 
 // One explicit whole-section operation owns all exact-version competitors.
 // An error is evidence, not settlement: a different response may still succeed.
-export function createSaveRecovery(publish: (state: AutosaveRecovery | null) => void) {
+export function createSaveRecovery(publish: (state: AutosaveRecovery | null) => void): {
+  blocked: () => boolean;
+  owns: (request: AutosaveRequest) => boolean;
+  start: (request: AutosaveRequest) => void;
+  retry: (token: string) => AutosaveRequest | null;
+  fail: (request: AutosaveRequest, error: unknown) => boolean;
+  mismatch: (request: AutosaveRequest) => void;
+  clear: () => void;
+  admitsAbandon: (token: string) => boolean;
+} {
   const state = idleRecoveryState();
   const notify = () => {
     const { original, phase, pending } = state;

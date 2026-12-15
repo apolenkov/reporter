@@ -11,6 +11,7 @@ import {
 import type { LeadFormWritePort } from "../../lead-form/lead-form-write-port/lead-form-write-port";
 import { useLeadFormStageMemory } from "../../lead-form/lead-form-write-port/use-draft-stage-memory";
 import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
+import type { AutosaveController } from "../autosave-types";
 import type { AutosaveSaveReceipt, DraftSaveContent } from "../autosave-types";
 import { encodeDraftSaveComparisonKey } from "../conflict-retained-edits/draft-save-comparison-key";
 import {
@@ -27,6 +28,17 @@ import {
   type SetDraftSection,
   useServerSectionReseed,
 } from "./use-server-section-reseed";
+
+interface UseDraftServerSyncResult {
+  autosave: AutosaveController & {
+    retrySameAttempt: (token: string) => boolean;
+    isRecoveryBlocked: () => boolean;
+  };
+  lastSaveReceipt: AutosaveSaveReceipt | null;
+  receiptScope: string;
+  stageMemory: DraftStageMemory;
+  adoptServerSection: (section: ReportSectionReadModel) => void;
+}
 
 function withoutEcho(
   echoes: readonly PendingSaveEcho[],
@@ -162,7 +174,7 @@ export function useDraftServerSync({
   setIsSubmitted,
   setDraftSection,
   handleConflict,
-}: DraftServerSyncArgs) {
+}: DraftServerSyncArgs): UseDraftServerSyncResult {
   const stageMemory = useLeadFormStageMemory(generation); // reset per generation
   const ledger = useSaveEchoLedger();
   const [lastSaveReceipt, setLastSaveReceipt] = useState<AutosaveSaveReceipt | null>(null);

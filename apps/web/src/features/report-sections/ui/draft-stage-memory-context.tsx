@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type JSX, type ReactNode, useContext, useState } from "react";
 
 import type { DraftStageMemory } from "../model/draft-stage-memory";
 import {
@@ -19,7 +19,7 @@ export function DraftStageMemoryProvider({
 }: {
   readonly memory: DraftStageMemory | null;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <DraftStageMemoryContext.Provider value={memory}>{children}</DraftStageMemoryContext.Provider>
   );
@@ -34,7 +34,11 @@ export function useDraftStageMemory(): DraftStageMemory | null {
 // (which remounts the form) does not forget the open draft's default. A stable
 // mutable store is created once here; the caller keys it on the report id so
 // another report starts empty.
-export function DraftStageMemoryScopeProvider({ children }: { readonly children: ReactNode }) {
+export function DraftStageMemoryScopeProvider({
+  children,
+}: {
+  readonly children: ReactNode;
+}): JSX.Element {
   const [scope] = useState(createDraftStageMemoryScope);
   return (
     <DraftStageMemoryScopeContext.Provider value={scope}>

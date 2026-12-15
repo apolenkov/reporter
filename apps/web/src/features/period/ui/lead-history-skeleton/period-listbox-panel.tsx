@@ -1,7 +1,7 @@
 "use client";
 
 import type { PeriodState } from "@weeklyreport/shared";
-import { type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
 import { periodLabel } from "../../model/use-lead-form-fill-from/use-period-navigator";
@@ -44,7 +44,7 @@ interface PeriodListboxPanelProps {
   readonly onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
 }
 
-export function ArchivedBadge() {
+export function ArchivedBadge(): JSX.Element {
   return (
     <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-1.5 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
       Archived
@@ -126,7 +126,7 @@ export function PeriodListboxPanel({
   onHover,
   onSelect,
   onKeyDown,
-}: PeriodListboxPanelProps) {
+}: PeriodListboxPanelProps): JSX.Element {
   return (
     <DocumentBodyPortal>
       <div

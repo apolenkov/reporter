@@ -13,7 +13,7 @@ import {
   QUEUE_NAMES,
   type QueueName,
 } from "@weeklyreport/shared";
-import { useMemo, useState } from "react";
+import { type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
@@ -193,7 +193,7 @@ function useSelectedQueue() {
   return [chosen ?? DEFAULT_QUEUE, setChosen, chosen !== null] as const;
 }
 
-export function JobsTab() {
+export function JobsTab(): JSX.Element {
   const [queue, setQueue, queueSettled] = useSelectedQueue();
   const [pendingRemoval, setPendingRemoval] = useState<{
     readonly queue: QueueName;

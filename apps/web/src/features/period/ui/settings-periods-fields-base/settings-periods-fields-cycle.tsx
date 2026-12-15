@@ -2,7 +2,7 @@
 
 import { type AppSettings, appSettingsUpdateSchema } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 // Same 0..168 (one week) bound used for grace-period hours.
 const REOPEN_WINDOW_HOURS_MIN = 0;
@@ -234,7 +234,7 @@ export function PeriodCycleFields({
   onValidityChange,
   acceptedServerSeed,
   saveAcknowledgement,
-}: DraftFieldProps & AcceptedServerSeedProps) {
+}: DraftFieldProps & AcceptedServerSeedProps): JSX.Element {
   const reopenWindowState = useReopenWindowState({
     draft,
     setDraft,

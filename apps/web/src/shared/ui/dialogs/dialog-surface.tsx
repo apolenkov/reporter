@@ -1,6 +1,7 @@
 "use client";
 
 import type { KeyboardEventHandler, ReactNode, RefObject } from "react";
+import type { JSX } from "react";
 
 import { useBodyScrollLock } from "./use-body-scroll-lock";
 
@@ -40,7 +41,7 @@ export function DialogSurface({
   testId,
   mode,
   onBackdropKeyDown,
-}: DialogSurfaceProps) {
+}: DialogSurfaceProps): JSX.Element {
   useBodyScrollLock();
   return (
     <div

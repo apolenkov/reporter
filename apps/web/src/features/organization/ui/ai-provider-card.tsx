@@ -6,7 +6,7 @@ import type {
   AiProviderControlRead,
   AiProviderDraft,
 } from "@weeklyreport/shared";
-import { useEffect, useState } from "react";
+import { type JSX, useEffect, useState } from "react";
 
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
@@ -83,7 +83,7 @@ export function AiProviderCardContent({
   operationFailed = false,
   mutations,
   onSave,
-}: AiProviderCardContentProps) {
+}: AiProviderCardContentProps): JSX.Element {
   const revision = selectObservedRevision(data, savedRevision);
   const revisionId = revision?.id ?? null;
   const observedMessage = observeMessage(revision, message);
@@ -157,8 +157,8 @@ export function AiProviderCardContent({
 export function AiProviderCard({
   onRefreshDependents,
 }: Readonly<{
-  onRefreshDependents?: () => Promise<unknown> | void;
-}> = {}) {
+  onRefreshDependents?: () => Promise<unknown> | undefined;
+}> = {}): JSX.Element {
   const pollIntervalMs = 1500;
   const [activationPending, setActivationPending] = useState({
     activate: false,

@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type { StatusBadge } from "../model/item-card-style";
 import { PublishedRecordMarker } from "./item-card-actions";
 
@@ -9,25 +11,29 @@ interface ItemCardBadgesProps {
   readonly publishedLocked: boolean;
 }
 
+function statusLockTitle(
+  alarmLocked: boolean,
+  lockAuthorName: string | undefined,
+): string | undefined {
+  if (!alarmLocked) return undefined;
+  if (lockAuthorName)
+    return `Status is set by ${lockAuthorName}'s covering risk/blocker — resolve it with them to change.`;
+  return "Status is set by the covering risk/blocker — resolve it to change.";
+}
+
 export function ItemCardBadges({
   badge,
   alarmLocked,
   lockAuthorName,
   priorityRank,
   publishedLocked,
-}: ItemCardBadgesProps) {
+}: ItemCardBadgesProps): JSX.Element {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
       <span
         className="inline-flex w-fit shrink-0 items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
         style={{ background: badge.bg, color: badge.text }}
-        title={
-          alarmLocked
-            ? lockAuthorName
-              ? `Status is set by ${lockAuthorName}'s covering risk/blocker — resolve it with them to change.`
-              : "Status is set by the covering risk/blocker — resolve it to change."
-            : undefined
-        }
+        title={statusLockTitle(alarmLocked, lockAuthorName)}
       >
         {badge.label}
       </span>

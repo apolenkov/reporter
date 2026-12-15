@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import type { JSX } from "react";
 
 import {
   createItemEditDraftStore,
@@ -231,7 +232,7 @@ export function OverviewEditorDialog({
   readonly editor: ReadyEditor | null;
   readonly dialog: OverviewItemDialogState | null;
   readonly isReadOnly: boolean;
-}) {
+}): JSX.Element | null {
   if (!editor || !dialog || isReadOnly) return null;
   if (dialog.generation !== editor.generation) return null;
   // saveDisabled locks only the editable fields (via confirmationOnly inside
@@ -261,7 +262,7 @@ export function OverviewInputRecovery({
   readonly reason: string;
   readonly onCancel: () => void;
   readonly requestCloseRef: RefObject<(() => void) | null>;
-}) {
+}): JSX.Element {
   return (
     <section
       aria-label="Unsaved update recovery"

@@ -79,7 +79,7 @@ function useActivityArchive(setArchived: (input: { id: string; archived: boolean
   };
 }
 
-export function useActivitiesTabState() {
+function useActivitiesTabStateImpl() {
   const trpc = useTRPC();
   const activitiesQuery = useQuery(trpc.projectActivity.list.queryOptions());
   // Log-only: the tab already surfaces the failure via AdminQueryIssue.
@@ -130,4 +130,7 @@ export function useActivitiesTabState() {
     isSaving: createMut.isPending || updateMut.isPending,
     isArchiving: archiveMut.isPending,
   };
+}
+export function useActivitiesTabState(): ReturnType<typeof useActivitiesTabStateImpl> {
+  return useActivitiesTabStateImpl();
 }

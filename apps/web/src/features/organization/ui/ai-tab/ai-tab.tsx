@@ -10,7 +10,7 @@ import {
 } from "@weeklyreport/shared";
 import { Tabs, TabsContent } from "@weeklyreport/ui/components/ui/sheet/tabs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import {
   copyScalarSearchParams,
@@ -54,6 +54,16 @@ const selectionFromSearch = (source: string): AiSettingsSelection => {
 const isAiSettingsTab = (value: string): value is AiSettingsTab =>
   value === "provider" || value === "features";
 
+function providerReadinessLabel(
+  provider: AiProviderControlRead | undefined,
+  providerUnavailable: boolean,
+): string {
+  if (providerUnavailable) return "Unavailable";
+  if (provider?.availability !== "available") return "Setup required";
+  if (provider.runtimeFailure) return "Failing";
+  return "Ready";
+}
+
 function aiReadiness({
   provider,
   catalog,
@@ -67,16 +77,9 @@ function aiReadiness({
   const readyFeatures = features.filter(
     (feature) => feature.control.availability === "available",
   ).length;
-  const providerReady = provider?.availability === "available";
 
   return {
-    provider: providerUnavailable
-      ? "Unavailable"
-      : providerReady
-        ? provider.runtimeFailure
-          ? "Failing"
-          : "Ready"
-        : "Setup required",
+    provider: providerReadinessLabel(provider, providerUnavailable),
     features: `${readyFeatures}/${features.length} ready`,
   };
 }
@@ -167,7 +170,7 @@ function FeaturesPanel({
   );
 }
 
-export function AiTab() {
+export function AiTab(): JSX.Element {
   const trpc = useTRPC();
   const { featureKey, activeTab, setAiState } = useAiSettingsSelection();
   const providerQ = useQuery(trpc.admin.aiProvider.get.queryOptions());

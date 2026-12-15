@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { webEnv } from "../../../lib/runtime/web-env";
 import { DevRoleSwitcher } from "../../auth-runtime/role-switcher";
@@ -38,7 +39,7 @@ export function NavRightRail({
   readonly hasUser: boolean;
   // Compact-viewport navigation trigger; sits last so it ends the rail.
   readonly menu?: ReactNode;
-}) {
+}): JSX.Element {
   // The rail contains actions only; identity lives in the left home mark and
   // the expanded navigation text. Keep it limited to currently available actions.
   return (

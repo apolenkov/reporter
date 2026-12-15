@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  type JSX,
+  type ReactNode,
+  useContext,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import type { RecordCommentAnchor } from "./reviewed-row/use-record-comment-state";
 
@@ -64,7 +71,7 @@ export function RecordCommentDraftProvider({
 }: {
   readonly reportId: string;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   const [store] = useState(createCommentDraftStore);
   return (
     <CommentDraftContext key={reportId} value={{ reportId, store }}>
@@ -73,7 +80,15 @@ export function RecordCommentDraftProvider({
   );
 }
 
-export function useRecordCommentDraft(anchor: RecordCommentAnchor, currentUserId: string) {
+export function useRecordCommentDraft(
+  anchor: RecordCommentAnchor,
+  currentUserId: string,
+): {
+  draft: string;
+  isCommentPending: boolean;
+  setDraft: (value: string) => void;
+  beginSubmission: () => ((success: boolean) => void) | null;
+} {
   const scope = useContext(CommentDraftContext);
   // A standalone thread owns its store; report threads share the page owner.
   const [localStore] = useState(createCommentDraftStore);

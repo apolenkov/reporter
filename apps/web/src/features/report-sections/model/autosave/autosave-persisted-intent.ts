@@ -80,7 +80,7 @@ function settleAll(active: Set<PersistedSaveAttempt>, status: "obsolete" | "supe
 
 // Only this engine activation's explicit persisted attempts, never transport or
 // render state. Callers receive operations rather than the mutable registry.
-export function createPersistedIntentOwner() {
+function createPersistedIntentOwnerImpl() {
   const active = new Set<PersistedSaveAttempt>();
   const queued: { request: AutosaveRequest | null } = { request: null };
   const replaceQueued = (next: AutosaveRequest | null) => {
@@ -157,4 +157,8 @@ export function createPersistedIntentOwner() {
       if (queued.request?.persistedAttempt) replaceQueued(null);
     },
   };
+}
+
+export function createPersistedIntentOwner(): ReturnType<typeof createPersistedIntentOwnerImpl> {
+  return createPersistedIntentOwnerImpl();
 }

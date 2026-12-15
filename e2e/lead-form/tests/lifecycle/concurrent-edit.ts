@@ -35,7 +35,7 @@ function snapshotNodeName(data: BrowserSnapshot): string {
   return name;
 }
 
-export function previousPlanData(previous: BrowserSnapshot) {
+export function previousPlanData(previous: BrowserSnapshot): { period: string; values: string[] } {
   let content = previous.snapshot;
   for (const button of scopeSnapshots(previous, "button")) {
     content = content.replaceAll(button.snapshot, "");
@@ -46,7 +46,7 @@ export function previousPlanData(previous: BrowserSnapshot) {
   };
 }
 
-export function assertPreviousControls(previous: BrowserSnapshot, canPlan: boolean) {
+export function assertPreviousControls(previous: BrowserSnapshot, canPlan: boolean): void {
   // The prior occurrence stays read-only: it has no status control of its own,
   // and the answer group (one button per outcome) only exists while writes are open.
   assert.equal(refsByRole(previous, "button", /^Choose outcome: /).length, 0);

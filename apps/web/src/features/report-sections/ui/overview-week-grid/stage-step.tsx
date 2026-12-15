@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { StageMultiSelect } from "./stage-multi-select";
 
@@ -24,7 +25,7 @@ export function StageStep({
   onChange,
   previewSeverity,
   deadEndNotice,
-}: StageStepProps) {
+}: StageStepProps): JSX.Element {
   return (
     <>
       <StageMultiSelect

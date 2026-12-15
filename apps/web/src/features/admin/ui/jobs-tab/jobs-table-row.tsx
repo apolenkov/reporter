@@ -1,4 +1,5 @@
 import type { FailedJob } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { formatDateTime } from "../../../../shared/lib/format/format-date";
 import { truncate } from "../../model/action-log-format";
@@ -71,7 +72,7 @@ export function JobsTableRow({
   onToggleExpand,
   onRetry,
   onRemove,
-}: JobsTableRowProps) {
+}: JobsTableRowProps): JSX.Element {
   return (
     <tr
       className="border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-surface-hover)]"

@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useState } from "react";
+import { type JSX, type RefObject, useState } from "react";
 
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import {
@@ -37,7 +37,7 @@ export function InlineEditPrimaryFields({
   readonly showNextStep: boolean;
   readonly showStatus: boolean;
   readonly nextStepTextareaRef: RefObject<HTMLTextAreaElement | null>;
-}) {
+}): JSX.Element {
   const [nextStepRevealed, setNextStepRevealed] = useState(false);
   const hasNextStepError = Boolean(form.nextStepTextError);
   if (hasNextStepError && !nextStepRevealed) setNextStepRevealed(true);
@@ -81,7 +81,7 @@ export function InlineEditDetails({
   readonly activities: readonly ParentActivityOption[];
   readonly showPriority: boolean;
   readonly disabled: boolean;
-}) {
+}): JSX.Element {
   return (
     <fieldset disabled={disabled} className="min-w-0 border-0 p-0">
       <details>

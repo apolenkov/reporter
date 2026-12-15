@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { AlertCircle, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import type { JSX } from "react";
 
 import { assistantOmissionNote } from "../../../shared/lib/format/record-omission-text";
 import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
@@ -220,7 +221,7 @@ export function LeadReportAssistantContent({
   readonly onClarification: (option: ClarificationOption) => void;
   readonly onEditQuestion: () => void;
   readonly onRetry: () => void;
-}) {
+}): JSX.Element | null {
   if (outcome?.kind === "ok") return <AssistantAnswer outcome={outcome} />;
   if (outcome?.kind === "clarification_required") {
     return (

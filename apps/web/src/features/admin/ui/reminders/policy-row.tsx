@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type {
   AdminReminderPolicyView,
   AdminReminderView,
@@ -141,7 +143,7 @@ export function PolicyRow({
   onToggleActive,
   onEdit,
   onRemove,
-}: PolicyRowProps) {
+}: PolicyRowProps): JSX.Element {
   const timing = formatPolicyTiming(policy);
   const next = policy.active ? nextSendDate(derivedRules, now) : null;
   const nextSendLine = next ? `Next send: ${next}, then every period` : "No upcoming sends";

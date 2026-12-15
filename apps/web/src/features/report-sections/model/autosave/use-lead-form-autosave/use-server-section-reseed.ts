@@ -111,7 +111,7 @@ export function useServerSectionReseed({
   setIsSubmitted,
   setDraftSection,
   handleConflict,
-}: ServerSectionReseedArgs) {
+}: ServerSectionReseedArgs): void {
   useEffect(() => {
     if (
       !serverSection ||

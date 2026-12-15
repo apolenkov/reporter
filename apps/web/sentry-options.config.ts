@@ -32,7 +32,24 @@ function readSentryRuntimeEnv(): z.infer<typeof sentryRuntimeEnvSchema> {
   return result.data;
 }
 
-export function createSentryInitOptions() {
+export function createSentryInitOptions(): {
+  dsn: string | undefined;
+  tracesSampleRate: number;
+  environment: "development" | "production" | "test";
+  traceLifecycle: "static";
+  ignoreSpans: (RegExp | { op: RegExp })[];
+  dataCollection: {
+    userInfo: boolean;
+    cookies: boolean;
+    httpHeaders: { request: { deny: string[] }; response: { deny: string[] } };
+    httpBodies: never[];
+    urlQueryParams: { deny: string[] };
+    genAI: { inputs: boolean; outputs: boolean };
+    databaseQueryData: boolean;
+    queues: boolean;
+    graphQL: { document: boolean; variables: boolean };
+  };
+} {
   const env = readSentryRuntimeEnv();
 
   return {

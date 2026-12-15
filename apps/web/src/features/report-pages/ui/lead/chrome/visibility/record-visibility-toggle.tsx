@@ -1,6 +1,7 @@
 "use client";
 
 import { User, Users } from "lucide-react";
+import type { JSX } from "react";
 
 import {
   segmentClassName,
@@ -31,7 +32,7 @@ export function RecordVisibilityToggle({
   // Icon-only on narrow screens; desktopLabels restores "Mine only"/"Everyone"
   // at lg so the toggle reads as a segmented control, not a filled button.
   readonly desktopLabels?: boolean;
-}) {
+}): JSX.Element {
   const labelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";
   return (
     <SegmentedToggle ariaLabel="Record visibility">

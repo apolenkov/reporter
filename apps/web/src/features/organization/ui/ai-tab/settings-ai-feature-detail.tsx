@@ -5,7 +5,7 @@ import type {
   AiPromptContents,
   AiPromptFeatureRead,
 } from "@weeklyreport/shared";
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { SettingsAiPromptLifecycle } from "./settings-ai-prompt-lifecycle";
@@ -125,7 +125,7 @@ function FeatureDetailHeader({
   );
 }
 
-export function SettingsAiFeatureDetail({ feature, onRefresh }: FeatureDetailProps) {
+export function SettingsAiFeatureDetail({ feature, onRefresh }: FeatureDetailProps): JSX.Element {
   const {
     dirty,
     setDirty,

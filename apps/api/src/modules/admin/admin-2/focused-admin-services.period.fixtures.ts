@@ -68,12 +68,14 @@ export function makePeriodAwareRepository(
     unarchivePeriod(periodId, now = new Date()): Promise<{ nextPeriodState: PeriodState }> {
       const row = store.find((r) => r.id === periodId);
       if (!row) return Promise.reject(new Error("not found"));
-      const next: PeriodState =
-        row.periodStatus === "published"
-          ? "published"
-          : row.periodStart.getTime() > now.getTime()
-            ? "scheduled"
-            : "open";
+      let next: PeriodState;
+      if (row.periodStatus === "published") {
+        next = "published";
+      } else if (row.periodStart.getTime() > now.getTime()) {
+        next = "scheduled";
+      } else {
+        next = "open";
+      }
       row.archived = false;
       row.periodState = next;
       return Promise.resolve({ nextPeriodState: next });

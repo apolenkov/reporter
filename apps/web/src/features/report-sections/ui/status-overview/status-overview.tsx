@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { type JSX, useEffect, useId, useState } from "react";
 
 import {
   buildStatusOverviewLineage,
@@ -16,6 +16,12 @@ import { STATUS_OVERVIEW_DESKTOP_GRID } from "../status-overview-outcome-audit/s
 import { UNIT_GROUPS, UnitGroup } from "../status-overview-status-input/status-overview-unit-group";
 
 export type { StatusOverviewProps } from "../status-overview-outcome-audit/status-overview-props";
+
+function columnHeadingDescription(label: string): string {
+  if (label === "Last week") return "How it went · read-only";
+  if (label === "This week") return "Progress";
+  return "Plan";
+}
 
 function ColumnHeading({
   id,
@@ -34,13 +40,7 @@ function ColumnHeading({
       <p className="mt-0.5 truncate text-xs text-[var(--color-foreground)]">
         {period ?? "Period unavailable"}
       </p>
-      <p className="text-xs text-muted-foreground">
-        {label === "Last week"
-          ? "How it went · read-only"
-          : label === "This week"
-            ? "Progress"
-            : "Plan"}
-      </p>
+      <p className="text-xs text-muted-foreground">{columnHeadingDescription(label)}</p>
     </div>
   );
 }
@@ -143,7 +143,7 @@ function ColumnHeadings({
   );
 }
 
-export function StatusOverview(props: StatusOverviewProps) {
+export function StatusOverview(props: StatusOverviewProps): JSX.Element {
   const { model, detailsHref, autosaveStatus, health } = props;
   const idPrefix = useId();
   const { closeInspection, healthPanelId, inspection, setInspection } =

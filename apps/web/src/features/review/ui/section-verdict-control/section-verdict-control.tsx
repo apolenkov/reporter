@@ -3,7 +3,7 @@
 import { useMutation, useMutationState, useQueryClient } from "@tanstack/react-query";
 import type { ReviewVerdict, SectionReviewView } from "@weeklyreport/shared";
 import { reviewVerdictInputSchema } from "@weeklyreport/shared";
-import { useRef, useState } from "react";
+import { type JSX, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
@@ -183,7 +183,7 @@ export function SectionVerdictControl({
   canReview,
   subjectName,
   onMutated,
-}: SectionVerdictControlProps) {
+}: SectionVerdictControlProps): JSX.Element {
   const trpc = useTRPC();
   const qc = useQueryClient();
   const badge = resolveBadge(reviews);

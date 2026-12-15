@@ -1,4 +1,5 @@
 "use client";
+import type { JSX } from "react";
 
 interface StageMultiSelectProps {
   readonly id: string;
@@ -44,7 +45,7 @@ export function StageMultiSelect({
   error,
   onChange,
   previewSeverity,
-}: StageMultiSelectProps) {
+}: StageMultiSelectProps): JSX.Element {
   // A saved record can outlive the stages it names (an admin may reassign a
   // product stage after the record was written). An unavailable name has no
   // checkbox, so it is shown as a removable chip rather than dropped: the

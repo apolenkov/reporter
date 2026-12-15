@@ -14,7 +14,7 @@ export interface RetainedRecordsRouterDeps {
 // Private recovery of the caller's own retained drafts. The input names only
 // the source; authorship comes from the session's user id and is re-proven
 // against the database by the service's read, not from the session's role.
-export function retainedIncompleteRecordsProcedure(deps: RetainedRecordsRouterDeps) {
+function retainedIncompleteRecordsProcedureImpl(deps: RetainedRecordsRouterDeps) {
   return leadProcedure
     .input(retainedIncompleteRecordsInputSchema)
     .output(retainedIncompleteRecordsOutputSchema)
@@ -23,4 +23,9 @@ export function retainedIncompleteRecordsProcedure(deps: RetainedRecordsRouterDe
         deps.retainedIncompleteRecordsService.read(input, ctx.session.userId),
       ),
     );
+}
+export function retainedIncompleteRecordsProcedure(
+  ...args: Parameters<typeof retainedIncompleteRecordsProcedureImpl>
+): ReturnType<typeof retainedIncompleteRecordsProcedureImpl> {
+  return retainedIncompleteRecordsProcedureImpl(...args);
 }

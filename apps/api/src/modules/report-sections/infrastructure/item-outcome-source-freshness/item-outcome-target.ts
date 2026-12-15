@@ -45,7 +45,7 @@ function receiptMatches(
   );
 }
 
-export async function loadOutcomeTarget(
+async function loadOutcomeTargetImpl(
   tx: Prisma.TransactionClient,
   command: Command,
   userId: string,
@@ -105,6 +105,11 @@ export async function loadOutcomeTarget(
     throw new SectionVersionConflictError(VERSION_CONFLICT);
   }
   return { section, actor, requestHash, replay: null };
+}
+export function loadOutcomeTarget(
+  ...args: Parameters<typeof loadOutcomeTargetImpl>
+): ReturnType<typeof loadOutcomeTargetImpl> {
+  return loadOutcomeTargetImpl(...args);
 }
 
 export async function advanceOutcomeVersion(

@@ -173,13 +173,18 @@ export function overviewItemFieldsUnchanged(before: KanbanItem, current: KanbanI
   return authoredFields(before) === authoredFields(current);
 }
 
-export function findOverviewDraftItem(editor: ReadyEditor, dialog: OverviewItemDialogState) {
+function findOverviewDraftItemImpl(editor: ReadyEditor, dialog: OverviewItemDialogState) {
   if (dialog.mode === "create") return undefined;
   if (dialog.target.focusNextStep)
     return editor.draft.section.items.find((row) => row.id === dialog.target.recordId);
   return editor.draft.section.items.find((row) =>
     dialog.stableId ? row.stableId === dialog.stableId : row.id === dialog.target.recordId,
   );
+}
+export function findOverviewDraftItem(
+  ...args: Parameters<typeof findOverviewDraftItemImpl>
+): ReturnType<typeof findOverviewDraftItemImpl> {
+  return findOverviewDraftItemImpl(...args);
 }
 
 function submissionScopeRecovery(

@@ -41,7 +41,7 @@ describe("request ledger", () => {
   it.skipIf(process.getuid === undefined || process.getuid() === 0)(
     "does not reserve when existing history is unreadable but writable",
     () => {
-      const output = join(import.meta.dirname, "../../output/crawl-rate-tests");
+      const output = join(import.meta.dirname, "../../../output/crawl-rate-tests");
       mkdirSync(output, { recursive: true });
       const dir = mkdtempSync(join(output, "permission-"));
       const file = join(dir, "ledger.log");
@@ -89,7 +89,7 @@ describe("request ledger", () => {
     ["fractional count", "NOW 0.5\n"],
     ["interior blank row", "NOW 4\n\nNOW -1\n"],
   ])("rejects %s without reserving or changing history", (_label, row) => {
-    const output = join(import.meta.dirname, "../../output/crawl-rate-tests");
+    const output = join(import.meta.dirname, "../../../output/crawl-rate-tests");
     mkdirSync(output, { recursive: true });
     const dir = mkdtempSync(join(output, "corruption-"));
     const file = join(dir, "ledger.log");
@@ -106,7 +106,7 @@ describe("request ledger", () => {
   });
 
   it("initializes an empty ledger", () => {
-    const output = join(import.meta.dirname, "../../output/crawl-rate-tests");
+    const output = join(import.meta.dirname, "../../../output/crawl-rate-tests");
     mkdirSync(output, { recursive: true });
     const dir = mkdtempSync(join(output, "empty-"));
     const file = join(dir, "ledger.log");

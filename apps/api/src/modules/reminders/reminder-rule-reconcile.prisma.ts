@@ -62,7 +62,10 @@ export async function lockLiveReminderReports(
   `;
 }
 
-export function pauseReminderRulesForReport(tx: Prisma.TransactionClient, reportId: string) {
+export function pauseReminderRulesForReport(
+  tx: Prisma.TransactionClient,
+  reportId: string,
+): Prisma.PrismaPromise<Prisma.BatchPayload> {
   return tx.reminderRule.updateMany({
     where: { reportId, status: "active" },
     data: { status: "paused" },

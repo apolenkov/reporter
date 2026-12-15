@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import { pluralize } from "../../../../../../shared/lib/format/pluralize";
 import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
@@ -134,7 +134,7 @@ export function SubmitConfirmDialogHost({
   readonly writeActions: LeadFormDialogsWriteActions;
   readonly unsetOwnStageCount: number;
   readonly promotions?: readonly { id: string; label: string }[] | undefined;
-}) {
+}): JSX.Element | null {
   if (!writeActions.showSubmitConfirm) return null;
   return (
     <SubmitConfirmDialog

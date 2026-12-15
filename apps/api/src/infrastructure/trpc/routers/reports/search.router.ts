@@ -12,7 +12,7 @@ export interface SearchRouterDeps {
 // Service applies role/scope authorization via SearchAuthorizationError →
 // FORBIDDEN; protectedProcedure is enough because the service is the authz gate.
 
-export function createSearchRouter(deps: SearchRouterDeps) {
+function createSearchRouterImpl(deps: SearchRouterDeps) {
   return router({
     query: protectedProcedure.input(searchQueryInputSchema).query(async ({ input, ctx }) => {
       try {
@@ -36,4 +36,9 @@ export function createSearchRouter(deps: SearchRouterDeps) {
       }
     }),
   });
+}
+export function createSearchRouter(
+  ...args: Parameters<typeof createSearchRouterImpl>
+): ReturnType<typeof createSearchRouterImpl> {
+  return createSearchRouterImpl(...args);
 }

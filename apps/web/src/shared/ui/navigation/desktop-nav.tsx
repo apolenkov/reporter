@@ -1,5 +1,6 @@
 import type { Role } from "@weeklyreport/shared";
 import Link from "next/link";
+import type { JSX } from "react";
 
 import { isActiveLink } from "./nav-active";
 import { NavIcon } from "./nav-icon";
@@ -13,7 +14,7 @@ export function DesktopNav({
   readonly links: readonly NavLink[];
   readonly pathname: string;
   readonly role: Role | null;
-}) {
+}): JSX.Element {
   // whitespace-nowrap on each pill prevents wrapping when the right-rail
   // period+avatar squeeze the available width.
   return (

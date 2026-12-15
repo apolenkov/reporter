@@ -1,5 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 
+function rejectWith(reason: unknown): Promise<never> {
+  return new Promise<never>((_resolve, reject) => {
+    Reflect.apply(reject, undefined, [reason]);
+  });
+}
+
 const operationError = new Error("Synthetic operation failure");
 const constructorError = new Error("Synthetic constructor failure");
 const disconnectError = new Error("Synthetic disconnect failure");
@@ -200,7 +206,7 @@ it.each(scenarios)("finalizes the actual canonical seed entrypoint: $name", asyn
     seedOrganizationBaseline: () => {
       events.push("write");
       return scenario.primaryFailed
-        ? Promise.reject(scenario.primary)
+        ? rejectWith(scenario.primary)
         : Promise.resolve({ groups: 0, users: 0, products: 0, stages: 0 });
     },
   }));

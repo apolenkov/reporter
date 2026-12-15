@@ -8,7 +8,7 @@ import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 // Users tab component only has to call `.mutate`.
 const onError = (err: { message: string }) => toast.error(err.message);
 
-export function useUserMutations(onSaved: () => void) {
+function useUserMutationsImpl(onSaved: () => void) {
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -47,4 +47,9 @@ export function useUserMutations(onSaved: () => void) {
   );
 
   return { saveUserMut, deleteUserMut, deactivateUserMut, activateUserMut };
+}
+export function useUserMutations(
+  ...args: Parameters<typeof useUserMutationsImpl>
+): ReturnType<typeof useUserMutationsImpl> {
+  return useUserMutationsImpl(...args);
 }

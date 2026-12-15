@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { type JSX, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import type { ItemEditDialogProps } from "../item-edit-dialog/item-edit-dialog";
@@ -112,6 +112,13 @@ type ItemInlineEditorProps = Omit<ItemEditDialogProps, "open" | "onDelete"> & {
   readonly hideNextStatus?: boolean | undefined;
 };
 
+function inlineEditHint(confirmationOnly: boolean, hasAddAnother: boolean): string {
+  if (confirmationOnly) return "No changes are made until you save.";
+  if (hasAddAnother)
+    return "Ctrl/⌘ + Enter to save · Ctrl/⌘ + Shift + Enter to save and add another";
+  return "Ctrl/⌘ + Enter to save";
+}
+
 function InlineEditHint({
   confirmationOnly,
   hasAddAnother,
@@ -123,11 +130,7 @@ function InlineEditHint({
     <p
       className={`text-xs text-[var(--color-muted-foreground)] ${confirmationOnly ? "" : "hidden [@media(hover:hover)_and_(pointer:fine)]:block"}`}
     >
-      {confirmationOnly
-        ? "No changes are made until you save."
-        : hasAddAnother
-          ? "Ctrl/⌘ + Enter to save · Ctrl/⌘ + Shift + Enter to save and add another"
-          : "Ctrl/⌘ + Enter to save"}
+      {inlineEditHint(confirmationOnly, hasAddAnother)}
     </p>
   );
 }
@@ -235,7 +238,7 @@ export function ItemInlineEditor({
   requestCloseRef,
   hideNextStatus = false,
   ...props
-}: ItemInlineEditorProps) {
+}: ItemInlineEditorProps): JSX.Element {
   const nextStepTextareaRef = useFocusNextStep(focusNextStep, props.week);
   const activities = props.activities ?? EMPTY_ACTIVITIES;
   const { dialogSurfaceRef, discardDialog, ...dialogForm } = useItemEditDialog({

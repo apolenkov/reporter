@@ -8,10 +8,15 @@ export interface AiRouterDeps {
   aiProviderService: AiProviderConfigurationService;
 }
 
-export function createAiRouter(deps: AiRouterDeps) {
+function createAiRouterImpl(deps: AiRouterDeps) {
   return router({
     availability: protectedProcedure
       .output(aiProviderAvailabilityReadSchema)
       .query(() => withDomainErrorMapping(() => deps.aiProviderService.availability())),
   });
+}
+export function createAiRouter(
+  ...args: Parameters<typeof createAiRouterImpl>
+): ReturnType<typeof createAiRouterImpl> {
+  return createAiRouterImpl(...args);
 }

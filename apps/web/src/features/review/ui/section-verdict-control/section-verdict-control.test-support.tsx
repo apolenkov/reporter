@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,6 +8,7 @@ import type { ReactNode } from "react";
 import { vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
+import type { CapturedMutation } from "../../../../test-utils/mock-trpc"; // @vitest-environment jsdom
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 
 const toastSuccess = vi.fn<(...args: unknown[]) => void>();
@@ -34,7 +34,7 @@ function renderControl(options: {
   readonly canReview: boolean;
   readonly subjectName?: string;
   readonly onMutated?: () => void;
-}) {
+}): { captured: Record<string, CapturedMutation>; onMutated: () => void } {
   const onMutated = options.onMutated ?? vi.fn<() => void>();
   const { proxy, captured } = createMockTRPC([{ path: ["review", "verdict"], mutation: true }]);
 
@@ -79,7 +79,7 @@ export {
   VERSION,
 };
 
-async function requestChanges() {
+async function requestChanges(): Promise<void> {
   await userEvent.click(screen.getByRole("button", { name: "Request changes" }));
   const dialog = within(screen.getByRole("dialog"));
   await userEvent.type(

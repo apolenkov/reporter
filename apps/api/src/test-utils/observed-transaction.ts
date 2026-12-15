@@ -3,12 +3,20 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { expectDefined } from "./expect-defined.js";
+import type { PauseGate } from "./paused-prisma.js";
 import { createPauseGate } from "./paused-prisma.js";
 
 const LOCK_WAIT_TIMEOUT_MS = 3000;
 
 /** Real transactions with their backend PID exposed and an optional pre-commit pause. */
-export function observeTransaction(prisma: PrismaClient, pauseAtCommit = false) {
+export function observeTransaction(
+  prisma: PrismaClient,
+  pauseAtCommit = false,
+): {
+  client: PrismaClient<Prisma.PrismaClientOptions, never>;
+  backend: { pid: number };
+  gate: PauseGate;
+} {
   const gate = createPauseGate();
   const backend = { pid: 0 };
   const transaction = prisma.$transaction.bind(prisma);

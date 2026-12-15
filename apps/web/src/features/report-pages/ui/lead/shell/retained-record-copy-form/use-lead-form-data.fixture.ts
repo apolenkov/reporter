@@ -11,15 +11,18 @@ export const USER_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 export const OTHER_USER_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 export const PINNED_REPORT_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 
-export function makeSection() {
+function makeSectionImpl() {
   return makeLeadFormSectionFixture({
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
     authorId: USER_ID,
   });
 }
+export function makeSection(): ReturnType<typeof makeSectionImpl> {
+  return makeSectionImpl();
+}
 
-export function buildTRPC(
+function buildTRPCImpl(
   active: unknown = {
     reportId: REPORT_ID,
     reportSectionId: SECTION_ID,
@@ -75,4 +78,9 @@ export function buildTRPC(
     },
   ]);
   return { proxy, byPeriodSpy, contentSpy };
+}
+export function buildTRPC(
+  ...args: Parameters<typeof buildTRPCImpl>
+): ReturnType<typeof buildTRPCImpl> {
+  return buildTRPCImpl(...args);
 }

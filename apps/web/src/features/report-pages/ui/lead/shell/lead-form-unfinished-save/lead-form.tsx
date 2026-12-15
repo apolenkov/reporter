@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import {
   DraftStageMemoryProvider,
@@ -78,7 +78,7 @@ function LeadFormEditor(
 // editor branch keeps one slot in the fragment so React reuses it across the
 // switch, and `invisible` rather than `hidden` keeps the editor's portaled
 // dialogs, which live inside the deck, painted.
-export function LeadForm({ mode = "edit", ...props }: LeadFormProps) {
+export function LeadForm({ mode = "edit", ...props }: LeadFormProps): JSX.Element {
   const [slidesEditorOpen, setSlidesEditorOpen] = useState(false);
   const overview = mode === "overview";
   return (

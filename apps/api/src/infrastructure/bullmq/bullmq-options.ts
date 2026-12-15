@@ -8,7 +8,9 @@ function getBullMQConnectionOptions(env: EnvConfig) {
   };
 }
 
-export function getBullMQOptions(env: EnvConfig) {
+export function getBullMQOptions(env: EnvConfig): {
+  connection: { maxRetriesPerRequest: null; db: number; host: string; port: number };
+} {
   return {
     connection: getBullMQConnectionOptions(env),
   };

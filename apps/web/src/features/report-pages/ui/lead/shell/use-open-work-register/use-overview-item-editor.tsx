@@ -1,6 +1,14 @@
 import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
-import { type Dispatch, type RefObject, type SetStateAction, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type JSX,
+  type RefObject,
+  type SetStateAction,
+  useRef,
+  useState,
+} from "react";
 
+import { type HookResult } from "../../../../../../shared/lib/query/hook-result";
 import { type KanbanItem, type StatusOverviewModel } from "../../../../../report-sections";
 import {
   OverviewEditorDialog,
@@ -20,7 +28,7 @@ import { useOverviewMovedFocus } from "./use-overview-moved-focus";
 import { useOverviewCreateOpeners, useOverviewEditOpeners } from "./use-overview-openers";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
-export function useOverviewItemEditor(
+function useOverviewItemEditorImpl(
   editor: ReadyEditor | null,
   model: StatusOverviewModel,
   reportId: string,
@@ -98,6 +106,11 @@ export function useOverviewItemEditor(
     close,
   };
 }
+export function useOverviewItemEditor(
+  ...args: Parameters<typeof useOverviewItemEditorImpl>
+): HookResult<typeof useOverviewItemEditorImpl> {
+  return useOverviewItemEditorImpl(...args);
+}
 
 function useOverviewDetails(
   dialog: OverviewItemDialogState | null,
@@ -156,7 +169,7 @@ export function buildOverviewEditor(
     onWeekChange: (week: "current" | "next") => void;
     requestCloseRef: RefObject<(() => void) | null>;
   },
-) {
+): JSX.Element | undefined {
   if (!editor || !editing || editor.view.viewModel.isReadOnly) return undefined;
   if (editing.generation !== editor.generation) return undefined;
   const parent =

@@ -25,7 +25,7 @@ export interface ItemEditDraftSeed {
   readonly stagesForProduct?: ((productId: string) => readonly string[]) | undefined;
 }
 
-interface ItemEditDraftFields {
+export interface ItemEditDraftFields {
   readonly text: string;
   readonly nextStepText: string;
   readonly status: ItemStatus;
@@ -89,7 +89,26 @@ function seedDraft(args: ItemEditDraftSeed) {
 
 // Owned by one open composer, never shared between users or report sessions.
 // Keeping it above a timeline row preserves input when save echoes re-key rows.
-export function createItemEditDraftStore(args: ItemEditDraftSeed) {
+export function createItemEditDraftStore(args: ItemEditDraftSeed): {
+  initial: KanbanItem;
+  baseline: ItemEditDraftFields;
+  isCreate: boolean;
+  isDirty: (snapshot?: ItemEditDraftFields, reference?: ItemEditDraftFields) => boolean;
+  getSnapshot: () => ItemEditDraftFields;
+  isStatusChosen: () => boolean;
+  restoreSnapshot: (snapshot: ItemEditDraftFields, statusChosen: boolean) => void;
+  subscribe: (listener: () => void) => () => void;
+  setters: {
+    setText: (value: SetStateAction<string>) => void;
+    setNextStepText: (value: SetStateAction<string>) => void;
+    setStatus: (value: SetStateAction<ItemStatus>) => void;
+    setStartingStatus: (value: ItemStatus) => void;
+    setPausedReason: (value: SetStateAction<string>) => void;
+    setParent: (value: SetStateAction<RecordParent>) => void;
+    setPriorityRank: (value: SetStateAction<number | null>) => void;
+    setStageNames: (value: SetStateAction<string[]>) => void;
+  };
+} {
   const { isCreate, initial, snapshot } = seedDraft(args);
   // statusChosen is true once the lead picked a progress themselves: a later
   // week switch must not replace that choice with the week's starting progress.

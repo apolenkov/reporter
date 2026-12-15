@@ -1,7 +1,7 @@
 "use client";
 
 import type { ProjectActivity } from "@weeklyreport/shared";
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
@@ -32,7 +32,7 @@ export function ActivityEditDialog({
   isSaving,
   onSave,
   onClose,
-}: ActivityEditDialogProps) {
+}: ActivityEditDialogProps): JSX.Element {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const closeIfIdle = () => {
     if (!isSaving) onClose();

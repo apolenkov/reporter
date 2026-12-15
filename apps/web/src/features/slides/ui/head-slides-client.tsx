@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { type ReactElement, type RefObject, useMemo, useState } from "react";
+import { type JSX, type ReactElement, type RefObject, useMemo, useState } from "react";
 
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
@@ -176,7 +176,7 @@ export function HeadSlidesClient({
   fullscreenToggleRef,
   isFullscreen,
   onToggle,
-}: HeadSlidesClientProps = {}) {
+}: HeadSlidesClientProps = {}): JSX.Element {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const { weeklyQ, activityQ, needsActivityFallback, activityMismatch, slides } = useHeadSlideDeck({

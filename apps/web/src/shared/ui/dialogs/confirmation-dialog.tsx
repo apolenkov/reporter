@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
 import { LoaderCircle } from "lucide-react";
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
 
@@ -134,7 +134,7 @@ export function ConfirmationDialog({
   testId,
   restoreFocusRef,
   children,
-}: ConfirmationDialogProps) {
+}: ConfirmationDialogProps): JSX.Element {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const panelRef = usePendingFocusPark(isPending);
 

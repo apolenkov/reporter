@@ -1,5 +1,6 @@
 import type { AiProviderConnectionRole, AiProviderProfileCapability } from "@weeklyreport/shared";
 import type { RefObject } from "react";
+import type { JSX } from "react";
 
 import { EmbeddingFields, GenerationFields } from "./ai-provider-configuration-fields.sections";
 import { type AiProviderFormState } from "./ai-provider-configuration-fields.types";
@@ -34,7 +35,7 @@ export function AiProviderConfigurationFields({
   reasoningInvalid,
   reasoningErrorId,
   reasoningRef,
-}: ConfigurationFieldsProps) {
+}: ConfigurationFieldsProps): JSX.Element {
   const generationProfiles = roleProfiles(profileCapabilities, "generation");
   const embeddingProfiles = roleProfiles(profileCapabilities, "embeddings");
   const requiresSeparateEmbeddings = !embeddingProfiles.includes(form.generation.profile);

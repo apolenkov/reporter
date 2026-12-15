@@ -74,7 +74,16 @@ export function useOverviewRecordEditor(
   model: StatusOverviewModel,
   reportId: string,
   blocked: boolean,
-) {
+): {
+  state: OverviewRecordState | null;
+  open: (target: StatusOverviewRecordTarget) => void;
+  openCopy: (copy: RetainedRecordCopy, target: StatusOverviewRecordTarget) => boolean;
+  submit: () => void;
+  switchKind: () => void;
+  changeRisk: (value: RiskInput) => void;
+  changeDecision: (value: DecisionInput) => void;
+  close: () => void;
+} {
   const [state, setState] = useRetainedOverviewState("record", reportId);
   const open = useRecordOpener({ editor, model, state, setState, blocked });
   useOverviewRecordSubmission(editor, state, setState);

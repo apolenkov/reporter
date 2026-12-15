@@ -29,8 +29,9 @@ function visit(directory: string): void {
     violations.push(`${displayed}: ${sources.length} TS files (max ${MAX_FILES})`);
   }
   for (const entry of entries) {
-    if (!entry.isDirectory() || ignoredDirectory(entry.name)) continue;
-    visit(join(directory, entry.name));
+    if (!(!entry.isDirectory() || ignoredDirectory(entry.name))) {
+      visit(join(directory, entry.name));
+    }
   }
 }
 

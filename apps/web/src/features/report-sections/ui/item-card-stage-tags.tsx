@@ -1,6 +1,8 @@
+import type { JSX } from "react";
+
 import type { ItemCardStageTags } from "../model/stage-ownership/stage-tags";
 
-export function ItemCardStageTagsRow(props: ItemCardStageTags) {
+export function ItemCardStageTagsRow(props: ItemCardStageTags): JSX.Element | null {
   if (props.isActivityItem) return null;
   const { stageTags, stageTagsLabel, visibleStageTags, hiddenStageCount } = props;
   // Product items always carry at least one stage. An empty value is not a

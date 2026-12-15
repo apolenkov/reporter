@@ -31,7 +31,13 @@ export function useAutosaveWithStaleRevert({
   readonly ledger: SaveEchoLedger;
   readonly setDraftSection: SetDraftSection;
   readonly handleConflict: () => void;
-}) {
+}): {
+  autosave: AutosaveController & {
+    retrySameAttempt: (token: string) => boolean;
+    isRecoveryBlocked: () => boolean;
+  };
+  setDraftSection: SetDraftSection;
+} {
   const latestServerSectionRef = useRef<ReportSectionReadModel | null | undefined>(null);
   const autosaveRef = useRef<AutosaveController | null>(null);
   useEffect(() => {

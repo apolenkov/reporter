@@ -5,6 +5,7 @@ import type { Request, Response } from "express";
 
 import { createNullLogger } from "../../../lib/logger/logger";
 import { createContextFactory as createContextFactoryImpl } from "../trpc/trpc.context";
+import type { TrpcContext } from "../trpc/trpc.context.js";
 
 const testContextEnv = () => ({
   NODE_ENV: (process.env.NODE_ENV ?? "test") as "development" | "production" | "test",
@@ -17,7 +18,7 @@ const testContextEnv = () => ({
 export function createContextFactory(
   app: INestApplication,
   logger: ReturnType<typeof createNullLogger>,
-) {
+): ({ req }: CreateExpressContextOptions) => Promise<TrpcContext> {
   return createContextFactoryImpl(app, logger, testContextEnv());
 }
 

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import {
   statusDotClassName,
@@ -63,6 +63,21 @@ function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
   );
 }
 
+function HealthOrStages({
+  health,
+  unit,
+}: {
+  readonly health: ReportHealthUnit | undefined;
+  readonly unit: StatusOverviewUnit;
+}): JSX.Element | null {
+  if (health) {
+    const locations = healthLocations(health);
+    if (!locations) return null;
+    return <p className="break-words text-xs text-[var(--color-muted-foreground)]">{locations}</p>;
+  }
+  return <StageSummary unit={unit} />;
+}
+
 function UnitName({
   unit,
   health,
@@ -110,7 +125,7 @@ export function StatusOverviewUnitSummary({
   readonly healthPanelId: string;
   readonly onInspect: OpenHealthDetail;
   readonly headerAction?: ReactNode;
-}) {
+}): JSX.Element {
   const description = unit.activityFields?.description;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -142,15 +157,7 @@ export function StatusOverviewUnitSummary({
           </span>
         ) : null}
       </div>
-      {health ? (
-        healthLocations(health) ? (
-          <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-            {healthLocations(health)}
-          </p>
-        ) : null
-      ) : (
-        <StageSummary unit={unit} />
-      )}
+      <HealthOrStages health={health} unit={unit} />
       {unit.linkedProducts.length > 0 ? (
         <p className="break-words text-xs text-[var(--color-muted-foreground)]">
           Products: {unit.linkedProducts.join(", ")}

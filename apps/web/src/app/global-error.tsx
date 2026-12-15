@@ -2,6 +2,8 @@
 
 import "../styles/app.css";
 
+import type { JSX } from "react";
+
 import { ErrorRecoveryContent } from "./error-recovery-content";
 
 export default function GlobalError({
@@ -10,7 +12,7 @@ export default function GlobalError({
 }: {
   error: Error & { digest?: string };
   reset: () => void;
-}) {
+}): JSX.Element {
   return (
     <html lang="en">
       <body>

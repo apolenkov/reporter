@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type { CreateSeed } from "../../../shared/hooks/dialogs/editable-list-dialog.types";
 import type { ItemColumn } from "../model/lead-submit-readiness/next-week-columns";
 
@@ -17,7 +19,7 @@ export function BoardColumnHeader({
   readOnly,
   showProductAdd,
   onAdd,
-}: BoardColumnHeaderProps) {
+}: BoardColumnHeaderProps): JSX.Element {
   const showAdd = !readOnly && (col.parent.kind === "activity" || showProductAdd);
   return (
     <div className="mb-3 flex min-w-0 items-center gap-2">

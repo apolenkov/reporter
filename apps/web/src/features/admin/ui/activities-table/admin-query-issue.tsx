@@ -1,11 +1,12 @@
 import { RefreshCw } from "lucide-react";
+import type { JSX } from "react";
 
 interface AdminQueryIssueProps {
   readonly description: string;
   readonly onRetry: () => void;
 }
 
-export function AdminQueryIssue({ description, onRetry }: AdminQueryIssueProps) {
+export function AdminQueryIssue({ description, onRetry }: AdminQueryIssueProps): JSX.Element {
   return (
     <section
       className="flex flex-col gap-4 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] p-5"

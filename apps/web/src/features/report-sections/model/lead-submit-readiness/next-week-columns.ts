@@ -69,17 +69,17 @@ function productColumnsFor(
   }));
   const orphanColumns: ItemColumn[] = [];
   for (const [productId, orphanItems] of rowsByProductId) {
-    if (assignedProductIds.has(productId)) continue;
     const firstItem = orphanItems.at(0);
-    if (!firstItem) continue;
-    orphanColumns.push({
-      key: productId,
-      parent: { kind: "product", id: productId },
-      productId,
-      productName: firstItem.productName,
-      activityId: null,
-      items: orphanItems,
-    });
+    if (!assignedProductIds.has(productId) && firstItem) {
+      orphanColumns.push({
+        key: productId,
+        parent: { kind: "product", id: productId },
+        productId,
+        productName: firstItem.productName,
+        activityId: null,
+        items: orphanItems,
+      });
+    }
   }
   return [...assignedColumns, ...orphanColumns];
 }

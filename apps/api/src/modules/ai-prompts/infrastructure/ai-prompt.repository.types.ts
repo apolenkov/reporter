@@ -118,7 +118,10 @@ export const toControl = (value: ControlRecord): StoredAiFeaturePromptControl =>
   history: [],
 });
 
-export const revisionWhere = (featureKey: string, revisionId: string) => ({
+export const revisionWhere = (
+  featureKey: string,
+  revisionId: string,
+): { id: string; featureKey: string } => ({
   id: revisionId,
   featureKey,
 });

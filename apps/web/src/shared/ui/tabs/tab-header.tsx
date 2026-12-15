@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 export interface TabHeaderProps {
   readonly title: string;
@@ -11,7 +12,14 @@ export interface TabHeaderProps {
   readonly testId?: string;
 }
 
-export function TabHeader({ title, description, count, search, actions, testId }: TabHeaderProps) {
+export function TabHeader({
+  title,
+  description,
+  count,
+  search,
+  actions,
+  testId,
+}: TabHeaderProps): JSX.Element {
   const resolvedTestId = testId ?? `${title.toLowerCase().replaceAll(/\s+/g, "-")}-tab-header`;
   return (
     <header
@@ -60,7 +68,7 @@ export function TabSearch({
   ariaLabel,
   label,
   disabled = false,
-}: TabSearchProps) {
+}: TabSearchProps): JSX.Element {
   const field = (
     <input
       type="search"
@@ -83,7 +91,7 @@ export function TabSearch({
 }
 
 /** Small caption shared by labelled header fields. */
-export function FieldCaption({ children }: { readonly children: ReactNode }) {
+export function FieldCaption({ children }: { readonly children: ReactNode }): JSX.Element {
   return (
     <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">{children}</span>
   );
@@ -102,7 +110,13 @@ export interface TabFilterProps {
   readonly ariaLabel?: string;
 }
 
-export function TabFilter({ value, onChange, options, testId, ariaLabel }: TabFilterProps) {
+export function TabFilter({
+  value,
+  onChange,
+  options,
+  testId,
+  ariaLabel,
+}: TabFilterProps): JSX.Element {
   return (
     <select
       value={value}

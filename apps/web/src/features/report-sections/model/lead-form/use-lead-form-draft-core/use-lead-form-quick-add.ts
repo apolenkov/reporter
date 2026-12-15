@@ -44,7 +44,18 @@ function useRiskPrefillState(generation: LeadFormGeneration | null) {
 }
 
 // Modal quick-add only routes through `apply` — not version/dual-state writes.
-export function useLeadFormQuickAdd({ apply, loaded, generation }: UseLeadFormQuickAddArgs) {
+export function useLeadFormQuickAdd({ apply, loaded, generation }: UseLeadFormQuickAddArgs): {
+  quickAdd: (week: "current" | "next") => void;
+  pendingQuickAdd: QuickAddItem | null;
+  quickAddSave: (
+    item: LeadFormLoadedContext["currentWeekItems"][number],
+    options?: { readonly addAnother?: boolean },
+  ) => void;
+  clearQuickAdd: () => void;
+  routeToBlocker: (prefill: Omit<RiskPrefillRequest, "signal">) => void;
+  pendingRiskPrefill: RiskPrefillRequest | null;
+  clearRiskPrefill: () => void;
+} {
   const quickAdd = useQuickAddState(generation);
   const riskPrefill = useRiskPrefillState(generation);
   const quickAddSave = useCallback(

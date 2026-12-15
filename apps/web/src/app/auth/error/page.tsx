@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { JSX } from "react";
 
 interface Props {
   searchParams: Promise<{ reason?: string | string[] }>;
@@ -15,7 +16,7 @@ const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   unauthorized: "You do not have access to this resource.",
 };
 
-export default async function AuthErrorPage({ searchParams }: Props) {
+export default async function AuthErrorPage({ searchParams }: Props): Promise<JSX.Element> {
   const { reason } = await searchParams;
   const resolvedReason = typeof reason === "string" ? reason : "";
 

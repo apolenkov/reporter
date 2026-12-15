@@ -58,20 +58,21 @@ function collectParentIds(
   );
 }
 
+function orderedUnitIds(
+  section: StatusOverviewSection,
+  kind: StatusOverviewUnitKind,
+): readonly string[] {
+  if (kind === "product") return section.projects.map((project) => project.projectId);
+  return section.activities.map((activity) => activity.activityId);
+}
+
 export function collectOrderedStatusOverviewUnitIds(
   current: StatusOverviewSection,
   previous: StatusOverviewSection | null,
   kind: StatusOverviewUnitKind,
 ): readonly string[] {
-  const currentIds =
-    kind === "product"
-      ? current.projects.map((project) => project.projectId)
-      : current.activities.map((activity) => activity.activityId);
-  const previousIds = previous
-    ? kind === "product"
-      ? previous.projects.map((project) => project.projectId)
-      : previous.activities.map((activity) => activity.activityId)
-    : [];
+  const currentIds = orderedUnitIds(current, kind);
+  const previousIds = previous ? orderedUnitIds(previous, kind) : [];
   const sections = previous ? [current, previous] : [current];
   return [...new Set([...currentIds, ...previousIds, ...collectParentIds(sections, kind)])];
 }

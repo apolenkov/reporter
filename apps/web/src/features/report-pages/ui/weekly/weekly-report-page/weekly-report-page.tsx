@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { publishOmissionNote } from "../../../../../shared/lib/format/record-omission-text";
 import { RecordOmissionNotice } from "../../../../../shared/ui/feedback/record-omission-notice";
@@ -229,7 +229,7 @@ export function WeeklyReportPage({
   contextControlsLeading,
   headerContextLabel,
   loadingAudience = "head",
-}: WeeklyReportPageProps) {
+}: WeeklyReportPageProps): JSX.Element | null {
   const page = useWeeklyReportPage({
     reportId,
     redirectToCanonical,

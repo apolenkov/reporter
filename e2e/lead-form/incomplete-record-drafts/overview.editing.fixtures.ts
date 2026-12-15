@@ -50,6 +50,7 @@ import {
   weekControl,
   weekGroups,
 } from "../overview/overview.fixtures.js";
+import type { BrowserSnapshot } from "../overview/snapshot-scope.js";
 
 const IN_PROGRESS = "In progress";
 const STATUS_OVERVIEW = "Status overview";
@@ -73,7 +74,7 @@ export async function startActivity(
   text: string,
   week: Week = "This week",
   parent: string = ACTIVITY,
-) {
+): Promise<void> {
   const entry = week === "This week" ? "current" : "next";
   await openEntry(parent, entry);
   await command(["fill", await namedRef("textbox", entryLabel(parent, entry)), text]);
@@ -84,7 +85,7 @@ export async function addActivity(
   text: string,
   week: Week = "This week",
   parent: string = ACTIVITY,
-) {
+): Promise<void> {
   await startActivity(text, week, parent);
   const form = addForm(week, parent);
   await clickRef(await namedRef("button", "Save", form));
@@ -94,7 +95,7 @@ export async function addActivity(
 
 // A new This week entry is saved as Done (lead-contextual-quick-entry); the
 // flows that need open work first move it to In progress.
-export async function addInProgress(text: string, week: Week = "This week") {
+export async function addInProgress(text: string, week: Week = "This week"): Promise<void> {
   await addActivity(text, week);
   await chooseStatus("This week", text, IN_PROGRESS);
   await waitStatus("This week", text, IN_PROGRESS);
@@ -124,7 +125,7 @@ export async function selectedParent(): Promise<string> {
   return data.value;
 }
 
-export async function waitPlanFailure(name: "Resolve plan" | "Restore plan") {
+export async function waitPlanFailure(name: "Resolve plan" | "Restore plan"): Promise<string> {
   await waitText("Failed to fetch");
   const form = scopeSnapshot(await snapshot(), "form", name);
   assert.equal(scopeCount(form, "alert"), 1);
@@ -132,7 +133,7 @@ export async function waitPlanFailure(name: "Resolve plan" | "Restore plan") {
   return form.snapshot;
 }
 
-export async function fillOutcomeBoundary(label: string, prefix: string) {
+export async function fillOutcomeBoundary(label: string, prefix: string): Promise<string> {
   await waitText(label);
   assert.equal(await getAttr(await namedRef("textbox", label), "maxlength"), "500");
   const boundary = prefix.padEnd(500, "x");
@@ -240,7 +241,7 @@ export async function expandOpenWork(): Promise<void> {
   await expandDisclosure(REGISTER, TERMINAL_SUMMARY);
 }
 
-export async function openWorkRow(text: string) {
+export async function openWorkRow(text: string): Promise<BrowserSnapshot> {
   await expandOpenWork();
   const register = scopeSnapshot(await snapshot(), "region", REGISTER_NAME);
   const matches = scopeSnapshots(register, "listitem").filter((row) => row.snapshot.includes(text));
@@ -272,7 +273,11 @@ export async function openWorkOutcome(text: string, action: string): Promise<voi
   await waitText("Resolve plan");
 }
 
-export async function recoverWork(text: string, action: string, outcome: "Continue" | "Plan next") {
+export async function recoverWork(
+  text: string,
+  action: string,
+  outcome: "Continue" | "Plan next",
+): Promise<void> {
   await openWorkOutcome(text, action);
   await clickRole("button", outcome);
   const recovered = `${text} recovered`;
@@ -324,7 +329,7 @@ export async function waitVerdictReason(label: string): Promise<void> {
   );
 }
 
-export async function fillVerdictReason(label: string, reason: string) {
+export async function fillVerdictReason(label: string, reason: string): Promise<void> {
   await waitVerdictReason(label);
   await command([
     "fill",

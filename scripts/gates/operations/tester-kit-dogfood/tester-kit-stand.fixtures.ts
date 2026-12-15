@@ -25,7 +25,27 @@ const RUN_TIMEOUT = 25_000;
 
 export type Call = readonly string[];
 
-export function createStand() {
+export function createStand(): {
+  root: string;
+  bin: string;
+  state: string;
+  stub: (name: string, body: string) => void;
+  run: (
+    script: string,
+    args?: readonly string[],
+    environment?: Record<string, string>,
+  ) => {
+    calls: Call[];
+    pid: number;
+    output: (string | null)[];
+    stdout: string;
+    stderr: string;
+    status: number | null;
+    signal: NodeJS.Signals | null;
+    error?: Error;
+  };
+  remove: () => void;
+} {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "tester-kit-stand-")));
   const bin = join(root, "bin");
   const state = join(root, "state");

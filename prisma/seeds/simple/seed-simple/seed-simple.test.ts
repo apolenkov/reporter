@@ -1,5 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 
+function rejectWith(reason: unknown): Promise<never> {
+  return new Promise<never>((_resolve, reject) => {
+    Reflect.apply(reject, undefined, [reason]);
+  });
+}
+
 const operationError = new Error("Synthetic operation failure");
 const constructorError = new Error("Synthetic constructor failure");
 const disconnectError = new Error("Synthetic disconnect failure");
@@ -260,7 +266,7 @@ it.each(scenarios)("finalizes the actual simple seed entrypoint: $name", async (
   vi.doMock("../../support/seed-periods/wipe-seed-data.js", () => ({
     wipeSeedData: () => {
       events.push("write");
-      return scenario.primaryFailed ? Promise.reject(scenario.primary) : Promise.resolve();
+      return scenario.primaryFailed ? rejectWith(scenario.primary) : Promise.resolve();
     },
   }));
   vi.doMock("../seed-simple.access-and-policies.js", () => ({

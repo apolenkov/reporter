@@ -1,4 +1,5 @@
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { mapWeeklyReport } from "../../../../features/report-sections/model/weekly-report-groupers/weekly-report";
 import { formatDateTime, joinPeriodLabel } from "../../../../shared/lib/format/format-date";
@@ -21,7 +22,7 @@ interface PrintReportTemplateProps {
 // Server-rendered by design: the renderer's ready contract
 // (data-print-state="ready" + loaded fonts) is satisfied from SSR markup, so
 // PDF conversion never depends on client hydration in the embedded browser.
-export function PrintReportTemplate({ data }: PrintReportTemplateProps) {
+export function PrintReportTemplate({ data }: PrintReportTemplateProps): JSX.Element {
   const view = mapWeeklyReport(data);
   const activityReports = buildPrintActivityReports(data.leadSections);
   const summaryReports = [...view.products, ...activityReports];

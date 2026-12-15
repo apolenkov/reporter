@@ -30,8 +30,13 @@ async function replaceSeedPublishedProjections(
   }
 }
 
-export function parseSeedPublishedSnapshot(value: Prisma.JsonValue | null) {
+function parseSeedPublishedSnapshotImpl(value: Prisma.JsonValue | null) {
   return parsePublishedSnapshot(value);
+}
+export function parseSeedPublishedSnapshot(
+  ...args: Parameters<typeof parseSeedPublishedSnapshotImpl>
+): ReturnType<typeof parseSeedPublishedSnapshotImpl> {
+  return parseSeedPublishedSnapshotImpl(...args);
 }
 
 export function provisionalPublishedSnapshot(input: {

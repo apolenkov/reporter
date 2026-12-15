@@ -17,7 +17,7 @@ import {
   USER_ID,
 } from "./use-lead-form-data.fixture";
 
-export function retryRequiredRead(state: LeadFormRequiredReadState) {
+export function retryRequiredRead(state: LeadFormRequiredReadState): Promise<unknown> {
   if (state.status !== "error") {
     throw new Error("Expected a failed required read");
   }
@@ -54,7 +54,7 @@ export interface HarnessOptions {
   byPeriodQueryFn?: (input: unknown) => unknown;
 }
 
-export function renderData(options: HarnessOptions = {}) {
+function renderDataImpl(options: HarnessOptions = {}) {
   const trpc = buildTRPC(options.active, options.queryFailures, options.byPeriodQueryFn);
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -83,6 +83,11 @@ export function renderData(options: HarnessOptions = {}) {
     { wrapper: Wrapper },
   );
   return { ...rendered, ...trpc, qc, sessionHolder };
+}
+export function renderData(
+  ...args: Parameters<typeof renderDataImpl>
+): ReturnType<typeof renderDataImpl> {
+  return renderDataImpl(...args);
 }
 
 export function trustedViewer(userId: string, role: "lead" | "head" = "lead"): UserSession {

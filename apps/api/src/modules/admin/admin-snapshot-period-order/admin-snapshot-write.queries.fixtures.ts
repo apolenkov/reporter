@@ -56,7 +56,32 @@ export const recoveryExecution = adminSnapshotReminderExecutionSchema.parse({
   updatedAt: executionUpdatedAt,
 });
 
-export const liveExecution = (status: "pending" | "sending" | "sent" | "failed") => ({
+export const liveExecution = (
+  status: "pending" | "sending" | "sent" | "failed",
+): {
+  id: string;
+  ruleId: string;
+  recipientEmail: string;
+  dedupeKey: string;
+  status: "failed" | "sending" | "sent" | "pending";
+  sentAt: Date | null;
+  error: string | null;
+  queuePayload: {
+    readonly contractVersion: 1;
+    readonly kind: "deadline";
+    readonly cycleDate: "2026-04-10";
+    readonly leadName: "Lead Example";
+    readonly reportPeriod: "2026-04-06 → 2026-04-12";
+    readonly deadlineIso: "2026-04-10T09:00:00.000Z";
+    readonly sectionUrl: "https://example.test/lead/report/cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    readonly organization: {
+      readonly shortName: "Demo";
+      readonly fullName: "Example Software Department";
+    };
+  };
+  createdAt: Date;
+  updatedAt: Date;
+} => ({
   id: recoveryExecution.id,
   ruleId: recoveryExecution.ruleId,
   recipientEmail: recoveryExecution.recipientEmail,
@@ -69,7 +94,7 @@ export const liveExecution = (status: "pending" | "sending" | "sent" | "failed")
   updatedAt: new Date("2026-04-10T10:00:00.000Z"),
 });
 
-export function requiredDateRecoverySnapshot() {
+function requiredDateRecoverySnapshotImpl() {
   const deadline = recoveryExecution.scheduledFor;
   const policyId = "10000000-0000-4000-8000-000000000099";
   return {
@@ -122,4 +147,9 @@ export function requiredDateRecoverySnapshot() {
     ],
     reminderExecutions: [recoveryExecution],
   };
+}
+export function requiredDateRecoverySnapshot(): ReturnType<
+  typeof requiredDateRecoverySnapshotImpl
+> {
+  return requiredDateRecoverySnapshotImpl();
 }

@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-const root = join(import.meta.dirname, "../../output/crawl-cli-tests");
+const root = join(import.meta.dirname, "../../../output/crawl-cli-tests");
 const dirs: string[] = [];
 afterEach(() => {
   vi.unstubAllEnvs();

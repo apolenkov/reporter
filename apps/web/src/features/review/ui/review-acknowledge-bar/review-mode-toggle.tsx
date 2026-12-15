@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import {
   segmentClassName,
   SegmentedToggle,
@@ -20,7 +22,7 @@ export function ReviewModeToggle({
 }: {
   readonly value: ReviewMode;
   readonly onChange: (next: ReviewMode) => void;
-}) {
+}): JSX.Element {
   return (
     <SegmentedToggle ariaLabel="Report mode">
       {SEGMENTS.map((segment) => (

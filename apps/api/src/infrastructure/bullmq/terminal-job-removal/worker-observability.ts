@@ -122,7 +122,12 @@ export function extractTraceId(ctx: JobTraceContext): string | undefined {
   return parseTraceParent(ctx.traceparent)?.traceId;
 }
 
-export function describeJobFailureTrace(data: unknown) {
+export function describeJobFailureTrace(data: unknown): {
+  correlationId: string | undefined;
+  traceparent: string | undefined;
+  traceId: string | undefined;
+  logFields: { traceId?: string; correlationId?: string };
+} {
   const ctx = jobTraceCarrier(data);
   const { correlationId, traceparent } = ctx;
   const traceId = extractTraceId(ctx);

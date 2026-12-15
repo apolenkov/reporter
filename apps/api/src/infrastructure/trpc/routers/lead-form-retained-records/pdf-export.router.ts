@@ -12,7 +12,7 @@ export interface PdfExportRouterDeps {
   pdfExportService: PdfExportService;
 }
 
-export function createPdfExportRouter(deps: PdfExportRouterDeps) {
+function createPdfExportRouterImpl(deps: PdfExportRouterDeps) {
   return router({
     // Lead is the data subject, not an exporter — leadershipProcedure only.
     // PDF render is requester-scoped: worker token carries their userId so the
@@ -42,4 +42,9 @@ export function createPdfExportRouter(deps: PdfExportRouterDeps) {
         ),
       ),
   });
+}
+export function createPdfExportRouter(
+  ...args: Parameters<typeof createPdfExportRouterImpl>
+): ReturnType<typeof createPdfExportRouterImpl> {
+  return createPdfExportRouterImpl(...args);
 }

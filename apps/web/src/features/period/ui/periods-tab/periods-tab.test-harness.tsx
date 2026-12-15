@@ -62,7 +62,7 @@ export const archivedRow = makeRow({
 
 // ----- tRPC test double ----------------------------------------------
 
-export function renderTab(args?: {
+function renderTabImpl(args?: {
   active?: PeriodListItem[];
   archive?: PeriodListItem[];
   // Archive page by server input (cursor included); defaults to one page.
@@ -168,4 +168,9 @@ export function renderTab(args?: {
   // qc + the mock proxy let a test wait for a specific query state before it
   // asserts on the rendered surface (an error may not be painted yet).
   return { ...result, captured, qc, trpc: proxy };
+}
+export function renderTab(
+  ...args: Parameters<typeof renderTabImpl>
+): ReturnType<typeof renderTabImpl> {
+  return renderTabImpl(...args);
 }

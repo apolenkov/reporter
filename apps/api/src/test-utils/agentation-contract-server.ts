@@ -31,7 +31,7 @@ export async function connectWithStderrTail(
   client: Client,
   transport: StdioClientTransport,
   timeout: number,
-) {
+): Promise<void> {
   // Bytes, decoded once: decoding per chunk could split a multibyte character.
   let tail = Buffer.alloc(0);
   transport.stderr?.on("data", (chunk: Buffer) => {
@@ -47,7 +47,7 @@ export async function connectWithStderrTail(
   }
 }
 
-export async function startAgentationContractServer() {
+async function startAgentationContractServerImpl() {
   const prisma = createTestPrisma();
   clearOrgCache();
   const actors = ["lead", "lead", "admin"].map((role) => ({
@@ -191,4 +191,9 @@ export async function startAgentationContractServer() {
     });
   }
   return { actors, prisma, client, request, close: () => close() };
+}
+export function startAgentationContractServer(): ReturnType<
+  typeof startAgentationContractServerImpl
+> {
+  return startAgentationContractServerImpl();
 }

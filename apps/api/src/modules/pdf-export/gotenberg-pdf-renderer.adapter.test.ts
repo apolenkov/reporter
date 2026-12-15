@@ -5,7 +5,7 @@ import type { EnvConfig } from "../../infrastructure/config/env.schema.js";
 import { GotenbergPdfRenderer } from "./gotenberg-pdf-renderer.adapter.js";
 import type { PdfRenderRequest } from "./pdf-export/pdf-export.ports.js";
 
-const STUB_ENV = { GOTENBERG_URL: "http://gotenberg:3000" } as EnvConfig;
+const STUB_ENV = { GOTENBERG_URL: "http://gotenberg.test:3000" } as EnvConfig;
 
 const COOKIE = {
   name: "auth",
@@ -17,7 +17,7 @@ const COOKIE = {
 };
 
 const renderInput: PdfRenderRequest = {
-  url: "http://web:3000/print/report-1?jobId=job-1",
+  url: "http://web.test:3000/print/report-1?jobId=job-1",
   cookies: [COOKIE],
   traceId: "job-1",
 };
@@ -46,11 +46,11 @@ describe("GotenbergPdfRenderer", () => {
 
     expect(fetchMock).toHaveBeenCalledOnce();
     const [target, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(target).toBe("http://gotenberg:3000/forms/chromium/convert/url");
+    expect(target).toBe("http://gotenberg.test:3000/forms/chromium/convert/url");
     expect(init.method).toBe("POST");
     expect(init.headers).toEqual({ "Gotenberg-Trace": "job-1" });
     const form = init.body as FormData;
-    expect(form.get("url")).toBe("http://web:3000/print/report-1?jobId=job-1");
+    expect(form.get("url")).toBe("http://web.test:3000/print/report-1?jobId=job-1");
     expect(form.get("paperWidth")).toBe("8.27");
     expect(form.get("paperHeight")).toBe("11.7");
     expect(form.get("printBackground")).toBe("true");

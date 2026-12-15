@@ -7,7 +7,10 @@ import {
 import type { AiProviderCapabilityTestResult, AiProviderTestOutcome } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
-import { aiProviderRevisionSelect } from "./ai-provider/ai-provider.repository.select.js";
+import {
+  type AiProviderRevisionRecord,
+  aiProviderRevisionSelect,
+} from "./ai-provider/ai-provider.repository.select.js";
 import type { EncryptedCredential } from "./ai-provider/credential-codec.js";
 
 export type NewAiProviderRevision = Readonly<{
@@ -83,7 +86,10 @@ export type SetClaimedTestResultInput = SetTestResultInput &
     checks: Prisma.InputJsonValue;
   }>;
 
-export const createDraftRecord = (prisma: PrismaService, input: NewAiProviderRevision) =>
+export const createDraftRecord = (
+  prisma: PrismaService,
+  input: NewAiProviderRevision,
+): Promise<AiProviderRevisionRecord> =>
   prisma.$transaction(async (transaction) => {
     const created = await transaction.aiProviderConfiguration.create({
       data: {
@@ -132,16 +138,19 @@ export const createDraftRecord = (prisma: PrismaService, input: NewAiProviderRev
     return created;
   });
 
-const testedLifecycle = (input: SetTestResultInput): AiProviderLifecycle =>
-  input.currentLifecycle === AiProviderLifecycle.active ||
-  input.currentLifecycle === AiProviderLifecycle.superseded ||
-  input.currentLifecycle === AiProviderLifecycle.preparing
-    ? input.currentLifecycle
-    : input.status === "passed"
-      ? AiProviderLifecycle.validated
-      : input.status === "failed"
-        ? AiProviderLifecycle.failed
-        : AiProviderLifecycle.draft;
+const testedLifecycle = (input: SetTestResultInput): AiProviderLifecycle => {
+  const current = input.currentLifecycle;
+  if (
+    current === AiProviderLifecycle.active ||
+    current === AiProviderLifecycle.superseded ||
+    current === AiProviderLifecycle.preparing
+  ) {
+    return current;
+  }
+  if (input.status === "passed") return AiProviderLifecycle.validated;
+  if (input.status === "failed") return AiProviderLifecycle.failed;
+  return AiProviderLifecycle.draft;
+};
 
 const testEvidenceData = (input: SetTestResultInput): Readonly<Record<string, unknown>> => ({
   embeddingDimensions: input.embeddingDimensions,
@@ -152,7 +161,10 @@ const testEvidenceData = (input: SetTestResultInput): Readonly<Record<string, un
   ...(input.compositeTestIdentity ? { compositeTestIdentity: input.compositeTestIdentity } : {}),
 });
 
-export const setTestResultRecord = (prisma: PrismaService, input: SetTestResultInput) =>
+export const setTestResultRecord = (
+  prisma: PrismaService,
+  input: SetTestResultInput,
+): Promise<AiProviderRevisionRecord> =>
   prisma.$transaction((transaction) => persistTestResult(transaction, input));
 
 const persistTestResult = async (
@@ -188,7 +200,7 @@ const persistTestResult = async (
 export const setClaimedTestResultRecord = (
   prisma: PrismaService,
   input: SetClaimedTestResultInput,
-) => {
+): Promise<AiProviderRevisionRecord | null> => {
   const compositeTestIdentity = input.compositeTestIdentity;
   if (!compositeTestIdentity) return Promise.resolve(null);
   return prisma.$transaction(async (transaction) => {
@@ -230,7 +242,7 @@ export const updateProgressRecord = (
   prisma: PrismaService,
   id: string,
   progress: AiProviderPreparationUpdate,
-) =>
+): Promise<AiProviderRevisionRecord | null> =>
   prisma.$transaction(async (transaction) => {
     const updated = await transaction.aiProviderConfiguration.updateMany({
       where: {

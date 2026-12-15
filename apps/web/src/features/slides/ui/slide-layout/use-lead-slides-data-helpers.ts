@@ -16,6 +16,7 @@ import {
   resolveLeadSlideReportId,
 } from "../../model/lead-slide-periods";
 import { buildLeadDeckModel } from "../../model/lead-slides-deck-model";
+import type { SectionSlideModel } from "../../model/section-slide-contracts";
 
 function isOwnLeadDeck(authorId: string | undefined, currentUserId: string | null): boolean {
   if (authorId === undefined) return true;
@@ -60,7 +61,43 @@ export function useLeadDeckRequest(
 
 // Preserve an explicit report request; otherwise select the active or newest
 // available history option according to the period resolver.
-export function useLeadDeckPeriod(requestedReportId: string | null) {
+export function useLeadDeckPeriod(requestedReportId: string | null): {
+  history:
+    | readonly Readonly<{
+        sectionId: string;
+        reportId: string;
+        periodStart: Date;
+        periodEnd: Date;
+        reportStatus: "draft" | "published";
+        sectionStatus: "draft" | "submitted";
+        submittedAt: Date | null;
+        publishedAt: Date | null;
+        publishedOmissions?:
+          Readonly<{ risks: number; decisions: number; unknown: boolean }> | undefined;
+        retainedDrafts?:
+          | Readonly<{
+              risks: number;
+              decisions: number;
+              readOnlyReason: "archived" | "reopened" | "published" | "not-current";
+            }>
+          | undefined;
+        trafficLights?: Readonly<{ green: number; yellow: number; red: number }> | undefined;
+        itemCount?: number | undefined;
+        riskCount?: number | undefined;
+        decisionCount?: number | undefined;
+        priorityCount?: number | undefined;
+        productCount?: number | undefined;
+        archived?: boolean | undefined;
+        reopened?: boolean | undefined;
+        createdAt?: Date | undefined;
+        updatedAt?: Date | undefined;
+        lastEditAt?: Date | null | undefined;
+      }>[]
+    | undefined;
+  targetReportId: string;
+  isLoading: boolean;
+  isError: boolean;
+} {
   const trpc = useTRPC();
   const activeQ = useQuery(trpc.reports.getActive.queryOptions());
   const historyQ = useQuery(trpc.reports.myHistory.queryOptions({ limit: 50 }));
@@ -95,7 +132,7 @@ export function useLeadDeckPeriod(requestedReportId: string | null) {
 
 // The slide reads for the target report. The cross-author status read is
 // privileged, so it carries its own enablement gate.
-export function useLeadSlideSectionQueries(
+function useLeadSlideSectionQueriesImpl(
   { authorId, isOwnDeck }: LeadDeckRequest,
   targetReportId: string,
 ) {
@@ -124,6 +161,11 @@ export function useLeadSlideSectionQueries(
 
   return { byPeriodQ, crossAuthorsQ };
 }
+export function useLeadSlideSectionQueries(
+  ...args: Parameters<typeof useLeadSlideSectionQueriesImpl>
+): ReturnType<typeof useLeadSlideSectionQueriesImpl> {
+  return useLeadSlideSectionQueriesImpl(...args);
+}
 
 interface LeadDeckSourceData {
   readonly byPeriodData: { section?: ReportSectionReadModel | null } | undefined;
@@ -143,7 +185,7 @@ export function useLeadDeckSlides({
   isOwnDeck,
   isEveryone,
   visibilityHydrated,
-}: LeadDeckSourceData) {
+}: LeadDeckSourceData): SectionSlideModel[] {
   const foreignContentRows = useMemo(
     () => (isOwnDeck && isEveryone && visibilityHydrated ? (foreignContent ?? []) : []),
     [foreignContent, isEveryone, isOwnDeck, visibilityHydrated],

@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import {
   segmentClassName,
   SegmentedToggle,
@@ -20,7 +22,7 @@ export function SubmissionFilterToggle({
 }: {
   readonly value: SubmissionFilter;
   readonly onChange: (next: SubmissionFilter) => void;
-}) {
+}): JSX.Element {
   return (
     <SegmentedToggle ariaLabel="Section filter">
       {SEGMENTS.map((segment) => (
@@ -50,7 +52,7 @@ export function DraftHiddenSignal({
 }: {
   readonly count: number;
   readonly onShowAll: () => void;
-}) {
+}): JSX.Element {
   const isVisible = count > 0;
   const noun = count === 1 ? "section" : "sections";
   const message = isVisible ? `${count} ${noun} in draft, hidden by the Submitted filter.` : "";

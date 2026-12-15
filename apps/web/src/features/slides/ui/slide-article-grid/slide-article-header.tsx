@@ -1,5 +1,6 @@
 import { shortNameFromName, trafficLightToCanonical } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { SlideStatusBadge } from "../../../../shared/ui/feedback/slide-status-badge";
 import type {
@@ -38,7 +39,7 @@ export function SlideGridHeader({
   // Deck-owned controls (fullscreen, period picker) render at the end.
   readonly heroControls?: ReactNode | undefined;
   readonly pageLabel?: string | undefined;
-}) {
+}): JSX.Element {
   const short = grid.onTrack.on < grid.onTrack.total;
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-[var(--color-border-subtle)] pb-3">
@@ -161,7 +162,7 @@ export function SlidePriorityStrip({
 }: {
   readonly grid: SlideGridModel;
   readonly authorsById: ReadonlyMap<string, GridAuthor>;
-}) {
+}): JSX.Element | null {
   if (grid.priorityStrip.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2" data-testid="slide-priority-strip">
@@ -182,7 +183,11 @@ export function SlidePriorityStrip({
 
 // Footer legend: every author on the slide with initials badge, name and an
 // optional role — the suffix is omitted entirely when the role is unknown.
-export function SlideLegend({ authors }: { readonly authors: readonly GridAuthor[] }) {
+export function SlideLegend({
+  authors,
+}: {
+  readonly authors: readonly GridAuthor[];
+}): JSX.Element | null {
   if (authors.length === 0) return null;
   return (
     <div

@@ -40,7 +40,7 @@ export interface StoredDetailRow {
   mitigation?: string | null;
 }
 
-export function makeSaveTx(
+function makeSaveTxImpl(
   updateCount: number,
   reReadResult: FabricatedRow | null,
   lifecycleRows: LifecycleGateRow[] = [OPEN_LIFECYCLE_ROW],
@@ -95,4 +95,9 @@ export function makeSaveTx(
       createMany: noop,
     },
   };
+}
+export function makeSaveTx(
+  ...args: Parameters<typeof makeSaveTxImpl>
+): ReturnType<typeof makeSaveTxImpl> {
+  return makeSaveTxImpl(...args);
 }

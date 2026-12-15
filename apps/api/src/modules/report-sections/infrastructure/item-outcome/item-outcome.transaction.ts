@@ -37,23 +37,52 @@ import {
 
 type Item = ReportSectionReadModel["items"][number];
 
+function parentProjectId(source: Item, command: ResolvePlanInput): string | null {
+  if (command.parent === undefined) return source.projectId ?? null;
+  if (command.parent.kind === "product") return command.parent.id;
+  return null;
+}
+
+function parentActivityId(source: Item, command: ResolvePlanInput): string | null {
+  if (command.parent === undefined) return source.activityId ?? null;
+  if (command.parent.kind === "activity") return command.parent.id;
+  return null;
+}
+
 export function outcomeCandidate(
   source: Item,
   command: ResolvePlanInput,
   transition: ReturnType<typeof resolveItemTransition>,
-) {
-  const projectId =
-    command.parent === undefined
-      ? (source.projectId ?? null)
-      : command.parent.kind === "product"
-        ? command.parent.id
-        : null;
-  const activityId =
-    command.parent === undefined
-      ? (source.activityId ?? null)
-      : command.parent.kind === "activity"
-        ? command.parent.id
-        : null;
+): {
+  text: string;
+  projectId: string | null;
+  activityId: string | null;
+  stageNames: readonly string[];
+  priorityRank: number | null;
+  carriedOver: boolean;
+  resolution: null;
+  outcomeHistory: never[];
+  type: "current" | "next";
+  workflowStatus: "paused" | "planned" | "in_progress" | "postponed" | "done";
+  pausedReason: string | null;
+  nextStepText: string | null;
+  tag: string;
+  id?: string | undefined;
+  stableId?: string | undefined;
+  comments?:
+    | readonly Readonly<
+        Readonly<{
+          id: string;
+          reviewerId: string;
+          text: string;
+          createdAt: Date;
+          reviewerName?: string | undefined;
+        }>
+      >[]
+    | undefined;
+} {
+  const projectId = parentProjectId(source, command);
+  const activityId = parentActivityId(source, command);
   return {
     ...source,
     ...transition.afterState,

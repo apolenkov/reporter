@@ -5,6 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
+import type { JSX } from "react";
 
 import type { StageStatus } from "../../../report-sections";
 import { STAGE_CHIP_BOX_HEIGHT, STATUS_CONFIG } from "../../../report-sections";
@@ -32,7 +33,7 @@ export function CollapsedStagesIndicator({
   statuses,
   colors,
   count,
-}: CollapsedStagesIndicatorProps) {
+}: CollapsedStagesIndicatorProps): JSX.Element {
   return (
     <Tooltip>
       <TooltipTrigger asChild>

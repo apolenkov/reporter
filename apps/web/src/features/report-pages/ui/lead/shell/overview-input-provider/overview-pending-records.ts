@@ -9,6 +9,14 @@ interface PendingRecord {
   overviewFocus: string;
   fields: string;
 }
+function pendingOverviewFocus(
+  product: string | null | undefined,
+  activity: string | null | undefined,
+): string {
+  if (product) return `product:${product}`;
+  if (activity) return `activity:${activity}`;
+  return "report-details";
+}
 function records(section: ReportSectionReadModel) {
   const payload = sectionToDraftPayload(section);
   const indexed = new Map<string, PendingRecord>();
@@ -24,11 +32,7 @@ function records(section: ReportSectionReadModel) {
   ) {
     const { stableId, activityId: activity } = row;
     const id = `unsaved:${kind}:${stableId ?? indexed.size}`;
-    const overviewFocus = product
-      ? `product:${product}`
-      : activity
-        ? `activity:${activity}`
-        : "report-details";
+    const overviewFocus = pendingOverviewFocus(product, activity);
     const old = indexed.get(id);
     indexed.set(id, {
       id,
@@ -44,7 +48,7 @@ function records(section: ReportSectionReadModel) {
   return indexed;
 }
 
-export function overviewPendingRecords(editor: ReadyEditor | null) {
+export function overviewPendingRecords(editor: ReadyEditor | null): PendingRecord[] {
   if (!editor) return [];
   const saved = editor.view.data.byPeriodData?.section;
   if (

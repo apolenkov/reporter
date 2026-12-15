@@ -153,9 +153,12 @@ function useRevokeAllSubmitted() {
   );
 }
 
-export function useDashboardData() {
+function useDashboardDataImpl() {
   return {
     ...useDashboardQueries(),
     revokeAllMutation: useRevokeAllSubmitted(),
   };
+}
+export function useDashboardData(): ReturnType<typeof useDashboardDataImpl> {
+  return useDashboardDataImpl();
 }

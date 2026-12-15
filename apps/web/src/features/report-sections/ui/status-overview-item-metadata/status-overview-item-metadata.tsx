@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { NOT_STARTED_LABEL, STATUS_BADGE } from "../../model/item-card-style";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 
@@ -21,7 +23,11 @@ export function statusOverviewProgressLabel(item: StatusOverviewItem): string {
 }
 
 /** The cancellation reason stays visible on a resolved (Won't do) item. */
-export function ResolutionNote({ item }: { readonly item: StatusOverviewItem }) {
+export function ResolutionNote({
+  item,
+}: {
+  readonly item: StatusOverviewItem;
+}): JSX.Element | null {
   if (!item.resolution) return null;
   return (
     <p className="break-words text-xs text-[var(--color-muted-foreground)]">

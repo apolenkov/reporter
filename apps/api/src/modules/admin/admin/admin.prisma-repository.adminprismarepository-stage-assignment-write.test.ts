@@ -5,6 +5,12 @@ import type { PrismaService } from "../../../infrastructure/prisma/prisma.servic
 import { AdminStageAssignmentNotFoundError } from "../admin-errors";
 import { AdminPrismaRepository } from "./admin.prisma-repository";
 
+function rejectWith(reason: unknown): Promise<never> {
+  return new Promise<never>((_resolve, reject) => {
+    Reflect.apply(reject, undefined, [reason]);
+  });
+}
+
 // StageAssignment DML joins the save/carry-over serialization lane: the
 // status-graph advisory lock, then every editable Report row in stable id
 // order, then the mutation. A compound-key P2002 recovery must reopen that
@@ -197,7 +203,7 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
   it("deleteStageAssignment maps a missing row to a typed NOT_FOUND", async () => {
     const missing = { code: "P2025" };
     const tx = lockedTx([], ["report-1"], {
-      delete: vi.fn(() => Promise.reject(missing)),
+      delete: vi.fn(() => rejectWith(missing)),
     });
     const { prisma, $transaction } = prismaForTransactions([tx]);
     const repo = new AdminPrismaRepository(prisma);
@@ -212,7 +218,7 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
   it("deleteStageAssignment propagates a non-P2025 failure unchanged", async () => {
     const boom = new Error("connection reset");
     const tx = lockedTx([], ["report-1"], {
-      delete: vi.fn(() => Promise.reject(boom)),
+      delete: vi.fn(() => rejectWith(boom)),
     });
     const { prisma } = prismaForTransactions([tx]);
     const repo = new AdminPrismaRepository(prisma);

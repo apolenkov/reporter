@@ -7,6 +7,7 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import type { JSX } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 /** Global toast host for the current light design surface. */
@@ -14,7 +15,7 @@ const Toaster = ({
   theme: themeOverride,
   style: styleOverride,
   ...props
-}: Readonly<ToasterProps>) => {
+}: Readonly<ToasterProps>): JSX.Element => {
   return (
     <Sonner
       theme={themeOverride ?? "light"}

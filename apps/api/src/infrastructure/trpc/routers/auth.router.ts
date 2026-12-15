@@ -1,6 +1,6 @@
 import { publicProcedure, router } from "../trpc/trpc.middleware.js";
 
-export function createAuthRouter() {
+function createAuthRouterImpl() {
   return router({
     me: publicProcedure.query(({ ctx }) => {
       // Null (not throw) so "loaded, no session" ≠ "still loading" and the
@@ -18,4 +18,7 @@ export function createAuthRouter() {
       };
     }),
   });
+}
+export function createAuthRouter(): ReturnType<typeof createAuthRouterImpl> {
+  return createAuthRouterImpl();
 }

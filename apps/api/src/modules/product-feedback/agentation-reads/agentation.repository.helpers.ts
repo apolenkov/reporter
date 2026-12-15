@@ -29,7 +29,7 @@ export async function findDeletionForSync(
   access: FeedbackAccess,
   sessionId: string,
   id: string,
-) {
+): Promise<{ createdAt: Date; annotationId: string | null } | null> {
   return db.agentationEvent.findFirst({
     where: {
       sessionId,
@@ -47,7 +47,7 @@ export async function findDeletionForSync(
   });
 }
 
-export async function findAnnotationForSync(
+async function findAnnotationForSyncImpl(
   db: Db,
   access: FeedbackAccess,
   sessionId: string,
@@ -61,6 +61,11 @@ export async function findAnnotationForSync(
     },
     include: THREAD_MESSAGES_INCLUDE,
   });
+}
+export function findAnnotationForSync(
+  ...args: Parameters<typeof findAnnotationForSyncImpl>
+): ReturnType<typeof findAnnotationForSyncImpl> {
+  return findAnnotationForSyncImpl(...args);
 }
 
 export async function lockAgentationSession(db: Db, sessionId: string): Promise<boolean> {

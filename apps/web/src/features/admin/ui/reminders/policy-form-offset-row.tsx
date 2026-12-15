@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 import {
@@ -155,7 +155,7 @@ export function ReminderOffsetRow({
   readonly form: PolicyFormState;
   readonly onChange: (next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState)) => void;
   readonly onValidityChange?: (valid: boolean) => void;
-}) {
+}): JSX.Element {
   // Offset shown to admins as a positive number + before/after toggle.
   const beforeDeadline = form.offsetMinutes <= 0;
   const unit = getOffsetUnit(form.offsetMinutes);

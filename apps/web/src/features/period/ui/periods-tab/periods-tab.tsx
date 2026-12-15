@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { PeriodListItem } from "@weeklyreport/shared";
-import { useMemo, useState } from "react";
+import { type JSX, useMemo, useState } from "react";
 
 import { formatPeriodLabel, formatPeriodRange } from "../../../../shared/lib/format/format-date";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -175,7 +175,7 @@ function PeriodsTabDialogsSlot({
   );
 }
 
-export function PeriodsTab() {
+export function PeriodsTab(): JSX.Element {
   const [showArchive, setShowArchive] = useState(false);
   const [search, setSearch] = useState("");
   const dialogs = usePeriodDialogState();

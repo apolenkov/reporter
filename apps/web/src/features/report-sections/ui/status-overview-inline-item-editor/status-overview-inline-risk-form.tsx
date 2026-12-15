@@ -1,4 +1,4 @@
-import { type RefObject, useId, useState } from "react";
+import { type JSX, type RefObject, useId, useState } from "react";
 
 import type { RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
@@ -9,7 +9,7 @@ const button =
   "min-h-11 rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:bg-[var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-50";
 type FieldProps = RiskComposerProps & { readonly id: string };
 
-export function StatusOverviewInlineRiskForm(props: RiskComposerProps) {
+export function StatusOverviewInlineRiskForm(props: RiskComposerProps): JSX.Element {
   const { target, view, onSubmit, onCancel } = props;
   const id = useId();
   const primary = useFocusOnMount<HTMLTextAreaElement>();
@@ -84,6 +84,12 @@ export function StatusOverviewInlineRiskForm(props: RiskComposerProps) {
   );
 }
 
+function riskFieldLabel(field: "text" | "impact" | "mitigation"): string {
+  if (field === "text") return "Risk";
+  if (field === "impact") return "Impact";
+  return "Mitigation";
+}
+
 function TextField({
   value,
   view,
@@ -95,7 +101,7 @@ function TextField({
   readonly field: "text" | "impact" | "mitigation";
   readonly inputRef?: RefObject<HTMLTextAreaElement | null>;
 }) {
-  const label = field === "text" ? "Risk" : field === "impact" ? "Impact" : "Mitigation";
+  const label = riskFieldLabel(field);
   return (
     <label className="grid min-w-0 gap-1 text-sm">
       {label}

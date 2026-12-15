@@ -11,7 +11,7 @@ import { useLeadFormDraftCore } from "../../../../../report-sections/model/lead-
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import { useOverviewRecordEditor } from "../use-overview-record-editor/use-overview-record-editor";
 
-export function buildRecordEditorHarness(
+function buildRecordEditorHarnessImpl(
   mutationFn?: NonNullable<Parameters<typeof buildAutosaveHarness>[0]>["mutationFn"],
 ) {
   const server = makeDraftMergeSection();
@@ -91,4 +91,9 @@ export function buildRecordEditorHarness(
     return { record, draft, editor, model };
   }
   return { ...harness, useEditor, server, reply };
+}
+export function buildRecordEditorHarness(
+  ...args: Parameters<typeof buildRecordEditorHarnessImpl>
+): ReturnType<typeof buildRecordEditorHarnessImpl> {
+  return buildRecordEditorHarnessImpl(...args);
 }

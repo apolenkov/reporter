@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type JSX, useRef, useState } from "react";
 
 import { reportHasContent, type WeeklyProductReport } from "../../../../report-sections";
 import type { AccordionReviewContext } from "../../../../review";
@@ -87,7 +87,7 @@ export function ProductAccordion({
   navigationEpoch,
   instanceRootId,
   review,
-}: ProductAccordionProps) {
+}: ProductAccordionProps): JSX.Element {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [toggle, setToggle] = useState<AccordionToggle | null>(null);
   const hasContent = reportHasContent(report);

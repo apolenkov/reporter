@@ -73,7 +73,21 @@ function canSaveIdentity(
   );
 }
 
-export function useOrgIdentityForm() {
+export function useOrgIdentityForm(): {
+  shortNameOver: boolean;
+  fullNameOver: boolean;
+  isSaving: boolean;
+  isSaved: boolean;
+  loadError: boolean;
+  isLoading: boolean;
+  isHydrated: boolean;
+  canSave: boolean;
+  editShortName: (shortName: string) => void;
+  editFullName: (fullName: string) => void;
+  save: () => void;
+  shortName: string;
+  fullName: string;
+} {
   const trpc = useTRPC();
   const orgQuery = useQuery(trpc.admin.getOrganization.queryOptions());
   const [draft, setDraft] = useState<IdentityDraft>();

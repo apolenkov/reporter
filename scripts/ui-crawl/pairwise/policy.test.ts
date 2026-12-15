@@ -14,15 +14,15 @@ const base: ControlInfo = {
 describe("ui-crawl policy", () => {
   it("collapses ids into one page key", () => {
     expect(
-      pageKey("http://x/reporter/report/a0000000-0000-4000-8000-000000000001?mode=slides"),
+      pageKey("http://x.test/reporter/report/a0000000-0000-4000-8000-000000000001?mode=slides"),
     ).toBe("/reporter/report/:id?mode=slides");
-    expect(pageKey("http://x/reports/12")).toBe("/reports/:n");
+    expect(pageKey("http://x.test/reports/12")).toBe("/reports/:n");
   });
 
   it("keeps links on the target origin only", () => {
-    expect(sameOrigin("http://x:8080/a", "http://x:8080")).toBe(true);
-    expect(sameOrigin("http://y/a", "http://x:8080")).toBe(false);
-    expect(sameOrigin("mailto:a@b", "http://x:8080")).toBe(false);
+    expect(sameOrigin("http://x.test:8080/a", "http://x.test:8080")).toBe(true);
+    expect(sameOrigin("http://y.test/a", "http://x.test:8080")).toBe(false);
+    expect(sameOrigin("mailto:a@b", "http://x.test:8080")).toBe(false);
   });
 
   it("presses safe controls and skips others with a reason", () => {

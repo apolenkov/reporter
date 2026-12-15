@@ -8,6 +8,7 @@ import {
   type TrafficLightHistoryOutput,
   trafficLightToCanonical,
 } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
 import { compareBySeverityThenName } from "../../../shared/lib/status/status-order";
@@ -38,6 +39,12 @@ function StatusChange({
   );
 }
 
+function countNounPrefix(count: number, index: number): string {
+  if (index !== 0) return "";
+  if (count === 1) return "project ";
+  return "projects ";
+}
+
 function LatestPeriodSummary({
   period,
   rows,
@@ -59,7 +66,7 @@ function LatestPeriodSummary({
       {counts
         .map(
           ({ status, count }, i) =>
-            `${String(count)} ${i === 0 ? (count === 1 ? "project " : "projects ") : ""}${statusLabel(status, "screen").toLowerCase()}`,
+            `${String(count)} ${countNounPrefix(count, i)}${statusLabel(status, "screen").toLowerCase()}`,
         )
         .join(", ")}
     </p>
@@ -95,7 +102,7 @@ export function TrafficLightHistoryTable({
   periods,
   rows,
   headingId,
-}: TrafficLightHistoryOutput & { readonly headingId: string }) {
+}: TrafficLightHistoryOutput & { readonly headingId: string }): JSX.Element {
   const latestPeriod = periods.at(-1);
   if (latestPeriod === undefined || rows.length === 0) {
     return (

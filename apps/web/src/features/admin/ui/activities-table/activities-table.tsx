@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProjectActivity } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveActivityRow } from "../active-activity-row";
@@ -31,7 +32,7 @@ export function ActivitiesTable({
   onArchive,
   onRestore,
   isArchiving,
-}: ActivitiesTableProps) {
+}: ActivitiesTableProps): JSX.Element {
   return (
     <>
       <div className="space-y-3" data-testid="activities-table">

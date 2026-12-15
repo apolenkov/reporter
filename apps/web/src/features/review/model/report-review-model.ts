@@ -40,13 +40,14 @@ export function distinctReviewGroups(
   const labelsByGroupId = new Map<string, string>();
   for (const section of sections) {
     const groupId = section.groupId;
-    if (!groupId) continue;
-    const label = section.groupName;
-    if (!label) throw new Error(`Live review group ${groupId} has no label`);
-    const priorLabel = labelsByGroupId.get(groupId);
-    if (priorLabel && priorLabel !== label)
-      throw new Error(`Live review group ${groupId} has conflicting labels`);
-    labelsByGroupId.set(groupId, label);
+    if (!!groupId) {
+      const label = section.groupName;
+      if (!label) throw new Error(`Live review group ${groupId} has no label`);
+      const priorLabel = labelsByGroupId.get(groupId);
+      if (priorLabel && priorLabel !== label)
+        throw new Error(`Live review group ${groupId} has conflicting labels`);
+      labelsByGroupId.set(groupId, label);
+    }
   }
   return [...labelsByGroupId].map(([groupId, label]) => ({ groupId, label }));
 }

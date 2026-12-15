@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { createNullLogger } from "../../../lib/logger/logger.js";
@@ -88,14 +88,19 @@ describe("AdminPrismaRepository.createPeriodManual — reminder parity", () => {
     );
   });
 
-  it.each(["published", "archived", "widened-state"])(
+  it.each(["published", "archived", "widened-state"] as const)(
     "rejects direct repository state %s before persistence",
     async (periodState) => {
       const prisma = fakePrisma();
       const repo = new AdminPrismaRepository(prisma);
       const widenedInput = { ...INPUT, periodState };
+      expectTypeOf(widenedInput).not.toExtend<
+        Parameters<AdminPrismaRepository["createPeriodManual"]>[0]
+      >();
 
-      await expect(repo.createPeriodManual(widenedInput as never)).rejects.toMatchObject({
+      await expect(
+        Reflect.apply(repo.createPeriodManual, repo, [widenedInput]),
+      ).rejects.toMatchObject({
         name: "ZodError",
       });
       expect(prisma.report.create).not.toHaveBeenCalled();
@@ -107,7 +112,9 @@ describe("AdminPrismaRepository.createPeriodManual — reminder parity", () => {
 describe("AdminPrismaRepository period writers — overlap translation", () => {
   function periodUpdatePrisma(error: unknown): PrismaService {
     const report = {
-      updateMany: vi.fn(() => Promise.reject(error)),
+      updateMany: vi.fn(() =>
+        Promise.reject(error instanceof Error ? error : new Error(String(error), { cause: error })),
+      ),
       findUniqueOrThrow: vi.fn(),
     };
     return {

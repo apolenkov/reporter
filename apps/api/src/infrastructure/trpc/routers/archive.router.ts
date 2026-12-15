@@ -83,11 +83,16 @@ function buildUnarchiveReportProcedure(deps: ArchiveRouterDeps) {
     );
 }
 
-export function createArchiveRouter(deps: ArchiveRouterDeps) {
+function createArchiveRouterImpl(deps: ArchiveRouterDeps) {
   return router({
     list: buildListProcedure(deps),
     detail: buildDetailProcedure(deps),
     archiveReport: buildArchiveReportProcedure(deps),
     unarchiveReport: buildUnarchiveReportProcedure(deps),
   });
+}
+export function createArchiveRouter(
+  ...args: Parameters<typeof createArchiveRouterImpl>
+): ReturnType<typeof createArchiveRouterImpl> {
+  return createArchiveRouterImpl(...args);
 }

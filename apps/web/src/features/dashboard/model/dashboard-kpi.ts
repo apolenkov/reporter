@@ -25,6 +25,12 @@ function formatRelativeDeadline(deadline: Date, now: Date): string {
   return `${hours}h`;
 }
 
+function deadlineLabelFor(isEditablePeriod: boolean, deadline: Date | null, now: Date): string {
+  if (!isEditablePeriod) return "Closed";
+  if (deadline === null) return "No deadline";
+  return formatRelativeDeadline(deadline, now);
+}
+
 export function buildKpiData(
   weeklyReport: WeeklyReportReadModel,
   now: Date,
@@ -49,11 +55,7 @@ export function buildKpiData(
   const isEditablePeriod =
     weeklyReport.periodStatus === "open" || weeklyReport.periodStatus === "reopened";
   // A cleared deadline is an explicit state, not a countdown of zero.
-  const deadlineLabel = !isEditablePeriod
-    ? "Closed"
-    : weeklyReport.deadline === null
-      ? "No deadline"
-      : formatRelativeDeadline(weeklyReport.deadline, now);
+  const deadlineLabel = deadlineLabelFor(isEditablePeriod, weeklyReport.deadline, now);
   const deadlineTime =
     weeklyReport.deadline === null ? "—" : formatTimestampShort(weeklyReport.deadline);
 

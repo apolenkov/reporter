@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { useCallback } from "react";
+import { type JSX, useCallback } from "react";
 
 import { ActivityStatusPills, type CrossAuthorEntry } from "../../../../../period";
 import type {
@@ -96,7 +96,7 @@ export function LeadOverviewSupportSections({
   visibilityHydrated,
   crossAuthorEntries,
   pendingInput,
-}: LeadOverviewSupportSectionsProps) {
+}: LeadOverviewSupportSectionsProps): JSX.Element {
   const supportReadOnly = viewModel.isReadOnly || pendingInput;
   const stagesForProduct = useCallback<StagesForProduct>(
     (productId) => ownedStagesForProject(draftSection, productId),

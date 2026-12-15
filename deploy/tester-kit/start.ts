@@ -84,10 +84,11 @@ async function resolveImages(images: Images): Promise<void> {
   if (registry !== "wr") return;
   for (const image of ["api", "migrate", "web", "backup"]) {
     const args = ["image", "inspect", `wr/${image}:${tag}`];
-    if ((await run("docker", args, QUIET)) === 0) continue;
-    fail(
-      `Image wr/${image}:${tag} is missing: run deploy/tester-kit/build-images.ts --tag ${tag}.`,
-    );
+    if ((await run("docker", args, QUIET)) !== 0) {
+      fail(
+        `Image wr/${image}:${tag} is missing: run deploy/tester-kit/build-images.ts --tag ${tag}.`,
+      );
+    }
   }
 }
 

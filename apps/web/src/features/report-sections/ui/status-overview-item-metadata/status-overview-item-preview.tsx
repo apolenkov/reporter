@@ -1,6 +1,6 @@
 import { Popover, PopoverAnchor } from "@weeklyreport/ui/components/ui/popover";
 import { MessageSquare } from "lucide-react";
-import { useContext, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type JSX, useContext, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
 import { overviewMoveReason } from "../../model/lead-submit-readiness/overview-move-reason";
@@ -229,7 +229,7 @@ function RecordPreview(props: ActionProps) {
   );
 }
 
-export function StatusOverviewItemPreview(props: ActionProps) {
+export function StatusOverviewItemPreview(props: ActionProps): JSX.Element {
   return (
     <RecordPreview
       key={`${props.item.source}:${props.item.stableId ?? props.item.key}`}

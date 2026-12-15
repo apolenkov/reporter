@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type {
   ParentActivityOption,
   RecordParent,
@@ -77,7 +79,7 @@ export function ParentPicker({
   products,
   activities = [],
   onChange,
-}: ParentPickerProps) {
+}: ParentPickerProps): JSX.Element {
   const hasActivities = activities.length > 0;
   const label = hasActivities ? "Parent" : "Product";
   const totalOptions = products.length + activities.length;

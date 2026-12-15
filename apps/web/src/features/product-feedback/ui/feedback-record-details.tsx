@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { FeedbackCaptureEvidence } from "./feedback-capture-evidence";
 import type { FeedbackCardItem } from "./feedback-record-card";
 
@@ -19,7 +21,7 @@ export function FeedbackRecordDetails({
 }: {
   readonly item: FeedbackCardItem;
   readonly hasCapture: boolean;
-}) {
+}): JSX.Element {
   const renderedContext =
     item.agentationContext !== null && Object.values(item.agentationContext).some(Boolean)
       ? item.agentationContext

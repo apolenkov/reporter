@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 
+import type { HookResult } from "../../../../../../shared/lib/query/hook-result";
 import {
   buildStatusOverviewLineage,
   ownedStagesForProject,
@@ -70,7 +71,7 @@ function usePendingActivityIds() {
   return { pendingActivityIds, onActivityFieldsPendingChange };
 }
 
-export function useOverviewController({
+function useOverviewControllerImpl({
   targetReportId,
   output,
   editor,
@@ -139,6 +140,11 @@ export function useOverviewController({
     onActivityFieldsChange: buildActivityFieldsChange(readyEditor),
     onActivityFieldsPendingChange,
   };
+}
+export function useOverviewController(
+  ...args: Parameters<typeof useOverviewControllerImpl>
+): HookResult<typeof useOverviewControllerImpl> {
+  return useOverviewControllerImpl(...args);
 }
 
 function useOverviewEditing({

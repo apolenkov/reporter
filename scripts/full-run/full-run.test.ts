@@ -128,7 +128,7 @@ describe("statistics merge", () => {
 
 describe("jev second-judge signals", () => {
   const doc = (extra: Record<string, unknown>): string =>
-    JSON.stringify({ final_url: "http://x/reports", steps: [], ...extra });
+    JSON.stringify({ final_url: "http://x.test/reports", steps: [], ...extra });
 
   it("is quiet for a read-only visit with only prefetch aborts", () => {
     const raw = doc({
@@ -140,7 +140,7 @@ describe("jev second-judge signals", () => {
 
   it("flags clicks, leaving the page, getting stuck and real failures", () => {
     const raw = doc({
-      final_url: "http://x/reporter/report/1",
+      final_url: "http://x.test/reporter/report/1",
       steps: [{ executed_action: "click_e6", stuck: 0.9 }],
       console_events: [{ type: "request_failed", text: "GET /x 500" }],
     });

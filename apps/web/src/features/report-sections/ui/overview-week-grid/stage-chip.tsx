@@ -6,6 +6,7 @@ import {
   TooltipTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import type { CSSProperties } from "react";
+import type { JSX } from "react";
 
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import {
@@ -136,7 +137,12 @@ function chipVisualState(
   };
 }
 
-export function StageChip({ stage, onStatusChange, readOnly = false, rawStatus }: StageChipProps) {
+export function StageChip({
+  stage,
+  onStatusChange,
+  readOnly = false,
+  rawStatus,
+}: StageChipProps): JSX.Element {
   const { isEditable, isEmpty, isLocked, effectiveRawStatus, coveredByRisk, coverageSuffix } =
     chipVisualState(stage, readOnly, rawStatus);
   const accessibleName = chipAccessibleName(stage, coverageSuffix, readOnly);

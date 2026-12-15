@@ -24,7 +24,12 @@ function hostState(): string {
 const RESTART_FLAGS = ["launched", "relaunchedBrowser", "restartedBackground"];
 
 /** What went wrong with the browser during a run: slow calls and restarts, for the speed profile. */
-export function createDiagnostics(label: string) {
+export function createDiagnostics(label: string): {
+  stalls: { kind: string; ms: number; at: string }[];
+  restarts: { kind: string; flags: string; at: string }[];
+  noteCall(kind: string, ms: number): void;
+  noteLifecycle(entry: unknown, kind: string): void;
+} {
   /** Calls slower than STALL_MS. */
   const stalls: { kind: string; ms: number; at: string }[] = [];
   /** agent-browser reports in every result when it had to start Chrome or its daemon again. */

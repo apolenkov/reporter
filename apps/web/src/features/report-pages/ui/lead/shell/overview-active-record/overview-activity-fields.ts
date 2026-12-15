@@ -9,7 +9,9 @@ export interface ActivityWeeklyFieldsChange {
 
 // Bridges the Overview activity editor to the canonical lead-form draft:
 // title and description apply as one patch pair so autosave persists both.
-export function buildActivityFieldsChange(editor: ReadyEditor | null) {
+export function buildActivityFieldsChange(
+  editor: ReadyEditor | null,
+): ((activityId: string, next: ActivityWeeklyFieldsChange) => void) | undefined {
   if (!editor) return undefined;
   return (activityId: string, next: ActivityWeeklyFieldsChange): void => {
     editor.view.draftActions.onActivityTitleChange(activityId, next.titleOverride);

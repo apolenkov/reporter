@@ -22,7 +22,7 @@ export const adminSession: UserSession = {
 };
 
 // Drive the live adminProcedure, not a router copy — heads get FORBIDDEN.
-export function buildAdminCaller(service: SnapshotAdminService, session: UserSession) {
+function buildAdminCallerImpl(service: SnapshotAdminService, session: UserSession) {
   const deps = { snapshotAdminService: service } as unknown as Parameters<
     typeof createAppRouter
   >[0];
@@ -35,6 +35,11 @@ export function buildAdminCaller(service: SnapshotAdminService, session: UserSes
     isPdfExport: false,
     pdfReportId: null,
   });
+}
+export function buildAdminCaller(
+  ...args: Parameters<typeof buildAdminCallerImpl>
+): ReturnType<typeof buildAdminCallerImpl> {
+  return buildAdminCallerImpl(...args);
 }
 
 export const headSession: UserSession = {

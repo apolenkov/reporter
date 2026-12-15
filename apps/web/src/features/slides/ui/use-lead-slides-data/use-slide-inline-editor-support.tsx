@@ -8,9 +8,15 @@ import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-err
 import { invalidateLeadForm } from "../../../../shared/lib/query/cache-keys";
 import { isConflictError } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
-import { type MappedLeadForm, sectionToDraftPayload } from "../../../report-sections";
+import {
+  type MappedLeadForm,
+  type Product,
+  type RiskEntry,
+  sectionToDraftPayload,
+} from "../../../report-sections";
 import { useStoredDraftLedger } from "../../../report-sections/client";
 import type { GridRowEditableRef } from "../../model/slide-grid-authors/slide-grid-rows";
+import type { SlideInlineEditRecord } from "../../model/slide-grid-authors/slide-inline-edit";
 import {
   ownedStagesForProduct,
   ownPeriodRanks,
@@ -32,7 +38,14 @@ export function useSlideDraftSaveMutation({
 }: {
   readonly refetchSection: () => Promise<unknown>;
   readonly onSaved: (sectionId: string) => void;
-}) {
+}): {
+  saveDraftSection: (
+    section: ReportSectionReadModel,
+    nextSection: ReportSectionReadModel,
+    operation: SaveOperation,
+  ) => void;
+  isPending: boolean;
+} {
   const trpc = useTRPC();
   const qc = useQueryClient();
   const ledger = useStoredDraftLedger();
@@ -119,7 +132,15 @@ export function useInlineEditDialogData({
   readonly formData: MappedLeadForm | null;
   readonly inlineEditRef: GridRowEditableRef | null;
   readonly pendingDeleteRef: GridRowEditableRef | null;
-}) {
+}): {
+  dialogActivities: readonly { id: string; name: string }[];
+  inlineEditRecord: SlideInlineEditRecord | null;
+  pendingDeleteRecord: SlideInlineEditRecord | null;
+  stagesForProduct: (productId: string) => readonly string[];
+  dialogProducts: Product[];
+  dialogRanks: readonly number[];
+  dialogRisks: RiskEntry[];
+} {
   const fromFormData = useMemo(
     () => ({
       dialogProducts: formData ? toDialogProducts(formData) : [],

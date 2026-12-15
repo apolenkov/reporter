@@ -21,7 +21,25 @@ export function buildItemDialogProps({
   readonly dialog: UseEditableListDialogResult<KanbanItem>;
   readonly handlers: EditableListHandlers<KanbanItem>;
   readonly week: "current" | "next";
-}) {
+}): {
+  dialogKey: string;
+  open: boolean;
+  editItem: KanbanItem | null;
+  products: readonly Product[];
+  activities: readonly { id: string; name: string }[] | undefined;
+  week: "next" | "current";
+  currentUserName: string | undefined;
+  createSeedProductId: string | undefined;
+  createSeedActivityId: string | undefined;
+  stagesForProduct: ((productId: string) => readonly string[]) | undefined;
+  ownPeriodRanks: readonly number[] | undefined;
+  risks: readonly RiskEntry[] | undefined;
+  onSave: (next: KanbanItem) => void;
+  onCancel: () => void;
+  pendingDelete: KanbanItem | null;
+  onConfirmDelete: () => void;
+  onCancelDelete: () => void;
+} {
   const { dialogState } = dialog;
   const isEdit = dialogState.open && dialogState.mode === "edit";
   const isCreate = dialogState.open && dialogState.mode === "create";

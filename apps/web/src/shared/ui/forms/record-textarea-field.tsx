@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "react";
 
 const TEXTAREA_BORDER_ERROR =
   "border-[var(--color-destructive)] focus:border-[var(--color-destructive)] focus:shadow-[var(--shadow-focus-destructive)]";
@@ -87,7 +87,7 @@ export function RecordTextareaField({
   describedBy,
   fill = true,
   disabled = false,
-}: RecordTextareaFieldProps) {
+}: RecordTextareaFieldProps): JSX.Element {
   const errorId = `${id}-error`;
   const limitId = `${id}-limit`;
   const hintId = `${id}-hint`;

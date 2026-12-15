@@ -1,5 +1,5 @@
 import type { CanonicalStatus } from "@weeklyreport/shared";
-import { createElement } from "react";
+import { createElement, type JSX } from "react";
 
 import {
   statusIcon,
@@ -15,7 +15,7 @@ export function SlideStatusBadge({
 }: {
   readonly status: CanonicalStatus;
   readonly labelVariant: StatusLabelVariant;
-}) {
+}): JSX.Element {
   const Icon = statusIcon(status);
   return (
     <span

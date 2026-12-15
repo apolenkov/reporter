@@ -124,7 +124,7 @@ async function setup(server = { current: makeSection() as ReportSectionReadModel
   return { ...rendered, ready, requests, port, client, server };
 }
 
-async function updateEditor(change: () => void | Promise<unknown>): Promise<void> {
+async function updateEditor(change: () => Promise<unknown> | undefined): Promise<void> {
   await act(async () => {
     await change();
   });

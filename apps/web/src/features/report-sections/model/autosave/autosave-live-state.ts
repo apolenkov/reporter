@@ -209,7 +209,23 @@ function retrySameAttempt(live: AutosaveLiveState, token: string): boolean {
   return request !== null;
 }
 
-export function createAutosaveEngine(args: UseLeadFormAutosaveArgs, sinks: AutosaveSinks) {
+export function createAutosaveEngine(
+  args: UseLeadFormAutosaveArgs,
+  sinks: AutosaveSinks,
+): {
+  stamp: (next: UseLeadFormAutosaveArgs, mutation: AutosaveLiveState["mutation"]) => void;
+  onSaveSuccess: (saved: ReportSectionReadModel, request: AutosaveRequest) => void;
+  onSaveError: (err: unknown, request: AutosaveRequest) => void;
+  armDebounce: (payloadKey: string, reportSectionId: string, debounceMs: number) => () => void;
+  forceSave: () => Promise<void>;
+  savePersisted: (token: string) => Promise<PersistedSaveResult>;
+  isRecoveryBlocked: () => boolean;
+  retrySameAttempt: (token: string) => boolean;
+  abandonPersisted: (token: string) => void;
+  primeBaseline: (savedKey: string) => void;
+  adoptBaseline: (savedKey: string, source: "read" | "write") => void;
+  dispose: () => void;
+} {
   const live = createInitialAutosaveState(args, sinks);
   return {
     // Re-sync every live value from the latest committed args.

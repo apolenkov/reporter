@@ -46,6 +46,12 @@ const PREFIX_HISTORY = "weeklyreport:analytics:traffic-light:v2:";
 const PREFIX_VELOCITY = "weeklyreport:analytics:lead-velocity:v2:";
 const PREFIX_COMPARISON = "weeklyreport:analytics:period-comparison:v2:";
 
+function compareCodeUnits(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 // Sort keys at every nesting depth — JSON.stringify key whitelist would drop nested keys.
 export function stableHash(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
@@ -57,7 +63,7 @@ function stableHashObject(record: Record<string, unknown>): string {
   // Default code-unit sort spelled as a comparator — deterministic across
   // locales (localeCompare is not), which stable cache-key hashing requires.
   const entries = Object.keys(record)
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    .sort(compareCodeUnits)
     .filter((key) => record[key] !== undefined)
     .map((key) => `${JSON.stringify(key)}:${stableHash(record[key])}`);
   return `{${entries.join(",")}}`;

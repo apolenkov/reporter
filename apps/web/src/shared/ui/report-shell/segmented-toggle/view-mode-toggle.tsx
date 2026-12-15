@@ -2,6 +2,7 @@
 
 import { FileText, LayoutGrid, ListTree, Pencil } from "lucide-react";
 import Link from "next/link";
+import type { JSX } from "react";
 
 import { segmentClassName, SegmentedToggle } from "./segmented-toggle";
 
@@ -22,7 +23,7 @@ export function ViewModeToggle({
   mode = "edit",
   readOnly = false,
   desktopLabels = false,
-}: ViewModeToggleProps) {
+}: ViewModeToggleProps): JSX.Element {
   // <Link> segments keep middle-click / open-in-new-tab; slides is its own route.
   const reportLabel = readOnly ? "Report" : "Edit";
   const labelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";

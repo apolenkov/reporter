@@ -6,6 +6,7 @@ import { type AdminSnapshot, reminderQueuePayloadSchema } from "@weeklyreport/sh
 import { AdminSnapshotConflictError } from "../admin-errors.js";
 
 type SnapshotExecution = AdminSnapshot["reminderExecutions"][number];
+type StoredExecutionRow = Prisma.ReminderExecutionGetPayload<Record<string, never>>;
 type StoredExecutionStatus = "pending" | "sending" | "sent" | "failed";
 
 const executionStatusToStored: Record<SnapshotExecution["status"], StoredExecutionStatus> = {
@@ -133,6 +134,50 @@ async function lockExecutions(
   );
 }
 
+async function applyReminderExecution(
+  tx: Prisma.TransactionClient,
+  execution: SnapshotExecution,
+  existing: StoredExecutionRow | undefined,
+): Promise<void> {
+  const data = {
+    ruleId: execution.ruleId,
+    recipientEmail: execution.recipientEmail,
+    dedupeKey: execution.dedupeKey,
+    status: executionStatusToStored[execution.status],
+    sentAt: execution.sentAt,
+    error: execution.errorMessage,
+    queuePayload: execution.queuePayload as Prisma.InputJsonValue,
+    createdAt: execution.createdAt,
+    updatedAt: execution.updatedAt,
+  };
+  if (!existing) {
+    await tx.reminderExecution.create({
+      data: { id: execution.id, ...data },
+    });
+    return;
+  }
+  assertExecutionIdentity(existing, execution);
+  if (!snapshotLifecycleWins(existing, execution)) return;
+  const update = await tx.reminderExecution.updateMany({
+    where: {
+      id: execution.id,
+      status: existing.status,
+      updatedAt: existing.updatedAt,
+    },
+    data: {
+      status: data.status,
+      sentAt: data.sentAt,
+      error: data.error,
+      updatedAt: data.updatedAt,
+    },
+  });
+  if (update.count !== 1) {
+    throw new AdminSnapshotConflictError(
+      `Reminder execution ${execution.id} changed during recovery.`,
+    );
+  }
+}
+
 /** Restores exact execution identity while advancing lifecycle monotonically. */
 export async function upsertReminderExecutions(
   tx: Prisma.TransactionClient,
@@ -157,44 +202,6 @@ export async function upsertReminderExecutions(
 
   for (const execution of reminderExecutions) {
     assertDedupeOwnership(existingByDedupe.get(execution.dedupeKey), execution);
-    const existing = existingById.get(execution.id);
-    const data = {
-      ruleId: execution.ruleId,
-      recipientEmail: execution.recipientEmail,
-      dedupeKey: execution.dedupeKey,
-      status: executionStatusToStored[execution.status],
-      sentAt: execution.sentAt,
-      error: execution.errorMessage,
-      queuePayload: execution.queuePayload as Prisma.InputJsonValue,
-      createdAt: execution.createdAt,
-      updatedAt: execution.updatedAt,
-    };
-    if (!existing) {
-      await tx.reminderExecution.create({
-        data: { id: execution.id, ...data },
-      });
-      continue;
-    }
-
-    assertExecutionIdentity(existing, execution);
-    if (!snapshotLifecycleWins(existing, execution)) continue;
-    const update = await tx.reminderExecution.updateMany({
-      where: {
-        id: execution.id,
-        status: existing.status,
-        updatedAt: existing.updatedAt,
-      },
-      data: {
-        status: data.status,
-        sentAt: data.sentAt,
-        error: data.error,
-        updatedAt: data.updatedAt,
-      },
-    });
-    if (update.count !== 1) {
-      throw new AdminSnapshotConflictError(
-        `Reminder execution ${execution.id} changed during recovery.`,
-      );
-    }
+    await applyReminderExecution(tx, execution, existingById.get(execution.id));
   }
 }

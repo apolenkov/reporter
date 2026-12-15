@@ -33,6 +33,17 @@ function repeatedCursor(
   return next !== null && next !== undefined && pageParams?.includes(next) === true;
 }
 
+function openWorkError(
+  cursorLoop: boolean,
+  pageFailed: boolean,
+  queryError: unknown,
+): string | null {
+  if (cursorLoop)
+    return "Earlier periods returned a repeated cursor. The open-work register may be incomplete.";
+  if (!pageFailed) return null;
+  return queryError instanceof Error ? queryError.message : "Open work could not be loaded.";
+}
+
 /** Automatically exhausts report-keyset pages so gaps never truncate the register. */
 export function useOpenWorkRegister(
   reportId: string,
@@ -78,13 +89,7 @@ export function useOpenWorkRegister(
     () => projectOpenWorkRegister(occurrences, currentItems),
     [currentItems, occurrences],
   );
-  const error = cursorLoop
-    ? "Earlier periods returned a repeated cursor. The open-work register may be incomplete."
-    : pageFailed
-      ? queryError instanceof Error
-        ? queryError.message
-        : "Open work could not be loaded."
-      : null;
+  const error = openWorkError(cursorLoop, pageFailed, queryError);
 
   return {
     openItems: register.openItems,

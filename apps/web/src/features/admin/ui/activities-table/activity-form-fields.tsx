@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { type ActivityFormData, toggleLinkedProduct } from "../../model/activity-form";
 import type { AdminGroupView, AdminProductView } from "../../model/admin-types/admin-types";
 
@@ -169,7 +171,7 @@ export function ActivityFormFields({
   readonly groups: readonly AdminGroupView[];
   readonly products: readonly AdminProductView[];
   readonly groupLockedByLeads: boolean;
-}) {
+}): JSX.Element {
   return (
     <div className="mt-4 space-y-4">
       <ActivityNameField value={form.name} onChange={(name) => onFormChange({ ...form, name })} />

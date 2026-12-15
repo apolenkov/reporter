@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { pluralize } from "../../../../shared/lib/format/pluralize";
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
 import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
@@ -18,7 +20,7 @@ export function RemindersTabHeader({
   onSearchChange,
   onNewReminder,
   newReminderDisabled,
-}: RemindersTabHeaderProps) {
+}: RemindersTabHeaderProps): JSX.Element {
   return (
     <TabHeader
       title="Reminders"

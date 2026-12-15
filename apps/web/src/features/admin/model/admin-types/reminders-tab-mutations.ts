@@ -20,7 +20,7 @@ export function toggledPayload(policy: AdminReminderPolicyView): ReminderPolicy 
   };
 }
 
-export function useReminderPolicyMutations(onRowSettled: (policyId: string) => void) {
+function useReminderPolicyMutationsImpl(onRowSettled: (policyId: string) => void) {
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -50,4 +50,9 @@ export function useReminderPolicyMutations(onRowSettled: (policyId: string) => v
   );
 
   return { editorSaveMut, toggleMut, removeMut };
+}
+export function useReminderPolicyMutations(
+  ...args: Parameters<typeof useReminderPolicyMutationsImpl>
+): ReturnType<typeof useReminderPolicyMutationsImpl> {
+  return useReminderPolicyMutationsImpl(...args);
 }

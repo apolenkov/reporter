@@ -6,10 +6,15 @@ export interface ActivityRouterDeps {
   readonly activityService: ActivityService;
 }
 
-export function createActivityRouter(deps: ActivityRouterDeps) {
+function createActivityRouterImpl(deps: ActivityRouterDeps) {
   return router({
     live: headProcedure.query(({ ctx }) =>
       withDomainErrorMapping(() => deps.activityService.getLiveActivity(ctx.session)),
     ),
   });
+}
+export function createActivityRouter(
+  ...args: Parameters<typeof createActivityRouterImpl>
+): ReturnType<typeof createActivityRouterImpl> {
+  return createActivityRouterImpl(...args);
 }

@@ -1,7 +1,12 @@
 import { normalizeFeedbackPath } from "@weeklyreport/shared";
 import { z } from "zod";
 
-export function requestedFeedbackLocation(value: string | undefined, frontendOrigin: string) {
+export function requestedFeedbackLocation(
+  value: string | undefined,
+  frontendOrigin: string,
+):
+  | { normalizedUrl: string; focusId: string | undefined }
+  | { normalizedUrl: undefined; focusId: undefined } {
   if (!value) return { normalizedUrl: undefined, focusId: undefined };
   return z
     .string()

@@ -53,15 +53,24 @@ import { queryOwnDraftSection } from "./own-draft-section.query.js";
 export class LeadFormPrismaRepository implements LeadFormRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  resolvePlan(command: ResolvePlanInput, userId: string) {
+  resolvePlan(
+    command: ResolvePlanInput,
+    userId: string,
+  ): ReturnType<LeadFormRepository["resolvePlan"]> {
     return resolvePlanTx(this.prisma, command, userId);
   }
 
-  restorePlan(command: RestorePlanInput, userId: string) {
+  restorePlan(
+    command: RestorePlanInput,
+    userId: string,
+  ): ReturnType<LeadFormRepository["restorePlan"]> {
     return restorePlanTx(this.prisma, command, userId);
   }
 
-  promotePlan(command: PromotePlanInput, userId: string) {
+  promotePlan(
+    command: PromotePlanInput,
+    userId: string,
+  ): ReturnType<LeadFormRepository["promotePlan"]> {
     return promotePlanTx(this.prisma, command, userId);
   }
 

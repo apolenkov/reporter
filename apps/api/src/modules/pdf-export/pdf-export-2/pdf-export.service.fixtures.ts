@@ -22,6 +22,7 @@ import {
 } from "../pdf-export/pdf-export.ports.js";
 import { PdfExportService } from "./pdf-export.service";
 import { verifyPdfExportToken as verifyPdfExportTokenImpl } from "./pdf-export.token";
+import type { PdfExportTokenClaims } from "./pdf-export.token.js";
 
 export const reportId = "22222222-2222-4222-8222-222222222222";
 
@@ -31,7 +32,7 @@ const NOOP_PDF_QUEUE: PdfExportEnqueuer = {
   enqueue: () => Promise.resolve(),
 };
 
-export const verifyPdfExportToken = (token: string) =>
+export const verifyPdfExportToken = (token: string): PdfExportTokenClaims =>
   verifyPdfExportTokenImpl(token, process.env.PDF_EXPORT_JWT_SECRET);
 
 export function createPdfExportService(

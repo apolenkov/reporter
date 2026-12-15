@@ -26,7 +26,7 @@ export function keyFor(userId: string, reportId: string): string {
   return `leadRecordVisibility:${userId}:${reportId}`;
 }
 
-export function makeSection() {
+function makeSectionImpl() {
   return makeLeadFormSectionFixture({
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
@@ -82,6 +82,9 @@ export function makeSection() {
       },
     ],
   });
+}
+export function makeSection(): ReturnType<typeof makeSectionImpl> {
+  return makeSectionImpl();
 }
 
 // Status-only row: co-lead red "Testing" (unassigned for this lead). Health

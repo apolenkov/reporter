@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { LeadOverviewSupportSections } from "../../chrome/lead-form-toolbar-layout/lead-overview-support-sections";
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
@@ -10,7 +12,7 @@ export function LeadOverviewDetails({
 }: {
   readonly editor: ReadyEditor | null;
   readonly pendingInput: boolean;
-}) {
+}): JSX.Element | null {
   if (!editor) return null;
   const { view } = editor;
   const serverSection = view.data.byPeriodData?.section;
@@ -42,7 +44,7 @@ export function OverviewReadiness({
   readonly pendingInput: boolean;
   readonly readiness: ReadyEditor["view"]["submitReadiness"];
   readonly hasUnansweredPlans: boolean;
-}) {
+}): JSX.Element | null {
   if (!editor || (editor.view.viewModel.isReadOnly && !pendingInput)) return null;
   return (
     <details

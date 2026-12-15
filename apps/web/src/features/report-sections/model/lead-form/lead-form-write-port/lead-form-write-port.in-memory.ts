@@ -6,6 +6,7 @@ import type {
   SubmitSectionPayload,
 } from "@weeklyreport/shared";
 
+import type { LeadFormOutcomeResult } from "./lead-form-write-port";
 import type {
   LeadFormDraftSaveInput,
   LeadFormFillFromInput,
@@ -68,17 +69,17 @@ export class InMemoryLeadFormWriteAdapter implements LeadFormWritePort {
     this.pending = { ...IDLE, ...pending };
   }
 
-  saveDraft = async (input: LeadFormDraftSaveInput) => {
+  saveDraft = async (input: LeadFormDraftSaveInput): Promise<ReportSectionReadModel> => {
     this.calls.saveDraft.push(input);
     return this.handlers.saveDraft(input);
   };
 
-  submit = async (input: SubmitSectionPayload) => {
+  submit = async (input: SubmitSectionPayload): Promise<ReportSectionReadModel> => {
     this.calls.submit.push(input);
     return this.handlers.submit(input);
   };
 
-  resolvePlan = async (input: ResolvePlanInput) => {
+  resolvePlan = async (input: ResolvePlanInput): Promise<LeadFormOutcomeResult> => {
     this.calls.resolvePlan.push(input);
     if (!this.handlers.resolvePlan) {
       throw new Error("In-memory resolvePlan handler is not configured");
@@ -86,7 +87,7 @@ export class InMemoryLeadFormWriteAdapter implements LeadFormWritePort {
     return this.handlers.resolvePlan(input);
   };
 
-  restorePlan = async (input: RestorePlanInput) => {
+  restorePlan = async (input: RestorePlanInput): Promise<LeadFormOutcomeResult> => {
     this.calls.restorePlan.push(input);
     if (!this.handlers.restorePlan) {
       throw new Error("In-memory restorePlan handler is not configured");
@@ -94,7 +95,7 @@ export class InMemoryLeadFormWriteAdapter implements LeadFormWritePort {
     return this.handlers.restorePlan(input);
   };
 
-  promotePlan = async (input: PromotePlanInput) => {
+  promotePlan = async (input: PromotePlanInput): Promise<LeadFormOutcomeResult> => {
     this.calls.promotePlan.push(input);
     if (!this.handlers.promotePlan) {
       throw new Error("In-memory promotePlan handler is not configured");
@@ -102,19 +103,32 @@ export class InMemoryLeadFormWriteAdapter implements LeadFormWritePort {
     return this.handlers.promotePlan(input);
   };
 
-  fillFrom = async (input: LeadFormFillFromInput) => {
+  fillFrom = async (
+    input: LeadFormFillFromInput,
+  ): Promise<
+    | {
+        readonly success: true;
+        readonly copiedItems: number;
+        readonly section?: ReportSectionReadModel;
+      }
+    | { success: true; copiedItems: number }
+  > => {
     this.calls.fillFrom.push(input);
     return this.handlers.fillFrom
       ? this.handlers.fillFrom(input)
       : { success: true as const, copiedItems: 0 };
   };
 
-  revoke = async (input: { readonly reportSectionId: string }) => {
+  revoke = async (input: {
+    readonly reportSectionId: string;
+  }): Promise<{ readonly success: true } | { success: true }> => {
     this.calls.revoke.push(input);
     return this.handlers.revoke ? this.handlers.revoke(input) : { success: true as const };
   };
 
-  requestReopen = async (input: LeadFormReopenInput) => {
+  requestReopen = async (
+    input: LeadFormReopenInput,
+  ): Promise<{ readonly success: true } | { success: true }> => {
     this.calls.requestReopen.push(input);
     return this.handlers.requestReopen
       ? this.handlers.requestReopen(input)

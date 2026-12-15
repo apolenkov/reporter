@@ -86,7 +86,7 @@ function requestHash(input: string): string {
   return createHash("sha256").update(input).digest("hex");
 }
 
-export function buildOpenWorkItemData(sectionId: string) {
+function buildOpenWorkItemDataImpl(sectionId: string) {
   return OPEN_WORK_ITEMS.map((item) => ({
     id: item.id,
     stableId: item.id,
@@ -104,6 +104,11 @@ export function buildOpenWorkItemData(sectionId: string) {
     nextStepText: null,
     resolution: Prisma.DbNull,
   }));
+}
+export function buildOpenWorkItemData(
+  ...args: Parameters<typeof buildOpenWorkItemDataImpl>
+): ReturnType<typeof buildOpenWorkItemDataImpl> {
+  return buildOpenWorkItemDataImpl(...args);
 }
 
 export function buildSectionItemLimitData(

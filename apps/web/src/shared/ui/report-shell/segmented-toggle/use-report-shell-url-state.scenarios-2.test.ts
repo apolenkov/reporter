@@ -13,6 +13,12 @@ import { describe, expect, it } from "vitest";
 import { useReportShellUrlState } from "./use-report-shell-url-state";
 import { navigation } from "./use-report-shell-url-state.test-support";
 
+function expectedReplaceUrl(change: string): string {
+  if (change === "popstate") return "/reports/report-1?archive=1&scope=lead";
+  if (change === "path") return "/reports/report-2?scope=lead";
+  return "/reports/report-1?tag=external&scope=lead";
+}
+
 describe("useReportShellUrlState — 1", () => {
   it.each(["query", "path", "popstate"])(
     "external %s navigation supersedes queued selections",
@@ -45,14 +51,9 @@ describe("useReportShellUrlState — 1", () => {
       expect(result.current.scope).toBe("product");
 
       act(() => result.current.setScope("lead"));
-      expect(navigation.replace).toHaveBeenLastCalledWith(
-        change === "popstate"
-          ? "/reports/report-1?archive=1&scope=lead"
-          : change === "path"
-            ? "/reports/report-2?scope=lead"
-            : "/reports/report-1?tag=external&scope=lead",
-        { scroll: false },
-      );
+      expect(navigation.replace).toHaveBeenLastCalledWith(expectedReplaceUrl(change), {
+        scroll: false,
+      });
     },
   );
 });

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { JSX } from "react";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -40,6 +41,24 @@ interface MobileAlertProps extends Omit<MobileAlertLinkProps, "accessibleCount">
   readonly unavailableCount: string;
 }
 
+function accessibleAlertCount({
+  unavailable,
+  count,
+  unavailableCount,
+  singularCount,
+  pluralCount,
+}: {
+  readonly unavailable: boolean;
+  readonly count: number;
+  readonly unavailableCount: string;
+  readonly singularCount: string;
+  readonly pluralCount: string;
+}): string {
+  if (unavailable) return unavailableCount;
+  if (count === 1) return singularCount;
+  return `${count} ${pluralCount}`;
+}
+
 function MobileAlert({
   count,
   singularCount,
@@ -52,9 +71,13 @@ function MobileAlert({
   return (
     <MobileAlertLink
       {...linkProps}
-      accessibleCount={
-        unavailable ? unavailableCount : count === 1 ? singularCount : `${count} ${pluralCount}`
-      }
+      accessibleCount={accessibleAlertCount({
+        unavailable,
+        count,
+        unavailableCount,
+        singularCount,
+        pluralCount,
+      })}
     />
   );
 }
@@ -116,7 +139,7 @@ function AdminTabsMobileAlerts() {
 }
 
 // Native select triggers the OS picker — better at 375px than a 5-button row.
-export function AdminTabsMobileSelect({ activeTab }: Props) {
+export function AdminTabsMobileSelect({ activeTab }: Props): JSX.Element {
   const router = useRouter();
 
   return (

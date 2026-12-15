@@ -1,7 +1,7 @@
 "use client";
 
 import { shortNameFromName } from "@weeklyreport/shared";
-import { type RefObject, useEffect, useRef } from "react";
+import { type JSX, type RefObject, useEffect, useRef } from "react";
 
 import {
   formatDateTime,
@@ -92,7 +92,7 @@ export function ReopenRequestRow({
   onApprove,
   isPending,
   pendingDecision,
-}: ReopenRequestRowProps) {
+}: ReopenRequestRowProps): JSX.Element {
   const respondButtonRef = useRef<HTMLButtonElement>(null);
   const responseFieldRef = useRef<HTMLTextAreaElement>(null);
   const restoreFocusAfterCancelRef = useRef(false);

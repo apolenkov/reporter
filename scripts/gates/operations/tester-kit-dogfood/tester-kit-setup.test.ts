@@ -169,8 +169,9 @@ test.each([
     assert.equal(readFileSync(join(run.stateDir, "secrets.env"), "utf8"), contents);
     for (const [name, secret] of Object.entries(values)) {
       // The bare prefix is part of the message itself.
-      if (secret === "Wr-lead1-") continue;
-      assert.ok(!run.output.includes(secret), `the value of ${name} was printed`);
+      if (secret !== "Wr-lead1-") {
+        assert.ok(!run.output.includes(secret), `the value of ${name} was printed`);
+      }
     }
   },
 );

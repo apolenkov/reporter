@@ -69,7 +69,11 @@ export { mapCompiledHistoryEntries, mapHistoryEntries } from "./model/lead-form-
 export { sectionToDraftPayload } from "./model/lead-form-2/lead-section-draft-payload";
 export type { LeadStatus } from "./model/lead-form-2/lead-status";
 export { deriveLeadStatus } from "./model/lead-form-2/lead-status";
-export type { LeadSubmitReadiness } from "./model/lead-submit-readiness/lead-submit-readiness";
+export type {
+  LeadSubmitBlockingIssue,
+  LeadSubmitReadiness,
+  LeadSubmitStatusIdentity,
+} from "./model/lead-submit-readiness/lead-submit-readiness";
 export { pendingReviewLabel } from "./model/lead-submit-readiness/lead-submit-readiness";
 export { isBoardEmpty, splitItemBoard } from "./model/lead-submit-readiness/next-week-columns";
 export type {

@@ -12,7 +12,7 @@ import type { Ctx } from "./logs.ts";
 vi.mock("../pairwise/rate.ts", () => ({ pace: () => 123, settleRate: vi.fn() }));
 
 const url = "http://127.0.0.1:50123/fixture";
-const output = join(import.meta.dirname, "../../output/crawl-full-recovery-tests");
+const output = join(import.meta.dirname, "../../../output/crawl-full-recovery-tests");
 const directories: string[] = [];
 afterEach(() => {
   for (const dir of directories.splice(0)) rmSync(dir, { recursive: true, force: true });

@@ -1,7 +1,9 @@
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useRef, useState } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
+import type { RecordParent } from "../../../report-sections";
 import { useDraftStageMemory } from "../../../report-sections";
 import { resolveDecisionFormSeed } from "../decision-edit-dialog-helpers";
 import {
@@ -14,7 +16,38 @@ import {
 import { runDecisionSave } from "../decision-edit-dialog-model/decision-edit-dialog-save";
 import { decisionFieldsView, useDecisionFormState } from "./use-decision-form-state";
 
-export function useDecisionEditDialog(args: UseDecisionEditDialogArgs) {
+interface UseDecisionEditDialogResult {
+  isActivityParent: boolean;
+  availableStages: readonly string[];
+  isDeadEnd: boolean;
+  impactOptional: boolean;
+  headerProductName: string;
+  handleSave: () => void;
+  handleKeyDown: (e: React.KeyboardEvent) => void;
+  requestClose: () => void;
+  discardDialog: ReactNode;
+  text: string;
+  onTextChange: (value: string) => void;
+  textError: string | undefined;
+  deadline: string;
+  onDeadlineChange: Dispatch<SetStateAction<string>>;
+  impact: string;
+  onImpactChange: (value: string) => void;
+  impactError: string | undefined;
+  parent: RecordParent;
+  onParentChange: (next: RecordParent) => void;
+  stageNames: string[];
+  onStageChange: (next: string[]) => void;
+  stageError: string | undefined;
+  dialogSurfaceRef: RefObject<HTMLDivElement | null>;
+  headerVerb: string;
+  textRef: RefObject<HTMLTextAreaElement | null>;
+  impactRef: RefObject<HTMLTextAreaElement | null>;
+}
+
+export function useDecisionEditDialog(
+  args: UseDecisionEditDialogArgs,
+): UseDecisionEditDialogResult {
   const { decision, onCancel } = args;
 
   const dialogSurfaceRef = useRef<HTMLDivElement>(null);

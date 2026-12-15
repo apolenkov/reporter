@@ -74,7 +74,10 @@ export class AiPromptLifecycleService {
     );
   }
 
-  async discard(input: AiPromptDiscardInput, actorId: string) {
+  async discard(
+    input: AiPromptDiscardInput,
+    actorId: string,
+  ): Promise<{ featureKey: "lead-report-assistant"; revisionId: string; discarded: true }> {
     featureFromCatalog(this.catalog, input.featureKey);
     const revision = await this.requireRevision(input.featureKey, input.revisionId);
     if (

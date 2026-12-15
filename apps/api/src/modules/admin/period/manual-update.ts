@@ -1,3 +1,4 @@
+import type { $Enums } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import {
   currentPeriodLifecycleSchema,
@@ -134,7 +135,17 @@ export async function updatePeriodManual(
   prisma: PrismaService,
   input: Parameters<AdminRepository["updatePeriodManual"]>[0],
   now: Date = new Date(),
-) {
+): Promise<{
+  status: $Enums.ReportStatus;
+  id: string;
+  deadline: Date | null;
+  periodStart: Date;
+  periodEnd: Date;
+  periodStatus: $Enums.PeriodStatus;
+  weekLabel: string | null;
+  archived: boolean;
+  periodState: $Enums.PeriodState;
+}> {
   return periodOverlapGuarded(() =>
     prisma.$transaction(async (tx) => {
       // Period coordinates order outcome lineage, so envelope moves share the

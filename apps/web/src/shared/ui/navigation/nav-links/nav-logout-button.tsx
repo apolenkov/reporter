@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 import { toast } from "sonner";
 
 import { logoutThenRedirect } from "../../../lib/navigation/logout-then-redirect";
@@ -11,7 +11,7 @@ import { logoutThenRedirect } from "../../../lib/navigation/logout-then-redirect
 export const NAV_RAIL_BUTTON_CLASS =
   "inline-flex h-[var(--toolbar-control-h)] min-w-[var(--toolbar-control-h)] w-10 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-0 text-[12px] font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-foreground)]";
 
-export function NavLogoutButton() {
+export function NavLogoutButton(): JSX.Element {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
 

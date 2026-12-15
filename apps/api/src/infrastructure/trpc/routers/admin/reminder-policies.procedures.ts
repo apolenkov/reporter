@@ -58,10 +58,15 @@ function buildRemovePolicy(deps: AdminReminderPoliciesDeps) {
     });
 }
 
-export function createAdminReminderPoliciesProcedures(deps: AdminReminderPoliciesDeps) {
+function createAdminReminderPoliciesProceduresImpl(deps: AdminReminderPoliciesDeps) {
   return {
     listPolicies: buildListPolicies(deps),
     savePolicy: buildSavePolicy(deps),
     removePolicy: buildRemovePolicy(deps),
   };
+}
+export function createAdminReminderPoliciesProcedures(
+  ...args: Parameters<typeof createAdminReminderPoliciesProceduresImpl>
+): ReturnType<typeof createAdminReminderPoliciesProceduresImpl> {
+  return createAdminReminderPoliciesProceduresImpl(...args);
 }

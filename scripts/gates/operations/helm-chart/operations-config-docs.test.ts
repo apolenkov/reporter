@@ -141,11 +141,11 @@ test("native Web environment guard rejects a planted split-brain script", () => 
 test("native Web root environment preserves explicit shell precedence", () => {
   assert.deepEqual(
     mergeNextEnvironment("API_URL=http://file\nFILE_ONLY=yes\n", {
-      API_URL: "http://shell",
+      API_URL: "http://shell.test",
       SHELL_ONLY: "yes",
     }),
     {
-      API_URL: "http://shell",
+      API_URL: "http://shell.test",
       FILE_ONLY: "yes",
       SHELL_ONLY: "yes",
     },

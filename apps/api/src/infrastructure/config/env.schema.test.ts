@@ -26,7 +26,7 @@ const COMPLETE = {
   OTEL_SDK_DISABLED: "false",
   OTEL_TRACES_SAMPLER_ARG: "0.1",
   PDF_BASE_URL: "https://app.example.com",
-  GOTENBERG_URL: "http://gotenberg:3000",
+  GOTENBERG_URL: "http://gotenberg.test:3000",
   PDF_OUTPUT_DIR: "/var/lib/weeklyreport/pdfs",
   PDF_EXPORT_JWT_SECRET: "a-production-pdf-secret-at-least-32-chars",
   SMTP_HOST: "smtp.example.com",
@@ -290,7 +290,7 @@ describe("envSchema — no defaults, every product var required", () => {
     },
   );
 
-  it.each(["not-a-url", "ftp://otel:4318", "http://"] as const)(
+  it.each(["not-a-url", "ftps://otel.test:4318", "http://"] as const)(
     "rejects a non-blank invalid OTEL endpoint %j",
     (OTEL_EXPORTER_OTLP_ENDPOINT) => {
       expect(
@@ -303,9 +303,9 @@ describe("envSchema — no defaults, every product var required", () => {
   );
 
   it.each([
-    "http://otel:4318",
+    "http://otel.test:4318",
     "https://collector.example.com/otlp",
-    " http://otel:4318 ",
+    " http://otel.test:4318 ",
   ] as const)(
     "accepts the OTEL endpoint %j shared with the early bootstrap",
     (OTEL_EXPORTER_OTLP_ENDPOINT) => {
@@ -318,7 +318,7 @@ describe("envSchema — no defaults, every product var required", () => {
     },
   );
 
-  it.each(["https://key@o123.ingest.sentry.io/456", "http://key@selfhosted.local:9000/7"] as const)(
+  it.each(["https://key@o123.ingest.sentry.io/456", "http://key@selfhosted.test:9000/7"] as const)(
     "accepts the valid SENTRY_DSN %j",
     (SENTRY_DSN) => {
       expect(envSchema.safeParse({ ...COMPLETE, SENTRY_DSN }).success).toBe(true);

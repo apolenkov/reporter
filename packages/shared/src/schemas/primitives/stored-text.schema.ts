@@ -5,7 +5,7 @@ import { z } from "zod";
 // empty string was never admitted by any writer and PostgreSQL text cannot
 // hold a null byte, so either still fails closed as malformed data.
 /** Persisted report text, accepted as stored. */
-export const storedText = () =>
+export const storedText = (): z.ZodString =>
   z
     .string()
     .min(1)

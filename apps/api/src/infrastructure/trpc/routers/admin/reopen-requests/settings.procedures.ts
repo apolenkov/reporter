@@ -67,9 +67,14 @@ function createOrganizationProcedures(deps: AdminSettingsDeps) {
   };
 }
 
-export function createAdminSettingsProcedures(deps: AdminSettingsDeps) {
+function createAdminSettingsProceduresImpl(deps: AdminSettingsDeps) {
   return {
     ...createSnapshotSettingsProcedures(deps),
     ...createOrganizationProcedures(deps),
   };
+}
+export function createAdminSettingsProcedures(
+  ...args: Parameters<typeof createAdminSettingsProceduresImpl>
+): ReturnType<typeof createAdminSettingsProceduresImpl> {
+  return createAdminSettingsProceduresImpl(...args);
 }

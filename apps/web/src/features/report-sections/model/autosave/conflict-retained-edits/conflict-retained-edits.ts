@@ -212,7 +212,7 @@ function useObservedSection(
 // text and unfinished record edits stay over the authoritative section, held
 // unsaved until the Lead edits or saves. Keep records before the newer revision
 // arrives too: its payload may be unchanged and only refresh metadata.
-export function useConflictRetainedEdits({
+function useConflictRetainedEditsImpl({
   acceptedVersion,
   serverSection,
   setDraftSection,
@@ -292,4 +292,9 @@ export function useConflictRetainedEdits({
     }
   }, []);
   return { capture, rememberSaved, heldKey, setDraftSection: setDraft };
+}
+export function useConflictRetainedEdits(
+  ...args: Parameters<typeof useConflictRetainedEditsImpl>
+): ReturnType<typeof useConflictRetainedEditsImpl> {
+  return useConflictRetainedEditsImpl(...args);
 }

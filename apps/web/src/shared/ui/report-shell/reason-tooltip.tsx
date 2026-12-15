@@ -5,7 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
-import { cloneElement, type MouseEvent, type ReactElement, useId, useState } from "react";
+import { cloneElement, type JSX, type MouseEvent, type ReactElement, useId, useState } from "react";
 
 interface ReasonTooltipProps {
   readonly reason: string | undefined;
@@ -21,7 +21,7 @@ interface ReasonTooltipProps {
 // sr-only copy supplies the description while closed; the open tooltip supplies
 // its own description so assistive tech receives the reason once. Callers supply
 // the TooltipProvider.
-export function ReasonTooltip({ reason, children }: ReasonTooltipProps) {
+export function ReasonTooltip({ reason, children }: ReasonTooltipProps): JSX.Element {
   const reasonId = useId();
   const [open, setOpen] = useState(false);
   if (!reason) return children;

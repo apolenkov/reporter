@@ -1,5 +1,6 @@
 import type { AiProviderProfile, AiProviderReasoningMode } from "@weeklyreport/shared";
 import type { RefObject } from "react";
+import type { JSX } from "react";
 
 import {
   CredentialField,
@@ -128,7 +129,7 @@ export function GenerationFields({
   reasoningInvalid: boolean;
   reasoningErrorId: string;
   reasoningRef: RefObject<HTMLInputElement | null>;
-}>) {
+}>): JSX.Element {
   const update = fieldUpdater(form, onChange);
   return (
     <section
@@ -231,7 +232,7 @@ export function EmbeddingFields({
   requiresSeparateEmbeddings: boolean;
   credentialConfigured: boolean;
   onChange: (value: AiProviderFormState["embeddings"]) => void;
-}>) {
+}>): JSX.Element {
   const update = fieldUpdater(form, onChange);
   return (
     <section

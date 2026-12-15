@@ -43,4 +43,4 @@ export function isActiveLink(pathname: string, href: string, role: Role | null):
   return pathname.startsWith(href);
 }
 
-export const getLogoHref = (role: Role) => ROLE_HOME_PATH[role];
+export const getLogoHref = (role: Role): string => ROLE_HOME_PATH[role];

@@ -174,6 +174,12 @@ function leftAsItWas(control: FullControl, press: PressResult): boolean {
   return control.tag !== "select" && press.before === press.after && !press.urlChanged;
 }
 
+function stepShot(session: FullSession, restored: boolean, changed: boolean): string | null {
+  if (!restored) return null;
+  if (changed) return fullShot(session.ctx, `${session.tag}-a${session.steps.length}`);
+  return session.states.at(-1)?.shot ?? "";
+}
+
 /** Each attempted action keeps its own screenshot and request/console evidence. */
 export function executeControl(
   session: FullSession,
@@ -185,11 +191,7 @@ export function executeControl(
   const press = outcome.results[0];
   const changed = press !== undefined && press.before !== press.after;
   session.aborted = !restored;
-  const shot = !restored
-    ? null
-    : changed
-      ? fullShot(session.ctx, `${session.tag}-a${session.steps.length}`)
-      : (session.states.at(-1)?.shot ?? "");
+  const shot = stepShot(session, restored, changed);
   session.done.add(controlKey(control));
   const reason = failure(press, hungReason);
   if (press?.status === "obstructed") noteObstructed(session, control);

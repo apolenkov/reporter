@@ -23,7 +23,7 @@ interface UseLeadFormDraftArgs {
 
 // Compose the core draft lifecycle with readiness derived from the current
 // draft and cross-author inputs.
-export function useLeadFormDraft({
+function useLeadFormDraftImpl({
   writePort,
   generation,
   serverSection,
@@ -54,4 +54,9 @@ export function useLeadFormDraft({
     submitPending: writePort.pending.submit,
   });
   return { ...core, submitReadiness };
+}
+export function useLeadFormDraft(
+  ...args: Parameters<typeof useLeadFormDraftImpl>
+): ReturnType<typeof useLeadFormDraftImpl> {
+  return useLeadFormDraftImpl(...args);
 }

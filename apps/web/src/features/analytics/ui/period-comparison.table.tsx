@@ -4,6 +4,7 @@ import type { PeriodComparisonOutput } from "@weeklyreport/shared";
 import { trafficLightToCanonical } from "@weeklyreport/shared";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
 import { compareBySeverityThenName } from "../../../shared/lib/status/status-order";
@@ -72,7 +73,7 @@ export function PeriodComparisonTable({
   headingId,
 }: PeriodComparisonOutput & {
   readonly headingId: string;
-}) {
+}): JSX.Element {
   if (rows.length === 0) {
     return (
       <>

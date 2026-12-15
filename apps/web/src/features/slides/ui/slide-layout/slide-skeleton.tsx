@@ -1,4 +1,5 @@
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
+import type { JSX } from "react";
 
 import { SLIDE_ARTICLE_LAYOUT_KEY, SLIDE_CANVAS_CLASS, SLIDE_GRID_CLASS } from "./slide-layout";
 
@@ -120,7 +121,7 @@ export function SlideSkeleton({
   readonly mode?: "lead" | "head";
   readonly announce?: boolean;
   readonly toolbar: "density" | "fullscreen" | "none";
-}) {
+}): JSX.Element {
   return (
     <div
       className="min-w-0 max-w-full space-y-3"

@@ -2,6 +2,7 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { ComponentProps } from "react";
+import type { JSX } from "react";
 import { toast } from "sonner";
 
 import { leadPeriodLabel } from "../../../../../report-sections";
@@ -24,7 +25,7 @@ export function ReadyOverviewHeader({
   readonly blockers: number;
   readonly editor: ReadyEditor;
   readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
-}) {
+}): JSX.Element {
   return (
     <>
       <LeadFormHeaderActions
@@ -81,6 +82,15 @@ export function ReadyOverviewHeader({
   );
 }
 
+function retrySaveBlockedReason(
+  pendingInput: boolean,
+  recovery: ReadyEditor["draft"]["saveRecovery"],
+): string | undefined {
+  if (pendingInput) return "Retry saving in the open form.";
+  if (recovery && recovery.phase !== "ambiguous") return "Resolve the saved update first.";
+  return undefined;
+}
+
 function RetryOverviewSave({
   editor,
   pendingInput,
@@ -90,11 +100,7 @@ function RetryOverviewSave({
 }) {
   if (editor.draft.autosave.state !== "error") return null;
   const recovery = editor.draft.saveRecovery;
-  const reason = pendingInput
-    ? "Retry saving in the open form."
-    : recovery && recovery.phase !== "ambiguous"
-      ? "Resolve the saved update first."
-      : undefined;
+  const reason = retrySaveBlockedReason(pendingInput, recovery);
   return (
     <Button
       variant="ghost"

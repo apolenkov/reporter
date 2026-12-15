@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import type { CreateSeed } from "../../../shared/hooks/dialogs/editable-list-dialog.types";
 import { responsiveBoardGridClassName } from "../../../shared/ui/layout/responsive-board-grid";
@@ -18,7 +19,7 @@ export interface BoardGridProps {
   readonly renderItem: (item: KanbanItem) => ReactNode;
 }
 
-export function BoardGrid(props: BoardGridProps) {
+export function BoardGrid(props: BoardGridProps): JSX.Element {
   return (
     <>
       <div className={responsiveBoardGridClassName(props.productColumns.length)}>

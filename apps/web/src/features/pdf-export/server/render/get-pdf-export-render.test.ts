@@ -50,7 +50,7 @@ function stubFetch(body: unknown, init?: { ok?: boolean; status?: number }) {
 
 describe("getPdfExportRender", () => {
   it("returns the decoded read model for a valid batched response", async () => {
-    vi.stubEnv("API_URL", "http://api:3002");
+    vi.stubEnv("API_URL", "http://api.test:3002");
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
     const fetchMock = stubFetch([{ result: { data: { json: READ_MODEL } } }]);
 
@@ -71,7 +71,7 @@ describe("getPdfExportRender", () => {
   // U+2060 alone passed the earlier write rule; the current
   // write rule rejects it. A published report holding it must still print.
   it("returns a stored section whose text the write rule now rejects", async () => {
-    vi.stubEnv("API_URL", "http://api:3002");
+    vi.stubEnv("API_URL", "http://api.test:3002");
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
     const legacyItem = {
       id: "33333333-3333-4333-8333-333333333331",
@@ -121,7 +121,7 @@ describe("getPdfExportRender", () => {
   });
 
   it("fails closed without a session cookie and never calls the API", async () => {
-    vi.stubEnv("API_URL", "http://api:3002");
+    vi.stubEnv("API_URL", "http://api.test:3002");
     cookieGetMock.mockReturnValue(undefined);
     const fetchMock = stubFetch([]);
 
@@ -135,7 +135,7 @@ describe("getPdfExportRender", () => {
     ["malformed body", [{ unexpected: true }], 200],
     ["untransformed payload", [{ result: { data: READ_MODEL } }], 200],
   ])("fails closed on %s", async (_label, body, status) => {
-    vi.stubEnv("API_URL", "http://api:3002");
+    vi.stubEnv("API_URL", "http://api.test:3002");
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
     stubFetch(body, { status });
 
@@ -143,7 +143,7 @@ describe("getPdfExportRender", () => {
   });
 
   it("fails closed when fetch rejects", async () => {
-    vi.stubEnv("API_URL", "http://api:3002");
+    vi.stubEnv("API_URL", "http://api.test:3002");
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
     vi.stubGlobal(
       "fetch",
@@ -154,7 +154,7 @@ describe("getPdfExportRender", () => {
   });
 
   it("fails closed when the shared deadline aborts a stalled API call", async () => {
-    vi.stubEnv("API_URL", "http://api:3002");
+    vi.stubEnv("API_URL", "http://api.test:3002");
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
     // AbortSignal.timeout is the platform seam; the test owns when it fires.
     const deadline = new AbortController();
@@ -165,7 +165,7 @@ describe("getPdfExportRender", () => {
         (_url: unknown, init?: RequestInit) =>
           new Promise<Response>((_resolve, reject) => {
             const signal = init?.signal;
-            const abort = () => reject(signal?.reason ?? new Error("aborted"));
+            const abort = () => reject(new Error("aborted", { cause: signal?.reason }));
             if (signal?.aborted) {
               abort();
               return;

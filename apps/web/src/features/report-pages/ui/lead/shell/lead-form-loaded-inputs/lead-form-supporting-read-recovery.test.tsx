@@ -34,11 +34,8 @@ it("keeps report B's retry pending when report A's earlier retry settles", async
       const { reportId } = z.object({ reportId: z.string() }).parse(rawInput);
       const count = (attempts.get(reportId) ?? 0) + 1;
       attempts.set(reportId, count);
-      return count === 1
-        ? Promise.reject(new Error("Required read unavailable"))
-        : reportId === reportA
-          ? retryA.promise
-          : retryB.promise;
+      if (count === 1) return Promise.reject(new Error("Required read unavailable"));
+      return reportId === reportA ? retryA.promise : retryB.promise;
     },
   });
   const { result, rerender } = renderHook(
@@ -113,12 +110,11 @@ it.each(["viewSettings", "crossAuthors"] as const)(
   "fails closed when %s cannot be read and recovers through the shared retry",
   async (source) => {
     let attempts = 0;
-    const failThenRecover = () =>
-      ++attempts === 1
-        ? Promise.reject(new Error(`${source} unavailable`))
-        : source === "viewSettings"
-          ? { unifiedActivityView: false }
-          : [];
+    const failThenRecover = (): unknown => {
+      if (++attempts === 1) return Promise.reject(new Error(`${source} unavailable`));
+      if (source === "viewSettings") return { unifiedActivityView: false };
+      return [];
+    };
     const { Wrapper, activeQuery, viewSettingsQuery, crossAuthorsQuery } = buildLeadLoadHarness(
       source === "viewSettings"
         ? { viewSettingsQueryFn: failThenRecover }
@@ -231,18 +227,16 @@ describe("missing section supporting recovery", () => {
         configurable: true,
       });
       const { Wrapper, sectionQuery, activeQuery, historyQuery, section } = buildLeadLoadHarness({
-        activeQueryFn: () =>
-          source === "history"
-            ? Promise.resolve(makeReportSectionFixture())
-            : ++activeAttempts === 1
-              ? Promise.reject(new Error("active unavailable"))
-              : activeRecovery.promise,
-        historyQueryFn: () =>
-          source === "active"
-            ? Promise.resolve({ items: [] })
-            : ++historyAttempts === 1
-              ? Promise.reject(new Error("history unavailable"))
-              : historyRecovery.promise,
+        activeQueryFn: () => {
+          if (source === "history") return Promise.resolve(makeReportSectionFixture());
+          if (++activeAttempts === 1) return Promise.reject(new Error("active unavailable"));
+          return activeRecovery.promise;
+        },
+        historyQueryFn: () => {
+          if (source === "active") return Promise.resolve({ items: [] });
+          if (++historyAttempts === 1) return Promise.reject(new Error("history unavailable"));
+          return historyRecovery.promise;
+        },
         byPeriodQueryFn: () => Promise.reject(missing),
       });
       const { result } = renderHook(

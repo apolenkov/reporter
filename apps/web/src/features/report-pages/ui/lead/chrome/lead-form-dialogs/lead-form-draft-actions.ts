@@ -109,7 +109,7 @@ function buildQuickAddHandler(
   return (kind) => byKind[kind]();
 }
 
-export function buildDraftActions(
+function buildDraftActionsImpl(
   draft: LeadFormDraftHandle,
   addSignals: LeadFormAddSignals,
   viewModel: { readonly products: readonly Product[] },
@@ -128,4 +128,9 @@ export function buildDraftActions(
     riskPrefill: draft.pendingRiskPrefill,
     ...addSignals,
   };
+}
+export function buildDraftActions(
+  ...args: Parameters<typeof buildDraftActionsImpl>
+): ReturnType<typeof buildDraftActionsImpl> {
+  return buildDraftActionsImpl(...args);
 }

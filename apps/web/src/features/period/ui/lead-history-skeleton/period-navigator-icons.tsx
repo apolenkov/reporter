@@ -1,4 +1,5 @@
-export function ChevronLeft() {
+import type { JSX } from "react";
+export function ChevronLeft(): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -15,7 +16,7 @@ export function ChevronLeft() {
   );
 }
 
-export function ChevronRight() {
+export function ChevronRight(): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -32,7 +33,7 @@ export function ChevronRight() {
   );
 }
 
-export function ChevronDown() {
+export function ChevronDown(): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"

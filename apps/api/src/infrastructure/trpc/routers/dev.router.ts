@@ -131,7 +131,7 @@ const resolveRepoRoot = (envRoot: string | undefined): string => {
   return repoRoot;
 };
 
-export function createDevRouter(deps: DevRouterDeps) {
+function createDevRouterImpl(deps: DevRouterDeps) {
   // ponytail: per-process flag; a multi-replica dev stack would need a DB lock.
   const reseed = { inFlight: false };
   return router({
@@ -208,4 +208,9 @@ export function createDevRouter(deps: DevRouterDeps) {
         }
       }),
   });
+}
+export function createDevRouter(
+  ...args: Parameters<typeof createDevRouterImpl>
+): ReturnType<typeof createDevRouterImpl> {
+  return createDevRouterImpl(...args);
 }

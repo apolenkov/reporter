@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import {
   ACTIVITY_BUCKET_LABELS,
   ACTIVITY_BUCKET_ORDER,
@@ -19,7 +21,11 @@ interface BucketCardProps {
   readonly onMoveToNextWeek?: ((id: string) => void) | undefined;
 }
 
-export function EmptyActivityPlaceholder({ readOnly = false }: { readonly readOnly?: boolean }) {
+export function EmptyActivityPlaceholder({
+  readOnly = false,
+}: {
+  readonly readOnly?: boolean;
+}): JSX.Element {
   return (
     <div className="rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
       {readOnly
@@ -112,7 +118,7 @@ export function ActivityBucketList({
   onMoveToNextWeek,
 }: BucketCardProps & {
   readonly entries: readonly UnifiedActivityEntry[];
-}) {
+}): JSX.Element {
   return (
     <>
       {groupByBucket(entries).map((group) => (

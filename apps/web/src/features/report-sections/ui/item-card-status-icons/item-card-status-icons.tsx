@@ -1,10 +1,11 @@
 "use client";
+import type { JSX } from "react";
 
 interface StatusIconProps {
   readonly className?: string;
 }
 
-export function ArrowRightIcon({ className = "h-3 w-3" }: StatusIconProps) {
+export function ArrowRightIcon({ className = "h-3 w-3" }: StatusIconProps): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -19,7 +20,7 @@ export function ArrowRightIcon({ className = "h-3 w-3" }: StatusIconProps) {
   );
 }
 
-export function ArrowLeftIcon({ className = "h-3 w-3" }: StatusIconProps) {
+export function ArrowLeftIcon({ className = "h-3 w-3" }: StatusIconProps): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -34,7 +35,7 @@ export function ArrowLeftIcon({ className = "h-3 w-3" }: StatusIconProps) {
   );
 }
 
-export function PauseIcon({ className = "h-3 w-3" }: StatusIconProps) {
+export function PauseIcon({ className = "h-3 w-3" }: StatusIconProps): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"

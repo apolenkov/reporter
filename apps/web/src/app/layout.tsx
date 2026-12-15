@@ -3,6 +3,7 @@ import "../styles/app.css";
 import type { Metadata } from "next";
 import { Fraunces, Onest } from "next/font/google";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import { WebVitalsReporter } from "../features/telemetry/ui/web-vitals-reporter";
 import { TRPCProvider } from "../shared/lib/trpc/trpc-provider";
@@ -34,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({ children }: RootLayoutProps) {
+export default function RootLayout({ children }: RootLayoutProps): JSX.Element {
   return (
     <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${onest.variable}`}>
       <body className="min-h-svh bg-background font-sans antialiased tracking-[-0.01em]">

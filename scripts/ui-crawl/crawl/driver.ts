@@ -44,7 +44,18 @@ function sessionId(label: string, timeoutMs: number): string {
 }
 
 /** One named agent-browser session; every call is a plain CLI invocation. */
-export function createBrowser(label: string, timeoutMs = CLI_TIMEOUT_MS) {
+export function createBrowser(
+  label: string,
+  timeoutMs = CLI_TIMEOUT_MS,
+): {
+  session: string;
+  batch: (commands: readonly (readonly string[])[]) => readonly Step[];
+  evaluate: (source: string) => unknown;
+  close: () => void;
+  profile: Map<string, { calls: number; ms: number }>;
+  stalls: { kind: string; ms: number; at: string }[];
+  restarts: { kind: string; flags: string; at: string }[];
+} {
   const session = sessionId(label, timeoutMs);
   /** Wall time per kind of CLI call, for the speed profile. */
   const profile = new Map<string, { calls: number; ms: number }>();

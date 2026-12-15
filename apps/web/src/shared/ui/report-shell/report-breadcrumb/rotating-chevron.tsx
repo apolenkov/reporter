@@ -1,8 +1,9 @@
 import { ChevronDown } from "lucide-react";
+import type { JSX } from "react";
 
 // Shared rotating chevron keeps accordion direction, transition, and aria-hidden
 // behavior in one place; static split-button glyphs stay separate.
-export function RotatingChevron({ expanded }: { readonly expanded: boolean }) {
+export function RotatingChevron({ expanded }: { readonly expanded: boolean }): JSX.Element {
   return (
     <ChevronDown
       aria-hidden="true"

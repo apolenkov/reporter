@@ -4,7 +4,7 @@ import { makeReportSectionFixture } from "../../../../../test-utils/report-secti
 import type { LeadFormDraftSaveInput } from "../../lead-form/lead-form-write-port/lead-form-write-port";
 import { AUTOSAVE_SECTION_ID as SECTION_ID } from "./use-lead-form-autosave-harness";
 
-export function persistedSection(text: string, sectionId = SECTION_ID) {
+function persistedSectionImpl(text: string, sectionId = SECTION_ID) {
   return makeReportSectionFixture({
     reportSectionId: sectionId,
     projects: [
@@ -35,8 +35,13 @@ export function persistedSection(text: string, sectionId = SECTION_ID) {
     ],
   });
 }
+export function persistedSection(
+  ...args: Parameters<typeof persistedSectionImpl>
+): ReturnType<typeof persistedSectionImpl> {
+  return persistedSectionImpl(...args);
+}
 
-export function persistedReply(request: LeadFormDraftSaveInput, current: ReportSectionReadModel) {
+function persistedReplyImpl(request: LeadFormDraftSaveInput, current: ReportSectionReadModel) {
   const item = current.items[0];
   if (!item) throw new Error("Missing persisted fixture item");
   return makeReportSectionFixture({
@@ -50,4 +55,9 @@ export function persistedReply(request: LeadFormDraftSaveInput, current: ReportS
       carriedOver: row.carriedOver ?? false,
     })),
   });
+}
+export function persistedReply(
+  ...args: Parameters<typeof persistedReplyImpl>
+): ReturnType<typeof persistedReplyImpl> {
+  return persistedReplyImpl(...args);
 }

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { JSX } from "react";
 
 import { STATUS_BADGE, type WeeklyProductReport } from "../../../features/report-sections";
 import {
@@ -85,7 +86,8 @@ function PrintItemOutcome({ item }: { readonly item: PrintItem }) {
             </li>
           ))}
         </ul>
-      ) : item.resolution ? (
+      ) : null}
+      {events.length === 0 && item.resolution ? (
         <div>
           Marked Won&apos;t do by {item.resolution.actorName} ·{" "}
           {auditTimestamp(item.resolution.occurredAt)}
@@ -147,7 +149,7 @@ function PrintPriorityRank({ item }: { readonly item: PrintItem }) {
   );
 }
 
-export function CurrentWeekRecords({ report }: RecordListProps) {
+export function CurrentWeekRecords({ report }: RecordListProps): JSX.Element | null {
   if (report.currentWeek.length === 0) return null;
   return (
     <div style={RECORD_GROUP_STYLE}>
@@ -170,7 +172,7 @@ export function CurrentWeekRecords({ report }: RecordListProps) {
   );
 }
 
-export function NextWeekRecords({ report }: RecordListProps) {
+export function NextWeekRecords({ report }: RecordListProps): JSX.Element | null {
   if (report.nextWeek.length === 0) return null;
   return (
     <div style={RECORD_GROUP_STYLE}>
@@ -191,7 +193,7 @@ export function NextWeekRecords({ report }: RecordListProps) {
   );
 }
 
-export function RiskRecords({ report }: RecordListProps) {
+export function RiskRecords({ report }: RecordListProps): JSX.Element | null {
   if (report.risks.length === 0) return null;
   return (
     <div style={RECORD_GROUP_STYLE}>
@@ -209,7 +211,7 @@ export function RiskRecords({ report }: RecordListProps) {
   );
 }
 
-export function DecisionRecords({ report }: RecordListProps) {
+export function DecisionRecords({ report }: RecordListProps): JSX.Element | null {
   if (report.decisions.length === 0) return null;
   return (
     <div style={RECORD_GROUP_STYLE}>
@@ -225,7 +227,7 @@ export function DecisionRecords({ report }: RecordListProps) {
   );
 }
 
-export function PriorityRecords({ report }: RecordListProps) {
+export function PriorityRecords({ report }: RecordListProps): JSX.Element | null {
   if (!report.priorities || report.priorities.length === 0) return null;
   return (
     <div style={RECORD_GROUP_STYLE}>

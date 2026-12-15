@@ -1,5 +1,11 @@
 import type { Request, Response } from "express";
 
+function compareSequences(left: bigint, right: bigint): number {
+  if (left < right) return -1;
+  if (left > right) return 1;
+  return 0;
+}
+
 export interface AgentationSseEvent {
   readonly type: string;
   readonly sessionId?: string;
@@ -176,14 +182,15 @@ export async function runAgentationSsePoll(
     .sort((left, right) => {
       const leftSequence = sequence(left.sequence);
       const rightSequence = sequence(right.sequence);
-      return leftSequence === rightSequence ? 0 : leftSequence < rightSequence ? -1 : 1;
+      return compareSequences(leftSequence, rightSequence);
     });
   const state = { next: cursor };
   for (const event of batch) {
     const eventSequence = sequence(event.sequence);
-    if (eventSequence <= state.next) continue;
-    if (!send(options.res, event)) break;
-    state.next = eventSequence;
+    if (eventSequence > state.next) {
+      if (!send(options.res, event)) break;
+      state.next = eventSequence;
+    }
   }
   return state.next;
 }

@@ -4,7 +4,7 @@ import type * as React from "react";
 /**
  * Surface container root that composes card layout slots.
  */
-function Card({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
+function Card({ className, ...props }: Readonly<React.ComponentProps<"div">>): React.JSX.Element {
   return (
     <div
       data-slot="card"
@@ -20,7 +20,10 @@ function Card({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
 /**
  * Header grid for card heading content.
  */
-function CardHeader({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
+function CardHeader({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>): React.JSX.Element {
   return (
     <div
       data-slot="card-header"
@@ -36,7 +39,10 @@ function CardHeader({ className, ...props }: Readonly<React.ComponentProps<"div"
 /**
  * Main body content slot of Card.
  */
-function CardContent({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
+function CardContent({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>): React.JSX.Element {
   return <div data-slot="card-content" className={cn("px-6", className)} {...props} />;
 }
 

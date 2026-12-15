@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { countLabel } from "../../../../shared/lib/format/pluralize";
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
 import { TabFilter, TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
@@ -81,7 +83,7 @@ export function UsersTabHeader({
   readonly filters: UsersFilterState;
   readonly groupFilterOptions: readonly FilterOption[];
   readonly onAdd: () => void;
-}) {
+}): JSX.Element {
   return (
     <TabHeader
       title="Users"

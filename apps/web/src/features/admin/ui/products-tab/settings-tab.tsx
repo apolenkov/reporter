@@ -7,7 +7,7 @@ import {
   TabsTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/tabs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
 import { TabHeader } from "../../../../shared/ui/tabs/tab-header";
@@ -78,7 +78,7 @@ function SettingsNavigation({ activeSection, onActivate }: SettingsNavigationPro
   );
 }
 
-export function SettingsTab({ settings: serverSettings }: SettingsTabProps) {
+export function SettingsTab({ settings: serverSettings }: SettingsTabProps): JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();

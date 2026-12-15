@@ -62,14 +62,14 @@ describe("logOtelDecision", () => {
 
     logOtelDecision(logger, {
       started: true,
-      endpoint: "http://otel:4318",
+      endpoint: "http://otel.test:4318",
       samplingRatio: 0.05,
       reason: "enabled",
     });
 
     expect(info).toHaveBeenCalledWith("otel sdk started", {
       phase: "otel",
-      endpoint: "http://otel:4318",
+      endpoint: "http://otel.test:4318",
       samplingRatio: 0.05,
     });
     expect(warn).not.toHaveBeenCalled();

@@ -14,7 +14,7 @@ const DEFAULT_TOTAL_LEADS = 5;
 
 export const QUEUE_NOW = new Date("2026-07-16T12:00:00.000Z");
 
-export const queueLeadId = (suffix: number) =>
+export const queueLeadId = (suffix: number): string =>
   `20000000-0000-4000-8000-${suffix.toString().padStart(UUID_SUFFIX_LENGTH, "0")}`;
 const sectionId = (suffix: number) =>
   `30000000-0000-4000-8000-${suffix.toString().padStart(UUID_SUFFIX_LENGTH, "0")}`;

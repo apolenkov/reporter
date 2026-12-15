@@ -134,26 +134,30 @@ describe("rate-limit degraded-store command bounds", () => {
     async (operation) => {
       vi.useFakeTimers();
       const deferred = Promise.withResolvers<unknown>();
-      const overrides: Partial<Store> =
-        operation === "get"
-          ? { get: () => deferred.promise as Promise<ClientRateLimitInfo> }
-          : operation === "decrement"
-            ? { decrement: () => deferred.promise as Promise<void> }
-            : operation === "resetKey"
-              ? { resetKey: () => deferred.promise as Promise<void> }
-              : { resetAll: () => deferred.promise as Promise<void> };
+      let overrides: Partial<Store>;
+      if (operation === "get") {
+        overrides = { get: () => deferred.promise as Promise<ClientRateLimitInfo> };
+      } else if (operation === "decrement") {
+        overrides = { decrement: () => deferred.promise as Promise<void> };
+      } else if (operation === "resetKey") {
+        overrides = { resetKey: () => deferred.promise as Promise<void> };
+      } else {
+        overrides = { resetAll: () => deferred.promise as Promise<void> };
+      }
       const reportError = vi.fn<(error: unknown) => void>();
       const store = new RateLimitDegradedStore(createPrimary(overrides), reportError);
       await store.init(storeOptions);
 
-      const operationPromise =
-        operation === "get"
-          ? store.get("client")
-          : operation === "decrement"
-            ? store.decrement("client")
-            : operation === "resetKey"
-              ? store.resetKey("client")
-              : store.resetAll();
+      let operationPromise: Promise<unknown>;
+      if (operation === "get") {
+        operationPromise = store.get("client");
+      } else if (operation === "decrement") {
+        operationPromise = store.decrement("client");
+      } else if (operation === "resetKey") {
+        operationPromise = store.resetKey("client");
+      } else {
+        operationPromise = store.resetAll();
+      }
       await vi.advanceTimersByTimeAsync(RATE_LIMIT_REDIS_COMMAND_TIMEOUT_MS);
       await expect(operationPromise).resolves.toBeUndefined();
       expect(reportError).toHaveBeenCalledOnce();

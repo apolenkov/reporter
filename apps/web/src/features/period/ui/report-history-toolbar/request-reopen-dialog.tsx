@@ -1,7 +1,15 @@
 "use client";
 
 import { MAX_REOPEN_REASON_LENGTH } from "@weeklyreport/shared";
-import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import {
+  type JSX,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
@@ -18,7 +26,10 @@ interface RequestReopenDialogProps {
 }
 
 // Lead-side modal to ask Head to reopen a submitted (read-only) section.
-export function RequestReopenDialog({ open, ...contentProps }: RequestReopenDialogProps) {
+export function RequestReopenDialog({
+  open,
+  ...contentProps
+}: RequestReopenDialogProps): JSX.Element | null {
   // The form mounts fresh on every open, so `reason` starts empty on mount —
   // no reset effect.
   if (!open) return null;

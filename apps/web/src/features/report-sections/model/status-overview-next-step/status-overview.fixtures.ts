@@ -48,7 +48,24 @@ export function item(overrides: {
     readonly text: string;
     readonly createdAt: Date;
   }[];
-}) {
+}): {
+  tag: string;
+  workflowStatus: "planned" | "in_progress";
+  carriedOver: boolean;
+  id: string;
+  stableId: string;
+  projectId?: string;
+  activityId?: string;
+  type: "current" | "next";
+  text: string;
+  comments?: readonly {
+    readonly id: string;
+    readonly reviewerId: string;
+    readonly reviewerName: string;
+    readonly text: string;
+    readonly createdAt: Date;
+  }[];
+} {
   return {
     ...overrides,
     tag: "delivery",

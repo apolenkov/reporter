@@ -17,6 +17,19 @@ import {
 import { useEditorSettle } from "../retained-record-copy-form/use-editor-settle";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 
+interface UseOverviewUndoResult {
+  write: ({
+    section,
+    target,
+    patch,
+    reverse,
+    message,
+    destination,
+    ...conditions
+  }: OverviewUndoWrite) => Promise<boolean>;
+  announce: ({ message, destination, ...saved }: UndoOffer) => void;
+}
+
 type Reverse = (editor: ReadyEditor) =>
   | DraftPatch
   | { kind: "restore-input"; restore: () => void }
@@ -56,7 +69,7 @@ export function useOverviewUndo(
   editor: ReadyEditor | null,
   editing: boolean,
   editingId: string | null,
-) {
+): UseOverviewUndoResult {
   const reply = useItemReplyScope();
   const environment = useRef({ editing, editingId, reply });
   const offers = useRef(new Set<ConfirmedUndo>());

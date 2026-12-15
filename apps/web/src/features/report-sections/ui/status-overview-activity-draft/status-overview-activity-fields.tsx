@@ -5,7 +5,7 @@ import {
   SAFE_TEXT_MAX_LENGTH,
 } from "@weeklyreport/shared";
 import { Pencil } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 import { useInlineEditUnloadGuard } from "../status-overview/use-inline-edit-unload-guard";
 import { activityDraftDirty, normalize } from "./status-overview-activity-draft";
@@ -31,7 +31,10 @@ function limitError(label: string, value: string, limit: number): string | undef
     : undefined;
 }
 
-export function activityFieldErrors(title: string, description: string) {
+export function activityFieldErrors(
+  title: string,
+  description: string,
+): { titleError: string | undefined; descriptionError: string | undefined; invalid: boolean } {
   const titleError = limitError("Weekly title", title, MAX_ACTIVITY_NAME_LENGTH);
   const descriptionError = limitError("Description", description, SAFE_TEXT_MAX_LENGTH);
   return {
@@ -63,7 +66,17 @@ export function useActivityFieldsDraft(
   activityId: string,
   values: StatusOverviewActivityFieldsValue,
   onPendingChange: ((activityId: string, pending: boolean) => void) | undefined,
-) {
+): {
+  title: string;
+  description: string;
+  dirty: boolean;
+  stale: boolean;
+  editTitle: (next: string) => void;
+  editDescription: (next: string) => void;
+  markClean: () => void;
+  reset: () => void;
+  cancel: () => void;
+} {
   const [title, setTitle] = useState(values.titleOverride ?? "");
   const [description, setDescription] = useState(values.description ?? "");
   const [dirty, setDirty] = useState(false);
@@ -137,7 +150,7 @@ export function ActivityTitleField({
   readonly placeholder: string;
   readonly error: string | undefined;
   readonly onChange: (next: string) => void;
-}) {
+}): JSX.Element {
   return (
     <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
       Weekly title
@@ -170,7 +183,7 @@ export function ActivityDescriptionField({
   readonly value: string;
   readonly error: string | undefined;
   readonly onChange: (next: string) => void;
-}) {
+}): JSX.Element {
   return (
     <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
       Description
@@ -208,7 +221,7 @@ export function ActivityFieldActions({
   readonly descriptionId?: string | undefined;
   readonly onCancel: () => void;
   readonly onReset: () => void;
-}) {
+}): JSX.Element {
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
       <button
@@ -241,7 +254,11 @@ export function ActivityFieldActions({
 }
 
 /** Which Activities have their weekly fields open, plus focus return to the edit control. */
-export function useActivityFieldsDisclosure() {
+export function useActivityFieldsDisclosure(): {
+  isOpen: (id: string) => boolean;
+  setOpen: (id: string, next: boolean) => void;
+  buttonRef: (id: string) => (element: HTMLButtonElement | null) => void;
+} {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const returnFocusTo = useRef<string | null>(null);
@@ -278,7 +295,7 @@ export function ActivityFieldsEditButton({
   readonly activityId: string;
   readonly name: string;
   readonly disclosure: ActivityFieldsDisclosure;
-}) {
+}): JSX.Element | null {
   if (disclosure.isOpen(activityId)) return null;
   return (
     <button

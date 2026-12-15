@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import type { buildStatusOverviewLineage } from "../../model/stage-ownership/status-overview-lineage";
 import type {
   StatusOverviewUnit,
@@ -111,7 +113,7 @@ export function UnitGroup({
   healthPanelId,
   onInspect,
   onCloseHealth,
-}: UnitGroupProps) {
+}: UnitGroupProps): JSX.Element | null {
   const { model, health } = overview;
   const disclosure = useActivityFieldsDisclosure();
   const units = model.units.filter((unit) => unit.kind === group.kind);

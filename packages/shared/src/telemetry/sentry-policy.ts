@@ -14,7 +14,21 @@ const ignoredSpanPatterns = [/.*/u, { op: /.*/u }];
  * collection, plus root-span name and op filters that drop matched transactions
  * before send so Bugsink keeps receiving errors only.
  */
-export function createSentryPrivacyOptions() {
+export function createSentryPrivacyOptions(): {
+  traceLifecycle: "static";
+  ignoreSpans: (RegExp | { op: RegExp })[];
+  dataCollection: {
+    userInfo: boolean;
+    cookies: boolean;
+    httpHeaders: { request: { deny: string[] }; response: { deny: string[] } };
+    httpBodies: never[];
+    urlQueryParams: { deny: string[] };
+    genAI: { inputs: boolean; outputs: boolean };
+    databaseQueryData: boolean;
+    queues: boolean;
+    graphQL: { document: boolean; variables: boolean };
+  };
+} {
   const deniedMetadataKeys = ["forwarded", "-ip", "remote-", "via", "-user"];
 
   return {

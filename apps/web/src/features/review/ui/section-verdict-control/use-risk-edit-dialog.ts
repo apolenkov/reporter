@@ -56,7 +56,7 @@ function toParentStageView({
   };
 }
 
-export function useRiskEditDialog(args: UseRiskEditDialogArgs) {
+function useRiskEditDialogImpl(args: UseRiskEditDialogArgs) {
   const { risk, products, onSave, onCancel } = args;
   const isCreate = risk === null;
   // A finished risk stays finished: its details may be reworded, not removed.
@@ -126,4 +126,9 @@ export function useRiskEditDialog(args: UseRiskEditDialogArgs) {
     requestClose,
     discardDialog,
   };
+}
+export function useRiskEditDialog(
+  ...args: Parameters<typeof useRiskEditDialogImpl>
+): ReturnType<typeof useRiskEditDialogImpl> {
+  return useRiskEditDialogImpl(...args);
 }

@@ -11,7 +11,7 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { LoaderCircle, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
-import { useRef, useState } from "react";
+import { type JSX, useRef, useState } from "react";
 
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { ReasonTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
@@ -143,7 +143,7 @@ function AvailabilityRetryButton({
   );
 }
 
-export function LeadReportAssistant() {
+export function LeadReportAssistant(): JSX.Element {
   const trpc = useTRPC();
   const [open, setOpen] = useState(false);
   const questionRef = useRef<HTMLTextAreaElement>(null);

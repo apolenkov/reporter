@@ -4,7 +4,7 @@ import {
   MAX_FEEDBACK_DISMISS_REASON_LENGTH,
   MAX_FEEDBACK_MESSAGE_LENGTH,
 } from "@weeklyreport/shared";
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
 import type { FeedbackCardItem } from "./feedback-record-card";
@@ -50,7 +50,7 @@ export function FeedbackEditForm({
   readonly item: FeedbackCardItem;
   readonly onEdit: (id: string, value: string) => Promise<void>;
   readonly onCancel: () => void;
-}) {
+}): JSX.Element {
   const [value, setValue] = useState(item.message);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -114,7 +114,7 @@ export function FeedbackReplyForm({
   readonly item: FeedbackCardItem;
   readonly onReply: (id: string, value: string) => Promise<void>;
   readonly onCancel: () => void;
-}) {
+}): JSX.Element {
   const [value, setValue] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -177,7 +177,7 @@ export function FeedbackDismissForm({
   readonly item: FeedbackCardItem;
   readonly onDismiss: (id: string, reason: string) => Promise<void>;
   readonly onCancel: () => void;
-}) {
+}): JSX.Element {
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -254,7 +254,7 @@ export function FeedbackDeleteForm({
   readonly item: FeedbackCardItem;
   readonly onDelete: (id: string) => Promise<void>;
   readonly onCancel: () => void;
-}) {
+}): JSX.Element {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   // Same-tick double-submit guard; see FeedbackEditForm.

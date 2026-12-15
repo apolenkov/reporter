@@ -138,11 +138,16 @@ function groupProductEdgeProcedures(deps: AdminCatalogDeps) {
   };
 }
 
-export function createAdminCatalogProcedures(deps: AdminCatalogDeps) {
+function createAdminCatalogProceduresImpl(deps: AdminCatalogDeps) {
   return {
     ...reportingGroupProcedures(deps),
     ...projectProcedures(deps),
     ...stageAssignmentProcedures(deps),
     ...groupProductEdgeProcedures(deps),
   };
+}
+export function createAdminCatalogProcedures(
+  ...args: Parameters<typeof createAdminCatalogProceduresImpl>
+): ReturnType<typeof createAdminCatalogProceduresImpl> {
+  return createAdminCatalogProceduresImpl(...args);
 }

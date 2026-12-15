@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import type { UnifiedActivityEntry } from "../../model/activity/unified-activity-entry";
 import { useUnifiedActivityEditing } from "../../model/activity/use-unified-activity-editing";
@@ -88,7 +90,7 @@ export function UnifiedActivitySection({
   publishedLockedIds,
   onMarkComplete,
   onMoveToNextWeek,
-}: UnifiedActivitySectionProps) {
+}: UnifiedActivitySectionProps): JSX.Element {
   const editing = useUnifiedActivityEditing({
     entries,
     readOnly,

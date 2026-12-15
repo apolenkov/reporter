@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { JSX } from "react";
 
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
@@ -135,11 +136,12 @@ function HistoryTimeline({ entry }: { readonly entry: HistoryEntry }) {
       {entry.lastEditAt && (
         <TimelineRow label="Last edit" value={entry.lastEditAt} title={entry.lastEditAtTitle} />
       )}
-      {entry.submissionState === "submitted" && entry.submittedAt ? (
+      {entry.submissionState === "submitted" && entry.submittedAt && (
         <TimelineRow label="Submitted" value={entry.submittedAt} title={entry.submittedAtTitle} />
-      ) : entry.submissionState === "not-submitted" ? (
+      )}
+      {entry.submissionState === "not-submitted" && (
         <TimelineRow label="Submitted" value="Not submitted" muted />
-      ) : null}
+      )}
       {entry.publishedAt ? (
         <TimelineRow
           label={entry.reopened ? "Last published" : "Published"}
@@ -205,7 +207,7 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
   );
 }
 
-export function LeadHistoryList({ entries }: LeadHistoryListProps) {
+export function LeadHistoryList({ entries }: LeadHistoryListProps): JSX.Element {
   if (entries.length === 0) {
     return (
       <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center">

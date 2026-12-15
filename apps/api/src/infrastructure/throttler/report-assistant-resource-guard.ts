@@ -28,6 +28,12 @@ const CANCEL_KEY_COUNT = 3;
 const CANCEL_TOMBSTONE_MS = Math.max(WINDOW_MS, LEASE_MS) * 2;
 const KEY_PREFIX = "weeklyreport:assistant-resource:v1:";
 
+function denialReason(code: unknown): "budget" | "concurrency" | "unavailable" {
+  if (code === 1) return "budget";
+  if (code === 2) return "concurrency";
+  return "unavailable";
+}
+
 export const REPORT_ASSISTANT_ACQUIRE_SCRIPT = `
 local time = redis.call('TIME')
 local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
@@ -130,7 +136,7 @@ export class ReportAssistantResourceGuard
         throw new Error("report assistant resource guard returned an invalid decision");
       }
       if (result[0] !== 1) {
-        const reason = result[1] === 1 ? "budget" : result[1] === 2 ? "concurrency" : "unavailable";
+        const reason = denialReason(result[1]);
         this.observe("denied", reason);
         return {
           kind: "denied",

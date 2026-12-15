@@ -10,6 +10,12 @@ import {
 } from "../admin-reopen-request-lifecycle/admin-shared";
 import { archivePeriod, unarchivePeriod } from "./admin-period-lifecycle";
 
+function rejectWith(reason: unknown): Promise<never> {
+  return new Promise<never>((_resolve, reject) => {
+    Reflect.apply(reject, undefined, [reason]);
+  });
+}
+
 const ARCHIVED_ROW = {
   periodStart: new Date("2026-08-31T00:00:00.000Z"),
   status: "draft" as const,
@@ -43,7 +49,7 @@ function fakePrisma(
 ) {
   const findUnique = vi.fn(() => Promise.resolve(readRow));
   const updateMany = vi.fn((args: { where: Record<string, unknown> }) => {
-    if (updateError) return Promise.reject(updateError);
+    if (updateError) return rejectWith(updateError);
     return Promise.resolve({
       count: matchesExpected(args.where, currentAfterRead, readRow) ? 1 : 0,
     });

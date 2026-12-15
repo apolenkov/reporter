@@ -2,6 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 import type { ComponentProps, CSSProperties } from "react";
+import type { JSX } from "react";
 
 import type { StageStatus } from "../../../report-sections";
 import type { Product } from "../../../report-sections";
@@ -185,7 +186,12 @@ function StagesRow({ productId, view, readOnly, onStatusChange }: StagesRowProps
   );
 }
 
-export function SdlcProductCard({ product, view, readOnly, onStatusChange }: SdlcProductCardProps) {
+export function SdlcProductCard({
+  product,
+  view,
+  readOnly,
+  onStatusChange,
+}: SdlcProductCardProps): JSX.Element {
   return (
     <div className="rounded-xl p-4" style={view.cardStyle}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

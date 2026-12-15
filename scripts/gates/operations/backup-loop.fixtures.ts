@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import {
   chmodSync,
   mkdirSync,
@@ -47,7 +47,12 @@ export interface BackupCommandStubs {
 export const createBackupFixture = (
   overrides: NodeJS.ProcessEnv,
   commandStubs: BackupCommandStubs,
-) => {
+): {
+  directory: string;
+  environment: (extraEnv?: NodeJS.ProcessEnv) => NodeJS.ProcessEnv;
+  probeLog: string;
+  timeoutMs: number;
+} => {
   const directory = mkdtempSync(join(tmpdir(), "backup-loop-"));
   fixtureRoots.add(directory);
   const probeLog = join(directory, "probe.log");
@@ -87,7 +92,15 @@ export const createBackupFixture = (
   };
 };
 
-export const runBackup = (overrides: NodeJS.ProcessEnv, commandStubs: BackupCommandStubs = {}) => {
+export const runBackup = (
+  overrides: NodeJS.ProcessEnv,
+  commandStubs: BackupCommandStubs = {},
+): {
+  calls: string;
+  directory: string;
+  result: SpawnSyncReturns<string>;
+  runAgain: (extraEnv?: NodeJS.ProcessEnv) => SpawnSyncReturns<string>;
+} => {
   const { directory, environment, probeLog, timeoutMs } = createBackupFixture(
     overrides,
     commandStubs,

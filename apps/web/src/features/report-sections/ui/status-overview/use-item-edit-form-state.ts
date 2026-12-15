@@ -1,7 +1,11 @@
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
+import type { ItemStatus } from "../../model/item-status/item-status";
+import type { RecordParent } from "../../model/lead-submit-readiness/record-parent";
+import type { KanbanItem } from "../../model/status-overview-next-step/types";
 import {
   createItemEditDraftStore,
   type ItemEditDraftSeed,
@@ -29,7 +33,31 @@ interface UseItemEditFormStateArgs extends ItemEditDraftSeed {
   readonly isPending?: boolean | undefined;
 }
 
-export function useItemEditFormState(args: UseItemEditFormStateArgs) {
+export function useItemEditFormState(args: UseItemEditFormStateArgs): {
+  errors: ItemEditErrors;
+  setErrors: Dispatch<SetStateAction<ItemEditErrors>>;
+  setText: (value: SetStateAction<string>) => void;
+  setNextStepText: (value: SetStateAction<string>) => void;
+  setStatus: (value: SetStateAction<ItemStatus>) => void;
+  setStartingStatus: (value: ItemStatus) => void;
+  setPausedReason: (value: SetStateAction<string>) => void;
+  setParent: (value: SetStateAction<RecordParent>) => void;
+  setPriorityRank: (value: SetStateAction<number | null>) => void;
+  setStageNames: (value: SetStateAction<string[]>) => void;
+  text: string;
+  nextStepText: string;
+  status: ItemStatus;
+  pausedReason: string;
+  parent: RecordParent;
+  priorityRank: number | null;
+  stageNames: string[];
+  isCreate: boolean;
+  initial: KanbanItem;
+  dialogSurfaceRef: RefObject<HTMLDivElement | null>;
+  dirty: boolean;
+  requestClose: () => void;
+  discardDialog: ReactNode;
+} {
   const [store] = useState(() => args.draftStore ?? createItemEditDraftStore(args));
   const fields = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const [errors, setErrors] = useState<ItemEditErrors>({});

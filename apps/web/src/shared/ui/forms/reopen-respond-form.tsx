@@ -2,6 +2,7 @@
 
 import { MAX_REOPEN_NOTE_LENGTH } from "@weeklyreport/shared";
 import type { Ref } from "react";
+import type { JSX } from "react";
 
 export type ReopenDecision = "approved" | "rejected";
 
@@ -69,7 +70,7 @@ export function ReopenRespondForm({
   isPending,
   pendingDecision,
   textareaRef,
-}: ReopenRespondFormProps) {
+}: ReopenRespondFormProps): JSX.Element {
   return (
     <div className="mt-3 space-y-2 rounded-[var(--radius)] border border-[var(--color-brand-accent)] bg-[var(--color-approval-surface)] p-3">
       <label

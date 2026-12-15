@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReviewAcknowledgementView } from "@weeklyreport/shared";
+import type { JSX } from "react";
 import { toast } from "sonner";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
@@ -25,7 +26,7 @@ export function ReviewAcknowledgeBar({
   readonly groups: readonly AcknowledgeGroup[];
   readonly currentUserId: string;
   readonly isHeadOrAdmin: boolean;
-}) {
+}): JSX.Element | null {
   if (groups.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -89,6 +90,32 @@ function acknowledgeLabel(pending: boolean, rosterLoading: boolean, acknowledged
   return acknowledged ? "Acknowledged" : "Acknowledge";
 }
 
+function AcknowledgementRoster({
+  rosterUnavailable,
+  isHeadOrAdmin,
+  acks,
+}: {
+  readonly rosterUnavailable: boolean;
+  readonly isHeadOrAdmin: boolean;
+  readonly acks: readonly ReviewAcknowledgementView[];
+}): JSX.Element | null {
+  if (rosterUnavailable) {
+    return (
+      <span className="text-xs text-[var(--color-destructive)]" role="alert">
+        Could not load acknowledgements
+      </span>
+    );
+  }
+  if (isHeadOrAdmin && acks.length > 0) {
+    return (
+      <span className="text-xs text-[var(--color-muted-foreground)]">
+        Seen by {acks.map((ack) => ack.userName ?? "—").join(", ")}
+      </span>
+    );
+  }
+  return null;
+}
+
 function AcknowledgeGroupControl({
   reportId,
   group,
@@ -119,15 +146,11 @@ function AcknowledgeGroupControl({
       >
         {acknowledgeLabel(ackMut.isPending, rosterLoading, acknowledged) + suffix}
       </button>
-      {rosterUnavailable ? (
-        <span className="text-xs text-[var(--color-destructive)]" role="alert">
-          Could not load acknowledgements
-        </span>
-      ) : isHeadOrAdmin && acks.length > 0 ? (
-        <span className="text-xs text-[var(--color-muted-foreground)]">
-          Seen by {acks.map((ack) => ack.userName ?? "—").join(", ")}
-        </span>
-      ) : null}
+      <AcknowledgementRoster
+        rosterUnavailable={rosterUnavailable}
+        isHeadOrAdmin={isHeadOrAdmin}
+        acks={acks}
+      />
     </div>
   );
 }

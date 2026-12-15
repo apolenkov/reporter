@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type MailpitMessage, pollForMessage } from "./mailpit.js";
 
+function rejectWith(reason: unknown): Promise<never> {
+  return new Promise<never>((_resolve, reject) => {
+    Reflect.apply(reject, undefined, [reason]);
+  });
+}
+
 const recipient = "recipient@test.local";
 const message: MailpitMessage = {
   ID: "message-1",
@@ -29,8 +35,8 @@ describe("Mailpit polling deadline", () => {
         const signal = init?.signal;
         if (!signal) throw new Error("Polling must supply an abort signal");
         if (phase === "headers") {
-          return new Promise((_resolve, reject) => {
-            signal.addEventListener("abort", () => reject(signal.reason), {
+          return new Promise((resolve) => {
+            signal.addEventListener("abort", () => resolve(rejectWith(signal.reason)), {
               once: true,
             });
           });

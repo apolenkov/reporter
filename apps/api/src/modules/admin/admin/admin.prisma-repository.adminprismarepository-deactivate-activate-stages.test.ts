@@ -11,6 +11,12 @@ import {
 } from "../admin-reopen-request-lifecycle/admin-shared";
 import { AdminPrismaRepository } from "./admin.prisma-repository";
 
+function rejectWith(reason: unknown): Promise<never> {
+  return new Promise<never>((_resolve, reject) => {
+    Reflect.apply(reject, undefined, [reason]);
+  });
+}
+
 // Group-scope where-clause pinning lives at this repository boundary.
 // removeUser/deactivateUser run in a transaction that first locks the active
 // administrators; the stub returns none, so the last-admin guard stays quiet.
@@ -58,7 +64,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
         reportSection: { count: vi.fn(() => Promise.resolve(0)) },
         project: { count: vi.fn(() => Promise.resolve(0)) },
         user: {
-          deleteMany: vi.fn(() => Promise.reject({ code: "P2003" })),
+          deleteMany: vi.fn(() => rejectWith({ code: "P2003" })),
         },
       }),
     );
@@ -101,7 +107,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
         reportSection: { count: vi.fn(() => Promise.resolve(0)) },
         project: { count: vi.fn(() => Promise.resolve(0)) },
         user: {
-          deleteMany: vi.fn(() => Promise.reject({ code: "P2003" })),
+          deleteMany: vi.fn(() => rejectWith({ code: "P2003" })),
         },
       }),
     );
@@ -162,7 +168,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
       const repo = new AdminPrismaRepository(
         withTransaction({
           user: {
-            update: vi.fn(() => Promise.reject({ code: "P2025" })),
+            update: vi.fn(() => rejectWith({ code: "P2025" })),
           },
         }),
       );
@@ -209,7 +215,9 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
   ] as const)("$method re-throws a $kind rejection unchanged", async ({ method, rejection }) => {
     const repo = new AdminPrismaRepository(
       withTransaction({
-        user: { update: vi.fn(() => Promise.reject(rejection)) },
+        user: {
+          update: vi.fn(() => rejectWith(rejection)),
+        },
       }),
     );
 
@@ -247,7 +255,9 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
     {
       method: "removeProject",
       delegate: {
-        project: { update: vi.fn(() => Promise.reject({ code: "P2025" })) },
+        project: {
+          update: vi.fn(() => rejectWith({ code: "P2025" })),
+        },
       },
       errorClass: AdminProjectNotFoundError,
     },
@@ -255,7 +265,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
       method: "archiveReportingGroup",
       delegate: {
         reportingGroup: {
-          update: vi.fn(() => Promise.reject({ code: "P2025" })),
+          update: vi.fn(() => rejectWith({ code: "P2025" })),
         },
       },
       errorClass: AdminReportingGroupNotFoundError,
@@ -264,7 +274,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
       method: "deleteReminderPolicy",
       delegate: {
         reminderPolicy: {
-          delete: vi.fn(() => Promise.reject({ code: "P2025" })),
+          delete: vi.fn(() => rejectWith({ code: "P2025" })),
         },
       },
       errorClass: AdminReminderPolicyNotFoundError,
@@ -307,7 +317,9 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
     async ({ method, delegateKey, verb }) => {
       const rejection = new Error("connection reset");
       const delegate = {
-        [delegateKey]: { [verb]: vi.fn(() => Promise.reject(rejection)) },
+        [delegateKey]: {
+          [verb]: vi.fn(() => rejectWith(rejection)),
+        },
       };
       const repo = new AdminPrismaRepository({
         ...delegate,

@@ -241,18 +241,17 @@ describe("RemindersScheduler — deadline reminder dispatch", () => {
     };
 
     const serviceRepo = createServiceRepo({
-      getRule: (rid: string) =>
-        Promise.resolve(
-          rid === ruleNplus1.id
-            ? {
-                ...activeRule,
-                id: ruleNplus1.id,
-                fireAt: ruleNplus1.fireAt,
-              }
-            : rid === activeRule.id
-              ? structuredClone(activeRule)
-              : null,
-        ),
+      getRule: (rid: string) => {
+        if (rid === ruleNplus1.id) {
+          return Promise.resolve({
+            ...activeRule,
+            id: ruleNplus1.id,
+            fireAt: ruleNplus1.fireAt,
+          });
+        }
+        if (rid === activeRule.id) return Promise.resolve(structuredClone(activeRule));
+        return Promise.resolve(null);
+      },
     });
 
     const service = new RemindersService(

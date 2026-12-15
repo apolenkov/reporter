@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -71,6 +73,20 @@ describe("local disposable database bootstrap", () => {
       expect.stringMatching(/seed-profile\.ts$/u),
     ]);
     expect(spawn.mock.calls[3]?.[1]).toContain("minimal");
+  });
+
+  it("launches every script from an existing path relative to the child working directory", () => {
+    const spawn = vi.fn<LocalBootstrapSpawn>(passingSpawn);
+    runLocalBootstrap("minimal", environment, spawn);
+    const scripts = spawn.mock.calls.flatMap(([, args, options]) =>
+      args.filter((arg) => arg.endsWith(".ts")).map((script) => ({ script, cwd: options.cwd })),
+    );
+    expect(scripts.map(({ script }) => script)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/seed-profile\.ts$/u)]),
+    );
+    for (const { script, cwd } of scripts) {
+      expect(existsSync(resolve(cwd, script)), `${script} relative to ${cwd}`).toBe(true);
+    }
   });
 
   it("stops before database work when client generation fails", () => {

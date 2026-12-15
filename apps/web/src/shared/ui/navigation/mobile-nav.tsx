@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { Menu } from "lucide-react";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { MobileNavLinks } from "./mobile-nav-links";
 import type { NavLink } from "./nav-links/nav-links";
@@ -23,7 +23,7 @@ export function MobileNav({
   readonly links: readonly NavLink[];
   readonly pathname: string;
   readonly role: Role | null;
-}) {
+}): JSX.Element {
   const [open, setOpen] = useState(false);
 
   return (

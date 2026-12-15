@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { pluralize } from "../../../../shared/lib/format/pluralize";
 import type {
   WeeklyProductReport,
@@ -120,7 +122,7 @@ export function AccordionSections({
   readonly report: WeeklyProductReport;
   readonly review: AccordionReviewContext | undefined;
   readonly showNeedsAttention: boolean;
-}) {
+}): JSX.Element {
   return (
     <div className="space-y-5 border-t border-[var(--color-border-subtle)] px-5 pb-5 pt-4">
       {report.currentWeek.length > 0 && (

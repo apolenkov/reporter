@@ -21,6 +21,12 @@ import {
 } from "./agentation-reads/agentation.repository.helpers.js";
 import { annotationScope } from "./agentation-reads/agentation-scope.js";
 
+function databaseStatusFor(nextStatus: FeedbackStatus): "acknowledged" | "resolved" | "pending" {
+  if (nextStatus === "in_progress") return "acknowledged";
+  if (nextStatus === "resolved") return "resolved";
+  return "pending";
+}
+
 const ANNOTATION_UPDATED_EVENT = "annotation.updated";
 const ANNOTATION_WITH_THREAD = {
   session: true,
@@ -74,12 +80,7 @@ export class AgentationInboxActions {
         include: ANNOTATION_WITH_THREAD,
       });
       if (!current) throw new FeedbackNotFoundError();
-      const databaseStatus =
-        nextStatus === "in_progress"
-          ? "acknowledged"
-          : nextStatus === "resolved"
-            ? "resolved"
-            : "pending";
+      const databaseStatus = databaseStatusFor(nextStatus);
       if (current.status === databaseStatus) return projectAgentation(current, access);
       const terminal = nextStatus === "resolved";
       const changed = await tx.agentationAnnotation.update({

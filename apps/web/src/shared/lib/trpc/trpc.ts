@@ -122,7 +122,7 @@ export function isConflictError(err: unknown): boolean {
   return data?.code === "CONFLICT" || data?.httpStatus === HTTP_CONFLICT;
 }
 
-export function makeTRPCClient() {
+function makeTRPCClientImpl() {
   const transportOptions = {
     transformer: superjson,
     url: "/trpc",
@@ -146,12 +146,20 @@ export function makeTRPCClient() {
     ],
   });
 }
+export function makeTRPCClient(): ReturnType<typeof makeTRPCClientImpl> {
+  return makeTRPCClientImpl();
+}
 
-export function makeTRPCProxy(queryClient: QueryClient) {
+function makeTRPCProxyImpl(queryClient: QueryClient) {
   return createTRPCOptionsProxy<AppRouter>({
     client: makeTRPCClient(),
     queryClient,
   });
+}
+export function makeTRPCProxy(
+  ...args: Parameters<typeof makeTRPCProxyImpl>
+): ReturnType<typeof makeTRPCProxyImpl> {
+  return makeTRPCProxyImpl(...args);
 }
 
 export type TRPCProxy = ReturnType<typeof makeTRPCProxy>;

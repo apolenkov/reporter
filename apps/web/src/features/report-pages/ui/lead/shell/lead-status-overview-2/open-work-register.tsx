@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
 import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-work-register";
 import type { OpenWorkRegisterItem } from "./open-work-register-model";
@@ -206,7 +208,7 @@ export function OpenWorkRegister({
   readonly actionsDisabled: boolean;
   readonly disabledReason: string | null;
   readonly onOpen: (item: OpenWorkRegisterItem) => void;
-}) {
+}): JSX.Element | null {
   const openCount = query.openItems.length;
   const hasItems = openCount + query.terminalItems.length > 0;
   if (!hasItems && !query.error) return null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, type JSX } from "react";
 
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
@@ -164,7 +164,7 @@ function DecisionsList({
   );
 }
 
-export function DecisionsSection(props: DecisionsSectionProps) {
+export function DecisionsSection(props: DecisionsSectionProps): JSX.Element {
   const editing = useDecisionsEditing(props);
   const { dialogState, pendingDelete } = editing;
 

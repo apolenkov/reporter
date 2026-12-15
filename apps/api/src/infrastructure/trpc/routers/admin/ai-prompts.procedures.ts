@@ -19,7 +19,7 @@ export interface AdminAiPromptDeps {
   aiPromptService: AiPromptService;
 }
 
-export function createAdminAiPromptProcedures(deps: AdminAiPromptDeps) {
+function createAdminAiPromptProceduresImpl(deps: AdminAiPromptDeps) {
   return {
     list: adminProcedure
       .output(aiPromptCatalogReadSchema)
@@ -59,4 +59,9 @@ export function createAdminAiPromptProcedures(deps: AdminAiPromptDeps) {
         withDomainErrorMapping(() => deps.aiPromptService.discard(input, ctx.session.userId)),
       ),
   };
+}
+export function createAdminAiPromptProcedures(
+  ...args: Parameters<typeof createAdminAiPromptProceduresImpl>
+): ReturnType<typeof createAdminAiPromptProceduresImpl> {
+  return createAdminAiPromptProceduresImpl(...args);
 }

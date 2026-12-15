@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { getClientErrorDetails } from "../../../../../../shared/lib/errors/client-error-reporting";
+import type { HookResult } from "../../../../../../shared/lib/query/hook-result";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
 import { withFormSection } from "../../../../../report-sections";
 import { buildLeadFormReportsView } from "../presentation/lead-form-report-view";
@@ -48,7 +49,7 @@ export function useLeadFormLoadErrors({
   readonly pinnedReportId: string | undefined;
   readonly targetReportId: string | null;
   readonly sessionRole: SessionUser["role"] | null;
-}) {
+}): void {
   useQueryErrorHandler(activeQ, {
     event: "leadForm.activeReport.load_failed",
     component: "LeadForm",
@@ -153,7 +154,7 @@ function useLeadFormReportQueries({
 }
 
 // Owns every report-scoped read and exposes only plain view/error slices.
-export function useLeadFormReports(input: {
+function useLeadFormReportsImpl(input: {
   readonly pinnedReportId: string | undefined;
   readonly sectionFetchEnabled: boolean;
 }) {
@@ -184,4 +185,9 @@ export function useLeadFormReports(input: {
       crossAuthors: crossAuthorsQ.data,
     }),
   };
+}
+export function useLeadFormReports(
+  ...args: Parameters<typeof useLeadFormReportsImpl>
+): HookResult<typeof useLeadFormReportsImpl> {
+  return useLeadFormReportsImpl(...args);
 }

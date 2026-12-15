@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-const root = join(import.meta.dirname, "../../output/crawl-parent-tests");
+const root = join(import.meta.dirname, "../../../output/crawl-parent-tests");
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });

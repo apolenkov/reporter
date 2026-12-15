@@ -216,18 +216,19 @@ export function crawlPages(ctx: Ctx, start: string, axeSource: string): readonly
     url !== undefined && pages.length < ctx.config.maxPages;
     url = queue.shift()
   ) {
-    if (seen.has(pageKey(url))) continue;
-    seen.add(pageKey(url));
-    const { record, links } = visitWithRecovery(ctx, url, pages.length, axeSource);
-    pages.push(record);
-    if (record.key === "/") break;
-    const next = links.filter(
-      (link) =>
-        sameOrigin(link, ctx.config.url) &&
-        !INTERNAL.test(new URL(link).pathname) &&
-        !seen.has(pageKey(link)),
-    );
-    queue.push(...next);
+    if (!seen.has(pageKey(url))) {
+      seen.add(pageKey(url));
+      const { record, links } = visitWithRecovery(ctx, url, pages.length, axeSource);
+      pages.push(record);
+      if (record.key === "/") break;
+      const next = links.filter(
+        (link) =>
+          sameOrigin(link, ctx.config.url) &&
+          !INTERNAL.test(new URL(link).pathname) &&
+          !seen.has(pageKey(link)),
+      );
+      queue.push(...next);
+    }
   }
   return pages;
 }

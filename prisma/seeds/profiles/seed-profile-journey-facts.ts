@@ -1,13 +1,49 @@
-import type { PrismaClient } from "@prisma/client";
+import type { $Enums, Prisma, PrismaClient } from "@prisma/client";
 
 import { PUBLISHED_REPORT_ID } from "../support/seed-constants.js";
 import { SEED_PROFILE_SCOPES } from "./seed-profile-scope.js";
+
+interface LoadDemoFactsResult {
+  roles: (Prisma.PickEnumerable<Prisma.UserGroupByOutputType, "role"[]> & {})[];
+  health: (Prisma.PickEnumerable<Prisma.ProjectStatusGroupByOutputType, "status"[]> & {})[];
+  sections: (Prisma.PickEnumerable<Prisma.ReportSectionGroupByOutputType, "status"[]> & {})[];
+  published: { periodState: $Enums.PeriodState } | null;
+  reminders: {
+    deadline: Date;
+    id: string;
+    kind: $Enums.ReminderRuleKind;
+    report: { deadline: Date | null };
+    fireAt: Date;
+    timezone: string;
+    policy: {
+      kind: $Enums.ReminderRuleKind;
+      timezone: string;
+      active: boolean;
+      offsetMinutes: number;
+      validFrom: Date;
+      validUntil: Date | null;
+    };
+  }[];
+  assignments: { userId: string; project: { leadId: string } }[];
+  reopen: {
+    id: string;
+    reportSection: {
+      status: $Enums.ReportSectionStatus;
+      report: {
+        id: string;
+        periodStatus: $Enums.PeriodStatus;
+        archived: boolean;
+        periodState: $Enums.PeriodState;
+      };
+    };
+  }[];
+}
 
 /** Reads the demo-profile rows the journey assertions inspect, in one round trip. */
 export async function loadDemoFacts(
   prisma: PrismaClient,
   scope: (typeof SEED_PROFILE_SCOPES)["demo"],
-) {
+): Promise<LoadDemoFactsResult> {
   const [roles, health, sections, published, reminders, assignments, reopen] = await Promise.all([
     prisma.user.groupBy({
       by: ["role"],

@@ -1,5 +1,5 @@
 "use client";
-
+import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
 
 // A save that locks the focused control makes the browser drop focus to the page,
@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 // inside the editor before the lock, so a re-lock after the user moved on never
 // pulls focus back. A click on empty page space blurs to body without a focusin,
 // so the pointer also says where the user is.
-export function useFocusCancelWhenLocked(locked: boolean) {
+export function useFocusCancelWhenLocked(locked: boolean): RefObject<HTMLButtonElement | null> {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const wasLocked = useRef(locked);
   const focusWasInside = useRef(false);

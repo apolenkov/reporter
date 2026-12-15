@@ -519,7 +519,7 @@ describe("isolated authenticated feedback list — no listener", () => {
     await handler.handle(request, response, next);
     return { status, body, setHeader, list };
   }
-  it.each(["http://[", "http://[:::]"])(
+  it.each(["https://[", "https://[:::]"])(
     "rejects malformed query %s before persistence",
     async (url) => {
       const result = await listRequest(url);

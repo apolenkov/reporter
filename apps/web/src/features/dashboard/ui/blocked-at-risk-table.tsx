@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { pluralize } from "../../../shared/lib/format/pluralize";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
@@ -124,7 +124,7 @@ function GroupPanel({
   );
 }
 
-export function BlockedAtRiskTable({ items }: BlockedAtRiskTableProps) {
+export function BlockedAtRiskTable({ items }: BlockedAtRiskTableProps): JSX.Element {
   // Collapsed by default. The same risk content appears in the report below,
   // so the dashboard treats this as a fast triage peek the head opens on
   // demand rather than a permanently expanded block.

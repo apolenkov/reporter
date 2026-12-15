@@ -24,6 +24,25 @@ const uniqueReports = (
       sources.findIndex((candidate) => candidate.reportId === source.reportId) === index,
   );
 
+function selectPublishedSources(
+  published: readonly SelectableReportSource[],
+  publishedIntent: PeriodIntent["periods"]["published"],
+): readonly SelectableReportSource[] {
+  if (publishedIntent.mode === "latest") {
+    return published.slice(0, publishedIntent.count ?? 0);
+  }
+  if (publishedIntent.mode === "all") return published;
+  if (publishedIntent.mode === "named") {
+    return published.filter((source) =>
+      publishedIntent.references.some(
+        (reference) =>
+          normalizeEntityReference(reference) === normalizeEntityReference(source.periodLabel),
+      ),
+    );
+  }
+  return [];
+}
+
 /** Select exactly one canonical source per report before section authorization. */
 export function selectPeriodSources(
   sources: readonly SelectableReportSource[],
@@ -44,20 +63,7 @@ export function selectPeriodSources(
   const published = sources
     .filter((source) => source.source === "snapshot" && source.periodStatus === "published")
     .sort(newestFirst);
-  const requested =
-    intent.periods.published.mode === "latest"
-      ? published.slice(0, intent.periods.published.count ?? 0)
-      : intent.periods.published.mode === "all"
-        ? published
-        : intent.periods.published.mode === "named"
-          ? published.filter((source) =>
-              intent.periods.published.references.some(
-                (reference) =>
-                  normalizeEntityReference(reference) ===
-                  normalizeEntityReference(source.periodLabel),
-              ),
-            )
-          : [];
+  const requested = selectPublishedSources(published, intent.periods.published);
 
   return uniqueReports([...current, ...requested]);
 }

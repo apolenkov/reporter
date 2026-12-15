@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { JSX } from "react";
 
 import { deriveTrendsWindow, latestPeriodPair } from "../../../../features/analytics";
 import { LeadSubmissionsTable } from "../../../../features/analytics/ui/lead-submissions.table";
@@ -129,7 +130,7 @@ function PeriodComparisonTrendsSection({
   );
 }
 
-export default function TrendsPage() {
+export default function TrendsPage(): JSX.Element {
   const queries = useTrendsQueries();
 
   return (

@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import type { AdminReminderPolicyView } from "../../model/admin-types/admin-types";
 import {
@@ -14,7 +16,11 @@ interface RemindersDeleteDialogProps {
   readonly onCancel: () => void;
 }
 
-export function RemindersDeleteDialog({ policy, onConfirm, onCancel }: RemindersDeleteDialogProps) {
+export function RemindersDeleteDialog({
+  policy,
+  onConfirm,
+  onCancel,
+}: RemindersDeleteDialogProps): JSX.Element {
   return (
     <ConfirmDeleteDialog
       open={policy !== null}

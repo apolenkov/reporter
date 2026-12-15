@@ -2,7 +2,7 @@
 
 import { type AdminActionLogEvent, ROLE_LABEL } from "@weeklyreport/shared";
 import { ChevronDown, Copy } from "lucide-react";
-import { Fragment, useId, useState } from "react";
+import { Fragment, type JSX, useId, useState } from "react";
 
 import {
   copyToClipboard,
@@ -94,6 +94,12 @@ function DetailField({ label, value }: { readonly label: string; readonly value:
   );
 }
 
+function copyStatusMessage(result: "idle" | "success" | "error"): string {
+  if (result === "success") return "Copied";
+  if (result === "error") return "Copy failed";
+  return "";
+}
+
 function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
   const [copyResult, setCopyResult] = useState<"idle" | "success" | "error">("idle");
 
@@ -124,7 +130,7 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
             aria-atomic="true"
             className="min-w-20 text-xs text-[var(--color-muted-foreground)]"
           >
-            {copyResult === "success" ? "Copied" : copyResult === "error" ? "Copy failed" : ""}
+            {copyStatusMessage(copyResult)}
           </span>
         </div>
       </div>
@@ -154,7 +160,7 @@ export function ActionLogRow({
 }: {
   readonly row: AdminActionLogEvent;
   readonly userName?: string | undefined;
-}) {
+}): JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
 

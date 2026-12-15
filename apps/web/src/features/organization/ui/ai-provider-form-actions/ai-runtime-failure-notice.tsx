@@ -1,4 +1,5 @@
 import type { AiProviderControlRead } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 type RuntimeFailure = NonNullable<AiProviderControlRead["runtimeFailure"]>;
 
@@ -12,7 +13,7 @@ const GUIDANCE: Record<RuntimeFailure["outcome"], string> = {
 /** Explains a request-time provider failure that capability tests missed. */
 export function AiRuntimeFailureNotice({
   provider,
-}: Readonly<{ provider: AiProviderControlRead | undefined }>) {
+}: Readonly<{ provider: AiProviderControlRead | undefined }>): JSX.Element | null {
   const failure = provider?.runtimeFailure;
   if (!failure) return null;
   const time = new Date(failure.occurredAt).toLocaleTimeString("en-GB", {

@@ -1,7 +1,7 @@
-// Decorative icons stay aria-hidden; hosting controls and sections provide the
+import type { JSX } from "react"; // Decorative icons stay aria-hidden; hosting controls and sections provide the
 // accessible names.
 
-export function GridIcon() {
+export function GridIcon(): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -21,7 +21,7 @@ export function GridIcon() {
   );
 }
 
-export function CalendarIcon() {
+export function CalendarIcon(): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -39,7 +39,7 @@ export function CalendarIcon() {
   );
 }
 
-export function NextWeekIcon() {
+export function NextWeekIcon(): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -58,7 +58,7 @@ export function NextWeekIcon() {
   );
 }
 
-export function AlertIcon() {
+export function AlertIcon(): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -77,7 +77,7 @@ export function AlertIcon() {
   );
 }
 
-export function ChatIcon() {
+export function ChatIcon(): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -94,7 +94,7 @@ export function ChatIcon() {
   );
 }
 
-export function CollapseIcon() {
+export function CollapseIcon(): JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"

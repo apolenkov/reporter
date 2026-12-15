@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { type JSX, useEffect, useId, useRef } from "react";
 
 import { normalize } from "./status-overview-activity-draft";
 import {
@@ -46,7 +46,7 @@ export function StatusOverviewActivityEditor({
   readonly onPendingChange?: ((activityId: string, pending: boolean) => void) | undefined;
   /** Called after Save or Cancel so the parent can close the form. */
   readonly onClose: () => void;
-}) {
+}): JSX.Element {
   const formRef = useRef<HTMLFormElement>(null);
   const warningId = useId();
   useEffect(() => formRef.current?.focus(), []);

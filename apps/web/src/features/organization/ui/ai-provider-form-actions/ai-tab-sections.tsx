@@ -1,8 +1,9 @@
 import { TabsList, TabsTrigger } from "@weeklyreport/ui/components/ui/sheet/tabs";
+import type { JSX } from "react";
 
 export function ReadinessSummary({
   readiness,
-}: Readonly<{ readiness: Readonly<{ provider: string; features: string }> }>) {
+}: Readonly<{ readiness: Readonly<{ provider: string; features: string }> }>): JSX.Element {
   return (
     <p
       role="status"
@@ -29,7 +30,7 @@ export function RetryAlert({
   message,
   isFetching,
   onRetry,
-}: Readonly<{ message: string; isFetching: boolean; onRetry: () => void }>) {
+}: Readonly<{ message: string; isFetching: boolean; onRetry: () => void }>): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-3" role="alert">
       <p className="text-sm text-[var(--color-destructive)]">{message}</p>
@@ -45,7 +46,7 @@ export function RetryAlert({
   );
 }
 
-export function AiTabsList() {
+export function AiTabsList(): JSX.Element {
   return (
     <div className="min-w-0 max-w-full overflow-x-auto">
       <TabsList

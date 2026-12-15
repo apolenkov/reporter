@@ -57,17 +57,27 @@ function recordReadiness({
   };
 }
 
+function riskReadinessStatus(
+  riskCount: number,
+  hasRiskSignal: boolean,
+): SlideReadinessItem["status"] {
+  if (riskCount > 0) return "ready";
+  if (hasRiskSignal) return NEEDS_WORK_STATUS;
+  return "optional";
+}
+
+function riskReadinessDetail(riskCount: number, hasRiskSignal: boolean): string {
+  if (riskCount > 0) return describeCount(riskCount, "risk");
+  if (hasRiskSignal) return "Explain the red or yellow signal";
+  return "No active risk signal";
+}
+
 function riskReadiness(riskCount: number, hasRiskSignal: boolean): SlideReadinessItem {
   return {
     id: "risks",
     label: "Risk story",
-    status: riskCount > 0 ? "ready" : hasRiskSignal ? NEEDS_WORK_STATUS : "optional",
-    detail:
-      riskCount > 0
-        ? describeCount(riskCount, "risk")
-        : hasRiskSignal
-          ? "Explain the red or yellow signal"
-          : "No active risk signal",
+    status: riskReadinessStatus(riskCount, hasRiskSignal),
+    detail: riskReadinessDetail(riskCount, hasRiskSignal),
     required: hasRiskSignal,
   };
 }

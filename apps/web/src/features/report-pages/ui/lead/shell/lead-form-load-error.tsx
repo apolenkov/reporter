@@ -1,11 +1,12 @@
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import type { JSX } from "react";
 
 interface LeadFormLoadErrorProps {
   readonly isRetrying: boolean;
   readonly onRetry: () => void;
 }
 
-export function LeadFormLoadError({ isRetrying, onRetry }: LeadFormLoadErrorProps) {
+export function LeadFormLoadError({ isRetrying, onRetry }: LeadFormLoadErrorProps): JSX.Element {
   return (
     <section
       role="alert"

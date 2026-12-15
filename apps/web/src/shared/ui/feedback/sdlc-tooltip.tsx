@@ -4,6 +4,7 @@
 
 import {
   createContext,
+  type JSX,
   type ReactNode,
   useCallback,
   useContext,
@@ -120,7 +121,7 @@ export function useSdlcTooltip(): ContextValue {
   return useMemo(() => ({ show, hide }), [show, hide]);
 }
 
-export function SdlcTooltipProvider({ children }: { readonly children: ReactNode }) {
+export function SdlcTooltipProvider({ children }: { readonly children: ReactNode }): JSX.Element {
   const [state, setState] = useState<TooltipState | null>(null);
   const mounted = useHydratedClient();
   const tooltipRef = useRef<HTMLDivElement | null>(null);

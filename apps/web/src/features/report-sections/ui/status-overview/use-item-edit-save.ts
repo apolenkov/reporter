@@ -115,7 +115,12 @@ function buildSavePayload(args: UseItemEditSaveArgs, text: TrimmedSaveText): Kan
     : null;
 }
 
-export function useItemEditSave(args: UseItemEditSaveArgs) {
+export function useItemEditSave(args: UseItemEditSaveArgs): {
+  setParentAndStages: (nextParent: RecordParent) => void;
+  handleSave: () => void;
+  handleSaveAndAddAnother: (() => void) | undefined;
+  handleKeyDown: (e: React.KeyboardEvent) => void;
+} {
   function setParentAndStages(nextParent: RecordParent) {
     args.setParent(nextParent);
     // Clear stages on parent switch — never default to all owned stages.

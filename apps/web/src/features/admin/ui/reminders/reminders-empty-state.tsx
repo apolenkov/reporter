@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
 
 interface RemindersEmptyStateProps {
@@ -26,7 +28,10 @@ function BellIcon() {
   );
 }
 
-export function RemindersEmptyState({ hasNoPolicies, onCreate }: RemindersEmptyStateProps) {
+export function RemindersEmptyState({
+  hasNoPolicies,
+  onCreate,
+}: RemindersEmptyStateProps): JSX.Element {
   return (
     <div
       data-testid="reminders-empty-state"

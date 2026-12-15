@@ -153,10 +153,15 @@ function createPeriodLifecycleProcedures(deps: AdminPeriodsDeps) {
   };
 }
 
-export function createAdminPeriodsProcedures(deps: AdminPeriodsDeps) {
+function createAdminPeriodsProceduresImpl(deps: AdminPeriodsDeps) {
   return {
     ...createPeriodLifecycleProcedures(deps),
     ...createManualPeriodProcedures(deps),
     ...createReopenRequestsProcedures(deps),
   };
+}
+export function createAdminPeriodsProcedures(
+  ...args: Parameters<typeof createAdminPeriodsProceduresImpl>
+): ReturnType<typeof createAdminPeriodsProceduresImpl> {
+  return createAdminPeriodsProceduresImpl(...args);
 }

@@ -1,5 +1,6 @@
 import type { AiProviderAvailability, AiProviderConfigurationRead } from "@weeklyreport/shared";
 import { Pencil } from "lucide-react";
+import type { JSX } from "react";
 
 import { hasPendingExecution } from "../ai-provider-configuration-fields.types";
 import { profileLabel } from "./ai-provider-form";
@@ -73,6 +74,12 @@ const activationStepDetail = (
 
 type ProviderLifecycle = AiProviderConfigurationRead["lifecycle"] | "none";
 
+function capabilityTestStepDetail(lifecycle: ProviderLifecycle): string {
+  if (lifecycle === "draft" || lifecycle === "failed") return "Required before activation";
+  if (lifecycle === "none") return "Save a draft first";
+  return "Completed or in progress";
+}
+
 function SetupWorkflow({
   lifecycle,
   providerAvailable,
@@ -91,12 +98,7 @@ function SetupWorkflow({
         },
         {
           label: "Test capabilities",
-          detail:
-            lifecycle === "draft" || lifecycle === "failed"
-              ? "Required before activation"
-              : lifecycle === "none"
-                ? "Save a draft first"
-                : "Completed or in progress",
+          detail: capabilityTestStepDetail(lifecycle),
         },
         {
           label: "Activate",
@@ -191,7 +193,7 @@ export function AiProviderStateSummary({
   onDisable: () => void;
   disablePending: boolean;
   showActiveActions: boolean;
-}>) {
+}>): JSX.Element {
   const providerAvailable = availability === "available";
   const state = providerStateCopy(lifecycle, providerAvailable);
   const executionPending = hasPendingExecution(revision);

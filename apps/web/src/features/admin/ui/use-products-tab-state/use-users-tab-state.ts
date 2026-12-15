@@ -1,8 +1,10 @@
 "use client";
 
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import type { AdminUserFormInput } from "../../model/admin-form-inputs";
 import { MissingUserGroupError } from "../../model/admin-form-inputs";
 import { toAdminUserInput } from "../../model/admin-types/admin";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
@@ -14,6 +16,35 @@ import {
   type UserStatusFilter,
 } from "../../model/timezone-options/user-table-filters";
 import { useUserMutations } from "../../model/timezone-options/users-tab-mutations";
+
+interface UseUsersTabStateResult {
+  filters: UsersFilterState;
+  showGroupChangeConfirm: boolean;
+  isSaving: boolean;
+  canSave: boolean;
+  deactivatePending: boolean;
+  activatePending: boolean;
+  deletePending: boolean;
+  handleSave: () => void;
+  confirmGroupChange: () => void;
+  cancelGroupChange: () => void;
+  deactivateUser: (user: AdminUserView) => void;
+  activateUser: (user: AdminUserView) => void;
+  deleteTarget: AdminUserView | null;
+  deleteTriggerRef: RefObject<HTMLElement | null>;
+  cancelDelete: () => void;
+  openDelete: (user: AdminUserView, trigger: HTMLButtonElement) => void;
+  handleDelete: () => void;
+  editingUser: AdminUserView | null;
+  showDialog: boolean;
+  form: AdminUserFormInput;
+  setForm: Dispatch<SetStateAction<AdminUserFormInput>>;
+  activeGroups: AdminGroupView[];
+  groupOptions: AdminGroupView[];
+  closeDialog: () => void;
+  openAdd: () => void;
+  openEdit: (user: AdminUserView) => void;
+}
 
 function changesUserGroup(editingUser: AdminUserView | null, form: UserFormData): boolean {
   return editingUser !== null && form.groupId !== editingUser.groupId;
@@ -132,7 +163,10 @@ function useUserDeletion(deleteUser: (userId: string, onSettled: () => void) => 
   };
 }
 
-export function useUsersTabState(users: AdminUserView[], groups: AdminGroupView[]) {
+export function useUsersTabState(
+  users: AdminUserView[],
+  groups: AdminGroupView[],
+): UseUsersTabStateResult {
   const dialog = useUserEditDialog(groups);
   const filters = useUsersFilterState(users);
   const { saveUserMut, deleteUserMut, deactivateUserMut, activateUserMut } = useUserMutations(

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { CrossAuthorEntry } from "../../../../period";
@@ -185,7 +185,7 @@ function useBridgeContextValue(
   );
 }
 
-function Provider(props: LeadFormSyncBridgeProviderProps) {
+function Provider(props: LeadFormSyncBridgeProviderProps): JSX.Element {
   const riskPrefill = useExternalRiskPrefill(props.externalRiskPrefill);
   const handlers = useBridgeHandlers(props);
   const value = useBridgeContextValue(props, riskPrefill, handlers);
@@ -193,7 +193,7 @@ function Provider(props: LeadFormSyncBridgeProviderProps) {
   return <BridgeContext.Provider value={value}>{props.children}</BridgeContext.Provider>;
 }
 
-function Pipeline() {
+function Pipeline(): JSX.Element {
   const ctx = useBridgeContext("LeadFormSyncBridge.Pipeline");
   // Re-derive coverage: products stay stable across an in-session risk add.
   const rawWithCoverage = annotateOwnRiskCoverage(ctx.products, ctx.risks);
@@ -215,7 +215,7 @@ function Pipeline() {
   );
 }
 
-function Risks({ summaryOnly }: { readonly summaryOnly?: boolean | undefined } = {}) {
+function Risks({ summaryOnly }: { readonly summaryOnly?: boolean | undefined } = {}): JSX.Element {
   const ctx = useBridgeContext("LeadFormSyncBridge.Risks");
   // displayRisks (own + foreign merged) for visual render; sync hook still
   // uses ctx.risks (own-only) via handleRisksChange to avoid false mutations.

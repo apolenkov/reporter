@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 // Every Trends table shares one fixed grid: a sticky name column and equal
 // data columns. Below `sm` the table keeps its minimum width and scrolls.
@@ -34,7 +35,7 @@ export function AnalyticsTable({
   readonly dataColumns: number;
   readonly children: ReactNode;
   readonly showScrollHint: boolean;
-}) {
+}): JSX.Element {
   return (
     <>
       <div
@@ -72,7 +73,7 @@ export function AnalyticsTable({
   );
 }
 
-export function StickyColumnHeader({ children }: { readonly children: ReactNode }) {
+export function StickyColumnHeader({ children }: { readonly children: ReactNode }): JSX.Element {
   return (
     <th scope="col" className={`${STICKY} z-20 font-semibold`}>
       {children}
@@ -94,7 +95,7 @@ function keepHyphenatedWordsTogether(name: string): ReactNode[] {
   );
 }
 
-export function StickyRowHeader({ children }: { readonly children: string }) {
+export function StickyRowHeader({ children }: { readonly children: string }): JSX.Element {
   return (
     <th scope="row" className={`${STICKY} z-10 font-medium`}>
       {keepHyphenatedWordsTogether(children)}
@@ -110,7 +111,7 @@ export function ColumnHeader({
   readonly children: ReactNode;
   readonly className?: string;
   readonly numeric?: boolean;
-}) {
+}): JSX.Element {
   return (
     <th
       scope="col"
@@ -129,6 +130,6 @@ export function DataCell({
   readonly children: ReactNode;
   readonly className?: string;
   readonly numeric?: boolean;
-}) {
+}): JSX.Element {
   return <td className={`px-3 py-2 ${numeric ? "text-right" : ""} ${className}`}>{children}</td>;
 }

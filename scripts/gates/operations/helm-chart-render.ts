@@ -201,13 +201,14 @@ export function parseManifests(output: string): readonly Manifest[] {
     }
     const value: unknown = document.toJS();
     // Helm renders a comment-only document, such as a disabled template, as null.
-    if (value === null) continue;
-    if (!isManifest(value)) {
-      throw new Error(
-        `Helm rendered document ${number} that is not a Kubernetes manifest: expected an object with string kind and metadata.name`,
-      );
+    if (value !== null) {
+      if (!isManifest(value)) {
+        throw new Error(
+          `Helm rendered document ${number} that is not a Kubernetes manifest: expected an object with string kind and metadata.name`,
+        );
+      }
+      manifests.push(value);
     }
-    manifests.push(value);
   }
   return manifests;
 }

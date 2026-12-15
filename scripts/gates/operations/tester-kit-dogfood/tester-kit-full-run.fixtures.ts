@@ -48,7 +48,27 @@ const KUBECTL = `case "$*" in
   *) unexpected "$@" ;;
 esac`;
 
-export function createFullRunStand() {
+export function createFullRunStand(): {
+  root: string;
+  bin: string;
+  state: string;
+  stub: (name: string, body: string) => void;
+  run: (
+    script: string,
+    args?: readonly string[],
+    environment?: Record<string, string>,
+  ) => {
+    calls: Call[];
+    pid: number;
+    output: (string | null)[];
+    stdout: string;
+    stderr: string;
+    status: number | null;
+    signal: NodeJS.Signals | null;
+    error?: Error;
+  };
+  remove: () => void;
+} {
   const stand = createStand();
   stand.stub("node", NODE);
   stand.stub("kubectl", KUBECTL);

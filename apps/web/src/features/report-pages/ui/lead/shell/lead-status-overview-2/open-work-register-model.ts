@@ -86,28 +86,27 @@ export function projectOpenWorkRegister(
 
   for (const occurrence of occurrences) {
     const stableId = occurrence.item.stableId;
-    if (decided.has(stableId)) continue;
-    decided.add(stableId);
-    if (isTerminal(occurrence.item)) {
-      terminal.push(
-        registerItem(occurrence, {
-          kind: "reopen",
-          label: "Reopen in this report",
-        }),
-      );
-      continue;
+    if (!decided.has(stableId)) {
+      decided.add(stableId);
+      if (isTerminal(occurrence.item)) {
+        terminal.push(
+          registerItem(occurrence, {
+            kind: "reopen",
+            label: "Reopen in this report",
+          }),
+        );
+      } else if (isAutomaticallyPaused(occurrence.item)) {
+        open.push(
+          registerItem(
+            occurrence,
+            { kind: "resume", label: "Resume paused work" },
+            AUTOMATIC_PAUSE_REASON,
+          ),
+        );
+      } else {
+        open.push(registerItem(occurrence, actionFor(occurrence.item)));
+      }
     }
-    if (isAutomaticallyPaused(occurrence.item)) {
-      open.push(
-        registerItem(
-          occurrence,
-          { kind: "resume", label: "Resume paused work" },
-          AUTOMATIC_PAUSE_REASON,
-        ),
-      );
-      continue;
-    }
-    open.push(registerItem(occurrence, actionFor(occurrence.item)));
   }
 
   return { openItems: open, terminalItems: terminal };

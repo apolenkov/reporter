@@ -53,11 +53,13 @@ const capabilityTestMessage = (revision: AiProviderConfigurationRead): string =>
   }
   const laneMessage = (label: string, lane: CapabilityLane): string | null => {
     const failed = lane.capabilities.find(({ status }) => status === "failed");
-    return failed
-      ? `${label} · ${CAPABILITY_LABELS[failed.capability]}: ${failureDescription(failed.failureCode)}`
-      : lane.status === "failed"
-        ? `${label}: the connection did not pass its required checks.`
-        : null;
+    if (failed) {
+      return `${label} · ${CAPABILITY_LABELS[failed.capability]}: ${failureDescription(failed.failureCode)}`;
+    }
+    if (lane.status === "failed") {
+      return `${label}: the connection did not pass its required checks.`;
+    }
+    return null;
   };
   const messages = [
     laneMessage("Generation", result.generation),
@@ -239,7 +241,10 @@ const useAiProviderLifecycleMutations = ({
   return { activate, disable, restore };
 };
 
-export const useAiProviderMutations = (input: AiProviderMutationsInput) => ({
+type AiProviderMutations = ReturnType<typeof useAiProviderDraftMutations> &
+  ReturnType<typeof useAiProviderLifecycleMutations>;
+
+export const useAiProviderMutations = (input: AiProviderMutationsInput): AiProviderMutations => ({
   ...useAiProviderDraftMutations(input),
   ...useAiProviderLifecycleMutations(input),
 });

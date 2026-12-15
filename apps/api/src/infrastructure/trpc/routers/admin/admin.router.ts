@@ -31,7 +31,7 @@ export interface AdminRouterDeps
     AdminAiProviderDeps,
     AdminAiPromptDeps {}
 
-export function createAdminRouter(deps: AdminRouterDeps) {
+function createAdminRouterImpl(deps: AdminRouterDeps) {
   return router({
     ...createAdminSettingsProcedures(deps),
     aiProvider: createAdminAiProviderProcedures(deps),
@@ -42,4 +42,9 @@ export function createAdminRouter(deps: AdminRouterDeps) {
     ...createAdminReminderPoliciesProcedures(deps),
     ...createAdminOpsProcedures(deps),
   });
+}
+export function createAdminRouter(
+  ...args: Parameters<typeof createAdminRouterImpl>
+): ReturnType<typeof createAdminRouterImpl> {
+  return createAdminRouterImpl(...args);
 }

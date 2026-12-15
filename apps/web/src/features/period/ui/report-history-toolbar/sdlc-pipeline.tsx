@@ -1,6 +1,7 @@
 "use client";
 
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
+import type { JSX } from "react";
 
 import type { Product, StageStatus } from "../../../report-sections";
 import type { CrossAuthorEntry } from "../../model/sdlc-cross-author";
@@ -29,7 +30,7 @@ export function SdlcPipeline({
   onStatusChange,
   crossAuthors = [],
   visibilityMode = "everyone",
-}: SdlcPipelineProps) {
+}: SdlcPipelineProps): JSX.Element {
   function handleStatusChange(productId: string, stageName: string, newStatus: StageStatus) {
     if (readOnly) return;
     onStatusChange?.(productId, stageName, newStatus);

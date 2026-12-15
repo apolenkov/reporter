@@ -5,7 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
-import { crossAuthorContentFetchEnabled } from "../../../../../report-sections";
+import {
+  crossAuthorContentFetchEnabled,
+  type CrossAuthorContentRow,
+} from "../../../../../report-sections";
 import type { RecordVisibility } from "../../../../../report-sections/client";
 import { useRecordVisibility } from "../../../../../report-sections/client";
 import { deriveDeckVisibility } from "../retained-record-copy-form/use-lead-form-data-helpers";
@@ -49,7 +52,7 @@ export function useDeckVisibility({
 }
 
 // Full-content only after hydrated Everyone; foreign slides never fetch.
-export function useCrossAuthorContent({
+function useCrossAuthorContentImpl({
   currentUserId,
   sessionRole,
   targetReportId,
@@ -98,4 +101,14 @@ export function useCrossAuthorContent({
     data: enabled ? query.data : undefined,
     isPending: enabled && query.isPending,
   };
+}
+export interface CrossAuthorContentResult {
+  readonly data: readonly CrossAuthorContentRow[] | undefined;
+  readonly isPending: boolean;
+}
+
+export function useCrossAuthorContent(
+  ...args: Parameters<typeof useCrossAuthorContentImpl>
+): CrossAuthorContentResult {
+  return useCrossAuthorContentImpl(...args);
 }

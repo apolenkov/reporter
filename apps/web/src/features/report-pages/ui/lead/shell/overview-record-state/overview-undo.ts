@@ -19,7 +19,7 @@ export function undoRefusal(state: {
   editing: boolean;
   reply: boolean;
   changed: boolean;
-}) {
+}): string | null {
   if (state.saving) return "Still saving. Try Undo in a moment.";
   const wording = state.deletion === false ? itemRefusals : deletedRefusals;
   if (state.editing) return state.ownEditor ? wording.editing : deletedRefusals.editing;
@@ -29,14 +29,15 @@ export function undoRefusal(state: {
   if (state.changed) return wording.changed;
   return null;
 }
-export function workSignature(section: ReportSectionReadModel, target: UndoTarget) {
+function targetRows(payload: ReturnType<typeof sectionToDraftPayload>, kind: UndoTarget["kind"]) {
+  if (kind === "item") return payload.items;
+  if (kind === "risk") return payload.risks;
+  return payload.decisions;
+}
+
+export function workSignature(section: ReportSectionReadModel, target: UndoTarget): string {
   const payload = sectionToDraftPayload(section);
-  const rows =
-    target.kind === "item"
-      ? payload.items
-      : target.kind === "risk"
-        ? payload.risks
-        : payload.decisions;
+  const rows = targetRows(payload, target.kind);
   const fields = rows
     .filter((row) => row.stableId === target.stableId)
     .map((row) => ({ ...row, id: undefined }));

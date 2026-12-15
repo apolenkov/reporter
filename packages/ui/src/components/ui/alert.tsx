@@ -24,7 +24,7 @@ function Alert({
   className,
   variant,
   ...props
-}: Readonly<React.ComponentProps<"div"> & VariantProps<typeof alertVariants>>) {
+}: Readonly<React.ComponentProps<"div"> & VariantProps<typeof alertVariants>>): React.JSX.Element {
   return (
     <div
       data-slot="alert"
@@ -38,7 +38,10 @@ function Alert({
 /**
  * Single-line title slot for {@link Alert}.
  */
-function AlertTitle({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
+function AlertTitle({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>): React.JSX.Element {
   return (
     <div
       data-slot="alert-title"
@@ -51,7 +54,10 @@ function AlertTitle({ className, ...props }: Readonly<React.ComponentProps<"div"
 /**
  * Body/description slot for {@link Alert}.
  */
-function AlertDescription({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
+function AlertDescription({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>): React.JSX.Element {
   return (
     <div
       data-slot="alert-description"

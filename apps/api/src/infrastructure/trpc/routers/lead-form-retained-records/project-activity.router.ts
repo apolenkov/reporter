@@ -21,7 +21,7 @@ export interface ProjectActivityRouterDeps {
 // not under activity.* (that namespace is the live-status feed). Attachment
 // and reference validation live in ProjectActivityService.
 
-export function createProjectActivityRouter(deps: ProjectActivityRouterDeps) {
+function createProjectActivityRouterImpl(deps: ProjectActivityRouterDeps) {
   return router({
     list: adminProcedure.query(() =>
       withDomainErrorMapping(() => deps.projectActivityService.list()),
@@ -68,4 +68,9 @@ export function createProjectActivityRouter(deps: ProjectActivityRouterDeps) {
         }),
       ),
   });
+}
+export function createProjectActivityRouter(
+  ...args: Parameters<typeof createProjectActivityRouterImpl>
+): ReturnType<typeof createProjectActivityRouterImpl> {
+  return createProjectActivityRouterImpl(...args);
 }

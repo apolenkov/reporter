@@ -13,6 +13,12 @@ import {
 import { ProjectAdminService } from "../jobs/project-admin.service.js";
 import { createRepository, initialSnapshot } from "../tests/focused-admin-harness.js";
 
+function rejectWith(reason: unknown): Promise<never> {
+  return new Promise<never>((_resolve, reject) => {
+    Reflect.apply(reject, undefined, [reason]);
+  });
+}
+
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID_2 = "22222222-2222-4222-8222-222222222222";
 const STAGE_ID = "33333333-3333-4333-8333-333333333333";
@@ -137,7 +143,7 @@ describe("stage-assignment queries — missing reference classification", () => 
     "saveStageAssignment translates a missing-reference $constraint into NOT_FOUND",
     async ({ constraint, message }) => {
       const tx = lockedTx({
-        upsert: vi.fn(() => Promise.reject(foreignKey(constraint))),
+        upsert: vi.fn(() => rejectWith(foreignKey(constraint))),
       });
       const prisma = {
         $transaction: vi.fn((run: (t: unknown) => Promise<unknown>) => run(tx)),
@@ -156,7 +162,7 @@ describe("stage-assignment queries — missing reference classification", () => 
   it("saveStageAssignment translates a missing reference on the P2002 retry transaction too", async () => {
     const firstTx = lockedTx({
       upsert: vi.fn(() =>
-        Promise.reject({
+        rejectWith({
           code: "P2002",
           message:
             "Unique constraint failed on the constraint: `StageAssignment_stageId_projectId_key`",
@@ -164,7 +170,7 @@ describe("stage-assignment queries — missing reference classification", () => 
       ),
     });
     const secondTx = lockedTx({
-      update: vi.fn(() => Promise.reject(foreignKey("StageAssignment_userId_fkey"))),
+      update: vi.fn(() => rejectWith(foreignKey("StageAssignment_userId_fkey"))),
     });
     const prisma = {
       $transaction: vi
@@ -182,7 +188,7 @@ describe("stage-assignment queries — missing reference classification", () => 
   it("saveStageAssignment re-throws a P2003 on an unrelated constraint unchanged", async () => {
     const original = foreignKey("SomeOtherTable_fkey");
     const tx = lockedTx({
-      upsert: vi.fn(() => Promise.reject(original)),
+      upsert: vi.fn(() => rejectWith(original)),
     });
     const prisma = {
       $transaction: vi.fn((run: (t: unknown) => Promise<unknown>) => run(tx)),
@@ -194,7 +200,7 @@ describe("stage-assignment queries — missing reference classification", () => 
   it("saveStageAssignment re-throws a non-constraint failure unchanged", async () => {
     const original = new Error("connection reset");
     const tx = lockedTx({
-      upsert: vi.fn(() => Promise.reject(original)),
+      upsert: vi.fn(() => rejectWith(original)),
     });
     const prisma = {
       $transaction: vi.fn((run: (t: unknown) => Promise<unknown>) => run(tx)),
@@ -205,7 +211,7 @@ describe("stage-assignment queries — missing reference classification", () => 
 
   it("deleteStageAssignment translates a missing-row P2025 into NOT_FOUND", async () => {
     const tx = lockedTx({
-      delete: vi.fn(() => Promise.reject({ code: "P2025" })),
+      delete: vi.fn(() => rejectWith({ code: "P2025" })),
     });
     const prisma = {
       $transaction: vi.fn((run: (t: unknown) => Promise<unknown>) => run(tx)),

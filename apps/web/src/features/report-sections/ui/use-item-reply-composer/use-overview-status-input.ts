@@ -53,7 +53,9 @@ async function sendStatus(
     : handler(item, status, context.focusKey, context.input);
 }
 
-function statusLockReason(asking: "paused" | "done" | null, busy: boolean): string | null {
+type StatusLockAsking = "paused" | "done" | null;
+
+function statusLockReason(asking: StatusLockAsking, busy: boolean): string | null {
   if (asking !== null)
     return "Save or cancel the open status input before choosing another status.";
   return busy ? "Saving the status…" : null;
@@ -62,7 +64,16 @@ function statusLockReason(asking: "paused" | "done" | null, busy: boolean): stri
 export function useOverviewStatusInput(
   item: StatusOverviewItem,
   onSetStatus: ActionProps["onSetStatus"],
-) {
+): {
+  asking: "paused" | "done" | null;
+  busy: boolean;
+  error: string | null;
+  lockReason: string | null;
+  choose: (_item: StatusOverviewItem, status: ItemWorkflowStatus, focusKey?: string) => void;
+  pause: (pausedReason: string) => undefined;
+  finish: () => undefined;
+  cancel: () => void;
+} {
   const [asking, setAsking] = useState<"paused" | "done" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

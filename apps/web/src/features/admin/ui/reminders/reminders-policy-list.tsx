@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type {
   AdminReminderPolicyView,
   AdminReminderView,
@@ -48,7 +50,7 @@ export function RemindersPolicyList({
   onToggleActive,
   onEdit,
   onRemove,
-}: RemindersPolicyListProps) {
+}: RemindersPolicyListProps): JSX.Element {
   return (
     <div className="space-y-3">
       {filteredPolicies.length === 0 && (policies.length > 0 || editor.mode !== "add") && (

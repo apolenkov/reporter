@@ -1,6 +1,12 @@
 import type { SetStateAction } from "react";
 
-export function createOverviewInputMemory<Value>() {
+export function createOverviewInputMemory<Value>(): {
+  read: (reportId: string) => Value | null;
+  hasInput: () => boolean;
+  some: (predicate: (value: Value) => boolean) => boolean;
+  subscribe: (listener: () => void) => () => void;
+  write: (reportId: string, action: SetStateAction<Value | null>) => void;
+} {
   const values = new Map<string, Value>();
   const listeners = new Set<() => void>();
   return {

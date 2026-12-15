@@ -283,7 +283,7 @@ function assistantProcedure(deps: LeadFormRouterDeps) {
     );
 }
 
-export function createLeadFormRouter(deps: LeadFormRouterDeps) {
+function createLeadFormRouterImpl(deps: LeadFormRouterDeps) {
   return router({
     assistant: assistantProcedure(deps),
     viewSettings: viewSettingsProcedure(deps),
@@ -301,4 +301,9 @@ export function createLeadFormRouter(deps: LeadFormRouterDeps) {
     crossAuthorContent: crossAuthorContentProcedure(deps),
     retainedIncompleteRecords: retainedIncompleteRecordsProcedure(deps),
   });
+}
+export function createLeadFormRouter(
+  ...args: Parameters<typeof createLeadFormRouterImpl>
+): ReturnType<typeof createLeadFormRouterImpl> {
+  return createLeadFormRouterImpl(...args);
 }

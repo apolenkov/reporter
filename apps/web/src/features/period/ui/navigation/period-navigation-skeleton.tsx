@@ -1,6 +1,7 @@
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
+import type { JSX } from "react";
 
-export function PeriodNavigationSkeleton({ testId }: { readonly testId: string }) {
+export function PeriodNavigationSkeleton({ testId }: { readonly testId: string }): JSX.Element {
   return (
     <div
       data-testid={testId}

@@ -36,26 +36,25 @@ export function countRuns(report: Report): ReadonlyMap<string, RunCounts> {
   return counts;
 }
 
+function runDifferences(key: string, a: RunCounts | undefined, b: RunCounts | undefined): string[] {
+  if (!a || !b) return [`${key}: present in one run only`];
+  const lines: string[] = [];
+  if (a.pressed !== b.pressed || a.gone !== b.gone)
+    lines.push(`${key}: pressed ${a.pressed} vs ${b.pressed}, gone ${a.gone} vs ${b.gone}`);
+  for (const page of new Set([...Object.keys(a.pages), ...Object.keys(b.pages)]))
+    if (a.pages[page] !== b.pages[page])
+      lines.push(`  ${page}: ${String(a.pages[page])} vs ${String(b.pages[page])}`);
+  return lines;
+}
+
 /** Lines that name every run and page whose counts differ; empty when the runs agree. */
 export function differences(
   first: ReadonlyMap<string, RunCounts>,
   second: ReadonlyMap<string, RunCounts>,
 ): readonly string[] {
-  const lines: string[] = [];
-  for (const key of new Set([...first.keys(), ...second.keys()])) {
-    const a = first.get(key);
-    const b = second.get(key);
-    if (!a || !b) {
-      lines.push(`${key}: present in one run only`);
-      continue;
-    }
-    if (a.pressed !== b.pressed || a.gone !== b.gone)
-      lines.push(`${key}: pressed ${a.pressed} vs ${b.pressed}, gone ${a.gone} vs ${b.gone}`);
-    for (const page of new Set([...Object.keys(a.pages), ...Object.keys(b.pages)]))
-      if (a.pages[page] !== b.pages[page])
-        lines.push(`  ${page}: ${String(a.pages[page])} vs ${String(b.pages[page])}`);
-  }
-  return lines;
+  return [...new Set([...first.keys(), ...second.keys()])].flatMap((key) =>
+    runDifferences(key, first.get(key), second.get(key)),
+  );
 }
 
 function load(directory: string): Report {

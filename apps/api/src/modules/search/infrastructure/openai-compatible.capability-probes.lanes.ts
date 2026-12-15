@@ -9,6 +9,7 @@ import type { PlannerInput } from "../application/report-assistant/report-assist
 import { OpenAiCompatiblePlannerAdapter } from "./openai-compatible.adapters.js";
 import { runAnswer } from "./openai-compatible.answer-probe.js";
 import {
+  type Capability,
   type CapabilityProbeResult,
   embeddingContract,
   type EmbeddingLaneResult,
@@ -124,6 +125,14 @@ export const generationLane = async (
   }
 };
 
+function failedEmbeddingCapability(error: unknown, connectionFailure: boolean): Capability {
+  if (connectionFailure) return "authentication";
+  if (error instanceof OpenAiCompatibleProtocolError && error.reason === "usage") {
+    return "token_usage";
+  }
+  return "batch_embeddings";
+}
+
 export const embeddingLane = async (
   transport: OpenAiCompatibleTransport,
   profile: ResolvedCompositeProviderProfile["embeddings"]["effective"],
@@ -143,11 +152,7 @@ export const embeddingLane = async (
     };
   } catch (error) {
     const connectionFailure = isConnectionFailure(error);
-    const capability = connectionFailure
-      ? ("authentication" as const)
-      : error instanceof OpenAiCompatibleProtocolError && error.reason === "usage"
-        ? ("token_usage" as const)
-        : ("batch_embeddings" as const);
+    const capability = failedEmbeddingCapability(error, connectionFailure);
     return {
       status: failureStatus(error),
       capabilities: [failureResult(capability, error)],

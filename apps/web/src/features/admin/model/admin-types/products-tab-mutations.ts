@@ -7,7 +7,7 @@ import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
 // Save/archive mutations for the Products tab: each wires cache invalidation
 // and toast feedback so the tab only has to call `.mutate`.
-export function useProductMutations(onSaved: () => void) {
+function useProductMutationsImpl(onSaved: () => void) {
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -33,4 +33,9 @@ export function useProductMutations(onSaved: () => void) {
   );
 
   return { saveProjectMut, deleteProjectMut };
+}
+export function useProductMutations(
+  ...args: Parameters<typeof useProductMutationsImpl>
+): ReturnType<typeof useProductMutationsImpl> {
+  return useProductMutationsImpl(...args);
 }

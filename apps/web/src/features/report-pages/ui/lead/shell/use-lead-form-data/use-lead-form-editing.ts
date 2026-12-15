@@ -3,6 +3,7 @@
 import type { MyHistoryEntry, ReportSectionReadModel } from "@weeklyreport/shared";
 import { useState } from "react";
 
+import type { HookResult } from "../../../../../../shared/lib/query/hook-result";
 import type { CrossAuthorRow } from "../../../../../report-sections";
 import type { LeadFormGeneration } from "../../../../../report-sections";
 import type { DraftSaveContent } from "../../../../../report-sections/client";
@@ -39,7 +40,7 @@ function countUnsetOwnStages(payload: DraftSaveContent | null): number {
 
 // Draft engine, add-signals, write-action dialogs and page chrome are wired in
 // the same order LeadForm expects; hook order must stay stable across renders.
-export function useLeadFormEditing(args: UseLeadFormEditingArgs) {
+function useLeadFormEditingImpl(args: UseLeadFormEditingArgs) {
   const { generation, pinnedReportId, data, writePort } = args;
   const draft = useLeadFormDraft({
     generation,
@@ -90,4 +91,9 @@ export function useLeadFormEditing(args: UseLeadFormEditingArgs) {
     showArchivePeriods: chrome.showArchivePeriods,
     setShowArchivePeriods: chrome.setShowArchivePeriods,
   };
+}
+export function useLeadFormEditing(
+  ...args: Parameters<typeof useLeadFormEditingImpl>
+): HookResult<typeof useLeadFormEditingImpl> {
+  return useLeadFormEditingImpl(...args);
 }

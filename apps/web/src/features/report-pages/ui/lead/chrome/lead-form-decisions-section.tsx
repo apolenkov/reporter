@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { AccordionSection } from "../../../../../shared/ui/report-shell/accordion-section";
 import { DecisionsSection } from "../../../../period";
 import type { DecisionEntry, LeadFormLoadedViewModel } from "../../../../report-sections";
@@ -32,7 +34,7 @@ export function LeadFormDecisionsSection({
   groupExpanded,
   summaryOnly,
   stagesForProduct,
-}: LeadFormDecisionsSectionProps) {
+}: LeadFormDecisionsSectionProps): JSX.Element {
   const {
     activityOptions,
     currentUser,

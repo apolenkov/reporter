@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 const ACTION_ICON_COMMON_PROPS = {
   viewBox: "0 0 24 24",
   stroke: "currentColor",
@@ -8,7 +9,7 @@ const ACTION_ICON_COMMON_PROPS = {
   "aria-hidden": "true",
 } as const;
 
-export function PlusIcon() {
+export function PlusIcon(): JSX.Element {
   return (
     <svg {...ACTION_ICON_COMMON_PROPS} className="h-4 w-4">
       <line x1="12" y1="5" x2="12" y2="19" />
@@ -23,7 +24,7 @@ interface ActionIconProps {
 
 // Canonical action icons — the only Edit/Delete/Check implementations in the
 // app; feature slices size them, never re-draw them.
-export function EditIcon({ className = "h-4 w-4" }: ActionIconProps) {
+export function EditIcon({ className = "h-4 w-4" }: ActionIconProps): JSX.Element {
   return (
     <svg {...ACTION_ICON_COMMON_PROPS} className={className}>
       <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
@@ -32,7 +33,7 @@ export function EditIcon({ className = "h-4 w-4" }: ActionIconProps) {
   );
 }
 
-export function DeleteIcon({ className = "h-4 w-4" }: ActionIconProps) {
+export function DeleteIcon({ className = "h-4 w-4" }: ActionIconProps): JSX.Element {
   return (
     <svg {...ACTION_ICON_COMMON_PROPS} className={className}>
       <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" />
@@ -43,7 +44,7 @@ export function DeleteIcon({ className = "h-4 w-4" }: ActionIconProps) {
 export function CheckIcon({
   className = "h-4 w-4",
   strokeWidth = ACTION_ICON_COMMON_PROPS.strokeWidth,
-}: ActionIconProps & { readonly strokeWidth?: number }) {
+}: ActionIconProps & { readonly strokeWidth?: number }): JSX.Element {
   return (
     <svg {...ACTION_ICON_COMMON_PROPS} className={className} strokeWidth={strokeWidth}>
       <polyline points="20 6 9 17 4 12" />

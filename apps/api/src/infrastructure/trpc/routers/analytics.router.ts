@@ -15,7 +15,7 @@ export interface AnalyticsRouterDeps {
 // anyRoleProcedure: all roles consume trends; repository published-only floor
 // keeps viewers on published-period rows.
 
-export function createAnalyticsRouter(deps: AnalyticsRouterDeps) {
+function createAnalyticsRouterImpl(deps: AnalyticsRouterDeps) {
   return router({
     trafficLightHistory: anyRoleProcedure
       .input(trafficLightHistoryInputSchema)
@@ -33,4 +33,9 @@ export function createAnalyticsRouter(deps: AnalyticsRouterDeps) {
         withDomainErrorMapping(() => deps.analyticsService.periodComparison(input, ctx.session)),
       ),
   });
+}
+export function createAnalyticsRouter(
+  ...args: Parameters<typeof createAnalyticsRouterImpl>
+): ReturnType<typeof createAnalyticsRouterImpl> {
+  return createAnalyticsRouterImpl(...args);
 }

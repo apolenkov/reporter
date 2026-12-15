@@ -55,7 +55,18 @@ function fullStage(id: string, name: string, sortOrder: number) {
   return { id, name, sortOrder, createdAt: FIXED_TIMESTAMP };
 }
 
-export function fullCrossLeadAssignment(id: string, name: string, sortOrder: number) {
+export function fullCrossLeadAssignment(
+  id: string,
+  name: string,
+  sortOrder: number,
+): {
+  id: string;
+  userId: string;
+  stageId: string;
+  projectId: string;
+  createdAt: Date;
+  stage: { id: string; name: string; sortOrder: number; createdAt: Date };
+} {
   return {
     id: `${id}-assignment`,
     userId: AUTHOR_ID,
@@ -71,7 +82,31 @@ export function fullOwnedStageAssignment(
     project?: Partial<{ name: string; archived: boolean }>;
     crossLeadAssignments?: ReturnType<typeof fullCrossLeadAssignment>[];
   } = {},
-) {
+): {
+  id: string;
+  userId: string;
+  stageId: string;
+  projectId: string;
+  createdAt: Date;
+  project: {
+    stageAssignments: {
+      id: string;
+      userId: string;
+      stageId: string;
+      projectId: string;
+      createdAt: Date;
+      stage: { id: string; name: string; sortOrder: number; createdAt: Date };
+    }[];
+    groupProducts: { groupId: string }[];
+    id: string;
+    name: string;
+    archived: boolean;
+    leadId: string;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  stage: { id: string; name: string; sortOrder: number; createdAt: Date };
+} {
   return {
     id: `${STAGE_ID}-owned-assignment`,
     userId: AUTHOR_ID,
@@ -115,15 +150,33 @@ export function baseRow(overrides: Partial<FabricatedRow> = {}): FabricatedRow {
   };
 }
 
-export function mapRow(row: FabricatedRow) {
+function mapRowImpl(row: FabricatedRow) {
   return mapPrismaToReportSection(row as unknown as PrismaReportSectionWithRelations);
+}
+export function mapRow(...args: Parameters<typeof mapRowImpl>): ReturnType<typeof mapRowImpl> {
+  return mapRowImpl(...args);
 }
 
 export function fullProjectStatus(overrides: {
   projectId: string;
   status: TrafficLightStatus | null;
   project?: Partial<{ id: string; name: string; archived: boolean }>;
-}) {
+}): {
+  id: string;
+  reportSectionId: string;
+  createdAt: Date;
+  updatedAt: Date;
+  projectId: string;
+  status: "green" | "yellow" | "red" | null;
+  project: {
+    id: string;
+    name: string;
+    archived: boolean;
+    leadId: string;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+} {
   return {
     id: `${overrides.projectId}-status`,
     reportSectionId: SECTION_ID,
@@ -151,7 +204,27 @@ export function fullItem(
     stageNames: string[];
     project: { name: string } | null;
   }> = {},
-) {
+): {
+  id: string;
+  stableId: string;
+  reportSectionId: string;
+  projectId: string | null;
+  activityId: string | null;
+  type: "current" | "next";
+  text: string;
+  tag: string;
+  workflowStatus: "paused" | "planned" | "in_progress" | "postponed" | "done";
+  carriedOver: boolean;
+  priorityRank: number | null;
+  pausedReason: string | null;
+  nextStepText: string | null;
+  resolution: null;
+  createdAt: Date;
+  updatedAt: Date;
+  stageNames: string[];
+  project: { name: string } | null;
+  recordComments: never[];
+} {
   return {
     id: overrides.id ?? "88888888-8888-4888-8888-888888888888",
     stableId: overrides.id ?? "88888888-8888-4888-8888-888888888888",
@@ -187,7 +260,22 @@ export function fullRisk(
     stageNames: string[];
     project: { name: string } | null;
   }> = {},
-) {
+): {
+  id: string;
+  stableId: string;
+  reportSectionId: string;
+  projectId: string | null;
+  activityId: string | null;
+  risk: string;
+  impact: string;
+  mitigation: string;
+  severity: string;
+  createdAt: Date;
+  updatedAt: Date;
+  stageNames: string[];
+  project: { name: string } | null;
+  recordComments: never[];
+} {
   return {
     id: overrides.id ?? "77777777-7777-4777-8777-777777777777",
     stableId: overrides.id ?? "77777777-7777-4777-8777-777777777777",
@@ -219,7 +307,23 @@ export function fullDecision(
     stageNames: string[];
     project: { name: string } | null;
   }> = {},
-) {
+): {
+  id: string;
+  stableId: string;
+  reportSectionId: string;
+  productId: string | null;
+  activityId: string | null;
+  text: string;
+  owner: string;
+  deadline: Date | null;
+  impact: string;
+  resolvedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  stageNames: string[];
+  project: { name: string } | null;
+  recordComments: never[];
+} {
   return {
     id: overrides.id ?? "99999999-9999-4999-8999-999999999999",
     stableId: overrides.id ?? "99999999-9999-4999-8999-999999999999",

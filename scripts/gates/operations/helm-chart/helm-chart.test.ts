@@ -292,7 +292,7 @@ test("the print allow-list is the escaped print origin for any namespace and dom
     const escapedOrigin = origin.replaceAll(".", String.raw`\.`);
     assert.equal(allowList, `^${escapedOrigin}/`);
     assert.ok(new RegExp(allowList).test(`${origin}/print/1`));
-    assert.ok(!new RegExp(allowList).test("http://api:3001/health"));
+    assert.ok(!new RegExp(allowList).test("http://api.test:3001/health"));
     assert.ok(!new RegExp(allowList).test(`${origin.replace("web.", "webX")}/print/1`));
     assert.ok(!new RegExp(allowList).test(`http://elsewhere.invalid/${origin}/print/1`));
   }

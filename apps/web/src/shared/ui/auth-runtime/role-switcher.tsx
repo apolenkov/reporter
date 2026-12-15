@@ -14,7 +14,7 @@ import {
 } from "@weeklyreport/ui/components/ui/dropdown-menu";
 import { Users } from "lucide-react";
 import type { RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useQueryErrorHandler } from "../../hooks/query/use-query-error-handler";
@@ -207,7 +207,7 @@ function useDevRoleSwitcher() {
   };
 }
 
-export function DevRoleSwitcher() {
+export function DevRoleSwitcher(): JSX.Element | null {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const {
     enabled,

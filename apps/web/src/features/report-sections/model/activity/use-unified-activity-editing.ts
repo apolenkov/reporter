@@ -67,7 +67,16 @@ export function useUnifiedActivityEditing({
   entries,
   readOnly,
   onWeekItemsChange,
-}: UnifiedActivityEditingArgs) {
+}: UnifiedActivityEditingArgs): {
+  editState: UnifiedActivityEditState | null;
+  pendingDelete: UnifiedActivityEntry | null;
+  requestEdit: (entry: UnifiedActivityEntry) => void;
+  requestDelete: (entry: UnifiedActivityEntry) => void;
+  saveEdited: (next: KanbanItem) => void;
+  confirmDelete: () => void;
+  cancelEdit: () => void;
+  cancelDelete: () => void;
+} {
   const [editState, setEditState] = useState<UnifiedActivityEditState | null>(null);
   const [pendingDelete, setPendingDelete] = useState<UnifiedActivityEntry | null>(null);
 

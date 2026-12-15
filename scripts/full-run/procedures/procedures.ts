@@ -115,12 +115,13 @@ export function errorSummary(apiLines: readonly string[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const line of apiLines) {
     const e = parseApiLine(line);
-    if (e?.level !== "warn" && e?.level !== "error") continue;
-    const err = e.error as { message?: string } | undefined;
-    const head = text(e.message).split(" {")[0] ?? "";
-    const detail = err?.message ? `: ${err.message}` : "";
-    const key = `${text(e.level)} ${text(e.phase)} ${head}${detail}`.replaceAll(ID, "<id>");
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (!(e?.level !== "warn" && e?.level !== "error")) {
+      const err = e.error as { message?: string } | undefined;
+      const head = text(e.message).split(" {")[0] ?? "";
+      const detail = err?.message ? `: ${err.message}` : "";
+      const key = `${text(e.level)} ${text(e.phase)} ${head}${detail}`.replaceAll(ID, "<id>");
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
   }
   return [...counts].toSorted((a, b) => b[1] - a[1]).slice(0, TOP_N);
 }

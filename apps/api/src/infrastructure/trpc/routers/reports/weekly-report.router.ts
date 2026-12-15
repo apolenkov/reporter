@@ -104,7 +104,7 @@ function emitScopeAudit(
 // viewers, leads, heads, and admins all consume this surface. The service and
 // repository apply the caller's scope to the resolved report.
 
-export function createWeeklyReportRouter(deps: WeeklyReportRouterDeps) {
+function createWeeklyReportRouterImpl(deps: WeeklyReportRouterDeps) {
   return router({
     get: anyRoleProcedure
       .input(z.object({ reportId: z.uuid().optional() }).optional())
@@ -138,4 +138,9 @@ export function createWeeklyReportRouter(deps: WeeklyReportRouterDeps) {
         }
       }),
   });
+}
+export function createWeeklyReportRouter(
+  ...args: Parameters<typeof createWeeklyReportRouterImpl>
+): ReturnType<typeof createWeeklyReportRouterImpl> {
+  return createWeeklyReportRouterImpl(...args);
 }

@@ -90,7 +90,7 @@ interface SetupOptions {
   readonly save?: (commit: (next: Partial<EditorState>) => void) => void;
 }
 
-export function setup({
+function setupImpl({
   linked,
   nextTwin = false,
   resolve,
@@ -167,6 +167,9 @@ export function setup({
     saveNow,
     getEditor: build,
   };
+}
+export function setup(...args: Parameters<typeof setupImpl>): ReturnType<typeof setupImpl> {
+  return setupImpl(...args);
 }
 
 function makeReadyEditor(

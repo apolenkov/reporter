@@ -18,7 +18,7 @@ function present<const Key extends string, Value>(
   return value === null ? {} : ({ [key]: value } as Record<Key, Value>);
 }
 
-export function mapAnnotation(row: AnnotationWithThread) {
+function mapAnnotationImpl(row: AnnotationWithThread) {
   return {
     id: row.id,
     clientId: row.clientId,
@@ -63,8 +63,13 @@ export function mapAnnotation(row: AnnotationWithThread) {
     authorId: row.authorUserId,
   };
 }
+export function mapAnnotation(
+  ...args: Parameters<typeof mapAnnotationImpl>
+): ReturnType<typeof mapAnnotationImpl> {
+  return mapAnnotationImpl(...args);
+}
 
-export function mapSession(
+function mapSessionImpl(
   row: SessionWithAnnotations | PrismaTypes.AgentationSessionGetPayload<object>,
 ) {
   return {
@@ -78,6 +83,11 @@ export function mapSession(
     ...("annotations" in row ? { annotations: row.annotations.map(mapAnnotation) } : {}),
   };
 }
+export function mapSession(
+  ...args: Parameters<typeof mapSessionImpl>
+): ReturnType<typeof mapSessionImpl> {
+  return mapSessionImpl(...args);
+}
 
 export function mapEvent(row: {
   sequence: bigint;
@@ -85,7 +95,7 @@ export function mapEvent(row: {
   sessionId: string | null;
   payload: unknown;
   createdAt: Date;
-}) {
+}): { payload: unknown; timestamp: string; sessionId?: string; sequence: bigint; type: string } {
   return {
     sequence: row.sequence,
     type: row.type,

@@ -55,7 +55,9 @@ export function factorValue(probe: FullProbe, factor: FullFactor): string | unde
       ?.elementId;
   const control = findFullControl(probe, factor.id);
   if (!control) return undefined;
-  return factor.kind === "select" ? control.value : control.selected ? "on" : "off";
+  if (factor.kind === "select") return control.value;
+  if (control.selected) return "on";
+  return "off";
 }
 
 /** Resolve again after each selection: a preceding filter can remove a later option. */

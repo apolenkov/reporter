@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import {
   type Dispatch,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -164,7 +165,30 @@ export function usePeriodListboxNav({
   navigateTo,
   onPrev,
   onNext,
-}: PeriodListboxNavArgs) {
+}: PeriodListboxNavArgs): {
+  handleTouchStart: (e: ReactTouchEvent<HTMLDivElement>) => void;
+  handleTouchEnd: (e: ReactTouchEvent<HTMLDivElement>) => void;
+  handleTriggerKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
+  handleListKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement | HTMLDivElement>) => void;
+  activeIdx: number;
+  open: boolean;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+  setActiveIdx: Dispatch<SetStateAction<number>>;
+  toggleOpen: () => void;
+  selectOption: (periodId: string) => void;
+  listboxId: string;
+  optionIdPrefix: string;
+  hasOptions: boolean;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  panelRef: RefObject<HTMLDivElement | null>;
+  panelPos: {
+    top: number | undefined;
+    bottom: number | undefined;
+    maxHeight: number;
+    left: number;
+    width: number;
+  } | null;
+} {
   // Per-instance scoped listbox/option ids so two navigators on one page
   // never collide on the DOM ids that aria-controls / aria-activedescendant
   // reference.

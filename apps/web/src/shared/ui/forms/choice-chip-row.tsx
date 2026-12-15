@@ -1,6 +1,7 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export interface ChipChoice<T extends string> {
   readonly value: T;
@@ -27,7 +28,7 @@ export function ChoiceChipRow<T extends string>({
   onSelect,
   ariaLabelledBy,
   ariaDescribedBy,
-}: ChoiceChipRowProps<T>) {
+}: ChoiceChipRowProps<T>): JSX.Element {
   return (
     <div
       className="flex flex-wrap gap-2"

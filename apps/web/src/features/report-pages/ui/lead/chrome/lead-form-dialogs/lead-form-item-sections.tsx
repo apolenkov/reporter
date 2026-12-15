@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import type { JSX } from "react";
 
 import { AccordionSection } from "../../../../../../shared/ui/report-shell/accordion-section";
 import { CurrentWeekSection } from "../../../../../period";
@@ -181,7 +182,10 @@ function NextWeekAccordion({
   );
 }
 
-export function LeadFormItemSections({ unifiedView, ...sectionProps }: LeadFormItemSectionsProps) {
+export function LeadFormItemSections({
+  unifiedView,
+  ...sectionProps
+}: LeadFormItemSectionsProps): JSX.Element {
   if (unifiedView) {
     return <UnifiedActivityAccordion {...sectionProps} />;
   }

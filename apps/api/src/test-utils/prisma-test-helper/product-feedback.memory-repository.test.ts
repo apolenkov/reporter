@@ -172,15 +172,17 @@ describe("ProductFeedbackMemoryRepository", () => {
       const access = feedbackAccessFromSession(session("lead-a", "lead", "g1"));
       const seed = capturedInput(`detached-${boundary}`);
       const created = await repo.create(access, seed);
-      const returned =
-        boundary === "retry"
-          ? await repo.create(access, seed)
-          : boundary === "update"
-            ? await repo.update(access, created.id, { status: "in_progress" })
-            : boundary === "list" || boundary === "focused"
-              ? (await repo.list(access, {}, boundary === "focused" ? created.id : undefined))
-                  .feedbacks[0]
-              : created;
+      let returned: Awaited<ReturnType<typeof repo.create>> | undefined;
+      if (boundary === "retry") {
+        returned = await repo.create(access, seed);
+      } else if (boundary === "update") {
+        returned = await repo.update(access, created.id, { status: "in_progress" });
+      } else if (boundary === "list" || boundary === "focused") {
+        returned = (await repo.list(access, {}, boundary === "focused" ? created.id : undefined))
+          .feedbacks[0];
+      } else {
+        returned = created;
+      }
       if (!returned) throw new Error("Authorized feedback result missing");
       returned.diagnostics?.console.splice(0);
       returned.createdAt.setTime(0);

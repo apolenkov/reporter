@@ -1,4 +1,5 @@
 import type { AnalyticsPeriod } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
 import { periodOmissionNote } from "../../../shared/lib/format/record-omission-text";
@@ -12,7 +13,7 @@ export function AnalyticsOmissionNotes({
   periods,
 }: {
   readonly periods: readonly (AnalyticsPeriod | null)[];
-}) {
+}): JSX.Element | null {
   const lines = new Map<string, string>();
   for (const period of periods) {
     const note = period === null ? null : periodOmissionNote(period.omissions);

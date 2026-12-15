@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { type JSX, useCallback } from "react";
 
 import { REPORTS_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import type { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
@@ -27,7 +27,7 @@ export function ViewerShellControls({
   readonly historyError: boolean;
   readonly historyLoading: boolean;
   readonly historyTruncated: boolean;
-}) {
+}): JSX.Element {
   const { buildQuery, includeArchive, setIncludeArchive, scope, setScope } = urlState;
 
   const urlBuilder = useCallback(

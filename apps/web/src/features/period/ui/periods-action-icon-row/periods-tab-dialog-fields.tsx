@@ -2,6 +2,7 @@
 
 import { MAX_WEEK_LABEL_LENGTH } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 interface CreatePeriodFieldsProps {
   readonly envelopeFrozen: boolean;
@@ -50,6 +51,27 @@ function FieldLabel({
   );
 }
 
+function fieldDescribedBy(
+  envelopeFrozen: boolean,
+  errorMessage: string | null,
+  errorId: string,
+): string | undefined {
+  if (envelopeFrozen) return FROZEN_ENVELOPE_ID;
+  if (errorMessage) return errorId;
+  return undefined;
+}
+
+function deadlineDescribedBy(
+  envelopeFrozen: boolean,
+  deadlineError: string | null,
+  deadlineClearHint: string | null,
+): string {
+  const frozen = envelopeFrozen ? " period-envelope-frozen" : "";
+  if (deadlineError) return `period-deadline-timeframe-hint${frozen} period-deadline-error`;
+  if (deadlineClearHint) return `period-deadline-timeframe-hint${frozen} period-deadline-hint`;
+  return `period-deadline-timeframe-hint${frozen}`;
+}
+
 function FieldError({
   id,
   testId,
@@ -96,9 +118,7 @@ function PeriodStartField({
         onChange={(e) => onPeriodStartChange(e.target.value)}
         required
         aria-invalid={periodStartError !== null}
-        aria-describedby={
-          envelopeFrozen ? FROZEN_ENVELOPE_ID : periodStartError ? "period-start-error" : undefined
-        }
+        aria-describedby={fieldDescribedBy(envelopeFrozen, periodStartError, "period-start-error")}
         data-testid="periods-create-start"
         className={periodStartError ? INVALID_FIELD_CLASS : FIELD_CLASS}
       />
@@ -144,9 +164,7 @@ function PeriodEndField({
         required={isEdit}
         aria-required={isEdit}
         aria-invalid={periodEndError !== null}
-        aria-describedby={
-          envelopeFrozen ? FROZEN_ENVELOPE_ID : periodEndError ? "period-end-error" : undefined
-        }
+        aria-describedby={fieldDescribedBy(envelopeFrozen, periodEndError, "period-end-error")}
         data-testid="periods-create-end"
         className={periodEndError ? INVALID_FIELD_CLASS : FIELD_CLASS}
       />
@@ -181,13 +199,7 @@ function DeadlineField({
         value={deadline}
         onChange={(e) => onDeadlineChange(e.target.value)}
         aria-invalid={deadlineError !== null}
-        aria-describedby={`period-deadline-timeframe-hint${envelopeFrozen ? " period-envelope-frozen" : ""}${
-          deadlineError
-            ? " period-deadline-error"
-            : deadlineClearHint
-              ? " period-deadline-hint"
-              : ""
-        }`}
+        aria-describedby={deadlineDescribedBy(envelopeFrozen, deadlineError, deadlineClearHint)}
         data-testid="periods-create-deadline"
         className={deadlineError ? INVALID_FIELD_CLASS : FIELD_CLASS}
       />
@@ -242,7 +254,7 @@ function WeekLabelField({
   );
 }
 
-export function CreatePeriodFields(props: CreatePeriodFieldsProps) {
+export function CreatePeriodFields(props: CreatePeriodFieldsProps): JSX.Element {
   return (
     <div className="mt-4 space-y-4">
       {props.envelopeFrozen && (

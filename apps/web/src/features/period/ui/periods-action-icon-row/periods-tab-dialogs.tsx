@@ -1,6 +1,7 @@
 "use client";
 
 import type { PeriodListItem } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import {
   formatPeriodRangeWithYear,
@@ -129,7 +130,7 @@ export function PeriodsTabDialogs({
   deleteIsPending,
   onCloseDelete,
   onConfirmDelete,
-}: PeriodsTabDialogsProps) {
+}: PeriodsTabDialogsProps): JSX.Element {
   return (
     <>
       {showCreate && (

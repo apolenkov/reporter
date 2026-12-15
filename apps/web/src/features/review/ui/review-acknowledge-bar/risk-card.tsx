@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
 import { MetaRow } from "../../../../shared/ui/report-shell/meta-row";
 import type { RiskEntry, StageStatus } from "../../../report-sections";
@@ -33,6 +35,15 @@ interface RiskCardState {
   locked: boolean;
 }
 
+function stageTagsLabelFor(
+  stageTags: readonly string[],
+  isActivityRisk: boolean,
+): string | undefined {
+  if (stageTags.length > 0) return stageTags.join(", ");
+  if (isActivityRisk) return "Activity — no SDLC stage";
+  return undefined;
+}
+
 function deriveRiskCardState(
   risk: RiskEntry,
   readOnly: boolean,
@@ -45,12 +56,7 @@ function deriveRiskCardState(
   // Product risks always carry explicit stages. Keep every selected stage
   // visible; seven SDLC chips fit better than hiding critical scope behind
   // "+N".
-  const stageTagsLabel =
-    stageTags.length > 0
-      ? stageTags.join(", ")
-      : isActivityRisk
-        ? "Activity — no SDLC stage"
-        : undefined;
+  const stageTagsLabel = stageTagsLabelFor(stageTags, isActivityRisk);
   // A locked card (read-only section or foreign row) offers no edit
   // affordance, so the stage nudge — which implies an action — stays hidden.
   const locked = readOnly || risk.foreign === true;
@@ -131,7 +137,7 @@ export function RiskCard({
   onEdit,
   onDelete,
   onToggleSeverity,
-}: RiskCardProps) {
+}: RiskCardProps): JSX.Element {
   const state = deriveRiskCardState(risk, readOnly, linkedProductStatus);
 
   return (

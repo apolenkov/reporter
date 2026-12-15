@@ -1,6 +1,7 @@
 "use client";
 
 import { type ProjectActivity, shortName } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { useActivityLeads } from "../products-tab/use-activity-leads";
@@ -60,13 +61,19 @@ function LeadToggleRow({
   );
 }
 
+function leadHint(locked: boolean, lead: AdminUserView): string | undefined {
+  if (locked) return `Belongs to ${lead.department}`;
+  if (!lead.isActive) return "Inactive";
+  return undefined;
+}
+
 export function ActivityLeadsEditor({
   activity,
   users,
 }: {
   readonly activity: ProjectActivity;
   readonly users: readonly AdminUserView[];
-}) {
+}): JSX.Element {
   const state = useActivityLeads({ activity, users });
 
   return (
@@ -93,11 +100,7 @@ export function ActivityLeadsEditor({
             // A hint explains state but does not lock the row by itself: an
             // attached lead must stay detachable even when deactivated.
             const locked = !attached && state.isOutOfGroup(lead);
-            const hint = locked
-              ? `Belongs to ${lead.department}`
-              : lead.isActive
-                ? undefined
-                : "Inactive";
+            const hint = leadHint(locked, lead);
             return (
               <LeadToggleRow
                 key={lead.id}

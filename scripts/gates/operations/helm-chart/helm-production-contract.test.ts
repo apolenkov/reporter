@@ -24,6 +24,16 @@ function environment(container: Container): Record<string, string | undefined> {
   return Object.fromEntries((container.env ?? []).map((entry) => [entry.name, entry.value]));
 }
 
+function urlParts(url: string | undefined): {
+  readonly protocol: string;
+  readonly hostname: string;
+  readonly port: string;
+} {
+  assert.ok(url);
+  const parsed = new URL(url);
+  return { protocol: parsed.protocol, hostname: parsed.hostname, port: parsed.port };
+}
+
 function renderedApiEnvironment(manifests: readonly Manifest[]): Record<string, string> {
   const container = mainContainer(manifests, "Deployment", "api");
   const resolved: Record<string, string> = {};
@@ -38,13 +48,14 @@ function renderedApiEnvironment(manifests: readonly Manifest[]): Record<string, 
       (secret === undefined
         ? undefined
         : findManifest(manifests, "Secret", secret.name).stringData?.[secret.key]);
-    if (value === undefined && secret?.optional === true) continue;
-    assert.ok(value !== undefined, `${entry.name} is not supplied`);
-    resolved[entry.name] = value.replaceAll(/\$\(([A-Z_]+)\)/gu, (_, key: string) => {
-      const expanded = resolved[key];
-      assert.ok(expanded !== undefined, `${entry.name} refers to undefined ${key}`);
-      return expanded;
-    });
+    if (!(value === undefined && secret?.optional === true)) {
+      assert.ok(value !== undefined, `${entry.name} is not supplied`);
+      resolved[entry.name] = value.replaceAll(/\$\(([A-Z_]+)\)/gu, (_, key: string) => {
+        const expanded = resolved[key];
+        assert.ok(expanded !== undefined, `${entry.name} refers to undefined ${key}`);
+        return expanded;
+      });
+    }
   }
   return resolved;
 }
@@ -218,9 +229,17 @@ test("workloads remain private behind the edge without host networking or ports"
     readFileSync(join(chartDirectory, "files/Caddyfile"), "utf8").trimEnd(),
   );
   const web = environment(mainContainer(manifests, "Deployment", "web"));
-  assert.equal(web.API_URL, "http://api:3001");
+  assert.deepEqual(urlParts(web.API_URL), {
+    protocol: "http:",
+    hostname: "api",
+    port: "3001",
+  });
   const api = environment(mainContainer(manifests, "Deployment", "api"));
-  assert.equal(api.GOTENBERG_URL, "http://gotenberg:3000");
+  assert.deepEqual(urlParts(api.GOTENBERG_URL), {
+    protocol: "http:",
+    hostname: "gotenberg",
+    port: "3000",
+  });
 });
 
 // These are reviewed containment ceilings, not measured capacity claims.

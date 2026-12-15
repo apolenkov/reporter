@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { deriveCardStatus } from "../../model/item-card-status";
 import type { StatusBadge } from "../../model/item-card-style";
 import { cardContainerStyle, STATUS_BADGE } from "../../model/item-card-style";
@@ -24,7 +26,7 @@ interface ItemCardProps {
   readonly risks?: readonly RiskEntry[] | undefined;
 }
 
-export function ItemCard(props: ItemCardProps) {
+export function ItemCard(props: ItemCardProps): JSX.Element {
   const { item, risks, publishedLocked = false, readOnly = false } = props;
   const { displayStatus, isBlocked, isPlanned, alarmLocked, lockAuthorName } = deriveCardStatus(
     item,

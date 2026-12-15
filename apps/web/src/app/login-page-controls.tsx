@@ -2,6 +2,7 @@
 
 import { sessionRoleSchema } from "@weeklyreport/shared";
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
+import type { JSX } from "react";
 
 import { type LastRoleRecord } from "../shared/lib/auth/last-role";
 import { DEV_EMAIL_FOR_ROLE, devLoginHref, ROLE_LABEL } from "./login-page-roles/login-page-roles";
@@ -41,28 +42,32 @@ interface PrimaryCtaProps {
   readonly ssoHref: string;
 }
 
-export function PrimaryCta({ authStub, lastRole, ssoHref }: PrimaryCtaProps) {
+function primaryCtaHref(
+  authStub: boolean,
+  lastRole: LastRoleRecord | null,
+  ssoHref: string,
+): string {
+  if (!authStub) return ssoHref;
+  if (lastRole) return devLoginHref(lastRole.role, lastRole.email);
+  return devLoginHref("admin", DEV_EMAIL_FOR_ROLE.admin);
+}
+
+function primaryCtaAriaLabel(authStub: boolean, lastRole: LastRoleRecord | null): string {
+  if (!authStub) return "Sign in";
+  if (lastRole) return `Enter application as ${lastRole.name} (${ROLE_LABEL[lastRole.role]})`;
+  return "Enter application as admin";
+}
+
+export function PrimaryCta({ authStub, lastRole, ssoHref }: PrimaryCtaProps): JSX.Element {
   return (
     <a
-      href={
-        authStub
-          ? lastRole
-            ? devLoginHref(lastRole.role, lastRole.email)
-            : devLoginHref("admin", DEV_EMAIL_FOR_ROLE.admin)
-          : ssoHref
-      }
+      href={primaryCtaHref(authStub, lastRole, ssoHref)}
       className="flex w-full items-center justify-center gap-2.5 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-4 font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-primary-foreground)] transition-[background-color,opacity,transform] hover:bg-[var(--color-primary)] hover:-translate-y-px active:translate-y-0 active:opacity-90"
       style={{
         minHeight: PRIMARY_CTA_MIN_HEIGHT,
         boxShadow: "var(--shadow-primary-cta)",
       }}
-      aria-label={
-        authStub
-          ? lastRole
-            ? `Enter application as ${lastRole.name} (${ROLE_LABEL[lastRole.role]})`
-            : "Enter application as admin"
-          : "Sign in"
-      }
+      aria-label={primaryCtaAriaLabel(authStub, lastRole)}
       data-testid="primary-cta"
     >
       <svg
@@ -91,26 +96,32 @@ interface LastRoleCardProps {
 }
 
 // The shared minimum height keeps each AUTH_STUB state visually stable.
-export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps) {
-  return !lastRoleLoaded ? (
-    <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint-skeleton" aria-hidden="true">
-      <Skeleton className="h-3.5 w-40" />
-      <div className="mt-2 grid grid-cols-2 gap-1.5">
-        {sessionRoleSchema.options.map((role) => (
-          <Skeleton key={role} className="h-11 rounded" />
-        ))}
+export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps): JSX.Element {
+  if (!lastRoleLoaded) {
+    return (
+      <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint-skeleton" aria-hidden="true">
+        <Skeleton className="h-3.5 w-40" />
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          {sessionRoleSchema.options.map((role) => (
+            <Skeleton key={role} className="h-11 rounded" />
+          ))}
+        </div>
       </div>
-    </div>
-  ) : lastRole ? (
-    <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint">
-      <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">
-        Last session:{" "}
-        <span className="font-semibold text-[var(--color-foreground)]">{lastRole.name}</span>{" "}
-        <span className="whitespace-nowrap">· {ROLE_LABEL[lastRole.role]}</span>
-      </p>
-      <RoleOptionsList />
-    </div>
-  ) : (
+    );
+  }
+  if (lastRole) {
+    return (
+      <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint">
+        <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">
+          Last session:{" "}
+          <span className="font-semibold text-[var(--color-foreground)]">{lastRole.name}</span>{" "}
+          <span className="whitespace-nowrap">· {ROLE_LABEL[lastRole.role]}</span>
+        </p>
+        <RoleOptionsList />
+      </div>
+    );
+  }
+  return (
     <div className={STUB_CARD_CLASSNAME} data-testid="role-picker">
       <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">Sign in as:</p>
       <RoleOptionsList />

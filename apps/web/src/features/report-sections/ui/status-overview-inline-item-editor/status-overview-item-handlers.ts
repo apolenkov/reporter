@@ -25,13 +25,13 @@ export type SetStatusHandler = (
   status: ItemWorkflowStatus,
   focusKey?: string,
   input?: ItemStatusInput,
-) => void | Promise<string | null>;
+) => Promise<string | null> | undefined;
 
 export type SetStagesHandler = (
   item: StatusOverviewItem,
   stageNames: readonly string[],
   focusKey?: string,
-) => void | Promise<string | null>;
+) => Promise<string | null> | undefined;
 
 /** Overview row callbacks threaded from the shell into every timeline lane. */
 export interface ItemHandlers {

@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { useItemReplyScope } from "../item-inline-editor/item-reply-context";
 import { StatusOverviewCommentsView } from "../status-overview-activity-draft/status-overview-comments-view";
@@ -28,7 +30,7 @@ function LiveItemComments({ id, item, onClose }: ItemCommentsViewProps) {
 }
 
 /** The open comments of one Overview item. */
-export function ItemCommentsView(props: ItemCommentsViewProps) {
+export function ItemCommentsView(props: ItemCommentsViewProps): JSX.Element {
   return useItemReplyScope() ? (
     <LiveItemComments {...props} />
   ) : (

@@ -11,7 +11,7 @@ export interface TelemetryRouterDeps {
 // Lead is the KPI data subject, not a consumer — leadershipProcedure only.
 // Redis cache (TelemetryCache) degrades to direct queries on outage.
 
-export function createTelemetryRouter(deps: TelemetryRouterDeps) {
+function createTelemetryRouterImpl(deps: TelemetryRouterDeps) {
   return router({
     summary: leadershipProcedure.query(async ({ ctx }) => {
       try {
@@ -21,4 +21,9 @@ export function createTelemetryRouter(deps: TelemetryRouterDeps) {
       }
     }),
   });
+}
+export function createTelemetryRouter(
+  ...args: Parameters<typeof createTelemetryRouterImpl>
+): ReturnType<typeof createTelemetryRouterImpl> {
+  return createTelemetryRouterImpl(...args);
 }

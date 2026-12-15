@@ -7,7 +7,9 @@ import { requirePublicWebOrigin } from "../../../shared/server/transport/public-
 
 // Admin-only cache invalidation; reject cross-origin browser requests while
 // allowing session-gated server-to-server calls without an Origin header.
-export async function POST(request: NextRequest) {
+export async function POST(
+  request: NextRequest,
+): Promise<NextResponse<{ error: string }> | NextResponse<{ revalidated: boolean }>> {
   const session = await getServerSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

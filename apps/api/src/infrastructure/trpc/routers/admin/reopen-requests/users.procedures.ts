@@ -18,7 +18,7 @@ export interface AdminUsersDeps {
   readonly sessionRevocationService: SessionRevocationService;
 }
 
-export function createAdminUsersProcedures(deps: AdminUsersDeps) {
+function createAdminUsersProceduresImpl(deps: AdminUsersDeps) {
   return {
     saveUser: adminProcedure
       .input(adminUserInputSchema)
@@ -70,4 +70,9 @@ export function createAdminUsersProcedures(deps: AdminUsersDeps) {
         }
       }),
   };
+}
+export function createAdminUsersProcedures(
+  ...args: Parameters<typeof createAdminUsersProceduresImpl>
+): ReturnType<typeof createAdminUsersProceduresImpl> {
+  return createAdminUsersProceduresImpl(...args);
 }

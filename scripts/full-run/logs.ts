@@ -82,9 +82,10 @@ export function httpCalls(lines: readonly string[]): Map<string, number> {
   const seen = new Map<string, number>();
   for (const line of lines) {
     const e = parseApiLine(line);
-    if (e?.phase !== "http.request") continue;
-    const key = `${text(e.method)} ${text(e.path)}`;
-    seen.set(key, (seen.get(key) ?? 0) + 1);
+    if (e?.phase === "http.request") {
+      const key = `${text(e.method)} ${text(e.path)}`;
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
   }
   return seen;
 }
@@ -123,13 +124,14 @@ export function pgStatements(logText: string): PgStatement[] {
   const out: PgStatement[] = [];
   for (const line of logText.split("\n")) {
     const m = PG_HEAD.exec(line);
-    if (!m) continue;
-    const zone = m[2] === "UTC" ? "Z" : "";
-    out.push({
-      time: Date.parse(`${(m[1] ?? "").replace(" ", "T")}${zone}`),
-      pid: m[3] ?? "",
-      sql: m[4] ?? "",
-    });
+    if (!!m) {
+      const zone = m[2] === "UTC" ? "Z" : "";
+      out.push({
+        time: Date.parse(`${(m[1] ?? "").replace(" ", "T")}${zone}`),
+        pid: m[3] ?? "",
+        sql: m[4] ?? "",
+      });
+    }
   }
   return out;
 }
@@ -139,11 +141,12 @@ const NOISE = /^(BEGIN|COMMIT|ROLLBACK|SET |SHOW |SELECT 1$|DEALLOCATE)/i;
 function timesByStatement(statements: readonly PgStatement[]): Map<string, number[]> {
   const byKey = new Map<string, number[]>();
   for (const s of statements) {
-    if (NOISE.test(s.sql)) continue;
-    const key = `${s.pid}\u0000${s.sql}`;
-    const times = byKey.get(key);
-    if (times) times.push(s.time);
-    else byKey.set(key, [s.time]);
+    if (!NOISE.test(s.sql)) {
+      const key = `${s.pid}\u0000${s.sql}`;
+      const times = byKey.get(key);
+      if (times) times.push(s.time);
+      else byKey.set(key, [s.time]);
+    }
   }
   return byKey;
 }
@@ -200,9 +203,10 @@ export function metricsCalls(metrics: string): Map<string, number> {
   const seen = new Map<string, number>();
   for (const line of metrics.split("\n")) {
     const m = METRIC.exec(line);
-    if (!m) continue;
-    const key = `${m[1] ?? ""} ${m[2] ?? ""}`;
-    seen.set(key, (seen.get(key) ?? 0) + Number(m[3]));
+    if (!!m) {
+      const key = `${m[1] ?? ""} ${m[2] ?? ""}`;
+      seen.set(key, (seen.get(key) ?? 0) + Number(m[3]));
+    }
   }
   return seen;
 }

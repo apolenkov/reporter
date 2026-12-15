@@ -10,7 +10,21 @@ import {
   TRPC_BATCH_EMPTY_INPUT,
 } from "../transport/api-url";
 import { decodeAuthMeResponse } from "./decode-auth-me";
-export async function getServerSession() {
+export async function getServerSession(): Promise<Readonly<{
+  userId: string;
+  email: string;
+  name: string;
+  role: "lead" | "head" | "admin" | "viewer";
+  lastName?: string | undefined;
+  firstName?: string | undefined;
+  middleName?: string | null | undefined;
+  activeReportId?: string | null | undefined;
+  activeReportSectionId?: string | null | undefined;
+  reportingGroupId?: string | undefined;
+  reportingGroupName?: string | undefined;
+  viewerGroupAccess?: readonly string[] | undefined;
+  organization?: Readonly<Readonly<{ shortName: string; fullName: string }>> | undefined;
+}> | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
   if (!token && !shouldUseDevAuthFallback()) return null;

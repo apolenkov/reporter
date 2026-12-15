@@ -6,6 +6,16 @@ import pg from "pg";
 
 import { validateE2eRuntimeTarget } from "./running-app-target/runtime-target.js";
 
+interface PrepareHeadClarityResult {
+  reportId: string;
+  authorId: string;
+  authorName: string;
+  draftAuthorName: string;
+  sectionId: string;
+  version: number;
+  riskId: string;
+}
+
 export const HEAD_CLARITY = {
   activityName: "E2E Head review duty",
   risk: "E2E Head Activity risk",
@@ -15,7 +25,7 @@ export const HEAD_CLARITY = {
 } as const;
 
 /** Runs only after the browser harness has reset and seeded its guarded target. */
-export async function prepareHeadClarity() {
+export async function prepareHeadClarity(): Promise<PrepareHeadClarityResult> {
   const target = validateE2eRuntimeTarget("e2e-head-form-clarity");
   const pool = new pg.Pool({ connectionString: target.e2eDatabaseUrl });
   const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });

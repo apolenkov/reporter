@@ -35,7 +35,13 @@ export function leftAnchoredPanelPosition(
   rect: PanelAnchorRect,
   viewport: { readonly width: number; readonly height: number },
   panelWidth = 0,
-) {
+): {
+  top: number | undefined;
+  bottom: number | undefined;
+  maxHeight: number;
+  left: number;
+  width: number;
+} {
   const roomBelow = Math.max(
     0,
     viewport.height - PANEL_VIEWPORT_GUTTER_PX - rect.bottom - ANCHORED_PANEL_GAP_PX,
@@ -90,7 +96,13 @@ export function useListboxPanelBehavior({
   optionIdPrefix,
   triggerRef,
   panelRef,
-}: ListboxPanelBehaviorArgs) {
+}: ListboxPanelBehaviorArgs): {
+  top: number | undefined;
+  bottom: number | undefined;
+  maxHeight: number;
+  left: number;
+  width: number;
+} | null {
   // The panel's content-driven width is only known after it renders: measure
   // it and re-project so the right edge stays inside the gutter. The measured
   // width only moves the panel left, which can only widen it, so this settles.

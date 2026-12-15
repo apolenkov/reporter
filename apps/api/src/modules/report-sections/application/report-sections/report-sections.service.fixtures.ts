@@ -53,7 +53,7 @@ export const baseSection: ReportSectionReadModel = {
   reviews: [],
 };
 
-export function validDraftFor(section: ReportSectionReadModel) {
+function validDraftForImpl(section: ReportSectionReadModel) {
   return {
     reportSectionId: section.reportSectionId,
     version: 1,
@@ -71,8 +71,13 @@ export function validDraftFor(section: ReportSectionReadModel) {
     decisions: [],
   };
 }
+export function validDraftFor(
+  ...args: Parameters<typeof validDraftForImpl>
+): ReturnType<typeof validDraftForImpl> {
+  return validDraftForImpl(...args);
+}
 
-export function validSubmitFor(section: ReportSectionReadModel) {
+function validSubmitForImpl(section: ReportSectionReadModel) {
   return {
     ...validDraftFor(section),
     stageStatuses: section.projects.flatMap((project) =>
@@ -84,6 +89,11 @@ export function validSubmitFor(section: ReportSectionReadModel) {
     ),
     confirmed: true as const,
   };
+}
+export function validSubmitFor(
+  ...args: Parameters<typeof validSubmitForImpl>
+): ReturnType<typeof validSubmitForImpl> {
+  return validSubmitForImpl(...args);
 }
 
 export function createRepository(section: ReportSectionReadModel): ReportSectionsRepository {

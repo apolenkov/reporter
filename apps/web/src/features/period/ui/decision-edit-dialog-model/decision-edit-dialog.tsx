@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEventHandler, type ReactNode, type RefObject, useId } from "react";
+import { type JSX, type KeyboardEventHandler, type ReactNode, type RefObject, useId } from "react";
 
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
@@ -30,7 +30,7 @@ interface DecisionEditDialogProps {
 }
 
 // Unmounts when closed; each open remounts fresh from props (no reset effect).
-export function DecisionEditDialog(props: DecisionEditDialogProps) {
+export function DecisionEditDialog(props: DecisionEditDialogProps): JSX.Element | null {
   if (!props.open) return null;
   return <DecisionEditDialogContent {...props} />;
 }

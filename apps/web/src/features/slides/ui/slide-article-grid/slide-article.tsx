@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import type { SectionSlideModel } from "../../model/section-slide-contracts";
 import type { GridAuthor, SlideGridModel } from "../../model/slide-grid-authors/slide-grid-model";
@@ -61,7 +62,7 @@ export function SlideArticle({
   readonly slide: SectionSlideModel;
   readonly heroControls?: ReactNode | undefined;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
-}) {
+}): JSX.Element {
   const grid = slide.grid;
 
   if (grid === undefined) {

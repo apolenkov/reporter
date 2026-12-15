@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { type JSX, useId } from "react";
 
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
@@ -35,7 +35,7 @@ interface RiskEditDialogProps {
 }
 
 // Unmount closed dialogs so each open starts from the supplied seed values.
-export function RiskEditDialog(props: RiskEditDialogProps) {
+export function RiskEditDialog(props: RiskEditDialogProps): JSX.Element | null {
   if (!props.open) return null;
   return <RiskEditDialogContent {...props} />;
 }

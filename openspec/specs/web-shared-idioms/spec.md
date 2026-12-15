@@ -39,12 +39,12 @@ The web layer SHALL provide a single `RotatingChevron` component that wraps
 chevron and accordion height transitions MUST disable their transitions when
 the user requests reduced motion; consuming surfaces MUST NOT need a private
 media-query implementation.
-`shared/ui/report-shell/accordion-section.tsx`,
-`features/report-pages/ui/product/product-accordion.tsx`, and
-`features/dashboard/ui/blocked-at-risk-table.tsx` MUST use it. No report-shell
+`apps/web/src/shared/ui/report-shell/accordion-section.tsx`,
+`apps/web/src/features/report-pages/ui/product/product-accordion/product-accordion.tsx`, and
+`apps/web/src/features/dashboard/ui/blocked-at-risk-table.tsx` MUST use it. No report-shell
 sibling MUST hand-roll a _rotating_ chevron while
 `lucide-react` is available. The _static_ split-button dropdown glyph in
-`features/period/ui/fill-from-button.tsx` (a non-rotating `h-3 w-3` `ChevronDown` with no
+`apps/web/src/features/period/ui/fill-from-button/fill-from-button.tsx` (a non-rotating `h-3 w-3` `ChevronDown` with no
 `expanded` prop) MUST NOT be routed through `RotatingChevron` — homing it there
 would change its rendered size and add rotation semantics, violating behaviour
 preservation; it MUST instead import `lucide-react`'s `ChevronDown` directly at
@@ -69,7 +69,7 @@ preservation; it MUST instead import `lucide-react`'s `ChevronDown` directly at
 
 #### Scenario: The static split-button glyph is left non-rotating
 
-- **GIVEN** `features/period/ui/fill-from-button.tsx` renders a static `h-3 w-3`
+- **GIVEN** `apps/web/src/features/period/ui/fill-from-button/fill-from-button.tsx` renders a static `h-3 w-3`
   dropdown glyph
   with no `expanded` prop
 - **WHEN** the rotating-chevron idiom is homed

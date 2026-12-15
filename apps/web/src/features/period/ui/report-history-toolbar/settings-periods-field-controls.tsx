@@ -2,7 +2,7 @@
 
 import type { AppSettings } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { type IntegerBounds, parseIntegerInBounds } from "./settings-periods-fields-base-helpers";
 
@@ -68,7 +68,7 @@ export function NumberField({
   readonly onChange: (value: number) => void;
   readonly hint: ReactNode;
   readonly onValidityChange?: (id: string, valid: boolean) => void;
-}) {
+}): JSX.Element {
   const { raw, error, handleChange } = useNumberFieldState({
     id,
     bounds,
@@ -119,7 +119,7 @@ export function ToggleField({
   readonly description: ReactNode;
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
-}) {
+}): JSX.Element {
   return (
     <label className={TOGGLE_CARD_CLASS}>
       <input
@@ -149,7 +149,7 @@ export function WorkingDaysField({
 }: {
   readonly value: AppSettings["workingDays"];
   readonly onChange: (value: AppSettings["workingDays"]) => void;
-}) {
+}): JSX.Element {
   return (
     <fieldset>
       <legend className={FIELD_LABEL_CLASS}>Working days</legend>

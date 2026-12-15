@@ -94,7 +94,7 @@ function usePeriodRecordMutations(
 }
 
 // Periods-tab lifecycle mutations; dialog close via injected success callbacks.
-export function usePeriodMutations({
+function usePeriodMutationsImpl({
   onCreateSuccess,
   onEditSuccess,
   onPublishSuccess,
@@ -120,4 +120,9 @@ export function usePeriodMutations({
   );
 
   return { ...stateMutations, ...recordMutations };
+}
+export function usePeriodMutations(
+  ...args: Parameters<typeof usePeriodMutationsImpl>
+): ReturnType<typeof usePeriodMutationsImpl> {
+  return usePeriodMutationsImpl(...args);
 }

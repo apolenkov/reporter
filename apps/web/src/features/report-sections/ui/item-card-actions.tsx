@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentType, ReactNode } from "react";
+import type { JSX } from "react";
 
 import { CheckIcon, DeleteIcon, EditIcon } from "../../../shared/ui/icons/action-icons";
 import { LockBadge } from "../../../shared/ui/report-shell/lock-badge";
@@ -153,7 +154,7 @@ function EditDeleteActions({
   );
 }
 
-export function ItemCardActions(props: ItemCardActionsProps) {
+export function ItemCardActions(props: ItemCardActionsProps): JSX.Element | null {
   const { item, locked } = props;
   if (locked) {
     return item.foreign === true ? (
@@ -170,7 +171,7 @@ export function ItemCardActions(props: ItemCardActionsProps) {
   );
 }
 
-export function PublishedRecordMarker() {
+export function PublishedRecordMarker(): JSX.Element {
   return (
     <span
       className="inline-flex w-fit shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--color-primary)]/40 bg-[var(--color-card)] px-2 py-0.5 text-xs font-semibold text-[var(--color-primary)]"

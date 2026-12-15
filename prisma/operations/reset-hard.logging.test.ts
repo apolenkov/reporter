@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const pgMock = vi.hoisted(() => ({
@@ -154,6 +157,66 @@ it("retains a genuine OS ENOENT through the public hard-reset producer", async (
   expect(client.disconnect).toHaveBeenCalledOnce();
   expect(client.execute).not.toHaveBeenCalled();
   expect(socketMock.createConnection).not.toHaveBeenCalled();
+});
+
+it("launches every script from an existing path relative to the child working directory", async () => {
+  const client = offlineClient();
+  const listeners = new Map<string, (value: unknown) => void>();
+  const sock = {
+    write: vi.fn((chunk: Buffer | string) => {
+      if (String(chunk).includes("SELECT")) {
+        queueMicrotask(() => {
+          listeners.get("data")?.(Buffer.from("+OK\r\n+OK\r\n"));
+        });
+      }
+      return true;
+    }),
+    on: vi.fn((event: string, handler: (value: unknown) => void) => {
+      listeners.set(event, handler);
+      return sock;
+    }),
+    end: vi.fn(),
+    destroy: vi.fn(),
+  };
+  socketMock.createConnection.mockImplementationOnce((_options: unknown, callback?: () => void) => {
+    if (callback) queueMicrotask(callback);
+    return sock;
+  });
+  const spawns: { readonly args: readonly string[]; readonly cwd: string }[] = [];
+  childProcessMock.spawnSync.mockImplementation(
+    (_command: string, args: readonly string[], options: { readonly cwd: string }) => {
+      spawns.push({ args, cwd: options.cwd });
+      return { status: 0, signal: null };
+    },
+  );
+  vi.stubEnv("npm_execpath", "/synthetic/pnpm.cjs");
+  vi.stubEnv("REDIS_HOST", "127.0.0.1");
+  vi.stubEnv("REDIS_PORT", "6379");
+  vi.stubEnv("REDIS_DB", "15");
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const previousArgv = process.argv;
+  process.argv = [process.execPath, "synthetic-reset.ts", "minimal"];
+  try {
+    const { runResetHard } = await import("./reset-hard.js");
+    await expect(runResetHard()).resolves.toBeUndefined();
+  } finally {
+    process.argv = previousArgv;
+  }
+  expect(client.disconnect).toHaveBeenCalledOnce();
+  expect(spawns).toHaveLength(2);
+  const scripts = spawns.flatMap(({ args, cwd }) => {
+    const filterIndex = args.indexOf("--filter");
+    const packageName = filterIndex !== -1 ? args[filterIndex + 1] : undefined;
+    const childCwd = packageName === "@weeklyreport/api" ? resolve(cwd, "apps/api") : cwd;
+    return args.filter((arg) => arg.endsWith(".ts")).map((script) => ({ script, cwd: childCwd }));
+  });
+  expect(scripts.map(({ script }) => script)).toEqual(
+    expect.arrayContaining([expect.stringMatching(/seed-profile\.ts$/u)]),
+  );
+  for (const { script, cwd } of scripts) {
+    expect(existsSync(resolve(cwd, script)), `${script} relative to ${cwd}`).toBe(true);
+  }
 });
 
 it("emits qualified public table identities and stops before any socket access", async () => {

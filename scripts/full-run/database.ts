@@ -25,7 +25,18 @@ export interface Grouped {
 }
 
 /** Statistics segments of the run; segment 00 is the state before the run (the first reset). */
-export function loadStatistics(run: RunDir) {
+export function loadStatistics(run: RunDir): {
+  statements: Statement[];
+  byTotal: Statement[];
+  byMean: Statement[];
+  tables: {
+    idx_scan: number;
+    relname: string;
+    seq_scan: number;
+    seq_tup_read: number;
+    n_live_tup: number;
+  }[];
+} {
   const snaps = run
     .files("segments", /^stats-(?!00)\d+\.json$/)
     .map((f) => JSON.parse(run.read(`segments/${f}`)) as Snapshot);
@@ -47,17 +58,18 @@ export function nPlusOne(run: RunDir, windows: readonly Interval[]): Grouped[] {
   const log = run.exists("logs/postgres-wr-run.log") ? run.read("logs/postgres-wr-run.log") : "";
   const grouped = new Map<string, Grouped>();
   for (const r of repeats(pgStatements(log), windows)) {
-    if (!/^\s*select/i.test(r.sql) || r.procedures.length === 0) continue;
-    const have = grouped.get(r.sql) ?? {
-      sql: r.sql,
-      max: 0,
-      windows: 0,
-      procedures: new Set<string>(),
-    };
-    have.max = Math.max(have.max, r.count);
-    have.windows += 1;
-    for (const p of r.procedures) have.procedures.add(p);
-    grouped.set(r.sql, have);
+    if (!(!/^\s*select/i.test(r.sql) || r.procedures.length === 0)) {
+      const have = grouped.get(r.sql) ?? {
+        sql: r.sql,
+        max: 0,
+        windows: 0,
+        procedures: new Set<string>(),
+      };
+      have.max = Math.max(have.max, r.count);
+      have.windows += 1;
+      for (const p of r.procedures) have.procedures.add(p);
+      grouped.set(r.sql, have);
+    }
   }
   return [...grouped.values()].toSorted((a, b) => b.windows - a.windows).slice(0, NPLUS1_LIST);
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
 
 interface GroupsTableProps {
@@ -27,7 +29,7 @@ export function GroupsTable({
   activeGroupCount,
   onEdit,
   onArchive,
-}: GroupsTableProps) {
+}: GroupsTableProps): JSX.Element {
   return (
     <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]">
       <table className="w-full text-left text-sm" data-testid="groups-table">

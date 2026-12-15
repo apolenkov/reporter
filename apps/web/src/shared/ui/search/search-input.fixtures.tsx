@@ -4,7 +4,17 @@ import { makeQueryState, type QueryStateInput } from "../../../test-utils/query-
 
 // The search response carries hits beside an omission disclosure; tests name
 // the hits and this wraps them in the response shape.
-export const searchState = ({ data, ...state }: QueryStateInput<readonly unknown[] | undefined>) =>
+interface SearchStateData {
+  hits: readonly unknown[];
+  omissions: { risks: number; decisions: number; unknown: boolean };
+}
+
+export const searchState = ({
+  data,
+  ...state
+}: QueryStateInput<readonly unknown[] | undefined>): QueryObserverResult<
+  SearchStateData | undefined
+> =>
   makeQueryState({
     ...state,
     data: data && {
@@ -30,7 +40,20 @@ export const SECTION_ID = "33333333-3333-4333-8333-333333333333";
 
 export const PROJECT_ID = "44444444-4444-4444-8444-444444444444";
 
-export function itemHit(id: string, title: string) {
+export function itemHit(
+  id: string,
+  title: string,
+): {
+  type: "item";
+  id: string;
+  title: string;
+  snippet: string;
+  rank: number;
+  projectId: string;
+  reportId: string;
+  reportSectionId: string;
+  createdAt: string;
+} {
   return {
     type: "item" as const,
     id,

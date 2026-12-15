@@ -111,7 +111,32 @@ export function createApi(
   url: string,
   passwords: Readonly<Record<string, string>>,
   ledgerDir: string,
-) {
+): {
+  calls: Readonly<{
+    step: string;
+    role: RoleName;
+    path: string;
+    ok: boolean;
+    expected: "ok" | "refused";
+    status: number;
+    code: string;
+  }>[];
+  as: (role: RoleName) => {
+    query: (
+      step: string,
+      path: string,
+      input?: unknown,
+      expected?: CallRecord["expected"],
+    ) => Readonly<{ ok: boolean; status: number; code: string; data: unknown }>;
+    mutate: (
+      step: string,
+      path: string,
+      input?: unknown,
+      expected?: CallRecord["expected"],
+    ) => Readonly<{ ok: boolean; status: number; code: string; data: unknown }>;
+  };
+  close: () => void;
+} {
   configureRate("trpc", `${ledgerDir}/trpc.log`, TRPC_BUDGET);
   configureRate("auth", `${ledgerDir}/auth.log`, AUTH_BUDGET);
   const browsers = new Map<RoleName, Browser>();

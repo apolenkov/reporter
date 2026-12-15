@@ -1,10 +1,12 @@
 "use client";
-
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { type Dispatch, type SetStateAction, useMemo } from "react";
 
+import type { AutosaveController, AutosaveSaveReceipt } from "../../autosave/autosave-types";
 import { useDraftServerSync } from "../../autosave/use-lead-form-autosave/use-lead-form-server-sync";
+import type { DraftStageMemory } from "../../draft-stage-memory";
 import { countLocalOnlyRows } from "../../lead-form-2/lead-section-draft-payload";
+import type { DraftPatch } from "../draft/lead-form-draft-patch";
 import type { LeadFormGeneration } from "../lead-form-generation";
 import type { LeadFormWritePort } from "../lead-form-write-port/lead-form-write-port";
 import { useStageMemoryApply } from "../lead-form-write-port/use-draft-stage-memory";
@@ -13,6 +15,7 @@ import {
   useGenerationBoundApply,
   useOutcomeActions,
 } from "./use-lead-form-draft-parts";
+import type { LeadFormOutcomeActions } from "./use-lead-form-outcome-coordinator";
 import { useLeadFormOutcomeCoordinator } from "./use-lead-form-outcome-coordinator";
 
 interface DraftSyncArgs {
@@ -45,7 +48,16 @@ export function useDraftSync({
   setIsSubmitted,
   setDraftSection,
   handleConflict,
-}: DraftSyncArgs) {
+}: DraftSyncArgs): {
+  autosave: AutosaveController & {
+    retrySameAttempt: (token: string) => boolean;
+    isRecoveryBlocked: () => boolean;
+  };
+  lastSaveReceipt: AutosaveSaveReceipt | null;
+  receiptScope: string;
+  stageMemory: DraftStageMemory;
+  adoptServerSection: (section: ReportSectionReadModel) => void;
+} {
   // Partially typed rows never reach the payload, so the autosave key cannot see
   // them. The reseed and unload paths still treat them as local edits.
   const localOnlyRows = draftSection === null ? 0 : countLocalOnlyRows(draftSection);
@@ -95,7 +107,11 @@ export function useDraftOutcomes({
   isSubmitted,
   acceptVersion,
   setDraftSection,
-}: DraftOutcomesArgs) {
+}: DraftOutcomesArgs): {
+  outcomeCoordinator: LeadFormOutcomeActions & { readonly isLocked: () => boolean };
+  apply: (patch: DraftPatch) => void;
+  outcomes: LeadFormOutcomeActions;
+} {
   const outcomeCoordinator = useLeadFormOutcomeCoordinator({
     writePort,
     generation,

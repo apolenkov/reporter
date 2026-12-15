@@ -9,7 +9,7 @@ import {
   type FeedbackType,
 } from "@weeklyreport/shared";
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import type { FeedbackCaptureItem } from "./feedback-capture-evidence";
 import { FeedbackRecordDetails } from "./feedback-record-details";
@@ -76,7 +76,7 @@ export function FeedbackRecordCard({
   readonly onReply?: ((id: string, content: string) => Promise<void>) | undefined;
   readonly onDismiss?: ((id: string, reason: string) => Promise<void>) | undefined;
   readonly onDelete?: ((id: string) => Promise<void>) | undefined;
-}) {
+}): JSX.Element {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const hasAnnotation = item.annotations.length > 0;
   const hasCapture = hasAnnotation && Boolean(item.screenshotUrl);
@@ -175,6 +175,12 @@ function CardActionBar({
   );
 }
 
+function statusLabelFor(status: FeedbackStatus, source: FeedbackCardItem["source"]): string {
+  if (status !== "wont_fix") return STATUS_LABELS[status];
+  if (source === "agentation") return "Dismissed";
+  return "Won't fix";
+}
+
 function StatusField({
   item,
   onChangeStatus,
@@ -182,12 +188,6 @@ function StatusField({
   readonly item: FeedbackCardItem;
   readonly onChangeStatus: (id: string, status: FeedbackStatus) => void;
 }) {
-  const labelFor = (status: FeedbackStatus): string =>
-    status === "wont_fix"
-      ? item.source === "agentation"
-        ? "Dismissed"
-        : "Won't fix"
-      : STATUS_LABELS[status];
   const statuses = FEEDBACK_STATUSES.filter(
     (status) => !(item.source === "agentation" && status === "wont_fix"),
   );
@@ -201,7 +201,7 @@ function StatusField({
   if (!item.capabilities.triage) {
     return (
       <span className="rounded-full border border-[var(--color-border)] px-2 py-1 text-xs">
-        {labelFor(item.status)}
+        {statusLabelFor(item.status, item.source)}
       </span>
     );
   }
@@ -216,7 +216,7 @@ function StatusField({
       >
         {statuses.map((status) => (
           <option key={status} value={status}>
-            {labelFor(status)}
+            {statusLabelFor(status, item.source)}
           </option>
         ))}
       </select>

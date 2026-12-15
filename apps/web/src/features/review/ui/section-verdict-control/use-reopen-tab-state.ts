@@ -79,7 +79,7 @@ function useRespondReopenMutation(onResponded: () => void) {
   );
 }
 
-export function useReopenTabState() {
+function useReopenTabStateImpl() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [filter, setFilterState] = useState<ReopenFilterStatus>("pending");
@@ -142,4 +142,7 @@ export function useReopenTabState() {
       respondMut.mutate({ id, decision, note: draft.note.trim() || undefined });
     },
   };
+}
+export function useReopenTabState(): ReturnType<typeof useReopenTabStateImpl> {
+  return useReopenTabStateImpl();
 }

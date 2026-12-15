@@ -7,6 +7,7 @@ import type {
   ReportSectionReadModel,
 } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 import { toast } from "sonner";
 import { expect, vi } from "vitest";
 
@@ -89,7 +90,7 @@ export function Wrapper({
   readonly submitted?: boolean;
   readonly reviewerFeedback?: boolean;
   readonly extraCurrentRow?: boolean;
-}) {
+}): JSX.Element {
   const section = makeReportSectionFixture({
     ...(submitted
       ? ({
@@ -390,7 +391,8 @@ export function Wrapper({
 }
 
 // vi.waitFor defaults to 1 s, which heavy renders exceed under suite load.
-export const pollUntil = <T,>(check: () => T | Promise<T>) => vi.waitFor(check, { timeout: 5000 });
+export const pollUntil = <T,>(check: () => T | Promise<T>): Promise<T> =>
+  vi.waitFor(check, { timeout: 5000 });
 
 export async function itemPreview(text: string): Promise<HTMLElement> {
   // The item text also renders in the details section; poll until the
@@ -406,7 +408,10 @@ export async function itemPreview(text: string): Promise<HTMLElement> {
   });
 }
 
-export async function openMoveMenu(text: string, destination: "this week" | "next week") {
+export async function openMoveMenu(
+  text: string,
+  destination: "this week" | "next week",
+): Promise<HTMLElement> {
   const preview = await itemPreview(text);
   const trigger = within(preview).getByRole("button", {
     name: new RegExp(`^Edit details: ${text}$`),
@@ -417,7 +422,7 @@ export async function openMoveMenu(text: string, destination: "this week" | "nex
   });
 }
 
-export function echoSaveDraft() {
+function echoSaveDraftImpl() {
   return vi.fn((input: unknown, current: ReportSectionReadModel) => {
     const draft = input as {
       readonly version: number;
@@ -430,12 +435,15 @@ export function echoSaveDraft() {
     });
   });
 }
+export function echoSaveDraft(): ReturnType<typeof echoSaveDraftImpl> {
+  return echoSaveDraftImpl();
+}
 
 // A week move on an item without a saved plan applies at once in both
 // directions: no editor, one autosave. The 5 s debounce is advanced instead of
 // waited out; the confirmation toast carries the same Undo action as every
 // other direct move.
-export async function chooseDirectMove(
+async function chooseDirectMoveImpl(
   text: string,
   destination: "this week" | "next week",
   saveDraft: ReturnType<typeof echoSaveDraft>,
@@ -453,10 +461,18 @@ export async function chooseDirectMove(
     saved: (saveDraft.mock.calls[0]?.[0] as { items: ReportSectionReadModel["items"] }).items,
   };
 }
+export function chooseDirectMove(
+  ...args: Parameters<typeof chooseDirectMoveImpl>
+): ReturnType<typeof chooseDirectMoveImpl> {
+  return chooseDirectMoveImpl(...args);
+}
 
 // The item title opens the inline text editor; the canonical editor is
 // reached through the row's Edit details (pencil) button.
-export async function openItemEditor(user: ReturnType<typeof userEvent.setup>, text: string) {
+export async function openItemEditor(
+  user: ReturnType<typeof userEvent.setup>,
+  text: string,
+): Promise<void> {
   const preview = await itemPreview(text);
   await user.click(
     within(preview).getByRole("button", {
@@ -467,6 +483,9 @@ export async function openItemEditor(user: ReturnType<typeof userEvent.setup>, t
   await user.click(within(record).getByRole("button", { name: "More details" }));
 }
 
-export async function chooseUpdateProgress(user: ReturnType<typeof userEvent.setup>, text: string) {
+export async function chooseUpdateProgress(
+  user: ReturnType<typeof userEvent.setup>,
+  text: string,
+): Promise<void> {
   await openItemEditor(user, text);
 }

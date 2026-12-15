@@ -123,9 +123,14 @@ function createReportNavigationProcedures(deps: ReportsRouterDeps) {
   };
 }
 
-export function createReportsRouter(deps: ReportsRouterDeps) {
+function createReportsRouterImpl(deps: ReportsRouterDeps) {
   return router({
     ...createSectionProcedures(deps),
     ...createReportNavigationProcedures(deps),
   });
+}
+export function createReportsRouter(
+  ...args: Parameters<typeof createReportsRouterImpl>
+): ReturnType<typeof createReportsRouterImpl> {
+  return createReportsRouterImpl(...args);
 }

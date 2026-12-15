@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 import type {
   StatusOverviewCreateTarget,
@@ -54,7 +55,10 @@ function planSlot(
   };
 }
 
-export function overviewPlanPresentation(plan: PlanActions, model: StatusOverviewModel) {
+export function overviewPlanPresentation(
+  plan: PlanActions,
+  model: StatusOverviewModel,
+): { slot: StatusOverviewEditorSlot | undefined; recovery: JSX.Element | null } {
   if (!plan.dialog) return { slot: undefined, recovery: null };
   const composer = (
     <OverviewPlanComposer
@@ -73,7 +77,27 @@ export function overviewPlanPresentation(plan: PlanActions, model: StatusOvervie
   return { slot, recovery: slot ? null : composer };
 }
 
-export function overviewItemActions(enabled: boolean, editor: ItemActions, plan: PlanActions) {
+export function overviewItemActions(
+  enabled: boolean,
+  editor: ItemActions,
+  plan: PlanActions,
+):
+  | {
+      onEditItem: (target: StatusOverviewEditTarget) => void;
+      onEditItemText: (item: StatusOverviewItem, text: string) => void;
+      onAddItem: (target: StatusOverviewCreateTarget, text: string) => void;
+      onPlanItem: (item: StatusOverviewItem) => void;
+      onResolvePlan: (item: StatusOverviewItem, focusKey?: string) => void;
+      onRestorePlan: (item: StatusOverviewItem, focusKey?: string) => void;
+    }
+  | {
+      onEditItem?: never;
+      onEditItemText?: never;
+      onAddItem?: never;
+      onPlanItem?: never;
+      onResolvePlan?: never;
+      onRestorePlan?: never;
+    } {
   return enabled
     ? {
         onEditItem: editor.editRecord,

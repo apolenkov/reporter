@@ -15,7 +15,7 @@ export interface AdminAiProviderDeps {
   aiProviderService: AiProviderConfigurationService;
 }
 
-export function createAdminAiProviderProcedures(deps: AdminAiProviderDeps) {
+function createAdminAiProviderProceduresImpl(deps: AdminAiProviderDeps) {
   return {
     get: adminProcedure
       .output(aiProviderControlReadSchema)
@@ -75,4 +75,9 @@ export function createAdminAiProviderProcedures(deps: AdminAiProviderDeps) {
         withDomainErrorMapping(() => deps.aiProviderService.progress(input.revisionId)),
       ),
   };
+}
+export function createAdminAiProviderProcedures(
+  ...args: Parameters<typeof createAdminAiProviderProceduresImpl>
+): ReturnType<typeof createAdminAiProviderProceduresImpl> {
+  return createAdminAiProviderProceduresImpl(...args);
 }

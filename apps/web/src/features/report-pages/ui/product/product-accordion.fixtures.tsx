@@ -63,6 +63,6 @@ export const reportWithContent = makeReport({
   currentWeek: [makeItem({ id: "c1", text: "Ship it", priorityRank: 1 })],
 });
 
-export const itemRows = (container: HTMLElement) => [
+export const itemRows = (container: HTMLElement): Element[] => [
   ...container.querySelectorAll('[data-accordion-row="item"]'),
 ];

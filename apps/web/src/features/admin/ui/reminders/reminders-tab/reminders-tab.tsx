@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import type {
   AdminReminderExecutionView,
@@ -28,7 +28,7 @@ export function RemindersTab({
   derivedRulesByPolicyId,
   executions,
   defaultTimezone,
-}: RemindersTabProps) {
+}: RemindersTabProps): JSX.Element {
   const state = useRemindersTabState(policies, defaultTimezone);
   const previousEditor = useRef(state.editor);
   useEffect(() => {

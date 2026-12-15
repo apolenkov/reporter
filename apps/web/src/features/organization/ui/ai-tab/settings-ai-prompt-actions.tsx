@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 
@@ -74,7 +74,7 @@ export function PromptActions({
   onActivate,
   onRestore,
   onDiscard,
-}: PromptActionsProps) {
+}: PromptActionsProps): JSX.Element {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const confirmAction = () => {
     if (confirmation === null) return;

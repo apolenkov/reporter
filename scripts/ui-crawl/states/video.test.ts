@@ -14,7 +14,7 @@ vi.mock("../pairwise/rate.ts", () => ({
   settleRate: vi.fn(),
   configureRate: vi.fn(),
 }));
-const root = join(import.meta.dirname, "../../output/crawl-video-tests");
+const root = join(import.meta.dirname, "../../../output/crawl-video-tests");
 const dirs: string[] = [];
 afterEach(() => {
   vi.clearAllMocks();
@@ -45,26 +45,22 @@ function run(video: boolean, failure: string | null) {
       return { ok: true, error: null, value: {} };
     }),
   );
-  vi.mocked(ctx.browser.evaluate).mockImplementation((source): unknown =>
-    source === "location.pathname"
-      ? "/fixture"
-      : source === "location.href"
-        ? "http://127.0.0.1:50123/fixture"
-        : source.includes("const GEOM =")
-          ? {
-              url: "http://127.0.0.1:50123/fixture",
-              title: "Fixture",
-              viewport: { width: 1280, height: 720 },
-              controls: [],
-              links: [],
-              geometry: [],
-            }
-          : source.includes("await axe.run")
-            ? []
-            : source.includes("const n = S.req")
-              ? 0
-              : "base",
-  );
+  vi.mocked(ctx.browser.evaluate).mockImplementation((source): unknown => {
+    if (source === "location.pathname") return "/fixture";
+    if (source === "location.href") return "http://127.0.0.1:50123/fixture";
+    if (source.includes("const GEOM ="))
+      return {
+        url: "http://127.0.0.1:50123/fixture",
+        title: "Fixture",
+        viewport: { width: 1280, height: 720 },
+        controls: [],
+        links: [],
+        geometry: [],
+      };
+    if (source.includes("await axe.run")) return [];
+    if (source.includes("const n = S.req")) return 0;
+    return "base";
+  });
   const runs = crawlRole(
     { ...ctx.config, out, widths: [1280], video },
     ctx.role,

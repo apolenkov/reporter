@@ -9,6 +9,15 @@ import {
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { WeeklyReportPrismaRepository } from "../weekly-report/weekly-report.prisma-repository";
 
+function resolvePeriodState(
+  archived: boolean,
+  periodStatus: "open" | "published" | "reopened",
+): "archived" | "published" | "open" {
+  if (archived) return "archived";
+  if (periodStatus === "published") return "published";
+  return "open";
+}
+
 // Real-Postgres counterpart to the stub where-shape test in
 // weekly-report.prisma-repository.test.ts: that one pins the query, this one
 // proves the resulting behaviour of `getCurrentEditableId()`.
@@ -33,7 +42,7 @@ describe("WeeklyReportPrismaRepository.getCurrentEditableId (integration)", () =
     // while `periodState` reverts to 'open'; archived flips `periodState` only.
     // Invariant: openspec/specs/period-dual-state/spec.md.
     const status = periodStatus === "open" ? "draft" : "published";
-    const periodState = archived ? "archived" : periodStatus === "published" ? "published" : "open";
+    const periodState = resolvePeriodState(archived, periodStatus);
     const publishedAt = new Date(periodStart);
     await prisma.report.create({
       data: {

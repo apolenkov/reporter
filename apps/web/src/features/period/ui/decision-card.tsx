@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { formatTimestampShort } from "../../../shared/lib/format/format-date";
 import { shortItemLabel } from "../../../shared/lib/format/short-label";
 import { reviewRecordAnchor } from "../../../shared/ui/feedback/review-record-focus";
@@ -80,7 +82,7 @@ function DecisionCardHeader({
   );
 }
 
-export function DecisionCard(props: DecisionCardProps) {
+export function DecisionCard(props: DecisionCardProps): JSX.Element {
   const { decision } = props;
   const stageTags = decision.stageNames;
   const stageAriaLabel = stagesAriaLabel(stageTags, decision.activityId);

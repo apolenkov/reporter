@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { JSX } from "react";
 
 export function ReportEmptyState({
   periodLabel,
@@ -6,7 +7,7 @@ export function ReportEmptyState({
 }: {
   readonly periodLabel: string;
   readonly submissionCount: number;
-}) {
+}): JSX.Element {
   return (
     <div
       className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] py-16 text-center"

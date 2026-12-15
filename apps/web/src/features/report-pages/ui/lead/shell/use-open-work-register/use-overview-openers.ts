@@ -1,8 +1,9 @@
-import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
+import type { ItemWorkflowStatus, LeadStatusOverviewOutput } from "@weeklyreport/shared";
 import type { SetStateAction } from "react";
 
 import {
   defaultCreateStatus,
+  type ItemStatusInput,
   type KanbanItem,
   type StatusOverviewCreateTarget,
   type StatusOverviewEditTarget,
@@ -25,6 +26,42 @@ import {
   useSetItemStages,
   useSetItemStatus,
 } from "../use-overview-record-editor/use-overview-status-openers";
+
+interface UseOverviewEditOpenersResult {
+  editItem: (target: StatusOverviewEditTarget) => void;
+  editRecord: (target: StatusOverviewEditTarget) => void;
+  editItemText: (item: StatusOverviewItem, text: string) => void;
+  moveItem: (item: StatusOverviewItem, target: "current" | "next", focusKey?: string) => void;
+  confirmItem: (item: StatusOverviewItem) => void;
+  setItemStatus: (
+    item: StatusOverviewItem,
+    status: Parameters<
+      (
+        item: StatusOverviewItem,
+        status: ItemWorkflowStatus,
+        input?: ItemStatusInput,
+      ) => Promise<string | null>
+    >[1],
+    _focusKey?: string,
+    input?: Parameters<
+      (
+        item: StatusOverviewItem,
+        status: ItemWorkflowStatus,
+        input?: ItemStatusInput,
+      ) => Promise<string | null>
+    >[2],
+  ) => Promise<string | null>;
+  setItemStages: (
+    item: StatusOverviewItem,
+    stageNames: readonly string[],
+  ) => Promise<string | null>;
+}
+
+interface UseOverviewCreateOpenersResult {
+  addItem: (target: StatusOverviewCreateTarget, text: string) => void;
+  planItem: (item: StatusOverviewItem) => void;
+  changeWeek: (week: "current" | "next") => void;
+}
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
@@ -140,7 +177,7 @@ export function useOverviewEditOpeners({
   rememberFocus,
   focusMoved,
   resetAttempt,
-}: OpenersArgs) {
+}: OpenersArgs): UseOverviewEditOpenersResult {
   const { whenIdle } = useEditorSettle(editor);
   const setItemStatus = useSetItemStatus(editor, isReadOnly, dialog);
   const setItemStages = useSetItemStages(editor, isReadOnly, dialog);
@@ -213,7 +250,7 @@ export function useOverviewCreateOpeners({
   setDialog,
   rememberFocus,
   resetAttempt,
-}: OpenersArgs) {
+}: OpenersArgs): UseOverviewCreateOpenersResult {
   const addItem = (target: StatusOverviewCreateTarget, text: string): void => {
     if (!editor || isReadOnly || dialog) return;
     const unit = model.units.find(

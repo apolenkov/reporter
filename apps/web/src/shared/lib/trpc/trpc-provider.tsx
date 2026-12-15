@@ -2,7 +2,7 @@
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@weeklyreport/ui/components/ui/sheet/sonner";
-import { type ReactNode, useEffect, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useState } from "react";
 
 import { makeQueryClient } from "../query/query-client";
 import { installClientLogger } from "../telemetry/client-logger";
@@ -14,7 +14,7 @@ type TRPCProviderProps = Readonly<{ children: ReactNode }>;
 // Sonner defaults make error toasts sticky; cap so notifications never block the workflow.
 const TOAST_DURATION_MS = 5000;
 
-export function TRPCProvider({ children }: TRPCProviderProps) {
+export function TRPCProvider({ children }: TRPCProviderProps): JSX.Element {
   const [queryClient] = useState(() => makeQueryClient());
   const [trpc] = useState<TRPCProxy>(() => makeTRPCProxy(queryClient));
 

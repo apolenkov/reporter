@@ -47,12 +47,13 @@ export function add(ctx: Ctx, place: Place, issue: Issue): void {
 function reportConsole(ctx: Ctx, place: Place, raw: unknown): void {
   for (const message of asList(raw, "messages")) {
     const type = text(message.type ?? message.level ?? "");
-    if (type !== "error" && type !== "warning") continue;
-    add(ctx, place, {
-      severity: type === "error" ? "medium" : "low",
-      kind: `console-${type}`,
-      detail: text(message.text ?? message.message ?? message),
-    });
+    if (!(type !== "error" && type !== "warning")) {
+      add(ctx, place, {
+        severity: type === "error" ? "medium" : "low",
+        kind: `console-${type}`,
+        detail: text(message.text ?? message.message ?? message),
+      });
+    }
   }
 }
 

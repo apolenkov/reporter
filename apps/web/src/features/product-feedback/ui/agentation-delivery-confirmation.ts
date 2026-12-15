@@ -19,7 +19,7 @@ const abortError = (signal: AbortSignal): Error =>
     ? signal.reason
     : new Error("The operation was aborted", { cause: signal.reason });
 
-export function abortableDelay(milliseconds: number, signal: AbortSignal) {
+export function abortableDelay(milliseconds: number, signal: AbortSignal): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     if (signal.aborted) {
       reject(abortError(signal));
@@ -70,7 +70,7 @@ export async function sessionContainsClientIdWithinTimeout(
   clientId: string,
   authorUserId: string,
   parentSignal: AbortSignal,
-) {
+): Promise<boolean> {
   const controller = new AbortController();
   const abortFromParent = () => controller.abort(parentSignal.reason);
   if (parentSignal.aborted) abortFromParent();

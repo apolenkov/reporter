@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import {
   type AccordionOpenSignal,
@@ -123,7 +124,7 @@ export function RisksAccordion({
   readonly activityCount: number;
   readonly readOnly: boolean;
   readonly onAddRisk: () => void;
-}) {
+}): JSX.Element {
   return (
     <AccordionSection
       groupExpanded={groupExpanded}
@@ -177,7 +178,7 @@ export function LeadFormBridgeAccordions({
   risksOpenSignal,
   unifiedView,
   stagesForProduct,
-}: LeadFormBridgeAccordionsProps) {
+}: LeadFormBridgeAccordionsProps): JSX.Element {
   const { activityCards, isReadOnly, products, risks } = viewModel;
   return (
     <>

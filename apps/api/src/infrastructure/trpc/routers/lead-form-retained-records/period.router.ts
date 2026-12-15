@@ -12,7 +12,7 @@ export interface PeriodRouterDeps {
   periodService: PeriodService;
 }
 
-export function createPeriodRouter(deps: PeriodRouterDeps) {
+function createPeriodRouterImpl(deps: PeriodRouterDeps) {
   return router({
     publish: headProcedure
       .input(z.object({ reportId: z.uuid() }))
@@ -28,4 +28,9 @@ export function createPeriodRouter(deps: PeriodRouterDeps) {
         withDomainErrorMapping(() => deps.periodService.reopenPeriod(input.reportId, ctx.session)),
       ),
   });
+}
+export function createPeriodRouter(
+  ...args: Parameters<typeof createPeriodRouterImpl>
+): ReturnType<typeof createPeriodRouterImpl> {
+  return createPeriodRouterImpl(...args);
 }

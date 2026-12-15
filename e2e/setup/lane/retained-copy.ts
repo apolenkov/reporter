@@ -93,7 +93,7 @@ export async function prepareRetainedCopySource(): Promise<void> {
   });
 }
 
-export function readRetainedCopyState() {
+function readRetainedCopyStateImpl() {
   return withDatabase(async (prisma) => {
     const source = await prisma.report.findUniqueOrThrow({
       where: { id: OPEN_WORK_FIXTURE.archiveReportId },
@@ -122,4 +122,7 @@ export function readRetainedCopyState() {
     });
     return { source, target };
   });
+}
+export function readRetainedCopyState(): ReturnType<typeof readRetainedCopyStateImpl> {
+  return readRetainedCopyStateImpl();
 }

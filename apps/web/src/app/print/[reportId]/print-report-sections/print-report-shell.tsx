@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { printStatusColor, TEXT_PRIMARY, TEXT_SECONDARY } from "./print-report-theme";
 
 // Error heading uses the blocked/danger red from the print status palette.
@@ -25,7 +27,7 @@ interface PrintReportShellProps {
   readonly reportId: string;
 }
 
-export function ErrorShell({ reportId }: PrintReportShellProps) {
+export function ErrorShell({ reportId }: PrintReportShellProps): JSX.Element {
   return (
     <main
       id="main-content"

@@ -1,7 +1,7 @@
 "use client";
 
 import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import type { HistoryEntry } from "../../../report-sections";
 import type { HistoryView } from "../../model/use-lead-form-fill-from/use-report-history-data";
@@ -63,7 +63,7 @@ export function HistoryPanel({
   summaryTitle,
   isLead,
   truncated,
-}: HistoryPanelProps) {
+}: HistoryPanelProps): JSX.Element | null {
   // "Show all" is paired with its archive scope. Switching scope collapses the
   // list; switching back restores that scope's expansion without a reset effect.
   const [showAllScope, setShowAllScope] = useState<boolean | null>(null);

@@ -103,7 +103,7 @@ function buildItemEditHandle(
   };
 }
 
-export function useItemEditDialog(args: UseItemEditDialogArgs) {
+function useItemEditDialogImpl(args: UseItemEditDialogArgs) {
   // A record dialog reads the open draft's stage memory; outside a lead-form
   // draft there is none, so the selector keeps its empty/sole-stage defaults.
   const stageMemory = useDraftStageMemory();
@@ -168,4 +168,9 @@ export function useItemEditDialog(args: UseItemEditDialogArgs) {
   });
 
   return buildItemEditHandle(formState, derived, save, args.item === null ? args.week : undefined);
+}
+export function useItemEditDialog(
+  ...args: Parameters<typeof useItemEditDialogImpl>
+): ReturnType<typeof useItemEditDialogImpl> {
+  return useItemEditDialogImpl(...args);
 }

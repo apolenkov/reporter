@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 interface BoardEmptyStateProps {
   readonly readOnly: boolean;
@@ -15,7 +16,7 @@ export function BoardEmptyState({
   readOnlyLabel,
   editableLabel,
   addButton,
-}: BoardEmptyStateProps) {
+}: BoardEmptyStateProps): JSX.Element {
   if (readOnly) {
     return (
       <div className="rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">

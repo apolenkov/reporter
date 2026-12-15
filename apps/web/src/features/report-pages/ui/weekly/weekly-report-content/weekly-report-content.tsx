@@ -1,4 +1,5 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { useFocusAfterRowRemoved } from "../../../../../shared/hooks/browser/use-focus-after-row-removed";
 import type { LeadOverviewRow, WeeklyPortfolioProduct } from "../../../../report-sections";
@@ -205,7 +206,7 @@ function ReportSectionsSurface({
 
 // Empty-state keys off FULL content (head-report-visibility), never the
 // submitted count; otherwise review surfaces + submitted-only-filtered accordion.
-export function ReportContent(props: ReportContentProps) {
+export function ReportContent(props: ReportContentProps): JSX.Element {
   const sectionsRef = useFocusAfterRowRemoved<HTMLElement>(
     props.hasAnyContent
       ? props.accordion.leadGroups.length + props.accordion.products.length + 1

@@ -3,14 +3,14 @@
 import * as Sentry from "@sentry/nextjs";
 import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components/ui/alert";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { useEffect } from "react";
+import { type JSX, useEffect } from "react";
 
 interface ErrorRecoveryContentProps {
   readonly error: Error & { digest?: string };
   readonly reset: () => void;
 }
 
-export function ErrorRecoveryContent({ error, reset }: ErrorRecoveryContentProps) {
+export function ErrorRecoveryContent({ error, reset }: ErrorRecoveryContentProps): JSX.Element {
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);

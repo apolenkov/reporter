@@ -1,6 +1,6 @@
 "use client";
-
-import { createContext, type ReactNode, useContext, useSyncExternalStore } from "react";
+import type { ReactPortal } from "react";
+import { createContext, type JSX, type ReactNode, useContext, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 // Fullscreened subtrees provide their own element so portaled surfaces stay
@@ -15,7 +15,7 @@ export function PortalTargetProvider({
 }: {
   readonly target: HTMLElement | null;
   readonly children: ReactNode;
-}) {
+}): JSX.Element {
   return <PortalTargetContext.Provider value={target}>{children}</PortalTargetContext.Provider>;
 }
 
@@ -27,7 +27,11 @@ const subscribe = (): (() => void) => () => undefined;
 const getServerSnapshot = (): null => null;
 const getDocumentBody = (): HTMLElement => document.body;
 
-export function DocumentBodyPortal({ children }: { readonly children: ReactNode }) {
+export function DocumentBodyPortal({
+  children,
+}: {
+  readonly children: ReactNode;
+}): ReactPortal | null {
   const override = useContext(PortalTargetContext);
   const body = useSyncExternalStore(subscribe, getDocumentBody, getServerSnapshot);
   // A provider whose target is still pending must defer: portaling to body

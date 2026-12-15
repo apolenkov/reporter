@@ -49,7 +49,7 @@ export function unfinishedDraftRecords(
  * callers refuse to submit while `unfinishedDraftRecords` is not empty, so
  * nothing the author saved is dropped by a submission.
  */
-export function buildLeadSubmitPayload(draftPayload: DraftSaveContent, version: number) {
+function buildLeadSubmitPayloadImpl(draftPayload: DraftSaveContent, version: number) {
   return {
     ...draftPayload,
     version,
@@ -75,4 +75,9 @@ export function buildLeadSubmitPayload(draftPayload: DraftSaveContent, version: 
     })),
     confirmed: true as const,
   };
+}
+export function buildLeadSubmitPayload(
+  ...args: Parameters<typeof buildLeadSubmitPayloadImpl>
+): ReturnType<typeof buildLeadSubmitPayloadImpl> {
+  return buildLeadSubmitPayloadImpl(...args);
 }

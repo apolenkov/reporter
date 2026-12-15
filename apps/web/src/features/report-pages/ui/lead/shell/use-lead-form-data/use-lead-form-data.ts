@@ -7,6 +7,7 @@ import { isHeadLike } from "../../../../../../shared/lib/auth/role-predicates";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
 import { getScalarSearchParam } from "../../../../../../shared/lib/navigation/scalar-search-param";
+import type { HookResult } from "../../../../../../shared/lib/query/hook-result";
 import { useCrossAuthorContent, useDeckVisibility } from "../presentation/use-lead-form-visibility";
 import { deriveSessionActors } from "../retained-record-copy-form/use-lead-form-data-helpers";
 import { useLeadFormForeignContentPurge } from "./use-lead-form-foreign-content-purge";
@@ -80,7 +81,7 @@ function useLeadFormEffects({
 }
 
 // Feature-local orchestration for lead-form reads and record visibility.
-export function useLeadFormData({
+function useLeadFormDataImpl({
   reportId: pinnedReportId,
   redirectToCanonical,
   isSlidesMode,
@@ -139,4 +140,9 @@ export function useLeadFormData({
     awaitingCanonicalRedirect:
       !!redirectToCanonical && !pinnedReportId && view.activeReportId !== null,
   };
+}
+export function useLeadFormData(
+  ...args: Parameters<typeof useLeadFormDataImpl>
+): HookResult<typeof useLeadFormDataImpl> {
+  return useLeadFormDataImpl(...args);
 }

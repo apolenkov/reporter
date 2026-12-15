@@ -78,9 +78,14 @@ function createDispatchPendingProcedure(deps: RemindersRouterDeps) {
     });
 }
 
-export function createRemindersRouter(deps: RemindersRouterDeps) {
+function createRemindersRouterImpl(deps: RemindersRouterDeps) {
   return router({
     listExecutions: createListExecutionsProcedure(deps),
     dispatchPending: createDispatchPendingProcedure(deps),
   });
+}
+export function createRemindersRouter(
+  ...args: Parameters<typeof createRemindersRouterImpl>
+): ReturnType<typeof createRemindersRouterImpl> {
+  return createRemindersRouterImpl(...args);
 }

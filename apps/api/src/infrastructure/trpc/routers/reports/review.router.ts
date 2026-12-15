@@ -76,7 +76,7 @@ function createReviewActionProcedures(deps: ReviewRouterDeps) {
   };
 }
 
-export function createReviewRouter(deps: ReviewRouterDeps) {
+function createReviewRouterImpl(deps: ReviewRouterDeps) {
   return router({
     // Private live read: the ingress marks it no-store.
     leadItemDiscussion: leadProcedure
@@ -128,4 +128,9 @@ export function createReviewRouter(deps: ReviewRouterDeps) {
 
     ...createReviewActionProcedures(deps),
   });
+}
+export function createReviewRouter(
+  ...args: Parameters<typeof createReviewRouterImpl>
+): ReturnType<typeof createReviewRouterImpl> {
+  return createReviewRouterImpl(...args);
 }

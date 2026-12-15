@@ -13,7 +13,7 @@ export function unique(values: readonly string[]): string[] {
   return [...new Set(values.filter(nonEmpty))];
 }
 
-export function describeCount(count: number, singular: string, plural = `${singular}s`) {
+export function describeCount(count: number, singular: string, plural = `${singular}s`): string {
   return count === 1 ? `1 ${singular}` : `${count} ${plural}`;
 }
 

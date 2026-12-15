@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
@@ -161,7 +161,7 @@ function useGroupsTab(groups: AdminGroupView[], users: AdminUserView[]) {
   };
 }
 
-export function GroupsTab({ groups, users, products }: GroupsTabProps) {
+export function GroupsTab({ groups, users, products }: GroupsTabProps): JSX.Element {
   const tab = useGroupsTab(groups, users);
   const { dialog, commands, filters } = tab;
   const currentEditingGroup = groups.find((group) => group.id === dialog.editingGroup?.id);

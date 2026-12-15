@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import { useSdlcTooltip } from "../feedback/sdlc-tooltip";
 
@@ -17,7 +17,7 @@ function formatLockDescription(authorName: string | null | undefined): string {
   return `Read-only — authored by ${authorName ?? "another reporter"}`;
 }
 
-export function LockBadge({ authorName, variant = "default" }: LockBadgeProps) {
+export function LockBadge({ authorName, variant = "default" }: LockBadgeProps): JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null);
   const tooltip = useSdlcTooltip();
   const lockDescription = formatLockDescription(authorName);

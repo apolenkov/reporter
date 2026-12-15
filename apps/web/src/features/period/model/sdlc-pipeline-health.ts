@@ -18,19 +18,20 @@ const STRIPE_BY_STATUS: Record<StageStatus, string> = {
 // (blocked > at-risk > on-track > empty; empty = nothing set yet).
 const worstStatusOf = worstCanonicalStatus;
 
+function collapsedStatus(statuses: ReadonlySet<StageStatus>): StageStatus {
+  if (statuses.has("blocked")) return "blocked";
+  if (statuses.has("at-risk")) return "at-risk";
+  if (statuses.has("empty")) return "empty";
+  return "on-track";
+}
+
 // `+N more` colour: blocked > at-risk > empty > on-track across hidden stages.
 export function collapsedIndicatorColors(statuses: readonly StageStatus[]): {
   border: string;
   text: string;
 } {
   const set = new Set(statuses);
-  const status: StageStatus = set.has("blocked")
-    ? "blocked"
-    : set.has("at-risk")
-      ? "at-risk"
-      : set.has("empty")
-        ? "empty"
-        : "on-track";
+  const status: StageStatus = collapsedStatus(set);
   return {
     border: STATUS_CONFIG[status].border,
     text: STATUS_CONFIG[status].text,

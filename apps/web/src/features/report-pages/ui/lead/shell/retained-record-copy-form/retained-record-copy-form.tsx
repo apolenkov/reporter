@@ -1,5 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { useId, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import type { Parent, StatusOverviewRecordTarget } from "../../../../../report-sections";
 import type { RetainedRecordCopy } from "./retained-record-copy";
@@ -75,7 +75,7 @@ function CopySourceDescription({
   );
 }
 
-export function RetainedRecordCopyForm(props: CopyFormProps) {
+export function RetainedRecordCopyForm(props: CopyFormProps): JSX.Element {
   const { copy, targets, blockedReason, onOpen, onDismiss } = props;
   const headingId = useId();
   const [selected, setSelected] = useState("");

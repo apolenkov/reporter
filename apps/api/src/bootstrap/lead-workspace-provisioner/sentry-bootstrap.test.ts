@@ -50,7 +50,7 @@ describe("initializeSentry", () => {
     expect(initOptions?.ignoreSpans).toContainEqual(/.*/u);
   });
 
-  it.each([" ".repeat(4), "not-a-dsn", "ftp://key@host/1", "https://key@host/x"])(
+  it.each([" ".repeat(4), "not-a-dsn", "ftps://key@host/1", "https://key@host/x"])(
     "rejects malformed configured SENTRY_DSN %j before Sentry.init",
     (dsn) => {
       process.env.SENTRY_DSN = dsn;

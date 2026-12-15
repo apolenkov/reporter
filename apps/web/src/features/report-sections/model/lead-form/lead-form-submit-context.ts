@@ -7,6 +7,7 @@ import {
 } from "../item-status/lead-cross-author";
 import { mapLeadProducts, mapLeadRisks } from "../lead-form-2/lead-form";
 import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
+import type { LeadSubmitReadiness } from "../lead-submit-readiness/lead-submit-readiness";
 import { deriveLeadSubmitReadiness } from "../lead-submit-readiness/lead-submit-readiness";
 import type { KanbanItem, Product } from "../status-overview-next-step/types";
 
@@ -70,7 +71,7 @@ export function buildLeadSubmitReadiness({
   products,
   autosaveState,
   submitPending,
-}: LeadSubmitReadinessArgs) {
+}: LeadSubmitReadinessArgs): LeadSubmitReadiness {
   return deriveLeadSubmitReadiness({
     draftSection,
     draftPayload,

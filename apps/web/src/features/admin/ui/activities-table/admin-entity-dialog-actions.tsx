@@ -1,4 +1,5 @@
 "use client";
+import type { JSX } from "react";
 
 interface AdminEntityDialogActionsProps {
   readonly canSave: boolean;
@@ -14,7 +15,7 @@ export function AdminEntityDialogActions({
   saveLabel,
   onClose,
   saveButtonAttributes,
-}: AdminEntityDialogActionsProps) {
+}: AdminEntityDialogActionsProps): JSX.Element {
   return (
     <div className="mt-6 flex justify-end gap-3">
       <button

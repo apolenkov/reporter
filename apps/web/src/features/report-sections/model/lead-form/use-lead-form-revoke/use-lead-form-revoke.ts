@@ -36,7 +36,13 @@ export function useLeadFormRevoke({
   readonly sectionIdForActions: string | null;
   readonly onRevoked: () => void;
   readonly writePort: LeadFormWritePort;
-}) {
+}): {
+  revokePending: boolean;
+  showRevokeDialog: boolean;
+  cancelRevoke: () => void;
+  handleRevoke: () => void;
+  confirmRevoke: () => void;
+} {
   const [showRevokeDialog, setShowRevokeDialog] = useGenerationState(generation, false);
   const captureGeneration = useCommittedGenerationCapture(generation);
 

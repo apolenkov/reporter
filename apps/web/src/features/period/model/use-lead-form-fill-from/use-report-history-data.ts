@@ -79,6 +79,17 @@ function useHistoryQueryState(role: Role | null) {
   };
 }
 
+function historyIsLoading(
+  isLead: boolean,
+  usesCompiledHistory: boolean,
+  historyQ: { readonly isLoading: boolean },
+  compiledHistoryQ: { readonly isLoading: boolean },
+): boolean {
+  if (isLead) return historyQ.isLoading;
+  if (usesCompiledHistory) return compiledHistoryQ.isLoading;
+  return false;
+}
+
 // Role selection also applies to cached data from disabled queries.
 export function useHistoryData(role: Role | null): HistoryView {
   const {
@@ -128,11 +139,7 @@ export function useHistoryData(role: Role | null): HistoryView {
       : (compiledData?.archiveCount ?? 0),
     truncated: compiledData?.truncated === true,
     failure,
-    isLoading: isLead
-      ? historyQ.isLoading
-      : usesCompiledHistory
-        ? compiledHistoryQ.isLoading
-        : false,
+    isLoading: historyIsLoading(isLead, usesCompiledHistory, historyQ, compiledHistoryQ),
     includeArchive,
     setIncludeArchive,
   };

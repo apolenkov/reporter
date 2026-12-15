@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { JSX } from "react";
 
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import type { PrintActivityReport } from "./print-activity-projection";
@@ -73,7 +74,11 @@ function ActivityHeader({ report }: { readonly report: PrintActivityReport }) {
   );
 }
 
-export function PrintActivitySection({ report }: { readonly report: PrintActivityReport }) {
+export function PrintActivitySection({
+  report,
+}: {
+  readonly report: PrintActivityReport;
+}): JSX.Element {
   return (
     <section style={{ marginBottom: "16px" }}>
       <ActivityHeader report={report} />

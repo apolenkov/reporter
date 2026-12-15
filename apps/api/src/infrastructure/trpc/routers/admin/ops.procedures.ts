@@ -126,7 +126,7 @@ function createJobsRouter(deps: AdminOpsDeps) {
   });
 }
 
-export function createAdminOpsProcedures(deps: AdminOpsDeps) {
+function createAdminOpsProceduresImpl(deps: AdminOpsDeps) {
   return {
     dlqCount: adminProcedure.query(() =>
       withDomainErrorMapping(() => requireJobsService(deps.jobsService).countFailed()),
@@ -134,4 +134,9 @@ export function createAdminOpsProcedures(deps: AdminOpsDeps) {
     actionLog: createActionLogRouter(deps),
     jobs: createJobsRouter(deps),
   };
+}
+export function createAdminOpsProcedures(
+  ...args: Parameters<typeof createAdminOpsProceduresImpl>
+): ReturnType<typeof createAdminOpsProceduresImpl> {
+  return createAdminOpsProceduresImpl(...args);
 }

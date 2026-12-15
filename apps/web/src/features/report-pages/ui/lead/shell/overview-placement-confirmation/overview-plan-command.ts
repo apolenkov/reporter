@@ -58,6 +58,14 @@ function initialParent(raw: SectionItem, editor: ReadyEditor): RecordParent {
   return { kind: "unresolved" };
 }
 
+function sourceColumn(
+  source: StatusOverviewItem["source"],
+): "priorCommitments" | "currentWeek" | "nextWeek" {
+  if (source === "previous") return "priorCommitments";
+  if (source === "current") return "currentWeek";
+  return "nextWeek";
+}
+
 export function createOverviewPlanState(
   editor: ReadyEditor,
   model: StatusOverviewModel,
@@ -72,12 +80,7 @@ export function createOverviewPlanState(
     readonly mode: "resolve" | "restore";
   },
 ): OverviewPlanState {
-  const column =
-    item.source === "previous"
-      ? "priorCommitments"
-      : item.source === "current"
-        ? "currentWeek"
-        : "nextWeek";
+  const column = sourceColumn(item.source);
   const fields: OverviewPlanFields = {
     outcome: null,
     resultText: item.text,

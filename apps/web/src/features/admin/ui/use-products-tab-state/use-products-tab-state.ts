@@ -1,6 +1,6 @@
 "use client";
-
 import { useQuery } from "@tanstack/react-query";
+import type { Dispatch, SetStateAction } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -193,7 +193,37 @@ function productSaveActions({
   };
 }
 
-export function useProductsTabState({ products, users, productFilter }: UseProductsTabStateArgs) {
+export function useProductsTabState({ products, users, productFilter }: UseProductsTabStateArgs): {
+  leads: AdminUserView[];
+  getUserById: (id: string) => AdminUserView | undefined;
+  stageCountByProject: ReadonlyMap<string, number>;
+  countsError: boolean;
+  leadProductCount: number;
+  retainedOwner: AdminUserView | undefined;
+  canSave: boolean;
+  isSaving: boolean;
+  isArchiving: boolean;
+  handleSave: () => void;
+  handleRestore: (product: AdminProductView) => void;
+  pendingArchive: AdminProductView | null;
+  setPendingArchive: Dispatch<SetStateAction<AdminProductView | null>>;
+  confirmArchive: () => void;
+  expandedId: string | null;
+  toggleExpand: (id: string) => void;
+  localSearch: string;
+  setLocalSearch: Dispatch<SetStateAction<string>>;
+  isFiltering: boolean;
+  filterMatched: boolean;
+  activeProducts: AdminProductView[];
+  archivedProducts: AdminProductView[];
+  showDialog: boolean;
+  editingProduct: AdminProductView | null;
+  form: ProductFormData;
+  setForm: Dispatch<SetStateAction<ProductFormData>>;
+  closeDialog: () => void;
+  openAdd: () => void;
+  openEdit: (product: AdminProductView) => void;
+} {
   const { leads, getUserById } = useProductLeads(users);
   const expansion = useProductExpansion(products, productFilter);
   const dialog = useProductEditDialog();

@@ -111,7 +111,21 @@ export function useOverviewPlanActions(
   output: LeadStatusOverviewOutput,
   model: StatusOverviewModel,
   otherInputOpen: boolean,
-) {
+): {
+  change: (patch: Partial<OverviewPlanFields>) => void;
+  choose: (outcome: PlanOutcome) => void;
+  submit: () => void;
+  close: () => void;
+  dialog: OverviewPlanState | null;
+  pending: boolean;
+  error: string | null;
+  recoveryReason: string | null;
+  blockedReason: string | null;
+  resolve: (item: StatusOverviewItem, focusKey?: string) => void;
+  restore: (item: StatusOverviewItem, focusKey?: string) => void;
+  promote: (item: StatusOverviewItem) => void;
+  openWork: (item: OpenWorkRegisterItem) => void;
+} {
   const [dialog, setDialog] = useRetainedOverviewState("plan", output.current.reportId);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

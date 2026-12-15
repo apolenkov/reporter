@@ -1,5 +1,5 @@
 import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { hasPendingExecution } from "../ai-provider-configuration-fields.types";
@@ -153,7 +153,7 @@ export function AiProviderActions({
   onActivate: (revisionId: string) => void;
   onDisable: () => void;
   onCancel: (() => void) | undefined;
-}>) {
+}>): JSX.Element {
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
   return (
     <div className="flex flex-col gap-3 border-t border-[var(--color-border)] pt-4 sm:flex-row sm:items-center sm:justify-between">

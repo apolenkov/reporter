@@ -62,7 +62,7 @@ export async function namedBlock(role: string, name: string): Promise<string> {
   return scopeSnapshot(await snapshot(), role, name).snapshot;
 }
 
-export function roleNames(data: BrowserSnapshot, role: string) {
+export function roleNames(data: BrowserSnapshot, role: string): string {
   return JSON.stringify(scopeSnapshots(data, role).map((scope) => scope.snapshot.split("\n")[0]));
 }
 
@@ -101,7 +101,7 @@ export async function clickRole(role: string, name: string): Promise<void> {
 
 // Closing the modal form leaves the record's editing popover open; it is
 // dismissed here unless a discard confirmation is still pending.
-export async function cancelUpdate(week: Week, parent: string = ACTIVITY) {
+export async function cancelUpdate(week: Week, parent: string = ACTIVITY): Promise<void> {
   const form = { role: "form", name: `${week} update for ${parent}` };
   // A tall form (long text and next step) leaves Cancel below the fold.
   const cancel = await namedRef("button", "Cancel", form);
@@ -125,7 +125,7 @@ export async function closeRecordPopover(): Promise<void> {
   await waitClosed(RECORD_POPOVER);
 }
 
-export async function discardChanges() {
+export async function discardChanges(): Promise<void> {
   const scope = { role: "alertdialog", name: DISCARD_CHANGES };
   await waitScope(scope);
   await clickRef(await namedRef("button", "Discard", scope));
@@ -204,7 +204,7 @@ export async function weekControl(
   return ref;
 }
 
-export function columnBlocks(article: string, week: Column) {
+export function columnBlocks(article: string, week: Column): string[] {
   return scopeSnapshots({ snapshot: article, refs: {} }, "group", columnName(week)).map(
     (group) => group.snapshot,
   );
@@ -426,7 +426,11 @@ export async function quickMove(
   );
 }
 
-export async function openEditor(week: Week, text: string, parent: string = ACTIVITY) {
+export async function openEditor(
+  week: Week,
+  text: string,
+  parent: string = ACTIVITY,
+): Promise<void> {
   await itemAction(week, text, MORE_DETAILS, parent);
   await waitScope({ role: "dialog", name: "Edit item" });
   await waitScope({ role: "form", name: `${week} update for ${parent}` });

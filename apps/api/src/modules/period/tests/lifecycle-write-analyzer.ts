@@ -158,20 +158,20 @@ export function analyzeLifecycleWrites(
           "<unresolved>",
           "write payload provenance is unresolved",
         );
-        continue;
-      }
-      const provenance = analyzeExpression(checker, payload);
-      provenance.unsafeFields.forEach((field) =>
-        addViolation(source, payload, method, field, "governed field bypasses buildTransition"),
-      );
-      if (provenance.unresolved) {
-        addViolation(
-          source,
-          payload,
-          method,
-          "<unresolved>",
-          "write data provenance is unresolved",
+      } else {
+        const provenance = analyzeExpression(checker, payload);
+        provenance.unsafeFields.forEach((field) =>
+          addViolation(source, payload, method, field, "governed field bypasses buildTransition"),
         );
+        if (provenance.unresolved) {
+          addViolation(
+            source,
+            payload,
+            method,
+            "<unresolved>",
+            "write data provenance is unresolved",
+          );
+        }
       }
     }
   };

@@ -50,7 +50,7 @@ function workingDaySet(wd: WorkingDays): ReadonlySet<number> {
 
 // n=0 is as-is (no snap).
 // n≠0 walks strictly forward/back by |n| business days.
-export function addBusinessDays(date: Date, n: number, wd: WorkingDays, tz: string): Date {
+function startDateTime(date: Date, tz: string): DateTime {
   if (Number.isNaN(date.getTime())) {
     throw new TypeError(`business-date: input date must be valid (got ${String(date)})`);
   }
@@ -58,6 +58,11 @@ export function addBusinessDays(date: Date, n: number, wd: WorkingDays, tz: stri
   if (!dt.isValid) {
     throw new Error(`business-date: invalid timezone "${tz}"`);
   }
+  return dt;
+}
+
+export function addBusinessDays(date: Date, n: number, wd: WorkingDays, tz: string): Date {
+  const dt = startDateTime(date, tz);
   if (n === 0) return dt.toJSDate();
   if (!Number.isInteger(n)) {
     throw new TypeError(`business-date: n must be a finite integer (got ${n})`);
@@ -70,9 +75,9 @@ export function addBusinessDays(date: Date, n: number, wd: WorkingDays, tz: stri
     walk.offset += 1;
     // Anchor each offset to the original time so a DST gap cannot shift later days.
     const candidate = dt.plus({ days: step * walk.offset });
-    if (!set.has(candidate.weekday)) continue;
-    walk.remaining -= 1;
-    if (walk.remaining === 0) return candidate.toJSDate();
+    const matches = set.has(candidate.weekday);
+    if (matches && walk.remaining === 1) return candidate.toJSDate();
+    if (matches) walk.remaining -= 1;
   }
   throw new Error(`business-date: addBusinessDays exceeded iteration budget (n=${n}, wd=${wd})`);
 }

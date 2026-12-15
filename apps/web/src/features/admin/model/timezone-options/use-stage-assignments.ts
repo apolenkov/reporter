@@ -1,15 +1,57 @@
 "use client";
-
+import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TRPCClientErrorLike } from "@trpc/client";
+import type { TRPC_ERROR_CODE_NUMBER } from "@trpc/server";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
+import type { StageRow } from "../../../../../../api/src/modules/admin/admin-reopen-request-lifecycle/admin-shared-types";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { AdminUserView } from "../admin-types/admin-types";
 
 // Both writes move the same (projectId, stageId) slot, so both refresh the
 // assignment list and the per-product coverage counts.
-export function useStageAssignmentMutations() {
+export function useStageAssignmentMutations(): {
+  saveMut: UseMutationResult<
+    Readonly<{
+      id: string;
+      userId: string;
+      stageId: string;
+      projectId: string;
+      stageName: string;
+      userName?: string | undefined;
+    }>,
+    TRPCClientErrorLike<{
+      input: { userId: string; stageId: string; projectId: string };
+      output: Readonly<{
+        id: string;
+        userId: string;
+        stageId: string;
+        projectId: string;
+        stageName: string;
+        userName?: string | undefined;
+      }>;
+      transformer: true;
+      errorShape: { data: { requestId: string }; message: string; code: TRPC_ERROR_CODE_NUMBER };
+      featureFlags: { keyPrefix: false };
+    }>,
+    { userId: string; stageId: string; projectId: string },
+    undefined
+  >;
+  deleteMut: UseMutationResult<
+    { success: true },
+    TRPCClientErrorLike<{
+      input: { id: string };
+      output: { success: true };
+      transformer: true;
+      errorShape: { data: { requestId: string }; message: string; code: TRPC_ERROR_CODE_NUMBER };
+      featureFlags: { keyPrefix: false };
+    }>,
+    { id: string },
+    undefined
+  >;
+} {
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -49,7 +91,23 @@ export function useStageAssignmentMutations() {
 
 // The full stage catalogue (not only existing rows) so head sees coverage gaps;
 // the lead dropdown is scoped to the product's owning group.
-export function useStageAssignmentData(projectId: string, leads: readonly AdminUserView[]) {
+export function useStageAssignmentData(
+  projectId: string,
+  leads: readonly AdminUserView[],
+): {
+  stages: StageRow[];
+  assignments: Readonly<{
+    id: string;
+    userId: string;
+    stageId: string;
+    projectId: string;
+    stageName: string;
+    userName?: string | undefined;
+  }>[];
+  filteredLeads: AdminUserView[];
+  isLoading: boolean;
+  isError: boolean;
+} {
   const trpc = useTRPC();
 
   const stagesQuery = useQuery(trpc.admin.listStages.queryOptions());

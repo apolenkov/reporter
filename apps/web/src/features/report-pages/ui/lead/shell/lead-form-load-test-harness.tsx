@@ -8,7 +8,7 @@ import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import { LeadReportAssistantStore } from "../../lead-report-assistant-store";
 
-export function buildLeadLoadHarness(
+function buildLeadLoadHarnessImpl(
   opts: {
     byPeriodQueryFn?: (input: unknown) => unknown;
     activeQueryFn?: () => unknown;
@@ -122,4 +122,9 @@ export function buildLeadLoadHarness(
     viewSettingsQuery,
     crossAuthorsQuery,
   };
+}
+export function buildLeadLoadHarness(
+  ...args: Parameters<typeof buildLeadLoadHarnessImpl>
+): ReturnType<typeof buildLeadLoadHarnessImpl> {
+  return buildLeadLoadHarnessImpl(...args);
 }

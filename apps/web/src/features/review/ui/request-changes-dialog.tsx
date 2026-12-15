@@ -6,7 +6,7 @@ import {
   reviewVerdictInputSchema,
   type ReviewVerdictResult,
 } from "@weeklyreport/shared";
-import { useId, useRef, useState } from "react";
+import { type JSX, useId, useRef, useState } from "react";
 
 import { useDialogFocus } from "../../../shared/hooks/dialogs/use-dialog-focus";
 import { mutationErrorMessage } from "../../../shared/lib/errors/mutation-error-message";
@@ -187,7 +187,7 @@ export function RequestChangesDialog({
   subjectName,
   onClose,
   onRequested,
-}: RequestChangesDialogProps) {
+}: RequestChangesDialogProps): JSX.Element {
   const id = useId();
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [reason, setReason] = useState("");

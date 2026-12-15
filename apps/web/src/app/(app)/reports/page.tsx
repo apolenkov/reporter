@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import {
   HistoryPanel,
   historySubtitle,
@@ -11,7 +13,7 @@ import { useSession } from "../../../shared/lib/auth/session-provider";
 // One role-defaulted history view: leads get personal History, everyone else
 // compiled. No tab state and no `tab` query parameter; Archive is local, non-URL
 // state so the address bar stays stable when the switch is flipped.
-export default function ReportsPage() {
+export default function ReportsPage(): JSX.Element {
   const { user, isLoading: isSessionLoading } = useSession();
   const role = user?.role ?? null;
 

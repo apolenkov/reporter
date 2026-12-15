@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { JSX } from "react";
 
 export const metadata: Metadata = { title: "Page not found" };
 
-export default function NotFound() {
+export default function NotFound(): JSX.Element {
   return (
     <main
       id="main-content"

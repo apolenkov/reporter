@@ -6,14 +6,18 @@ import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
 
 /** Owns open state shared by a side-sheet trigger and panel. */
-function Sheet({ ...props }: Readonly<React.ComponentProps<typeof SheetPrimitive.Root>>) {
+function Sheet({
+  ...props
+}: Readonly<React.ComponentProps<typeof SheetPrimitive.Root>>): React.JSX.Element {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
 
 /**
  * Control that opens the sheet.
  */
-function SheetTrigger({ ...props }: Readonly<React.ComponentProps<typeof SheetPrimitive.Trigger>>) {
+function SheetTrigger({
+  ...props
+}: Readonly<React.ComponentProps<typeof SheetPrimitive.Trigger>>): React.JSX.Element {
   return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
 }
 
@@ -57,7 +61,7 @@ function SheetContent({
     side?: "top" | "right" | "bottom" | "left";
     showCloseButton?: boolean;
   }
->) {
+>): React.JSX.Element {
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -92,7 +96,10 @@ function SheetContent({
 /**
  * Top layout slot for sheet title/actions.
  */
-function SheetHeader({ className, ...props }: Readonly<React.ComponentProps<"div">>) {
+function SheetHeader({
+  className,
+  ...props
+}: Readonly<React.ComponentProps<"div">>): React.JSX.Element {
   return (
     <div
       data-slot="sheet-header"
@@ -108,7 +115,7 @@ function SheetHeader({ className, ...props }: Readonly<React.ComponentProps<"div
 function SheetTitle({
   className,
   ...props
-}: Readonly<React.ComponentProps<typeof SheetPrimitive.Title>>) {
+}: Readonly<React.ComponentProps<typeof SheetPrimitive.Title>>): React.JSX.Element {
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
@@ -122,7 +129,7 @@ function SheetTitle({
 function SheetDescription({
   className,
   ...props
-}: Readonly<React.ComponentProps<typeof SheetPrimitive.Description>>) {
+}: Readonly<React.ComponentProps<typeof SheetPrimitive.Description>>): React.JSX.Element {
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"

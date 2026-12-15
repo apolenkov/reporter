@@ -26,31 +26,39 @@ function resetFixture(options: {
   backupSuspend?: string;
   suspendCaptureExit?: number;
   activeBackup?: string;
+  useRepoScripts?: boolean;
+  verifyScripts?: boolean;
+  args?: readonly string[];
 }) {
   mkdirSync(resolve("output"), { recursive: true });
-  const root = mkdtempSync(resolve("output/d37-f07-reset-"));
+  const fixtureRoot = mkdtempSync(resolve("output/d37-f07-reset-"));
+  const root = options.useRepoScripts ? resolve(".") : fixtureRoot;
   const here = join(root, "deploy/tester-kit");
-  const bin = join(root, "bin");
-  const state = join(root, "state");
-  const events = join(root, "events");
-  for (const path of [
-    join(root, "deploy/shared"),
-    here,
-    bin,
-    state,
-    join(root, "node_modules"),
-    join(root, "apps/api"),
-  ])
-    mkdirSync(path, { recursive: true });
-  for (const file of [
-    "shared/proc.ts",
-    "shared/secrets.ts",
-    "tester-kit/reset.ts",
-    "tester-kit/env.ts",
-    "tester-kit/guard.ts",
-  ])
-    copyFileSync(resolve("deploy", file), join(root, "deploy", file));
-  writeFileSync(join(here, "post-seed.sql"), "SELECT 1;\n");
+  const bin = join(fixtureRoot, "bin");
+  const state = join(fixtureRoot, "state");
+  const events = join(fixtureRoot, "events");
+  const directories = options.useRepoScripts
+    ? [bin, state]
+    : [
+        join(root, "deploy/shared"),
+        here,
+        bin,
+        state,
+        join(root, "node_modules"),
+        join(root, "apps/api"),
+      ];
+  for (const path of directories) mkdirSync(path, { recursive: true });
+  if (!options.useRepoScripts) {
+    for (const file of [
+      "shared/proc.ts",
+      "shared/secrets.ts",
+      "tester-kit/reset.ts",
+      "tester-kit/env.ts",
+      "tester-kit/guard.ts",
+    ])
+      copyFileSync(resolve("deploy", file), join(root, "deploy", file));
+    writeFileSync(join(here, "post-seed.sql"), "SELECT 1;\n");
+  }
   writeFileSync(join(state, "secrets.env"), `DB_PASSWORD='${options.password ?? "fixture-db"}'\n`, {
     mode: 0o600,
   });
@@ -73,9 +81,18 @@ case "$*" in
     exec "$TEST_NODE" -e 'setTimeout(() => {}, 30000)' ;;
 esac`,
   );
+  const verifyScripts = options.verifyScripts
+    ? String.raw`
+for arg in "$@"; do
+  case "$arg" in
+    *.ts) [ -f "$arg" ] || { printf 'missing script %s from %s\n' "$arg" "$PWD" >&2; exit 97; } ;;
+  esac
+done`
+    : "";
   stub(
     "pnpm",
     String.raw`printf 'pnpm %s\n' "$*" >> "$TEST_EVENTS"
+${verifyScripts}
 case "$*" in *'prisma/operations/migrate-reset.ts'*) exit "$TEST_OPERATION_EXIT" ;; esac`,
   );
   stub(
@@ -86,32 +103,36 @@ count=$((count + 1)); printf '%s' "$count" > "$TEST_STATE/lsof-count"
   );
   stub("sleep", "/bin/sleep 0.01");
   try {
-    const result = spawnSync(process.execPath, [join(here, "reset.ts"), "--yes"], {
-      encoding: "utf8",
-      timeout: 15_000,
-      env: {
-        ...process.env,
-        PATH: `${bin}:${process.env.PATH ?? ""}`,
-        STATE_DIR: state,
-        NS: "wr-tester",
-        KUBECONFIG: "/dev/null",
-        WR_TESTER_LOCK_OWNER: undefined,
-        WR_PRE_RESET_HOOK: "",
-        WR_POST_RESET_HOOK: "",
-        TEST_EVENTS: events,
-        TEST_STATE: state,
-        TEST_NODE: process.execPath,
-        TEST_REPLICAS: options.replicas ?? "3",
-        TEST_CAPTURE_EXIT: String(options.captureExit ?? 0),
-        TEST_OPERATION_EXIT: String(options.operationExit ?? 0),
-        TEST_RESTORE_EXIT: String(options.restoreExit ?? 0),
-        TEST_SCALE_EXIT: String(options.scaleExit ?? 0),
-        TEST_FORWARD_FAILURE: options.forwardFailure ? "1" : "0",
-        TEST_BACKUP_SUSPEND: options.backupSuspend ?? "false",
-        TEST_SUSPEND_CAPTURE_EXIT: String(options.suspendCaptureExit ?? 0),
-        TEST_ACTIVE_BACKUP: options.activeBackup ?? "",
+    const result = spawnSync(
+      process.execPath,
+      [join(here, "reset.ts"), ...(options.args ?? ["--yes"])],
+      {
+        encoding: "utf8",
+        timeout: 15_000,
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH ?? ""}`,
+          STATE_DIR: state,
+          NS: "wr-tester",
+          KUBECONFIG: "/dev/null",
+          WR_TESTER_LOCK_OWNER: undefined,
+          WR_PRE_RESET_HOOK: "",
+          WR_POST_RESET_HOOK: "",
+          TEST_EVENTS: events,
+          TEST_STATE: state,
+          TEST_NODE: process.execPath,
+          TEST_REPLICAS: options.replicas ?? "3",
+          TEST_CAPTURE_EXIT: String(options.captureExit ?? 0),
+          TEST_OPERATION_EXIT: String(options.operationExit ?? 0),
+          TEST_RESTORE_EXIT: String(options.restoreExit ?? 0),
+          TEST_SCALE_EXIT: String(options.scaleExit ?? 0),
+          TEST_FORWARD_FAILURE: options.forwardFailure ? "1" : "0",
+          TEST_BACKUP_SUSPEND: options.backupSuspend ?? "false",
+          TEST_SUSPEND_CAPTURE_EXIT: String(options.suspendCaptureExit ?? 0),
+          TEST_ACTIVE_BACKUP: options.activeBackup ?? "",
+        },
       },
-    });
+    );
     const calls = existsSync(events) ? readFileSync(events, "utf8") : "";
     const logs = Object.fromEntries(
       ["pf-reset-postgres.log", "pf-reset-redis.log"].map((name) => [
@@ -126,7 +147,7 @@ count=$((count + 1)); printf '%s' "$count" > "$TEST_STATE/lsof-count"
       unlocked: !existsSync(join(state, "mutation.lock")),
     };
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(fixtureRoot, { recursive: true, force: true });
   }
 }
 
@@ -260,3 +281,28 @@ test("unreadable backup suspension refuses before any patch or scale", () => {
   assert.doesNotMatch(calls, /patch cronjob|scale deploy\/api|migrate-reset/u);
   assert.equal(unlocked, true);
 });
+
+test.each([
+  {
+    name: "profile seed",
+    args: ["--yes"],
+    expected: /prisma\/seeds\/profiles\/seed-profile-validate\/seed-profile\.ts/u,
+  },
+  {
+    name: "crawl state seed",
+    args: ["--yes", "--crawl-state", "draft", "--manifest", "manifest.json"],
+    expected: /prisma\/seeds\/fixtures\/ui-crawl-state\.ts/u,
+  },
+])(
+  "every child script path exists relative to its child working directory ($name)",
+  ({ args, expected }) => {
+    const { result, calls } = resetFixture({
+      useRepoScripts: true,
+      verifyScripts: true,
+      args,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(calls, /prisma\/operations\/migrate-reset\.ts/u);
+    assert.match(calls, expected);
+  },
+);

@@ -20,7 +20,7 @@ const respondReopenRequestInput = z.object({
 
 // headProcedure (not adminProcedure): head ≠ admin in real deploy; reopen
 // decision is a head capability.
-export function createReopenRequestsProcedures(deps: ReopenRequestsDeps) {
+function createReopenRequestsProceduresImpl(deps: ReopenRequestsDeps) {
   return {
     listReopenRequests: headProcedure.input(reopenRequestListInputSchema).query(({ input, ctx }) =>
       withDomainErrorMapping(() =>
@@ -48,4 +48,9 @@ export function createReopenRequestsProcedures(deps: ReopenRequestsDeps) {
       withDomainErrorMapping(() => deps.reopenRequestAdminService.pendingReopenCount(ctx.session)),
     ),
   };
+}
+export function createReopenRequestsProcedures(
+  ...args: Parameters<typeof createReopenRequestsProceduresImpl>
+): ReturnType<typeof createReopenRequestsProceduresImpl> {
+  return createReopenRequestsProceduresImpl(...args);
 }

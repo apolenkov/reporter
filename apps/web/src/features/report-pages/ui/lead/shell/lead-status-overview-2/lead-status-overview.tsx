@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useContext } from "react";
+import { type JSX, useContext } from "react";
 
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import { isHeadLike } from "../../../../../../shared/lib/auth/role-predicates";
@@ -108,7 +108,7 @@ function OverviewWithoutTarget({
 export function LeadStatusOverview({
   reportId: pinnedReportId,
   redirectToCanonical,
-}: LeadStatusOverviewProps) {
+}: LeadStatusOverviewProps): JSX.Element {
   const trpc = useTRPC();
   const session = useContext(SessionContext);
   const editor = useLeadFormEditor({

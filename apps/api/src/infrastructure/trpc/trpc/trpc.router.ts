@@ -98,7 +98,7 @@ export interface AppRouterDeps {
   readonly actionLogService: ActionLogService;
 }
 
-export function createAppRouter(deps: AppRouterDeps) {
+function createAppRouterImpl(deps: AppRouterDeps) {
   return router({
     auth: createAuthRouter(),
     org: createOrganizationRouter(deps),
@@ -120,6 +120,11 @@ export function createAppRouter(deps: AppRouterDeps) {
     projectActivity: createProjectActivityRouter(deps),
     telemetry: createTelemetryRouter(deps),
   });
+}
+export function createAppRouter(
+  ...args: Parameters<typeof createAppRouterImpl>
+): ReturnType<typeof createAppRouterImpl> {
+  return createAppRouterImpl(...args);
 }
 
 export type AppRouter = ReturnType<typeof createAppRouter>;

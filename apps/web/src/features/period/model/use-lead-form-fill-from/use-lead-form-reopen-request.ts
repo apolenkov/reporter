@@ -33,7 +33,14 @@ export function useLeadFormReopenRequest({
   readonly generation: LeadFormGeneration | null;
   readonly sectionIdForActions: string | null;
   readonly writePort: LeadFormWritePort;
-}) {
+}): {
+  reopenPending: boolean;
+  reopenError: string | null;
+  showReopenDialog: boolean;
+  openReopenDialog: () => void;
+  closeReopenDialog: () => void;
+  handleRequestReopen: (reason: string | undefined) => void;
+} {
   const dialog = useReopenDialog(generation);
 
   const requestReopen = async (reason: string | undefined) => {

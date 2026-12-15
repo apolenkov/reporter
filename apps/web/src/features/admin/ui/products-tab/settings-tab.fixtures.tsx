@@ -3,7 +3,9 @@ import { render } from "@testing-library/react";
 import type { AppSettings } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 
+import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
+import type { CapturedMutation } from "../../../../test-utils/mock-trpc";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import { SettingsTab } from "./settings-tab";
 
@@ -16,7 +18,7 @@ export const ORG_DATA = {
   updatedAt: new Date("2026-05-10T00:00:00Z"),
 };
 
-export function buildProxy() {
+export function buildProxy(): { proxy: TRPCProxy; captured: Record<string, CapturedMutation> } {
   return createMockTRPC([
     { path: ["admin", "getOrganization"], query: ORG_DATA },
     { path: ["admin", "updateOrganization"], mutation: true },
@@ -32,7 +34,7 @@ export function buildProxy() {
 export function renderSettings(
   proxy: ReturnType<typeof buildProxy>["proxy"],
   settingsOverride?: Partial<AppSettings>,
-) {
+): { qc: QueryClient; rerender: () => void } {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });

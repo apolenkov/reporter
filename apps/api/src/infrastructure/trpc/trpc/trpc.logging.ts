@@ -11,6 +11,12 @@ const TRPC_REQUEST_LOG_PHASE = "trpc.request";
 
 const SLOW_TRPC_MS = 500;
 
+function compareCodeUnits(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 // The breadcrumb runs on every request before the log level is checked, so a
 // deep or wide payload must not grow the debug line (or the stack).
 const MAX_SHAPE_DEPTH = 5;
@@ -33,7 +39,7 @@ function describeObject(value: object, depth: number, seen: WeakSet<object>): st
   seen.add(value);
   // Deterministic key ordering for a debug shape string — the default
   // code-unit sort, spelled as a comparator so the intent is lint-visible.
-  const keys = Object.keys(value).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const keys = Object.keys(value).sort(compareCodeUnits);
   const shown = keys.slice(0, MAX_SHAPE_KEYS);
   const hidden = keys.length - shown.length;
   const suffix = hidden > 0 ? `,+${hidden} more` : "";
@@ -51,7 +57,7 @@ function describeShape(value: unknown, depth = 0, seen = new WeakSet<object>()):
 
 const SAFE_CAUSE_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
 
-export function deriveCauseInfo(cause: unknown) {
+export function deriveCauseInfo(cause: unknown): { causeCode?: string; name: string } | undefined {
   if (!(cause instanceof Error)) return undefined;
   const causeCode = "code" in cause ? cause.code : undefined;
   return {

@@ -1,4 +1,5 @@
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
+import type { JSX } from "react";
 
 interface AdminTabSkeletonProps {
   readonly variant: "table" | "form";
@@ -13,7 +14,7 @@ const tableColumnIndexes = Array.from({ length: TABLE_COLUMN_COUNT }, (_, i) => 
 const tableBodyRowIndexes = Array.from({ length: TABLE_BODY_ROW_COUNT }, (_, i) => i);
 
 // Stable placeholders preserve the form/table shape while the snapshot loads.
-export function AdminTabSkeleton({ variant }: AdminTabSkeletonProps) {
+export function AdminTabSkeleton({ variant }: AdminTabSkeletonProps): JSX.Element {
   if (variant === "form") {
     return (
       <div className="max-w-lg space-y-5">

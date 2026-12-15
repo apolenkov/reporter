@@ -4,6 +4,7 @@ import {
   REVIEW_COMMENT_MAX_LENGTH,
   reviewCommentInputSchema,
 } from "@weeklyreport/shared";
+import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -12,6 +13,37 @@ import { invalidateReview } from "../../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../../shared/lib/trpc/trpc-context";
 import { useRecordCommentDraft } from "../record-comment-drafts";
 import type { CommentFeedback } from "../record-comment-feedback";
+
+interface UseRecordCommentStateResult {
+  draft: string;
+  characterCount: number;
+  changeDraft: (value: string) => void;
+  submitDraft: () => void;
+  submitDisabled: boolean;
+  validationError: string | undefined;
+  feedback: Readonly<{ message: string; tone: "error" | "success" }> | null;
+  deleteCandidate: Readonly<{
+    id: string;
+    reviewerId: string;
+    text: string;
+    createdAt: Date;
+    reviewerName?: string | undefined;
+  }> | null;
+  setDeleteCandidate: Dispatch<
+    SetStateAction<Readonly<{
+      id: string;
+      reviewerId: string;
+      text: string;
+      createdAt: Date;
+      reviewerName?: string | undefined;
+    }> | null>
+  >;
+  id: string | undefined;
+  feedbackId: string;
+  isCommentPending: boolean;
+  deleteComment: (commentId: string) => void;
+  isDeletePending: boolean;
+}
 
 // Exactly one concrete record anchors each comment.
 export type RecordCommentAnchor =
@@ -147,7 +179,7 @@ export function useRecordCommentState(
   anchor: RecordCommentAnchor,
   currentUserId: string,
   onMutated: () => void,
-) {
+): UseRecordCommentStateResult {
   const { draft, setDraft, beginSubmission, isCommentPending } = useRecordCommentDraft(
     anchor,
     currentUserId,

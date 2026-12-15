@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
@@ -14,7 +16,7 @@ interface UsersTabProps {
   readonly groups: AdminGroupView[];
 }
 
-export function UsersTab({ users, groups }: UsersTabProps) {
+export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
   const state = useUsersTabState(users, groups);
 
   return (

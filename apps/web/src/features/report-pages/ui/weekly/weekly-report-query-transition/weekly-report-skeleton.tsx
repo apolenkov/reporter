@@ -1,4 +1,5 @@
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
+import type { JSX } from "react";
 
 import { PeriodNavigationSkeleton } from "../../../../period";
 import { SlideSkeleton } from "../../../../slides";
@@ -50,6 +51,21 @@ function HeaderContextSkeleton({
   );
 }
 
+function headerActionWidths(
+  audience: "head" | "viewer",
+  mode: "form" | "slides",
+): readonly string[] {
+  if (audience === "viewer") return ["w-11"];
+  if (mode === "slides") return ["w-11", "w-36"];
+  return ["w-11", "w-28", "w-36"];
+}
+
+function headerHeightClass(audience: "head" | "viewer", mode: "form" | "slides"): string {
+  if (mode !== "slides") return "max-[641px]:min-h-32";
+  if (audience === "head") return "min-h-36 sm:min-h-0";
+  return "min-h-32 sm:min-h-0";
+}
+
 function HeaderSkeleton({
   audience,
   mode,
@@ -57,18 +73,8 @@ function HeaderSkeleton({
   readonly audience: "head" | "viewer";
   readonly mode: "form" | "slides";
 }) {
-  const actionWidths =
-    audience === "viewer"
-      ? ["w-11"]
-      : mode === "slides"
-        ? ["w-11", "w-36"]
-        : ["w-11", "w-28", "w-36"];
-  const slidesHeight =
-    mode === "slides"
-      ? audience === "head"
-        ? "min-h-36 sm:min-h-0"
-        : "min-h-32 sm:min-h-0"
-      : "max-[641px]:min-h-32";
+  const actionWidths = headerActionWidths(audience, mode);
+  const slidesHeight = headerHeightClass(audience, mode);
   return (
     <header
       data-testid="weekly-skeleton-header"
@@ -198,7 +204,7 @@ export function WeeklyReportSkeleton({
 }: {
   readonly mode?: "form" | "slides";
   readonly audience?: "head" | "viewer";
-}) {
+}): JSX.Element {
   return (
     <div
       role="status"

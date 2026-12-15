@@ -63,19 +63,31 @@ export class LeadFormService {
     private readonly telemetry: ReportSectionsTelemetry,
   ) {}
 
-  resolvePlan(command: ResolvePlanInput, userId: string) {
+  resolvePlan(
+    command: ResolvePlanInput,
+    userId: string,
+  ): ReturnType<LeadFormRepository["resolvePlan"]> {
     return this.repository.resolvePlan(resolvePlanInputSchema.parse(command), userId);
   }
 
-  restorePlan(command: RestorePlanInput, userId: string) {
+  restorePlan(
+    command: RestorePlanInput,
+    userId: string,
+  ): ReturnType<LeadFormRepository["restorePlan"]> {
     return this.repository.restorePlan(restorePlanInputSchema.parse(command), userId);
   }
 
-  promotePlan(command: PromotePlanInput, userId: string) {
+  promotePlan(
+    command: PromotePlanInput,
+    userId: string,
+  ): ReturnType<LeadFormRepository["promotePlan"]> {
     return this.repository.promotePlan(promotePlanInputSchema.parse(command), userId);
   }
 
-  getOpenWork(input: LeadOpenWorkHistoryInput, userId: string) {
+  getOpenWork(
+    input: LeadOpenWorkHistoryInput,
+    userId: string,
+  ): ReturnType<typeof readLeadOpenWork> {
     return readLeadOpenWork(this.repository, input, userId);
   }
 
@@ -105,7 +117,7 @@ export class LeadFormService {
   }
 
   // Gate on periodStatus published; reopened stays editable.
-  private async assertPeriodNotPublished(sectionId: string, action: string) {
+  private async assertPeriodNotPublished(sectionId: string, action: string): Promise<void> {
     const status = await this.repository.getReportPeriodStatusForSection(sectionId);
     if (status === "published")
       throw new LeadFormConstraintError(`Cannot ${action} a published report.`);
@@ -193,7 +205,7 @@ export class LeadFormService {
     userId: string,
     role: Role,
     requestedAuthorId?: string,
-  ) {
+  ): ReturnType<typeof readStatusOverview> {
     return readStatusOverview(this.repository, {
       reportId,
       userId,

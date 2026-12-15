@@ -1,7 +1,7 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@weeklyreport/ui/components/ui/popover";
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
@@ -45,11 +45,13 @@ function useClearEntry(
   };
 }
 
-export function entryPlaceholder(week: "current" | "next") {
+export function entryPlaceholder(
+  week: "current" | "next",
+): "+ What happened this week" | "+ Plan for next week" {
   return week === "current" ? "+ What happened this week" : "+ Plan for next week";
 }
 
-export function overviewEntryLabel(name: string, week: "current" | "next") {
+export function overviewEntryLabel(name: string, week: "current" | "next"): string {
   return week === "current"
     ? `Add what happened — ${name}, This week`
     : `Plan something — ${name}, Next week`;
@@ -73,7 +75,7 @@ export function OverviewEntryLine({
   onSubmit,
   onCancel,
   onDetails,
-}: { readonly onDetails: (origin: HTMLElement) => void } & ItemComposerProps) {
+}: { readonly onDetails: (origin: HTMLElement) => void } & ItemComposerProps): JSX.Element {
   const input = useEntryFocus();
   const [choosing, setChoosing] = useState(false);
   const { changed, clear } = useClearEntry(input, value, onChange, onCancel);

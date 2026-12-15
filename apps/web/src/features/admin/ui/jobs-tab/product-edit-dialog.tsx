@@ -1,7 +1,7 @@
 "use client";
 
 import { MAX_PRODUCTS_PER_LEAD, shortName } from "@weeklyreport/shared";
-import { useRef } from "react";
+import { type JSX, useRef } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
@@ -172,7 +172,7 @@ export function ProductEditDialog({
   isSaving,
   onSave,
   onClose,
-}: ProductEditDialogProps) {
+}: ProductEditDialogProps): JSX.Element {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const closeIfIdle = () => {
     if (!isSaving) onClose();

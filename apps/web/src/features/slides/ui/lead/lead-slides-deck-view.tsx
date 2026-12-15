@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, type RefObject, useState } from "react";
+import { type JSX, type ReactNode, type RefObject, useState } from "react";
 
 import { PortalTargetProvider } from "../../../../shared/ui/dialogs/document-body-portal";
 import type { SectionSlideModel } from "../../model/section-slide-contracts";
@@ -77,7 +77,7 @@ export function LeadSlidesDeckView({
   readonly onDensityChange: (next: SlideDensity) => void;
   readonly selectedIndex: number;
   readonly onSelect: (next: number) => void;
-}) {
+}): JSX.Element {
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null);
   const deckToolbar =
     showDensityControl || deck.showFullscreenControls ? (

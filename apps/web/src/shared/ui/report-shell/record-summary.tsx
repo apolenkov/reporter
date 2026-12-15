@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { isModifiedNavigation } from "../feedback/modified-navigation";
 import { revealAndFocus } from "../feedback/reveal-and-focus";
 import { reviewRecordAnchor } from "../feedback/review-record-focus";
@@ -13,6 +15,11 @@ interface SummaryRecord {
   readonly foreign?: boolean | undefined;
 }
 
+function completionField(kind: "risk" | "decision", impact: string): string {
+  if (kind === "decision") return "dec-impact";
+  return impact.trim() ? "-risk-mitigation" : "-risk-impact";
+}
+
 export function RecordSummary<T extends SummaryRecord>({
   records,
   kind,
@@ -23,7 +30,7 @@ export function RecordSummary<T extends SummaryRecord>({
   readonly records: readonly T[];
   readonly kind: "risk" | "decision";
   readonly onEdit: ((record: T) => void) | undefined;
-}) {
+}): JSX.Element {
   return (
     <ul className="divide-y divide-border">
       {records.map((record) => {
@@ -72,13 +79,7 @@ export function RecordSummary<T extends SummaryRecord>({
               <button
                 type="button"
                 id={`finish-${identity}`}
-                data-completion-field={
-                  kind === "decision"
-                    ? "dec-impact"
-                    : record.impact.trim()
-                      ? "-risk-mitigation"
-                      : "-risk-impact"
-                }
+                data-completion-field={completionField(kind, record.impact)}
                 className="min-h-11 text-primary underline"
                 onClick={() => onEdit(record)}
               >

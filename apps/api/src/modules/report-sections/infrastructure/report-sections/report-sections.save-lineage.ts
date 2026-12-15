@@ -13,6 +13,16 @@ export interface CapturedComment {
 }
 
 const lineageKey = (kind: RecordKind, stableId: string): string => `${kind}::${stableId}`;
+function commentAnchor(comment: {
+  item: { stableId: string } | null;
+  risk: { stableId: string } | null;
+  decision: { stableId: string } | null;
+}): { kind: RecordKind; stableId: string } | null {
+  if (comment.item) return { kind: "item", stableId: comment.item.stableId };
+  if (comment.risk) return { kind: "risk", stableId: comment.risk.stableId };
+  if (comment.decision) return { kind: "decision", stableId: comment.decision.stableId };
+  return null;
+}
 
 // Must run BEFORE saveSection deletes the child rows: the delete cascades the
 // comments away. Exactly one anchor relation is set per comment.
@@ -40,13 +50,7 @@ export async function captureRecordComments(
   });
 
   return comments.flatMap((comment) => {
-    const anchor = comment.item
-      ? ({ kind: "item", stableId: comment.item.stableId } as const)
-      : comment.risk
-        ? ({ kind: "risk", stableId: comment.risk.stableId } as const)
-        : comment.decision
-          ? ({ kind: "decision", stableId: comment.decision.stableId } as const)
-          : null;
+    const anchor = commentAnchor(comment);
     if (!anchor) return [];
     return [
       {

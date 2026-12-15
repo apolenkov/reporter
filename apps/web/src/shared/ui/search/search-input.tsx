@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useId, useRef } from "react";
+import { type JSX, type RefObject, useId, useRef } from "react";
 
 import { type SearchController, useSearchController } from "./search-input-controller";
 import { searchOptionId, type SearchScope, searchScopeLabel } from "./search-input-utils";
@@ -158,7 +158,7 @@ function SearchResults({
   );
 }
 
-export function SearchInput({ scope, placeholder, className }: SearchInputProps) {
+export function SearchInput({ scope, placeholder, className }: SearchInputProps): JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
   const { inputId, resultsId } = useSearchFieldIds();
   const { containerRef, ...search } = useSearchController(scope);

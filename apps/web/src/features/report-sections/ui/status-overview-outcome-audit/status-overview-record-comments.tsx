@@ -1,6 +1,7 @@
 "use client";
 
 import type { RecordCommentView } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { ReviewCommentList } from "../../../../shared/ui/feedback/review-comment-list";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
@@ -11,7 +12,11 @@ import type { StatusOverviewItem } from "../../model/status-overview-next-step/s
  * so this mounts the shared comment stack without a composer and self-suppresses
  * when the record carries no comments.
  */
-export function TrackedWorkComments({ item }: { readonly item: StatusOverviewItem }) {
+export function TrackedWorkComments({
+  item,
+}: {
+  readonly item: StatusOverviewItem;
+}): JSX.Element | null {
   const comments: readonly RecordCommentView[] = item.comments;
   if (comments.length === 0) return null;
   return (

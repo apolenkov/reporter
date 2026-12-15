@@ -1,4 +1,5 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
+import type { JSX } from "react";
 
 import { Chevron } from "./periods-tab-icons";
 import { PeriodTable, type PeriodTableProps } from "./periods-tab-table";
@@ -29,7 +30,7 @@ export function PeriodsArchiveSection({
   readonly isError: boolean;
   readonly paging?: ArchivePaging;
   readonly rows: readonly PeriodListItem[];
-} & Omit<PeriodTableProps, "rows" | "testIdPrefix">) {
+} & Omit<PeriodTableProps, "rows" | "testIdPrefix">): JSX.Element {
   return (
     <section aria-labelledby="periods-archive-heading" className="space-y-3">
       <header className="flex items-center justify-between">

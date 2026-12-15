@@ -33,7 +33,19 @@ export function buildLeadFormReportsView<
   TRefetch,
 >(
   input: LeadFormReportsViewInput<TActive, TByPeriod, THistory, TSettings, TCrossAuthors, TRefetch>,
-) {
+): {
+  activeData: TActive;
+  activeReportId: string | null;
+  targetReportId: string | null;
+  sectionIdForActions: string | null;
+  byPeriodData: TByPeriod;
+  readState: LeadFormRequiredReadState;
+  refetchSection: TRefetch;
+  historyData: THistory;
+  unifiedView: boolean;
+  crossAuthors: never[] | NonNullable<TCrossAuthors>;
+  isLoading: boolean;
+} {
   return {
     activeData: input.activeData,
     activeReportId: input.activeReportId,

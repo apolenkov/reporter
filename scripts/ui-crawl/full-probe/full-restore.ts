@@ -1,4 +1,4 @@
-import { escapeState } from "../batch.ts";
+import { type BatchOutcome, escapeState } from "../batch.ts";
 import { findFullControl } from "../crawl/full-plan.ts";
 import { runBatch, settle } from "../pairwise/press.ts";
 import type { StepRecord } from "../states/types.ts";
@@ -20,7 +20,11 @@ export type FullFrame = Readonly<{
 
 export type FullHome = Readonly<{ key: string; url: string; probe: FullProbe }>;
 
-export function invokeFullControl(ctx: Ctx, home: FullHome, control: FullControl) {
+export function invokeFullControl(
+  ctx: Ctx,
+  home: FullHome,
+  control: FullControl,
+): Readonly<{ outcome: BatchOutcome; hungReason: string | null; restored: boolean }> {
   return runBatch(ctx, { key: home.key, url: home.url, shotBase: "" }, [control]);
 }
 
@@ -50,9 +54,10 @@ function restoreSelections(ctx: Ctx, home: FullHome): void {
   for (const previous of home.probe.controls) {
     const live = findFullControl(probe, previous.elementId);
     const press = live ? selectionRestore(previous, live) : null;
-    if (!press) continue;
-    invokeChecked(ctx, home, press);
-    probe = readFullProbe(ctx.browser);
+    if (!!press) {
+      invokeChecked(ctx, home, press);
+      probe = readFullProbe(ctx.browser);
+    }
   }
 }
 

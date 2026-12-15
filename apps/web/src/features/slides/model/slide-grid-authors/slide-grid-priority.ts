@@ -17,6 +17,18 @@ export interface GridPriorityCard {
   readonly authorId: string;
 }
 
+function priorityHomeProductId(
+  item: ReportSectionReadModel["items"][number],
+  knownProductIds: ReadonlySet<string>,
+  activityHomeById: ReadonlyMap<string, string>,
+  sharedCardId: string,
+): string {
+  const { activityId, projectId } = item;
+  if (activityId != null) return activityHomeById.get(activityId) ?? sharedCardId;
+  if (projectId != null && knownProductIds.has(projectId)) return projectId;
+  return sharedCardId;
+}
+
 // Own ranked items only (foreign rows never carry a rank), ascending rank;
 // ties keep input order — the section author is the only rank source today.
 export function buildPriorityStrip(input: {
@@ -32,12 +44,12 @@ export function buildPriorityStrip(input: {
   const cards = section.items.flatMap((item) => {
     const rank = item.priorityRank;
     if (rank == null || !hasText(item.text)) return [];
-    const homeProductId =
-      item.activityId != null
-        ? (activityHomeById.get(item.activityId) ?? input.sharedCardId)
-        : item.projectId != null && knownProductIds.has(item.projectId)
-          ? item.projectId
-          : input.sharedCardId;
+    const homeProductId = priorityHomeProductId(
+      item,
+      knownProductIds,
+      activityHomeById,
+      input.sharedCardId,
+    );
     return [
       {
         id: item.id ?? item.stableId ?? null,

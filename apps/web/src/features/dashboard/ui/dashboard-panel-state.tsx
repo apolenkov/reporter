@@ -1,5 +1,6 @@
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import type { JSX } from "react";
 
 import {
   QUEUE_ACTION_CELL_CLASS,
@@ -51,7 +52,11 @@ function LeadsQueueSkeleton() {
   );
 }
 
-export function DashboardPanelLoading({ kind }: { readonly kind: DashboardPanelKind }) {
+export function DashboardPanelLoading({
+  kind,
+}: {
+  readonly kind: DashboardPanelKind;
+}): JSX.Element {
   return (
     <div
       data-testid={`dashboard-${kind}-loading`}
@@ -82,7 +87,7 @@ export function DashboardPanelIssue({
   title,
   description,
   onRetry,
-}: DashboardPanelIssueProps) {
+}: DashboardPanelIssueProps): JSX.Element {
   return (
     <section
       data-testid={testId ?? `dashboard-${kind}-error`}

@@ -1,7 +1,7 @@
 "use client";
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
-import { useRef, useState } from "react";
+import { type JSX, useRef, useState } from "react";
 
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
@@ -25,7 +25,10 @@ interface PauseReasonDialogProps {
 
 // Required pause-reason prompt: confirm stays disabled until non-empty.
 // Portaled to escape overflow:hidden.
-export function PauseReasonDialog({ open, ...contentProps }: PauseReasonDialogProps) {
+export function PauseReasonDialog({
+  open,
+  ...contentProps
+}: PauseReasonDialogProps): JSX.Element | null {
   // Form remounts each open so reason seeds from initialReason without a reset effect.
   if (!open) return null;
   return <PauseReasonDialogContent {...contentProps} />;

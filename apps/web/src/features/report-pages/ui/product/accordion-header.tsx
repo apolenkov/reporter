@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { RotatingChevron } from "../../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { WeeklyProductReport } from "../../../report-sections";
 import {
@@ -73,7 +75,7 @@ export function AccordionHeader({
   readonly onToggle: () => void;
   readonly toggleId: string;
   readonly panelId: string;
-}) {
+}): JSX.Element {
   const config = hasContent ? STATUS_CONFIG[report.status] : EMPTY_CONFIG;
   const statusLabel = hasContent ? report.statusLabel : "No updates";
   const statusTone = hasContent ? HEADER_STATUS_TONE[report.status] : CSS.mutedForeground;

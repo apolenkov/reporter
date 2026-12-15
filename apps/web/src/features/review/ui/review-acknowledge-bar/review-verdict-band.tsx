@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
 import type { SectionReviewRow } from "../../model/section-review-rows";
@@ -20,7 +20,7 @@ export function ReviewVerdictBand({
   readonly onMutated: () => void;
   readonly inline?: boolean;
   readonly onNavigateSection?: ((reportSectionId: string) => void) | undefined;
-}) {
+}): JSX.Element | null {
   const actionable = sections.filter(isSubmittedReviewableSection);
   // Stays mounted after the last row is actioned; the caller keys it by report.
   const [hadRows, setHadRows] = useState(actionable.length > 0);

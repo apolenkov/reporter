@@ -9,7 +9,7 @@ import {
 
 const PRIOR_UNAVAILABLE = "The prior plan is not available.";
 
-export async function resolveOutcomeSource(
+async function resolveOutcomeSourceImpl(
   tx: Prisma.TransactionClient,
   target: ReportSectionReadModel,
   command: ResolvePlanInput,
@@ -64,4 +64,9 @@ export async function resolveOutcomeSource(
     stableId: item.stableId,
   });
   return item;
+}
+export function resolveOutcomeSource(
+  ...args: Parameters<typeof resolveOutcomeSourceImpl>
+): ReturnType<typeof resolveOutcomeSourceImpl> {
+  return resolveOutcomeSourceImpl(...args);
 }

@@ -18,7 +18,7 @@ export function useEntryUndo(
   editor: ReadyEditor | null,
   dialog: OverviewItemDialogState | null,
   announce: (offer: Offer) => void,
-) {
+): void {
   const previous = useRef<string | null>(null);
   useEffect(() => {
     if (

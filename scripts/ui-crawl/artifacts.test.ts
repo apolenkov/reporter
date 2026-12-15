@@ -310,24 +310,21 @@ describe("crawler screenshot evidence", () => {
         value: {},
       })),
     );
-    vi.mocked(ctx.browser.evaluate).mockImplementation((source): unknown =>
-      source === "location.pathname"
-        ? "/fixture"
-        : source.includes("const GEOM =")
-          ? {
-              url: "http://127.0.0.1:50123/fixture",
-              title: "Fixture",
-              viewport: { width: 1280, height: 720 },
-              controls: [],
-              links: [],
-              geometry: [],
-            }
-          : source.includes("await axe.run")
-            ? []
-            : source.includes("const n = S.req")
-              ? 0
-              : "http://127.0.0.1:50123/fixture|base",
-    );
+    vi.mocked(ctx.browser.evaluate).mockImplementation((source): unknown => {
+      if (source === "location.pathname") return "/fixture";
+      if (source.includes("const GEOM ="))
+        return {
+          url: "http://127.0.0.1:50123/fixture",
+          title: "Fixture",
+          viewport: { width: 1280, height: 720 },
+          controls: [],
+          links: [],
+          geometry: [],
+        };
+      if (source.includes("await axe.run")) return [];
+      if (source.includes("const n = S.req")) return 0;
+      return "http://127.0.0.1:50123/fixture|base";
+    });
     const pages = crawlPages(ctx, "http://127.0.0.1:50123/fixture", "");
     expect(pages[0]?.shot).toBeNull();
     expect(ctx.findings.some((f) => f.detail.includes("PAGE CAPTURE unavailable"))).toBe(true);

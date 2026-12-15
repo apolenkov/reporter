@@ -1,5 +1,7 @@
 "use client";
 
+import type { JSX } from "react";
+
 import type { CommentsViewProps } from "../../model/contextual-entry-contract";
 
 /** The reply composer of a live discussion, by delivery state. */
@@ -35,7 +37,7 @@ export function StatusOverviewCommentsView({
   composer,
   notice,
   onRefresh,
-}: CommentsViewProps & LiveProps) {
+}: CommentsViewProps & LiveProps): JSX.Element {
   return (
     <section id={id} aria-label={`Comments for ${itemLabel}`} className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
