@@ -18,13 +18,21 @@ async function prepare(): Promise<void> {
   }
   const scenario = parseE2eScenario(profile, process.argv[3]);
   validateE2eRuntimeTarget(`e2e-prepare-${profile}`);
+  const pnpmExecPath = process.env.npm_execpath;
+  if (!pnpmExecPath) {
+    throw new Error("E2E preparation must run through pnpm (npm_execpath is not set).");
+  }
   // Ordinary children retain the parent's owned preparation process group.
-  const reset = spawnSync(process.execPath, ["--import", "tsx", RESET_SCRIPT, profile], {
-    cwd: REPO_ROOT,
-    stdio: "inherit",
-    shell: false,
-    env: process.env,
-  });
+  const reset = spawnSync(
+    pnpmExecPath,
+    ["exec", "node", "--import", "tsx", RESET_SCRIPT, profile],
+    {
+      cwd: REPO_ROOT,
+      stdio: "inherit",
+      shell: false,
+      env: process.env,
+    },
+  );
   if (reset.error) throw reset.error;
   if (reset.status !== 0 || reset.signal !== null) {
     throw new Error(`E2E reset failed: ${reset.status ?? reset.signal ?? "unknown"}`);

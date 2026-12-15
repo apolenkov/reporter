@@ -31,7 +31,10 @@ vi.mock("node:net", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:net")>();
   return { ...actual, default: { ...actual, ...socketMock }, ...socketMock };
 });
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv("npm_execpath", "/synthetic/pnpm.cjs");
+});
 
 // Regression: runResetHard must never print credential material from
 // DATABASE_URL. The colon-containing password below is the fixture that
@@ -189,7 +192,6 @@ it("launches every script from an existing path relative to the child working di
       return { status: 0, signal: null };
     },
   );
-  vi.stubEnv("npm_execpath", "/synthetic/pnpm.cjs");
   vi.stubEnv("REDIS_HOST", "127.0.0.1");
   vi.stubEnv("REDIS_PORT", "6379");
   vi.stubEnv("REDIS_DB", "15");

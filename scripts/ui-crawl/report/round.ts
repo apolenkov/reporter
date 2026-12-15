@@ -150,8 +150,9 @@ function recoveredStep(
     };
   }
   if (result.status === "gone") return { step: skipped(entry.control, GONE), stop: false };
+  const step = recoveredPress(scope.ctx, target, entry.control, result);
   countPress(scope.counters, entry.control);
-  return { step: recoveredPress(scope.ctx, target, entry.control, result), stop: false };
+  return { step, stop: false };
 }
 
 function recoveredRound(
