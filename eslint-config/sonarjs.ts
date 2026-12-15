@@ -31,6 +31,16 @@ export const sonarjsConfig: Linter.Config = {
     "sonarjs/deprecation": "off", // covered by the TypeScript deprecation rule
     "sonarjs/prefer-read-only-props": "off", // suggestion-only React prop immutability is not part of the project contract
     "sonarjs/no-nested-conditional": "off", // nested ternaries are idiomatic in JSX rendering; cognitive complexity bounds nesting
+    // Comments are in English: Cyrillic is an error unless the comment carries
+    // an allow-cyrillic reason for quoted Russian text.
+    "sonarjs/comment-regex": [
+      "error",
+      {
+        regularExpression: String.raw`^(?!.*allow-cyrillic: \S)[\s\S]*[\u0400-\u04FF]`,
+        message:
+          "Comments must be in English; Cyrillic is allowed only with an allow-cyrillic reason.",
+      },
+    ],
     // Complexity stays bounded for all production code.
     "sonarjs/cognitive-complexity": ["error", COGNITIVE_COMPLEXITY_MAX],
     "sonarjs/no-nested-functions": "error",

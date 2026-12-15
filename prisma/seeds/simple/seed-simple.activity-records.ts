@@ -19,7 +19,7 @@ import {
 } from "./seed-simple.ids.js";
 import { ACTIVE_MONDAY, plusDaysUTC, SUBMIT_DAY_OFFSET } from "./seed-simple/seed-simple.period.js";
 
-// Maria's first activity ("Дежурство по инцидентам") already carries a lead
+// Maria's first activity ("Incident duty") already carries a lead
 // link, a status and a product label; these records make it render POPULATED
 // on the lead form and the head report rather than as a bare status strip.
 const POPULATED_ACTIVITY_ID = "a0000000-0000-4000-8000-00000000ca10";

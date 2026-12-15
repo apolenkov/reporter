@@ -9,7 +9,7 @@ function requireProductId(product: SeedProduct | undefined): string {
   return product.id;
 }
 
-const PROD_PORTAL = requireProductId(SEED_PRODUCTS[0]); // Маркетинговый портал
+const PROD_PORTAL = requireProductId(SEED_PRODUCTS[0]); // Marketing portal
 
 const VASILY_LABEL = "Василий И.";
 const MARIA_LABEL = "Мария К.";

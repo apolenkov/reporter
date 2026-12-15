@@ -21,7 +21,7 @@ export type ProvisionLeadWorkspace = (
   userId: string,
 ) => Promise<{ reportId: string; sectionId: string }>;
 
-// SAML gives only displayName but ФИО columns are required, and we don't guess
+// SAML gives only displayName but the full-name columns are required, and we don't guess
 // name order: whole displayName → lastName; firstName is a whitespace placeholder
 // the name helpers treat as absent (canSave trims it, so it never re-saves).
 const SAML_STUB_FIRST_NAME_PLACEHOLDER = " ";
@@ -250,7 +250,7 @@ export async function buildUserSession(
     userId: user.id,
     email: user.email,
     name: user.name,
-    // Structured ФИО parts plumbed into the session so the nav avatar can
+    // Structured full-name parts plumbed into the session so the nav avatar can
     // render correct surname+given initials (falls back to `name` when null).
     lastName: user.lastName,
     firstName: user.firstName,

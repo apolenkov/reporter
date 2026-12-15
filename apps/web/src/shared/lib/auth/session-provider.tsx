@@ -20,7 +20,7 @@ import { usePrivateDraftCacheBoundary } from "./use-private-draft-cache-boundary
 export interface SessionUser {
   id: string;
   name: string;
-  // Structured ФИО from auth.me; optional for SAML stubs / PDF-export sessions.
+  // Structured full-name fields from auth.me; optional for SAML stubs / PDF-export sessions.
   lastName?: string | undefined;
   firstName?: string | undefined;
   middleName?: string | null | undefined;

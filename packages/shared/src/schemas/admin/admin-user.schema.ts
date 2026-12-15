@@ -27,12 +27,12 @@ export const adminUserSchema = z
     ...adminUserNonTextShape,
     // Stored display name, denormalized from the parts below on write.
     name: z.string().min(1),
-    // Structured ФИО parts (surname-first). last/first required, patronymic
+    // Structured full-name parts (surname-first). last/first required, patronymic
     // optional. The admin form recomputes `name` from these on save.
     lastName: z.string().min(1),
     firstName: z.string().min(1),
     middleName: z.string().nullable(),
-    // Admin-maintained HR job title (должность), independent of `role`.
+    // Admin-maintained HR job title, independent of `role`.
     position: z.string().nullable(),
   })
   .readonly();

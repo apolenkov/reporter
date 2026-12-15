@@ -374,7 +374,7 @@ describe("LeadFormPrismaRepository (integration)", () => {
       // The SHORT form (surname + initials) leaves the server for the
       // cross-author stage label — "Anna Karenina" → "Anna K.".
       expect(row.authorShortName).toBe("Anna K.");
-      // The FULL ФИО must still NOT appear on the wire.
+      // The FULL full name must still NOT appear on the wire.
       expect(Object.keys(row)).not.toContain("authorName");
       // The row exposes no aggregate count fields.
       expect(Object.keys(row)).not.toContain("itemCount");
