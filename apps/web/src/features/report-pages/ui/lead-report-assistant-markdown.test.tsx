@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { LeadReportAssistantMarkdown } from "./lead-report-assistant-markdown";
+import { LeadReportAssistantMarkdown, parseBlocks } from "./lead-report-assistant-markdown";
 
 describe("LeadReportAssistantMarkdown paragraph grammar", () => {
   it("renders every physical line as its own paragraph, not a CommonMark soft break", () => {
@@ -29,5 +29,18 @@ describe("LeadReportAssistantMarkdown paragraph grammar", () => {
     expect(container.querySelectorAll("ul")).toHaveLength(1);
     expect(container.querySelectorAll("li")).toHaveLength(2);
     expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+  });
+
+  it("parses 100 000 paragraphs and a 100 000-item list in one pass", () => {
+    const paragraphs = parseBlocks("line\n".repeat(100_000).trimEnd());
+    expect(paragraphs).toHaveLength(100_000);
+    expect(paragraphs[0]?.kind).toBe("paragraph");
+
+    const blocks = parseBlocks("- item\n".repeat(100_000).trimEnd());
+    expect(blocks).toHaveLength(1);
+    const list = blocks[0];
+    expect(list?.kind).toBe("list");
+    if (list?.kind !== "list") throw new Error("Expected a list block");
+    expect(list.items).toHaveLength(100_000);
   });
 });

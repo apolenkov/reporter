@@ -30,17 +30,18 @@ function commandLength(buffer: Buffer): number | undefined {
   const array = readLength(buffer, 0, "*");
   if (array === undefined) return undefined;
   if (array.length === 0) throw new Error("Empty RESP command");
-  const consume = (remaining: number, offset: number): number | undefined => {
-    if (remaining === 0) return offset;
-    const bulk = readLength(buffer, offset, "$");
+  const state = { remaining: array.length, offset: array.next };
+  while (state.remaining > 0) {
+    const bulk = readLength(buffer, state.offset, "$");
     if (bulk === undefined) return undefined;
     const end = bulk.next + bulk.length;
     if (end + 2 > buffer.length) return undefined;
     if (buffer.subarray(end, end + 2).toString("ascii") !== "\r\n")
       throw new Error("Invalid RESP command terminator");
-    return consume(remaining - 1, end + 2);
-  };
-  return consume(array.length, array.next);
+    state.remaining -= 1;
+    state.offset = end + 2;
+  }
+  return state.offset;
 }
 
 // Starts a loopback Redis peer that returns one reply per received command.

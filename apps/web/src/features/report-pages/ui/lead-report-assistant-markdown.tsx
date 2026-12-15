@@ -102,39 +102,33 @@ const lineContent = (line: string): MarkdownLine => {
   return { kind: "paragraph", text: trimmed };
 };
 
-const collectListItems = (
-  pending: string[],
-  totalLines: number,
-): readonly { readonly key: string; readonly text: string }[] => {
-  const items: { readonly key: string; readonly text: string }[] = [];
-  while (pending.length > 0) {
-    const line = pending[0];
-    if (line === undefined) break;
-    const content = lineContent(line);
-    if (content.kind !== "list") break;
-    items.push({ key: `line-${totalLines - pending.length}`, text: content.text });
-    pending.shift();
-  }
-  return items;
-};
+interface OpenListState {
+  current: {
+    readonly position: number;
+    readonly items: { readonly key: string; readonly text: string }[];
+  } | null;
+}
 
-const parseBlocks = (markdown: string): MarkdownBlock[] => {
-  const lines = markdown.split("\n");
-  const pending = [...lines];
+function closeOpenList(blocks: MarkdownBlock[], state: OpenListState): void {
+  if (!state.current) return;
+  blocks.push({ key: `list-${state.current.position}`, kind: "list", items: state.current.items });
+  state.current = null;
+}
+
+export const parseBlocks = (markdown: string): MarkdownBlock[] => {
   const blocks: MarkdownBlock[] = [];
-  while (pending.length > 0) {
-    const line = pending[0];
-    if (line === undefined) break;
-    const position = lines.length - pending.length;
+  const openList: OpenListState = { current: null };
+  for (const [position, line] of markdown.split("\n").entries()) {
     const content = lineContent(line);
     if (content.kind === "list") {
-      const items = collectListItems(pending, lines.length);
-      blocks.push({ key: `list-${position}`, kind: "list", items });
+      const current = (openList.current ??= { position, items: [] });
+      current.items.push({ key: `line-${position}`, text: content.text });
     } else {
-      pending.shift();
+      closeOpenList(blocks, openList);
       blocks.push({ ...content, key: `line-${position}` });
     }
   }
+  closeOpenList(blocks, openList);
   return blocks;
 };
 

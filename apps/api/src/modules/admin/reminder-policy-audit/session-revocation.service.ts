@@ -77,10 +77,11 @@ export class SessionRevocationService implements OnModuleDestroy {
     if (this.sweepInFlight) return;
     this.sweepInFlight = true;
     try {
-      const scanPage = async (cursor: string): Promise<void> => {
+      const scan = { cursor: "0" };
+      do {
         const [next, members] = await this.redis.sscan(
           SessionRevocationService.KEY,
-          cursor,
+          scan.cursor,
           "COUNT",
           SessionRevocationService.SCAN_PAGE_SIZE,
         );
@@ -90,9 +91,8 @@ export class SessionRevocationService implements OnModuleDestroy {
             this.observeFailure("reconcile-member", error),
           );
         }
-        if (next !== "0") await scanPage(next);
-      };
-      await scanPage("0");
+        scan.cursor = next;
+      } while (scan.cursor !== "0");
     } catch (error) {
       // SSCAN outage: the whole sweep retries on the next tick.
       this.observeFailure("reconcile", error);
