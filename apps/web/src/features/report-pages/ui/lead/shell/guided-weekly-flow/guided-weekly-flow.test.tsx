@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
@@ -11,6 +11,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
+
+afterEach(() => vi.unstubAllGlobals());
 
 const PRIOR_ITEM: ReportSectionReadModel["items"][number] = {
   id: "a0000000-0000-4000-8000-000000000071",
@@ -216,4 +218,36 @@ it("routes inline item text edits through the persistent toolbar Undo control", 
   expect(await screen.findByText("Refined weekly milestone")).toBeVisible();
   await user.click(screen.getByTestId("overview-undo-btn"));
   await waitFor(() => expect(screen.getByText("Current work")).toBeVisible());
+});
+
+it("exposes Next week plan entry on narrow Step 2 viewports and saves a new plan item", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        if (target.classList.contains("overview-table")) {
+          this.callback([{ contentRect: { width: 390 } }] as ResizeObserverEntry[], this);
+        }
+      }
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+  const user = userEvent.setup();
+  render(
+    <Wrapper saveDraft={realisticSaveDraft([])}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+
+  const nextTab = await screen.findByRole("tab", { name: /^Next week \(1\)/ });
+  expect(nextTab).toBeVisible();
+  await user.click(nextTab);
+  expect(nextTab).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByText("Next work")).toBeVisible();
+
+  const planInput = screen.getByRole("textbox", { name: "Plan something — Payments, Next week" });
+  await user.type(planInput, "Ship idempotency audit{Enter}");
+  expect(await screen.findByText("Ship idempotency audit")).toBeVisible();
 });

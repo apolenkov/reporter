@@ -237,9 +237,9 @@ export function CandidateRow({
     <li className="border-b border-[var(--color-border-subtle)] px-4 py-3 last:border-b-0">
       <div
         data-overview-item-preview=""
-        className="flex flex-wrap items-start justify-between gap-3"
+        className="flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:justify-between sm:gap-3"
       >
-        <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className="flex w-full min-w-0 flex-1 items-start gap-3 sm:w-auto">
           {candidate.batchEligible && (
             <span className="flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] -ml-2 -mt-1 shrink-0 items-start justify-center pt-2">
               <input
@@ -255,16 +255,18 @@ export function CandidateRow({
           <CandidateDetails candidate={candidate} />
         </div>
         {candidate.source === "open-work" && openWorkItem ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={disabled}
-            aria-label={`${openWorkItem.action.label}: ${shortItemLabel(candidate.text)}, ${candidate.periodLabel}`}
-            onClick={() => onOpenWork(openWorkItem)}
-          >
-            {openWorkItem.action.label}
-          </Button>
+          <div className="pl-9 sm:shrink-0 sm:pl-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={disabled}
+              aria-label={`${openWorkItem.action.label}: ${shortItemLabel(candidate.text)}, ${candidate.periodLabel}`}
+              onClick={() => onOpenWork(openWorkItem)}
+            >
+              {openWorkItem.action.label}
+            </Button>
+          </div>
         ) : null}
         {candidate.source === "prior-plan" && overviewItem ? (
           <VerdictRail item={overviewItem} onVerdict={handleVerdict} onDecided={() => undefined} />

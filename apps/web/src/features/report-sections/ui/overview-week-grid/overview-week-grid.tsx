@@ -7,9 +7,14 @@ import { OverviewVisibleWeek } from "../overview-record-context/overview-record-
 import { STATUS_OVERVIEW_COLUMNS } from "../status-overview-item-metadata/status-overview-layout";
 
 const TABLE_BREAKPOINT = 1087;
+function initialNarrowViewport(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+  return window.matchMedia(`(max-width: ${String(TABLE_BREAKPOINT - 1)}px)`).matches;
+}
+
 function useNarrowWeekGrid() {
   const ref = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(false);
+  const [narrow, setNarrow] = useState(initialNarrowViewport);
   useEffect(() => {
     const node = ref.current;
     if (!node || typeof ResizeObserver === "undefined") return;
@@ -23,6 +28,31 @@ function useNarrowWeekGrid() {
   return { ref, narrow };
 }
 
+function tabColumnSuffix(
+  source: "previous" | "current" | "next",
+  plans: number,
+  nextCount: number | undefined,
+): string {
+  if (source === "current" && plans > 0) return ` (${String(plans)})`;
+  if (source === "next" && nextCount !== undefined && nextCount > 0) {
+    return ` (${String(nextCount)})`;
+  }
+  return "";
+}
+
+interface OverviewWeekGridProps {
+  readonly children: ReactNode;
+  readonly plans: number;
+  readonly planCount: number;
+  readonly answered: number;
+  readonly planActionsBlocked?: boolean | undefined;
+  readonly periods?: StatusOverviewModel["periods"];
+  readonly showProgress: boolean;
+  readonly firstPlanId: string | undefined;
+  readonly hidePreviousColumn?: boolean | undefined;
+  readonly nextCount?: number | undefined;
+}
+
 export function OverviewWeekGrid({
   children,
   plans,
@@ -33,17 +63,8 @@ export function OverviewWeekGrid({
   showProgress,
   firstPlanId,
   hidePreviousColumn,
-}: {
-  readonly children: ReactNode;
-  readonly plans: number;
-  readonly planCount: number;
-  readonly answered: number;
-  readonly planActionsBlocked?: boolean | undefined;
-  readonly periods?: StatusOverviewModel["periods"];
-  readonly showProgress: boolean;
-  readonly firstPlanId: string | undefined;
-  readonly hidePreviousColumn?: boolean | undefined;
-}): JSX.Element {
+  nextCount,
+}: OverviewWeekGridProps): JSX.Element {
   const { ref, narrow } = useNarrowWeekGrid();
   const [week, setWeek] = useState("current");
   const id = useId();
@@ -52,7 +73,7 @@ export function OverviewWeekGrid({
     : STATUS_OVERVIEW_COLUMNS;
   const activeWeek = hidePreviousColumn && week === "previous" ? "current" : week;
   return (
-    <div ref={ref} className="overview-table min-w-0" data-week={activeWeek}>
+    <div ref={ref} className="overview-table min-w-0" data-week={narrow ? activeWeek : undefined}>
       {showProgress && planCount > 0 && (
         <PlanProgress
           {...{ planCount, answered, plans, firstPlanId, planActionsBlocked }}
@@ -61,7 +82,10 @@ export function OverviewWeekGrid({
       )}
       <Tabs value={activeWeek} onValueChange={setWeek}>
         {narrow && (
-          <TabsList aria-label="Reporting week" className="overview-week-tabs min-h-14 w-full">
+          <TabsList
+            aria-label="Reporting week"
+            className="overview-week-tabs mb-3 min-h-14 w-full rounded-[var(--radius)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-1"
+          >
             {visibleColumns.map((column) => (
               <TabsTrigger
                 key={column.source}
@@ -69,11 +93,15 @@ export function OverviewWeekGrid({
                 data-overview-week-tab={column.source}
                 id={id + column.source}
                 aria-controls={id}
-                className="min-h-11 min-w-0 flex-col gap-0"
+                className="min-h-11 min-w-0 flex-col gap-0 rounded-[var(--radius-sm)] data-[state=active]:bg-[var(--color-card)] data-[state=active]:shadow-xs"
               >
                 <span>
                   {column.label}
-                  {column.source === "current" && plans > 0 ? ` (${plans})` : ""}
+                  {tabColumnSuffix(
+                    column.source,
+                    plans,
+                    hidePreviousColumn ? nextCount : undefined,
+                  )}
                 </span>
                 {periods?.[column.key] && (
                   <small className="max-w-full whitespace-normal text-center leading-tight">

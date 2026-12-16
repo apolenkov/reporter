@@ -162,6 +162,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
   const plans = countPendingPlans(lineage);
   const planRows = [...lineage.values()].flat().filter((row) => row.answerState !== null);
   const showProgress = props.editable === true || props.onVerdict !== undefined;
+  const nextCount = model.units.reduce((sum, unit) => sum + unit.columns.nextWeek.items.length, 0);
   return (
     <section
       aria-labelledby={`${idPrefix}-heading`}
@@ -203,6 +204,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         firstPlanId={firstPendingOutcomeId(lineage)}
         showProgress={showProgress}
         hidePreviousColumn={props.hidePreviousColumn}
+        nextCount={nextCount}
       >
         <ColumnHeadings periods={model.periods} hidePreviousColumn={props.hidePreviousColumn} />
 
