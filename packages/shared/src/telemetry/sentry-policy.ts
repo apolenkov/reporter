@@ -28,7 +28,8 @@ interface SentryPrivacyOptions {
   dataCollection: SentryDataCollectionOptions;
 }
 
-/** Sentry options shared by every runtime: restricted automatic data
+/**
+ * Sentry options shared by every runtime: restricted automatic data
  * collection, plus root-span name and op filters that drop matched transactions
  * before send so Bugsink keeps receiving errors only.
  */

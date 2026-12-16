@@ -1,7 +1,9 @@
 @import "tailwindcss";
 @import "@weeklyreport/ui/styles/globals.css" layer(base);
+
 /* Landing hero styling — «Weekly Report» wordmark + static column */
 @import "./pulse.css";
+
 @source "../";
 @source "../../../../packages/ui/src";
 
@@ -39,9 +41,9 @@
   body {
     background-color: var(--color-background);
     background-image:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0) 17rem),
-      linear-gradient(90deg, rgba(0, 0, 0, 0.022) 1px, transparent 1px),
-      linear-gradient(0deg, rgba(0, 0, 0, 0.016) 1px, transparent 1px);
+      linear-gradient(180deg, rgb(255 255 255 / 68%), rgb(255 255 255 / 0%) 17rem),
+      linear-gradient(90deg, rgb(0 0 0 / 2.2%) 1px, transparent 1px),
+      linear-gradient(0deg, rgb(0 0 0 / 1.6%) 1px, transparent 1px);
     background-size:
       auto,
       32px 32px,
@@ -83,25 +85,25 @@
     background-image:
       linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.78) 0,
-        rgba(255, 255, 255, 0.34) 8rem,
-        rgba(255, 255, 255, 0) 24rem
+        rgb(255 255 255 / 78%) 0,
+        rgb(255 255 255 / 34%) 8rem,
+        rgb(255 255 255 / 0%) 24rem
       ),
       repeating-linear-gradient(
         90deg,
-        rgba(0, 98, 65, 0.032) 0,
-        rgba(0, 98, 65, 0.032) 1px,
+        rgb(0 98 65 / 3.2%) 0,
+        rgb(0 98 65 / 3.2%) 1px,
         transparent 1px,
         transparent 10rem
       ),
       repeating-linear-gradient(
         0deg,
-        rgba(0, 0, 0, 0.018) 0,
-        rgba(0, 0, 0, 0.018) 1px,
+        rgb(0 0 0 / 1.8%) 0,
+        rgb(0 0 0 / 1.8%) 1px,
         transparent 1px,
         transparent 2rem
       ),
-      linear-gradient(90deg, rgba(194, 154, 70, 0.045), rgba(194, 154, 70, 0) 22rem);
+      linear-gradient(90deg, rgb(194 154 70 / 4.5%), rgb(194 154 70 / 0%) 22rem);
     background-attachment: fixed;
   }
 }
@@ -128,25 +130,25 @@
       ),
       linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.78) 0,
-        rgba(255, 255, 255, 0.34) 8rem,
-        rgba(255, 255, 255, 0) 24rem
+        rgb(255 255 255 / 78%) 0,
+        rgb(255 255 255 / 34%) 8rem,
+        rgb(255 255 255 / 0%) 24rem
       ),
       repeating-linear-gradient(
         90deg,
-        rgba(0, 98, 65, 0.032) 0,
-        rgba(0, 98, 65, 0.032) 1px,
+        rgb(0 98 65 / 3.2%) 0,
+        rgb(0 98 65 / 3.2%) 1px,
         transparent 1px,
         transparent 10rem
       ),
       repeating-linear-gradient(
         0deg,
-        rgba(0, 0, 0, 0.018) 0,
-        rgba(0, 0, 0, 0.018) 1px,
+        rgb(0 0 0 / 1.8%) 0,
+        rgb(0 0 0 / 1.8%) 1px,
         transparent 1px,
         transparent 2rem
       ),
-      linear-gradient(90deg, rgba(194, 154, 70, 0.045), rgba(194, 154, 70, 0) 22rem);
+      linear-gradient(90deg, rgb(194 154 70 / 4.5%), rgb(194 154 70 / 0%) 22rem);
   }
 
   .operational-paper-shell > main#main-content {
@@ -209,6 +211,7 @@
     opacity: 1;
     transform: scale(1);
   }
+
   50% {
     opacity: 0.55;
     transform: scale(1.4);
@@ -226,10 +229,11 @@
 @keyframes sdlc-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(0, 117, 74, 0);
+    box-shadow: 0 0 0 0 rgb(0 117 74 / 0%);
   }
+
   50% {
-    box-shadow: 0 0 0 4px rgba(0, 117, 74, 0.18);
+    box-shadow: 0 0 0 4px rgb(0 117 74 / 18%);
   }
 }
 
@@ -243,6 +247,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
 .overview-table {
   container: overview / inline-size;
 }
+
 .overview-column-headings,
 .overview-week-tabs {
   position: sticky;
@@ -251,19 +256,23 @@ body:has([data-slot="dialog-content"][data-state="open"])
   background-color: var(--color-card);
   box-shadow: 0 1px var(--color-border-subtle);
 }
+
 .overview-week-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+
 /* The unit cards sit inside a p-3 panel and a 1px card border; inset the
    headings by the same 0.75rem + 1px so each heading sits over its lane. */
 .overview-column-headings {
   padding-inline: calc(0.75rem + 1px);
 }
+
 @container overview (width < 1087px) {
   .overview-week-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .overview-column-headings,
   .overview-empty-lane,
   [data-week="previous"]
@@ -282,6 +291,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
     ) {
     display: none;
   }
+
   [data-week="previous"]
     li:has(> .overview-week-grid > .overview-empty-lane[data-overview-lineage-lane="previous"]),
   [data-week="current"]
@@ -290,6 +300,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
     li:has(> .overview-week-grid > .overview-empty-lane[data-overview-lineage-lane="next"]) {
     display: none;
   }
+
   .overview-table button {
     min-height: 44px;
     min-width: 44px;
@@ -302,26 +313,32 @@ body:has([data-slot="dialog-content"][data-state="open"])
   align-items: center;
   gap: 0.25rem;
 }
+
 .overview-table [data-overview-lineage-lane="previous"],
 .overview-table [data-overview-create-lane="previous"] {
   background-color: var(--color-surface-muted);
 }
+
 .overview-edit-cue {
   display: grid;
   place-items: center;
   color: var(--color-muted-foreground);
 }
+
 .overview-edit-cue > * {
   grid-area: 1 / 1;
 }
+
 .overview-edit-cue > span {
   visibility: hidden;
   font-size: 0.75rem;
 }
+
 .overview-record-trigger[data-editable="true"] > span:first-child {
   text-decoration: underline dotted var(--color-border-strong);
   text-underline-offset: 0.25em;
 }
+
 .overview-record-detail-action {
   position: absolute;
   z-index: 1;
@@ -337,40 +354,50 @@ body:has([data-slot="dialog-content"][data-state="open"])
   opacity: 0;
   pointer-events: none;
 }
+
 .overview-record:has([data-review-discussion]) .overview-record-detail-action {
   right: 3rem;
 }
+
 @media (pointer: fine) and (hover: hover) {
   .overview-record:has([data-overview-detail-action]) {
     padding-right: 3rem;
   }
+
   .overview-record:has([data-overview-detail-action]):has([data-review-discussion]) {
     padding-right: 6rem;
   }
+
   /* The inline editor takes the whole line; the detail action hides meanwhile. */
   .overview-record:has([data-overview-detail-action]):has([data-overview-inline-editor]) {
     padding-right: 0;
   }
+
   .overview-record:has([data-editable="true"]):hover {
     background-color: var(--color-surface-hover);
   }
+
   .overview-record:hover .overview-edit-cue > span {
     visibility: visible;
   }
+
   .overview-record:hover .overview-record-detail-action,
   .overview-record:focus-within .overview-record-detail-action,
   .overview-record[data-open="true"] .overview-record-detail-action {
     opacity: 1;
     pointer-events: auto;
   }
+
   .overview-record:has([data-overview-inline-editor]:focus) .overview-record-detail-action {
     opacity: 0;
     pointer-events: none;
   }
+
   .overview-record:hover .overview-pencil {
     visibility: hidden;
   }
 }
+
 @media (hover: none), (pointer: coarse) {
   .overview-record-detail-action {
     position: static;
@@ -389,6 +416,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
     min-height: 44px;
     box-shadow: 0 2px 8px var(--color-border-strong);
   }
+
   .lead-completion-scrollport:has(.overview-submit) {
     padding-bottom: 4.5rem;
     scroll-padding-bottom: 4.5rem;

@@ -1,0 +1,16 @@
+extends: stylelint-config-standard
+rules:
+  declaration-no-important: true
+overrides:
+  # Tailwind resolves string imports during compilation before browser URL resolution.
+  - files: ["apps/web/src/styles/app.css", "packages/ui/src/styles/globals.css"]
+    rules:
+      import-notation: null
+  # Tailwind scans app sources and generates tokens from the shared theme.
+  - files: ["apps/web/src/styles/app.css", "packages/ui/src/styles/theme.css"]
+    rules:
+      at-rule-no-unknown: [true, { ignoreAtRules: [source, theme] }]
+  # The gradient wordmark needs prefixed background clipping on older WebKit.
+  - files: ["apps/web/src/styles/pulse.css"]
+    rules:
+      property-no-vendor-prefix: [true, { ignoreProperties: ["-webkit-background-clip"] }]

@@ -1,6 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    // The k6 HTTP declarations conflict with exact optional property types.
+    "skipLibCheck": true,
     "noEmit": true,
     "lib": ["ES2024"],
     "types": ["k6"],

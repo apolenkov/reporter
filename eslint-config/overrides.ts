@@ -1,49 +1,27 @@
 import vitest from "@vitest/eslint-plugin";
 import type { Linter } from "eslint";
-import jsxA11y from "eslint-plugin-jsx-a11y";
 
 import { NAMED_TEST_FILES, TEST_CONTOUR_IGNORES, TEST_SUPPORT_FILES } from "./test-contours.ts";
 
-const unrestrictedTestContourRules: Linter.RulesRecord = {
+const reflectRestriction = {
+  selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
+  message: "Do not use Reflect.apply; call the function directly or through a typed helper.",
+};
+
+// Long test scenarios keep setup, actions and assertions together.
+const scenarioRules: Linter.RulesRecord = {
   "max-lines": "off",
   "max-lines-per-function": "off",
-  "max-params": "off",
-  "weeklyreport/max-params": "off",
-  complexity: "off",
-  "sonarjs/cognitive-complexity": "off",
-  "sonarjs/no-nested-functions": "off",
+  // Fixtures assert literal dates, counts and boundary values.
   "@typescript-eslint/no-magic-numbers": "off",
 };
 
 export const overrideConfig: Linter.Config[] = [
   {
-    files: [
-      "**/*.config.ts",
-      "eslint-config/*.ts",
-      "project-structure.config.ts",
-      "knip.ts",
-      ".dependency-cruiser.ts",
-    ],
+    files: ["**/*.config.ts", "knip.ts", ".dependency-cruiser.ts"],
     rules: {
-      "max-lines": "off",
-      "max-lines-per-function": "off",
-      "max-params": "off",
-      "weeklyreport/max-params": "off",
-      complexity: "off",
-      // Config knobs (ports, thresholds, rule options) ARE the named values —
-      // lifting them to consts above adds indirection, not clarity. Same for
-      // repeated path/glob literals in override lists.
-      "@typescript-eslint/no-magic-numbers": "off",
-      "sonarjs/no-duplicate-string": "off",
       // Config and manifest tools load their config only by default export.
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
-          message:
-            "Do not use Reflect.apply; call the function directly or through a typed helper.",
-        },
-      ],
+      "no-restricted-syntax": ["error", reflectRestriction],
     },
   },
   {
@@ -60,26 +38,15 @@ export const overrideConfig: Linter.Config[] = [
           message:
             "Immutability regime: prefer const; restructure the binding instead of using let.",
         },
-        {
-          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
-          message:
-            "Do not use Reflect.apply; call the function directly or through a typed helper.",
-        },
+        reflectRestriction,
       ],
     },
   },
   {
     // k6 scenario entrypoints use a default export by the k6 execution contract.
-    files: ["deploy/tester-kit/load/**/*.ts"],
+    files: ["deploy/tester-kit/load/read-pages.ts"],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
-          message:
-            "Do not use Reflect.apply; call the function directly or through a typed helper.",
-        },
-      ],
+      "no-restricted-syntax": ["error", reflectRestriction],
     },
   },
   {
@@ -138,37 +105,170 @@ export const overrideConfig: Linter.Config[] = [
       "vitest/require-local-test-context-for-concurrent-snapshots": "error",
       "vitest/valid-describe-callback": "error",
       "vitest/valid-expect-in-promise": "error",
-      ...Object.fromEntries(
-        Object.keys(jsxA11y.configs.recommended.rules ?? {}).map((rule) => [rule, "off"]),
-      ),
-      // Tests have no size, function-length or complexity budgets. Their
-      // quality is behavioral: useful assertions, deterministic isolation and
-      // correctness-specific lint, not production structure metrics.
-      ...unrestrictedTestContourRules,
-      // Test literals (fixture counts, expected values, dates) are the
-      // assertion itself — naming each one adds noise, not meaning.
-      "@typescript-eslint/no-magic-numbers": "off",
-      // test fixtures legitimately embed fake IPs and
-      // fake secrets (10.0.0.x audit-log samples, dummy PDF-export passwords).
-      // The rules stay `error` in src; tests are exempt by design.
-      "sonarjs/no-hardcoded-ip": "off",
-      "sonarjs/hardcoded-secret-signatures": "off",
-      // Firings inherent to test code (the rules stay `error` in src):
-      // intentional undefined args for input-boundary checks; idiomatic
-      // duplicate render wrappers; bare .sort() in test assertions.
-      "sonarjs/no-undefined-argument": "off",
-      "sonarjs/no-identical-functions": "off",
+      ...scenarioRules,
+      // Expected strings and sorted fixture keys recur across independent assertions.
       "sonarjs/no-alphabetical-sort": "off",
-      // Repeated fixture strings are the test's vocabulary — lifting them to
-      // consts obscures what each assertion literally checks.
       "sonarjs/no-duplicate-string": "off",
     },
   },
-  // Support code shares the complexity exemptions; named-test rule exemptions stay above.
+  // Fixture builders mirror the literal input values used by tests.
+  { files: [...TEST_SUPPORT_FILES], rules: { "@typescript-eslint/no-magic-numbers": "off" } },
+  // The structure manifest lists the complete repository tree.
+  { files: ["project-structure.config.ts"], rules: { "max-lines": "off" } },
+  // Shared fixtures contain complete scenarios for integration tests.
   {
-    files: [...TEST_SUPPORT_FILES],
-    rules: {
-      ...unrestrictedTestContourRules,
-    },
+    files: [
+      "apps/api/src/modules/pdf-export/pdf-export-2/pdf-export.service.fixtures.ts",
+      "e2e/lead-form/completion.fixtures.ts",
+      "e2e/lead-form/overview/overview.fixtures.ts",
+    ],
+    rules: { "max-lines": "off" },
+  },
+  // Fixture factories assemble whole scenarios in one call.
+  {
+    files: [
+      "apps/api/src/modules/pdf-export/pdf-export-2/pdf-export.service.fixtures.ts",
+      "apps/api/src/modules/pdf-export/pdf-export.contract.fixtures.ts",
+      "apps/api/src/modules/report-sections/application/lead-form/lead-form.cross-author-scoping.fixtures.ts",
+      "apps/api/src/test-utils/agentation-contract-server.ts",
+      "apps/web/src/features/period/ui/periods-tab/periods-tab.test-harness.tsx",
+      "apps/web/src/features/report-pages/ui/lead/chrome/lead-form-toolbar-layout/lead-form.fill-from-toolbar.fixtures.tsx",
+      "apps/web/src/features/report-pages/ui/lead/shell/lead-form-load-test-harness.tsx",
+      "apps/web/src/test-utils/query-state.ts",
+      "prisma/seeds/advanced/seed-advanced-2/seed-advanced.stage-ownership.fixtures.ts",
+    ],
+    rules: { "max-lines-per-function": "off" },
+  },
+  // Test factories mirror multi-argument application callbacks.
+  {
+    files: [
+      "apps/api/src/bootstrap/auth-workspace-hydration.contract.test.ts",
+      "apps/api/src/infrastructure/bullmq/email-reminder.processor.fixtures.ts",
+      "apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.performs-no-scoped-write.test.ts",
+      "apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.propagates-renderer-failure-without.test.ts",
+      "apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.records-current-attempt-s.test.ts",
+      "apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.test.ts",
+      "apps/api/src/infrastructure/trpc/reports-compiled-history-viewer/reports-latest-for-viewer.integration.test.ts",
+      "apps/api/src/modules/period/infrastructure/period-creator.scheduler.test.ts",
+      "apps/api/src/modules/period/tests/lifecycle-write-analyzer.ts",
+      "apps/api/src/modules/reminders/policy-applicator.test.ts",
+      "apps/api/src/modules/search/application/report-assistant/report-assistant.service.fixtures.ts",
+      "apps/api/src/modules/search/infrastructure/openai-compatible/report-search.prisma-repository.integration.test.ts",
+      "apps/api/src/test-utils/agentation-contract-server.ts",
+      "apps/web/src/features/report-pages/ui/lead/shell/retained-record-copy-form/use-lead-form-data.fixture.ts",
+      "apps/web/src/features/report-pages/ui/weekly/archive-restore-actions.test.tsx",
+      "apps/web/src/features/report-pages/ui/weekly/weekly-report-page-view/weekly-report-page.author.scenarios-3.test.tsx",
+      "e2e/lead-form/overview/overview.fixtures.ts",
+      "e2e/lead-form/tests/lifecycle/item-limits.ts",
+      "scripts/gates/operations/tester-kit-start/tester-kit-walk.test.ts",
+      "scripts/ui-crawl/pairwise/report-statistics.test.ts",
+    ],
+    rules: { "weeklyreport/max-params": "off" },
+  },
+  // Scenario builders cover multiple independent input variants.
+  {
+    files: [
+      "apps/web/src/features/report-pages/ui/lead/shell/tests/lead-status-overview.fixtures.tsx",
+      "scripts/gates/eslint-suppressions.test.ts",
+      "scripts/gates/operations/helm-chart/local-prod-certificate.test.ts",
+    ],
+    rules: { complexity: "off" },
+  },
+  // Test orchestration models multiple conditional outcomes.
+  {
+    files: [
+      "apps/api/src/modules/admin/admin/admin.serializes-snapshot-restore-before.integration.test.ts",
+      "apps/api/src/modules/period/tests/lifecycle-write-analyzer.ts",
+      "apps/web/src/features/product-feedback/agentation-sync.contract.test.tsx",
+      "apps/web/src/features/report-pages/ui/lead/shell/tests/lead-status-overview.fixtures.tsx",
+      "e2e/lead-form/tests/lifecycle/field-limits.ts",
+      "e2e/setup/archived-fill.test.ts",
+      "prisma/operations/create-e2e-database.test.ts",
+      "prisma/seed.test.ts",
+      "prisma/seeds/profiles/seed-profile-validate.test.ts",
+      "prisma/seeds/simple/seed-simple/seed-simple.test.ts",
+      "scripts/gates/operations/agentation-boundary.test.ts",
+      "scripts/gates/operations/helm-chart/local-prod-certificate.test.ts",
+      "scripts/gates/operations/tester-kit-start/tester-kit-walk.test.ts",
+    ],
+    rules: { "sonarjs/cognitive-complexity": "off" },
+  },
+  // Transaction proxy tests intercept callbacks inside nested mocks.
+  {
+    files: [
+      "apps/api/src/modules/activity/activity.prisma-repository.integration.test.ts",
+      "apps/api/src/modules/admin/admin/admin.head-reporting-group-consistency.integration.test.ts",
+      "apps/api/src/modules/ai-prompts/infrastructure/ai-prompt.repository.activation-race.integration.test.ts",
+      "apps/api/src/modules/report-sections/infrastructure/lead-form/lead-form.prisma-repository.integration.test.ts",
+      "apps/api/src/modules/review/infrastructure/review-lead-comment.integration.test.ts",
+    ],
+    rules: { "sonarjs/no-nested-functions": "off" },
+  },
+  // Network tests require literal synthetic address samples.
+  {
+    files: [
+      "apps/api/src/infrastructure/prisma/e2e-destructive-target.property.test.ts",
+      "apps/api/src/infrastructure/trpc/tests/audit-events.test.ts",
+      "apps/api/src/lib/audit-logger.period-events.test.ts",
+      "apps/api/src/lib/audit-logger.test.ts",
+      "apps/api/src/modules/product-feedback/agentation/product-feedback.handler.test.ts",
+      "prisma/guards/destructive-guard.test.ts",
+    ],
+    rules: { "sonarjs/no-hardcoded-ip": "off" },
+  },
+  // Independent test suites repeat isolated setup callbacks.
+  {
+    files: [
+      "apps/api/src/modules/report-sections/infrastructure/item-outcome-source-freshness/item-outcome.transaction.test.ts",
+      "apps/web/src/features/admin/model/timezone-options/use-stage-assignments.test.tsx",
+      "apps/web/src/features/admin/ui/use-products-tab-state/users-tab.test.tsx",
+      "apps/web/src/features/report-pages/ui/head/head-report-shell.additional-1.test.tsx",
+      "apps/web/src/features/report-pages/ui/head/head-report-shell.scenarios-2.test.tsx",
+      "apps/web/src/features/report-pages/ui/lead-report-assistant.test.tsx",
+      "apps/web/src/features/report-pages/ui/lead/shell/use-overview-record-editor/use-overview-record-editor.test.tsx",
+    ],
+    rules: { "sonarjs/no-identical-functions": "off" },
+  },
+  // The role prop selects an application user role on a React component.
+  {
+    files: [
+      "apps/web/src/features/report-pages/ui/lead/shell/lead-form-unfinished-save/lead-form-visibility.test.tsx",
+      "apps/web/src/shared/ui/navigation/desktop-nav.test.tsx",
+      "apps/web/src/shared/ui/style/sheet-clearance.test.tsx",
+    ],
+    rules: { "jsx-a11y/aria-role": "off" },
+  },
+  // Container handlers delegate events from nested interactive controls.
+  {
+    files: [
+      "apps/web/src/features/report-pages/ui/lead/shell/overview-placement-confirmation/overview-plan-composer.tsx",
+      "apps/web/src/features/report-sections/ui/item-inline-editor/item-inline-editor.tsx",
+      "apps/web/src/features/report-sections/ui/item-inline-editor/overview-entry-line.tsx",
+      "apps/web/src/features/report-sections/ui/overview-week-grid/report-health-pulse.tsx",
+      "apps/web/src/features/report-sections/ui/status-overview-inline-item-editor/status-overview-inline-item-form.tsx",
+      "apps/web/src/features/report-sections/ui/status-overview-item-metadata/status-overview-item-preview.tsx",
+      "apps/web/src/features/report-sections/ui/status-overview-outcome-audit/status-overview-reason-row.tsx",
+      "apps/web/src/features/report-sections/ui/status-overview-status-input/status-overview-status-input.tsx",
+      "apps/web/src/features/slides/ui/slide-article-grid/slide-article-rows.tsx",
+      "apps/web/src/features/slides/ui/slide-layout/status-slide-deck.tsx",
+      "apps/web/src/shared/ui/report-shell/lock-badge.tsx",
+    ],
+    rules: { "jsx-a11y/no-noninteractive-element-interactions": "off" },
+  },
+  // Conditional rendering and fallback expressions preserve lazy evaluation.
+  {
+    files: [
+      "apps/api/src/infrastructure/bullmq/email-reminder/pdf-export-reconciliation.scheduler.isolates-state-lookup-failure.test.ts",
+      "apps/api/src/infrastructure/bullmq/email-reminder/pdf-export-reconciliation.scheduler.test.ts",
+      "apps/web/src/features/period/ui/periods-action-icon-row/periods-tab-icons.tsx",
+      "apps/web/src/features/report-pages/ui/lead/shell/use-open-work-register/use-overview-readiness.ts",
+      "apps/web/src/features/report-pages/ui/weekly/use-weekly-report-page.ts",
+      "apps/web/src/features/report-sections/model/item-card-style.ts",
+      "apps/web/src/features/review/ui/comments/record-comments.tsx",
+      "apps/web/src/features/review/ui/section-verdict-control/section-verdict-control.tsx",
+      "apps/web/src/shared/ui/report-shell/report-breadcrumb/scope-toggle.tsx",
+      "scripts/ui-crawl/config.ts",
+    ],
+    rules: { "sonarjs/no-nested-conditional": "off" },
   },
 ];

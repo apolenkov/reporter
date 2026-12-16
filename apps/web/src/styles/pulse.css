@@ -29,6 +29,7 @@
     "ss01" on,
     "liga" on;
   color: #fff;
+
   /* Pull the whole mark slightly left of the eyeline to break visual
      symmetry; intentional. */
   margin-left: -0.05em;
@@ -38,7 +39,7 @@
   font-size: clamp(0.95rem, 1vw + 0.5rem, 1.35rem);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgb(255 255 255 / 62%);
   font-weight: 400;
   font-variation-settings:
     "opsz" 14,
@@ -54,7 +55,7 @@
   font-variation-settings:
     "opsz" 144,
     "wght" 560;
-  background: linear-gradient(180deg, #ffffff 0%, #ffffff 60%, rgba(255, 255, 255, 0.92) 100%);
+  background: linear-gradient(180deg, #fff 0%, #fff 60%, rgb(255 255 255 / 92%) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -67,13 +68,15 @@
   font-family: var(--font-sans);
   font-size: clamp(0.9rem, 0.6vw + 0.7rem, 1.05rem);
   letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgb(255 255 255 / 78%);
   line-height: 1.5;
   margin-top: 1.6rem;
   max-width: 32ch;
+
   /* Reserve two lines (2 × 1.5em) so a rotation to a tagline wrapping to
      the second line does not shift the hero layout. */
   min-height: 3em;
+
   /* Duration comes from TaglineCycler's inline transition-duration
      (FADE_MS) — the single source for the swap timing. */
   transition-property: opacity;
@@ -99,7 +102,7 @@
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(120% 80% at 50% 110%, transparent 0%, rgba(12, 38, 32, 0.55) 70%),
+    radial-gradient(120% 80% at 50% 110%, transparent 0%, rgb(12 38 32 / 55%) 70%),
     linear-gradient(
       135deg,
       var(--pulse-deep) 0%,
@@ -113,16 +116,12 @@
 .pulse-bg-dots {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(
-    circle at center,
-    rgba(255, 255, 255, 0.06) 1px,
-    transparent 1.5px
-  );
+  background-image: radial-gradient(circle at center, rgb(255 255 255 / 6%) 1px, transparent 1.5px);
   background-size: 32px 32px;
   mask-image: radial-gradient(
     120% 100% at 50% 50%,
-    rgba(0, 0, 0, 1) 30%,
-    rgba(0, 0, 0, 0.3) 80%,
+    rgb(0 0 0 / 100%) 30%,
+    rgb(0 0 0 / 30%) 80%,
     transparent 100%
   );
 }

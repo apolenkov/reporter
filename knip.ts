@@ -1,6 +1,9 @@
 // Configures knip: unused files, exports, types and dependencies (workspace standard).
 import type { KnipConfig } from "knip";
 
+const unitTests = "src/**/*.test.ts";
+const sources = "src/**/*.ts";
+
 const config: KnipConfig = {
   workspaces: {
     ".": {
@@ -31,12 +34,15 @@ const config: KnipConfig = {
         "scripts/**/*.ts",
         "vitest.*.config.ts",
       ],
+      // The crawl worker resolves the browser bundle dynamically with createRequire.
       ignoreDependencies: ["axe-core"],
+      // Prisma config requires DATABASE_URL even for static analysis.
       prisma: false,
     },
     "apps/api": {
-      entry: ["src/**/*.test.ts", "src/**/*.fixture.ts", "vitest*.config.ts"],
-      project: ["src/**/*.ts"],
+      entry: [unitTests, "src/**/*.fixture.ts", "vitest*.config.ts"],
+      project: [sources],
+      // Dockerfile.api deploys the migrator separately from the API runtime.
       ignoreDependencies: ["@weeklyreport/migrator-runtime"],
     },
     "apps/web": {
@@ -44,17 +50,18 @@ const config: KnipConfig = {
       project: ["src/**/*.{ts,tsx,css}"],
     },
     "packages/shared": {
-      entry: ["src/**/*.test.ts"],
-      project: ["src/**/*.ts"],
+      entry: [unitTests],
+      project: [sources],
     },
     "packages/report-persistence": {
-      entry: ["src/**/*.test.ts"],
-      project: ["src/**/*.ts"],
+      entry: [unitTests],
+      project: [sources],
     },
     "packages/ui": {
       project: ["src/**/*.{ts,tsx}"],
     },
     "packages/migrator-runtime": {
+      // The CLI-only migration image needs both packages without source imports.
       ignoreDependencies: ["dotenv", "prisma"],
     },
   },

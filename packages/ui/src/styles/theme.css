@@ -2,38 +2,31 @@
   --font-display: var(--font-fraunces), "Times New Roman", serif;
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-
   --color-background: #eef1ec;
-  --color-foreground: rgba(0, 0, 0, 0.87);
-
+  --color-foreground: rgb(0 0 0 / 87%);
   --color-muted: #e2e6df;
-  --color-muted-foreground: rgba(0, 0, 0, 0.62);
-
+  --color-muted-foreground: rgb(0 0 0 / 62%);
   --color-accent: #dbe2d8;
-  --color-accent-foreground: rgba(0, 0, 0, 0.87);
+  --color-accent-foreground: rgb(0 0 0 / 87%);
   --color-surface-muted: #f7f8f4;
-
   --color-surface-hover: #f8f6f2;
   --color-surface-empty: #fafaf7;
 
   /* Neutral selection avoids conflating selected state with brand-green actions. */
   --color-toggle-active: #3f4a44;
-
   --toolbar-control-h: 2rem;
   --dashboard-action-h: var(--touch-target-min);
   --dashboard-summary-action-w: 5.5rem;
   --dashboard-detail-action-w: 9.25rem;
-
   --color-skeleton: #d8ddd4;
-
   --color-success: #d8ece4;
   --color-success-foreground: #006241;
   --color-warning: #fbbc05;
   --color-destructive: #c82014;
   --color-destructive-emphasis: #991b1b;
   --color-destructive-emphasis-hover: #7f1d1d;
-  --color-destructive-foreground: #ffffff;
-  --color-overlay: rgba(0, 0, 0, 0.5);
+  --color-destructive-foreground: #fff;
+  --color-overlay: rgb(0 0 0 / 50%);
 
   /* Identity chips avoid the red, amber, and gold semantic status hues. */
   --color-chip-on-track-bg: #d8ece4;
@@ -49,6 +42,7 @@
   --color-status-at-risk-bg: #fef3c7;
   --color-status-at-risk-fg: #78350f;
   --color-status-at-risk-border: #a07c30;
+
   /* Steel-blue keeps progress distinct from alarm and priority hues. */
   --color-status-in-progress-bg: #e9eff3;
   --color-status-in-progress-fg: #436079;
@@ -59,93 +53,78 @@
   --color-period-archived-bg: #f3f4f6;
   --color-period-archived-fg: #666d7b;
   --color-priority-row-bg: #faf6ee;
-  --color-highlight-shadow: rgba(0, 117, 74, 0.16);
-
+  --color-highlight-shadow: rgb(0 117 74 / 16%);
   --color-border: #ccd4c8;
   --color-border-warm: #ece8e2;
-  --color-ring: rgba(0, 98, 65, 0.3);
-  --color-border-subtle: rgba(0, 0, 0, 0.08);
-  --color-border-strong: rgba(0, 0, 0, 0.2);
-  --color-border-accent-hover: rgba(0, 117, 74, 0.3);
-
-  --color-surface-inset: rgba(0, 0, 0, 0.02);
-  --color-surface-empty-tint: rgba(0, 0, 0, 0.035);
-  --color-surface-skeleton: rgba(0, 0, 0, 0.04);
-  --color-surface-empty-card: rgba(0, 0, 0, 0.045);
-  --color-surface-empty-badge: rgba(255, 255, 255, 0.35);
-  --color-destructive-surface-subtle: rgba(200, 32, 20, 0.08);
-  --color-approval-surface: rgba(0, 117, 74, 0.04);
-
+  --color-ring: rgb(0 98 65 / 30%);
+  --color-border-subtle: rgb(0 0 0 / 8%);
+  --color-border-strong: rgb(0 0 0 / 20%);
+  --color-border-accent-hover: rgb(0 117 74 / 30%);
+  --color-surface-inset: rgb(0 0 0 / 2%);
+  --color-surface-empty-tint: rgb(0 0 0 / 3.5%);
+  --color-surface-skeleton: rgb(0 0 0 / 4%);
+  --color-surface-empty-card: rgb(0 0 0 / 4.5%);
+  --color-surface-empty-badge: rgb(255 255 255 / 35%);
+  --color-destructive-surface-subtle: rgb(200 32 20 / 8%);
+  --color-approval-surface: rgb(0 117 74 / 4%);
   --color-card: #fffefb;
-  --color-card-foreground: rgba(0, 0, 0, 0.87);
-  --color-popover: #ffffff;
-  --color-popover-foreground: rgba(0, 0, 0, 0.87);
-
+  --color-card-foreground: rgb(0 0 0 / 87%);
+  --color-popover: #fff;
+  --color-popover-foreground: rgb(0 0 0 / 87%);
   --color-primary: #006241;
-  --color-primary-foreground: #ffffff;
-
+  --color-primary-foreground: #fff;
   --color-secondary: #e2e6df;
   --color-secondary-foreground: #1e3932;
-
   --color-brand-green: #006241;
   --color-brand-accent: #00754a;
   --color-brand-gold: #cba258;
-
   --color-on-dark: #f2f0eb;
-
-  --card-surface-border: rgba(0, 0, 0, 0.1);
+  --card-surface-border: rgb(0 0 0 / 10%);
   --card-surface-gradient: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.97) 0%,
-    rgba(255, 255, 255, 0.94) 100%
+    rgb(255 255 255 / 97%) 0%,
+    rgb(255 255 255 / 94%) 100%
   );
   --card-surface-shadow:
-    0 0 0.5px 0 rgba(0, 0, 0, 0.08), 0 8px 18px -14px rgba(0, 0, 0, 0.18),
-    0 1px 2px rgba(0, 0, 0, 0.05);
+    0 0 0.5px 0 rgb(0 0 0 / 8%), 0 8px 18px -14px rgb(0 0 0 / 18%), 0 1px 2px rgb(0 0 0 / 5%);
   --card-surface-shadow-hover:
-    0 0 0.5px 0 rgba(0, 0, 0, 0.12), 0 12px 26px -18px rgba(0, 0, 0, 0.22),
-    0 2px 4px rgba(0, 0, 0, 0.06);
-
-  --shadow-primary-cta: 0 2px 12px rgba(0, 98, 65, 0.2);
-  --shadow-card-resting: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-card-compact: 0 1px 2px rgba(0, 0, 0, 0.03);
-  --shadow-card-elevated: 0 0 0.5px 0 rgba(0, 0, 0, 0.14), 0 1px 1px 0 rgba(0, 0, 0, 0.24);
-  --shadow-sidebar-card: 0 0 0.5px 0 rgba(0, 0, 0, 0.06), 0 4px 10px -8px rgba(0, 0, 0, 0.18);
-  --shadow-portfolio-card-hover:
-    0 8px 18px -14px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(0, 117, 74, 0.18);
-  --shadow-stage-empty-hover: 0 0 0 2px rgba(0, 117, 74, 0.2);
-  --shadow-slide-card-selected: 0 0 0 2px rgba(0, 117, 74, 0.13);
-  --shadow-brand-mark: 0 0 0 1px rgba(0, 98, 65, 0.08);
-  --shadow-focus-destructive: 0 0 0 3px rgba(200, 32, 20, 0.15);
+    0 0 0.5px 0 rgb(0 0 0 / 12%), 0 12px 26px -18px rgb(0 0 0 / 22%), 0 2px 4px rgb(0 0 0 / 6%);
+  --shadow-primary-cta: 0 2px 12px rgb(0 98 65 / 20%);
+  --shadow-card-resting: 0 1px 2px rgb(0 0 0 / 4%);
+  --shadow-card-compact: 0 1px 2px rgb(0 0 0 / 3%);
+  --shadow-card-elevated: 0 0 0.5px 0 rgb(0 0 0 / 14%), 0 1px 1px 0 rgb(0 0 0 / 24%);
+  --shadow-sidebar-card: 0 0 0.5px 0 rgb(0 0 0 / 6%), 0 4px 10px -8px rgb(0 0 0 / 18%);
+  --shadow-portfolio-card-hover: 0 8px 18px -14px rgb(0 0 0 / 35%), 0 0 0 2px rgb(0 117 74 / 18%);
+  --shadow-stage-empty-hover: 0 0 0 2px rgb(0 117 74 / 20%);
+  --shadow-slide-card-selected: 0 0 0 2px rgb(0 117 74 / 13%);
+  --shadow-brand-mark: 0 0 0 1px rgb(0 98 65 / 8%);
+  --shadow-focus-destructive: 0 0 0 3px rgb(200 32 20 / 15%);
 
   /* The toolbar band stays translucent so it reads as chrome, not a card. */
   --toolbar-band-gradient: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    rgba(255, 255, 255, 0.78) 100%
+    rgb(255 255 255 / 88%) 0%,
+    rgb(255 255 255 / 78%) 100%
   );
-
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
   --radius-pill: 3.125rem;
-
   --layer-overlay: 50;
   --layer-popover: 50;
+
   /* Modal dialogs stack above popovers and the slide deck's sticky chrome. */
   --layer-dialog: 100;
+
   /* Toasts remain visible when a dialog or Sheet reports an outcome. */
   --layer-toast: 110;
   --dropdown-menu-min-width: 8rem;
-
   --touch-target-min: 44px;
-
   --color-status-dot-at-risk: #d4a017;
 
   /* Decisions use blue so they cannot be mistaken for green success state. */
   --color-decisions-accent: #4a7494;
-
   --slide-canvas-max-w: 100%;
   --slide-canvas-min-w: 900px;
   --slide-canvas-min-h: 360px;

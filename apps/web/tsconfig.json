@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // The API router imports third-party declarations that fail strict library checks.
+    "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "experimentalDecorators": true,
     // Exception: the web tRPC client imports API router types whose modules use

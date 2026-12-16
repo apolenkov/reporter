@@ -35,10 +35,11 @@ test("ESLint rejects new excess and requires pruning fixed budgets", async () =>
     "apps/api/src/test-utils/test-env/test-env.setup.ts",
   ]) {
     const config = (await eslint.calculateConfigForFile(file)) as Linter.Config | undefined;
-    for (const ruleId of ["max-lines-per-function", "max-params", maxParamsRuleId]) {
-      const rule = config?.rules?.[ruleId];
-      expect(Array.isArray(rule) ? rule[0] : rule).toBe(0);
-    }
+    expect(config?.rules?.[maxParamsRuleId]).toEqual([2, 4]);
+    const lengthRule = config?.rules?.["max-lines-per-function"];
+    expect(Array.isArray(lengthRule) ? lengthRule[0] : lengthRule).toBe(
+      file.endsWith(".test.ts") ? 0 : 2,
+    );
   }
 
   const manifest = JSON.parse(await readFile(join(repository, "package.json"), "utf8")) as {
