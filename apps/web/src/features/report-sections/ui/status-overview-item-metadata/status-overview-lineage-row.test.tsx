@@ -201,25 +201,31 @@ describe("mobile lineage layout", () => {
     expect(screen.getByText("Period unavailable")).toBeInTheDocument();
   });
 
-  it("keeps only the column name inside a populated compact cell", () => {
+  it("renders a stacked numbered week section without duplicate period text when periods are omitted", () => {
     const { container } = render(<Rows />);
-    const lane = container.querySelector('[data-overview-lineage-lane="current"]');
+    const lane = container.querySelector<HTMLElement>('[data-overview-lineage-lane="current"]');
+    if (!lane) throw new Error("Expected current lane");
     expect(lane).toHaveAttribute("aria-labelledby", "status-overview-current-week-heading");
-    expect(lane).toHaveClass("py-1", "md:py-3");
+    expect(within(lane).getByText("1.")).toBeInTheDocument();
+    expect(within(lane).getByText("2.")).toBeInTheDocument();
+    expect(within(lane).getByText("3.")).toBeInTheDocument();
     for (const period of Object.values(periods)) {
       expect(screen.queryByText(period)).not.toBeInTheDocument();
     }
   });
 
-  it("shows one empty-period hint per unit, outside its rows, including later rows", () => {
+  it("shows one empty-period hint per stacked week section instead of per-row empty half-cells", () => {
     const { container } = render(<Rows />);
     expect(screen.queryByText("No items in other periods")).toBeNull();
+    expect(container.querySelectorAll(".overview-empty-lane")).toHaveLength(0);
     const items = container.querySelectorAll("li");
     expect(items[2]).not.toHaveAttribute("hidden");
     expect(items[2]).not.toHaveAttribute("inert");
-    expect(container.querySelector('[data-overview-lineage-lane="previous"]')).toHaveClass(
-      "overview-empty-lane",
+    const prevLane = container.querySelector<HTMLElement>(
+      '[data-overview-lineage-lane="previous"]',
     );
+    if (!prevLane) throw new Error("Expected previous lane");
+    expect(within(prevLane).getByText("No update last week.")).toBeInTheDocument();
   });
 
   it("does not claim missing periods when all three occurrences exist", () => {
@@ -254,24 +260,20 @@ describe("timeline lanes", () => {
     expect(container.querySelectorAll("[data-overview-create-origin]")).toHaveLength(0);
   });
 
-  it("keeps only a screen-reader description in an empty lane", () => {
+  it("shows a concise empty notice inside an empty stacked week section without placeholder dashes", () => {
     const { container } = render(<Rows onAddItem={vi.fn()} />);
     const nextLane = lane(container, "next");
 
     expect(within(nextLane).queryByText("—")).toBeNull();
-    expect(within(nextLane).getByText("No entry in Next week")).toHaveClass("sr-only");
-    // Empty lanes stay collapsed on mobile; the unit header owns creation.
-    expect(nextLane).toHaveClass("overview-empty-lane");
+    expect(within(nextLane).getByText("Nothing planned.")).toBeInTheDocument();
   });
 
-  it("omits leading left border on the first timeline cell at md breakpoint (C3013)", () => {
+  it("stacks the three week sections vertically with top dividers except on the first section", () => {
     const { container } = render(<Rows rows={[row(1)]} />);
     const lanes = container.querySelectorAll("[data-overview-lineage-lane]");
     expect(lanes).toHaveLength(3);
-    // First column: Previously planned (previous) is an EmptyLane in this row
-    expect(lanes[0]).toHaveClass("first:md:border-l-0");
-    // Second and third columns: Current (populated) and Next (empty) keep md:border-l
-    expect(lanes[1]).toHaveClass("md:border-l");
-    expect(lanes[2]).toHaveClass("md:border-l");
+    expect(lanes[0]).toHaveClass("first:border-t-0");
+    expect(lanes[1]).toHaveClass("border-t");
+    expect(lanes[2]).toHaveClass("border-t");
   });
 });

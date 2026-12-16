@@ -79,6 +79,9 @@ interface OverviewGridProps {
       addItem: NonNullable<GridProps["onAddItem"]>;
     };
   readonly plan: Parameters<typeof overviewItemActions>[2];
+  readonly record?: {
+    readonly openEdit?: (kind: "risk" | "decision", stableId: string) => void;
+  };
   readonly verdict: OverviewVerdictSlice;
   readonly onActivityFieldsChange: GridProps["onActivityFieldsChange"];
   readonly onActivityFieldsPendingChange: GridProps["onActivityFieldsPendingChange"];
@@ -106,6 +109,7 @@ export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
         active: controller.activeRecord,
         onReasonDraft: controller.onReasonDraft,
         deleteRecord: controller.canStartAction ? controller.deleteUnitRecord : undefined,
+        editRecord: controller.canStartAction ? controller.record?.openEdit : undefined,
         submitted: readyEditor?.view.isSubmitted === true,
       }}
     >

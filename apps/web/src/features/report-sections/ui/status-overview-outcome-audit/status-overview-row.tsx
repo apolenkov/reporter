@@ -3,42 +3,37 @@ import { type JSX, type ReactNode, useState } from "react";
 
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
 import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
-import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
+import type {
+  StatusOverviewModel,
+  StatusOverviewUnit,
+} from "../../model/status-overview-next-step/status-overview";
 import { OverviewUnitCollapsed } from "../overview-record-context/overview-record-context";
-import { OverviewUnitRecords } from "../overview-record-context/overview-unit-records";
+import {
+  OverviewUnitRecords,
+  OverviewUnitSavedRecordsList,
+} from "../overview-record-context/overview-unit-records";
 import {
   type OpenHealthDetail,
   ReportHealthDetail,
 } from "../overview-week-grid/report-health-pulse";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
-import { STATUS_OVERVIEW_DESKTOP_GRID } from "../status-overview-item-metadata/status-overview-layout";
 import { LineageRowList } from "../status-overview-item-metadata/status-overview-lineage-row";
 import { StatusOverviewUnitSummary } from "../status-overview-status-input/status-overview-summary";
-import { StatusOverviewTimelineFooter } from "../status-overview-status-input/status-overview-timeline-footer";
+import { TimelineEntryLane } from "../status-overview-status-input/status-overview-timeline-footer";
 
-export { STATUS_OVERVIEW_DESKTOP_GRID };
-
-function PreviousUnavailableNotice({
-  column,
-}: {
-  readonly column: StatusOverviewUnit["columns"]["priorCommitments"];
-}) {
+function previousUnavailableNoticeText(
+  column: StatusOverviewUnit["columns"]["priorCommitments"],
+): string | null {
   if (column.items.length > 0) return null;
-  return (
-    <p
-      data-overview-lineage-lane="previous"
-      className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]"
-    >
-      {column.availability === "unavailable"
-        ? "Last week’s report isn’t available."
-        : "No update last week."}
-    </p>
-  );
+  return column.availability === "unavailable"
+    ? "Last week’s report isn’t available."
+    : "No update last week.";
 }
 
 interface StatusOverviewUnitRowProps extends ItemHandlers {
   readonly editable?: boolean | undefined;
   readonly hidePreviousColumn?: boolean | undefined;
+  readonly periods?: StatusOverviewModel["periods"] | undefined;
   readonly health?: ReportHealthUnit | undefined;
   readonly healthPanelId: string;
   readonly healthExpanded: boolean;
@@ -46,15 +41,76 @@ interface StatusOverviewUnitRowProps extends ItemHandlers {
   readonly onCloseHealth: () => void;
   readonly unit: StatusOverviewUnit;
   readonly rows: readonly StatusOverviewLineageRow[];
-
   readonly panelId: string;
   /** Optional control shown in the unit header (the Activity edit button). */
   readonly headerAction?: ReactNode;
 }
 
+function UnitWeekSections({
+  unit,
+  rows,
+  periods,
+  editable,
+  hidePreviousColumn,
+  editorSlot,
+  recordSlot,
+  handlers,
+}: {
+  readonly unit: StatusOverviewUnit;
+  readonly rows: readonly StatusOverviewLineageRow[];
+  readonly periods?: StatusOverviewModel["periods"] | undefined;
+  readonly editable?: boolean | undefined;
+  readonly hidePreviousColumn?: boolean | undefined;
+  readonly editorSlot: ItemHandlers["editorSlot"];
+  readonly recordSlot: ItemHandlers["recordSlot"];
+  readonly handlers: Omit<ItemHandlers, "editorSlot" | "recordSlot">;
+}) {
+  const ineligible = unit.kind === "product" && handlers.ownedStageStarts?.length === 0;
+  const canRenderEntry =
+    !unit.historical &&
+    ((Boolean(handlers.onAddItem) && !ineligible) || editorSlot?.unitKey === unit.key);
+  const noopAddItem = handlers.onAddItem ?? (() => undefined);
+  return (
+    <>
+      {recordSlot?.unitKey === unit.key ? (
+        <div className="min-w-0 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/35 px-4 py-3">
+          {recordSlot.content}
+        </div>
+      ) : null}
+      <OverviewUnitSavedRecordsList unit={unit} editable={editable} />
+      <LineageRowList
+        rows={rows}
+        periods={periods}
+        editorSlot={editorSlot}
+        hidePreviousColumn={hidePreviousColumn}
+        previousNotice={
+          hidePreviousColumn ? null : previousUnavailableNoticeText(unit.columns.lastWeek)
+        }
+        renderEntryFooter={
+          canRenderEntry
+            ? (source) => (
+                <TimelineEntryLane
+                  unit={unit}
+                  source={source}
+                  ineligible={ineligible}
+                  editorSlot={editorSlot}
+                  pasteStatus={handlers.pasteStatusByKey?.[`${unit.key}:${source}`]}
+                  onAddItem={noopAddItem}
+                  onPasteLines={handlers.onPasteLines}
+                />
+              )
+            : undefined
+        }
+        handlers={handlers}
+      />
+    </>
+  );
+}
+
 export function StatusOverviewUnitRow({
   editable,
   hidePreviousColumn,
+  periods,
   health,
   healthPanelId,
   healthExpanded,
@@ -92,23 +148,15 @@ export function StatusOverviewUnitRow({
         <OverviewUnitCollapsed.Provider value={collapsed}>
           <div id={`${panelId}-body`} hidden={collapsed} inert={collapsed} className="min-w-0">
             <div id={panelId}>
-              {!hidePreviousColumn && <PreviousUnavailableNotice column={unit.columns.lastWeek} />}
-              <LineageRowList
-                rows={rows}
-                editorSlot={editorSlot}
-                hidePreviousColumn={hidePreviousColumn}
-                handlers={handlers}
-              />
-              <StatusOverviewTimelineFooter
+              <UnitWeekSections
                 unit={unit}
+                rows={rows}
+                periods={periods}
+                editable={editable}
                 hidePreviousColumn={hidePreviousColumn}
-                onAddItem={handlers.onAddItem}
-                onPasteLines={handlers.onPasteLines}
-                pasteStatusByKey={handlers.pasteStatusByKey}
-                onAddRecord={handlers.onAddRecord}
-                ownedStageStarts={handlers.ownedStageStarts}
                 editorSlot={editorSlot}
                 recordSlot={recordSlot}
+                handlers={handlers}
               />
             </div>
           </div>

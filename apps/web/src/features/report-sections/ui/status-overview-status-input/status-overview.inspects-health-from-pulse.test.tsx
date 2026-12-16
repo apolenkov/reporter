@@ -93,13 +93,12 @@ describe("StatusOverview", () => {
     expect(screen.getByText("No reporting units are available for this period.")).toBeVisible();
   });
 
-  it("shows every item in the expanded unit and keeps empty cells accessible", () => {
-    render(<StatusOverview model={model} />);
+  it("shows every item in the expanded unit with sequential numbering and no empty half-cells", () => {
+    const { container } = render(<StatusOverview model={model} />);
     for (const index of [1, 2, 3, 4, 5])
       expect(screen.getByText(`Work item ${index}`)).toBeVisible();
-    const empty = screen.getAllByText("No entry in Last week")[0];
-    expect(empty).toHaveClass("sr-only");
-    expect(empty?.parentElement).toHaveTextContent(/^No entry in Last week$/);
+    expect(container.querySelectorAll(".overview-empty-lane")).toHaveLength(0);
+    expect(screen.getAllByText("1.").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole("button", { name: /more$/ })).toBeNull();
   });
 
@@ -190,7 +189,6 @@ describe("StatusOverview", () => {
     );
 
     const editor = screen.getByRole("form", { name: "Resolve plan editor" });
-    expect(editor.parentElement).toHaveClass("md:col-span-3");
     const previousLane = screen
       .getByText("Previous shared")
       .closest("[data-overview-lineage-lane]");
@@ -200,30 +198,19 @@ describe("StatusOverview", () => {
     const nextLane = screen.getByText("Next shared").closest("[data-overview-lineage-lane]");
     for (const lane of [previousLane, currentSharedLane, nextLane]) {
       expect(lane).not.toHaveClass("hidden");
-      expect(lane).toHaveClass("md:flex");
     }
     expect(currentSharedLane?.querySelector("[data-overview-item-preview]")).not.toBeNull();
-    const matchedRow = currentSharedLane?.parentElement ?? null;
-    expect(matchedRow?.lastElementChild).toContainElement(editor);
-    expect(
-      screen.getByText("Current other").closest("[data-overview-lineage-lane]"),
-    ).not.toHaveClass("md:col-span-3");
-    const otherRow =
-      screen.getByText("Current other").closest("[data-overview-lineage-lane]")?.parentElement ??
-      null;
-    expect(otherRow).not.toContainElement(editor);
+    const matchedItemRow = screen
+      .getByText("Current shared")
+      .closest("[data-testid=overview-lineage-row]");
+    expect(matchedItemRow).toContainElement(editor);
+    const otherItemRow = screen
+      .getByText("Current other")
+      .closest("[data-testid=overview-lineage-row]");
+    expect(otherItemRow).not.toContainElement(editor);
     expect(screen.getAllByRole("form")).toHaveLength(1);
 
     rendered.rerender(<StatusOverview model={linkedModel} />);
-    expect(screen.getByText("Previous shared").closest("[data-overview-lineage-lane]")).toHaveClass(
-      "block",
-    );
-    expect(screen.getByText("Current shared").closest("[data-overview-lineage-lane]")).toHaveClass(
-      "block",
-    );
-    expect(screen.getByText("Next shared").closest("[data-overview-lineage-lane]")).toHaveClass(
-      "block",
-    );
     const currentHeader = document.getElementById("status-overview-current-week-heading");
     const currentLane = screen.getByText("Current shared").closest("[data-overview-lineage-lane]");
     expect(currentHeader).toHaveAttribute("id");
@@ -235,7 +222,7 @@ describe("StatusOverview", () => {
     expect(screen.queryByText(/Drag this/i)).not.toBeInTheDocument();
   });
 
-  it("names a noneditable empty temporal cell instead of leaving only a dash", () => {
+  it("names a noneditable empty week section instead of leaving only a dash", () => {
     const unit = model.units[0];
     if (!unit) throw new Error("Expected one overview unit");
     const current = overviewItem(1);
@@ -267,9 +254,7 @@ describe("StatusOverview", () => {
     render(<StatusOverview model={readOnlyModel} />);
 
     const emptyLane = document.querySelector('[data-overview-lineage-lane="next"]');
-    expect(emptyLane).toHaveClass("overview-empty-lane");
-    expect(emptyLane).toHaveTextContent("No entry in Next week");
-    expect(emptyLane).not.toHaveTextContent("7–13 Sep 2026");
+    expect(emptyLane).toHaveTextContent("Nothing planned.");
     expect(screen.getByText("Nothing planned.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add next step" })).toBeNull();
   });

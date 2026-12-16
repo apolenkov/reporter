@@ -144,7 +144,7 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
       expect(toast.success).toHaveBeenLastCalledWith("Saved draft — needs details");
       expect(
         within(screen.getByRole("article", { name: new RegExp(parent) })).getByRole("button", {
-          name: "+ Risk or decision",
+          name: kind === "risk" ? "+ Risk" : "+ Decision",
         }),
       ).toHaveFocus();
     },
@@ -167,6 +167,50 @@ async function openUnitRecord(
   kind: string,
 ) {
   const unit = await screen.findByRole("article", { name: new RegExp(parent) });
-  await user.click(within(unit).getByRole("button", { name: "+ Risk or decision" }));
-  if (kind === "decision") await user.click(within(unit).getByRole("radio", { name: "Decision" }));
+  await user.click(
+    within(unit).getByRole("button", { name: kind === "decision" ? "+ Decision" : "+ Risk" }),
+  );
 }
+
+it("exposes Impact and Mitigation immediately beneath the header, displays saved rows inline, and edits them in place", async () => {
+  const user = userEvent.setup();
+  const saved: LeadFormDraftSaveInput[] = [];
+  render(
+    <Wrapper
+      inputProvider
+      saveDraft={(input, current) => {
+        const req = input as LeadFormDraftSaveInput;
+        saved.push(req);
+        return Promise.resolve(echoRecordRequest(req, current));
+      }}
+    >
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const unit = await screen.findByRole("article", { name: /Payments/ });
+  await user.click(within(unit).getByRole("button", { name: "+ Risk" }));
+  const form = await within(unit).findByRole("form", { name: "Add risk to Payments" });
+  await user.type(within(form).getByRole("textbox", { name: "Risk" }), "Gateway timeout spike");
+  await user.type(within(form).getByRole("textbox", { name: "Impact" }), "Checkout retries");
+  await user.type(
+    within(form).getByRole("textbox", { name: "Mitigation" }),
+    "Raise circuit threshold",
+  );
+  await user.click(within(form).getByRole("button", { name: "Save risk" }));
+  await pollUntil(() => expect(saved).toHaveLength(1));
+
+  const list = await within(unit).findByRole("list", { name: "Risks and decisions for Payments" });
+  expect(within(list).getByText("Gateway timeout spike")).toBeVisible();
+  expect(
+    within(list).getByText("Impact: Checkout retries · Mitigation: Raise circuit threshold"),
+  ).toBeVisible();
+
+  await user.click(within(list).getByRole("button", { name: "Edit risk: Gateway timeout spike" }));
+  const editForm = await within(unit).findByRole("form", { name: "Add risk to Payments" });
+  const riskField = within(editForm).getByRole("textbox", { name: "Risk" });
+  await user.clear(riskField);
+  await user.type(riskField, "Gateway timeout resolved");
+  await user.click(within(editForm).getByRole("button", { name: "Save risk" }));
+  await pollUntil(() => expect(saved).toHaveLength(2));
+  expect(await within(list).findByText("Gateway timeout resolved")).toBeVisible();
+});

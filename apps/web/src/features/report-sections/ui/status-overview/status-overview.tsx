@@ -12,7 +12,6 @@ import { OverviewWeekGrid } from "../overview-week-grid/overview-week-grid";
 import { ReportHealthPulseView } from "../overview-week-grid/report-health-pulse";
 import { STATUS_OVERVIEW_COLUMN_HEADER_IDS } from "../status-overview-item-metadata/status-overview-layout";
 import type { StatusOverviewProps } from "../status-overview-outcome-audit/status-overview-props";
-import { STATUS_OVERVIEW_DESKTOP_GRID } from "../status-overview-outcome-audit/status-overview-row";
 import { UNIT_GROUPS, UnitGroup } from "../status-overview-status-input/status-overview-unit-group";
 
 export type { StatusOverviewProps } from "../status-overview-outcome-audit/status-overview-props";
@@ -120,18 +119,15 @@ function StatusOverviewHeader({
   );
 }
 
-function ColumnHeadings({
+export function StatusOverviewColumnHeadings({
   periods,
   hidePreviousColumn,
 }: {
   readonly periods: StatusOverviewProps["model"]["periods"];
   readonly hidePreviousColumn?: boolean | undefined;
-}) {
-  const gridClass = hidePreviousColumn
-    ? "overview-week-grid-two-col"
-    : STATUS_OVERVIEW_DESKTOP_GRID;
+}): JSX.Element {
   return (
-    <div className={`overview-column-headings mb-2 ${gridClass}`}>
+    <div className="sr-only">
       {!hidePreviousColumn && (
         <ColumnHeading
           id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.previouslyPlanned}
@@ -206,7 +202,10 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         hidePreviousColumn={props.hidePreviousColumn}
         nextCount={nextCount}
       >
-        <ColumnHeadings periods={model.periods} hidePreviousColumn={props.hidePreviousColumn} />
+        <StatusOverviewColumnHeadings
+          periods={model.periods}
+          hidePreviousColumn={props.hidePreviousColumn}
+        />
 
         {model.units.length === 0 ? (
           <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">

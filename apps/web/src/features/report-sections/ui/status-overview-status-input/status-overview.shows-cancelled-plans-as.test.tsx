@@ -218,7 +218,7 @@ describe("StatusOverview", () => {
     expect(preview).not.toHaveTextContent("Update progress");
     expect(preview).not.toHaveTextContent("Not in prior plan");
     const row = status.closest("[data-testid=overview-lineage-row]");
-    expect(row).toHaveClass("overview-week-grid");
+    expect(row).toHaveTextContent(/^1\./);
   });
 
   it("offers one full-report edit action instead of repeating it per row", () => {

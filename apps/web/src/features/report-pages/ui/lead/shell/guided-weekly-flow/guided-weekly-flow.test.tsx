@@ -73,8 +73,8 @@ it("defaults to Step 2 without carry items and hides the stepper on submitted re
   );
   expect(screen.queryByTestId("guided-carry-step")).toBeNull();
   expect(screen.queryByText("Last week")).toBeNull();
-  expect(screen.getByText("This week")).toBeVisible();
-  expect(screen.getByText("Next week")).toBeVisible();
+  expect(screen.getAllByText("This week")[0]).toBeVisible();
+  expect(screen.getAllByText("Next week")[0]).toBeVisible();
   unmount();
 
   render(

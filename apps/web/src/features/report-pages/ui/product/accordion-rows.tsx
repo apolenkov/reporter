@@ -9,15 +9,36 @@ import {
   DecisionRecordContent,
   ItemRecordContent,
   RiskRecordContent,
+  RowOrderNumber,
 } from "../../../report-sections";
 import { Gutter, Rail, RankMark, StatusBadge } from "./accordion-row-primitives";
 import { CSS, itemRailTone, ROW_GRID, severityRailTone } from "./accordion-tokens";
 
-export function ItemRow({ item }: { readonly item: WeeklyReportItem }): JSX.Element {
+function itemLeadingMarker(
+  priorityRank: number | null | undefined,
+  index: number | undefined,
+): JSX.Element | null {
+  if (priorityRank != null) return <RankMark rank={priorityRank} />;
+  if (index === undefined) return null;
+  return (
+    <RowOrderNumber
+      index={index}
+      className="select-none text-xs font-semibold tabular-nums text-[var(--color-muted-foreground)]"
+    />
+  );
+}
+
+export function ItemRow({
+  item,
+  index,
+}: {
+  readonly item: WeeklyReportItem;
+  readonly index?: number | undefined;
+}): JSX.Element {
   return (
     <div className={ROW_GRID} data-accordion-row="item">
       <span className="flex min-h-[18px] justify-center pt-px">
-        {item.priorityRank != null ? <RankMark rank={item.priorityRank} /> : null}
+        {itemLeadingMarker(item.priorityRank, index)}
       </span>
       <Rail tone={item.resolution ? CSS.muted : itemRailTone(item.status)} />
       <Gutter stage={item.stage} owner={item.owner} />

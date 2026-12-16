@@ -182,7 +182,7 @@ export {
   ItemRecordContent,
   RiskRecordContent,
 } from "./ui/records/report-record-rows";
-export { StatusOverview } from "./ui/status-overview/status-overview";
+export { StatusOverview, StatusOverviewColumnHeadings } from "./ui/status-overview/status-overview";
 export { unfinishedRecordLabel } from "./ui/status-overview/unfinished-record-label";
 export type {
   StatusOverviewEditorSlot,
@@ -190,4 +190,6 @@ export type {
 } from "./ui/status-overview-activity-draft/status-overview-editor-slot";
 export { StatusOverviewInlineItemEditor } from "./ui/status-overview-inline-item-editor/status-overview-inline-item-editor";
 export type { VerdictHandler } from "./ui/status-overview-inline-item-editor/status-overview-item-handlers";
+export { RowOrderNumber } from "./ui/status-overview-item-metadata/status-overview-lineage-row";
+export { StatusOverviewUnitRow } from "./ui/status-overview-outcome-audit/status-overview-row";
 export { VerdictRail } from "./ui/status-overview-status-input/status-overview-verdict-controls";

@@ -1,6 +1,6 @@
 ## Purpose
 
-Provide an editable three-step guided workflow on `LeadStatusOverview` for batch carry-over from last week, focused two-column authoring with multi-line paste and persistent undo, and a read-only Head preview before submission.
+Provide an editable three-step guided workflow on `LeadStatusOverview` for batch carry-over from last week, focused stacked numbered week sections (`This week` then `Next week`) with direct inline risk/decision capture, multi-line paste, and persistent undo, and a read-only Head preview before submission.
 
 ## ADDED Requirements
 
@@ -33,7 +33,7 @@ In `Carry from last week`, the lead MUST be able to select one or more eligible 
 
 ### Requirement: Step 2 MUST split multi-line paste and support persistent Undo
 
-In `Write & plan`, `StatusOverview` MUST display `This week` and `Next week` in a two-column layout without the read-only `Last week` column. Pasting multi-line text containing line breaks into a quick-entry textarea MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. Inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes.
+In `Write & plan`, `StatusOverview` MUST display `This week` and `Next week` as stacked vertical numbered week sections inside each reporting unit without the read-only `Last week` section or empty half-row cells, and expose direct `+ Risk` and `+ Decision` actions in the unit header that open a compact composer and display saved unit records immediately beneath the header. Pasting multi-line text containing line breaks into a quick-entry textarea MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. Inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes.
 
 #### Scenario: Lead pastes three lines into a unit entry field
 

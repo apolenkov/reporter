@@ -119,3 +119,103 @@ export function createOverviewRecordState(
   const value: DecisionInput = { ...input, deadline: "" };
   return { ...common, kind: "decision", value, initial: value };
 }
+
+function findEditableParentUnit(
+  model: StatusOverviewModel,
+  activityId: string | null | undefined,
+  productId: string,
+) {
+  const unitKind = activityId ? "activity" : "product";
+  const unitId = activityId ?? productId;
+  return model.units.find(
+    (candidate) => candidate.kind === unitKind && candidate.id === unitId && !candidate.historical,
+  );
+}
+
+function buildEditRecordCommon(args: {
+  readonly editor: ReadyEditor;
+  readonly model: StatusOverviewModel;
+  readonly generation: LeadFormGeneration;
+  readonly entry: {
+    readonly id: string;
+    readonly activityId?: string | null | undefined;
+    readonly productId: string;
+  };
+  readonly stableId: string;
+}) {
+  const { editor, model, generation, entry, stableId } = args;
+  const unit = findEditableParentUnit(model, entry.activityId, entry.productId);
+  if (!unit) return null;
+  return {
+    parent: { kind: unit.kind, id: unit.id, name: unit.name },
+    identity: { id: entry.id, stableId },
+    generation,
+    reportSectionId: editor.draft.section.reportSectionId,
+    receiptScope: editor.draft.receiptScope,
+    submission: null,
+    errors: {},
+    message: null,
+  };
+}
+
+function nullableTrimmed(text: string): string | null {
+  return text.trim() ? text : null;
+}
+
+function editRiskRecord(
+  editor: ReadyEditor,
+  model: StatusOverviewModel,
+  generation: LeadFormGeneration,
+  stableId: string,
+): OverviewRecordState | null {
+  const entry = editor.view.viewModel.risks.find((r) => r.stableId === stableId && !r.foreign);
+  if (!entry) return null;
+  const common = buildEditRecordCommon({ editor, model, generation, entry, stableId });
+  if (!common) return null;
+  const value: RiskInput = {
+    text: entry.text,
+    impact: nullableTrimmed(entry.impact),
+    mitigation: nullableTrimmed(entry.mitigation),
+    severity: entry.severity,
+    stageNames: entry.stageNames,
+  };
+  return { ...common, baseline: { kind: "risk", entry }, kind: "risk", value, initial: value };
+}
+
+function editDecisionRecord(
+  editor: ReadyEditor,
+  model: StatusOverviewModel,
+  generation: LeadFormGeneration,
+  stableId: string,
+): OverviewRecordState | null {
+  const entry = editor.view.viewModel.decisions.find((d) => d.stableId === stableId && !d.foreign);
+  if (!entry) return null;
+  const common = buildEditRecordCommon({ editor, model, generation, entry, stableId });
+  if (!common) return null;
+  const value: DecisionInput = {
+    text: entry.text,
+    impact: nullableTrimmed(entry.impact),
+    deadline: entry.deadline ?? "",
+    stageNames: entry.stageNames,
+  };
+  return {
+    ...common,
+    baseline: { kind: "decision", entry },
+    kind: "decision",
+    value,
+    initial: value,
+  };
+}
+
+export function createEditOverviewRecordState(
+  editor: ReadyEditor,
+  model: StatusOverviewModel,
+  kind: "risk" | "decision",
+  stableId: string,
+): OverviewRecordState | null {
+  const generation = leadFormGenerationOf(editor.draft.section);
+  if (editor.view.viewModel.isReadOnly || editor.generation !== generation) return null;
+  return kind === "risk"
+    ? editRiskRecord(editor, model, generation, stableId)
+    : editDecisionRecord(editor, model, generation, stableId);
+}

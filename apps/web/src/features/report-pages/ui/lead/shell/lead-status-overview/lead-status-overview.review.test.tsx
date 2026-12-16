@@ -156,8 +156,11 @@ it("keeps the prior plan answered on reopening when Next has a persisted plan_ne
     name: "Edit text: Next work, Next week",
   });
   expect(screen.queryByRole("group", { name: /^How did it go. Prior commitment/ })).toBeNull();
-  const row = next.closest("[data-testid=overview-lineage-row]");
-  expect(row).toHaveTextContent("No entry in This week");
+  const currentLane = next
+    .closest("article")
+    ?.querySelector('[data-overview-lineage-lane="current"]');
+  expect(currentLane).not.toHaveTextContent("Prior commitment");
+  expect(currentLane).not.toHaveTextContent("Next work");
 });
 
 it("offers the existing Next placement again on reopening without a saved answer", async () => {

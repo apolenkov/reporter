@@ -130,6 +130,7 @@ export function UnitGroup({
           <StatusOverviewUnitRow
             unit={unit}
             editable={overview.editable}
+            periods={model.periods}
             health={health?.units.find((entry) => entry.key === unit.key)}
             healthPanelId={healthPanelId}
             healthExpanded={inspectionKey === unit.key}

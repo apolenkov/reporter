@@ -70,7 +70,7 @@ export function UnitEntryInput({
   );
 }
 
-function TimelineEntryLane({
+export function TimelineEntryLane({
   unit,
   source,
   ineligible,
@@ -88,7 +88,7 @@ function TimelineEntryLane({
   readonly onPasteLines?:
     | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
     | undefined;
-}) {
+}): JSX.Element {
   const isEditingHere =
     editorSlot?.mode === "create" &&
     editorSlot.unitKey === unit.key &&
@@ -100,10 +100,7 @@ function TimelineEntryLane({
     unit.columns.currentWeek.items.length === 0;
   const requiredHintId = needsCurrentItem ? `${unit.key}-required-current-hint` : undefined;
   return (
-    <div
-      data-overview-create-lane={source}
-      className="min-w-0 px-3 py-2 first:md:border-l-0 md:border-l md:border-[var(--color-border-subtle)]"
-    >
+    <div data-overview-create-lane={source} className="min-w-0 px-4 pt-1.5 pb-3">
       {isEditingHere ? (
         editorSlot.content
       ) : (

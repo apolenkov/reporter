@@ -8,7 +8,7 @@ Leads authoring a weekly report currently face three dense columns, separate col
 
 - Organize editable `LeadStatusOverview` into three interactive steps on the existing `/reporter/report/:reportId` screen: **1. Carry from last week**, **2. Write & plan**, and **3. Preview & submit**.
 - Add multi-select batch carry-over on Step 1 for unfinished predecessor items and earlier open work with one explicit confirmation, `stableId` duplicate prevention, read-only history preservation, and single-action Undo.
-- Focus Step 2 on a clean two-column `This week | Next week` workspace while keeping continuous Enter entry, adding multi-line paste splitting into individual items, and routing inline text edits through Undo.
+- Focus Step 2 on stacked vertical numbered `This week` and `Next week` sections per unit (eliminating empty half-row cells) with direct `+ Risk` / `+ Decision` inline capture beneath the unit header, continuous Enter entry, multi-line paste splitting into individual items, and Undo for inline text edits.
 - Surface a persistent `Undo` control in the overview toolbar alongside autosave status and `Submit`.
 - Render a read-only Head report preview and readiness summary in Step 3 with lossless return to draft editing and canonical submission confirmation.
 - Remove the standalone static HTML mockup directory `docs/design/weekly-report` and its reference in `docs/README.md`.

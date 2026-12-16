@@ -29,7 +29,7 @@ function ItemsSection({
         count={`${items.length} ${pluralize(items.length, "item", "items")}`}
       />
       <div className="space-y-px">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <ReviewedRow
             key={item.id}
             review={review}
@@ -37,7 +37,7 @@ function ItemsSection({
             record={item}
             subject={item.text}
           >
-            <ItemRow item={item} />
+            <ItemRow item={item} index={index} />
           </ReviewedRow>
         ))}
       </div>

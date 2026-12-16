@@ -35,6 +35,7 @@ export const OverviewRecordContext = createContext<{
   readonly active: ActiveRecordEditor | null;
   readonly submitted: boolean;
   readonly deleteRecord?: ((kind: "risk" | "decision", stableId: string) => void) | undefined;
+  readonly editRecord?: ((kind: "risk" | "decision", stableId: string) => void) | undefined;
 }>({ active: null, submitted: false });
 
 export interface PanelProps {

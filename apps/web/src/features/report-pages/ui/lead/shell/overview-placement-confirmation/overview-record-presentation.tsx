@@ -99,6 +99,8 @@ function recordView(
     state.submission !== null &&
     holdsUnresolvedAttempt(editor, state.submission);
   return {
+    defaultDetailsOpen: true,
+    compactContext: true,
     eligibleStages: overviewRecordEligibleStages(editor, state),
     authorName: editor?.draft.section.authorName ?? "Unavailable",
     errors: state.errors,
@@ -117,6 +119,20 @@ function recordView(
   };
 }
 
+function recordComposerHeading(state: OverviewRecordState): string {
+  if (state.baseline !== null) return `Edit ${state.kind}`;
+  return state.kind === "risk" ? "New risk" : "New decision";
+}
+
+function singleProductStage(
+  state: OverviewRecordState,
+  eligibleStages: readonly string[],
+): string | undefined {
+  if (state.parent.kind !== "product") return undefined;
+  if (eligibleStages.length !== 1 || state.value.stageNames.length !== 1) return undefined;
+  return state.value.stageNames[0];
+}
+
 function RecordComposer({
   record,
   state,
@@ -128,27 +144,33 @@ function RecordComposer({
 }) {
   useInlineEditUnloadGuard(view.dirty);
   const common = { view, onSubmit: record.submit, onCancel: record.close };
+  const heading = recordComposerHeading(state);
+  const singleStage = singleProductStage(state, view.eligibleStages);
+  const canSwitch = Boolean(record.switchKind && !state.submission && !state.baseline);
   return (
-    <>
-      {record.switchKind && !state.submission && !state.baseline && (
-        <fieldset className="mb-3 flex w-fit max-w-full rounded-md border border-border bg-muted p-1">
-          <legend className="sr-only">Record kind</legend>
-          {(["risk", "decision"] as const).map((kind) => (
-            <label key={kind} className="relative cursor-pointer">
-              <input
-                className="peer absolute inset-0 size-full cursor-pointer opacity-0"
-                type="radio"
-                name="record-kind"
-                checked={state.kind === kind}
-                onChange={record.switchKind}
-              />
-              <span className="inline-flex min-h-11 items-center rounded-sm px-4 text-sm font-semibold text-muted-foreground peer-checked:bg-card peer-checked:text-primary peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
-                {kind === "risk" ? "Risk" : "Decision"}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
+    <div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-semibold uppercase tracking-[0.06em] text-[var(--color-foreground)]">
+            {heading}
+          </span>
+          <span className="text-[var(--color-muted-foreground)]">· {state.parent.name}</span>
+          {singleStage ? (
+            <span className="rounded bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-[var(--color-muted-foreground)]">
+              {singleStage}
+            </span>
+          ) : null}
+        </div>
+        {canSwitch ? (
+          <button
+            type="button"
+            onClick={record.switchKind}
+            className="text-xs font-medium text-[var(--color-primary)] underline underline-offset-2"
+          >
+            Switch to {state.kind === "risk" ? "decision" : "risk"}
+          </button>
+        ) : null}
+      </div>
       {state.kind === "risk" ? (
         <StatusOverviewInlineRiskForm
           {...common}
@@ -164,7 +186,7 @@ function RecordComposer({
           onChange={record.changeDecision}
         />
       )}
-    </>
+    </div>
   );
 }
 
