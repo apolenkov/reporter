@@ -39,3 +39,5 @@ remain on-demand commands. GitLab remains an optional deployment route.
 
 [ADR 0027](0027-github-actions-builds-production-artifacts-without-publishing.md)
 later moved the production build into CI and counts the browser E2E job.
+
+**2026-12-16:** The workflows `ci.yml`, `codeql.yml` and `scorecard.yml` now run only on manual dispatch (`workflow_dispatch`); pull requests, pushes to `main` and schedules no longer start them. The `pr-title.yml` workflow still runs on pull requests.

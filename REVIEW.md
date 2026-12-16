@@ -16,4 +16,4 @@ For each finding, give its severity (`blocker`, `major`, `minor`, or `nit`), `fi
 
 ## Project checks
 
-Use the Node.js and pnpm versions specified in the root package.json. From the root, run `pnpm install --frozen-lockfile` and `pnpm check:push`. Check the separate coverage job on the pull request.
+Use the Node.js and pnpm versions specified in the root package.json. From the root, run `pnpm install --frozen-lockfile` and `pnpm check:push`. To run the separate coverage job, dispatch CI manually with `gh workflow run ci.yml`.

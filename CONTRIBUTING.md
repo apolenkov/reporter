@@ -58,13 +58,14 @@ Before committing, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`,
 The canonical remote is [apolenkov/reporter](https://github.com/apolenkov/reporter)
 (`origin`). Work on a branch and open a pull request to `main`.
 
-The [CI workflow](.github/workflows/ci.yml) runs independent jobs on pull
-requests and pushes to `main`. Checks runs format, lint, type checking, and
-tests. Coverage runs the API and web suites with the configured thresholds.
-Browser e2e runs the browser suite in four shards. Supply chain validates
-OpenSpec, scans for secrets, and audits dependencies. Production build runs
-`pnpm build` and builds the four release images without pushing them.
-Merge after all CI jobs pass. Use the
+The [CI workflow](.github/workflows/ci.yml) runs independent jobs on manual
+dispatch (`gh workflow run ci.yml`). Checks runs format, lint, type checking,
+and tests. Coverage runs the API and web suites with the configured
+thresholds. Browser e2e runs the browser suite in four shards. Supply chain
+validates OpenSpec, scans for secrets, and audits dependencies. Production
+build runs `pnpm build` and builds the four release images without pushing
+them. Run `pnpm check:push` locally and merge after review; dispatch the
+workflow when GitHub-side checks are needed. Use the
 [deployment guide](docs/gitlab-ci.md) for a GitLab-hosted installation.
 
 Use the [security policy](SECURITY.md) for private vulnerability reports.

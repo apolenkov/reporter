@@ -7,9 +7,6 @@
 
 **Русский** | [English](README.md)
 
-[![CI](https://github.com/apolenkov/reporter/actions/workflows/ci.yml/badge.svg)](https://github.com/apolenkov/reporter/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/apolenkov/reporter/actions/workflows/codeql.yml/badge.svg)](https://github.com/apolenkov/reporter/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/apolenkov/reporter/badge)](https://scorecard.dev/viewer/?uri=github.com/apolenkov/reporter)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Node.js 26](https://img.shields.io/badge/node-26-339933)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6)
@@ -89,8 +86,8 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 ## Качество
 
 [CI](.github/workflows/ci.yml) запускает независимые задания `checks`,
-`coverage`, `browser-e2e`, `supply-chain` и `production-build` на pull request
-и при push в `main`. Локальные хуки описаны в [lefthook.yml](lefthook.yml).
+`coverage`, `browser-e2e`, `supply-chain` и `production-build` по ручному
+запуску (`gh workflow run ci.yml`). Локальные хуки описаны в [lefthook.yml](lefthook.yml).
 
 | Проверка                                                           | Команда                                              | Где запускается                                                                         |
 | ------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -110,8 +107,8 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 | Сборка приложений                                                  | `pnpm build`                                         | CI `production-build`, локально перед сдачей                                            |
 | Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | CI `production-build`                                                                   |
 | Мутационные тесты переходов периода, порог 70%                     | `pnpm test:mutation`                                 | Вручную, [конфиг Stryker](apps/api/stryker.config.json)                                 |
-| Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Pull request, push в `main`, еженедельно                                                |
-| Проверка настроек и практик репозитория                            | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Push в `main`, еженедельно                                                              |
+| Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Ручной запуск (`gh workflow run codeql.yml`)                                            |
+| Проверка настроек и практик репозитория                            | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Ручной запуск (`gh workflow run scorecard.yml`)                                         |
 
 Пороги покрытия в порядке "операторы / ветви / функции / строки" составляют
 80% / 70% / 80% / 80% для [API](apps/api/vitest.coverage.config.ts) и

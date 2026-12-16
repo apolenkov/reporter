@@ -7,9 +7,6 @@
 
 **English** | [Русский](README.ru.md)
 
-[![CI](https://github.com/apolenkov/reporter/actions/workflows/ci.yml/badge.svg)](https://github.com/apolenkov/reporter/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/apolenkov/reporter/actions/workflows/codeql.yml/badge.svg)](https://github.com/apolenkov/reporter/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/apolenkov/reporter/badge)](https://scorecard.dev/viewer/?uri=github.com/apolenkov/reporter)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Node.js 26](https://img.shields.io/badge/node-26-339933)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6)
@@ -91,8 +88,8 @@ The scheme follows `prisma/models/report.prisma` and
 ## Quality
 
 [CI](.github/workflows/ci.yml) runs the independent jobs `checks`, `coverage`,
-`browser-e2e`, `supply-chain` and `production-build` on pull requests and on
-push to `main`. The local hooks are described in [lefthook.yml](lefthook.yml).
+`browser-e2e`, `supply-chain` and `production-build` on manual dispatch
+(`gh workflow run ci.yml`). The local hooks are described in [lefthook.yml](lefthook.yml).
 
 | Check                                                           | Command                                              | Where it runs                                                                            |
 | --------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -112,8 +109,8 @@ push to `main`. The local hooks are described in [lefthook.yml](lefthook.yml).
 | Application build                                               | `pnpm build`                                         | CI `production-build`, locally before handoff                                            |
 | Four release images, not published                              | `pnpm images:build --no-push`                        | CI `production-build`                                                                    |
 | Mutation tests of period transitions, 70% threshold             | `pnpm test:mutation`                                 | By hand, [Stryker config](apps/api/stryker.config.json)                                  |
-| Static analysis of JavaScript and TypeScript                    | [CodeQL](.github/workflows/codeql.yml)               | Pull requests, push to `main`, weekly                                                    |
-| Repository settings and practices                               | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Push to `main`, weekly                                                                   |
+| Static analysis of JavaScript and TypeScript                    | [CodeQL](.github/workflows/codeql.yml)               | Manual run (`gh workflow run codeql.yml`)                                                |
+| Repository settings and practices                               | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Manual run (`gh workflow run scorecard.yml`)                                             |
 
 The coverage thresholds, in the order statements / branches / functions / lines,
 are 80% / 70% / 80% / 80% for the [API](apps/api/vitest.coverage.config.ts) and

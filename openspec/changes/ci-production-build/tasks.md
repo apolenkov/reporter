@@ -9,7 +9,7 @@
 ## 3. Workflow
 
 - [x] 3.1 Add the `production-build` job.
-- [ ] 3.2 Read the result of every job of the CI run on the pull request.
+- [ ] 3.2 Read the result of every job of the manual CI run.
 
 ## 4. Descriptions
 
