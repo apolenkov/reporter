@@ -188,9 +188,11 @@ export function useOverviewController({
     readyEditor?.draft.section.items ?? output.current.section.items,
   );
   const guided = useGuidedWeeklyFlow({
+    reportId: targetReportId,
     editor: readyEditor,
     model,
     openWorkItems: openWork.openItems,
+    priorOpenStableIds: openWork.priorOpenStableIds,
     pendingInput,
     writeWithUndo: undo.write,
     commitBatch: undo.commit,

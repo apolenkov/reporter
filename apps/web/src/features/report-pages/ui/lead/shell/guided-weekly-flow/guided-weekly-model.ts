@@ -31,6 +31,26 @@ export interface CarryCandidate {
   readonly overviewItem?: StatusOverviewItem | undefined;
   readonly openWorkItem?: OpenWorkRegisterItem | undefined;
   readonly batchEligible: boolean;
+  readonly carryDisabledReason?: string | null | undefined;
+}
+
+const EMPTY_IDS: ReadonlySet<string> = new Set();
+
+function carryStageReason(
+  unit: StatusOverviewUnit | undefined,
+  stageNames: readonly string[],
+): string | null {
+  if (!unit || unit.historical || unit.kind !== "product") return null;
+  const owned = new Set(unit.stages.map((stage) => stage.name));
+  if (stageNames.length === 0) {
+    return owned.size === 0
+      ? "No editable stages for this product this week"
+      : "This item has no stage to carry";
+  }
+  const missing = stageNames.filter((stage) => !owned.has(stage));
+  if (missing.length === 1) return `${missing[0] ?? ""} is not in your stages this week`;
+  if (missing.length > 1) return `${missing.join(", ")} are not in your stages this week`;
+  return null;
 }
 
 function existingStableIds(model: StatusOverviewModel): ReadonlySet<string> {
@@ -68,6 +88,7 @@ function priorPlanCandidate(params: {
   const pending = item.verdict === "pending" && !present.has(item.stableId);
   const nextUnanswered = item.verdict === "next" && unitNeedsNextAnswer(unit, item, keptNextIds);
   if (!pending && !nextUnanswered) return null;
+  const carryDisabledReason = carryStageReason(unit, item.stageNames);
   return {
     id: `prior:${item.stableId}`,
     stableId: item.stableId,
@@ -82,7 +103,8 @@ function priorPlanCandidate(params: {
     workflowStatus: item.workflowStatus,
     pausedReason: item.pausedReason,
     overviewItem: { ...item, verdict: "pending" },
-    batchEligible: !unit.historical && !present.has(item.stableId),
+    batchEligible: !unit.historical && !present.has(item.stableId) && carryDisabledReason === null,
+    carryDisabledReason,
   };
 }
 
@@ -101,6 +123,7 @@ function lastWeekCandidate(
   ) {
     return null;
   }
+  const carryDisabledReason = carryStageReason(unit, item.stageNames);
   return {
     id: `last:${item.stableId}`,
     stableId: item.stableId,
@@ -115,7 +138,8 @@ function lastWeekCandidate(
     workflowStatus: item.workflowStatus,
     pausedReason: item.pausedReason,
     overviewItem: item,
-    batchEligible: !unit.historical,
+    batchEligible: carryDisabledReason === null,
+    carryDisabledReason,
   };
 }
 
@@ -154,6 +178,7 @@ function openWorkCandidate(
   const unitKey = `${parent.kind}:${parent.id}`;
   const unit = unitByKey.get(unitKey);
   const fallbackName = parent.kind === "product" ? "Product" : "Activity";
+  const carryDisabledReason = carryStageReason(unit, item.stageNames);
   return {
     id: `open:${item.stableId}`,
     stableId: item.stableId,
@@ -168,7 +193,8 @@ function openWorkCandidate(
     workflowStatus: item.workflowStatus,
     pausedReason: item.pausedReason ?? entry.automaticPauseReason ?? null,
     openWorkItem: entry,
-    batchEligible: unit !== undefined && !unit.historical,
+    batchEligible: unit !== undefined && !unit.historical && carryDisabledReason === null,
+    carryDisabledReason,
   };
 }
 
@@ -200,8 +226,10 @@ export function collectCarryCandidates(
 function sourceStableIds(
   model: StatusOverviewModel,
   sessionCarriedIds: ReadonlySet<string>,
+  priorOpenStableIds: ReadonlySet<string>,
 ): ReadonlySet<string> {
   const ids = new Set<string>(sessionCarriedIds);
+  for (const id of priorOpenStableIds) ids.add(id);
   for (const unit of model.units) {
     for (const item of [...unit.columns.lastWeek.items, ...unit.columns.priorCommitments.items]) {
       if (item.stableId) ids.add(item.stableId);
@@ -233,8 +261,9 @@ function laneCarriedItems(
 export function collectCarriedItems(
   model: StatusOverviewModel,
   sessionCarriedIds: ReadonlySet<string>,
+  priorOpenStableIds: ReadonlySet<string> = EMPTY_IDS,
 ): readonly CarriedSummaryItem[] {
-  const sources = sourceStableIds(model, sessionCarriedIds);
+  const sources = sourceStableIds(model, sessionCarriedIds, priorOpenStableIds);
   if (sources.size === 0) return [];
   const raw = model.units.flatMap((unit) => [
     ...laneCarriedItems(unit.name, "current", unit.columns.currentWeek.items, sources),

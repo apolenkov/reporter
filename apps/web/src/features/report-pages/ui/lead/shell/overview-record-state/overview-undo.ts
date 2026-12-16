@@ -8,6 +8,7 @@ type UndoWeek = "current" | "next";
 export interface UndoTarget {
   readonly kind: "item" | "risk" | "decision" | "batch";
   readonly stableId: string;
+  readonly stableIds?: readonly string[] | undefined;
   readonly week?: UndoWeek | undefined;
 }
 export function undoFailureMessage(error: unknown): string {

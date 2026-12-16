@@ -12,11 +12,14 @@ function resolveStagesForProduct(
   editor: ReadyEditor,
   productId: string,
   preferred: readonly string[],
+  allowFallback: boolean,
 ): readonly string[] | null {
   const owned = ownedStagesForProject(editor.draft.section, productId);
   if (owned.length === 0) return null;
-  const kept = preferred.filter((stage) => owned.includes(stage));
-  if (kept.length > 0) return kept;
+  if (preferred.length > 0) {
+    return preferred.every((stage) => owned.includes(stage)) ? [...preferred] : null;
+  }
+  if (!allowFallback) return null;
   const firstOwned = owned.at(0);
   return firstOwned ? [firstOwned] : null;
 }
@@ -28,6 +31,7 @@ function buildKanbanItemForUnit(
     readonly unitId: string;
     readonly text: string;
     readonly preferredStages: readonly string[];
+    readonly allowStageFallback: boolean;
     readonly status: KanbanItem["status"];
     readonly stableId?: string | undefined;
     readonly pausedReason?: string | null | undefined;
@@ -38,7 +42,12 @@ function buildKanbanItemForUnit(
   const stableId = input.stableId ?? crypto.randomUUID();
   if (input.unitKind === "product") {
     const product = editor.view.viewModel.products.find((entry) => entry.id === input.unitId);
-    const stageNames = resolveStagesForProduct(editor, input.unitId, input.preferredStages);
+    const stageNames = resolveStagesForProduct(
+      editor,
+      input.unitId,
+      input.preferredStages,
+      input.allowStageFallback,
+    );
     if (!product || !stageNames) return null;
     return {
       id,
@@ -87,7 +96,12 @@ export function buildBatchCarryWeekItems(
   editor: ReadyEditor,
   candidates: readonly CarryCandidate[],
   targetWeek: "current" | "next",
-): { readonly nextItems: readonly KanbanItem[]; readonly addedCount: number } {
+): {
+  readonly nextItems: readonly KanbanItem[];
+  readonly addedCount: number;
+  readonly blockedCount: number;
+  readonly carriedStableIds: readonly string[];
+} {
   const existing =
     targetWeek === "current"
       ? editor.view.viewModel.ownCurrentWeekItems
@@ -109,6 +123,7 @@ export function buildBatchCarryWeekItems(
         unitId: candidate.unitId,
         text: candidate.text,
         preferredStages: candidate.stageNames,
+        allowStageFallback: false,
         status: carryStatusFor(candidate, targetWeek),
         stableId: candidate.stableId,
         pausedReason: candidate.pausedReason,
@@ -119,6 +134,10 @@ export function buildBatchCarryWeekItems(
   return {
     nextItems: [...existing, ...created],
     addedCount: created.length,
+    blockedCount: eligible.length - created.length,
+    carriedStableIds: created
+      .map((entry) => entry.stableId)
+      .filter((id): id is string => typeof id === "string" && id.length > 0),
   };
 }
 
@@ -169,6 +188,7 @@ export function buildPastedWeekItems(
         unitId: target.unitId,
         text,
         preferredStages,
+        allowStageFallback: true,
         status,
       }),
     )

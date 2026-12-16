@@ -198,6 +198,14 @@ export function useOverviewUndo(
   return { write, commit, announce, latestUndo };
 }
 
+function targetStableIds(target: UndoTarget): readonly string[] {
+  return target.stableIds ?? [target.stableId];
+}
+
+function hasUnsentReply(scope: ItemReplyScope | null, sectionId: string, target: UndoTarget) {
+  return targetStableIds(target).some((id) => !!scope?.store.read(`${sectionId}:${id}`).value);
+}
+
 function executeUndo(
   offer: ConfirmedUndo,
   ready: ReadyEditor | null,
@@ -216,7 +224,7 @@ function executeUndo(
   const changed =
     offer.changed || offer.signature !== workSignature(ready.draft.section, offer.target);
   const reason = undoRefusal({
-    ownEditor: environment.editingId === offer.target.stableId,
+    ownEditor: targetStableIds(offer.target).includes(environment.editingId ?? ""),
     deletion: offer.deletion === true,
     occupied:
       offer.restoreWeek &&
@@ -227,8 +235,7 @@ function executeUndo(
         : undefined,
     saving: ready.draft.autosave.isInFlight || ready.outcomes.pending,
     editing: open,
-    reply: !!scope?.store.read(`${ready.draft.section.reportSectionId}:${offer.target.stableId}`)
-      .value,
+    reply: hasUnsentReply(scope, ready.draft.section.reportSectionId, offer.target),
     changed: changed || !!ready.draft.saveRecovery,
   });
   if (reason) {

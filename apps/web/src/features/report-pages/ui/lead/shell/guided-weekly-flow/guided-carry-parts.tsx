@@ -205,6 +205,14 @@ function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate })
           Pause reason: {candidate.pausedReason}
         </p>
       ) : null}
+      {candidate.carryDisabledReason ? (
+        <p
+          id={`carry-reason-${candidate.stableId}`}
+          className="break-words text-xs text-[var(--color-muted-foreground)]"
+        >
+          {candidate.carryDisabledReason}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -240,15 +248,18 @@ export function CandidateRow({
         className="flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:justify-between sm:gap-3"
       >
         <div className="flex w-full min-w-0 flex-1 items-start gap-3 sm:w-auto">
-          {candidate.batchEligible && (
+          {(candidate.batchEligible || candidate.carryDisabledReason) && (
             <span className="flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] -ml-2 -mt-1 shrink-0 items-start justify-center pt-2">
               <input
                 type="checkbox"
-                checked={checked}
-                disabled={disabled}
+                checked={candidate.batchEligible && checked}
+                disabled={disabled || !candidate.batchEligible}
                 aria-label={`Select to carry: ${candidate.text}`}
+                aria-describedby={
+                  candidate.carryDisabledReason ? `carry-reason-${candidate.stableId}` : undefined
+                }
                 onChange={() => onToggle(candidate.stableId)}
-                className="relative size-4 cursor-pointer accent-[var(--color-primary)] before:absolute before:-inset-[14px] before:content-['']"
+                className="relative size-4 cursor-pointer accent-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-45 before:absolute before:-inset-[14px] before:content-['']"
               />
             </span>
           )}

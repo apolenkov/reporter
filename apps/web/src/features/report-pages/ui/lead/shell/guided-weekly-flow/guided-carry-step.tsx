@@ -16,7 +16,7 @@ interface GuidedCarryStepProps {
   readonly onBatchCarry: (
     candidates: readonly CarryCandidate[],
     targetWeek: "current" | "next",
-  ) => Promise<boolean>;
+  ) => Promise<readonly string[]>;
   readonly onVerdict: VerdictHandler;
   readonly onKeptNext: (item: StatusOverviewItem) => void;
   readonly onOpenWork: (item: OpenWorkRegisterItem) => void;
@@ -146,9 +146,10 @@ export function GuidedCarryStep({
 
   const confirmCarry = async () => {
     if (!confirmTarget || activeSelected.length === 0) return;
-    const saved = await onBatchCarry(activeSelected, confirmTarget);
-    if (saved) {
-      setSelectedIds(new Set());
+    const carriedIds = await onBatchCarry(activeSelected, confirmTarget);
+    if (carriedIds.length > 0) {
+      const carried = new Set(carriedIds);
+      setSelectedIds((prev) => new Set([...prev].filter((id) => !carried.has(id))));
       setConfirmTarget(null);
     }
   };
