@@ -245,7 +245,11 @@ test("production documents the browser DSN as a build-time input", () => {
 test("local checks retain the former CI verification routes", () => {
   assert.equal(
     packageJson.scripts["check:push"],
-    "pnpm --filter @weeklyreport/api db:generate && pnpm check && pnpm spec:check && pnpm audit:dependencies && pnpm scan:secrets",
+    "node --import tsx scripts/gates/push-checks/check-push.ts",
+  );
+  assert.equal(
+    packageJson.scripts["check:full"],
+    "node --import tsx scripts/gates/push-checks/check-push.ts --full",
   );
   assert.equal(
     packageJson.scripts.check,
@@ -275,6 +279,7 @@ test("local checks retain the former CI verification routes", () => {
   assert.match(scanner, /assertControl\("fail", "history-only secret, history"/u);
   assert.match(read("lefthook.yml"), /unset \$\(git rev-parse --local-env-vars\);/u);
   assert.match(read("lefthook.yml"), /pnpm check:push/u);
+  assert.match(read("lefthook.yml"), /use_stdin: true/u);
   assert.doesNotMatch(
     gitlabContent,
     /\n(?:quality|coverage|api-integration|migrate-reset|production-build|secret-scan|dependency-scan|renovate|node-toolchain):/u,
