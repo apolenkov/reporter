@@ -26,6 +26,7 @@ import { buildBatchCarryWeekItems, buildPastedWeekItems } from "./guided-weekly-
 const WEEK_ITEMS_PATCH_KIND = "week-items" as const;
 
 export interface GuidedWeeklyFlowHandle {
+  readonly reportId: string;
   readonly step: GuidedWeeklyStep;
   readonly setStep: (step: GuidedWeeklyStep) => void;
   readonly candidates: readonly CarryCandidate[];
@@ -296,6 +297,7 @@ export function useGuidedWeeklyFlow(args: UseGuidedWeeklyFlowArgs): GuidedWeekly
   };
 
   return {
+    reportId,
     step,
     setStep: (nextStep) => update(reportId, () => ({ chosenStep: nextStep })),
     candidates,

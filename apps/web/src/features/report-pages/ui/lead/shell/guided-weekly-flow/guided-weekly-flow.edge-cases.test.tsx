@@ -383,3 +383,70 @@ it("resets keptNextIds when switching reports without unmounting the overview co
   expect(within(reloadedList).getByText("Next work")).toBeVisible();
   expect(within(reloadedList).getByRole("button", { name: "Next week" })).toBeVisible();
 });
+
+function CarrySwitchHarness({ secondReportId }: { readonly secondReportId: string }) {
+  const [reportId, setReportId] = useState(REPORT_ID);
+  const trpc = useTRPC();
+  const editor = useLeadFormEditor({ reportId: REPORT_ID, mode: "overview" });
+  const overviewQ = useQuery({
+    ...trpc.leadForm.statusOverview.queryOptions({ reportId }),
+    placeholderData: (previous) => previous,
+  });
+  if (!overviewQ.data) return null;
+  return (
+    <>
+      <button type="button" onClick={() => setReportId(secondReportId)}>
+        Switch report
+      </button>
+      <LeadStatusOverviewContent
+        targetReportId={reportId}
+        output={{ ...overviewQ.data, current: { ...overviewQ.data.current, reportId } }}
+        editor={editor}
+        refreshError={false}
+        onRefresh={() => undefined}
+      />
+    </>
+  );
+}
+
+it("resets carry step selection and confirmation when switching reports on the same mounted shell", async () => {
+  const user = userEvent.setup();
+  const secondReportId = "a0000000-0000-4000-8000-000000000501";
+  const sharedPriorItem: ReportSectionReadModel["items"][number] = {
+    id: "a0000000-0000-4000-8000-000000000571",
+    stableId: "a0000000-0000-4000-8000-000000000572",
+    projectId: PROJECT_ID,
+    activityId: null,
+    type: "current",
+    text: "Finish gateway migration",
+    tag: "delivery",
+    workflowStatus: "in_progress",
+    carriedOver: false,
+    stageNames: ["Development"],
+  };
+
+  render(
+    <Wrapper predecessorItem={sharedPriorItem}>
+      <CarrySwitchHarness secondReportId={secondReportId} />
+    </Wrapper>,
+  );
+
+  const carryStep = await screen.findByTestId("guided-carry-step");
+  const checkbox = within(carryStep).getByRole("checkbox", {
+    name: "Select to carry: Finish gateway migration",
+  });
+  await user.click(checkbox);
+  expect(checkbox).toBeChecked();
+  await user.click(within(carryStep).getByRole("button", { name: "Carry to This week (1)" }));
+  expect(within(carryStep).getByRole("button", { name: "Confirm carry" })).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "Switch report" }));
+
+  const nextCarryStep = await screen.findByTestId("guided-carry-step");
+  expect(
+    within(nextCarryStep).getByRole("checkbox", {
+      name: "Select to carry: Finish gateway migration",
+    }),
+  ).not.toBeChecked();
+  expect(within(nextCarryStep).queryByRole("button", { name: "Confirm carry" })).toBeNull();
+});

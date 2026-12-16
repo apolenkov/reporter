@@ -86,6 +86,7 @@ export function GuidedWeeklyShell({
       />
       {guided.step === "carry" && (
         <GuidedCarryStep
+          key={guided.reportId}
           candidates={guided.candidates}
           carriedItems={guided.carriedItems}
           busy={guided.carryBusy}
