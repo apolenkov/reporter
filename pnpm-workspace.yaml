@@ -66,7 +66,7 @@ overrides:
   # prisma > @prisma/config pins 3.20.0, so the floor is the patched release.
   effect: ">=3.22.1 <4"
   # Keep the Vite peer resolution identical across workspace test consumers.
-  vite: "8.3.5"
+  vite: "8.3.8"
   # Keep both brace-expansion ranges: the graph contains incompatible 1.x and
   # 5.x consumers, so one cross-major override would be unsafe.
   "brace-expansion@<2": ">=1.1.21 <2"
