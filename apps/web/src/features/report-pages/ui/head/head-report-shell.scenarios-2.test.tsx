@@ -1,3 +1,5 @@
+import { describe, expect, it, vi } from "vitest";
+
 vi.mock("../../../slides", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../slides")>();
   return {
@@ -126,7 +128,6 @@ import "@testing-library/jest-dom/vitest";
 import { useQuery } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
 
 import { makeQueryState } from "../../../../test-utils/query-state";
 import { HeadReportShell } from "./head-report-shell";

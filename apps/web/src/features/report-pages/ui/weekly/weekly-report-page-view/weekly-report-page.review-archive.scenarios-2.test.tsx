@@ -1,3 +1,5 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
   invalidateLeadForm: vi.fn(),
@@ -26,7 +28,6 @@ vi.mock("next/navigation", () => ({
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TRPCClientError } from "@trpc/client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { invalidatePeriodLifecycle } from "../../../../../shared/lib/query/cache-keys";
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";

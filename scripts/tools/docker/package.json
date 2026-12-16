@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "dependencies": {
+    "pnpm": "12.16.1",
+    "turbo": "2.11.10"
+  }
+}

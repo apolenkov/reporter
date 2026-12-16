@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterAll, beforeAll, test } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
+
+import { AGENT_BROWSER_VERSION } from "../../../e2e/setup/agent-browser-version.js";
 
 // Control for the CI `dependency-scan` gate: `pnpm audit --audit-level high`
 // must exit nonzero for a high/critical advisory and for an unreachable
@@ -106,4 +108,30 @@ test("an unreachable audit endpoint fails the audit", async () => {
 test("a clean answer passes the audit", async () => {
   answer = {};
   assert.equal(await audit(registry), 0);
+});
+
+const read = (file: string): string => readFileSync(file, "utf8");
+
+test.each(["Dockerfile.api", "Dockerfile.web"])("%s installs the locked build tools", (file) => {
+  const source = read(file);
+  expect(source).toContain("COPY scripts/tools/docker/ /opt/build-tools/");
+  expect(source).toContain("RUN cd /opt/build-tools && npm ci");
+  expect(source).toContain("/opt/build-tools/node_modules/.bin:");
+});
+
+test("CI installs the locked browser release", () => {
+  expect(read(".github/workflows/ci.yml")).toContain("cd scripts/tools/browser && npm ci");
+  const manifest = JSON.parse(read("scripts/tools/browser/package.json")) as {
+    dependencies: Record<string, string>;
+  };
+  expect(manifest.dependencies["agent-browser"]).toBe(AGENT_BROWSER_VERSION);
+});
+
+test.each(["docker", "browser"])("%s checks every package against SHA-512", (tool) => {
+  const lock = JSON.parse(read(`scripts/tools/${tool}/package-lock.json`)) as {
+    packages: Record<string, { integrity?: string }>;
+  };
+  const entries = Object.entries(lock.packages).filter(([path]) => path !== "");
+  expect(entries.length).toBeGreaterThan(0);
+  for (const [, entry] of entries) expect(entry.integrity).toMatch(/^sha512-[A-Za-z0-9+/]{86}==$/u);
 });

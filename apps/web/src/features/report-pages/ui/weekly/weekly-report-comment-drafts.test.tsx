@@ -1,4 +1,5 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import { describe, expect, it, vi } from "vitest";
 
 import { ActivityStatusStrip } from "../../../report-sections";
 import type { AccordionReviewContext } from "../../../review";
@@ -50,7 +51,6 @@ vi.mock("./weekly-report-content/weekly-report-page-content", () => ({
 import "@testing-library/jest-dom/vitest";
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
 
 import { shortItemLabel } from "../../../../shared/lib/format/short-label";
 import { createDemoSection } from "../../../../test-utils/fixtures";

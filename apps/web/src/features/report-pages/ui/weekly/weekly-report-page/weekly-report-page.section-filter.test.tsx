@@ -1,3 +1,5 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { toastError, toastSuccess } from "./weekly-report-page.section-filter.test-support";
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
@@ -27,7 +29,6 @@ vi.mock("next/navigation", () => ({
 import { screen, waitFor, waitForElementToBeRemoved, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { buildEscalationsFromReadSections } from "@weeklyreport/shared";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";
 import type { ReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";

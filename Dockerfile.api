@@ -4,7 +4,9 @@
 # Node 26 does not ship Corepack, so pnpm is installed with npm — the pin is
 # held against package.json's packageManager by scripts/gates/environment/check-runtime-node-sync.ts.
 FROM node:26.13.0-trixie@sha256:6d2c7d5d074bf72f81ddc252b4fbb5d625bc028eeda49cb4b8c2ff8eda1ee617 AS base
-RUN npm install -g pnpm@12.16.1 turbo@2.11.10
+COPY scripts/tools/docker/ /opt/build-tools/
+RUN cd /opt/build-tools && npm ci --no-audit --no-fund
+ENV PATH="/opt/build-tools/node_modules/.bin:${PATH}"
 
 # Stage 2: Prune monorepo for api workspace
 FROM base AS pruner

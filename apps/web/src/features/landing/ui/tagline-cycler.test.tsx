@@ -24,6 +24,19 @@ describe("LANDING_TAGLINES", () => {
 });
 
 describe("TaglineCycler", () => {
+  it("redraws a value past the last phrase", () => {
+    const draw = vi
+      .spyOn(crypto, "getRandomValues")
+      .mockReturnValueOnce(new Uint8Array([0xff]))
+      .mockReturnValue(new Uint8Array([0x82]));
+    try {
+      render(<TaglineCycler />);
+      expect(screen.getByRole("paragraph").textContent).toBe(LANDING_TAGLINES[2]);
+    } finally {
+      draw.mockRestore();
+    }
+  });
+
   it("renders one of the taglines on mount", () => {
     render(<TaglineCycler />);
     const el = screen.getByRole("paragraph");

@@ -9,12 +9,20 @@ import { LANDING_TAGLINES } from "./landing-page.constants";
 export const TAGLINE_VISIBLE_MS = 3000;
 export const TAGLINE_FADE_MS = 250;
 
+// Smallest all-ones mask that covers every phrase index.
+const INDEX_MASK = 2 ** Math.ceil(Math.log2(LANDING_TAGLINES.length)) - 1;
+
 function randomIndex(): number {
-  const [value = 0] = crypto.getRandomValues(new Uint32Array(1));
-  return value % LANDING_TAGLINES.length;
+  const draw = new Uint8Array(1);
+  // Redraw values past the last phrase so every phrase has equal probability.
+  for (;;) {
+    const [value = 0] = crypto.getRandomValues(draw);
+    const index = value & INDEX_MASK;
+    if (index < LANDING_TAGLINES.length) return index;
+  }
 }
 
-const nextTaglineIndex = (i: number): number => (i + 1) % LANDING_TAGLINES.length;
+const nextTaglineIndex = (i: number): number => (i + 1 === LANDING_TAGLINES.length ? 0 : i + 1);
 
 // setTimeout chain instead of setInterval: each tick re-arms itself, so at
 // any instant exactly one timer is live and cleanup is a single clearTimeout.
