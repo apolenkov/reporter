@@ -8,6 +8,11 @@ import {
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import type { CarryCandidate } from "./guided-weekly-model";
 
+function compareLexAsc(left: string, right: string): number {
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
+}
+
 function resolveStagesForProduct(
   editor: ReadyEditor,
   productId: string,
@@ -181,8 +186,9 @@ export function buildPastedWeekItems(
       : editor.view.viewModel.ownNextWeekItems;
   const preferredStages = target.stageName ? [target.stageName] : [];
   const status: KanbanItem["status"] = target.source === "next" ? "planned" : "in-progress";
+  const stableIds = validated.validLines.map(() => crypto.randomUUID()).toSorted(compareLexAsc);
   const created = validated.validLines
-    .map((text) =>
+    .map((text, index) =>
       buildKanbanItemForUnit(editor, {
         unitKind: target.unitKind,
         unitId: target.unitId,
@@ -190,6 +196,7 @@ export function buildPastedWeekItems(
         preferredStages,
         allowStageFallback: true,
         status,
+        stableId: stableIds[index],
       }),
     )
     .filter((entry): entry is KanbanItem => entry !== null);
