@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WeeklyReport — недельная форма (макет)</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="weekly-form.css" />
+    <link rel="stylesheet" href="preview.css" />
+    <link rel="stylesheet" href="responsive.css" />
+  </head>
+  <body>
+    <div id="app-shell" class="app">
+      <header class="app-header">
+        <div class="header-main">
+          <div class="brand-line">
+            <span class="brand-mark" aria-hidden="true">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 4h14v16l-7-4-7 4V4Z" />
+              </svg>
+            </span>
+            <span>WeeklyReport</span>
+            <span class="brand-sep" aria-hidden="true">/</span>
+            <span class="pill pill-draft">Черновик лида</span>
+          </div>
+          <h1>Мой отчёт <span class="week-title">Неделя 14–20 декабря 2026</span></h1>
+          <div class="context-row">
+            <span class="context-pill">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M16 3v4M8 3v4M3 11h18" />
+              </svg>
+              <span class="context-label">Неделя:</span> 14–20 дек
+            </span>
+            <span class="group-select-wrap">
+              <label for="group-select" class="context-label">Группа:</label>
+              <select id="group-select" aria-label="Группа отчёта">
+                <option value="platform">Платформа</option>
+                <option value="growth">Рост</option>
+              </select>
+            </span>
+            <span class="context-pill">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" />
+              </svg>
+              <span class="context-label">Мой раздел:</span> Анна Соколова
+            </span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div
+            id="save-badge"
+            class="save-badge is-saved"
+            role="status"
+            aria-live="polite"
+            title="Черновик хранится локально в localStorage этого браузера"
+          ></div>
+          <div class="action-buttons">
+            <button
+              id="undo-btn"
+              type="button"
+              class="btn btn-secondary"
+              aria-label="Отменить последнее действие"
+              title="Нет действий для отмены"
+              disabled
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+              </svg>
+              <span id="undo-label">Отменить</span>
+            </button>
+            <button id="preview-btn" type="button" class="btn btn-primary">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              Предпросмотр отчёта
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content">
+        <div class="week-switch-bar">
+          <div class="week-switch" role="tablist" aria-label="Неделя">
+            <button
+              id="tab-previous"
+              type="button"
+              class="week-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-previous"
+              tabindex="-1"
+            >
+              Прошлая неделя
+              <span id="tab-prev-count" class="tab-count" aria-hidden="true"></span>
+            </button>
+            <button
+              id="tab-current"
+              type="button"
+              class="week-tab"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-current"
+              tabindex="0"
+            >
+              Эта неделя
+              <span id="tab-cur-count" class="tab-count" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="board" id="board" data-active-week="current">
+          <section
+            id="panel-previous"
+            class="column previous-column"
+            role="tabpanel"
+            aria-labelledby="tab-previous"
+          >
+            <div class="column-head">
+              <div>
+                <div class="column-eyebrow">Прошлая неделя</div>
+                <h2 class="column-title">7–13 декабря</h2>
+              </div>
+              <span id="previous-count" class="pill pill-neutral"></span>
+            </div>
+            <p class="column-hint">
+              Прошлый отчёт зафиксирован и не меняется. Отметьте незаконченные пункты, чтобы
+              перенести их в «Эту неделю».
+            </p>
+            <div id="transfer-toolbar" class="transfer-toolbar"></div>
+            <div id="transfer-confirm"></div>
+            <ul id="prev-list" class="prev-list" aria-label="Пункты прошлой недели"></ul>
+          </section>
+
+          <section
+            id="panel-current"
+            class="column current-column"
+            role="tabpanel"
+            aria-labelledby="tab-current"
+          >
+            <div class="column-head">
+              <div>
+                <div class="column-eyebrow">Эта неделя</div>
+                <h2 class="column-title">14–20 декабря</h2>
+              </div>
+              <span id="current-count" class="pill pill-success"></span>
+            </div>
+            <div class="composer">
+              <label class="sr-only" for="quick-input"
+                >Быстрый ввод: итог или следующий пункт</label
+              >
+              <div class="composer-field">
+                <input
+                  id="quick-input"
+                  type="text"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                  placeholder="Итог или следующий пункт…"
+                  aria-describedby="composer-hint composer-status"
+                />
+                <button id="add-btn" type="button" class="btn btn-primary btn-small">
+                  Добавить
+                </button>
+              </div>
+              <div class="composer-hint" id="composer-hint">
+                <kbd>Enter</kbd> — добавить пункт, фокус останется в поле. Вставка нескольких строк
+                разобьёт их на отдельные пункты.
+              </div>
+              <div
+                class="composer-status"
+                id="composer-status"
+                role="status"
+                aria-live="polite"
+              ></div>
+            </div>
+            <ul id="current-list" class="current-list" aria-label="Пункты текущей недели"></ul>
+            <div id="current-empty" class="empty-state" hidden>
+              <strong>На этой неделе пока пусто</strong>
+              <p>
+                Введите итог или следующий пункт в поле быстрого ввода и нажмите Enter — пункт
+                появится здесь и сохранится локально.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div id="preview-modal" class="modal-backdrop" hidden>
+      <div
+        class="preview-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="preview-title"
+        tabindex="-1"
+      >
+        <div class="preview-top">
+          <div>
+            <div class="preview-eyebrow">Предпросмотр · готовый свод для руководителя</div>
+            <h2 id="preview-title">Свод для руководителя</h2>
+            <p class="preview-sub">
+              Так раздел увидят в итоговом отчёте после отправки. Здесь только чтение — ваш ввод в
+              черновике не теряется.
+            </p>
+          </div>
+          <button id="preview-close" type="button" class="btn btn-secondary">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            К черновику
+          </button>
+        </div>
+        <div id="preview-paper" class="preview-paper"></div>
+        <div class="preview-footer">
+          <div id="send-note" class="preview-note" role="alert" aria-live="assertive"></div>
+          <div class="preview-actions">
+            <button id="send-btn" type="button" class="btn btn-primary">
+              Отправить руководителю
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="data.js"></script>
+    <script src="storage.js"></script>
+    <script src="rendering.js"></script>
+    <script src="actions.js"></script>
+    <script src="preview.js"></script>
+    <script src="events.js"></script>
+  </body>
+</html>
