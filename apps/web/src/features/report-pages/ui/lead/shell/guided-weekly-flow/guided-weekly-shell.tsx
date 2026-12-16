@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import type {
@@ -28,6 +29,29 @@ interface GuidedWeeklyShellProps {
   readonly writeBody: JSX.Element;
 }
 
+function GuidedWriteStepBar({
+  disabled,
+  onContinueToPreview,
+}: {
+  readonly disabled: boolean;
+  readonly onContinueToPreview: () => void;
+}) {
+  return (
+    <div className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--color-border-strong)] bg-[var(--color-card)] px-4 py-3">
+      <div className="min-w-0">
+        <h2 className="text-base font-semibold text-[var(--color-foreground)]">Write &amp; plan</h2>
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          Add this week&apos;s updates and next week&apos;s plans. Paste multiple lines to split
+          them into items.
+        </p>
+      </div>
+      <Button type="button" disabled={disabled} onClick={onContinueToPreview}>
+        Continue to Step 3: Preview &amp; submit
+      </Button>
+    </div>
+  );
+}
+
 export function GuidedWeeklyShell({
   active,
   guided,
@@ -53,6 +77,7 @@ export function GuidedWeeklyShell({
       <GuidedStepper
         activeStep={guided.step}
         openCarryCount={guided.candidates.length}
+        carriedCount={guided.carriedItems.length}
         currentCount={currentCount}
         nextCount={nextCount}
         blockerCount={readiness.blockingIssues.length}
@@ -62,6 +87,7 @@ export function GuidedWeeklyShell({
       {guided.step === "carry" && (
         <GuidedCarryStep
           candidates={guided.candidates}
+          carriedItems={guided.carriedItems}
           busy={guided.carryBusy}
           actionsDisabled={!canStartAction}
           onBatchCarry={guided.batchCarry}
@@ -71,7 +97,15 @@ export function GuidedWeeklyShell({
           onContinue={() => guided.setStep("write")}
         />
       )}
-      {guided.step === "write" && writeBody}
+      {guided.step === "write" && (
+        <>
+          <GuidedWriteStepBar
+            disabled={pendingInput}
+            onContinueToPreview={() => guided.setStep("preview")}
+          />
+          {writeBody}
+        </>
+      )}
       {guided.step === "preview" && (
         <GuidedPreviewStep
           model={model}

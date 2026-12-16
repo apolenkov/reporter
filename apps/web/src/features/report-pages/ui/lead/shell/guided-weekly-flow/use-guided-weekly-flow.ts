@@ -15,7 +15,9 @@ import type {
   OverviewUndoWrite,
 } from "../use-overview-record-editor/use-overview-undo";
 import {
+  type CarriedSummaryItem,
   type CarryCandidate,
+  collectCarriedItems,
   collectCarryCandidates,
   type GuidedWeeklyStep,
 } from "./guided-weekly-model";
@@ -27,6 +29,7 @@ export interface GuidedWeeklyFlowHandle {
   readonly step: GuidedWeeklyStep;
   readonly setStep: (step: GuidedWeeklyStep) => void;
   readonly candidates: readonly CarryCandidate[];
+  readonly carriedItems: readonly CarriedSummaryItem[];
   readonly carryBusy: boolean;
   readonly keptNextStableIds: ReadonlySet<string>;
   readonly pasteStatusByKey: Readonly<Record<string, string>>;
@@ -52,19 +55,21 @@ function executeBatchCarry({
   targetWeek,
   commitBatch,
   onKeepNextIds,
+  onRecordCarried,
 }: {
   readonly editor: ReadyEditor;
   readonly selected: readonly CarryCandidate[];
   readonly targetWeek: "current" | "next";
   readonly commitBatch: (change: OverviewCommitChange) => Promise<boolean>;
   readonly onKeepNextIds: (ids: readonly string[], keep: boolean) => void;
+  readonly onRecordCarried: (ids: readonly string[]) => void;
 }): Promise<boolean> {
   const { nextItems, addedCount } = buildBatchCarryWeekItems(editor, selected, targetWeek);
   if (addedCount === 0) {
     toast.info("Selected items are already in this week's report.");
     return Promise.resolve(false);
   }
-  const carriedNextIds = targetWeek === "next" ? selected.map((entry) => entry.stableId) : [];
+  const selectedIds = selected.map((entry) => entry.stableId);
   const weekLabel = targetWeek === "current" ? "This week" : "Next week";
   return commitBatch({
     section: editor.draft.section,
@@ -72,7 +77,10 @@ function executeBatchCarry({
     patch: { kind: WEEK_ITEMS_PATCH_KIND, week: targetWeek, items: nextItems },
     message: `Carried ${itemCountText(addedCount)} to ${weekLabel}.`,
   }).then((saved) => {
-    if (saved && carriedNextIds.length > 0) onKeepNextIds(carriedNextIds, true);
+    if (saved) {
+      onRecordCarried(selectedIds);
+      if (targetWeek === "next") onKeepNextIds(selectedIds, true);
+    }
     return saved;
   });
 }
@@ -167,6 +175,15 @@ function applyPasteStatus(
   return { ...prev, [key]: message };
 }
 
+interface UseGuidedWeeklyFlowArgs {
+  readonly editor: ReadyEditor | null;
+  readonly model: StatusOverviewModel;
+  readonly openWorkItems: readonly OpenWorkRegisterItem[];
+  readonly pendingInput: boolean;
+  readonly writeWithUndo: (change: OverviewUndoWrite) => Promise<boolean>;
+  readonly commitBatch: (change: OverviewCommitChange) => Promise<boolean>;
+}
+
 export function useGuidedWeeklyFlow({
   editor,
   model,
@@ -174,16 +191,10 @@ export function useGuidedWeeklyFlow({
   pendingInput,
   writeWithUndo,
   commitBatch,
-}: {
-  readonly editor: ReadyEditor | null;
-  readonly model: StatusOverviewModel;
-  readonly openWorkItems: readonly OpenWorkRegisterItem[];
-  readonly pendingInput: boolean;
-  readonly writeWithUndo: (change: OverviewUndoWrite) => Promise<boolean>;
-  readonly commitBatch: (change: OverviewCommitChange) => Promise<boolean>;
-}): GuidedWeeklyFlowHandle {
+}: UseGuidedWeeklyFlowArgs): GuidedWeeklyFlowHandle {
   const [chosenStep, setChosenStep] = useState<GuidedWeeklyStep | null>(null);
   const [keptNextIds, setKeptNextIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [sessionCarriedIds, setSessionCarriedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [carryBusy, setCarryBusy] = useState(false);
   const [pasteStatusByKey, setPasteStatusByKey] = useState<Readonly<Record<string, string>>>({});
 
@@ -192,6 +203,7 @@ export function useGuidedWeeklyFlow({
     openWorkItems,
     keptNextIds,
   );
+  const carriedItems = collectCarriedItems(model, sessionCarriedIds);
   const step: GuidedWeeklyStep = chosenStep ?? (predecessorCount > 0 ? "carry" : "write");
   const updateKeptNextIds = (ids: readonly string[], keep: boolean) =>
     setKeptNextIds((prev) => applyKeptIds(prev, ids, keep));
@@ -215,6 +227,7 @@ export function useGuidedWeeklyFlow({
         targetWeek,
         commitBatch,
         onKeepNextIds: updateKeptNextIds,
+        onRecordCarried: (ids) => setSessionCarriedIds((prev) => applyKeptIds(prev, ids, true)),
       });
     } finally {
       setCarryBusy(false);
@@ -242,6 +255,7 @@ export function useGuidedWeeklyFlow({
     step,
     setStep: setChosenStep,
     candidates,
+    carriedItems,
     carryBusy,
     keptNextStableIds: keptNextIds,
     pasteStatusByKey,

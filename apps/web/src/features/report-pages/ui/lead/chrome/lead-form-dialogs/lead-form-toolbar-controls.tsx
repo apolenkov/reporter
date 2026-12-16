@@ -55,6 +55,7 @@ interface LeadFormToolbarControlsProps extends PeriodAndVisibilityProps {
 
 interface LeadOverviewToolbarControlsProps extends PeriodAndVisibilityProps {
   readonly completion?: ReactNode;
+  readonly fallbackPeriodLabel?: string | undefined;
 }
 
 export const canShowLeadReportAssistant = (role: Role | null | undefined): boolean =>
@@ -128,6 +129,7 @@ export function LeadFormToolbarControls({
 
 export function LeadOverviewToolbarControls({
   completion,
+  fallbackPeriodLabel,
   viewModel,
   leadSubmittedAt,
   showArchivePeriods,
@@ -154,6 +156,7 @@ export function LeadOverviewToolbarControls({
               leadSubmittedAt={leadSubmittedAt}
               showArchivePeriods={showArchivePeriods}
               onShowArchivePeriodsChange={onShowArchivePeriodsChange}
+              fallbackPeriodLabel={fallbackPeriodLabel}
             />
           </div>
           {completion}
@@ -188,6 +191,7 @@ interface ToolbarPeriodClusterProps {
   readonly leadSubmittedAt: LeadSubmittedAt;
   readonly showArchivePeriods: boolean;
   readonly onShowArchivePeriodsChange: (next: boolean) => void;
+  readonly fallbackPeriodLabel?: string | undefined;
 }
 
 // Period navigation (and the show-archived filter) anchor the left; the view
@@ -200,6 +204,7 @@ export function ToolbarPeriodCluster({
   leadSubmittedAt,
   showArchivePeriods,
   onShowArchivePeriodsChange,
+  fallbackPeriodLabel,
 }: ToolbarPeriodClusterProps): JSX.Element {
   return (
     <div data-testid="toolbar-period-cluster" className={LEAD_TOOLBAR_PERIOD_CLUSTER_CLASS}>
@@ -209,6 +214,7 @@ export function ToolbarPeriodCluster({
           periods={viewModel.visiblePeriods}
           showLeadSubmissionMarkers
           leadSubmittedAt={leadSubmittedAt}
+          fallbackLabel={fallbackPeriodLabel}
         />
       </div>
       {viewModel.hasArchivedPeriods && (

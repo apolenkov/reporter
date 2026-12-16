@@ -251,10 +251,17 @@ body:has([data-slot="dialog-content"][data-state="open"])
 .overview-column-headings,
 .overview-week-tabs {
   position: sticky;
-  top: var(--sticky-toolbar-offset, 0);
-  z-index: 2;
+  top: 0;
+  z-index: 10;
   background-color: var(--color-card);
   box-shadow: 0 1px var(--color-border-subtle);
+}
+
+@media (width >= 48rem) {
+  .overview-column-headings,
+  .overview-week-tabs {
+    top: var(--sticky-toolbar-height, 3.75rem);
+  }
 }
 
 .overview-week-grid {

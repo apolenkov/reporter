@@ -7,6 +7,14 @@ import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-r
 
 export type GuidedWeeklyStep = "carry" | "write" | "preview";
 
+export interface CarriedSummaryItem {
+  readonly stableId: string;
+  readonly text: string;
+  readonly unitName: string;
+  readonly stageNames: readonly string[];
+  readonly destination: "current" | "next";
+}
+
 export interface CarryCandidate {
   readonly id: string;
   readonly stableId: string;
@@ -187,4 +195,56 @@ export function collectCarryCandidates(
     all: deduplicateByStableId([...predecessor, ...earlier]),
     predecessorCount: predecessor.length,
   };
+}
+
+function sourceStableIds(
+  model: StatusOverviewModel,
+  sessionCarriedIds: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const ids = new Set<string>(sessionCarriedIds);
+  for (const unit of model.units) {
+    for (const item of [...unit.columns.lastWeek.items, ...unit.columns.priorCommitments.items]) {
+      if (item.stableId) ids.add(item.stableId);
+    }
+  }
+  return ids;
+}
+
+function laneCarriedItems(
+  unitName: string,
+  destination: "current" | "next",
+  items: readonly StatusOverviewItem[],
+  sources: ReadonlySet<string>,
+): readonly CarriedSummaryItem[] {
+  return items
+    .filter(
+      (item): item is StatusOverviewItem & { readonly stableId: string } =>
+        item.stableId !== null && item.resolution === null && sources.has(item.stableId),
+    )
+    .map((item) => ({
+      stableId: item.stableId,
+      text: item.text,
+      unitName,
+      stageNames: item.stageNames,
+      destination,
+    }));
+}
+
+export function collectCarriedItems(
+  model: StatusOverviewModel,
+  sessionCarriedIds: ReadonlySet<string>,
+): readonly CarriedSummaryItem[] {
+  const sources = sourceStableIds(model, sessionCarriedIds);
+  if (sources.size === 0) return [];
+  const raw = model.units.flatMap((unit) => [
+    ...laneCarriedItems(unit.name, "current", unit.columns.currentWeek.items, sources),
+    ...laneCarriedItems(unit.name, "next", unit.columns.nextWeek.items, sources),
+  ]);
+  const seen = new Set<string>();
+  return raw.filter((entry) => {
+    const key = `${entry.stableId}:${entry.destination}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }

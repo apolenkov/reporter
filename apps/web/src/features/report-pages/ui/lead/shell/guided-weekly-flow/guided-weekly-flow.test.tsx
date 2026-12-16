@@ -66,6 +66,9 @@ it("defaults to Step 2 without carry items and hides the stepper on submitted re
     </Wrapper>,
   );
   expect(await screen.findByRole("navigation", { name: "Weekly report steps" })).toBeVisible();
+  expect(screen.getByRole("combobox", { name: "Select reporting period" })).toHaveTextContent(
+    /Aug 31/,
+  );
   expect(screen.queryByTestId("guided-carry-step")).toBeNull();
   expect(screen.queryByText("Last week")).toBeNull();
   expect(screen.getByText("This week")).toBeVisible();
@@ -92,9 +95,15 @@ it("batch-carries predecessor work with confirmation while preserving lineage an
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(within(carryStep).getByText("Finish gateway migration")).toBeVisible();
+  expect(within(carryStep).getByText(/Checkboxes copy items into This week/i)).toBeVisible();
 
-  await user.click(within(carryStep).getByRole("button", { name: /Select all/ }));
+  await user.click(
+    within(carryStep).getByRole("checkbox", {
+      name: "Select to carry: Finish gateway migration",
+    }),
+  );
   await user.click(within(carryStep).getByRole("button", { name: /Carry to This week/ }));
+  expect(within(carryStep).getByText(/cannot delete them or undo this carry/i)).toBeVisible();
   const confirmCarry = within(carryStep).getByRole("button", { name: "Confirm carry" });
   expect(confirmCarry).toBeVisible();
 
@@ -102,6 +111,9 @@ it("batch-carries predecessor work with confirmation while preserving lineage an
   await waitFor(() =>
     expect(within(carryStep).getByText(/No unfinished items remain from last week/)).toBeVisible(),
   );
+  const carriedSummary = within(carryStep).getByTestId("guided-carried-summary");
+  expect(within(carriedSummary).getByText("Finish gateway migration")).toBeVisible();
+  expect(within(carriedSummary).getByText("In This week")).toBeVisible();
 
   const lastSaved = savedPayloads.at(-1) as {
     items: { id?: string; stableId?: string; text: string }[];
@@ -157,7 +169,11 @@ it("renders read-only Head preview on Step 3, jumps from readiness links, and op
   );
 
   await screen.findByRole("navigation", { name: "Weekly report steps" });
-  await user.click(screen.getByRole("button", { name: /3\. Preview & submit/ }));
+  expect(screen.getByText(/1 this week · 1 planned/)).toBeVisible();
+  const continueStep3 = screen.getByRole("button", {
+    name: "Continue to Step 3: Preview & submit",
+  });
+  await user.click(continueStep3);
   const preview = await screen.findByTestId("guided-preview-step");
   expect(within(preview).getByText(/Preview · Head view/i)).toBeVisible();
   expect(within(preview).getByText("Current work")).toBeVisible();

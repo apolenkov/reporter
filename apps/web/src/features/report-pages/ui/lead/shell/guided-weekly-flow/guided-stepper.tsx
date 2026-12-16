@@ -7,11 +7,18 @@ import type { GuidedWeeklyStep } from "./guided-weekly-model";
 interface GuidedStepperProps {
   readonly activeStep: GuidedWeeklyStep;
   readonly openCarryCount: number;
+  readonly carriedCount: number;
   readonly currentCount: number;
   readonly nextCount: number;
   readonly blockerCount: number;
   readonly disabled: boolean;
   readonly onSelectStep: (step: GuidedWeeklyStep) => void;
+}
+
+function carryStepBadge(openCarryCount: number, carriedCount: number): string {
+  if (openCarryCount > 0) return `${String(openCarryCount)} open`;
+  if (carriedCount > 0) return `${String(carriedCount)} carried`;
+  return "All handled";
 }
 
 interface StepDefinition {
@@ -24,6 +31,7 @@ interface StepDefinition {
 export function GuidedStepper({
   activeStep,
   openCarryCount,
+  carriedCount,
   currentCount,
   nextCount,
   blockerCount,
@@ -35,13 +43,13 @@ export function GuidedStepper({
       id: "carry",
       title: "1. Carry from last week",
       description: "Review and carry open items",
-      badge: openCarryCount > 0 ? `${String(openCarryCount)} open` : "All handled",
+      badge: carryStepBadge(openCarryCount, carriedCount),
     },
     {
       id: "write",
       title: "2. Write & plan",
       description: "This week and next week",
-      badge: `${String(currentCount)} / ${String(nextCount)}`,
+      badge: `${String(currentCount)} this week · ${String(nextCount)} planned`,
     },
     {
       id: "preview",

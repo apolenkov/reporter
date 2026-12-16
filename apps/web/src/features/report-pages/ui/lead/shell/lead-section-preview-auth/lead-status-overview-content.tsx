@@ -242,7 +242,7 @@ export function LeadStatusOverviewContent({
     <SdlcTooltipProvider>
       <LeadCompletionLayout>
         <div
-          className="min-w-0 space-y-5 pb-20 md:pb-0"
+          className="min-w-0 space-y-5 pb-6 md:pb-0"
           data-testid="lead-status-overview-page"
           data-layout-key="report-page"
           data-layout-stability="position-width"
@@ -255,6 +255,9 @@ export function LeadStatusOverviewContent({
               saveStatus={controller.saveStatus}
               blockers={controller.readiness.blockingIssues.length}
               latestUndo={controller.latestUndo}
+              fallbackPeriodLabel={model.periods.currentWeek}
+              guidedStep={guidedActive ? guided.step : undefined}
+              onOpenPreview={() => guided.setStep("preview")}
             />
           )}
           <OverviewStatusBanners

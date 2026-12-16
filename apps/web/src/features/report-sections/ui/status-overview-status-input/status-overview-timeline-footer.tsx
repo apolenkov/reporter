@@ -29,6 +29,7 @@ export function UnitEntryInput({
   source,
   onAddItem,
   onPasteLines,
+  describedBy,
   readOnly = false,
 }: {
   readonly unit: StatusOverviewUnit;
@@ -37,6 +38,7 @@ export function UnitEntryInput({
   readonly onPasteLines?:
     | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
     | undefined;
+  readonly describedBy?: string | undefined;
   readonly readOnly?: boolean;
 }): JSX.Element | null {
   if (unit.historical) return null;
@@ -47,6 +49,7 @@ export function UnitEntryInput({
   return (
     <GrowingTextarea
       aria-label={overviewEntryLabel(unit.name, source)}
+      aria-describedby={describedBy}
       placeholder={entryPlaceholder(source)}
       data-overview-focus={source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`}
       readOnly={readOnly}
@@ -90,6 +93,12 @@ function TimelineEntryLane({
     editorSlot?.mode === "create" &&
     editorSlot.unitKey === unit.key &&
     editorSlot.source === source;
+  const needsCurrentItem =
+    !ineligible &&
+    source === "current" &&
+    unit.kind === "product" &&
+    unit.columns.currentWeek.items.length === 0;
+  const requiredHintId = needsCurrentItem ? `${unit.key}-required-current-hint` : undefined;
   return (
     <div
       data-overview-create-lane={source}
@@ -105,6 +114,7 @@ function TimelineEntryLane({
               source={source}
               onAddItem={onAddItem}
               onPasteLines={onPasteLines}
+              describedBy={requiredHintId}
               readOnly={editorSlot?.mode === "create"}
             />
           )}
@@ -113,12 +123,11 @@ function TimelineEntryLane({
               {pasteStatus}
             </p>
           ) : null}
-          {!ineligible &&
-            source === "current" &&
-            unit.kind === "product" &&
-            unit.columns.currentWeek.items.length === 0 && (
-              <span className="text-xs text-muted-foreground">needed to submit</span>
-            )}
+          {needsCurrentItem && (
+            <p id={requiredHintId} className="mt-1.5 text-xs text-muted-foreground">
+              Add at least one This week update for {unit.name} before submitting.
+            </p>
+          )}
         </>
       )}
     </div>
@@ -155,12 +164,18 @@ export function StatusOverviewTimelineFooter({
     return (
       <div className={gridClass}>
         {!hidePreviousColumn && <div data-overview-create-lane="previous" />}
-        <div data-overview-create-lane="current">
+        <div
+          data-overview-create-lane="current"
+          className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]"
+        >
           {unit.columns.currentWeek.items.length === 0 &&
             unit.columns.priorCommitments.items.length === 0 &&
             "No update this week."}
         </div>
-        <div data-overview-create-lane="next">
+        <div
+          data-overview-create-lane="next"
+          className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]"
+        >
           {unit.columns.nextWeek.items.length === 0 && "Nothing planned."}
         </div>
       </div>

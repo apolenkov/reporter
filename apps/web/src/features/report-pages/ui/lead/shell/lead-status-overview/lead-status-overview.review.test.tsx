@@ -75,13 +75,14 @@ it("blocks Submit after saving only a carried record's derived next step", async
   expect(screen.getByText("Needs status")).toBeVisible();
   await pollUntil(() => expect(screen.queryByRole("dialog", { name: "Record" })).toBeNull());
   const submit = screen.getByRole("button", { name: /Submit.*to fix/ });
-  expect(submit).toHaveAttribute("aria-disabled", "true");
   await user.click(submit);
-  expect(document.activeElement).toContainElement(
+  expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
+  expect(
     within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
       name: /Review "Current work"/,
     }),
-  );
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: /Finish .* first/ })).toBeDisabled();
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 

@@ -48,9 +48,10 @@ function CarryConfirmBanner({
     >
       <span>
         Carry <strong>{selectedCount}</strong> {selectedCount === 1 ? "item" : "items"} into{" "}
-        <strong>{confirmTarget === "current" ? "This week" : "Next week"}</strong>? Last week&apos;s
-        report stays read-only and duplicates are skipped. Carried items stay linked to last week
-        and can be edited, moved, or resolved in Step 2.
+        <strong>{confirmTarget === "current" ? "This week" : "Next week"}</strong>? Last week stays
+        read-only and duplicates are skipped. Because carried items come from a published report,
+        you can edit, move, or close them later in Step 2 — you cannot delete them or undo this
+        carry.
       </span>
       <div className="flex items-center gap-2">
         <Button type="button" size="sm" disabled={busy} onClick={onConfirmCarry}>
@@ -88,7 +89,13 @@ function CarryToolbarActions({
       )}
       {selectedCount > 0 && (
         <>
-          <Button type="button" size="sm" disabled={busy} onClick={() => onRequestCarry("current")}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => onRequestCarry("current")}
+          >
             Carry to This week ({selectedCount})
           </Button>
           <Button
@@ -134,18 +141,24 @@ export function CarrySelectionToolbar({
   return (
     <div className="space-y-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-[var(--color-foreground)]">
-          {selectedCount === 0 ? (
-            <>
-              Select unfinished items to carry without overwriting your draft. Last week stays
-              read-only.
-            </>
-          ) : (
-            <>
-              Selected <strong>{selectedCount}</strong> of {eligibleCount}
-            </>
-          )}
-        </p>
+        <div className="space-y-0.5">
+          <p className="text-sm text-[var(--color-foreground)]">
+            {selectedCount === 0 ? (
+              <>
+                Select unfinished items to carry without overwriting your draft. Last week stays
+                read-only.
+              </>
+            ) : (
+              <>
+                Selected <strong>{selectedCount}</strong> of {eligibleCount}
+              </>
+            )}
+          </p>
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            Checkboxes copy items into This week or Next week; &ldquo;How did it go?&rdquo; records
+            a final outcome (Done, Paused, Won&apos;t do) for a single prior plan.
+          </p>
+        </div>
         <CarryToolbarActions
           eligibleCount={eligibleCount}
           selectedCount={selectedCount}
@@ -226,25 +239,25 @@ export function CandidateRow({
         data-overview-item-preview=""
         className="flex flex-wrap items-start justify-between gap-3"
       >
-        <div className="flex min-w-0 flex-1 items-start gap-2">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           {candidate.batchEligible && (
-            <label className="-ml-2 -mt-1 flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] shrink-0 cursor-pointer items-start justify-center pt-2">
+            <span className="flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] -ml-2 -mt-1 shrink-0 items-start justify-center pt-2">
               <input
                 type="checkbox"
                 checked={checked}
                 disabled={disabled}
                 aria-label={`Select to carry: ${candidate.text}`}
                 onChange={() => onToggle(candidate.stableId)}
-                className="size-4 accent-[var(--color-primary)]"
+                className="relative size-4 cursor-pointer accent-[var(--color-primary)] before:absolute before:-inset-[14px] before:content-['']"
               />
-            </label>
+            </span>
           )}
           <CandidateDetails candidate={candidate} />
         </div>
         {candidate.source === "open-work" && openWorkItem ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             disabled={disabled}
             aria-label={`${openWorkItem.action.label}: ${shortItemLabel(candidate.text)}, ${candidate.periodLabel}`}

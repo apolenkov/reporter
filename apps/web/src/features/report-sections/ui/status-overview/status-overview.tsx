@@ -33,7 +33,10 @@ function ColumnHeading({
   readonly period: string | null;
 }) {
   return (
-    <div id={id} className="min-w-0 border-l border-[var(--color-border-subtle)] px-4 pb-3">
+    <div
+      id={id}
+      className="min-w-0 border-l border-[var(--color-border-subtle)] px-4 py-3 first:border-l-0"
+    >
       <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]">
         {label}
       </h3>
