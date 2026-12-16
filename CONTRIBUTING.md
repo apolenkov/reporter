@@ -42,9 +42,15 @@ Subject ≤ 100 chars. Body is free-form (multi-line line length unrestricted).
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits (plus `merge:` and
   `Merge branch …`), scope from the list; titles take the form `type(scope): subject`;
   CI does not repeat it;
-- pre-push — `pnpm check:push`: `format:check`, `lint`, `typecheck`, `test`, `spec:check`,
-  `audit:dependencies` and `scan:secrets`. Skipped when `CI` is set or with
-  `WR_SKIP_PUSH_CHECKS=1`.
+- pre-push — branch pushes run `pnpm check:push`: Prettier on changed files, cached
+  ESLint on changed script files with `--concurrency off`, Stylelint on changed
+  stylesheets, typecheck and tests of affected workspace packages and their
+  dependents, secret scanning of commits new since `origin/main`, and dependency
+  boundaries. Independent steps run in parallel, at most four at a time. The fast
+  set falls back to the full set and prints the reason when a lockfile,
+  configuration, database schema or check definition changes, when `origin/main`
+  is missing, or when changed paths are outside workspace packages. Pushes to
+  `main` run the full set. Skipped when `CI` is set or with `WR_SKIP_PUSH_CHECKS=1`.
 
 Hooks live in the common git directory and work in every worktree without a separate install.
 
@@ -52,6 +58,10 @@ Hooks live in the common git directory and work in every worktree without a sepa
 
 Before committing, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`,
 `pnpm test`, `pnpm build`, and `pnpm spec:check`. The lint floor is zero warnings.
+
+Before merging, run `pnpm check:full`, the complete local check set: Prisma client
+generation (`db:generate`), `format:check`, `lint`, `layers`, `copies`,
+`typecheck`, `test`, `spec:check`, `audit:dependencies` and `scan:secrets`.
 
 ## Pushing and CI
 
@@ -64,8 +74,9 @@ and tests. Coverage runs the API and web suites with the configured
 thresholds. Browser e2e runs the browser suite in four shards. Supply chain
 validates OpenSpec, scans for secrets, and audits dependencies. Production
 build runs `pnpm build` and builds the four release images without pushing
-them. Run `pnpm check:push` locally and merge after review; dispatch the
-workflow when GitHub-side checks are needed. Use the
+them. Run `pnpm check:full` locally on the assembled batch and merge after review;
+branch pushes run `pnpm check:push` automatically. Dispatch the workflow when
+GitHub-side checks are needed. Use the
 [deployment guide](docs/gitlab-ci.md) for a GitLab-hosted installation.
 
 Use the [security policy](SECURITY.md) for private vulnerability reports.
@@ -77,8 +88,9 @@ Use the [security policy](SECURITY.md) for private vulnerability reports.
   tests.** The Prisma suite falls back to the URL CI uses,
   `postgresql://ci:ci@localhost:5432/weeklyreport_ci`, when `DATABASE_URL` is
   not set; a real PostgreSQL URL in the environment or in `.env` still wins.
-  These checks do not connect to the database. `pnpm check:push` also generates
-  the Prisma client first, as CI does. To run the API integration suite,
+  These checks do not connect to the database. `pnpm check:push` and
+  `pnpm check:full` generate the Prisma client first with a Turbo cache keyed by
+  schema inputs, as CI does. To run the API integration suite,
   provision the test services and prepare the disposable target as described in
   the [test setup](docs/onboarding.md). From the repository root, run
   `pnpm test:integration`. The suite fails if Mailpit is unavailable.

@@ -66,11 +66,19 @@ pnpm test           # unit-тесты workspace + Prisma, cleanliness и operati
 pnpm build          # production-сборка
 pnpm format         # Prettier по всему дереву
 pnpm spec:check     # строгая проверка всех спецификаций OpenSpec
+pnpm check:push     # быстрый набор по изменённому относительно origin/main
+pnpm check:full     # полный локальный набор перед слиянием и для main
 ```
 
 Перед поставкой один и тот же tree должен пройти:
 `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` и
-`pnpm spec:check`.
+`pnpm spec:check`. Перед слиянием в `main` запускайте `pnpm check:full`: он
+выполняет полный набор (`db:generate`, `format:check`, `lint`, `layers`,
+`copies`, `typecheck`, `test`, `spec:check`, `audit:dependencies`,
+`scan:secrets`). Отправка ветки запускает `pnpm check:push` — быстрый набор по
+изменённому относительно `origin/main`; если изменены lock-файл, конфигурация,
+схема БД или сами проверки либо нет `origin/main`, он печатает причину и
+запускает `pnpm check:full`.
 
 Корневой `pnpm test` запускает unit-тесты workspace, Prisma-тесты и проверки
 repository cleanliness и operations. Интеграционные тесты API с базой данных в
@@ -80,7 +88,8 @@ repository cleanliness и operations. Интеграционные тесты AP
 `pnpm test` подставляет URL, который использует CI,
 `postgresql://ci:ci@localhost:5432/weeklyreport_ci`, если `DATABASE_URL` не задан.
 Настоящий URL PostgreSQL в окружении или в `.env` важнее. К базе эти проверки не
-подключаются. `pnpm check:push` перед проверками генерирует Prisma-клиент, как CI.
+подключаются. `pnpm check:push` и `pnpm check:full` перед проверками генерируют
+Prisma-клиент с Turbo-кэшем по входам схемы, как CI.
 
 ## Отладка
 

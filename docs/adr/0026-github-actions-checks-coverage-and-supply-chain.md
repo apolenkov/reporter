@@ -40,4 +40,24 @@ remain on-demand commands. GitLab remains an optional deployment route.
 [ADR 0027](0027-github-actions-builds-production-artifacts-without-publishing.md)
 later moved the production build into CI and counts the browser E2E job.
 
+**2026-12-17:** Branch pushes now run a changed-scope fast set through
+`pnpm check:push`: Prettier on changed files, cached ESLint on changed script
+files with the existing single-thread `--concurrency off` resource policy,
+Stylelint on changed stylesheets, typecheck and tests for affected workspace
+packages and their dependents, a secret scan of commits new since `origin/main`,
+and dependency-cruiser boundaries. Up to four independent steps run in parallel;
+tests run after the read-only checks because test fixtures write temporary
+source probes. A branch push falls back to the full set and prints the reason
+when it changes a lockfile, configuration, database schema, or check definition,
+when `origin/main` is unavailable, or when a path is outside the workspace
+packages.
+
+The full set keeps the previous `check:push` composition and is available as
+`pnpm check:full`. Pushes to `main`, the pre-merge run on an assembled batch, and
+the manual GitHub Actions dispatch keep the complete set: format, lint, layers,
+copies, typecheck, tests, OpenSpec validation, dependency audit and the full
+secret history scan. Prisma client generation is cached by its schema inputs in
+Turbo, and ESLint uses a local cache. GitHub Actions still starts only by manual
+dispatch; it does not run on push or schedule.
+
 **2026-12-16:** The workflows `ci.yml`, `codeql.yml` and `scorecard.yml` now run only on manual dispatch (`workflow_dispatch`); pull requests, pushes to `main` and schedules no longer start them. The `pr-title.yml` workflow still runs on pull requests.

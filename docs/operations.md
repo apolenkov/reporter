@@ -236,8 +236,11 @@ dispatch (`gh workflow run ci.yml`): checks, coverage, browser acceptance,
 supply-chain checks, and a production build that builds the four release
 images without pushing them ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
 GitLab defines only the optional manual `deploy-production` job.
-Run `pnpm check:push` locally for format, lint, typecheck, tests, spec validation,
-dependency audit and secrets. The `coverage` job also runs the API integration
+Run `pnpm check:push` on a branch push for the changed-scope fast set (changed
+files, affected package types and tests, new-commit secret scan, boundaries) and
+`pnpm check:full` before merging or on a push to `main` for the full set:
+format, lint, typecheck, tests, spec validation, dependency audit and secrets.
+The `coverage` job also runs the API integration
 tests against runner-local services. Mutation tests and the standalone
 `pnpm test:integration` run locally on demand with guarded reset and explicit
 seed. See

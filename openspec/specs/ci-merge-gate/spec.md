@@ -13,7 +13,7 @@ The repository MUST NOT build container images in GitLab CI. Container images (`
 Pipelines MUST be limited to same-project merge requests and default-branch pushes,
 without duplicate branch pipelines. GitLab CI MUST run only `deploy-production` (and `pages` when configured).
 `deploy-production` MUST verify upfront that all 4 required images (`api`, `migrate`, `web`, `backup`) tagged with `$CI_COMMIT_SHA` exist in the container registry before executing any Helm mutation, and MUST fail closed if any image is absent.
-Local pre-push MUST include format, lint, typecheck, unit tests, specification validation, dependency audit and secret scanning.
+Local branch pushes MUST run changed-scope checks (format, lint, affected package typecheck and tests, new-commit secret scanning and dependency boundaries) and MUST fall back to the full set with a printed reason when the impact cannot be determined. Pushes to `main` and the pre-merge batch MUST run the full set (`pnpm check:full`): format, lint, typecheck, unit tests, specification validation, dependency audit and secret scanning.
 `images:build` MAY run in pre-push hook only when explicitly enabled via `WR_IMAGES_ON_PUSH=1`.
 Coverage, mutation and database integration/reset checks MUST remain available
 as documented local commands, with the existing destructive target guards.

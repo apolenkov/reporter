@@ -13,48 +13,49 @@ do not create pipelines.
 
 ## Job destinations
 
-| Former job        | Where it runs now                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| node-toolchain    | Removed CI-only artifact transport; local Node from `.nvmrc`, pnpm from `package.json`; Dockerfiles still own image toolchains.                  |
-| quality           | GitHub Actions and `pnpm check:push` in Lefthook pre-push. Commitlint remains the commit-msg hook.                                               |
-| dependency-scan   | `pnpm audit:dependencies` in GitHub Actions and pre-push. An endpoint failure blocks verification.                                               |
-| secret-scan       | `pnpm scan:secrets` in GitHub Actions and pre-push. Install Gitleaks before pushing.                                                             |
-| mutation-period   | `pnpm test:mutation` on demand; existing serial Stryker pilot and threshold unchanged.                                                           |
-| coverage          | `pnpm test:coverage` in GitHub Actions and on demand.                                                                                            |
-| api-integration   | `pnpm test:coverage` runs combined API unit/integration coverage once then Web coverage; `pnpm test:integration` offers integration-only checks. |
-| migrate-reset     | `pnpm db:migrate:reset` on demand: guarded reset followed by explicit full seed.                                                                 |
-| production-build  | No GitLab job. GitHub Actions runs `pnpm build` and builds the four images without pushing; `pnpm build` stays acceptance evidence.              |
-| renovate          | Operator-triggered local container command below; no scheduled update job in CI.                                                                 |
-| build-images      | Local workstation (Mac with OrbStack): `pnpm images:build` builds and pushes `api`, `migrate`, `web`, `backup` tagged with commit SHA.           |
-| deploy-production | GitLab, conditional manual production deployment; verifies image existence in registry before mutating the cluster.                              |
+| Former job        | Where it runs now                                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| node-toolchain    | Removed CI-only artifact transport; local Node from `.nvmrc`, pnpm from `package.json`; Dockerfiles still own image toolchains.                                                 |
+| quality           | GitHub Actions and Lefthook pre-push: `pnpm check:push` fast branch set and `pnpm check:full` complete set for `main` and before merge. Commitlint remains the commit-msg hook. |
+| dependency-scan   | `pnpm audit:dependencies` in GitHub Actions and the full `pnpm check:full`. An endpoint failure blocks verification.                                                            |
+| secret-scan       | `pnpm scan:secrets` in GitHub Actions and the full `pnpm check:full`; `pnpm check:push` scans new commits on branch pushes. Install Gitleaks before pushing.                    |
+| mutation-period   | `pnpm test:mutation` on demand; existing serial Stryker pilot and threshold unchanged.                                                                                          |
+| coverage          | `pnpm test:coverage` in GitHub Actions and on demand.                                                                                                                           |
+| api-integration   | `pnpm test:coverage` runs combined API unit/integration coverage once then Web coverage; `pnpm test:integration` offers integration-only checks.                                |
+| migrate-reset     | `pnpm db:migrate:reset` on demand: guarded reset followed by explicit full seed.                                                                                                |
+| production-build  | No GitLab job. GitHub Actions runs `pnpm build` and builds the four images without pushing; `pnpm build` stays acceptance evidence.                                             |
+| renovate          | Operator-triggered local container command below; no scheduled update job in CI.                                                                                                |
+| build-images      | Local workstation (Mac with OrbStack): `pnpm images:build` builds and pushes `api`, `migrate`, `web`, `backup` tagged with commit SHA.                                          |
+| deploy-production | GitLab, conditional manual production deployment; verifies image existence in registry before mutating the cluster.                                                             |
 
 ## Local verification
 
 Run `pnpm install --frozen-lockfile` and
 `pnpm --filter @weeklyreport/api db:generate` with an explicit generation-only
-DATABASE_URL. Keep that explicit value exported for `pnpm check:push`: mocked
-Prisma seed tests require it even though they never connect to a database.
-For an isolated checkout without local environment files:
+DATABASE_URL. Keep that explicit value exported for `pnpm check:push` and
+`pnpm check:full`: mocked Prisma seed tests require it even though they never
+connect to a database. For an isolated checkout without local environment files:
 
 ```sh
 export DATABASE_URL=postgresql://weeklyreport:localdev@127.0.0.1:5432/weeklyreport_generate_only
 export API_URL=http://127.0.0.1:3002
 pnpm --filter @weeklyreport/api db:generate
-pnpm check:push
+pnpm check:full
 ```
 
 Install Helm for chart contract tests and Gitleaks for scanning. The secret scan
 archives HEAD before scanning, matching the clean CI checkout and excluding
 uncommitted local files, dependencies and build caches. Full reachable Git
 history and the synthetic HEAD/history controls remain required.
-Run `pnpm check:push` and `pnpm build`, recording the source SHA, command, exit
+Run `pnpm check:full` and `pnpm build`, recording the source SHA, command, exit
 status and logs in the external handoff evidence directory. The hook clears Git-local repository variables before checks so temporary Git
 fixtures cannot mutate the calling worktree. Existing CI
 hook skips remain unchanged; agents are not exempt from any hook (only
 `WR_SKIP_PUSH_CHECKS=1` skips the push check), and a skipped hook is **NOT VERIFIED**. Agents must run
-`pnpm check:push` explicitly before publishing.
+`pnpm check:full` explicitly before publishing; branch pushes run
+`pnpm check:push` automatically.
 
-On the owner's shared host, use `run-checks <worktree> 'pnpm check:push'` so the
+On the owner's shared host, use `run-checks <worktree> 'pnpm check:full'` so the
 existing global pre-push semaphore covers the whole check. Other machines must
 coordinate heavy checks with their resource owner. The local hook omits
 coverage, mutation, and DB integration tests.

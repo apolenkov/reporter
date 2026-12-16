@@ -88,27 +88,31 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 [CI](.github/workflows/ci.yml) запускает независимые задания `checks`,
 `coverage`, `browser-e2e`, `supply-chain` и `production-build` по ручному
 запуску (`gh workflow run ci.yml`). Локальные хуки описаны в [lefthook.yml](lefthook.yml).
+Отправка ветки запускает быстрый набор по изменённому через `pnpm check:push`;
+отправка в `main` и ручной `pnpm check:full` перед слиянием запускают полный набор.
 
-| Проверка                                                           | Команда                                              | Где запускается                                                                         |
-| ------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Формат Prettier                                                    | `pnpm format:check`                                  | CI `checks`, pre-push, pre-commit для staged-файлов                                     |
-| ESLint и Stylelint, 0 предупреждений                               | `pnpm lint:eslint`, `pnpm lint:stylelint`            | CI `checks` и pre-push через `pnpm lint`, pre-commit для staged-файлов подходящих типов |
-| Согласованность Node.js и чистота дерева Git                       | `pnpm lint:runtime-node`, `pnpm lint:cleanliness`    | CI `checks` и pre-push через `pnpm lint`                                                |
-| Knip, неиспользуемые экспорты, типы, файлы и зависимости           | `pnpm lint:knip`                                     | CI `checks` и pre-push через `pnpm lint`                                                |
-| Строгая проверка типов                                             | `pnpm typecheck`                                     | CI `checks`, pre-push                                                                   |
-| Тесты пакетов, Prisma и репозиторных скриптов                      | `pnpm test`                                          | CI `checks`, pre-push                                                                   |
-| Покрытие Vitest для API и Web                                      | `pnpm test:coverage`                                 | CI `coverage`                                                                           |
-| Валидация требований OpenSpec                                      | `pnpm spec:check`                                    | CI `supply-chain`, pre-push                                                             |
-| Снимок и достижимая история Git, Gitleaks с маскированием значений | `pnpm scan:secrets`                                  | CI `supply-chain`, pre-push                                                             |
-| Аудит зависимостей                                                 | `pnpm audit:dependencies`                            | CI `supply-chain`, pre-push                                                             |
-| Браузерные сценарии, четыре параллельных шарда                     | `pnpm test:e2e`                                      | CI `browser-e2e`                                                                        |
-| Выгрузка PDF настоящим рендерером                                  | `pnpm test:e2e-pdf`                                  | CI `browser-e2e`, один шард                                                             |
-| Формат сообщения коммита                                           | `pnpm exec commitlint --edit`                        | Lefthook `commit-msg`                                                                   |
-| Сборка приложений                                                  | `pnpm build`                                         | CI `production-build`, локально перед сдачей                                            |
-| Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | CI `production-build`                                                                   |
-| Мутационные тесты переходов периода, порог 70%                     | `pnpm test:mutation`                                 | Вручную, [конфиг Stryker](apps/api/stryker.config.json)                                 |
-| Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Ручной запуск (`gh workflow run codeql.yml`)                                            |
-| Проверка настроек и практик репозитория                            | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Ручной запуск (`gh workflow run scorecard.yml`)                                         |
+| Проверка                                                           | Команда                                              | Где запускается                                                                                  |
+| ------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Быстрый набор для отправки ветки                                   | `pnpm check:push`                                    | Lefthook pre-push для ветки; при неопределённом охвате запускает полный набор и печатает причину |
+| Полный локальный набор                                             | `pnpm check:full`                                    | Lefthook pre-push для `main`, перед слиянием, вручную                                            |
+| Формат Prettier                                                    | `pnpm format:check`                                  | CI `checks`, `check:full`, изменённые файлы в `check:push`, pre-commit для staged-файлов         |
+| ESLint и Stylelint, 0 предупреждений                               | `pnpm lint:eslint`, `pnpm lint:stylelint`            | CI `checks`, `check:full`, изменённые файлы в `check:push`, pre-commit для staged-файлов         |
+| Согласованность Node.js и чистота дерева Git                       | `pnpm lint:runtime-node`, `pnpm lint:cleanliness`    | CI `checks` и `check:full` через `pnpm lint`                                                     |
+| Knip, неиспользуемые экспорты, типы, файлы и зависимости           | `pnpm lint:knip`                                     | CI `checks` и `check:full` через `pnpm lint`                                                     |
+| Строгая проверка типов                                             | `pnpm typecheck`                                     | CI `checks`; затронутые пакеты в `check:push`; `check:full`                                      |
+| Тесты пакетов, Prisma и репозиторных скриптов                      | `pnpm test`                                          | CI `checks`; затронутые пакеты в `check:push`; `check:full`                                      |
+| Покрытие Vitest для API и Web                                      | `pnpm test:coverage`                                 | CI `coverage`                                                                                    |
+| Валидация требований OpenSpec                                      | `pnpm spec:check`                                    | CI `supply-chain`, `check:full`                                                                  |
+| Снимок и достижимая история Git, Gitleaks с маскированием значений | `pnpm scan:secrets`                                  | CI `supply-chain`, `check:full`, новые коммиты в `check:push`                                    |
+| Аудит зависимостей                                                 | `pnpm audit:dependencies`                            | CI `supply-chain`, `check:full`                                                                  |
+| Браузерные сценарии, четыре параллельных шарда                     | `pnpm test:e2e`                                      | CI `browser-e2e`                                                                                 |
+| Выгрузка PDF настоящим рендерером                                  | `pnpm test:e2e-pdf`                                  | CI `browser-e2e`, один шард                                                                      |
+| Формат сообщения коммита                                           | `pnpm exec commitlint --edit`                        | Lefthook `commit-msg`                                                                            |
+| Сборка приложений                                                  | `pnpm build`                                         | CI `production-build`, локально перед сдачей                                                     |
+| Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | CI `production-build`                                                                            |
+| Мутационные тесты переходов периода, порог 70%                     | `pnpm test:mutation`                                 | Вручную, [конфиг Stryker](apps/api/stryker.config.json)                                          |
+| Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Ручной запуск (`gh workflow run codeql.yml`)                                                     |
+| Проверка настроек и практик репозитория                            | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Ручной запуск (`gh workflow run scorecard.yml`)                                                  |
 
 Пороги покрытия в порядке "операторы / ветви / функции / строки" составляют
 80% / 70% / 80% / 80% для [API](apps/api/vitest.coverage.config.ts) и

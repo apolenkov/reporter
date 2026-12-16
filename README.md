@@ -90,27 +90,31 @@ The scheme follows `prisma/models/report.prisma` and
 [CI](.github/workflows/ci.yml) runs the independent jobs `checks`, `coverage`,
 `browser-e2e`, `supply-chain` and `production-build` on manual dispatch
 (`gh workflow run ci.yml`). The local hooks are described in [lefthook.yml](lefthook.yml).
+Branch pushes run the changed-scope fast set through `pnpm check:push`; pushes
+to `main` and the pre-merge `pnpm check:full` run the full set.
 
-| Check                                                           | Command                                              | Where it runs                                                                            |
-| --------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Prettier formatting                                             | `pnpm format:check`                                  | CI `checks`, pre-push, pre-commit for staged files                                       |
-| ESLint and Stylelint, 0 warnings                                | `pnpm lint:eslint`, `pnpm lint:stylelint`            | CI `checks` and pre-push through `pnpm lint`, pre-commit for staged files of those types |
-| Node.js consistency and a clean Git tree                        | `pnpm lint:runtime-node`, `pnpm lint:cleanliness`    | CI `checks` and pre-push through `pnpm lint`                                             |
-| Knip: unused exports, types, files and dependencies             | `pnpm lint:knip`                                     | CI `checks` and pre-push through `pnpm lint`                                             |
-| Strict type checking                                            | `pnpm typecheck`                                     | CI `checks`, pre-push                                                                    |
-| Package, Prisma and repository-script tests                     | `pnpm test`                                          | CI `checks`, pre-push                                                                    |
-| Vitest coverage for API and Web                                 | `pnpm test:coverage`                                 | CI `coverage`                                                                            |
-| OpenSpec requirements validation                                | `pnpm spec:check`                                    | CI `supply-chain`, pre-push                                                              |
-| Git snapshot and reachable history, Gitleaks with masked values | `pnpm scan:secrets`                                  | CI `supply-chain`, pre-push                                                              |
-| Dependency audit                                                | `pnpm audit:dependencies`                            | CI `supply-chain`, pre-push                                                              |
-| Browser scenarios, four parallel shards                         | `pnpm test:e2e`                                      | CI `browser-e2e`                                                                         |
-| PDF export through the real renderer                            | `pnpm test:e2e-pdf`                                  | CI `browser-e2e`, one shard                                                              |
-| Commit message format                                           | `pnpm exec commitlint --edit`                        | Lefthook `commit-msg`                                                                    |
-| Application build                                               | `pnpm build`                                         | CI `production-build`, locally before handoff                                            |
-| Four release images, not published                              | `pnpm images:build --no-push`                        | CI `production-build`                                                                    |
-| Mutation tests of period transitions, 70% threshold             | `pnpm test:mutation`                                 | By hand, [Stryker config](apps/api/stryker.config.json)                                  |
-| Static analysis of JavaScript and TypeScript                    | [CodeQL](.github/workflows/codeql.yml)               | Manual run (`gh workflow run codeql.yml`)                                                |
-| Repository settings and practices                               | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Manual run (`gh workflow run scorecard.yml`)                                             |
+| Check                                                           | Command                                              | Where it runs                                                                         |
+| --------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Fast branch push checks                                         | `pnpm check:push`                                    | Lefthook pre-push for branch pushes; falls back to full with a printed reason         |
+| Full local check set                                            | `pnpm check:full`                                    | Lefthook pre-push for `main`, before merge, manual                                    |
+| Prettier formatting                                             | `pnpm format:check`                                  | CI `checks`, `check:full`, changed files in `check:push`, pre-commit for staged files |
+| ESLint and Stylelint, 0 warnings                                | `pnpm lint:eslint`, `pnpm lint:stylelint`            | CI `checks`, `check:full`, changed files in `check:push`, pre-commit for staged files |
+| Node.js consistency and a clean Git tree                        | `pnpm lint:runtime-node`, `pnpm lint:cleanliness`    | CI `checks` and `check:full` through `pnpm lint`                                      |
+| Knip: unused exports, types, files and dependencies             | `pnpm lint:knip`                                     | CI `checks` and `check:full` through `pnpm lint`                                      |
+| Strict type checking                                            | `pnpm typecheck`                                     | CI `checks`; affected packages in `check:push`; `check:full`                          |
+| Package, Prisma and repository-script tests                     | `pnpm test`                                          | CI `checks`; affected packages in `check:push`; `check:full`                          |
+| Vitest coverage for API and Web                                 | `pnpm test:coverage`                                 | CI `coverage`                                                                         |
+| OpenSpec requirements validation                                | `pnpm spec:check`                                    | CI `supply-chain`, `check:full`                                                       |
+| Git snapshot and reachable history, Gitleaks with masked values | `pnpm scan:secrets`                                  | CI `supply-chain`, `check:full`, new commits in `check:push`                          |
+| Dependency audit                                                | `pnpm audit:dependencies`                            | CI `supply-chain`, `check:full`                                                       |
+| Browser scenarios, four parallel shards                         | `pnpm test:e2e`                                      | CI `browser-e2e`                                                                      |
+| PDF export through the real renderer                            | `pnpm test:e2e-pdf`                                  | CI `browser-e2e`, one shard                                                           |
+| Commit message format                                           | `pnpm exec commitlint --edit`                        | Lefthook `commit-msg`                                                                 |
+| Application build                                               | `pnpm build`                                         | CI `production-build`, locally before handoff                                         |
+| Four release images, not published                              | `pnpm images:build --no-push`                        | CI `production-build`                                                                 |
+| Mutation tests of period transitions, 70% threshold             | `pnpm test:mutation`                                 | By hand, [Stryker config](apps/api/stryker.config.json)                               |
+| Static analysis of JavaScript and TypeScript                    | [CodeQL](.github/workflows/codeql.yml)               | Manual run (`gh workflow run codeql.yml`)                                             |
+| Repository settings and practices                               | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Manual run (`gh workflow run scorecard.yml`)                                          |
 
 The coverage thresholds, in the order statements / branches / functions / lines,
 are 80% / 70% / 80% / 80% for the [API](apps/api/vitest.coverage.config.ts) and
