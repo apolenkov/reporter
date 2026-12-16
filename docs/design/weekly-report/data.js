@@ -3,7 +3,7 @@
 const QUICK_INPUT_ID = "quick-input";
 const CURRENT_LIST_ID = "current-list";
 
-const STORAGE_KEY = "weeklyreport-mockup-1406-v1";
+const STORAGE_KEY = "weeklyreport-weekly-form-mockup-v1";
 
 const SEED_GROUPS = {
   platform: {

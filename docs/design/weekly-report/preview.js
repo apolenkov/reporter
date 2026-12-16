@@ -40,6 +40,7 @@ function buildPreview() {
 
 function openPreview() {
   if (ui.previewOpen) return;
+  hideToast();
   ui.lastFocus = document.activeElement;
   buildPreview();
   const note = document.getElementById("send-note");

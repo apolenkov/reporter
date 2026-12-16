@@ -36,6 +36,15 @@
   gap: 12px;
 }
 
+.preview-top > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.preview-top .btn {
+  flex-shrink: 0;
+}
+
 .preview-eyebrow {
   font-size: 11px;
   font-weight: 700;

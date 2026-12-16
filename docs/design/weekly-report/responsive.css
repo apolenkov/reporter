@@ -1,3 +1,37 @@
+/* Compact desktop header: keep context row single-line when undo label expands */
+@media (width <= 1120px) and (width > 899px) {
+  .app-header {
+    gap: 12px;
+  }
+
+  .context-row {
+    gap: 6px;
+  }
+
+  .context-pill,
+  .group-select-wrap {
+    padding: 0 8px;
+    font-size: 12.5px;
+  }
+
+  .group-select-wrap {
+    padding-right: 22px;
+  }
+
+  .group-select-wrap::after {
+    right: 9px;
+  }
+
+  .group-select-wrap select {
+    font-size: 12.5px;
+  }
+
+  .action-buttons .btn {
+    padding: 0 0.8rem;
+    font-size: 13px;
+  }
+}
+
 /* Mobile / narrow screens */
 @media (width <= 899px) {
   .btn {
@@ -5,7 +39,7 @@
   }
 
   .app {
-    padding: 14px 12px 34px;
+    padding: 14px 12px 84px;
   }
 
   .app-header {
@@ -37,6 +71,7 @@
   .action-buttons {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: stretch;
   }
 
   .action-buttons .btn {
@@ -49,6 +84,7 @@
 
   html {
     scroll-padding-top: 84px;
+    scroll-padding-bottom: 84px;
   }
 
   button,
@@ -57,6 +93,7 @@
   textarea,
   [tabindex] {
     scroll-margin-top: 84px;
+    scroll-margin-bottom: 84px;
   }
 
   .week-switch-bar {

@@ -211,7 +211,9 @@ function cancelEdit() {
 function focusEditButton(id) {
   const list = document.getElementById("current-list");
   const button = list.querySelector('[data-action="edit"][data-id="' + cssEscape(id) + '"]');
-  if (button) button.focus();
+  if (!button) return;
+  button.scrollIntoView({ block: "nearest" });
+  button.focus();
 }
 
 function deleteItem(id) {
