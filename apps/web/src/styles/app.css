@@ -251,15 +251,27 @@ body:has([data-slot="dialog-content"][data-state="open"])
 .overview-column-headings,
 .overview-week-tabs {
   position: sticky;
-  top: var(--sticky-toolbar-offset, 0);
-  z-index: 2;
+  top: 0;
+  z-index: 10;
   background-color: var(--color-card);
   box-shadow: 0 1px var(--color-border-subtle);
+}
+
+@media (width >= 48rem) {
+  .overview-column-headings,
+  .overview-week-tabs {
+    top: var(--sticky-toolbar-height, 3.75rem);
+  }
 }
 
 .overview-week-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.overview-week-grid-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* The unit cards sit inside a p-3 panel and a 1px card border; inset the
@@ -269,7 +281,8 @@ body:has([data-slot="dialog-content"][data-state="open"])
 }
 
 @container overview (width < 1087px) {
-  .overview-week-grid {
+  .overview-week-grid,
+  .overview-week-grid-two-col {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -293,11 +306,20 @@ body:has([data-slot="dialog-content"][data-state="open"])
   }
 
   [data-week="previous"]
-    li:has(> .overview-week-grid > .overview-empty-lane[data-overview-lineage-lane="previous"]),
+    li:has(
+      > :is(.overview-week-grid, .overview-week-grid-two-col)
+        > .overview-empty-lane[data-overview-lineage-lane="previous"]
+    ),
   [data-week="current"]
-    li:has(> .overview-week-grid > .overview-empty-lane[data-overview-lineage-lane="current"]),
+    li:has(
+      > :is(.overview-week-grid, .overview-week-grid-two-col)
+        > .overview-empty-lane[data-overview-lineage-lane="current"]
+    ),
   [data-week="next"]
-    li:has(> .overview-week-grid > .overview-empty-lane[data-overview-lineage-lane="next"]) {
+    li:has(
+      > :is(.overview-week-grid, .overview-week-grid-two-col)
+        > .overview-empty-lane[data-overview-lineage-lane="next"]
+    ) {
     display: none;
   }
 

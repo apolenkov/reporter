@@ -7,6 +7,7 @@ import { initialsFromName } from "../../../../shared/lib/format/user-initials";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { AlarmRisk } from "../alarms/item-alarm";
 import { deriveHeadItemStatus } from "../item-status/item-status";
+import { sortByPriorityRank } from "../priority/priority-sort";
 import { trafficToStageStatus } from "../status-overview-next-step/traffic-light";
 import type {
   WeeklyProductStatus,
@@ -116,11 +117,12 @@ export function groupItemsByProject(
   return new Map(
     [...Map.groupBy(entries, (entry) => entry.item.projectId)].map(([projectId, group]) => {
       const rows = (type: SectionItem["type"]) =>
-        group
-          .filter((entry) => entry.item.type === type)
-          .map((entry) =>
-            deriveWeeklyReportItem(entry.item, entry.section, entry.initials, entry.alarmRisks),
-          );
+        sortByPriorityRank(
+          group.filter((entry) => entry.item.type === type),
+          (entry) => entry.item,
+        ).map((entry) =>
+          deriveWeeklyReportItem(entry.item, entry.section, entry.initials, entry.alarmRisks),
+        );
       return [projectId, { current: rows("current"), next: rows("next") }];
     }),
   );

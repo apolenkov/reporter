@@ -19,11 +19,12 @@ it("explains editing and sends blocked Submit to the readiness list", async () =
   expect(await screen.findByRole("list", { name: "Report steps" })).toBeVisible();
   const blocked = screen.getByRole("button", { name: /Submit.*to fix/ });
   await user.click(blocked);
-  expect(document.activeElement).toContainElement(
+  expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
+  expect(
     within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
       name: /Review "Current work"/,
     }),
-  );
+  ).toBeVisible();
 });
 
 it("links an unanswered plan to its outcome inside a collapsed unit and explains submission", async () => {
@@ -46,6 +47,8 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
+  expect(await screen.findByTestId("guided-carry-step")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /2\. Write & plan/ }));
   await screen.findByRole("link", { name: "1 plan to answer" });
   expect(screen.getByText("0 of 1 answered")).toBeVisible();
   expect(
@@ -92,12 +95,12 @@ it("counts a carried plan under submission blockers until the lead sets its stat
   expect(screen.queryByRole("link", { name: /plans? to answer/ })).toBeNull();
   expect(screen.getByRole("button", { name: /Submit.*to fix/ })).toBeVisible();
   await user.click(screen.getByRole("button", { name: /Submit.*to fix/ }));
-  expect(
-    within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
-      name: /Review "Current work"/,
-    }),
-  ).toBeVisible();
-  const status = screen.getByRole("button", { name: "Status not set" });
+  const reviewLink = within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
+    name: /Review "Current work"/,
+  });
+  expect(reviewLink).toBeVisible();
+  await user.click(reviewLink);
+  const status = await screen.findByRole("button", { name: "Status not set" });
   await user.click(status);
   await user.click(screen.getByRole("menuitem", { name: "In progress" }));
   expect(await screen.findByText("1 of 1 answered")).toBeVisible();

@@ -1,15 +1,10 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import type { ComponentProps, ReactNode, RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-tooltip";
-import {
-  countPendingPlans,
-  projectStatusOverview,
-  StatusOverview,
-  type StatusOverviewItem,
-} from "../../../../../report-sections";
+import { countPendingPlans, type projectStatusOverview } from "../../../../../report-sections";
 import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
 import { LeadFormDialogs } from "../../chrome/lead-form-dialogs/lead-form-dialogs";
 import { EditorAvailabilityNotice } from "../lead-editor-availability-notice";
@@ -21,6 +16,7 @@ import { OverviewPlacementConfirmation } from "../overview-placement-confirmatio
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
 import type { JSX } from "react";
 
+import { GuidedWeeklyShell } from "../guided-weekly-flow/guided-weekly-shell";
 import { OverviewGrid } from "../lead-form-unfinished-save/lead-overview-grid";
 import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
 import { openWorkOutsideTimeline } from "../lead-status-overview-2/open-work-register-model";
@@ -29,6 +25,7 @@ import { RetainedRecordCopyRequest } from "../retained-record-copy-form/retained
 import { useLandingEntryFocus } from "../retained-record-copy-form/use-landing-entry-focus";
 import {
   type AvailableEditor,
+  type OverviewControllerResult,
   type ReadyEditor,
   useOverviewController,
 } from "../use-open-work-register/use-overview-controller";
@@ -46,14 +43,6 @@ interface OverviewDialogSlice {
   readonly dismissDetails: () => void;
   readonly restoreDetailsFocus: () => void;
   readonly requestCloseRef: RefObject<(() => void) | null>;
-  readonly moveItem: (
-    item: StatusOverviewItem,
-    target: "current" | "next",
-    focusKey?: string,
-  ) => void;
-  readonly confirmItem: (item: StatusOverviewItem) => void;
-  readonly setItemStatus: NonNullable<ComponentProps<typeof StatusOverview>["onSetStatus"]>;
-  readonly setItemStages: NonNullable<ComponentProps<typeof StatusOverview>["onSetStages"]>;
 }
 
 function OverviewRefreshWarning({
@@ -144,30 +133,87 @@ function useOverviewDetailsHref(readyEditor: ReadyEditor | null, targetReportId:
   return readyEditor ? undefined : buildStatusOverviewDetailsHref(targetReportId, searchParams);
 }
 
-function OverviewOpenWork({
-  openWork,
-  model,
-  blocker,
-  onOpen,
+function OverviewWriteBody({
+  controller,
+  guidedActive,
+  detailsHref,
 }: {
-  readonly openWork: ComponentProps<typeof OpenWorkRegister>["query"];
-  readonly model: ReturnType<typeof projectStatusOverview>;
-  readonly blocker: string | null;
-  readonly onOpen: ComponentProps<typeof OpenWorkRegister>["onOpen"];
+  readonly controller: OverviewControllerResult;
+  readonly guidedActive: boolean;
+  readonly detailsHref: string | undefined;
 }) {
   return (
-    <OpenWorkRegister
-      query={{
-        ...openWork,
-        openItems: openWorkOutsideTimeline(
-          openWork.openItems,
-          model.units.flatMap((unit) => unit.columns.priorCommitments.items),
-        ),
-      }}
-      actionsDisabled={blocker !== null}
-      disabledReason={blocker}
-      onOpen={onOpen}
-    />
+    <>
+      <OverviewGrid
+        {...controller}
+        hidePreviousColumn={guidedActive}
+        hideStepsList={guidedActive}
+        onPasteLines={controller.guided.pasteLines}
+        pasteStatusByKey={controller.guided.pasteStatusByKey}
+        keptNextStableIds={controller.guided.keptNextStableIds}
+        detailsHref={detailsHref}
+      />
+      <OpenWorkRegister
+        query={{
+          ...controller.openWork,
+          openItems: openWorkOutsideTimeline(
+            controller.openWork.openItems,
+            controller.model.units.flatMap((unit) => unit.columns.priorCommitments.items),
+          ),
+        }}
+        actionsDisabled={controller.openWorkBlocker !== null}
+        disabledReason={controller.openWorkBlocker}
+        onOpen={controller.plan.openWork}
+      />
+      <LeadOverviewDetails editor={controller.readyEditor} pendingInput={controller.pendingInput} />
+    </>
+  );
+}
+
+function OverviewStatusBanners({
+  controller,
+  editor,
+  refreshError,
+  onRefresh,
+  hasUnansweredPlans,
+  guidedActive,
+}: {
+  readonly controller: OverviewControllerResult;
+  readonly editor: AvailableEditor;
+  readonly refreshError: boolean;
+  readonly onRefresh: () => void;
+  readonly hasUnansweredPlans: boolean;
+  readonly guidedActive: boolean;
+}) {
+  const { readyEditor, model, dialog, itemSlot } = controller;
+  return (
+    <>
+      <EditorAvailabilityNotice editor={editor} />
+      <OverviewRefreshWarning failed={refreshError} onRetry={onRefresh} />
+      <RetainedRecordCopyRequest
+        editor={readyEditor}
+        model={model}
+        pendingInput={controller.pendingInput}
+        onOpen={controller.record.openCopy}
+      />
+      {controller.planPresentation.recovery}
+      {controller.recordPresentation.recovery}
+      {(dialog.dialog?.detailsOpen === true || (!itemSlot && !controller.activeRecord)) && (
+        <OverviewEditorNotices
+          dialog={dialog}
+          error={dialog.error}
+          itemEditor={controller.itemEditor}
+        />
+      )}
+      {(!guidedActive || controller.guided.step !== "preview") && (
+        <OverviewReadiness
+          hasUnansweredPlans={hasUnansweredPlans}
+          readiness={controller.readiness}
+          editor={readyEditor}
+          pendingInput={controller.pendingInput}
+        />
+      )}
+    </>
   );
 }
 
@@ -187,15 +233,16 @@ export function LeadStatusOverviewContent({
   onRefresh,
 }: LeadStatusOverviewContentProps): JSX.Element {
   const controller = useOverviewController({ targetReportId, output, editor });
-  const { readyEditor, model, dialog, plan, verdict } = controller;
-  const { itemSlot } = controller;
+  const { readyEditor, model, plan, verdict, guided } = controller;
   const detailsHref = useOverviewDetailsHref(readyEditor, targetReportId);
-  useLandingEntryFocus(readyEditor !== null);
+  const guidedActive = controller.canEdit;
+  const hasUnansweredPlans = countPendingPlans(controller.lineage) > 0;
+  useLandingEntryFocus(readyEditor !== null && (!guidedActive || guided.step === "write"));
   return (
     <SdlcTooltipProvider>
       <LeadCompletionLayout>
         <div
-          className="min-w-0 space-y-5"
+          className="min-w-0 space-y-5 pb-6 md:pb-0"
           data-testid="lead-status-overview-page"
           data-layout-key="report-page"
           data-layout-stability="position-width"
@@ -207,39 +254,40 @@ export function LeadStatusOverviewContent({
               completionActions={controller.completion.completionActions}
               saveStatus={controller.saveStatus}
               blockers={controller.readiness.blockingIssues.length}
+              latestUndo={controller.latestUndo}
+              fallbackPeriodLabel={model.periods.currentWeek}
+              guidedStep={guidedActive ? guided.step : undefined}
+              onOpenPreview={() => guided.setStep("preview")}
             />
           )}
-          <EditorAvailabilityNotice editor={editor} />
-          <OverviewRefreshWarning failed={refreshError} onRetry={onRefresh} />
-          <RetainedRecordCopyRequest
-            editor={readyEditor}
-            model={model}
-            pendingInput={controller.pendingInput}
-            onOpen={controller.record.openCopy}
+          <OverviewStatusBanners
+            controller={controller}
+            editor={editor}
+            refreshError={refreshError}
+            onRefresh={onRefresh}
+            hasUnansweredPlans={hasUnansweredPlans}
+            guidedActive={guidedActive}
           />
-          {controller.planPresentation.recovery}
-          {controller.recordPresentation.recovery}
-          {(dialog.dialog?.detailsOpen === true || (!itemSlot && !controller.activeRecord)) && (
-            <OverviewEditorNotices
-              dialog={dialog}
-              error={dialog.error}
-              itemEditor={controller.itemEditor}
-            />
-          )}
-          <OverviewReadiness
-            hasUnansweredPlans={countPendingPlans(controller.lineage) > 0}
+          <GuidedWeeklyShell
+            active={guidedActive}
+            guided={guided}
+            model={model}
             readiness={controller.readiness}
-            editor={readyEditor}
+            hasUnansweredPlans={hasUnansweredPlans}
             pendingInput={controller.pendingInput}
+            canStartAction={controller.canStartAction}
+            submitDisabled={controller.completion.completionActions.submitDisabled}
+            onVerdict={verdict.onVerdict}
+            onOpenWork={plan.openWork}
+            onRequestSubmit={controller.completion.completionActions.onSubmit}
+            writeBody={
+              <OverviewWriteBody
+                controller={controller}
+                guidedActive={guidedActive}
+                detailsHref={detailsHref}
+              />
+            }
           />
-          <OverviewGrid {...controller} detailsHref={detailsHref} />
-          <OverviewOpenWork
-            openWork={controller.openWork}
-            model={model}
-            blocker={controller.openWorkBlocker}
-            onOpen={plan.openWork}
-          />
-          <LeadOverviewDetails editor={readyEditor} pendingInput={controller.pendingInput} />
         </div>
       </LeadCompletionLayout>
       <OverviewPlacementConfirmation

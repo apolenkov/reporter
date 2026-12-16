@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -6,9 +6,9 @@ import {
   type ItemReplyScope,
   useItemReplyScope,
 } from "../../../../../report-sections";
-import { focusCompletionIssue } from "../../chrome/overview-completion-focus/overview-completion-focus";
 import { persistOverviewChange } from "../overview-input-provider/overview-persist-change";
 import {
+  undoDestinationAction,
   undoFailureMessage,
   undoRefusal,
   type UndoTarget,
@@ -17,17 +17,23 @@ import {
 import { useEditorSettle } from "../retained-record-copy-form/use-editor-settle";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 
+export interface LatestOverviewUndo {
+  readonly label: string;
+  readonly trigger: () => void;
+}
+
+export interface OverviewCommitChange {
+  readonly section: ReadyEditor["draft"]["section"];
+  readonly target: UndoTarget;
+  readonly patch: DraftPatch;
+  readonly message: string;
+}
+
 interface UseOverviewUndoResult {
-  write: ({
-    section,
-    target,
-    patch,
-    reverse,
-    message,
-    destination,
-    ...conditions
-  }: OverviewUndoWrite) => Promise<boolean>;
+  write: (change: OverviewUndoWrite) => Promise<boolean>;
+  commit: (change: OverviewCommitChange) => Promise<boolean>;
   announce: ({ message, destination, ...saved }: UndoOffer) => void;
+  latestUndo: LatestOverviewUndo | null;
 }
 
 type Reverse = (editor: ReadyEditor) =>
@@ -65,15 +71,44 @@ export type UndoOffer = Omit<ConfirmedUndo, "changed"> & {
   message: string;
   destination?: "current" | "next" | undefined;
 };
-export function useOverviewUndo(
-  editor: ReadyEditor | null,
-  editing: boolean,
-  editingId: string | null,
-): UseOverviewUndoResult {
+interface ActiveHeaderUndo {
+  readonly offer: ConfirmedUndo;
+  readonly label: string;
+}
+
+function isOfferStillValid(offer: ConfirmedUndo, editor: ReadyEditor | null): boolean {
+  return (
+    !offer.changed &&
+    editor !== null &&
+    !editor.view.viewModel.isReadOnly &&
+    editor.draft.receiptScope === offer.scope &&
+    workSignature(editor.draft.section, offer.target) === offer.signature
+  );
+}
+
+async function persistGuarded(
+  ready: ReadyEditor | null,
+  change: Pick<OverviewCommitChange, "section" | "target" | "patch">,
+  persist: (ready: ReadyEditor, target: UndoTarget, patch: DraftPatch) => Promise<string | false>,
+): Promise<string | false> {
+  if (!ready || ready.view.viewModel.isReadOnly) return false;
+  if (
+    ready.draft.section !== change.section ||
+    ready.outcomes.pending ||
+    ready.draft.saveRecovery
+  ) {
+    toast.error("Still saving a previous update. Try again in a moment.");
+    return false;
+  }
+  const expected = await persist(ready, change.target, change.patch);
+  if (expected === false) toast.error("The save was not confirmed.");
+  return expected;
+}
+
+function useUndoOfferRefs(editor: ReadyEditor | null, editing: boolean, editingId: string | null) {
   const reply = useItemReplyScope();
   const environment = useRef({ editing, editingId, reply });
   const offers = useRef(new Set<ConfirmedUndo>());
-  const { latest, until } = useEditorSettle(editor);
   useEffect(() => {
     environment.current = { editing, editingId, reply };
     for (const offer of offers.current) {
@@ -91,13 +126,29 @@ export function useOverviewUndo(
       active.clear();
     };
   }, []);
+  return { environment, offers };
+}
+
+export function useOverviewUndo(
+  editor: ReadyEditor | null,
+  editing: boolean,
+  editingId: string | null,
+): UseOverviewUndoResult {
+  const { environment, offers } = useUndoOfferRefs(editor, editing, editingId);
+  const [headerUndo, setHeaderUndo] = useState<ActiveHeaderUndo | null>(null);
+  const { latest, until } = useEditorSettle(editor);
   const persist = (ready: ReadyEditor, target: UndoTarget, patch: DraftPatch) =>
     persistOverviewChange(ready, target, patch, until);
-  const undo = (offer: ConfirmedUndo) =>
-    executeUndo(offer, latest.current, environment.current, persist);
+  const undo = (offer: ConfirmedUndo) => {
+    const handled = executeUndo(offer, latest.current, environment.current, persist);
+    if (handled) setHeaderUndo((current) => (current?.offer === offer ? null : current));
+    return handled;
+  };
   const announce = ({ message, destination, ...saved }: UndoOffer) => {
+    const confirmed: ConfirmedUndo = { ...saved, changed: false };
+    setHeaderUndo({ offer: confirmed, label: message });
     announceUndo(
-      { ...saved, changed: false },
+      confirmed,
       { message, destination },
       {
         offers: offers.current,
@@ -106,6 +157,12 @@ export function useOverviewUndo(
       },
     );
   };
+  const commit = async ({ section, target, patch, message }: OverviewCommitChange) => {
+    const expected = await persistGuarded(latest.current, { section, target, patch }, persist);
+    if (expected === false) return false;
+    toast.success(message);
+    return true;
+  };
   const write = async ({
     section,
     target,
@@ -113,34 +170,40 @@ export function useOverviewUndo(
     reverse,
     message,
     destination,
-    ...conditions
+    ...rest
   }: OverviewUndoWrite) => {
     const ready = latest.current;
-    if (
-      !ready ||
-      ready.view.viewModel.isReadOnly ||
-      ready.draft.section !== section ||
-      ready.outcomes.pending ||
-      ready.draft.saveRecovery
-    )
-      return false;
-    const expected = await persist(ready, target, patch);
-    if (expected === false) {
-      toast.error("The save was not confirmed.");
-      return false;
-    }
+    const expected = await persistGuarded(ready, { section, target, patch }, persist);
+    if (expected === false || !ready) return false;
     announce({
       target,
       signature: expected,
       destination,
-      ...conditions,
+      ...rest,
       reverse,
       message,
       scope: ready.draft.receiptScope,
     });
     return true;
   };
-  return { write, announce };
+  const latestUndo: LatestOverviewUndo | null =
+    headerUndo && isOfferStillValid(headerUndo.offer, editor)
+      ? {
+          label: headerUndo.label,
+          trigger: () => {
+            undo(headerUndo.offer);
+          },
+        }
+      : null;
+  return { write, commit, announce, latestUndo };
+}
+
+function targetStableIds(target: UndoTarget): readonly string[] {
+  return target.stableIds ?? [target.stableId];
+}
+
+function hasUnsentReply(scope: ItemReplyScope | null, sectionId: string, target: UndoTarget) {
+  return targetStableIds(target).some((id) => !!scope?.store.read(`${sectionId}:${id}`).value);
 }
 
 function executeUndo(
@@ -161,7 +224,7 @@ function executeUndo(
   const changed =
     offer.changed || offer.signature !== workSignature(ready.draft.section, offer.target);
   const reason = undoRefusal({
-    ownEditor: environment.editingId === offer.target.stableId,
+    ownEditor: targetStableIds(offer.target).includes(environment.editingId ?? ""),
     deletion: offer.deletion === true,
     occupied:
       offer.restoreWeek &&
@@ -172,8 +235,7 @@ function executeUndo(
         : undefined,
     saving: ready.draft.autosave.isInFlight || ready.outcomes.pending,
     editing: open,
-    reply: !!scope?.store.read(`${ready.draft.section.reportSectionId}:${offer.target.stableId}`)
-      .value,
+    reply: hasUnsentReply(scope, ready.draft.section.reportSectionId, offer.target),
     changed: changed || !!ready.draft.saveRecovery,
   });
   if (reason) {
@@ -201,48 +263,26 @@ function executeUndo(
   return true;
 }
 
-function showDestination(
-  week: OverviewUndoWrite["destination"],
-  target: UndoTarget,
-  inScope: () => boolean,
-) {
-  if (!week) return {};
-  const selector = `[data-overview-week-tab="${week}"]`;
-  const show = () => {
-    if (inScope()) focusCompletionIssue(`title:${week}:${target.stableId}`);
-  };
-  if (!document.querySelector(selector)) {
-    show();
-    return {};
-  }
-  return { cancel: { label: "Show", onClick: show } };
-}
-
 function announceUndo(
   offer: ConfirmedUndo,
   { message, destination }: Pick<UndoOffer, "message" | "destination">,
-  {
-    offers,
-    undo,
-    inScope,
-  }: {
+  context: {
     offers: Set<ConfirmedUndo>;
     undo: (offer: ConfirmedUndo) => boolean;
     inScope: () => boolean;
   },
 ) {
-  const { target } = offer;
-  offers.add(offer);
+  context.offers.add(offer);
   const release = () => {
-    offers.delete(offer);
+    context.offers.delete(offer);
   };
   toast.success(message, {
     duration: 8000,
-    ...showDestination(destination, target, inScope),
+    ...undoDestinationAction(destination, offer.target, context.inScope),
     action: {
       label: "Undo",
       onClick: (event) => {
-        if (!undo(offer)) event.preventDefault();
+        if (!context.undo(offer)) event.preventDefault();
       },
     },
     onAutoClose: release,
@@ -262,11 +302,7 @@ function restoreOutcome(
   offer.changed = true;
   void ready.outcomes
     .restore(
-      {
-        recordId: patch.recordId,
-        undoEventId: patch.undoEventId,
-        commandId: crypto.randomUUID(),
-      },
+      { recordId: patch.recordId, undoEventId: patch.undoEventId, commandId: crypto.randomUUID() },
       patch.stableId,
     )
     .then(() => toast.success("Change undone."))

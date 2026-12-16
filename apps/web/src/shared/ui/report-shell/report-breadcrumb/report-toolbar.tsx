@@ -18,6 +18,7 @@ interface ReportToolbarProps {
 }
 
 const SCROLL_OFFSET_VAR = "--sticky-toolbar-offset";
+const TOOLBAR_HEIGHT_VAR = "--sticky-toolbar-height";
 const SCROLL_OFFSET_GAP_PX = 16;
 const STICKY_MEDIA_QUERY = "(min-width: 48rem)";
 
@@ -36,8 +37,10 @@ function useStickyScrollOffset(active: boolean) {
         : true;
     const update = () => {
       if (isSticky()) {
+        root.style.setProperty(TOOLBAR_HEIGHT_VAR, `${el.offsetHeight}px`);
         root.style.setProperty(SCROLL_OFFSET_VAR, `${el.offsetHeight + SCROLL_OFFSET_GAP_PX}px`);
       } else {
+        root.style.removeProperty(TOOLBAR_HEIGHT_VAR);
         root.style.removeProperty(SCROLL_OFFSET_VAR);
       }
     };
@@ -56,6 +59,7 @@ function useStickyScrollOffset(active: boolean) {
       observer.disconnect();
       mql?.removeEventListener("change", update);
       window.removeEventListener("resize", update);
+      root.style.removeProperty(TOOLBAR_HEIGHT_VAR);
       root.style.removeProperty(SCROLL_OFFSET_VAR);
     };
   }, [active]);

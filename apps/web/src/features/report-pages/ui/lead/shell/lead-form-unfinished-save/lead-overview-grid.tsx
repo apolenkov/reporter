@@ -58,6 +58,12 @@ interface OverviewGridProps {
     React.ContextType<typeof OverviewRecordContext>["deleteRecord"]
   >;
   readonly move: NonNullable<GridProps["onMoveItem"]>;
+  readonly editItemText: NonNullable<GridProps["onEditItemText"]>;
+  readonly onPasteLines?: GridProps["onPasteLines"];
+  readonly pasteStatusByKey?: GridProps["pasteStatusByKey"];
+  readonly keptNextStableIds?: GridProps["keptNextStableIds"];
+  readonly hidePreviousColumn?: boolean | undefined;
+  readonly hideStepsList?: boolean | undefined;
   readonly canStartAction: boolean;
   readonly canEdit: boolean;
   readonly readyEditor: ReadyEditor | null;
@@ -73,6 +79,9 @@ interface OverviewGridProps {
       addItem: NonNullable<GridProps["onAddItem"]>;
     };
   readonly plan: Parameters<typeof overviewItemActions>[2];
+  readonly record?: {
+    readonly openEdit?: (kind: "risk" | "decision", stableId: string) => void;
+  };
   readonly verdict: OverviewVerdictSlice;
   readonly onActivityFieldsChange: GridProps["onActivityFieldsChange"];
   readonly onActivityFieldsPendingChange: GridProps["onActivityFieldsPendingChange"];
@@ -100,11 +109,14 @@ export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
         active: controller.activeRecord,
         onReasonDraft: controller.onReasonDraft,
         deleteRecord: controller.canStartAction ? controller.deleteUnitRecord : undefined,
+        editRecord: controller.canStartAction ? controller.record?.openEdit : undefined,
         submitted: readyEditor?.view.isSubmitted === true,
       }}
     >
       <StatusOverview
         editable={controller.canEdit}
+        hidePreviousColumn={controller.hidePreviousColumn}
+        hideStepsList={controller.hideStepsList}
         model={model}
         lineage={controller.lineage}
         ownedStageStartsForProduct={controller.ownedStageStartsForProduct}
@@ -112,8 +124,12 @@ export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
         editorSlot={itemSlot ?? controller.planPresentation.slot}
         recordSlot={controller.recordPresentation.slot}
         {...overviewItemActions(canStartAction, dialog, plan)}
+        onEditItemText={canStartAction ? controller.editItemText : undefined}
         planActionsBlocked={controller.canEdit && !canStartAction}
         onAddItem={itemSlot?.mode === "create" || canStartAction ? dialog.addItem : undefined}
+        onPasteLines={canStartAction ? controller.onPasteLines : undefined}
+        pasteStatusByKey={controller.pasteStatusByKey}
+        keptNextStableIds={controller.keptNextStableIds}
         {...overviewDirectActions(canStartAction, dialog, verdict)}
         onVerdict={overviewOnVerdict(canStartAction, controller.canEdit, verdict.onVerdict)}
         onMoveItem={canStartAction ? controller.move : undefined}

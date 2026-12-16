@@ -201,25 +201,31 @@ describe("mobile lineage layout", () => {
     expect(screen.getByText("Period unavailable")).toBeInTheDocument();
   });
 
-  it("keeps only the column name inside a populated compact cell", () => {
+  it("renders a stacked numbered week section without duplicate period text when periods are omitted", () => {
     const { container } = render(<Rows />);
-    const lane = container.querySelector('[data-overview-lineage-lane="current"]');
+    const lane = container.querySelector<HTMLElement>('[data-overview-lineage-lane="current"]');
+    if (!lane) throw new Error("Expected current lane");
     expect(lane).toHaveAttribute("aria-labelledby", "status-overview-current-week-heading");
-    expect(lane).toHaveClass("py-1", "md:py-3");
+    expect(within(lane).getByText("1.")).toBeInTheDocument();
+    expect(within(lane).getByText("2.")).toBeInTheDocument();
+    expect(within(lane).getByText("3.")).toBeInTheDocument();
     for (const period of Object.values(periods)) {
       expect(screen.queryByText(period)).not.toBeInTheDocument();
     }
   });
 
-  it("shows one empty-period hint per unit, outside its rows, including later rows", () => {
+  it("shows one empty-period hint per stacked week section instead of per-row empty half-cells", () => {
     const { container } = render(<Rows />);
     expect(screen.queryByText("No items in other periods")).toBeNull();
+    expect(container.querySelectorAll(".overview-empty-lane")).toHaveLength(0);
     const items = container.querySelectorAll("li");
     expect(items[2]).not.toHaveAttribute("hidden");
     expect(items[2]).not.toHaveAttribute("inert");
-    expect(container.querySelector('[data-overview-lineage-lane="previous"]')).toHaveClass(
-      "overview-empty-lane",
+    const prevLane = container.querySelector<HTMLElement>(
+      '[data-overview-lineage-lane="previous"]',
     );
+    if (!prevLane) throw new Error("Expected previous lane");
+    expect(within(prevLane).getByText("No update last week.")).toBeInTheDocument();
   });
 
   it("does not claim missing periods when all three occurrences exist", () => {
@@ -254,24 +260,106 @@ describe("timeline lanes", () => {
     expect(container.querySelectorAll("[data-overview-create-origin]")).toHaveLength(0);
   });
 
-  it("keeps only a screen-reader description in an empty lane", () => {
+  it("shows a concise empty notice inside an empty stacked week section without placeholder dashes", () => {
     const { container } = render(<Rows onAddItem={vi.fn()} />);
     const nextLane = lane(container, "next");
 
     expect(within(nextLane).queryByText("—")).toBeNull();
-    expect(within(nextLane).getByText("No entry in Next week")).toHaveClass("sr-only");
-    // Empty lanes stay collapsed on mobile; the unit header owns creation.
-    expect(nextLane).toHaveClass("overview-empty-lane");
+    expect(within(nextLane).getByText("Nothing planned.")).toBeInTheDocument();
   });
 
-  it("omits leading left border on the first timeline cell at md breakpoint (C3013)", () => {
-    const { container } = render(<Rows rows={[row(1)]} />);
+  it("stacks the three week sections vertically with top dividers except on the first section", () => {
+    const { container } = render(<Rows rows={[row(1), row(2)]} />);
     const lanes = container.querySelectorAll("[data-overview-lineage-lane]");
     expect(lanes).toHaveLength(3);
-    // First column: Previously planned (previous) is an EmptyLane in this row
-    expect(lanes[0]).toHaveClass("first:md:border-l-0");
-    // Second and third columns: Current (populated) and Next (empty) keep md:border-l
-    expect(lanes[1]).toHaveClass("md:border-l");
-    expect(lanes[2]).toHaveClass("md:border-l");
+    expect(lanes[0]).toHaveClass("first:border-t-0");
+    expect(lanes[1]).toHaveClass("border-t");
+    expect(lanes[2]).toHaveClass("border-t");
+
+    const currentLane = lane(container, "current");
+    const list = currentLane.querySelector("ol");
+    expect(list).not.toHaveClass("divide-y");
+    const items = currentLane.querySelectorAll("[data-testid=overview-lineage-row]");
+    expect(items).toHaveLength(2);
+    for (const item of items) {
+      expect(item).toHaveClass(
+        "border-t",
+        "border-[var(--color-border-subtle)]",
+        "first:border-t-0",
+      );
+    }
+    expect(within(currentLane).getByText("1.")).toHaveClass(
+      "inline-flex",
+      "min-h-[var(--touch-target-min)]",
+      "items-center",
+    );
+  });
+
+  it("orders and numbers Last week, This week, and Next week independently by priorityRank then stableId", () => {
+    const first = row(1, { stableId: "a-stable", text: "Alpha current", priorityRank: null });
+    const second = row(2, { stableId: "b-stable", text: "Beta current", priorityRank: 1 });
+    if (!first.current || !second.current) throw new Error("Expected current items");
+    const { container } = render(
+      <Rows
+        rows={[
+          {
+            ...first,
+            stableId: "a-stable",
+            last: {
+              ...first.current,
+              source: "previous",
+              key: "previous:a",
+              text: "Alpha last",
+              priorityRank: 1,
+            },
+            next: {
+              ...first.current,
+              source: "next",
+              key: "next:a",
+              text: "Alpha next",
+              priorityRank: 2,
+            },
+          },
+          {
+            ...second,
+            stableId: "b-stable",
+            last: {
+              ...second.current,
+              source: "previous",
+              key: "previous:b",
+              text: "Beta last",
+              priorityRank: null,
+            },
+            next: {
+              ...second.current,
+              source: "next",
+              key: "next:b",
+              text: "Beta next",
+              priorityRank: 1,
+            },
+          },
+        ]}
+      />,
+    );
+
+    const textsInLane = (source: string) =>
+      [...lane(container, source).querySelectorAll("[data-testid=overview-lineage-row]")].map(
+        (li) => li.textContent,
+      );
+
+    expect(textsInLane("previous")[0]).toContain("1.");
+    expect(textsInLane("previous")[0]).toContain("Alpha last");
+    expect(textsInLane("previous")[1]).toContain("2.");
+    expect(textsInLane("previous")[1]).toContain("Beta last");
+
+    expect(textsInLane("current")[0]).toContain("1.");
+    expect(textsInLane("current")[0]).toContain("Beta current");
+    expect(textsInLane("current")[1]).toContain("2.");
+    expect(textsInLane("current")[1]).toContain("Alpha current");
+
+    expect(textsInLane("next")[0]).toContain("1.");
+    expect(textsInLane("next")[0]).toContain("Beta next");
+    expect(textsInLane("next")[1]).toContain("2.");
+    expect(textsInLane("next")[1]).toContain("Alpha next");
   });
 });

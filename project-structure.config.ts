@@ -327,6 +327,7 @@ const folderTree: FolderTree = {
                   visibility: {},
                 },
                 shell: {
+                  "guided-weekly-flow": {},
                   "lead-form-loaded-inputs": {},
                   "lead-form-unfinished-save": {},
                   "lead-section-preview-auth": {},

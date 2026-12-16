@@ -14,6 +14,10 @@ import {
   type StatusOverviewModel,
   type StatusOverviewRecordTarget,
 } from "../../../../../report-sections";
+import {
+  type GuidedWeeklyFlowHandle,
+  useGuidedWeeklyFlow,
+} from "../guided-weekly-flow/use-guided-weekly-flow";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { openWorkDisabledReason } from "../lead-status-overview-2/open-work-register-model";
 import { recordPanel } from "../overview-active-record/overview-active-record";
@@ -23,10 +27,7 @@ import { overviewInlineItemSlot } from "../overview-active-record/overview-inlin
 import type { OccupiedWeek } from "../overview-placement-confirmation/overview-placement-confirmation";
 import { overviewPlanPresentation } from "../overview-placement-confirmation/overview-plan-presentation";
 import { overviewRecordPresentation } from "../overview-placement-confirmation/overview-record-presentation";
-import {
-  itemChange,
-  unitRecordDeletion,
-} from "../overview-record-state/overview-reversible-changes";
+import { buildReversibleOverviewActions } from "../overview-record-state/overview-reversible-changes";
 import type { CompletionPresentation } from "../presentation/use-completion-presentation";
 import { useCompletionPresentation } from "../presentation/use-completion-presentation";
 import { useEntryUndo } from "../retained-record-copy-form/use-entry-undo";
@@ -35,7 +36,7 @@ import {
   type OverviewRecordEditorResult,
   useOverviewRecordEditor,
 } from "../use-overview-record-editor/use-overview-record-editor";
-import type { OverviewUndoWrite } from "../use-overview-record-editor/use-overview-undo";
+import type { LatestOverviewUndo } from "../use-overview-record-editor/use-overview-undo";
 import { useOverviewUndo } from "../use-overview-record-editor/use-overview-undo";
 import { useOverviewVerdictActions } from "../use-overview-record-editor/use-overview-verdict-actions";
 import type { OpenWorkRegisterQuery } from "./use-open-work-register";
@@ -96,7 +97,10 @@ export interface OverviewControllerResult extends OverviewEditingResult {
   readonly lineage: ReturnType<typeof buildStatusOverviewLineage>;
   readonly activeRecord: ActiveRecordEditor | null;
   readonly move: (item: StatusOverviewItem) => void;
+  readonly editItemText: (item: StatusOverviewItem, text: string) => void;
   readonly deleteUnitRecord: (kind: "risk" | "decision", stableId: string) => void;
+  readonly latestUndo: LatestOverviewUndo | null;
+  readonly guided: GuidedWeeklyFlowHandle;
   readonly health: ReturnType<typeof projectReportHealthPulse>;
   readonly verdict: OverviewVerdictState;
   readonly saveStatus: string | undefined;
@@ -172,46 +176,55 @@ export function useOverviewController({
     activityPending: pendingActivityIds.size > 0,
   });
   const { plan, record, pendingInput } = editing;
-  const { saveStatus, readiness, onReasonDraft, hasReasonDraft } = useOverviewReadiness(
-    readyEditor,
-    editing,
-    pendingActivityIds,
-  );
+  const readinessSlice = useOverviewReadiness(readyEditor, editing, pendingActivityIds);
   const { undo, verdict } = useOverviewHistory(
     readyEditor,
     editing.dialog.dialog,
-    pendingInput || hasReasonDraft,
+    pendingInput || readinessSlice.hasReasonDraft,
     output,
   );
-  const canStartAction = canEdit && !pendingInput;
   const openWork = useOpenWorkRegister(
     targetReportId,
     readyEditor?.draft.section.items ?? output.current.section.items,
   );
-  const openWorkBlocker = openWorkDisabledReason(canEdit, pendingInput, plan.blockedReason);
+  const guided = useGuidedWeeklyFlow({
+    reportId: targetReportId,
+    editor: readyEditor,
+    model,
+    openWorkItems: openWork.openItems,
+    priorOpenStableIds: openWork.priorOpenStableIds,
+    pendingInput,
+    writeWithUndo: undo.write,
+    commitBatch: undo.commit,
+  });
+  const section = readyEditor?.draft.section ?? output.current.section;
   return {
     readyEditor,
     ownedStageStartsForProduct: canEdit
       ? (productId: string) => ownedStagesForProject(readyEditor.draft.section, productId)
       : undefined,
     canEdit,
-    canStartAction,
+    canStartAction: canEdit && !pendingInput,
     completion,
     model,
     lineage: buildStatusOverviewLineage(model.units),
     ...editing,
     activeRecord: recordPanel(readyEditor, editing.dialog, model, undo),
-    ...reversibleActions(readyEditor, pendingInput, undo.write),
-    health: projectReportHealthPulse(
-      model.units,
-      readyEditor?.draft.section ?? output.current.section,
+    ...buildReversibleOverviewActions(
+      readyEditor,
+      pendingInput,
+      undo.write,
+      editing.dialog.editItemText,
     ),
+    latestUndo: undo.latestUndo,
+    guided,
+    health: projectReportHealthPulse(model.units, section),
     verdict: { ...verdict, onAddRecord: record.open },
-    saveStatus,
-    readiness,
-    onReasonDraft,
+    saveStatus: readinessSlice.saveStatus,
+    readiness: readinessSlice.readiness,
+    onReasonDraft: readinessSlice.onReasonDraft,
     openWork,
-    openWorkBlocker,
+    openWorkBlocker: openWorkDisabledReason(canEdit, pendingInput, plan.blockedReason),
     onActivityFieldsChange: buildActivityFieldsChange(readyEditor),
     onActivityFieldsPendingChange,
   };
@@ -270,25 +283,6 @@ function overviewEditor(
     onWeekChange: dialog.changeWeek,
     requestCloseRef: dialog.requestCloseRef,
   });
-}
-
-function reversibleActions(
-  readyEditor: ReadyEditor | null,
-  pendingInput: boolean,
-  write: (change: OverviewUndoWrite) => Promise<boolean>,
-) {
-  return {
-    move: (item: StatusOverviewItem) => {
-      if (!readyEditor || pendingInput) return;
-      const change = itemChange(readyEditor, item, "move");
-      if (change) void write(change);
-    },
-    deleteUnitRecord: (kind: "risk" | "decision", stableId: string) => {
-      if (!readyEditor || pendingInput) return;
-      const change = unitRecordDeletion(readyEditor, kind, stableId);
-      if (change) void write(change);
-    },
-  };
 }
 
 function useOverviewHistory(

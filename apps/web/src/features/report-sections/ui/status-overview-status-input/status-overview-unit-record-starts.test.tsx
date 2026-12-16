@@ -10,7 +10,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
-import { OverviewUnitRecords } from "../overview-record-context/overview-unit-records";
+import {
+  OverviewUnitRecords,
+  OverviewUnitSavedRecordsList,
+} from "../overview-record-context/overview-unit-records";
 import { StatusOverviewTimelineFooter } from "./status-overview-timeline-footer";
 
 function unit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
@@ -58,10 +61,18 @@ describe("unit risk and decision starts", () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "+ Risk or decision" }));
+    await userEvent.click(screen.getByRole("button", { name: "+ Risk" }));
 
     expect(onAddRecord).toHaveBeenCalledWith({
       kind: "risk",
+      unitKind: "activity",
+      unitId: "a-1",
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "+ Decision" }));
+
+    expect(onAddRecord).toHaveBeenCalledWith({
+      kind: "decision",
       unitKind: "activity",
       unitId: "a-1",
     });
@@ -82,41 +93,46 @@ describe("unit risk and decision starts", () => {
   });
 });
 
-it("starts a contextual record with the header action", async () => {
+it("starts contextual risk and decision records directly from the header actions", async () => {
   const open = vi.fn();
   render(<OverviewUnitRecords unit={unit()} onAddRecord={open} />);
-  expect(screen.queryByRole("button", { name: "0 risks · 0 decisions" })).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "+ Risk or decision" }));
+  expect(screen.queryByText("0 risks · 0 decisions")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "+ Risk" }));
   expect(open).toHaveBeenCalledWith({
     kind: "risk",
     unitKind: "product",
     unitId: "product-1",
   });
+  await userEvent.click(screen.getByRole("button", { name: "+ Decision" }));
+  expect(open).toHaveBeenCalledWith({
+    kind: "decision",
+    unitKind: "product",
+    unitId: "product-1",
+  });
 });
 
-it("reveals and focuses a collapsed unit record from the bottom summary", async () => {
+it("focuses the inline unit record row directly from the bottom summary", async () => {
   const entry = {
     id: "risk-1",
     text: "Release delay",
     impact: "One day",
     productName: "Billing",
   };
+  const billingUnit = unit({
+    records: [
+      {
+        key: "risk:risk-1",
+        kind: "risk",
+        text: entry.text,
+        details: [],
+      },
+    ],
+  });
   render(
     <>
       <article>
-        <OverviewUnitRecords
-          unit={unit({
-            records: [
-              {
-                key: "risk:risk-1",
-                kind: "risk",
-                text: entry.text,
-                details: [],
-              },
-            ],
-          })}
-          onAddRecord={undefined}
-        />
+        <OverviewUnitRecords unit={billingUnit} onAddRecord={undefined} />
+        <OverviewUnitSavedRecordsList unit={billingUnit} />
       </article>
       <RecordSummary
         kind="risk"
@@ -126,9 +142,7 @@ it("reveals and focuses a collapsed unit record from the bottom summary", async 
       />
     </>,
   );
-  const toggle = screen.getByRole("button", { name: "1 risk · 0 decisions" });
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByText("1 risk · 0 decisions")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("link", { name: "Show in report: Release delay" }));
-  expect(toggle).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByRole("button", { name: "Release delay" })).toHaveFocus();
+  expect(document.getElementById("show-in-report:risk:risk-1")).toHaveFocus();
 });

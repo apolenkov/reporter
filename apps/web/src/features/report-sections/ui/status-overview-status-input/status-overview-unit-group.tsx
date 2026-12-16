@@ -130,6 +130,7 @@ export function UnitGroup({
           <StatusOverviewUnitRow
             unit={unit}
             editable={overview.editable}
+            periods={model.periods}
             health={health?.units.find((entry) => entry.key === unit.key)}
             healthPanelId={healthPanelId}
             healthExpanded={inspectionKey === unit.key}
@@ -140,6 +141,10 @@ export function UnitGroup({
             onEditItem={overview.onEditItem}
             onEditItemText={overview.onEditItemText}
             onAddItem={overview.onAddItem}
+            onPasteLines={overview.onPasteLines}
+            pasteStatusByKey={overview.pasteStatusByKey}
+            keptNextStableIds={overview.keptNextStableIds}
+            hidePreviousColumn={overview.hidePreviousColumn}
             onAddRecord={overview.onAddRecord}
             ownedStageStarts={ownedStageStarts(unit, overview)}
             onPlanItem={overview.onPlanItem}

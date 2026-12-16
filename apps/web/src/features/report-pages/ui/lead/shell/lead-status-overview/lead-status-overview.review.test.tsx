@@ -75,13 +75,14 @@ it("blocks Submit after saving only a carried record's derived next step", async
   expect(screen.getByText("Needs status")).toBeVisible();
   await pollUntil(() => expect(screen.queryByRole("dialog", { name: "Record" })).toBeNull());
   const submit = screen.getByRole("button", { name: /Submit.*to fix/ });
-  expect(submit).toHaveAttribute("aria-disabled", "true");
   await user.click(submit);
-  expect(document.activeElement).toContainElement(
+  expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
+  expect(
     within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
       name: /Review "Current work"/,
     }),
-  );
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: /Finish .* first/ })).toBeDisabled();
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
@@ -155,8 +156,11 @@ it("keeps the prior plan answered on reopening when Next has a persisted plan_ne
     name: "Edit text: Next work, Next week",
   });
   expect(screen.queryByRole("group", { name: /^How did it go. Prior commitment/ })).toBeNull();
-  const row = next.closest("[data-testid=overview-lineage-row]");
-  expect(row).toHaveTextContent("No entry in This week");
+  const currentLane = next
+    .closest("article")
+    ?.querySelector('[data-overview-lineage-lane="current"]');
+  expect(currentLane).not.toHaveTextContent("Prior commitment");
+  expect(currentLane).not.toHaveTextContent("Next work");
 });
 
 it("offers the existing Next placement again on reopening without a saved answer", async () => {

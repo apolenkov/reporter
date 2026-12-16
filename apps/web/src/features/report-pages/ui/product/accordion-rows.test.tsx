@@ -101,4 +101,21 @@ describe("ItemRow", () => {
       screen.getByText(/Marked Won't do by Lead Two · 2026-10-20 10:15 UTC/),
     ).toBeInTheDocument();
   });
+
+  it("centers sequential row numbers against the first line of item text", () => {
+    const item: WeeklyReportItem = {
+      id: "item-2",
+      stageLead: "Lead One",
+      stage: "Development",
+      owner: "Lead One",
+      text: "Align row numbers with item text",
+      status: "in-progress",
+    };
+
+    render(<ItemRow item={item} index={0} />);
+
+    const marker = screen.getByText("1.");
+    expect(marker).toHaveClass("leading-none");
+    expect(marker.parentElement).toHaveClass("flex", "min-h-[22px]", "items-center");
+  });
 });

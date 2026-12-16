@@ -1,10 +1,17 @@
-import type { JSX } from "react";
+import type { JSX, RefObject } from "react";
 
-import type { ItemComposerProps } from "../../model/contextual-entry-contract";
+import type { ItemComposerProps, RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
 
 export const control =
   "min-h-11 w-full min-w-0 rounded border border-[var(--color-border)] bg-transparent px-3 py-2 text-sm";
+
+export const INLINE_RECORD_CONTROL =
+  "min-h-11 w-full min-w-0 rounded border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-50 sm:text-sm";
+export const INLINE_RECORD_BUTTON =
+  "min-h-11 rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:bg-[var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-50";
+
+type SharedRecordView = RiskComposerProps["view"];
 
 export type FieldProps = ItemComposerProps & { readonly id: string };
 export function fieldHelpers(
@@ -47,5 +54,133 @@ export function TextFields(props: FieldProps): JSX.Element {
       </label>
       {fieldError("text")}
     </>
+  );
+}
+
+export function InlineRecordTextField({
+  id,
+  name,
+  label,
+  required,
+  compact,
+  value,
+  error,
+  pending,
+  inputRef,
+  onTextChange,
+}: {
+  readonly id: string;
+  readonly name: string;
+  readonly label: string;
+  readonly required: boolean;
+  readonly compact: boolean;
+  readonly value: string;
+  readonly error?: string | undefined;
+  readonly pending: boolean;
+  readonly inputRef?: RefObject<HTMLTextAreaElement | null>;
+  readonly onTextChange: (next: string) => void;
+}): JSX.Element {
+  const suffix = compact ? " (required before submit)" : " (optional for draft)";
+  return (
+    <label className="grid min-w-0 gap-1 text-sm">
+      <span>
+        <span className="font-medium">{label}</span>
+        {!required && (
+          <span className="text-xs text-[var(--color-muted-foreground)]">{suffix}</span>
+        )}
+      </span>
+      <textarea
+        ref={inputRef}
+        name={name}
+        aria-label={label}
+        required={required}
+        rows={compact ? 1 : 2}
+        value={value}
+        disabled={pending}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-${name}` : undefined}
+        onChange={(event) => onTextChange(event.target.value)}
+        className={INLINE_RECORD_CONTROL}
+      />
+      {error && (
+        <span id={`${id}-${name}`} className="text-xs text-[var(--color-destructive)]">
+          {error}
+        </span>
+      )}
+    </label>
+  );
+}
+
+export function InlineRecordOwnedStages({
+  stageNames,
+  view,
+  id,
+  onStagesChange,
+}: {
+  readonly stageNames: readonly string[];
+  readonly view: SharedRecordView;
+  readonly id: string;
+  readonly onStagesChange: (next: readonly string[]) => void;
+}): JSX.Element {
+  const stages = [...new Set([...view.eligibleStages, ...stageNames])];
+  return (
+    <fieldset
+      className="flex min-w-0 flex-wrap gap-2 text-sm"
+      aria-invalid={Boolean(view.errors.stageNames)}
+      aria-describedby={view.errors.stageNames ? `${id}-stages` : undefined}
+    >
+      <legend>Stage</legend>
+      {view.eligibleStages.length === 0 && <p>No eligible owned stages available.</p>}
+      {stages.map((stage) => (
+        <label
+          key={stage}
+          className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere]"
+        >
+          <input
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+            type="checkbox"
+            name="stageNames"
+            value={stage}
+            checked={stageNames.includes(stage)}
+            disabled={view.pending}
+            onChange={(event) =>
+              onStagesChange(
+                event.target.checked
+                  ? [...stageNames, stage]
+                  : stageNames.filter((name) => name !== stage),
+              )
+            }
+          />
+          {stage}
+          {!view.eligibleStages.includes(stage) && " (no longer eligible)"}
+        </label>
+      ))}
+      {view.errors.stageNames && <p id={`${id}-stages`}>{view.errors.stageNames}</p>}
+    </fieldset>
+  );
+}
+
+export function InlineRecordActions({
+  saveLabel,
+  view,
+  onCancel,
+}: {
+  readonly saveLabel: string;
+  readonly view: SharedRecordView;
+  readonly onCancel: () => void;
+}): JSX.Element {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button
+        type="submit"
+        disabled={!view.canSubmit || view.pending}
+        className={`${INLINE_RECORD_BUTTON} bg-primary font-semibold text-primary-foreground hover:bg-primary/90`}
+      >
+        {saveLabel}
+      </button>
+      <button type="button" onClick={onCancel} className={INLINE_RECORD_BUTTON}>
+        {view.cancelLabel ?? "Cancel"}
+      </button>
+    </div>
   );
 }

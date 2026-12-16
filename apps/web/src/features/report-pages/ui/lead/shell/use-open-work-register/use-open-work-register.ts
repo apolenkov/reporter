@@ -20,6 +20,7 @@ type CurrentItem = Pick<ReportSectionReadModel["items"][number], "stableId">;
 export interface OpenWorkRegisterQuery {
   readonly openItems: readonly OpenWorkRegisterItem[];
   readonly terminalItems: readonly OpenWorkRegisterItem[];
+  readonly priorOpenStableIds?: ReadonlySet<string> | undefined;
   readonly isLoading: boolean;
   readonly error: string | null;
   readonly retry: () => void;
@@ -89,11 +90,21 @@ export function useOpenWorkRegister(
     () => projectOpenWorkRegister(occurrences, currentItems),
     [currentItems, occurrences],
   );
+  const priorOpenStableIds = useMemo(
+    () =>
+      new Set(
+        projectOpenWorkRegister(occurrences, []).openItems.map(
+          (entry) => entry.occurrence.item.stableId,
+        ),
+      ),
+    [occurrences],
+  );
   const error = openWorkError(cursorLoop, pageFailed, queryError);
 
   return {
     openItems: register.openItems,
     terminalItems: register.terminalItems,
+    priorOpenStableIds,
     isLoading: isLoading || isFetchingNextPage,
     error,
     retry: () => {

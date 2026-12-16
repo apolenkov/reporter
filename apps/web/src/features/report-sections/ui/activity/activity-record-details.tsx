@@ -14,6 +14,7 @@ import {
   ItemRecordContent,
   RiskRecordContent,
 } from "../records/report-record-rows";
+import { RowOrderNumber } from "../status-overview-item-metadata/status-overview-lineage-row";
 
 function recordId(record: { readonly id?: string | undefined }): string {
   if (!record.id) throw new Error("Report record is missing id");
@@ -27,11 +28,13 @@ function ReadRow({ children }: ComponentProps<ActivityReviewRow>) {
 
 function ActivityItem({
   item,
+  index,
   card,
   review,
   Row,
 }: {
   readonly item: HeadActivityRecords["currentItems"][number];
+  readonly index: number;
   readonly card: HeadActivityRecords;
   readonly review: AccordionReviewContext | undefined;
   readonly Row: ActivityReviewRow;
@@ -54,7 +57,11 @@ function ActivityItem({
   return (
     <Row review={review} anchor={{ itemId: projected.id }} record={projected} subject={item.text}>
       <div className="min-w-0 space-y-1 py-2">
-        <div className="flex flex-wrap gap-2 text-xs text-[var(--color-muted-foreground)]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
+          <RowOrderNumber
+            index={index}
+            className="select-none text-xs font-semibold tabular-nums leading-none text-[var(--color-muted-foreground)]"
+          />
           {item.priorityRank != null ? <span>Priority {item.priorityRank}</span> : null}
           <span className={status === "paused" ? PAUSED_PROGRESS.className : undefined}>
             {status === "paused" ? PAUSED_PROGRESS.label : STATUS_BADGE[status].label}
@@ -157,8 +164,15 @@ function ActivityRecords({
         items.length > 0 ? (
           <section key={label} aria-label={label}>
             <h3 className="text-sm font-semibold">{label}</h3>
-            {sortByPriorityRank(items).map((item) => (
-              <ActivityItem Row={Row} key={item.id} item={item} card={card} review={review} />
+            {sortByPriorityRank(items).map((item, index) => (
+              <ActivityItem
+                Row={Row}
+                key={item.id}
+                item={item}
+                index={index}
+                card={card}
+                review={review}
+              />
             ))}
           </section>
         ) : null,

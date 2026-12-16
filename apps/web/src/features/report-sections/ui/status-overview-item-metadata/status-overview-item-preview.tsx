@@ -154,7 +154,7 @@ function RecordLine(props: LineProps) {
             ? reviewRecordAnchor("item", item.recordId)
             : undefined
         }
-        className="overview-record relative flex min-w-0 flex-wrap items-center gap-1 rounded-md text-sm data-[open=true]:ring-1 data-[open=true]:ring-ring"
+        className="overview-record relative flex min-h-[var(--touch-target-min)] min-w-0 flex-wrap items-center gap-1 rounded-md text-sm data-[open=true]:ring-1 data-[open=true]:ring-ring"
         onPointerUp={(event) => {
           if (event.target === event.currentTarget && line.editable) line.trigger.current?.click();
         }}

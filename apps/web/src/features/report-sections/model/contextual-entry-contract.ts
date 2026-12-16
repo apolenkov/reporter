@@ -42,6 +42,8 @@ export interface DecisionInput {
 
 interface CommonView {
   readonly cancelLabel?: string;
+  readonly defaultDetailsOpen?: boolean | undefined;
+  readonly compactContext?: boolean | undefined;
   readonly eligibleStages: readonly string[];
   readonly authorName: string;
   readonly errors: Readonly<Record<string, string>>;

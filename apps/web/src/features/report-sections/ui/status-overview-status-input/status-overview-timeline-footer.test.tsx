@@ -78,7 +78,11 @@ describe("unit creation controls", () => {
       />,
     );
     expect(screen.getAllByRole("textbox")).toHaveLength(2);
-    expect(screen.getByText("needed to submit")).toBeVisible();
+    const hint = screen.getByText(
+      "Add at least one This week update for Incident duty before submitting.",
+    );
+    expect(hint).toBeVisible();
+    expect(screen.getAllByRole("textbox")[0]).toHaveAttribute("aria-describedby", hint.id);
     expect(screen.queryByRole("button", { name: /Planning/ })).toBeNull();
   });
 });

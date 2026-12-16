@@ -12,7 +12,6 @@ import { OverviewWeekGrid } from "../overview-week-grid/overview-week-grid";
 import { ReportHealthPulseView } from "../overview-week-grid/report-health-pulse";
 import { STATUS_OVERVIEW_COLUMN_HEADER_IDS } from "../status-overview-item-metadata/status-overview-layout";
 import type { StatusOverviewProps } from "../status-overview-outcome-audit/status-overview-props";
-import { STATUS_OVERVIEW_DESKTOP_GRID } from "../status-overview-outcome-audit/status-overview-row";
 import { UNIT_GROUPS, UnitGroup } from "../status-overview-status-input/status-overview-unit-group";
 
 export type { StatusOverviewProps } from "../status-overview-outcome-audit/status-overview-props";
@@ -33,7 +32,10 @@ function ColumnHeading({
   readonly period: string | null;
 }) {
   return (
-    <div id={id} className="min-w-0 border-l border-[var(--color-border-subtle)] px-4 pb-3">
+    <div
+      id={id}
+      className="min-w-0 border-l border-[var(--color-border-subtle)] px-4 py-3 first:border-l-0"
+    >
       <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]">
         {label}
       </h3>
@@ -117,18 +119,22 @@ function StatusOverviewHeader({
   );
 }
 
-function ColumnHeadings({
+export function StatusOverviewColumnHeadings({
   periods,
+  hidePreviousColumn,
 }: {
   readonly periods: StatusOverviewProps["model"]["periods"];
-}) {
+  readonly hidePreviousColumn?: boolean | undefined;
+}): JSX.Element {
   return (
-    <div className={`overview-column-headings mb-2 ${STATUS_OVERVIEW_DESKTOP_GRID}`}>
-      <ColumnHeading
-        id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.previouslyPlanned}
-        label="Last week"
-        period={periods.previouslyPlanned}
-      />
+    <div className="sr-only">
+      {!hidePreviousColumn && (
+        <ColumnHeading
+          id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.previouslyPlanned}
+          label="Last week"
+          period={periods.previouslyPlanned}
+        />
+      )}
       <ColumnHeading
         id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.currentWeek}
         label="This week"
@@ -152,6 +158,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
   const plans = countPendingPlans(lineage);
   const planRows = [...lineage.values()].flat().filter((row) => row.answerState !== null);
   const showProgress = props.editable === true || props.onVerdict !== undefined;
+  const nextCount = model.units.reduce((sum, unit) => sum + unit.columns.nextWeek.items.length, 0);
   return (
     <section
       aria-labelledby={`${idPrefix}-heading`}
@@ -172,7 +179,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         />
       ) : null}
 
-      {props.editable && (
+      {props.editable && !props.hideStepsList && (
         <ol
           aria-label="Report steps"
           className="mb-3 flex list-decimal flex-wrap gap-x-8 gap-y-1 rounded-md bg-muted py-2 pl-8 pr-3 text-sm"
@@ -192,8 +199,13 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         planActionsBlocked={props.planActionsBlocked}
         firstPlanId={firstPendingOutcomeId(lineage)}
         showProgress={showProgress}
+        hidePreviousColumn={props.hidePreviousColumn}
+        nextCount={nextCount}
       >
-        <ColumnHeadings periods={model.periods} />
+        <StatusOverviewColumnHeadings
+          periods={model.periods}
+          hidePreviousColumn={props.hidePreviousColumn}
+        />
 
         {model.units.length === 0 ? (
           <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">

@@ -28,6 +28,7 @@ interface PeriodNavigatorProps {
   // Source this marker only from the lead's own section, never a head-shell
   // fabricated flag.
   readonly leadSubmittedAt?: Date | string | null | undefined;
+  readonly fallbackLabel?: string | undefined;
 }
 
 const PERIOD_NAV_ARROW_BUTTON_CLASS =
@@ -74,9 +75,11 @@ function PeriodNavArrowButton({
 function PeriodSelectTrigger({
   listbox,
   selectedPeriod,
+  fallbackLabel,
 }: {
   readonly listbox: PeriodListboxNav;
   readonly selectedPeriod: ReportPeriod | undefined;
+  readonly fallbackLabel?: string | undefined;
 }) {
   const {
     open,
@@ -88,6 +91,7 @@ function PeriodSelectTrigger({
     toggleOpen,
     handleTriggerKeyDown,
   } = listbox;
+  const label = selectedPeriod ? periodLabel(selectedPeriod) : (fallbackLabel ?? "");
   return (
     <div className="relative min-w-0 flex-1 md:flex-none md:w-[24ch]">
       <button
@@ -95,7 +99,7 @@ function PeriodSelectTrigger({
         type="button"
         role="combobox"
         aria-label="Select reporting period"
-        title={selectedPeriod ? periodLabel(selectedPeriod) : undefined}
+        title={label || undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
@@ -104,7 +108,7 @@ function PeriodSelectTrigger({
         onClick={toggleOpen}
         onKeyDown={handleTriggerKeyDown}
       >
-        <span className="truncate">{selectedPeriod ? periodLabel(selectedPeriod) : ""}</span>
+        <span className="truncate">{label}</span>
         {/* R30: no in-trigger Submitted badge — the header already announces
             the same displayed-period status; the marker stays in the listbox. */}
         {selectedPeriod?.archived && <ArchivedBadge />}
@@ -131,6 +135,7 @@ export function PeriodNavigator({
   urlBuilder,
   showLeadSubmissionMarkers = false,
   leadSubmittedAt = null,
+  fallbackLabel,
 }: PeriodNavigatorProps): JSX.Element {
   // Per-lead marker is only known for the displayed period (one submittedAt,
   // not whole history). Shows when the lead surface opted in and is submitted.
@@ -157,7 +162,11 @@ export function PeriodNavigator({
         title="Previous period"
       />
 
-      <PeriodSelectTrigger listbox={listbox} selectedPeriod={selection.selectedPeriod} />
+      <PeriodSelectTrigger
+        listbox={listbox}
+        selectedPeriod={selection.selectedPeriod}
+        fallbackLabel={fallbackLabel}
+      />
 
       <PeriodNavArrowButton
         direction="next"

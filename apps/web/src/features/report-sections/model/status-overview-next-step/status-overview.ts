@@ -76,6 +76,7 @@ export interface StatusOverviewItem {
   readonly text: string;
   readonly tag: string;
   readonly stageNames: readonly string[];
+  readonly priorityRank?: number | null | undefined;
   readonly pausedReason: string | null;
   readonly nextStepText?: string | null;
   readonly statusRiskText?: string | null;

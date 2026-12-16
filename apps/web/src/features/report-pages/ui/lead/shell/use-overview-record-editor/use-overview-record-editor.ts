@@ -11,6 +11,7 @@ import {
   prepareOverviewRecord,
 } from "../overview-placement-confirmation/overview-record-context";
 import {
+  createEditOverviewRecordState,
   createOverviewRecordState,
   type OverviewRecordState,
   type SetOverviewRecord,
@@ -72,6 +73,7 @@ function useRecordOpener({
 export interface OverviewRecordEditorResult {
   readonly state: OverviewRecordState | null;
   readonly open: (target: StatusOverviewRecordTarget) => void;
+  readonly openEdit: (kind: "risk" | "decision", stableId: string) => void;
   readonly openCopy: (copy: RetainedRecordCopy, target: StatusOverviewRecordTarget) => boolean;
   readonly submit: () => void;
   readonly switchKind: () => void;
@@ -139,6 +141,11 @@ export function useOverviewRecordEditor(
     state,
     open: (target: StatusOverviewRecordTarget) => {
       open(target);
+    },
+    openEdit: (kind: "risk" | "decision", stableId: string) => {
+      if (!editor || state || blocked) return;
+      const next = createEditOverviewRecordState(editor, model, kind, stableId);
+      if (next) setState(next);
     },
     openCopy: (copy: RetainedRecordCopy, target: StatusOverviewRecordTarget) => open(target, copy),
     submit,

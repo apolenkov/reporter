@@ -13,27 +13,53 @@ import type {
 } from "../status-overview-activity-draft/status-overview-editor-slot";
 import { TIMELINE_GRID } from "../status-overview-item-metadata/status-overview-layout";
 
+function splitMultilinePaste(text: string): {
+  readonly lines: readonly string[];
+  readonly rawCount: number;
+} | null {
+  if (!/[\r\n]/u.test(text)) return null;
+  const raw = text.split(/\r\n|\r|\n/u);
+  const lines = raw.map((line) => line.trim()).filter((line) => line.length > 0);
+  if (raw.length <= 1) return null;
+  return { lines, rawCount: raw.length };
+}
+
 export function UnitEntryInput({
   unit,
   source,
   onAddItem,
+  onPasteLines,
+  describedBy,
   readOnly = false,
 }: {
   readonly unit: StatusOverviewUnit;
   readonly source: "current" | "next";
   readonly onAddItem: (target: StatusOverviewCreateTarget, text: string) => void;
+  readonly onPasteLines?:
+    | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
+    | undefined;
+  readonly describedBy?: string | undefined;
   readonly readOnly?: boolean;
 }): JSX.Element | null {
   if (unit.historical) return null;
+  const target: StatusOverviewCreateTarget = { source, unitKind: unit.kind, unitId: unit.id };
   const begin = (text: string) => {
-    if (text && !readOnly) onAddItem({ source, unitKind: unit.kind, unitId: unit.id }, text);
+    if (text && !readOnly) onAddItem(target, text);
   };
   return (
     <GrowingTextarea
       aria-label={overviewEntryLabel(unit.name, source)}
+      aria-describedby={describedBy}
       placeholder={entryPlaceholder(source)}
       data-overview-focus={source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`}
       readOnly={readOnly}
+      onPaste={(event) => {
+        if (readOnly || !onPasteLines) return;
+        const pasted = splitMultilinePaste(event.clipboardData.getData("text/plain"));
+        if (!pasted) return;
+        event.preventDefault();
+        onPasteLines(target, pasted.lines, pasted.rawCount);
+      }}
       onChange={(event) => {
         if (!(event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing))
           begin(event.currentTarget.value);
@@ -44,15 +70,84 @@ export function UnitEntryInput({
   );
 }
 
+export function TimelineEntryLane({
+  unit,
+  source,
+  ineligible,
+  editorSlot,
+  pasteStatus,
+  onAddItem,
+  onPasteLines,
+}: {
+  readonly unit: StatusOverviewUnit;
+  readonly source: "current" | "next";
+  readonly ineligible: boolean;
+  readonly editorSlot?: StatusOverviewEditorSlot | undefined;
+  readonly pasteStatus?: string | undefined;
+  readonly onAddItem: (target: StatusOverviewCreateTarget, text: string) => void;
+  readonly onPasteLines?:
+    | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
+    | undefined;
+}): JSX.Element {
+  const isEditingHere =
+    editorSlot?.mode === "create" &&
+    editorSlot.unitKey === unit.key &&
+    editorSlot.source === source;
+  const needsCurrentItem =
+    !ineligible &&
+    source === "current" &&
+    unit.kind === "product" &&
+    unit.columns.currentWeek.items.length === 0;
+  const requiredHintId = needsCurrentItem ? `${unit.key}-required-current-hint` : undefined;
+  return (
+    <div data-overview-create-lane={source} className="min-w-0 px-4 pt-1.5 pb-3">
+      {isEditingHere ? (
+        editorSlot.content
+      ) : (
+        <>
+          {!ineligible && (
+            <UnitEntryInput
+              unit={unit}
+              source={source}
+              onAddItem={onAddItem}
+              onPasteLines={onPasteLines}
+              describedBy={requiredHintId}
+              readOnly={editorSlot?.mode === "create"}
+            />
+          )}
+          {pasteStatus ? (
+            <p role="status" className="mt-1 text-xs font-medium text-[var(--color-primary)]">
+              {pasteStatus}
+            </p>
+          ) : null}
+          {needsCurrentItem && (
+            <p id={requiredHintId} className="mt-1.5 text-xs text-muted-foreground">
+              Add at least one This week update for {unit.name} before submitting.
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function StatusOverviewTimelineFooter({
   unit,
+  hidePreviousColumn,
   onAddItem,
+  onPasteLines,
+  pasteStatusByKey,
   editorSlot,
   recordSlot,
   ownedStageStarts,
 }: {
   readonly unit: StatusOverviewUnit;
+  readonly hidePreviousColumn?: boolean | undefined;
   readonly onAddItem?: ((target: StatusOverviewCreateTarget, text: string) => void) | undefined;
+  readonly onPasteLines?:
+    | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
+    | undefined;
+  readonly pasteStatusByKey?: Readonly<Record<string, string>> | undefined;
   readonly onAddRecord?: ((target: StatusOverviewRecordTarget) => void) | undefined;
   readonly editorSlot?: StatusOverviewEditorSlot | undefined;
   readonly recordSlot?: StatusOverviewRecordSlot | undefined;
@@ -60,55 +155,44 @@ export function StatusOverviewTimelineFooter({
 }): JSX.Element | null {
   if (recordSlot?.unitKey === unit.key)
     return <div className="min-w-0 px-3 py-2">{recordSlot.content}</div>;
+  const gridClass = hidePreviousColumn ? "overview-week-grid-two-col" : TIMELINE_GRID;
   const ineligible = unit.kind === "product" && ownedStageStarts?.length === 0;
   if ((!onAddItem || ineligible) && !editorSlot && !recordSlot)
     return (
-      <div className={TIMELINE_GRID}>
-        <div data-overview-create-lane="previous" />
-        <div data-overview-create-lane="current">
+      <div className={gridClass}>
+        {!hidePreviousColumn && <div data-overview-create-lane="previous" />}
+        <div
+          data-overview-create-lane="current"
+          className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]"
+        >
           {unit.columns.currentWeek.items.length === 0 &&
             unit.columns.priorCommitments.items.length === 0 &&
             "No update this week."}
         </div>
-        <div data-overview-create-lane="next">
+        <div
+          data-overview-create-lane="next"
+          className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]"
+        >
           {unit.columns.nextWeek.items.length === 0 && "Nothing planned."}
         </div>
       </div>
     );
   if (unit.historical) return null;
   return (
-    <div className={TIMELINE_GRID}>
-      <div data-overview-create-lane="previous" />
+    <div className={gridClass}>
+      {!hidePreviousColumn && <div data-overview-create-lane="previous" />}
       {onAddItem &&
         (["current", "next"] as const).map((source) => (
-          <div
+          <TimelineEntryLane
             key={source}
-            data-overview-create-lane={source}
-            className="min-w-0 px-3 md:border-l md:border-[var(--color-border-subtle)]"
-          >
-            {editorSlot?.mode === "create" &&
-            editorSlot.unitKey === unit.key &&
-            editorSlot.source === source ? (
-              editorSlot.content
-            ) : (
-              <>
-                {!ineligible && (
-                  <UnitEntryInput
-                    unit={unit}
-                    source={source}
-                    onAddItem={onAddItem}
-                    readOnly={editorSlot?.mode === "create"}
-                  />
-                )}
-                {!ineligible &&
-                  source === "current" &&
-                  unit.kind === "product" &&
-                  unit.columns.currentWeek.items.length === 0 && (
-                    <span className="text-xs text-muted-foreground">needed to submit</span>
-                  )}
-              </>
-            )}
-          </div>
+            unit={unit}
+            source={source}
+            ineligible={ineligible}
+            editorSlot={editorSlot}
+            pasteStatus={pasteStatusByKey?.[`${unit.key}:${source}`]}
+            onAddItem={onAddItem}
+            onPasteLines={onPasteLines}
+          />
         ))}
     </div>
   );

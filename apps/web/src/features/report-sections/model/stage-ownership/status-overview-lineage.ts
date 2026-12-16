@@ -1,9 +1,9 @@
+import { sortByPriorityRank } from "../priority/priority-sort";
 import type {
   StatusOverviewItem,
   StatusOverviewUnit,
 } from "../status-overview-next-step/status-overview";
 import type { PriorVerdictState } from "../status-overview-next-step/status-overview-verdict";
-import { compareIdentityOrder } from "./status-overview-item-order";
 
 export interface StatusOverviewLineageRow {
   readonly key: string;
@@ -44,8 +44,19 @@ export function buildStatusOverviewLineage(
       );
   }
   return new Map(
-    [...groups].map(([key, group]) => [key, [...group.values()].flat().sort(compareIdentityOrder)]),
+    [...groups].map(([key, group]) => [
+      key,
+      sortByPriorityRank([...group.values()].flat(), lineageOrderItem),
+    ]),
   );
+}
+
+function lineageOrderItem(row: StatusOverviewLineageRow) {
+  const primary = row.current ?? row.next ?? row.last ?? row.priorCommitment;
+  return {
+    priorityRank: primary?.priorityRank ?? null,
+    stableId: row.stableId,
+  };
 }
 
 function partnerSlot(slot: Slot): "last" | "current" | null {
