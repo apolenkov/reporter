@@ -4,6 +4,7 @@ export interface WorkspacePackage {
   readonly name: string;
   readonly dir: string;
   readonly dependencies: readonly string[];
+  readonly hasTestScript: boolean;
 }
 
 export interface SelectionInput {
@@ -23,99 +24,79 @@ export interface FullPlan {
 export interface FastPlan {
   readonly kind: "fast";
   readonly affectedPackages: readonly string[];
+  readonly directPackages: readonly string[];
+  readonly dependentPackages: readonly string[];
   readonly steps: readonly CheckStep[];
 }
 
 export type PushPlan = FullPlan | FastPlan;
 
-const LOCK_FILES = new Set(["pnpm-lock.yaml"]);
-const CHECK_ROOTS = ["scripts/gates/", "eslint-config/"];
-const CHECK_FILES = new Set([
-  ".dependency-cruiser.ts",
-  ".gitleaks.toml",
-  ".gitleaksignore",
-  ".jscpd.json",
-  ".ls-lint.yml",
-  ".stylelintrc.yml",
-  "eslint.config.ts",
-  "knip.ts",
-  "project-structure.config.ts",
-]);
-const CONFIG_BASENAMES = new Set([
-  ".dockerignore",
-  ".editorconfig",
-  ".gitattributes",
-  ".gitignore",
-  ".gitlab-ci.yml",
-  ".nvmrc",
-  ".prettierignore",
-  ".stylelintignore",
-  "commitlint.config.ts",
-  "lefthook.yml",
-  "package.json",
-  "pnpm-workspace.yaml",
-  "prettier.config.ts",
-  "renovate.json",
-  "turbo.json",
-]);
-const CONFIG_PATTERNS = [/^tsconfig[^/]*\.json$/u, /^vitest[^/]*\.config\.ts$/u, /^Dockerfile\./u];
-const CONFIG_DIRECTORIES = [".github/", ".gitlab/", "deploy/"];
-const MAX_REPORTED_PATHS = 3;
+export const PROTECTED_DOCUMENTS: readonly string[] = [
+  "README.md",
+  "docs/gitlab-ci.md",
+  "docs/onboarding.md",
+  "docs/onboarding-database.md",
+  "docs/onboarding-environment.md",
+  "docs/onboarding-openspec.md",
+  "docs/operations-backups.md",
+  "docs/operations-migrations.md",
+  "docs/operations.md",
+];
+
+const MAX_REPORTED_PATHS = 10;
 const FAST_FORMAT_ID = "format:changed";
 const FAST_ESLINT_ID = "eslint:changed";
 const FAST_STYLELINT_ID = "stylelint:changed";
 const FAST_TYPECHECK_ID = "typecheck:affected";
-const FAST_TEST_ID = "test:affected";
 const FAST_SECRETS_ID = "secrets:commits";
 const FAST_BOUNDARIES_ID = "boundaries";
+const FAST_DEPENDENT_TESTS_ID = "test:dependents";
 
-const isConfigurationPath = (path: string): boolean => {
+const isProtectedDocument = (path: string): boolean => PROTECTED_DOCUMENTS.includes(path);
+
+const isOrdinaryDocument = (path: string): boolean => {
+  if (isProtectedDocument(path)) return false;
   const base = path.split("/").at(-1) ?? path;
-  if (CONFIG_BASENAMES.has(path) || CONFIG_BASENAMES.has(base)) return true;
-  if (CONFIG_DIRECTORIES.some((prefix) => path.startsWith(prefix))) return true;
-  return CONFIG_PATTERNS.some((pattern) => pattern.test(base));
+  if (/^README.*\.md$/u.test(base)) return true;
+  if (path === "CHANGELOG.md" || path === "CONTRIBUTING.md") return true;
+  return path.startsWith("docs/") && path.endsWith(".md");
 };
 
-const fallbackCategory = (path: string): string | undefined => {
-  if (LOCK_FILES.has(path)) return "lockfile";
-  if (path === "prisma.config.ts" || path.startsWith("prisma/")) return "database schema";
-  if (CHECK_ROOTS.some((prefix) => path.startsWith(prefix)) || CHECK_FILES.has(path)) {
-    return "check definition";
-  }
-  return isConfigurationPath(path) ? "configuration" : undefined;
+const isInsidePackageSource = (path: string, packages: readonly WorkspacePackage[]): boolean =>
+  packages.some((pkg) => path.startsWith(`${pkg.dir}/src/`));
+
+const isAllowedFastPath = (path: string, packages: readonly WorkspacePackage[]): boolean =>
+  isInsidePackageSource(path, packages) || isOrdinaryDocument(path);
+
+const fallbackReasonForFiles = (
+  changedFiles: readonly string[],
+  packages: readonly WorkspacePackage[],
+): string | undefined => {
+  const refused = changedFiles.filter((path) => !isAllowedFastPath(path, packages));
+  if (refused.length === 0) return undefined;
+  const listed = refused.slice(0, MAX_REPORTED_PATHS).join(", ");
+  return `changed paths outside package src and ordinary documents: ${listed}`;
 };
 
-const fallbackReasonForFiles = (changedFiles: readonly string[]): string | undefined => {
-  const grouped = new Map<string, string[]>();
-  for (const path of changedFiles) {
-    const category = fallbackCategory(path);
-    if (category !== undefined) {
-      grouped.set(category, [...(grouped.get(category) ?? []), path]);
-    }
-  }
-  const reasons = [...grouped].map(
-    ([category, paths]) => `changed ${category}: ${paths.slice(0, MAX_REPORTED_PATHS).join(", ")}`,
+const packagesTouchedBy = (
+  changedFiles: readonly string[],
+  packages: readonly WorkspacePackage[],
+): readonly WorkspacePackage[] =>
+  packages.filter((pkg) =>
+    changedFiles.some((path) => path === pkg.dir || path.startsWith(`${pkg.dir}/`)),
   );
-  return reasons.length === 0 ? undefined : reasons.join("; ");
-};
 
-const isInsidePackage = (path: string, packages: readonly WorkspacePackage[]): boolean =>
-  packages.some((pkg) => path === pkg.dir || path.startsWith(`${pkg.dir}/`));
-
-const isRootDocument = (path: string): boolean => path.endsWith(".md");
+export const directPackagesFor = (
+  changedFiles: readonly string[],
+  packages: readonly WorkspacePackage[],
+): readonly string[] => packagesTouchedBy(changedFiles, packages).map((pkg) => pkg.name);
 
 export const affectedPackagesFor = (
   changedFiles: readonly string[],
   packages: readonly WorkspacePackage[],
 ): readonly string[] => {
-  const initial = new Set(
-    packages
-      .filter((pkg) =>
-        changedFiles.some((path) => path === pkg.dir || path.startsWith(`${pkg.dir}/`)),
-      )
-      .map((pkg) => pkg.name),
-  );
-  const affected = new Set(initial);
+  const direct = new Set(directPackagesFor(changedFiles, packages));
+  const affected = new Set(direct);
   let grew = true;
   while (grew) {
     grew = false;
@@ -134,14 +115,7 @@ export const fullFallbackReason = (input: SelectionInput): string | undefined =>
   if (input.targetIsMain) return "push targets main";
   if (!input.originMainAvailable) return "origin/main is not available";
   if (input.gitError !== undefined) return `git comparison failed: ${input.gitError}`;
-  const fileReason = fallbackReasonForFiles(input.changedFiles);
-  if (fileReason !== undefined) return fileReason;
-  const outside = input.changedFiles.filter(
-    (path) => !isInsidePackage(path, input.packages) && !isRootDocument(path),
-  );
-  return outside.length === 0
-    ? undefined
-    : `changed paths outside workspace packages: ${outside.join(", ")}`;
+  return fallbackReasonForFiles(input.changedFiles, input.packages);
 };
 
 const withSkip = (step: CheckStep, skipReason: string | undefined): CheckStep =>
@@ -149,14 +123,51 @@ const withSkip = (step: CheckStep, skipReason: string | undefined): CheckStep =>
 
 const isEslintFile = (path: string): boolean => /\.(?:[cm]?[jt]sx?)$/u.test(path);
 
+const directTestSteps = (directPackages: readonly WorkspacePackage[]): readonly CheckStep[] =>
+  directPackages.map((pkg) =>
+    withSkip(
+      {
+        id: `test:changed:${pkg.name}`,
+        command: "pnpm",
+        args: ["--dir", pkg.dir, "run", "test", "--changed", "origin/main"],
+        phase: 3,
+      },
+      pkg.hasTestScript ? undefined : "package has no test script",
+    ),
+  );
+
+const dependentTestStep = (dependentPackages: readonly string[]): CheckStep =>
+  withSkip(
+    {
+      id: FAST_DEPENDENT_TESTS_ID,
+      command: "pnpm",
+      args: [
+        "exec",
+        "turbo",
+        "run",
+        "test",
+        "--only",
+        "--concurrency=2",
+        ...dependentPackages.map((name) => `--filter=${name}`),
+      ],
+      phase: 3,
+    },
+    dependentPackages.length === 0 ? "no dependent packages" : undefined,
+  );
+
 const buildFastSteps = (
   existingFiles: readonly string[],
-  affectedPackages: readonly string[],
+  input: {
+    readonly affectedPackages: readonly string[];
+    readonly directPackages: readonly WorkspacePackage[];
+    readonly dependentPackages: readonly string[];
+  },
 ): readonly CheckStep[] => {
   const styleFiles = existingFiles.filter((path) => path.endsWith(".css"));
   const eslintFiles = existingFiles.filter(isEslintFile);
-  const turboFilterArgs = affectedPackages.map((name) => `--filter=${name}`);
-  const affectedSkip = affectedPackages.length === 0 ? "no affected workspace packages" : undefined;
+  const turboFilterArgs = input.affectedPackages.map((name) => `--filter=${name}`);
+  const affectedSkip =
+    input.affectedPackages.length === 0 ? "no affected workspace packages" : undefined;
   return [
     withSkip(
       {
@@ -216,25 +227,28 @@ const buildFastSteps = (
       phase: 2,
     },
     // Tests create temporary source probes, so they run after the read-only checks.
-    withSkip(
-      {
-        id: FAST_TEST_ID,
-        command: "pnpm",
-        args: ["exec", "turbo", "run", "test", "--only", "--concurrency=2", ...turboFilterArgs],
-        phase: 3,
-      },
-      affectedSkip,
-    ),
+    ...directTestSteps(input.directPackages),
+    dependentTestStep(input.dependentPackages),
   ];
 };
 
 export const selectPushPlan = (input: SelectionInput): PushPlan => {
   const reason = fullFallbackReason(input);
   if (reason !== undefined) return { kind: "full", reason };
+  const direct = packagesTouchedBy(input.changedFiles, input.packages);
+  const directPackages = direct.map((pkg) => pkg.name);
   const affectedPackages = affectedPackagesFor(input.changedFiles, input.packages);
+  const directSet = new Set(directPackages);
+  const dependentPackages = affectedPackages.filter((name) => !directSet.has(name));
   return {
     kind: "fast",
     affectedPackages,
-    steps: buildFastSteps(input.existingFiles, affectedPackages),
+    directPackages,
+    dependentPackages,
+    steps: buildFastSteps(input.existingFiles, {
+      affectedPackages,
+      directPackages: direct,
+      dependentPackages,
+    }),
   };
 };

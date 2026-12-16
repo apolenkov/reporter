@@ -1,18 +1,13 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { parse } from "yaml";
 
+import { findRoot, readChangedFiles, resolveCommit, runGit } from "./git-context.ts";
+import { decidePushRefs, parsePushRefs } from "./push-refs.ts";
 import { runSteps } from "./runner.ts";
 import { type PushPlan, selectPushPlan, type WorkspacePackage } from "./selection.ts";
 import { DB_GENERATE_STEP, FULL_CHECK_STEPS } from "./steps.ts";
-
-interface GitResult {
-  readonly ok: boolean;
-  readonly stdout: string;
-  readonly stderr: string;
-}
 
 interface RepoContext {
   readonly branch: string;
@@ -27,28 +22,11 @@ interface PlanResult {
   readonly changedCount: number;
 }
 
-const GIT_BIN = "/usr/bin/git";
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
-
-const runGit = (root: string, args: readonly string[]): GitResult => {
-  const result = spawnSync(GIT_BIN, ["-C", root, ...args], { encoding: "utf8" });
-  return {
-    ok: result.status === 0,
-    stdout: result.stdout.trim(),
-    stderr: result.stderr.trim(),
-  };
-};
-
-const findRoot = (): string => {
-  const result = spawnSync(GIT_BIN, ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
-  if (result.status !== 0) throw new Error(result.stderr.trim());
-  return result.stdout.trim();
-};
 
 const readWorkspacePatterns = (root: string): readonly string[] => {
   const parsed: unknown = parse(readFileSync(join(root, "pnpm-workspace.yaml"), "utf8"));
@@ -92,7 +70,9 @@ const readPackage = (root: string, dir: string): WorkspacePackage => {
       for (const name of Object.keys(value)) dependencies.add(name);
     }
   }
-  return { name: raw.name, dir, dependencies: [...dependencies] };
+  const scripts = raw.scripts;
+  const hasTestScript = isRecord(scripts) && typeof scripts.test === "string";
+  return { name: raw.name, dir, dependencies: [...dependencies], hasTestScript };
 };
 
 const listPackages = (root: string): readonly WorkspacePackage[] => {
@@ -102,21 +82,10 @@ const listPackages = (root: string): readonly WorkspacePackage[] => {
     .toSorted((left, right) => left.dir.localeCompare(right.dir));
 };
 
-const parsePushRefs = (args: readonly string[]): readonly string[] => {
+const readPushRefsArg = (args: readonly string[]): string => {
   const index = args.indexOf("--push-refs");
-  if (index === -1) return [];
-  const value = args.at(index + 1) ?? "";
-  return value
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+  return index === -1 ? "" : (args.at(index + 1) ?? "");
 };
-
-const pushRefTargetsMain = (line: string): boolean =>
-  line.split(/\s+/u).at(2) === "refs/heads/main";
-
-const targetsMain = (pushRefs: readonly string[], branch: string): boolean =>
-  pushRefs.length > 0 ? pushRefs.some(pushRefTargetsMain) : branch === "main";
 
 const readRepoContext = (root: string): RepoContext => {
   const branch = runGit(root, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout;
@@ -129,25 +98,30 @@ const readRepoContext = (root: string): RepoContext => {
   if (!originMain.ok) {
     return { branch, changedFiles: [], existingFiles: [], originMainAvailable: false };
   }
-  const diff = runGit(root, ["diff", "--name-only", "origin/main...HEAD"]);
+  const diff = readChangedFiles(root, "origin/main");
   if (!diff.ok) {
     return {
       branch,
       changedFiles: [],
       existingFiles: [],
       originMainAvailable: true,
-      gitError: diff.stderr || "git diff failed",
+      gitError: diff.error ?? "git diff failed",
     };
   }
-  const changedFiles = diff.stdout.split("\n").filter((line) => line.length > 0);
-  const existingFiles = changedFiles.filter((path) => existsSync(join(root, path)));
-  return { branch, changedFiles, existingFiles, originMainAvailable: true };
+  const existingFiles = diff.files.filter((path) => existsSync(join(root, path)));
+  return {
+    branch,
+    changedFiles: diff.files,
+    existingFiles,
+    originMainAvailable: true,
+  };
 };
 
 const preparePlan = (
   root: string,
   fullRequested: boolean,
-  pushRefs: readonly string[],
+  refsProvided: boolean,
+  targetIsMainFromRefs: boolean,
 ): PlanResult => {
   if (fullRequested) {
     return { plan: { kind: "full", reason: "check:full requested" }, changedCount: 0 };
@@ -157,7 +131,7 @@ const preparePlan = (
     const plan = selectPushPlan({
       changedFiles: context.changedFiles,
       existingFiles: context.existingFiles,
-      targetIsMain: targetsMain(pushRefs, context.branch),
+      targetIsMain: refsProvided ? targetIsMainFromRefs : context.branch === "main",
       originMainAvailable: context.originMainAvailable,
       ...(context.gitError === undefined ? {} : { gitError: context.gitError }),
       packages: listPackages(root),
@@ -171,17 +145,43 @@ const preparePlan = (
   }
 };
 
+const rejectPush = (message: string): void => {
+  console.error(`check:push: ${message}`);
+  process.exitCode = 1;
+};
+
 const main = async (): Promise<void> => {
   const args = process.argv.slice(2);
   const root = findRoot();
   process.chdir(root);
-  const { plan, changedCount } = preparePlan(root, args.includes("--full"), parsePushRefs(args));
+  const parsedRefs = parsePushRefs(readPushRefsArg(args));
+  if (parsedRefs.error !== undefined) {
+    rejectPush(parsedRefs.error);
+    return;
+  }
+  const headSha = runGit(root, ["rev-parse", "HEAD"]).stdout;
+  const decision = decidePushRefs(parsedRefs.refs, headSha, (sha) => resolveCommit(root, sha));
+  if (decision.kind === "reject") {
+    rejectPush(decision.reason ?? "push rejected");
+    return;
+  }
+  if (decision.kind === "deletions-only") {
+    console.log("check:push: push contains only branch deletions; no checks required");
+    return;
+  }
+  const { plan, changedCount } = preparePlan(
+    root,
+    args.includes("--full"),
+    parsedRefs.refs.length > 0,
+    decision.targetIsMain,
+  );
   if (plan.kind === "full") {
     console.log(`check:push: running full checks (${plan.reason})`);
   } else {
-    const affected = plan.affectedPackages.join(", ") || "none";
+    const direct = plan.directPackages.join(", ") || "none";
+    const dependent = plan.dependentPackages.join(", ") || "none";
     console.log(
-      `check:push: fast branch checks; changed files: ${changedCount}; affected packages: ${affected}`,
+      `check:push: fast branch checks; changed files: ${changedCount}; direct packages: ${direct}; dependent packages: ${dependent}`,
     );
   }
   const steps = plan.kind === "full" ? FULL_CHECK_STEPS : [DB_GENERATE_STEP, ...plan.steps];
