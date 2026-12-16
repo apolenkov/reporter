@@ -1,6 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
 import { itemStatusRiskText } from "../lead-actions/lead-item-status-patch";
+import { sortByPriorityRank } from "../priority/priority-sort";
 import type {
   StatusOverviewItem,
   StatusOverviewProjectionSource,
@@ -9,7 +10,6 @@ import type {
   StatusOverviewUnitKind,
 } from "../status-overview-next-step/status-overview";
 import { priorVerdictState } from "../status-overview-next-step/status-overview-verdict";
-import { compareIdentityOrder } from "./status-overview-item-order";
 
 type SectionItem = ReportSectionReadModel["items"][number];
 
@@ -162,6 +162,7 @@ function toOverviewItem(
     text: nextStep ?? item.text,
     tag: item.tag,
     stageNames: item.stageNames,
+    ...(nextStep === null && item.priorityRank != null ? { priorityRank: item.priorityRank } : {}),
     pausedReason: item.pausedReason ?? null,
     ...statusInputFields(item, source, nextStep, input),
     resolution,
@@ -221,7 +222,7 @@ export function buildStatusOverviewColumns(
     }
   }
   const context = { input, priorIds, currentByStableId };
-  const ordered = [...input.currentSection.items].sort(compareIdentityOrder);
+  const ordered = sortByPriorityRank(input.currentSection.items);
   const project = (items: readonly SectionItem[], source: StatusOverviewItem["source"]) =>
     items.map((item, index) => toOverviewItem(item, source, index, context));
   const historicalColumn = (results: boolean): StatusOverviewUnit["columns"]["lastWeek"] => {
@@ -231,14 +232,16 @@ export function buildStatusOverviewColumns(
         reason: input.previousPlan.reason,
         items: [],
       };
-    const records = (previous?.items ?? []).filter((item) => {
-      const parent = statusOverviewItemParent(item);
-      return (
-        parent?.kind === kind &&
-        parent.id === id &&
-        (results ? item.type === "current" : isPreviousPlanItem(item))
-      );
-    });
+    const records = sortByPriorityRank(
+      (previous?.items ?? []).filter((item) => {
+        const parent = statusOverviewItemParent(item);
+        return (
+          parent?.kind === kind &&
+          parent.id === id &&
+          (results ? item.type === "current" : isPreviousPlanItem(item))
+        );
+      }),
+    );
     return {
       availability: "available",
       items: records.map((item, index) =>

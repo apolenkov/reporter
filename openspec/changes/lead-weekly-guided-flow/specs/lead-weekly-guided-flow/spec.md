@@ -48,7 +48,7 @@ In `Write & plan`, `StatusOverview` MUST display `This week` and `Next week` as 
 
 ### Requirement: Step 3 MUST show a read-only Head preview before submission
 
-In `Preview & submit`, `LeadStatusOverviewContent` MUST render a read-only preview of the lead's live draft grouped by reporting unit (`This week`, `Next week`, unit health, Risks, and Decisions) alongside `LeadSubmitReadinessSummary`. Returning to `Write & plan` via `Back to edit draft` MUST preserve all draft edits. Triggering submission from Step 3 MUST invoke the canonical `SubmitConfirmDialog` flow and MUST NOT simulate or bypass server submission.
+In `Preview & submit`, `LeadStatusOverviewContent` MUST render a read-only preview of the lead's live draft grouped by reporting unit (`Last week`, `This week`, `Next week`, unit health, Risks, and Decisions) alongside `LeadSubmitReadinessSummary`, ordering and numbering each week section's items by ascending `priorityRank` then durable `stableId` identically to the Head view. Returning to `Write & plan` via `Back to edit draft` MUST preserve all draft edits. Triggering submission from Step 3 MUST invoke the canonical `SubmitConfirmDialog` flow and MUST NOT simulate or bypass server submission.
 
 #### Scenario: Lead reviews the report preview and returns to edit
 

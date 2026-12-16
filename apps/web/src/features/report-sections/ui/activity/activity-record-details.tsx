@@ -57,10 +57,10 @@ function ActivityItem({
   return (
     <Row review={review} anchor={{ itemId: projected.id }} record={projected} subject={item.text}>
       <div className="min-w-0 space-y-1 py-2">
-        <div className="flex flex-wrap gap-2 text-xs text-[var(--color-muted-foreground)]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
           <RowOrderNumber
             index={index}
-            className="select-none text-xs font-semibold tabular-nums text-[var(--color-muted-foreground)]"
+            className="select-none text-xs font-semibold tabular-nums leading-none text-[var(--color-muted-foreground)]"
           />
           {item.priorityRank != null ? <span>Priority {item.priorityRank}</span> : null}
           <span className={status === "paused" ? PAUSED_PROGRESS.className : undefined}>

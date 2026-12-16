@@ -14,20 +14,6 @@ import {
 import { Gutter, Rail, RankMark, StatusBadge } from "./accordion-row-primitives";
 import { CSS, itemRailTone, ROW_GRID, severityRailTone } from "./accordion-tokens";
 
-function itemLeadingMarker(
-  priorityRank: number | null | undefined,
-  index: number | undefined,
-): JSX.Element | null {
-  if (priorityRank != null) return <RankMark rank={priorityRank} />;
-  if (index === undefined) return null;
-  return (
-    <RowOrderNumber
-      index={index}
-      className="select-none text-xs font-semibold tabular-nums text-[var(--color-muted-foreground)]"
-    />
-  );
-}
-
 export function ItemRow({
   item,
   index,
@@ -37,12 +23,26 @@ export function ItemRow({
 }): JSX.Element {
   return (
     <div className={ROW_GRID} data-accordion-row="item">
-      <span className="flex min-h-[18px] justify-center pt-px">
-        {itemLeadingMarker(item.priorityRank, index)}
+      <span className="flex min-h-[22px] items-center justify-center pt-px">
+        {index !== undefined ? (
+          <RowOrderNumber
+            index={index}
+            className="select-none text-xs font-semibold tabular-nums leading-none text-[var(--color-muted-foreground)]"
+          />
+        ) : null}
       </span>
       <Rail tone={item.resolution ? CSS.muted : itemRailTone(item.status)} />
       <Gutter stage={item.stage} owner={item.owner} />
-      <ItemRecordContent item={item} />
+      {item.priorityRank != null ? (
+        <div className="flex min-w-0 flex-wrap items-start gap-2">
+          <RankMark rank={item.priorityRank} />
+          <div className="min-w-0 flex-1">
+            <ItemRecordContent item={item} />
+          </div>
+        </div>
+      ) : (
+        <ItemRecordContent item={item} />
+      )}
       {item.resolution ? <span aria-hidden="true" /> : <StatusBadge status={item.status} />}
     </div>
   );

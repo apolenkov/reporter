@@ -26,6 +26,7 @@ export interface CarryCandidate {
   readonly periodLabel: string;
   readonly text: string;
   readonly stageNames: readonly string[];
+  readonly priorityRank?: number | null | undefined;
   readonly workflowStatus: StatusOverviewItem["workflowStatus"];
   readonly pausedReason: string | null;
   readonly overviewItem?: StatusOverviewItem | undefined;
@@ -100,6 +101,7 @@ function priorPlanCandidate(params: {
     periodLabel,
     text: item.text,
     stageNames: item.stageNames,
+    priorityRank: item.priorityRank ?? null,
     workflowStatus: item.workflowStatus,
     pausedReason: item.pausedReason,
     overviewItem: { ...item, verdict: "pending" },
@@ -135,6 +137,7 @@ function lastWeekCandidate(
     periodLabel,
     text: item.text,
     stageNames: item.stageNames,
+    priorityRank: item.priorityRank ?? null,
     workflowStatus: item.workflowStatus,
     pausedReason: item.pausedReason,
     overviewItem: item,
@@ -190,6 +193,7 @@ function openWorkCandidate(
     periodLabel: entry.periodLabel,
     text: item.text,
     stageNames: item.stageNames,
+    priorityRank: item.priorityRank ?? null,
     workflowStatus: item.workflowStatus,
     pausedReason: item.pausedReason ?? entry.automaticPauseReason ?? null,
     openWorkItem: entry,

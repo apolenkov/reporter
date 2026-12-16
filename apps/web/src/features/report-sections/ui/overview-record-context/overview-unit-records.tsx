@@ -141,7 +141,7 @@ function SavedRecordRow({
 }): JSX.Element {
   const { summary, incomplete } = recordInlineDetails(record);
   return (
-    <li className="flex min-w-0 flex-wrap items-start justify-between gap-2 px-4 py-2 text-sm">
+    <li className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm first:border-t-0">
       <div
         id={`show-in-report:${record.key}`}
         tabIndex={-1}
@@ -224,7 +224,7 @@ export function OverviewUnitSavedRecordsList({
   return (
     <ul
       aria-label={`Risks and decisions for ${unit.name}`}
-      className="divide-y divide-[var(--color-border-subtle)]/60 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/25"
+      className="border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/25"
     >
       {records.map((record) => (
         <SavedRecordRow key={record.key} record={record} editable={editable} />

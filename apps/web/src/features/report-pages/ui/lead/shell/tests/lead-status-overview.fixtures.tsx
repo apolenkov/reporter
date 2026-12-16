@@ -58,6 +58,8 @@ export function Wrapper({
   currentCarriedOver = false,
   coveringRisk = false,
   predecessorItem,
+  predecessorItems,
+  additionalItems,
   publishedItemStableIds = [],
   submitted = false,
   reviewerFeedback = false,
@@ -86,6 +88,8 @@ export function Wrapper({
   readonly currentCarriedOver?: boolean | undefined;
   readonly coveringRisk?: boolean;
   readonly predecessorItem?: ReportSectionReadModel["items"][number] | undefined;
+  readonly predecessorItems?: readonly ReportSectionReadModel["items"][number][] | undefined;
+  readonly additionalItems?: readonly ReportSectionReadModel["items"][number][] | undefined;
   readonly publishedItemStableIds?: readonly string[];
   readonly submitted?: boolean;
   readonly reviewerFeedback?: boolean;
@@ -236,6 +240,7 @@ export function Wrapper({
         carriedOver: false,
         stageNames: ["Development"],
       },
+      ...(additionalItems ?? []),
     ],
   });
   const sectionStore = createSectionStore(section);
@@ -261,7 +266,7 @@ export function Wrapper({
             section: sectionStore.read(),
           },
           predecessor: {
-            ...(predecessorItem
+            ...(predecessorItems !== undefined || predecessorItem !== undefined
               ? {
                   availability: "available" as const,
                   source: "published" as const,
@@ -278,7 +283,7 @@ export function Wrapper({
                       stageSet: project.stageSet,
                     })),
                     activities: section.activities,
-                    items: [predecessorItem],
+                    items: [...(predecessorItems ?? (predecessorItem ? [predecessorItem] : []))],
                   }),
                 }
               : {

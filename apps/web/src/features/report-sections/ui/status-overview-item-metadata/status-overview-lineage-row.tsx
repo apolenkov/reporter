@@ -1,5 +1,8 @@
+"use client";
+
 import { type JSX, type ReactNode, useState } from "react";
 
+import { sortByPriorityRank } from "../../model/priority/priority-sort";
 import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
 import type {
   StatusOverviewItem,
@@ -81,7 +84,7 @@ function shouldOfferExistingNext(
 
 export function RowOrderNumber({
   index,
-  className = "mt-2.5 w-5 shrink-0 select-none text-right text-xs font-semibold tabular-nums text-[var(--color-muted-foreground)]",
+  className = "inline-flex min-h-[var(--touch-target-min)] w-5 shrink-0 select-none items-center justify-end text-right text-xs font-semibold tabular-nums leading-none text-[var(--color-muted-foreground)]",
 }: {
   readonly index: number;
   readonly className?: string | undefined;
@@ -121,15 +124,18 @@ function NumberedWeekItemRow({
     : undefined;
   const showInlineEditor = editorBelongsToWeekItem(item, source, editorSlot);
   return (
-    <li data-testid="overview-lineage-row" className="min-w-0 px-4 py-1.5">
+    <li
+      data-testid="overview-lineage-row"
+      className="min-w-0 border-t border-[var(--color-border-subtle)] px-4 py-1.5 first:border-t-0"
+    >
+      {source === "previous" && row.previousParent ? (
+        <p className="mb-1 pl-[1.875rem] break-words text-xs text-[var(--color-muted-foreground)]">
+          Previously in {row.previousParent}
+        </p>
+      ) : null}
       <div className="flex min-w-0 items-start gap-2.5">
         <RowOrderNumber index={index} />
         <div className="min-w-0 flex-1">
-          {source === "previous" && row.previousParent ? (
-            <p className="mb-1 break-words text-xs text-[var(--color-muted-foreground)]">
-              Previously in {row.previousParent}
-            </p>
-          ) : null}
           <ReportItemSlot
             item={item}
             activity={handlers.ownedStages === undefined}
@@ -176,16 +182,19 @@ function WeekSection({
 }): JSX.Element {
   const [keptRows, setKeptRows] = useState<ReadonlySet<string>>(() => new Set());
   const hasVerdict = Boolean(handlers.onVerdict);
-  const resolvedEntries = rows.flatMap((row) => {
-    const offer = shouldOfferExistingNext(
-      row,
-      hasVerdict,
-      keptRows.has(row.key),
-      handlers.keptNextStableIds,
-    );
-    const item = itemInWeek(row, column.source, offer);
-    return item ? [{ row, item }] : [];
-  });
+  const resolvedEntries = sortByPriorityRank(
+    rows.flatMap((row) => {
+      const offer = shouldOfferExistingNext(
+        row,
+        hasVerdict,
+        keptRows.has(row.key),
+        handlers.keptNextStableIds,
+      );
+      const item = itemInWeek(row, column.source, offer);
+      return item ? [{ row, item }] : [];
+    }),
+    (entry) => entry.item,
+  );
   const periodLabel = periods?.[column.key];
   return (
     <Lane
@@ -206,7 +215,7 @@ function WeekSection({
         </span>
       </div>
       {resolvedEntries.length > 0 && (
-        <ol className="min-w-0 divide-y divide-[var(--color-border-subtle)]/60">
+        <ol className="min-w-0">
           {resolvedEntries.map(({ row, item }, index) => (
             <NumberedWeekItemRow
               key={`${column.source}:${row.key}`}

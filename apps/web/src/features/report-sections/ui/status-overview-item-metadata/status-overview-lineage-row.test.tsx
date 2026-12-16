@@ -269,11 +269,97 @@ describe("timeline lanes", () => {
   });
 
   it("stacks the three week sections vertically with top dividers except on the first section", () => {
-    const { container } = render(<Rows rows={[row(1)]} />);
+    const { container } = render(<Rows rows={[row(1), row(2)]} />);
     const lanes = container.querySelectorAll("[data-overview-lineage-lane]");
     expect(lanes).toHaveLength(3);
     expect(lanes[0]).toHaveClass("first:border-t-0");
     expect(lanes[1]).toHaveClass("border-t");
     expect(lanes[2]).toHaveClass("border-t");
+
+    const currentLane = lane(container, "current");
+    const list = currentLane.querySelector("ol");
+    expect(list).not.toHaveClass("divide-y");
+    const items = currentLane.querySelectorAll("[data-testid=overview-lineage-row]");
+    expect(items).toHaveLength(2);
+    for (const item of items) {
+      expect(item).toHaveClass(
+        "border-t",
+        "border-[var(--color-border-subtle)]",
+        "first:border-t-0",
+      );
+    }
+    expect(within(currentLane).getByText("1.")).toHaveClass(
+      "inline-flex",
+      "min-h-[var(--touch-target-min)]",
+      "items-center",
+    );
+  });
+
+  it("orders and numbers Last week, This week, and Next week independently by priorityRank then stableId", () => {
+    const first = row(1, { stableId: "a-stable", text: "Alpha current", priorityRank: null });
+    const second = row(2, { stableId: "b-stable", text: "Beta current", priorityRank: 1 });
+    if (!first.current || !second.current) throw new Error("Expected current items");
+    const { container } = render(
+      <Rows
+        rows={[
+          {
+            ...first,
+            stableId: "a-stable",
+            last: {
+              ...first.current,
+              source: "previous",
+              key: "previous:a",
+              text: "Alpha last",
+              priorityRank: 1,
+            },
+            next: {
+              ...first.current,
+              source: "next",
+              key: "next:a",
+              text: "Alpha next",
+              priorityRank: 2,
+            },
+          },
+          {
+            ...second,
+            stableId: "b-stable",
+            last: {
+              ...second.current,
+              source: "previous",
+              key: "previous:b",
+              text: "Beta last",
+              priorityRank: null,
+            },
+            next: {
+              ...second.current,
+              source: "next",
+              key: "next:b",
+              text: "Beta next",
+              priorityRank: 1,
+            },
+          },
+        ]}
+      />,
+    );
+
+    const textsInLane = (source: string) =>
+      [...lane(container, source).querySelectorAll("[data-testid=overview-lineage-row]")].map(
+        (li) => li.textContent,
+      );
+
+    expect(textsInLane("previous")[0]).toContain("1.");
+    expect(textsInLane("previous")[0]).toContain("Alpha last");
+    expect(textsInLane("previous")[1]).toContain("2.");
+    expect(textsInLane("previous")[1]).toContain("Beta last");
+
+    expect(textsInLane("current")[0]).toContain("1.");
+    expect(textsInLane("current")[0]).toContain("Beta current");
+    expect(textsInLane("current")[1]).toContain("2.");
+    expect(textsInLane("current")[1]).toContain("Alpha current");
+
+    expect(textsInLane("next")[0]).toContain("1.");
+    expect(textsInLane("next")[0]).toContain("Beta next");
+    expect(textsInLane("next")[1]).toContain("2.");
+    expect(textsInLane("next")[1]).toContain("Alpha next");
   });
 });

@@ -44,4 +44,20 @@ describe("sortByPriorityRank", () => {
 
     expect(rows.map((r) => r.id)).toEqual(["a", "b"]);
   });
+
+  it("orders equal-rank and unranked rows by ascending stableId while keeping ranked rows first", () => {
+    const rows = [
+      { id: "u-late", stableId: "c-stable", priorityRank: null },
+      { id: "u-early", stableId: "a-stable", priorityRank: null },
+      { id: "p1-late", stableId: "z-stable", priorityRank: 1 },
+      { id: "p1-early", stableId: "b-stable", priorityRank: 1 },
+    ];
+
+    expect(sortByPriorityRank(rows).map((r) => r.id)).toEqual([
+      "p1-early",
+      "p1-late",
+      "u-early",
+      "u-late",
+    ]);
+  });
 });

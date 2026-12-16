@@ -14,6 +14,18 @@ function itemTitleContent(
   return (
     <>
       <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{item.text}</span>
+      {item.priorityRank != null ? (
+        <span
+          title={`Priority ${String(item.priorityRank)}`}
+          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums leading-none"
+          style={{
+            background: "var(--color-brand-gold)",
+            color: "var(--color-foreground)",
+          }}
+        >
+          Priority {item.priorityRank}
+        </span>
+      ) : null}
       {!activity &&
         item.stageNames.map((name) => (
           <span key={name} title={name} className={history ? "opacity-60" : ""}>

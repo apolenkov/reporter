@@ -4,20 +4,18 @@ import { STATUS_BADGE, type StatusBadgeStatus } from "./accordion-tokens";
 
 export { Rail } from "../../../../shared/ui/report-shell/rail";
 
-// Gold rank marker in the dedicated left column uses a priorities-only hue.
-// Sitting in its own column keeps the gutter from
-// floating when an item is prioritized, and scales to several priorities.
+// Gold priority badge shown beside item text while keeping 1., 2., 3. row order numbers intact.
 export function RankMark({ rank }: { readonly rank: number }): JSX.Element {
   return (
     <span
-      className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold tabular-nums"
+      className="mt-0.5 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums leading-none"
       style={{
         background: "var(--color-brand-gold)",
         color: "var(--color-foreground)",
       }}
-      title={`Priority ${rank}`}
+      title={`Priority ${String(rank)}`}
     >
-      {rank}
+      Priority {rank}
     </span>
   );
 }

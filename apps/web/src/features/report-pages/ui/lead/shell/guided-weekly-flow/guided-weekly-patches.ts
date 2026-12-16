@@ -39,6 +39,7 @@ function buildKanbanItemForUnit(
     readonly allowStageFallback: boolean;
     readonly status: KanbanItem["status"];
     readonly stableId?: string | undefined;
+    readonly priorityRank?: number | null | undefined;
     readonly pausedReason?: string | null | undefined;
   },
 ): KanbanItem | null {
@@ -65,6 +66,7 @@ function buildKanbanItemForUnit(
       status: input.status,
       text: input.text,
       author,
+      ...(input.priorityRank != null ? { priorityRank: input.priorityRank } : {}),
       pausedReason: input.status === "paused" ? (input.pausedReason ?? null) : null,
       nextStepText: null,
     };
@@ -83,6 +85,7 @@ function buildKanbanItemForUnit(
     status: input.status,
     text: input.text,
     author,
+    ...(input.priorityRank != null ? { priorityRank: input.priorityRank } : {}),
     pausedReason: input.status === "paused" ? (input.pausedReason ?? null) : null,
     nextStepText: null,
   };
@@ -131,6 +134,7 @@ export function buildBatchCarryWeekItems(
         allowStageFallback: false,
         status: carryStatusFor(candidate, targetWeek),
         stableId: candidate.stableId,
+        priorityRank: candidate.priorityRank,
         pausedReason: candidate.pausedReason,
       }),
     )
