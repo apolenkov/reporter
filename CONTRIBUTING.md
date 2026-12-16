@@ -44,13 +44,18 @@ Subject ≤ 100 chars. Body is free-form (multi-line line length unrestricted).
   CI does not repeat it;
 - pre-push — branch pushes run `pnpm check:push`: Prettier on changed files, cached
   ESLint on changed script files with `--concurrency off`, Stylelint on changed
-  stylesheets, typecheck and tests of affected workspace packages and their
-  dependents, secret scanning of commits new since `origin/main`, and dependency
-  boundaries. Independent steps run in parallel, at most four at a time. The fast
-  set falls back to the full set and prints the reason when a lockfile,
-  configuration, database schema or check definition changes, when `origin/main`
-  is missing, or when changed paths are outside workspace packages. Pushes to
-  `main` run the full set. Skipped when `CI` is set or with `WR_SKIP_PUSH_CHECKS=1`.
+  stylesheets, typecheck for affected packages and their dependents, secret
+  scanning of commits new since `origin/main`, and dependency boundaries.
+  Directly edited packages run related tests only with
+  `vitest run --changed origin/main` from the package directory; dependent
+  packages keep the complete test suite. Independent steps run in parallel, at
+  most four at a time. The fast set applies only when every changed path is
+  inside a workspace package's `src/**` or is an ordinary document
+  (`README*.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/**/*.md` not read by
+  checks); everything else, a missing `origin/main`, a push to `main`, or a
+  pushed commit different from the checked `HEAD` uses the full set with a
+  printed reason. A deletion-only push needs no checks. Skipped when `CI` is set
+  or with `WR_SKIP_PUSH_CHECKS=1`.
 
 Hooks live in the common git directory and work in every worktree without a separate install.
 
