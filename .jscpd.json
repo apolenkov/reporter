@@ -1,22 +1,7 @@
 {
   "minLines": 8,
   "minTokens": 30,
-  "threshold": 2,
-  "ignore": [
-    "**/*.test.ts",
-    "**/*.test.tsx",
-    "**/*.spec.ts",
-    "**/*.spec.tsx",
-    "**/tests/**",
-    "**/test-utils/**",
-    "**/fixtures/**",
-    "**/fixture/**",
-    "**/*.fixtures.ts",
-    "**/*.fixtures.tsx",
-    "**/*.fixture.ts",
-    "**/*.fixture.tsx",
-    "**/snapshots/**",
-    "**/dist/**",
-    "**/coverage/**"
-  ]
+  "$comment": "Repeated test assertions dominate clones. The budget covers existing source and fixture duplication.",
+  "threshold": 1.85,
+  "ignore": ["**/*.test.ts", "**/*.test.tsx", "**/dist/**", "**/coverage/**"]
 }

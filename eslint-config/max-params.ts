@@ -96,6 +96,8 @@ function isNestDiConstructor(node: Rule.Node, sourceCode: SourceCode) {
   );
 }
 
+export const PARAMETER_LIMIT = 4;
+
 export const maxParamsRule: Rule.RuleModule = {
   meta: {
     type: "suggestion",
@@ -103,7 +105,7 @@ export const maxParamsRule: Rule.RuleModule = {
       description: "Limit parameters except imported Nest DI constructors",
     },
     schema: [{ type: "integer", minimum: 0 }],
-    defaultOptions: [4],
+    defaultOptions: [PARAMETER_LIMIT],
     messages: {
       exceed: "Function has too many parameters ({{count}}). Maximum allowed is {{max}}.",
     },

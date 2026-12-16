@@ -153,7 +153,7 @@ export const boundaryConfig: Linter.Config[] = [
   // cross-module imports are test wiring rather than production coupling.
   {
     files: ["apps/api/src/**/*.ts"],
-    ignores: ["**/*.test.ts", "**/*.spec.ts", "**/tests/**"],
+    ignores: ["**/*.test.ts", "**/tests/**"],
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: apiCrossModuleZones }],
@@ -178,7 +178,8 @@ export const boundaryConfig: Linter.Config[] = [
   // cross-slice, so zones stay per-slice.
   {
     files: ["apps/web/src/features/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/tests/**"],
+    // Cross-slice integration tests mount components from sibling features.
+    ignores: ["**/*.test.{ts,tsx}", "**/tests/**"],
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: webCrossSliceZones }],
@@ -187,7 +188,6 @@ export const boundaryConfig: Linter.Config[] = [
   // Slice barrels must stay acyclic; type-only edges erase at build time.
   {
     files: ["apps/web/src/**/*.{ts,tsx}", "apps/api/src/**/*.ts"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.ts", "**/tests/**"],
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-cycle": ["error", { allowUnsafeDynamicCyclicDependency: false }],

@@ -23,8 +23,10 @@ ignore:
   # VCS, dependencies, generated and local tooling state.
   - ".git"
   - "**/.git"
+  # Hosting platforms discover workflows and templates at fixed paths.
   - ".github"
   - ".gitlab"
+  # Dependencies, build output and local tool caches are outside source naming rules.
   - "**/node_modules"
   - "**/dist"
   - "**/coverage"
@@ -52,5 +54,3 @@ ignore:
   - ".idea"
   # Prisma migration directories are fixed timestamped history names (not source folders).
   - "prisma/migrations/20*"
-  # Helm templates use chart-defined generated partial names (_helpers.tpl).
-  - "deploy/helm/weeklyreport/templates"

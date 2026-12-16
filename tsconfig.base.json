@@ -26,9 +26,6 @@
     // (packages/*, tsconfig.production.json) cannot use it; Node-executed and
     // typecheck-only projects enable it in their own tsconfig.
     "esModuleInterop": true,
-    // Exception (skipLibCheck): dependency declaration files are not ours to
-    // fix; our own sources are checked in full.
-    "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,

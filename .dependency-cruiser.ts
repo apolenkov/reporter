@@ -34,7 +34,8 @@ const config: IConfiguration = {
       comment: "An API module imports only its own folder and public module barrels.",
       from: {
         path: API_MODULES,
-        pathNot: String.raw`\.(test|spec)\.(ts|tsx)$|/tests/`,
+        // Cross-module tests exercise internal adapters through test wiring.
+        pathNot: String.raw`\.test\.ts$`,
       },
       to: {
         path: "^apps/api/src/modules/",
@@ -47,7 +48,8 @@ const config: IConfiguration = {
       comment: "A web slice imports only its own folder and sibling public index/client barrels.",
       from: {
         path: WEB_FEATURES,
-        pathNot: String.raw`\.(test|spec)\.(ts|tsx)$|/tests/|\/__fixtures__\/|\/fixtures\/|\/test-utils\/`,
+        // Cross-module tests exercise internal adapters through test wiring.
+        pathNot: String.raw`\.test\.tsx?$|/tests/`,
       },
       to: {
         path: "^apps/web/src/features/",
@@ -58,7 +60,7 @@ const config: IConfiguration = {
       name: "code-without-tests",
       severity: "error",
       comment: "Working code does not import a test.",
-      from: { pathNot: String.raw`\.(test|spec)\.(ts|tsx)$` },
+      from: {},
       to: { path: String.raw`\.(test|spec)\.(ts|tsx)$` },
     },
     {
@@ -67,17 +69,17 @@ const config: IConfiguration = {
       comment: "Seed/data modules do not spawn external processes.",
       from: {
         path: String.raw`(^|/)data/[^/]+\.ts$|-data\.ts$`,
-        pathNot: String.raw`\.(test|spec)\.(ts|tsx)$`,
       },
       to: { path: "^(node:)?child_process$" },
     },
   ],
   options: {
+    // Type-only edges disappear at runtime and would introduce artificial cycles.
     tsPreCompilationDeps: false,
     tsConfig: { fileName: "tsconfig.base.json" },
     doNotFollow: { path: "node_modules" },
     exclude: {
-      path: "(^|/)(node_modules|dist|coverage|\\.next|\\.turbo|snapshots|fixtures)(/|$)",
+      path: "(^|/)(node_modules|dist|coverage|\\.next|\\.turbo)(/|$)",
     },
   },
 };

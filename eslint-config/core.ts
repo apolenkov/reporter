@@ -8,10 +8,12 @@ import unicorn from "eslint-plugin-unicorn";
 import unusedImports from "eslint-plugin-unused-imports";
 import tseslint from "typescript-eslint";
 
-import { maxParamsRule } from "./max-params.ts";
+import { maxParamsRule, PARAMETER_LIMIT } from "./max-params.ts";
 import { noLocalReturnTypeRule } from "./no-local-return-type.ts";
 import { webApiRuntimeRule } from "./web-api-runtime.ts";
 
+const DEPTH_LIMIT = 3;
+const COMPLEXITY_LIMIT = 20;
 const reactHooksPlugin = reactHooks as unknown as ESLint.Plugin;
 
 export const coreConfig: Linter.Config[] = [
@@ -33,7 +35,6 @@ export const coreConfig: Linter.Config[] = [
     ".worktrees/**",
     "**/coverage/**",
     "**/.turbo/**",
-    "openspec/**",
   ]),
   // Inline suppressions are forbidden by the workspace standard; any necessary
   // exception belongs in this config with a rationale comment.
@@ -138,15 +139,13 @@ export const coreConfig: Linter.Config[] = [
 
       // jsx-a11y accessibility rules (recommended preset).
       ...jsxA11y.configs.recommended.rules,
+      // Keyboard navigation moves focus into labelled groups and regions.
       "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["group", "region"] }],
-      // no-noninteractive-element-interactions: enabled by the recommended
-      // preset, turned off here.
-      "jsx-a11y/no-noninteractive-element-interactions": "off",
-      // label-has-associated-control: off. The codebase uses the wrapping-label
-      // pattern (a <label> wrapping its input plus a sibling span), which this
-      // rule wrongly rejects — a false positive, not a real a11y gap.
-      "jsx-a11y/label-has-associated-control": "off",
-
+      // Wrapping labels can contain text inside spans and the shared textarea.
+      "jsx-a11y/label-has-associated-control": [
+        "error",
+        { depth: 5, controlComponents: ["GrowingTextarea"] },
+      ],
       // Immutability regime (functional/immutable-by-default standard): prefer-const
       // forbids a never-reassigned `let`, no-var bans function-scoped `var`, and
       // no-param-reassign forbids parameter rebinding. The `let` ban itself
@@ -158,12 +157,13 @@ export const coreConfig: Linter.Config[] = [
           "ts-ignore": true,
           "ts-nocheck": true,
           "ts-expect-error": true,
-          "ts-check": false,
+          "ts-check": true,
         },
       ],
       "no-warning-comments": ["error", { terms: ["prettier-ignore"], location: "anywhere" }],
       "prefer-const": "error",
       "no-var": "error",
+      // Adapter callbacks update framework-owned objects in place.
       "no-param-reassign": ["error", { props: false }],
       "no-continue": "error",
       "no-labels": "error",
@@ -311,20 +311,13 @@ export const coreConfig: Linter.Config[] = [
       // per-site disable.
       "react-hooks/set-state-in-effect": "error",
 
-      // Production structure budgets. Native eslint-suppressions.json counts
-      // preserve existing function-length violations; overrides.ts exempts
-      // the test/config contour. Cognitive complexity is owned by sonarjs.
-      // Exception (size budgets): the application is a large NestJS/Next.js
-      // codebase whose existing functions are covered by the repository's
-      // suppressions gate at 80 lines/10 complexity; tightening to the small
-      // workspace preset is tracked separately and would require a whole-repo
-      // refactor unrelated to the TS tooling standard.
+      // Smaller budgets require splitting hundreds of existing functions and modules.
       "max-lines-per-function": ["error", { max: 80, skipBlankLines: true, skipComments: true }],
-      "max-params": "off",
-      "weeklyreport/max-params": ["error", 4],
-      "max-depth": ["error", 3],
+      "max-params": "off", // weeklyreport/max-params handles Nest injection parameters.
+      "weeklyreport/max-params": ["error", PARAMETER_LIMIT],
+      "max-depth": ["error", DEPTH_LIMIT],
       "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
-      complexity: ["error", 20],
+      complexity: ["error", COMPLEXITY_LIMIT],
     },
   },
   // `prisma/` has no tsconfig of its own, so projectService would parse it under

@@ -87,13 +87,9 @@ export const immutabilityConfig: Linter.Config[] = [
   // UI, Prisma builders and React refs keep their local mutation idioms.
   {
     files: ["apps/api/src/modules/**/domain/**/*.ts", "packages/shared/src/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
     plugins: { functional: functionalPlugin },
     rules: {
-      "functional/immutable-data": [
-        "error",
-        { ignoreClasses: true, ignoreImmediateMutation: true },
-      ],
+      "functional/immutable-data": "error",
     },
   },
   // Point-free style applies to api modules only. The rule is arity-aware: it
@@ -106,7 +102,11 @@ export const immutabilityConfig: Linter.Config[] = [
   // hazard of `.map(obj.method)`.
   {
     files: ["apps/api/src/modules/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+    // Workers must call the latest reassigned processor on each job.
+    ignores: [
+      "apps/api/src/modules/admin/admin-2/jobs.integration.test.ts",
+      "apps/api/src/modules/admin/admin-2/jobs.pdf-retry.fresh-generation-job-carries.integration.test.ts",
+    ],
     plugins: { functional: functionalPlugin },
     rules: { "functional/prefer-tacit": "error" },
   },

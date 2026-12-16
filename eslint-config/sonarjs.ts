@@ -26,11 +26,10 @@ export const sonarjsConfig: Linter.Config = {
     ...sonarjsRecommended.rules,
     // Rules intentionally delegated to a more specific lint rule or unsuitable
     // for this codebase remain explicitly disabled.
-    "sonarjs/todo-tag": "off",
+    "sonarjs/todo-tag": "error",
     "sonarjs/no-unused-vars": "off", // covered by the TypeScript unused-import rule
     "sonarjs/deprecation": "off", // covered by the TypeScript deprecation rule
-    "sonarjs/prefer-read-only-props": "off", // suggestion-only React prop immutability is not part of the project contract
-    "sonarjs/no-nested-conditional": "off", // nested ternaries are idiomatic in JSX rendering; cognitive complexity bounds nesting
+    "sonarjs/prefer-read-only-props": "off", // changing shared React prop contracts requires a separate migration across 36 files
     // Comments are in English: Cyrillic is an error unless the comment carries
     // an allow-cyrillic reason for quoted Russian text.
     "sonarjs/comment-regex": [
