@@ -102,6 +102,7 @@ export type {
   StatusOverviewItem,
   StatusOverviewModel,
   StatusOverviewRecordTarget,
+  StatusOverviewUnit,
 } from "./model/status-overview-next-step/status-overview";
 export { projectStatusOverview } from "./model/status-overview-next-step/status-overview";
 export type { PlanVerdict } from "./model/status-overview-next-step/status-overview-verdict";
@@ -188,3 +189,5 @@ export type {
   StatusOverviewRecordSlot,
 } from "./ui/status-overview-activity-draft/status-overview-editor-slot";
 export { StatusOverviewInlineItemEditor } from "./ui/status-overview-inline-item-editor/status-overview-inline-item-editor";
+export type { VerdictHandler } from "./ui/status-overview-inline-item-editor/status-overview-item-handlers";
+export { VerdictRail } from "./ui/status-overview-status-input/status-overview-verdict-controls";

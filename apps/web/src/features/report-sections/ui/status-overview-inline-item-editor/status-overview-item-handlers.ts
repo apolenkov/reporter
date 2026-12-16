@@ -50,6 +50,11 @@ export interface ItemHandlers {
   /** Commits the inline in-place text edit of one editable item. */
   readonly onEditItemText?: ((item: StatusOverviewItem, text: string) => void) | undefined;
   readonly onAddItem?: ((target: StatusOverviewCreateTarget, text: string) => void) | undefined;
+  readonly onPasteLines?:
+    | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
+    | undefined;
+  readonly pasteStatusByKey?: Readonly<Record<string, string>> | undefined;
+  readonly keptNextStableIds?: ReadonlySet<string> | undefined;
   readonly onAddRecord?: ((target: StatusOverviewRecordTarget) => void) | undefined;
   readonly onPlanItem?: ((item: StatusOverviewItem) => void) | undefined;
   readonly onMoveItem?:

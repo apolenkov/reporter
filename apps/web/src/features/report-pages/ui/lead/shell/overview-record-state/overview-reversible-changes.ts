@@ -107,7 +107,7 @@ export function itemChange(
       latestRow(ready) ? null : { kind: "week-items", week, items: [...list(ready), deleted] },
   };
 }
-export function unitRecordDeletion(
+function unitRecordDeletion(
   editor: ReadyEditor,
   kind: "risk" | "decision",
   stableId: string,
@@ -133,5 +133,71 @@ export function unitRecordDeletion(
     deletion: true,
     message: kind === "risk" ? "Risk deleted" : "Decision deleted",
     reverse: () => ({ kind: "create-record", reportSectionId, record }),
+  };
+}
+
+function inlineTextEditChange(
+  readyEditor: ReadyEditor,
+  item: StatusOverviewItem,
+  text: string,
+): OverviewUndoWrite | null {
+  const target = item.editTarget;
+  const stableId = item.stableId;
+  if (!target || target.focusNextStep || !stableId) return null;
+  const row = readyEditor.draft.section.items.find((entry) => entry.id === target.recordId);
+  if (!row?.id || row.text === text) return null;
+  const previousText = row.text;
+  const previousCarried = row.carriedOver;
+  const rowType = row.type;
+  return {
+    section: readyEditor.draft.section,
+    target: { kind: "item", stableId },
+    patch: {
+      kind: ITEM_PATCH,
+      itemId: row.id,
+      patch: { text, ...(previousCarried ? { carriedOver: false } : {}) },
+    },
+    message: "Item text updated.",
+    reverse: (ready) => {
+      const updated = ready.draft.section.items.find(
+        (entry) => entry.stableId === stableId && entry.type === rowType,
+      );
+      if (!updated?.id) return null;
+      return {
+        kind: ITEM_PATCH,
+        itemId: updated.id,
+        patch: { text: previousText, carriedOver: previousCarried },
+      };
+    },
+  };
+}
+
+export function buildReversibleOverviewActions(
+  readyEditor: ReadyEditor | null,
+  pendingInput: boolean,
+  write: (change: OverviewUndoWrite) => Promise<boolean>,
+  fallbackEditItemText: (item: StatusOverviewItem, text: string) => void,
+): {
+  readonly move: (item: StatusOverviewItem) => void;
+  readonly editItemText: (item: StatusOverviewItem, text: string) => void;
+  readonly deleteUnitRecord: (kind: "risk" | "decision", stableId: string) => void;
+} {
+  return {
+    move: (item) => {
+      if (!readyEditor || pendingInput) return;
+      const change = itemChange(readyEditor, item, "move");
+      if (change) void write(change);
+    },
+    editItemText: (item, text) => {
+      if (!readyEditor || pendingInput) return;
+      const change = inlineTextEditChange(readyEditor, item, text);
+      if (change) void write(change);
+      else fallbackEditItemText(item, text);
+    },
+    deleteUnitRecord: (kind, stableId) => {
+      if (!readyEditor || pendingInput) return;
+      const change = unitRecordDeletion(readyEditor, kind, stableId);
+      if (change) void write(change);
+    },
   };
 }

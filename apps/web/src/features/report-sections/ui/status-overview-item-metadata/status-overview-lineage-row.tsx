@@ -80,13 +80,31 @@ function itemInWeek(
     : null;
 }
 
+function shouldOfferExistingNext(
+  row: StatusOverviewLineageRow,
+  hasVerdict: boolean,
+  keptNext: string | null,
+  keptNextStableIds: ReadonlySet<string> | undefined,
+): boolean {
+  const nextKey = row.next?.recordId ?? row.next?.key;
+  if (!hasVerdict || row.answerState !== "next" || nextKey === undefined || nextKey === keptNext) {
+    return false;
+  }
+  if (row.stableId !== null && keptNextStableIds?.has(row.stableId) === true) return false;
+  return !row.next?.outcomeHistory.some(
+    (event) => event.outcome === "plan_next" && event.afterState.type === "next",
+  );
+}
+
 function LineageRow({
   row,
   editorSlot,
+  hidePreviousColumn,
   ...handlers
 }: {
   readonly row: StatusOverviewLineageRow;
   readonly editorSlot: ItemHandlers["editorSlot"];
+  readonly hidePreviousColumn?: boolean | undefined;
 } & Omit<ItemHandlers, "editorSlot">) {
   // Creation lives in the unit header; rows never render an Add control.
   const { onAddItem: _onAddItem, ...itemHandlers } = handlers;
@@ -94,14 +112,12 @@ function LineageRow({
   const nextKey = row.next?.recordId ?? row.next?.key;
   // A Next placement can exist independently of the prior plan's answer.
   // An explicit prior-plan Next outcome already carries the placement audit.
-  const offerExistingNext =
-    !!itemHandlers.onVerdict &&
-    row.answerState === "next" &&
-    nextKey !== undefined &&
-    nextKey !== keptNext &&
-    !row.next?.outcomeHistory.some(
-      (event) => event.outcome === "plan_next" && event.afterState.type === "next",
-    );
+  const offerExistingNext = shouldOfferExistingNext(
+    row,
+    Boolean(itemHandlers.onVerdict),
+    keptNext,
+    itemHandlers.keptNextStableIds,
+  );
   const onVerdict: ItemHandlers["onVerdict"] = itemHandlers.onVerdict
     ? async (item, verdict, reason) => {
         const failure = await itemHandlers.onVerdict?.(item, verdict, reason);
@@ -110,12 +126,16 @@ function LineageRow({
       }
     : undefined;
   const editorBelongsToRow = editorBelongsToLineageRow(row, editorSlot);
+  const columns = hidePreviousColumn
+    ? STATUS_OVERVIEW_COLUMNS.filter((column) => column.source !== "previous")
+    : STATUS_OVERVIEW_COLUMNS;
+  const gridClass = hidePreviousColumn ? "overview-week-grid-two-col" : TIMELINE_GRID;
   return (
     <div
       data-testid="overview-lineage-row"
-      className={`${TIMELINE_GRID} min-w-0 items-stretch border-b border-[var(--color-border-subtle)]`}
+      className={`${gridClass} min-w-0 items-stretch border-b border-[var(--color-border-subtle)]`}
     >
-      {STATUS_OVERVIEW_COLUMNS.map((column) => {
+      {columns.map((column) => {
         const item = itemInWeek(row, column.source, offerExistingNext);
         if (!item) return <EmptyLane key={column.key} column={column} />;
         return (
@@ -145,7 +165,9 @@ function LineageRow({
         );
       })}
       {editorBelongsToRow ? (
-        <div className="min-w-0 border-t border-[var(--color-border-subtle)] bg-[var(--color-card)] px-4 py-3 md:col-span-3">
+        <div
+          className={`min-w-0 border-t border-[var(--color-border-subtle)] bg-[var(--color-card)] px-4 py-3 ${hidePreviousColumn ? "md:col-span-2" : "md:col-span-3"}`}
+        >
           {editorSlot?.content}
         </div>
       ) : null}
@@ -156,20 +178,32 @@ function LineageRow({
 export function LineageRowList({
   rows,
   editorSlot,
+  hidePreviousColumn,
   handlers,
 }: {
   readonly rows: readonly StatusOverviewLineageRow[];
   readonly editorSlot: ItemHandlers["editorSlot"];
+  readonly hidePreviousColumn?: boolean | undefined;
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
 }): JSX.Element {
-  if (rows.length === 0) {
+  const visibleRows = hidePreviousColumn
+    ? rows.filter(
+        (row) => row.current !== null || row.next !== null || row.answerState === "pending",
+      )
+    : rows;
+  if (visibleRows.length === 0) {
     return <p className="px-4 py-2 text-sm text-[var(--color-muted-foreground)]">No items yet</p>;
   }
   return (
     <ul className="min-w-0">
-      {rows.map((row) => (
+      {visibleRows.map((row) => (
         <li key={row.key}>
-          <LineageRow row={row} editorSlot={editorSlot} {...handlers} />
+          <LineageRow
+            row={row}
+            editorSlot={editorSlot}
+            hidePreviousColumn={hidePreviousColumn}
+            {...handlers}
+          />
         </li>
       ))}
     </ul>

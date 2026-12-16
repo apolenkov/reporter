@@ -58,6 +58,12 @@ interface OverviewGridProps {
     React.ContextType<typeof OverviewRecordContext>["deleteRecord"]
   >;
   readonly move: NonNullable<GridProps["onMoveItem"]>;
+  readonly editItemText: NonNullable<GridProps["onEditItemText"]>;
+  readonly onPasteLines?: GridProps["onPasteLines"];
+  readonly pasteStatusByKey?: GridProps["pasteStatusByKey"];
+  readonly keptNextStableIds?: GridProps["keptNextStableIds"];
+  readonly hidePreviousColumn?: boolean | undefined;
+  readonly hideStepsList?: boolean | undefined;
   readonly canStartAction: boolean;
   readonly canEdit: boolean;
   readonly readyEditor: ReadyEditor | null;
@@ -105,6 +111,8 @@ export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
     >
       <StatusOverview
         editable={controller.canEdit}
+        hidePreviousColumn={controller.hidePreviousColumn}
+        hideStepsList={controller.hideStepsList}
         model={model}
         lineage={controller.lineage}
         ownedStageStartsForProduct={controller.ownedStageStartsForProduct}
@@ -112,8 +120,12 @@ export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
         editorSlot={itemSlot ?? controller.planPresentation.slot}
         recordSlot={controller.recordPresentation.slot}
         {...overviewItemActions(canStartAction, dialog, plan)}
+        onEditItemText={canStartAction ? controller.editItemText : undefined}
         planActionsBlocked={controller.canEdit && !canStartAction}
         onAddItem={itemSlot?.mode === "create" || canStartAction ? dialog.addItem : undefined}
+        onPasteLines={canStartAction ? controller.onPasteLines : undefined}
+        pasteStatusByKey={controller.pasteStatusByKey}
+        keptNextStableIds={controller.keptNextStableIds}
         {...overviewDirectActions(canStartAction, dialog, verdict)}
         onVerdict={overviewOnVerdict(canStartAction, controller.canEdit, verdict.onVerdict)}
         onMoveItem={canStartAction ? controller.move : undefined}

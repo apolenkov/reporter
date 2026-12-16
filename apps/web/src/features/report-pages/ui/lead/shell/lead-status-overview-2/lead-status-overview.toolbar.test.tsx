@@ -46,6 +46,8 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
+  expect(await screen.findByTestId("guided-carry-step")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /2\. Write & plan/ }));
   await screen.findByRole("link", { name: "1 plan to answer" });
   expect(screen.getByText("0 of 1 answered")).toBeVisible();
   expect(

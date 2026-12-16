@@ -140,6 +140,10 @@ export function UnitGroup({
             onEditItem={overview.onEditItem}
             onEditItemText={overview.onEditItemText}
             onAddItem={overview.onAddItem}
+            onPasteLines={overview.onPasteLines}
+            pasteStatusByKey={overview.pasteStatusByKey}
+            keptNextStableIds={overview.keptNextStableIds}
+            hidePreviousColumn={overview.hidePreviousColumn}
             onAddRecord={overview.onAddRecord}
             ownedStageStarts={ownedStageStarts(unit, overview)}
             onPlanItem={overview.onPlanItem}

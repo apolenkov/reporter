@@ -29,6 +29,17 @@ export interface StatusOverviewProps {
   /** Commits the inline in-place text edit of one editable item. */
   readonly onEditItemText?: ((item: StatusOverviewItem, text: string) => void) | undefined;
   readonly onAddItem?: ((target: StatusOverviewCreateTarget, text: string) => void) | undefined;
+  /** Splits multi-line clipboard paste into separate draft items for a unit week. */
+  readonly onPasteLines?:
+    | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
+    | undefined;
+  readonly pasteStatusByKey?: Readonly<Record<string, string>> | undefined;
+  /** Hides the read-only Last week column for the focused 2-column authoring step. */
+  readonly hidePreviousColumn?: boolean | undefined;
+  /** Hides the static steps strip when an interactive stepper is rendered above. */
+  readonly hideStepsList?: boolean | undefined;
+  /** Prior-plan stableIds already confirmed as staying in Next week in this session. */
+  readonly keptNextStableIds?: ReadonlySet<string> | undefined;
   /** Starts a risk or decision already bound to the unit it was raised from. */
   readonly onAddRecord?: ((target: StatusOverviewRecordTarget) => void) | undefined;
   readonly ownedStageStartsForProduct?: ((productId: string) => readonly string[]) | undefined;

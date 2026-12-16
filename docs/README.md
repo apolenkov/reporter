@@ -21,8 +21,5 @@ Temporary review data and run artifacts do not belong in this directory.
 | `llm-report/`                | Current Report Assistant flow, component boundaries, and load-bearing invariants.                                           |
 | `coming-soon.md`             | Canonical register of intentionally deferred product work awaiting direct owner instruction.                                |
 
-A clickable [mockup of the weekly form](design/weekly-report/index.html) uses synthetic data and Russian text;
-it is not product code.
-
 Product tests are colocated with the code they verify. The disposable-database
 boundary remains documented in `AGENTS.md` and `docs/onboarding.md`.

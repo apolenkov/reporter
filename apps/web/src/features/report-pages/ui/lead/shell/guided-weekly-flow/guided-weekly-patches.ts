@@ -1,0 +1,194 @@
+import { safeText } from "@weeklyreport/shared";
+
+import {
+  type KanbanItem,
+  ownedStagesForProject,
+  type StatusOverviewCreateTarget,
+} from "../../../../../report-sections";
+import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
+import type { CarryCandidate } from "./guided-weekly-model";
+
+function resolveStagesForProduct(
+  editor: ReadyEditor,
+  productId: string,
+  preferred: readonly string[],
+): readonly string[] | null {
+  const owned = ownedStagesForProject(editor.draft.section, productId);
+  if (owned.length === 0) return null;
+  const kept = preferred.filter((stage) => owned.includes(stage));
+  if (kept.length > 0) return kept;
+  const firstOwned = owned.at(0);
+  return firstOwned ? [firstOwned] : null;
+}
+
+function buildKanbanItemForUnit(
+  editor: ReadyEditor,
+  input: {
+    readonly unitKind: "product" | "activity";
+    readonly unitId: string;
+    readonly text: string;
+    readonly preferredStages: readonly string[];
+    readonly status: KanbanItem["status"];
+    readonly stableId?: string | undefined;
+    readonly pausedReason?: string | null | undefined;
+  },
+): KanbanItem | null {
+  const author = editor.view.viewModel.currentUser.name;
+  const id = crypto.randomUUID();
+  const stableId = input.stableId ?? crypto.randomUUID();
+  if (input.unitKind === "product") {
+    const product = editor.view.viewModel.products.find((entry) => entry.id === input.unitId);
+    const stageNames = resolveStagesForProduct(editor, input.unitId, input.preferredStages);
+    if (!product || !stageNames) return null;
+    return {
+      id,
+      stableId,
+      parent: { kind: "product", id: product.id },
+      productId: product.id,
+      productName: product.name,
+      activityId: null,
+      stageNames,
+      status: input.status,
+      text: input.text,
+      author,
+      pausedReason: input.status === "paused" ? (input.pausedReason ?? null) : null,
+      nextStepText: null,
+    };
+  }
+  const activity = editor.view.viewModel.activityOptions.find((entry) => entry.id === input.unitId);
+  if (!activity) return null;
+  return {
+    id,
+    stableId,
+    parent: { kind: "activity", id: activity.id },
+    productId: null,
+    productName: activity.name,
+    activityId: activity.id,
+    activityName: activity.name,
+    stageNames: [],
+    status: input.status,
+    text: input.text,
+    author,
+    pausedReason: input.status === "paused" ? (input.pausedReason ?? null) : null,
+    nextStepText: null,
+  };
+}
+
+function carryStatusFor(
+  candidate: CarryCandidate,
+  targetWeek: "current" | "next",
+): KanbanItem["status"] {
+  if (targetWeek === "next") return "planned";
+  if (candidate.workflowStatus === "paused" && candidate.pausedReason?.trim()) return "paused";
+  return "in-progress";
+}
+
+export function buildBatchCarryWeekItems(
+  editor: ReadyEditor,
+  candidates: readonly CarryCandidate[],
+  targetWeek: "current" | "next",
+): { readonly nextItems: readonly KanbanItem[]; readonly addedCount: number } {
+  const existing =
+    targetWeek === "current"
+      ? editor.view.viewModel.ownCurrentWeekItems
+      : editor.view.viewModel.ownNextWeekItems;
+  const existingIds = new Set(
+    editor.draft.section.items
+      .map((item) => item.stableId)
+      .filter((id): id is string => typeof id === "string" && id.length > 0),
+  );
+  const eligible = candidates.filter((entry) => {
+    if (!entry.batchEligible || existingIds.has(entry.stableId)) return false;
+    existingIds.add(entry.stableId);
+    return true;
+  });
+  const created = eligible
+    .map((candidate) =>
+      buildKanbanItemForUnit(editor, {
+        unitKind: candidate.unitKind,
+        unitId: candidate.unitId,
+        text: candidate.text,
+        preferredStages: candidate.stageNames,
+        status: carryStatusFor(candidate, targetWeek),
+        stableId: candidate.stableId,
+        pausedReason: candidate.pausedReason,
+      }),
+    )
+    .filter((entry): entry is KanbanItem => entry !== null);
+
+  return {
+    nextItems: [...existing, ...created],
+    addedCount: created.length,
+  };
+}
+
+function validatePastedLines(lines: readonly string[]): {
+  readonly validLines: readonly string[];
+  readonly error: string | null;
+} {
+  const nonEmpty = lines.map((line) => line.trim()).filter((line) => line.length > 0);
+  if (nonEmpty.length === 0) {
+    return { validLines: [], error: "Clipboard only contained empty lines." };
+  }
+  const invalid = nonEmpty.find((line) => !safeText().safeParse(line).success);
+  if (invalid !== undefined) {
+    const parsed = safeText().safeParse(invalid);
+    const message = parsed.success
+      ? "One or more pasted lines are invalid."
+      : (parsed.error.issues[0]?.message ?? "One or more pasted lines are invalid.");
+    return { validLines: [], error: message };
+  }
+  return { validLines: nonEmpty, error: null };
+}
+
+export function buildPastedWeekItems(
+  editor: ReadyEditor,
+  target: StatusOverviewCreateTarget,
+  lines: readonly string[],
+): {
+  readonly nextItems: readonly KanbanItem[];
+  readonly addedStableIds: readonly string[];
+  readonly addedCount: number;
+  readonly error: string | null;
+} {
+  const validated = validatePastedLines(lines);
+  if (validated.error) {
+    return { nextItems: [], addedStableIds: [], addedCount: 0, error: validated.error };
+  }
+
+  const existing =
+    target.source === "current"
+      ? editor.view.viewModel.ownCurrentWeekItems
+      : editor.view.viewModel.ownNextWeekItems;
+  const preferredStages = target.stageName ? [target.stageName] : [];
+  const status: KanbanItem["status"] = target.source === "next" ? "planned" : "in-progress";
+  const created = validated.validLines
+    .map((text) =>
+      buildKanbanItemForUnit(editor, {
+        unitKind: target.unitKind,
+        unitId: target.unitId,
+        text,
+        preferredStages,
+        status,
+      }),
+    )
+    .filter((entry): entry is KanbanItem => entry !== null);
+
+  if (created.length === 0) {
+    return {
+      nextItems: [],
+      addedStableIds: [],
+      addedCount: 0,
+      error: "This unit has no editable stage available.",
+    };
+  }
+
+  return {
+    nextItems: [...existing, ...created],
+    addedStableIds: created
+      .map((entry) => entry.stableId)
+      .filter((id): id is string => typeof id === "string" && id.length > 0),
+    addedCount: created.length,
+    error: null,
+  };
+}

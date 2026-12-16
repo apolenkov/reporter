@@ -10,19 +10,71 @@ import { LeadFormHeaderActions } from "../../chrome/lead-form-dialogs/lead-form-
 import { LeadOverviewToolbarControls } from "../../chrome/lead-form-dialogs/lead-form-toolbar-controls";
 import { LeadOverviewReviewFeedback } from "../../chrome/lead-form-toolbar-layout/lead-overview-review-feedback";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
+import type { LatestOverviewUndo } from "../use-overview-record-editor/use-overview-undo";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
+
+function OverviewToolbarCompletion({
+  editor,
+  pendingInput,
+  saveStatus,
+  blockers,
+  latestUndo,
+  completionActions,
+}: {
+  readonly editor: ReadyEditor;
+  readonly pendingInput: boolean;
+  readonly saveStatus: string | undefined;
+  readonly blockers: number;
+  readonly latestUndo: LatestOverviewUndo | null | undefined;
+  readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span data-testid="overview-save-state" role="status" className="text-sm">
+        {editor.view.isSubmitted ? "Submitted" : saveStatus}
+      </span>
+      {!editor.view.viewModel.isReadOnly && latestUndo ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="overview-undo-btn"
+          title={`Undo: ${latestUndo.label}`}
+          aria-label={`Undo last change: ${latestUndo.label}`}
+          onClick={latestUndo.trigger}
+        >
+          Undo
+        </Button>
+      ) : null}
+      {!editor.view.viewModel.isReadOnly && (
+        <Button
+          className="overview-submit"
+          data-testid="lead-completion-submit"
+          aria-disabled={!!blockers || completionActions.submitDisabled}
+          onUnavailable={() => focusBlockers(blockers)}
+          onClick={completionActions.onSubmit}
+        >
+          Submit{blockers > 0 ? ` · ${blockers} to fix` : ""}
+        </Button>
+      )}
+      <RetryOverviewSave editor={editor} pendingInput={pendingInput} />
+    </div>
+  );
+}
 
 export function ReadyOverviewHeader({
   editor,
   pendingInput,
   saveStatus,
   blockers,
+  latestUndo,
   completionActions,
 }: {
   readonly pendingInput: boolean;
   readonly saveStatus: string | undefined;
   readonly blockers: number;
+  readonly latestUndo?: LatestOverviewUndo | null | undefined;
   readonly editor: ReadyEditor;
   readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
 }): JSX.Element {
@@ -46,23 +98,14 @@ export function ReadyOverviewHeader({
       {editor.view.isSubmitted && <p>This report is read-only.</p>}
       <LeadOverviewToolbarControls
         completion={
-          <div className="flex items-center gap-2">
-            <span data-testid="overview-save-state" role="status" className="text-sm">
-              {editor.view.isSubmitted ? "Submitted" : saveStatus}
-            </span>
-            {!editor.view.viewModel.isReadOnly && (
-              <Button
-                className="overview-submit"
-                data-testid="lead-completion-submit"
-                aria-disabled={!!blockers || completionActions.submitDisabled}
-                onUnavailable={() => focusBlockers(blockers)}
-                onClick={completionActions.onSubmit}
-              >
-                Submit{blockers > 0 ? ` · ${blockers} to fix` : ""}
-              </Button>
-            )}
-            <RetryOverviewSave editor={editor} pendingInput={pendingInput} />
-          </div>
+          <OverviewToolbarCompletion
+            editor={editor}
+            pendingInput={pendingInput}
+            saveStatus={saveStatus}
+            blockers={blockers}
+            latestUndo={latestUndo}
+            completionActions={completionActions}
+          />
         }
         viewModel={editor.view.viewModel}
         leadSubmittedAt={editor.view.data.byPeriodData?.section.submittedAt ?? null}

@@ -119,16 +119,23 @@ function StatusOverviewHeader({
 
 function ColumnHeadings({
   periods,
+  hidePreviousColumn,
 }: {
   readonly periods: StatusOverviewProps["model"]["periods"];
+  readonly hidePreviousColumn?: boolean | undefined;
 }) {
+  const gridClass = hidePreviousColumn
+    ? "overview-week-grid-two-col"
+    : STATUS_OVERVIEW_DESKTOP_GRID;
   return (
-    <div className={`overview-column-headings mb-2 ${STATUS_OVERVIEW_DESKTOP_GRID}`}>
-      <ColumnHeading
-        id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.previouslyPlanned}
-        label="Last week"
-        period={periods.previouslyPlanned}
-      />
+    <div className={`overview-column-headings mb-2 ${gridClass}`}>
+      {!hidePreviousColumn && (
+        <ColumnHeading
+          id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.previouslyPlanned}
+          label="Last week"
+          period={periods.previouslyPlanned}
+        />
+      )}
       <ColumnHeading
         id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.currentWeek}
         label="This week"
@@ -172,7 +179,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         />
       ) : null}
 
-      {props.editable && (
+      {props.editable && !props.hideStepsList && (
         <ol
           aria-label="Report steps"
           className="mb-3 flex list-decimal flex-wrap gap-x-8 gap-y-1 rounded-md bg-muted py-2 pl-8 pr-3 text-sm"
@@ -192,8 +199,9 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         planActionsBlocked={props.planActionsBlocked}
         firstPlanId={firstPendingOutcomeId(lineage)}
         showProgress={showProgress}
+        hidePreviousColumn={props.hidePreviousColumn}
       >
-        <ColumnHeadings periods={model.periods} />
+        <ColumnHeadings periods={model.periods} hidePreviousColumn={props.hidePreviousColumn} />
 
         {model.units.length === 0 ? (
           <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">

@@ -38,6 +38,7 @@ function PreviousUnavailableNotice({
 
 interface StatusOverviewUnitRowProps extends ItemHandlers {
   readonly editable?: boolean | undefined;
+  readonly hidePreviousColumn?: boolean | undefined;
   readonly health?: ReportHealthUnit | undefined;
   readonly healthPanelId: string;
   readonly healthExpanded: boolean;
@@ -53,6 +54,7 @@ interface StatusOverviewUnitRowProps extends ItemHandlers {
 
 export function StatusOverviewUnitRow({
   editable,
+  hidePreviousColumn,
   health,
   healthPanelId,
   healthExpanded,
@@ -90,11 +92,19 @@ export function StatusOverviewUnitRow({
         <OverviewUnitCollapsed.Provider value={collapsed}>
           <div id={`${panelId}-body`} hidden={collapsed} inert={collapsed} className="min-w-0">
             <div id={panelId}>
-              <PreviousUnavailableNotice column={unit.columns.lastWeek} />
-              <LineageRowList rows={rows} editorSlot={editorSlot} handlers={handlers} />
+              {!hidePreviousColumn && <PreviousUnavailableNotice column={unit.columns.lastWeek} />}
+              <LineageRowList
+                rows={rows}
+                editorSlot={editorSlot}
+                hidePreviousColumn={hidePreviousColumn}
+                handlers={handlers}
+              />
               <StatusOverviewTimelineFooter
                 unit={unit}
+                hidePreviousColumn={hidePreviousColumn}
                 onAddItem={handlers.onAddItem}
+                onPasteLines={handlers.onPasteLines}
+                pasteStatusByKey={handlers.pasteStatusByKey}
                 onAddRecord={handlers.onAddRecord}
                 ownedStageStarts={handlers.ownedStageStarts}
                 editorSlot={editorSlot}

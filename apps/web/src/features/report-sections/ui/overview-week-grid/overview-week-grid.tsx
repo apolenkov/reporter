@@ -32,6 +32,7 @@ export function OverviewWeekGrid({
   periods,
   showProgress,
   firstPlanId,
+  hidePreviousColumn,
 }: {
   readonly children: ReactNode;
   readonly plans: number;
@@ -41,22 +42,27 @@ export function OverviewWeekGrid({
   readonly periods?: StatusOverviewModel["periods"];
   readonly showProgress: boolean;
   readonly firstPlanId: string | undefined;
+  readonly hidePreviousColumn?: boolean | undefined;
 }): JSX.Element {
   const { ref, narrow } = useNarrowWeekGrid();
   const [week, setWeek] = useState("current");
   const id = useId();
+  const visibleColumns = hidePreviousColumn
+    ? STATUS_OVERVIEW_COLUMNS.filter((column) => column.source !== "previous")
+    : STATUS_OVERVIEW_COLUMNS;
+  const activeWeek = hidePreviousColumn && week === "previous" ? "current" : week;
   return (
-    <div ref={ref} className="overview-table min-w-0" data-week={week}>
+    <div ref={ref} className="overview-table min-w-0" data-week={activeWeek}>
       {showProgress && planCount > 0 && (
         <PlanProgress
           {...{ planCount, answered, plans, firstPlanId, planActionsBlocked }}
           onReveal={() => setWeek("current")}
         />
       )}
-      <Tabs value={week} onValueChange={setWeek}>
+      <Tabs value={activeWeek} onValueChange={setWeek}>
         {narrow && (
           <TabsList aria-label="Reporting week" className="overview-week-tabs min-h-14 w-full">
-            {STATUS_OVERVIEW_COLUMNS.map((column) => (
+            {visibleColumns.map((column) => (
               <TabsTrigger
                 key={column.source}
                 value={column.source}
@@ -81,9 +87,9 @@ export function OverviewWeekGrid({
         <div
           id={id}
           role={narrow ? "tabpanel" : undefined}
-          aria-labelledby={narrow ? id + week : undefined}
+          aria-labelledby={narrow ? id + activeWeek : undefined}
         >
-          <OverviewVisibleWeek.Provider value={narrow ? week : null}>
+          <OverviewVisibleWeek.Provider value={narrow ? activeWeek : null}>
             {children}
           </OverviewVisibleWeek.Provider>
         </div>
