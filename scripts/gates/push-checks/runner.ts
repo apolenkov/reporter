@@ -76,7 +76,12 @@ export const runSteps = async (steps: readonly CheckStep[]): Promise<RunSummary>
   const results: StepResult[] = [];
   for (const phase of phases) {
     const phaseSteps = steps.filter((step) => step.phase === phase);
-    results.push(...(await runPool(phaseSteps)));
+    const phaseResults = await runPool(phaseSteps);
+    results.push(...phaseResults);
+    if (phaseResults.some((result) => result.outcome === "failed")) {
+      console.error("[stop] later phases skipped after a failed check");
+      break;
+    }
   }
   const byOutcome = (outcome: StepResult["outcome"]): readonly string[] =>
     results.filter((result) => result.outcome === outcome).map((result) => result.id);
