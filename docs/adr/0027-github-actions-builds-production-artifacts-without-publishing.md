@@ -56,3 +56,5 @@ to `NEXT_PUBLIC_*` as `scripts/build-images-plan.ts` does, so a new public
 argument is added in both places. The build is evidence that the images build;
 it does not replace the deployment read-back that
 [the CI merge gate](../../openspec/specs/ci-merge-gate/spec.md) requires.
+
+**2026-12-16:** The `ci.yml` workflow now runs only on manual dispatch (`workflow_dispatch`); pull requests, pushes to `main` and schedules no longer start it. The `pr-title.yml` workflow still runs on pull requests.

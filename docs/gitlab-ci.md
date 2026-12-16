@@ -1,7 +1,7 @@
 # Optional GitLab deployment
 
-The public repository runs checks on [GitHub Actions](adr/0026-github-actions-checks-coverage-and-supply-chain.md).
-The GitLab pipeline below is for a GitLab-hosted installation. Set the release
+The public repository runs checks on [GitHub Actions](adr/0026-github-actions-checks-coverage-and-supply-chain.md)
+on manual dispatch (`gh workflow run ci.yml`). The GitLab pipeline below is for a GitLab-hosted installation. Set the release
 registry and deployment variables for that installation before use.
 
 Owner decision 2026-10-20, confirmed 2026-10-21: checks run locally;

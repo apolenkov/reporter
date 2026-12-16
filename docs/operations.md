@@ -231,10 +231,10 @@ The PDF artifact generation compatibility constraint above also applies.
 
 ## CI
 
-GitHub Actions runs the jobs in [ci.yml](../.github/workflows/ci.yml) on pull
-requests and pushes to `main`: checks, coverage, browser acceptance, supply-chain
-checks, and a production build that builds the four release images without
-pushing them ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
+GitHub Actions runs the jobs in [ci.yml](../.github/workflows/ci.yml) on manual
+dispatch (`gh workflow run ci.yml`): checks, coverage, browser acceptance,
+supply-chain checks, and a production build that builds the four release
+images without pushing them ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
 GitLab defines only the optional manual `deploy-production` job.
 Run `pnpm check:push` locally for format, lint, typecheck, tests, spec validation,
 dependency audit and secrets. The `coverage` job also runs the API integration

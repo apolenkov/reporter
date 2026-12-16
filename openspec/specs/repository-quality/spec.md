@@ -15,9 +15,9 @@ reachable Git history for secrets, and audit dependencies.
 The history scan SHALL traverse all parents and include each merge's diff
 against its first parent.
 
-#### Scenario: CI verifies a pull request
+#### Scenario: CI verifies a commit
 
-- **WHEN** CI runs for a pull request or a push to main
+- **WHEN** the maintainer dispatches CI manually (`workflow_dispatch`)
 - **THEN** checks, coverage, and supply-chain jobs run independently
 - **AND** a coverage threshold failure or a supply-chain finding fails its job
 - **AND** the coverage job requires all four reports listed for upload to be nonempty
@@ -29,9 +29,9 @@ security-and-quality suite and SHALL publish OpenSSF Scorecard results.
 External actions SHALL be pinned by full commit SHA with a version comment.
 The workflows SHALL grant write permissions only to jobs that publish results.
 
-#### Scenario: GitHub starts the scheduled scans
+#### Scenario: GitHub starts the manual security scans
 
-- **WHEN** the weekly schedules trigger
+- **WHEN** the maintainer dispatches the CodeQL and Scorecard workflows manually
 - **THEN** CodeQL analyzes the repository and Scorecard publishes the repository assessment
 
 ### Requirement: Community files describe GitHub contribution and disclosure
@@ -101,4 +101,4 @@ text contains a line of that report and its report ID.
 #### Scenario: No document is produced
 
 - **WHEN** the renderer is unreachable or the export job fails
-- **THEN** the step fails and the pull request check is red
+- **THEN** the step fails and the manual CI run is red

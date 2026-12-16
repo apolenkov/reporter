@@ -8,15 +8,15 @@ build the four release images (`api`, `migrate`, `web`, `backup`) with
 `pnpm images:build --no-push`. The job SHALL NOT publish an image or receive
 a registry credential.
 
-#### Scenario: A pull request breaks the production build
+#### Scenario: A change breaks the production build
 
-- **WHEN** a pull request makes `pnpm build` or a release Dockerfile fail
+- **WHEN** a change makes `pnpm build` or a release Dockerfile fail
 - **THEN** the production-build job fails
 - **AND** no image leaves the runner
 
 #### Scenario: The production build runs next to the other jobs
 
-- **WHEN** CI runs for a pull request or a push to main
+- **WHEN** the maintainer dispatches CI manually (`workflow_dispatch`)
 - **THEN** the production-build job runs independently of the checks, coverage, browser-e2e, and supply-chain jobs
 
 ### Requirement: GitHub Actions runs the browser acceptance suite in shards

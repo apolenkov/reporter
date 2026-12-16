@@ -46,10 +46,11 @@ the acceptance authority; no custom replacement gate substitutes for them.
 ## Current hosting and CI boundary
 
 The repository lives on [GitHub](https://github.com/apolenkov/reporter).
-GitHub Actions runs the jobs in [ci.yml](../.github/workflows/ci.yml) on pull
-requests and pushes to `main`: checks, coverage, browser acceptance,
+GitHub Actions runs the jobs in [ci.yml](../.github/workflows/ci.yml) on manual
+dispatch (`gh workflow run ci.yml`): checks, coverage, browser acceptance,
 supply-chain checks, and a production build with the release images, which are
-not pushed. Separate workflows run CodeQL and Scorecard
+not pushed. Separate manual workflows run CodeQL (`gh workflow run codeql.yml`)
+and Scorecard (`gh workflow run scorecard.yml`)
 ([ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md),
 [ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
 Lefthook runs `pnpm check:push` locally. The production build in CI does not
