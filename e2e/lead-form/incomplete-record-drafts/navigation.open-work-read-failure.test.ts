@@ -56,12 +56,35 @@ const GUIDED_NAV = { role: "navigation", name: "Weekly report steps" } as const;
 const CARRY_STEP = { role: "region", name: "Carry from last week" } as const;
 const OPEN_WORK_REGION = { role: "region", name: "Open work from earlier periods" } as const;
 
-async function assertStepOneActive(data: Awaited<ReturnType<typeof snapshot>>): Promise<void> {
-  assert.equal(scopeCount(data, "region", "Status overview"), 0);
+async function assertActiveStep(
+  data: Awaited<ReturnType<typeof snapshot>>,
+  step: 1 | 2,
+): Promise<void> {
+  if (step === 1) assert.equal(scopeCount(data, "region", "Status overview"), 0);
   const nav = scopeSnapshot(data, GUIDED_NAV.role, GUIDED_NAV.name);
-  assert.equal(
-    await getAttr(oneRef(nav, "button", /^1\. Carry from last week/u), "aria-current"),
-    "step",
+  const name = step === 1 ? /^1\. Carry from last week/u : /^2\. Write & plan/u;
+  assert.equal(await getAttr(oneRef(nav, "button", name), "aria-current"), "step");
+}
+
+async function openWorkReads() {
+  return (await trackedRequests()).filter(
+    ({ url, method }) => method === "GET" && url.includes("leadForm.openWork"),
+  );
+}
+
+async function assertFailedRead(start: number): Promise<void> {
+  const reads = (await openWorkReads()).slice(start);
+  assert.ok(reads.length > 0, "Expected an aborted leadForm.openWork request before retry");
+  assert.ok(
+    reads.every(({ status }) => !status),
+    "leadForm.openWork must fail before retry",
+  );
+}
+
+async function assertSuccessfulRetry(start: number): Promise<void> {
+  assert.ok(
+    (await openWorkReads()).slice(start).some(({ status }) => status === 200),
+    "Expected a successful leadForm.openWork read after retry",
   );
 }
 
@@ -70,13 +93,13 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
   await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
   try {
     // Opening slides can already have read open work. Keep that history for the write guard.
-    const beforeFailure = (await trackedRequests()).length;
+    const beforeFailure = (await openWorkReads()).length;
     await clickViewMode("Report");
     await waitScope(CARRY_STEP);
     await waitScope(OPEN_WORK_REGION);
     await waitText(RETRY_OPEN_WORK);
     const failed = await snapshot();
-    await assertStepOneActive(failed);
+    await assertActiveStep(failed, 1);
     const failedRegister = scopeSnapshot(failed, OPEN_WORK_REGION.role, OPEN_WORK_REGION.name);
     const retryRef = oneRef(scopeSnapshot(failedRegister, "alert"), "button", RETRY_OPEN_WORK);
     assert.equal(await isVisible(retryRef), true);
@@ -87,21 +110,11 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
     const carryBeforeRetry = scopeSnapshot(failed, CARRY_STEP.role, CARRY_STEP.name);
     assert.ok(carryBeforeRetry.snapshot.includes(LEAD_FORM_FIXTURE.previousText));
     assert.equal(carryBeforeRetry.snapshot.includes(OPEN_WORK_FIXTURE.paused), false);
-    const beforeRetryReads = (await trackedRequests())
-      .slice(beforeFailure)
-      .filter(({ url, method }) => method === "GET" && url.includes("leadForm.openWork"));
-    assert.ok(
-      beforeRetryReads.length > 0,
-      "Expected an aborted leadForm.openWork request before retry",
-    );
-    assert.ok(
-      beforeRetryReads.every(({ status }) => !status),
-      "leadForm.openWork must fail before retry",
-    );
+    await assertFailedRead(beforeFailure);
   } finally {
     await command(["network", "unroute", OPEN_WORK_ROUTE]);
   }
-  const beforeRetry = (await trackedRequests()).length;
+  const beforeRetry = (await openWorkReads()).length;
   await findRole("button", RETRY_OPEN_WORK, "click");
   const recovered = await waitSnapshot(
     (data) =>
@@ -113,19 +126,11 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
       ),
     "Expected Step 1 to recover earlier open work after Retry open work",
   );
-  await assertStepOneActive(recovered);
+  await assertActiveStep(recovered, 1);
   const carryAfterRetry = scopeSnapshot(recovered, CARRY_STEP.role, CARRY_STEP.name);
   assert.ok(carryAfterRetry.snapshot.includes(LEAD_FORM_FIXTURE.previousText));
   assert.ok(carryAfterRetry.snapshot.includes(OPEN_WORK_FIXTURE.paused));
-  assert.ok(
-    (await trackedRequests())
-      .slice(beforeRetry)
-      .some(
-        ({ url, method, status }) =>
-          method === "GET" && status === 200 && url.includes("leadForm.openWork"),
-      ),
-    "Expected a successful leadForm.openWork read after retry",
-  );
+  await assertSuccessfulRetry(beforeRetry);
   await assertNoReportWrites();
 });
 
@@ -133,15 +138,20 @@ void test("open-work read failure recovers through Retry open work", async () =>
   await openReadOnlyReport("slides");
   await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
   try {
+    const beforeFailure = (await openWorkReads()).length;
     await clickViewMode("Report");
     // Step 1 also shows Retry open work; advance to Step 2 to cover disclosure recovery there.
     await continueToWriteStep();
     await waitText(RETRY_OPEN_WORK);
     await assertScope("region", "Status overview");
-    assert.ok((await snapshot()).snapshot.includes(LEAD_FORM_FIXTURE.currentText));
+    const failed = await snapshot();
+    assert.ok(failed.snapshot.includes(LEAD_FORM_FIXTURE.currentText));
+    await assertActiveStep(failed, 2);
+    await assertFailedRead(beforeFailure);
   } finally {
     await command(["network", "unroute", OPEN_WORK_ROUTE]);
   }
+  const beforeRetry = (await openWorkReads()).length;
   await findRole("button", RETRY_OPEN_WORK, "click");
   await waitScope(OPEN_WORK_REGION);
   // Earlier open work rests as one collapsed disclosure line with its count.
@@ -161,7 +171,10 @@ void test("open-work read failure recovers through Retry open work", async () =>
   assert.ok(!register.snapshot.includes(OPEN_WORK_FIXTURE.paused));
   await findRole("DisclosureTriangle", summaryName, "click");
   await waitText(OPEN_WORK_FIXTURE.paused);
-  assert.equal(refsByRole(await snapshot(), "button", RETRY_OPEN_WORK).length, 0);
+  const recovered = await snapshot();
+  assert.equal(refsByRole(recovered, "button", RETRY_OPEN_WORK).length, 0);
+  await assertActiveStep(recovered, 2);
+  await assertSuccessfulRetry(beforeRetry);
   await assertNoReportWrites();
 });
 
