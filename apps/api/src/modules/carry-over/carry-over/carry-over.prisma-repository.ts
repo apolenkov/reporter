@@ -16,6 +16,7 @@ import {
   CarryOverConflictError,
   type CarryOverRepository,
   type CarryOverResult,
+  type ExistingCarryOverExecution,
   type TargetReportState,
 } from "../carry-over-2/carry-over.service";
 import { mapPrismaToExecution, writeCarryOver } from "../carry-over-2/carry-over.write-transaction";
@@ -34,6 +35,12 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
   async findExecutionByDedupeKey(dedupeKey: string): Promise<CarryOverExecution | null> {
     const result = await this.readExecutionByDedupeKey(dedupeKey);
     return result?.execution ?? null;
+  }
+
+  async findExecutionWithRecordsByDedupeKey(
+    dedupeKey: string,
+  ): Promise<ExistingCarryOverExecution | null> {
+    return this.readExecutionByDedupeKey(dedupeKey);
   }
 
   private async readExecutionByDedupeKey(dedupeKey: string): Promise<{

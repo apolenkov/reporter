@@ -142,3 +142,71 @@ describe("CarryOverPrismaRepository.getSourceSections", () => {
     expect(liveFindMany).not.toHaveBeenCalled();
   });
 });
+
+describe("CarryOverPrismaRepository.findExecutionWithRecordsByDedupeKey", () => {
+  it("returns both execution and records from the single include-records query", async () => {
+    const sourceItemId = "77777777-7777-4777-8777-777777777777";
+    const targetItemId = "88888888-8888-4888-8888-888888888888";
+    const createdAt = new Date("2026-05-04T09:30:00.000Z");
+    const prisma = {
+      carryOverExecution: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: execution.id,
+          sourceReportId,
+          targetReportId,
+          dedupeKey: execution.dedupeKey,
+          status: "completed",
+          createdAt,
+          updatedAt: createdAt,
+          records: [
+            {
+              id: "99999999-9999-4999-8999-999999999999",
+              executionId: execution.id,
+              sourceItemId,
+              sourceDecisionId: null,
+              targetItemId,
+              targetDecisionId: null,
+              recordType: "item",
+              createdAt,
+            },
+          ],
+        }),
+      },
+    };
+    const repo = new CarryOverPrismaRepository(prisma as never);
+
+    const found = await repo.findExecutionWithRecordsByDedupeKey(execution.dedupeKey);
+
+    expect(prisma.carryOverExecution.findUnique).toHaveBeenCalledExactlyOnceWith({
+      where: { dedupeKey: execution.dedupeKey },
+      include: { records: true },
+    });
+    expect(found).toMatchObject({
+      execution: {
+        id: execution.id,
+        dedupeKey: execution.dedupeKey,
+        carriedItemCount: 1,
+        carriedDecisionCount: 0,
+      },
+      records: [
+        {
+          sourceItemId,
+          targetItemId,
+          sourceDecisionId: null,
+          targetDecisionId: null,
+        },
+      ],
+    });
+  });
+
+  it("returns null when no execution exists for the dedupe key", async () => {
+    const prisma = {
+      carryOverExecution: {
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
+    };
+    const repo = new CarryOverPrismaRepository(prisma as never);
+
+    await expect(repo.findExecutionWithRecordsByDedupeKey(execution.dedupeKey)).resolves.toBeNull();
+  });
+});
