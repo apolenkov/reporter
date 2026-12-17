@@ -52,12 +52,8 @@ export type AutoCarryOverOutcome =
 
 export type AutoCarryOver = (targetReportId: string) => Promise<AutoCarryOverOutcome>;
 
-// The editability re-check in writeCarryOver tags its conflict with the
-// typed reason "target-not-editable": the target was published or archived
-// while carry-over ran. That race is terminal, so a retry cannot succeed.
-// The error text is not compared. Other carry conflicts (a submitted planned
-// section, an unresolved dedupe race) carry the default reason, stay
-// unexpected and keep their one retry.
+// A valid read-only period cannot accept the carry. Keep the retry for
+// missing or inconsistent state and for other transaction conflicts.
 function isExpectedRejection(error: unknown): boolean {
   return (
     error instanceof CarryOverDomainError ||

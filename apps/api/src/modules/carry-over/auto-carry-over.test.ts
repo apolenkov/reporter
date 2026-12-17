@@ -330,6 +330,22 @@ describe("runAutoCarryOverWithRetry", () => {
     expect(autoCarryOver).toHaveBeenCalledTimes(1);
   });
 
+  async function writeConflict(rows: unknown[]): Promise<unknown> {
+    const tx = { $queryRaw: vi.fn().mockResolvedValueOnce(rows) };
+    return writeCarryOver(tx as never, { targetReportId: "target-1" } as never, [], []).catch(
+      (error: unknown) => error,
+    );
+  }
+
+  it.each([
+    { kind: "missing", rows: [] },
+    { kind: "inconsistent", rows: [{ id: "target-1", status: "draft", periodState: "invalid" }] },
+  ])("reports a conflict for $kind data as unexpected", async ({ rows }) => {
+    const error = await writeConflict(rows);
+    expect(error).toBeInstanceOf(CarryOverConflictError);
+    expect(error).toMatchObject({ reason: "other" });
+  });
+
   // The error comes from the real write transaction, so dropping the typed
   // reason there fails this test instead of silently restoring the retry and
   // warn. The classification never reads the error text.
@@ -346,13 +362,7 @@ describe("runAutoCarryOverWithRetry", () => {
       publishedById: ACTIVE_AUTHOR_ID,
       reopenedAt: null,
     };
-    const tx = { $queryRaw: vi.fn().mockResolvedValue([publishedTarget]) };
-    const raceError: unknown = await writeCarryOver(
-      tx as never,
-      { targetReportId: "target-1" } as never,
-      [],
-      [],
-    ).catch((error: unknown) => error);
+    const raceError = await writeConflict([publishedTarget]);
     expect(raceError).toBeInstanceOf(CarryOverConflictError);
     expect(raceError).toMatchObject({ reason: "target-not-editable" });
     const { deps, spies } = makeDeps();
@@ -365,6 +375,7 @@ describe("runAutoCarryOverWithRetry", () => {
 
     expect(spies.executeCarryOver).toHaveBeenCalledTimes(1);
     expect(spies.warn).not.toHaveBeenCalled();
+    expect(spies.info).toHaveBeenCalledTimes(1);
     expect(outcome).toMatchObject({ status: "failed", expected: true });
   });
 

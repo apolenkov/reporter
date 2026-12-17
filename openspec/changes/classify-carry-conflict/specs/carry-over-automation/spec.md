@@ -2,7 +2,7 @@
 
 ### Requirement: Automatic carry-over treats a publish race as an expected outcome
 
-When the carry-over write transaction rejects the write because the target period is no longer editable, the automatic carry-over path SHALL report an expected failed outcome, log it at info level and SHALL NOT retry it. Any other carry-over conflict or unexpected fault SHALL keep its warning and its single retry. The manual carry-over path and the write transaction SHALL keep their behavior.
+When the carry-over write transaction rejects the write because a valid target period is no longer editable, the automatic carry-over path SHALL report an expected failed outcome, log it at info level and SHALL NOT retry it. Any other carry-over conflict, including a missing or inconsistent target, or unexpected fault SHALL keep its warning and its single retry. The manual carry-over path and the write transaction SHALL keep their behavior.
 
 #### Scenario: The target is published while carry-over runs
 

@@ -21,9 +21,8 @@ export class CarryOverDomainError extends Error {
   }
 }
 
-// "target-not-editable": the write transaction found the target period
-// published or archived. "other" is the safe default: callers treat it as
-// an unclassified conflict.
+// Only a valid, read-only period is expected. Missing or inconsistent
+// reports must still trigger the retry and the warning.
 export type CarryOverConflictReason = "target-not-editable" | "other";
 
 // Mapped to CONFLICT; CarryOverDomainError is BAD_REQUEST class-wide.
