@@ -63,7 +63,8 @@ function IdentitySlot({
   if (userName === null) return null;
   return (
     <div className={USER_IDENTITY_SLOT_CLASS} data-testid="nav-identity" title={identityMeta}>
-      <span className="min-w-0 max-w-full text-[13px] leading-4 text-[var(--color-foreground)] [overflow-wrap:break-word]">
+      {/* Two lines at most: a long name must not push the page down on phones. */}
+      <span className="line-clamp-2 min-w-0 max-w-full text-[13px] leading-4 text-[var(--color-foreground)] [overflow-wrap:break-word]">
         <span className="font-semibold">{userName}</span>
       </span>
       {role && (
