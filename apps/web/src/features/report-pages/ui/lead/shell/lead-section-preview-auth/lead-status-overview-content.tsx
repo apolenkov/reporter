@@ -287,6 +287,7 @@ export function LeadStatusOverviewContent({
             onVerdict={verdict.onVerdict}
             onOpenWork={plan.openWork}
             onRequestSubmit={controller.completion.completionActions.onSubmit}
+            openWork={controller.openWork}
             writeBody={
               <OverviewWriteBody
                 controller={controller}
