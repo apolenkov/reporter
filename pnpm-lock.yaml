@@ -633,6 +633,9 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@formatjs/icu-messageformat-parser':
+        specifier: 3.5.23
+        version: 3.5.23
       '@tailwindcss/postcss':
         specifier: ^4.3.3
         version: 4.3.3
