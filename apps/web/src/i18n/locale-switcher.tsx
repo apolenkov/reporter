@@ -30,16 +30,19 @@ export function LocaleSwitcher(): JSX.Element {
             key={code}
             type="button"
             lang={code}
+            aria-label={labels[code]}
             aria-pressed={active}
             data-locale={code}
             onClick={() => setLocale(code)}
-            className={`inline-flex h-11 min-h-11 items-center rounded-[var(--radius-pill)] px-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] sm:px-2.5 sm:text-xs ${
+            className={`inline-flex h-11 min-h-11 items-center rounded-[var(--radius-pill)] px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] sm:px-2.5 ${
               active
                 ? "bg-[var(--color-toggle-active)] text-[var(--color-on-dark)]"
                 : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
             }`}
           >
-            {labels[code]}
+            {/* The phone header has no room for full names beside the user's name. */}
+            <span className="uppercase sm:hidden">{code}</span>
+            <span className="hidden sm:inline">{labels[code]}</span>
           </button>
         );
       })}

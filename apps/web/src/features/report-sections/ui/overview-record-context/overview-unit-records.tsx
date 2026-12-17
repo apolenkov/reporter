@@ -82,7 +82,7 @@ function recordBadgeTone(record: UnitRecord, t: LeadOverviewT, locale: AppLocale
   const severity = record.details.find(([label]) => label === t("sh.sv"))?.[1];
   return severity === statusLabel("blocked", "screen", locale)
     ? "border-[var(--color-destructive)]/40 bg-[var(--color-destructive)]/10 text-[var(--color-destructive)]"
-    : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300";
+    : "border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk-fg)]";
 }
 
 function recordBadgeLabel(record: UnitRecord, t: LeadOverviewT): string {
@@ -173,7 +173,7 @@ function SavedRecordRow({
             {record.text}
           </span>
           {incomplete ? (
-            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">
+            <span className="rounded bg-[var(--color-status-at-risk-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--color-status-at-risk-fg)]">
               {t("sv.in")}
             </span>
           ) : null}
