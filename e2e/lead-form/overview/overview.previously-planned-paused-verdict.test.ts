@@ -12,6 +12,7 @@ import {
   saveDraft,
   scopeCount,
   scopeSnapshot,
+  scopeSnapshots,
   waitClosed,
   waitSnapshot,
 } from "../helpers.js";
@@ -57,6 +58,7 @@ import {
   statusButtonCount,
   weekBlock,
   weekControl,
+  weekGroup,
   weekGroups,
 } from "./overview.fixtures.js";
 
@@ -322,7 +324,14 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
     await clickRole("button", "Save outcome");
     assert.ok((await waitPlanFailure("Resolve plan")).includes(text));
     assert.equal(await value("Why won't this be done?"), reason);
-    const unresolved = await weekBlock("This week", text);
+    // The open Resolve plan form sits inside the week lane beside the item
+    // preview; inspect the item's own preview group for any recorded outcome.
+    const lane = await weekGroup("This week", text);
+    const previews = scopeSnapshots(lane, "group", "").filter((group) =>
+      group.snapshot.includes(text),
+    );
+    assert.equal(previews.length, 1);
+    const unresolved = previews[0]?.snapshot ?? "";
     await assertStatus("This week", text, "In progress");
     assert.ok(!unresolved.includes("Won't do"));
     assert.doesNotMatch(unresolved, /DisclosureTriangle "History/u);

@@ -4,16 +4,25 @@ import test from "node:test";
 import { MAX_ACTIVITY_NAME_LENGTH, SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 
 import { openLeadReport } from "../../access.js";
-import { command, findRole, getAttr, reload, snapshot, waitText } from "../../browser.js";
+import {
+  command,
+  findRole,
+  getAttr,
+  refsByRole,
+  reload,
+  snapshot,
+  waitText,
+} from "../../browser.js";
 import {
   continueToWriteStep,
   LEAD_FORM_FIXTURE,
-  oneRef,
   saveDraft,
   scopedRef,
+  scopeSnapshots,
   waitButton,
   waitClosed,
   waitScope,
+  waitSnapshot,
 } from "../../helpers.js";
 import {
   ACTIVITY_ARTICLE,
@@ -70,10 +79,18 @@ export function registerFieldLimitsCases(): void {
       // Saved records are edited from their section list.
       const heading = kind === "risk" ? "Risks & Blockers" : "Decisions";
       const count = kind === "risk" ? 2 : 3;
+      const section = { role: "region", name: heading };
+      const editName = `Edit ${kind}: ${text}`;
       await waitButton(`${heading} ( ${count} )`);
       await findRole("button", `${heading} ( ${count} )`, "click");
-      await waitButton(`Edit ${kind}: ${text}`);
-      const editRef = oneRef(await snapshot(), "button", `Edit ${kind}: ${text}`);
+      await waitSnapshot(
+        (data) =>
+          scopeSnapshots(data, section.role, section.name).some(
+            (region) => refsByRole(region, "button", editName).length === 1,
+          ),
+        `Expected ${editName} in ${heading}`,
+      );
+      const editRef = await scopedRef(section, "button", editName);
       await command(["scrollintoview", editRef]);
       await command(["click", editRef]);
       const edited = {

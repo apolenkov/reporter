@@ -13,6 +13,7 @@ import {
   saveDraft,
   scopeCount,
   scopeSnapshot,
+  scopeSnapshots,
   waitClosed,
 } from "../helpers.js";
 import {
@@ -89,7 +90,13 @@ void test("items rest as a status icon, text and stage badge", async () => {
   await waitText("Project activities");
   const text = LEAD_FORM_FIXTURE.currentText;
   const current = await weekGroup("This week", text, PRODUCT);
-  const names = buttonNames(current.snapshot);
+  const matchingItems = scopeSnapshots(current, "listitem").filter((row) =>
+    row.snapshot.includes(text),
+  );
+  assert.equal(matchingItems.length, 1);
+  const item = matchingItems[0];
+  assert.ok(item);
+  const names = buttonNames(item.snapshot);
   // The edit-details icon remains in the accessibility tree and tab order,
   // while CSS keeps it visually hidden until the row receives focus or hover.
   for (const prefix of ["Choose outcome: ", "Edit text: ", "Edit details: ", "Discussion: "])
@@ -110,13 +117,19 @@ void test("items rest as a status icon, text and stage badge", async () => {
     })()`,
   ]);
   assert.ok(editAction.result === "0" || editAction.result === "touch visible");
-  assert.match(current.snapshot, /image "Stage: Development"/u);
+  assert.match(item.snapshot, /image "Stage: Development"/u);
   assert.equal(refsByRole(await snapshot(), "button", /^Update progress/u).length, 0);
   // A prior commitment awaiting its verdict shows a question mark, never a
   // status control: only the verdict rail answers it.
   const previous = await weekBlock("Planned last week", PREVIOUS_TEXT, PRODUCT);
   assert.match(previous, /group "How did it go\? /u);
-  assert.ok(!buttonNames(previous).some((name) => name.startsWith("Choose outcome: ")));
+  assert.deepEqual(buttonNames(previous), [
+    "Done",
+    "In progress",
+    "Next week",
+    "Paused…",
+    "Won’t do…",
+  ]);
 });
 
 void test("expanded units show every row and long updates stay in full", async () => {

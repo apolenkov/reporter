@@ -153,12 +153,14 @@ for (const width of [1280, 1728, 375]) {
         "eval",
         `(() => {
         const editor = document.querySelector('[data-overview-inline-editor]');
-        const lane = editor.closest('[data-overview-lineage-lane]');
-        const style = getComputedStyle(lane);
-        const laneRect = lane.getBoundingClientRect();
-        const contentRight = laneRect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+        const row = editor.closest('[data-testid="overview-lineage-row"]');
+        const preview = editor.closest('[data-overview-item-preview]');
+        const rowStyle = getComputedStyle(row);
+        const rowRect = row.getBoundingClientRect();
+        const contentRight = rowRect.right - parseFloat(rowStyle.borderRightWidth) - parseFloat(rowStyle.paddingRight);
+        const previewRect = preview.getBoundingClientRect();
         const rect = editor.getBoundingClientRect();
-        return { reachesCellEdge: Math.abs(rect.right - contentRight) <= 2, wide: rect.width >= (contentRight - laneRect.left) * 0.75, unclipped: editor.scrollHeight <= editor.clientHeight + 1 };
+        return { reachesCellEdge: Math.abs(rect.right - contentRight) <= 2, wide: rect.width >= previewRect.width * 0.75, unclipped: editor.scrollHeight <= editor.clientHeight + 1 };
       })()`,
       ]);
       assert.deepEqual(fit.result, {
