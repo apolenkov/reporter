@@ -18,6 +18,7 @@ interface PrintPortfolioTableProps {
   readonly locale?: AppLocale;
 }
 
+// Fixed column widths below fit the longest Russian status and heading words.
 const PORTFOLIO_HEAD_CENTERED_STYLE = {
   padding: "6px 8px",
   textAlign: "center",
@@ -38,11 +39,11 @@ function PrintPortfolioHead({ locale }: { readonly locale: AppLocale }) {
         }}
       >
         <th style={{ padding: "6px 8px", textAlign: "left" }}>{t("columns.product")}</th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "80px" }}>{t("columns.status")}</th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "112px" }}>{t("columns.status")}</th>
         <th style={{ padding: "6px 8px", textAlign: "left" }}>{t("columns.reporters")}</th>
         <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>{t("columns.thisWeek")}</th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>{t("columns.nextWeek")}</th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "50px" }}>{t("columns.risks")}</th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "84px" }}>{t("columns.nextWeek")}</th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "56px" }}>{t("columns.risks")}</th>
       </tr>
     </thead>
   );
@@ -71,6 +72,7 @@ function PrintPortfolioRow({
           style={{
             display: "inline-block",
             padding: "2px 8px",
+            whiteSpace: "nowrap",
             borderRadius: "50px",
             fontSize: "10px",
             fontWeight: 600,
