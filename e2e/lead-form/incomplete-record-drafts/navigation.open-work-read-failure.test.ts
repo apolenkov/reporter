@@ -69,6 +69,8 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
   await openReadOnlyReport("slides");
   await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
   try {
+    // Opening slides can already have read open work. Keep that history for the write guard.
+    const beforeFailure = (await trackedRequests()).length;
     await clickViewMode("Report");
     await waitScope(CARRY_STEP);
     await waitScope(OPEN_WORK_REGION);
@@ -85,9 +87,9 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
     const carryBeforeRetry = scopeSnapshot(failed, CARRY_STEP.role, CARRY_STEP.name);
     assert.ok(carryBeforeRetry.snapshot.includes(LEAD_FORM_FIXTURE.previousText));
     assert.equal(carryBeforeRetry.snapshot.includes(OPEN_WORK_FIXTURE.paused), false);
-    const beforeRetryReads = (await trackedRequests()).filter(
-      ({ url, method }) => method === "GET" && url.includes("leadForm.openWork"),
-    );
+    const beforeRetryReads = (await trackedRequests())
+      .slice(beforeFailure)
+      .filter(({ url, method }) => method === "GET" && url.includes("leadForm.openWork"));
     assert.ok(
       beforeRetryReads.length > 0,
       "Expected an aborted leadForm.openWork request before retry",
@@ -99,6 +101,7 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
   } finally {
     await command(["network", "unroute", OPEN_WORK_ROUTE]);
   }
+  const beforeRetry = (await trackedRequests()).length;
   await findRole("button", RETRY_OPEN_WORK, "click");
   const recovered = await waitSnapshot(
     (data) =>
@@ -115,10 +118,12 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
   assert.ok(carryAfterRetry.snapshot.includes(LEAD_FORM_FIXTURE.previousText));
   assert.ok(carryAfterRetry.snapshot.includes(OPEN_WORK_FIXTURE.paused));
   assert.ok(
-    (await trackedRequests()).some(
-      ({ url, method, status }) =>
-        method === "GET" && status === 200 && url.includes("leadForm.openWork"),
-    ),
+    (await trackedRequests())
+      .slice(beforeRetry)
+      .some(
+        ({ url, method, status }) =>
+          method === "GET" && status === 200 && url.includes("leadForm.openWork"),
+      ),
     "Expected a successful leadForm.openWork read after retry",
   );
   await assertNoReportWrites();
