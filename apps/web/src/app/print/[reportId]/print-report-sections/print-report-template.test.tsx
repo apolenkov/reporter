@@ -234,4 +234,26 @@ describe("PrintReportTemplate record omissions", () => {
 
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
+
+  it("renders the Russian print template when locale is ru", () => {
+    const data = {
+      ...(DATA as object),
+      recordOmissions: { risks: 2, decisions: 1, unknown: false },
+    } as never;
+    const { container } = render(<PrintReportTemplate data={data} locale="ru" />);
+
+    expect(
+      screen.getByText("Разработка программного обеспечения: статус-отчёт"),
+    ).toBeInTheDocument();
+    expect(container.querySelector("header")).toHaveTextContent("Отправили отчёт: 1 из 2");
+    expect(screen.getByText("Краткая сводка")).toBeInTheDocument();
+    expect(screen.getByText("Обзор портфеля")).toBeInTheDocument();
+    expect(screen.getByText("Отчёты по продуктам")).toBeInTheDocument();
+    expect(screen.getByText("Отчёты по направлениям")).toBeInTheDocument();
+    expect(screen.getByText("Отложено")).toBeInTheDocument();
+    expect(screen.getByText(/Coverage gap.*Влияние: Slow response/)).toBeInTheDocument();
+    expect(screen.getByRole("note", { name: "Записи не показаны" })).toHaveTextContent(
+      /2 незавершённых риска и 1 незавершённое решение/,
+    );
+  });
 });

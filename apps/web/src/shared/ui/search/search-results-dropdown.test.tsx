@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { SearchHit } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import { SearchResultsDropdown } from "./search-results-dropdown";
 
 function makeHit(overrides: Partial<SearchHit> = {}): SearchHit {
@@ -104,5 +105,30 @@ describe("SearchResultsDropdown — keyboard order", () => {
     const popup = screen.getByRole("listbox").parentElement;
 
     expect(popup).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("renders Russian badges, status labels, and omission copy when locale is ru", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <SearchResultsDropdown
+          resultsId="search-results-ru"
+          hits={[makeHit()]}
+          omissions={{ risks: 1, decisions: 0, unknown: false }}
+          activeIndex={0}
+          isError={false}
+          isFetching={false}
+          isViewer={false}
+          onRetry={vi.fn()}
+          onHoverHit={vi.fn()}
+          onSelectHit={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole("listbox", { name: "Результаты поиска" })).toBeInTheDocument();
+    expect(screen.getByText("Позиция")).toBeInTheDocument();
+    expect(
+      screen.getByRole("note", { name: "Записи, которые поиск не учитывает" }),
+    ).toHaveTextContent("Поиск не учитывает 1 незавершённый риск, которые ещё дописываются.");
   });
 });

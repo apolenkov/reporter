@@ -55,6 +55,5 @@ function formatCommentDate(createdAt: Date, locale: "ru" | "en"): string {
   return createFormatterFor(locale).dateTime(createdAt, {
     month: "short",
     day: "numeric",
-    timeZone: "UTC",
   });
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { formatDateTime } from "../../../shared/lib/format/format-date";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
@@ -36,6 +37,7 @@ function usePdfRecoveryList() {
 // The id in flight marks which row shows the spinner; the settle path always
 // re-lists so idempotent retries cannot leave a stale row on screen.
 function useRetryPdfRecovery() {
+  const t = useTranslations("site");
   const trpc = useTRPC();
   const qc = useQueryClient();
   const [retryingId, setRetryingId] = useState<string | null>(null);
@@ -44,15 +46,15 @@ function useRetryPdfRecovery() {
     trpc.admin.jobs.retryPdfRecovery.mutationOptions({
       onSuccess: (result) => {
         if (result.outcome === "retried") {
-          toast.success(`Export ${result.jobId} advanced to a fresh generation.`);
+          toast.success(t("pdf.toastRetried", { jobId: result.jobId }));
         } else if (result.outcome === "already-advanced") {
-          toast.info(`Export ${result.jobId} already advanced; list refreshed.`);
+          toast.info(t("pdf.toastAlreadyAdvanced", { jobId: result.jobId }));
         } else {
-          toast.info(`Export ${result.jobId} is not eligible for retry.`);
+          toast.info(t("pdf.toastNotEligible", { jobId: result.jobId }));
         }
       },
       onError: (err) => {
-        toast.error(`Recovery retry failed: ${err.message}`);
+        toast.error(t("pdf.toastRetryFailed", { message: err.message }));
       },
       onSettled: () => {
         setRetryingId(null);
@@ -77,12 +79,13 @@ function useRetryPdfRecovery() {
 }
 
 function PdfRecoveryLoadingState() {
+  const t = useTranslations("site");
   return (
     <div
       className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]"
       data-testid="pdf-recovery-loading"
       role="status"
-      aria-label="Loading PDF export recovery list"
+      aria-label={t("pdf.loadingAria")}
       aria-live="polite"
     >
       <div className="min-w-[37rem] space-y-4 px-4 py-3">
@@ -98,36 +101,31 @@ function PdfRecoveryLoadingState() {
 }
 
 function PdfRecoveryErrorState({ message }: { readonly message: string }) {
+  const t = useTranslations("site");
   return (
     <div
       role="alert"
       data-testid="pdf-recovery-error"
       className="rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] p-4 text-sm text-[var(--color-destructive)]"
     >
-      Failed to load recovery list: {message}
+      {t("pdf.loadFailed", { message })}
     </div>
   );
 }
 
 function PdfRecoveryEmptyState() {
+  const t = useTranslations("site");
   return (
     <div
       data-testid="pdf-recovery-empty"
       className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]"
     >
-      No failed exports. Every PDF export has finished.
+      {t("pdf.empty")}
     </div>
   );
 }
 
 const HEAD_CELL_CLASSNAME = "px-4 py-3 font-semibold text-[var(--color-foreground)]";
-
-// Both durable terminal states are listed: failed (whose queue job may still
-// be retained or already pruned) and quarantined recovery_required rows.
-const STATUS_LABELS: Record<PdfRecoveryJob["status"], string> = {
-  failed: "Failed",
-  recovery_required: "Recovery required",
-};
 
 function PdfRecoveryTable({
   jobs,
@@ -140,18 +138,28 @@ function PdfRecoveryTable({
   readonly retryPending: boolean;
   readonly onRetry: (job: PdfRecoveryJob) => void;
 }) {
+  const t = useTranslations("site");
+  const tCommon = useTranslations("common");
+  const locale = useAppLocale();
+  // Both durable terminal states are listed: failed (whose queue job may still
+  // be retained or already pruned) and quarantined recovery_required rows.
+  const statusLabels: Record<PdfRecoveryJob["status"], string> = {
+    failed: t("pdf.statusFailed"),
+    recovery_required: t("pdf.statusRecoveryRequired"),
+  };
+
   return (
     <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)] shadow-[var(--shadow-card-resting)]">
       <table className="w-full text-left text-sm" data-testid="pdf-recovery-table">
         <thead>
           <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-            <th className={HEAD_CELL_CLASSNAME}>Job</th>
-            <th className={HEAD_CELL_CLASSNAME}>Report</th>
-            <th className={HEAD_CELL_CLASSNAME}>Status</th>
-            <th className={HEAD_CELL_CLASSNAME}>Generation</th>
-            <th className={HEAD_CELL_CLASSNAME}>Requested by</th>
-            <th className={HEAD_CELL_CLASSNAME}>Created</th>
-            <th className={`${HEAD_CELL_CLASSNAME} text-right`}>Actions</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.job")}</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.report")}</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.status")}</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.generation")}</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.requestedBy")}</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("pdf.columns.created")}</th>
+            <th className={`${HEAD_CELL_CLASSNAME} text-right`}>{t("pdf.columns.actions")}</th>
           </tr>
         </thead>
         <tbody>
@@ -168,14 +176,14 @@ function PdfRecoveryTable({
                 {job.reportId}
               </td>
               <td className="px-4 py-3 text-[var(--color-muted-foreground)]">
-                {STATUS_LABELS[job.status]}
+                {statusLabels[job.status]}
               </td>
               <td className="px-4 py-3 text-[var(--color-muted-foreground)]">{job.generation}</td>
               <td className="px-4 py-3 font-mono text-xs text-[var(--color-muted-foreground)]">
                 {job.requestedBy}
               </td>
               <td className="px-4 py-3 text-[var(--color-muted-foreground)]">
-                {formatDateTime(job.createdAt)}
+                {formatDateTime(job.createdAt, locale)}
               </td>
               <td className="px-4 py-3 text-right">
                 <button
@@ -183,9 +191,11 @@ function PdfRecoveryTable({
                   onClick={() => onRetry(job)}
                   disabled={retryPending}
                   className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-transparent px-4 py-1.5 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label={`Retry PDF export ${job.jobId}`}
+                  aria-label={t("pdf.retryAria", { jobId: job.jobId })}
                 >
-                  {retryingId === job.jobId && retryPending ? "Retrying…" : "Retry"}
+                  {retryingId === job.jobId && retryPending
+                    ? t("pdf.retrying")
+                    : tCommon("actions.retry")}
                 </button>
               </td>
             </tr>
@@ -203,6 +213,7 @@ function LoadMoreButton({
   readonly onClick: () => void;
   readonly isFetching: boolean;
 }) {
+  const t = useTranslations("site");
   return (
     <div className="flex justify-center">
       <button
@@ -211,7 +222,7 @@ function LoadMoreButton({
         disabled={isFetching}
         className="min-h-[var(--touch-target-min)] rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
-        {isFetching ? "Loading…" : "Load more"}
+        {isFetching ? t("pdf.loading") : t("pdf.loadMore")}
       </button>
     </div>
   );
@@ -242,26 +253,28 @@ function PdfRecoveryBody({
 }
 
 export function PdfRecoverySection(): JSX.Element {
+  const t = useTranslations("site");
   const { query: list, jobs } = usePdfRecoveryList();
   const retry = useRetryPdfRecovery();
   // No total until the last page: a partial count would understate the set.
-  const count = list.hasNextPage ? `${jobs.length} loaded · more available` : jobs.length;
+  const count = list.hasNextPage ? t("pdf.loadedMore", { count: jobs.length }) : jobs.length;
 
   return (
     <section
-      aria-label="PDF export recovery"
+      aria-label={t("pdf.recoveryAria")}
       className="space-y-4"
       data-testid="pdf-recovery-section"
     >
       <TabHeader
-        title="Failed exports"
-        description="PDF exports that did not finish are listed here. Retry starts a fresh attempt."
+        title={t("pdf.failedTitle")}
+        description={t("pdf.failedDescription")}
         count={list.data ? count : undefined}
+        testId="failed-exports-tab-header"
       />
       <PdfRecoveryBody list={list} jobs={jobs} retry={retry} />
       {list.isError && list.data !== undefined && (
         <p role="alert" className="text-sm text-[var(--color-destructive)]">
-          Failed to refresh or load more exports: {list.error.message}
+          {t("pdf.refreshFailed", { message: list.error.message })}
         </p>
       )}
       {list.hasNextPage && (
@@ -274,13 +287,16 @@ export function PdfRecoverySection(): JSX.Element {
         />
       )}
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        <Link
-          href="/reports"
-          className="font-semibold text-[var(--color-brand-accent)] underline underline-offset-2 hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-        >
-          Exports are generated from a report
-        </Link>
-        . Open one and choose Export PDF.
+        {t.rich("pdf.footer", {
+          link: (chunks) => (
+            <Link
+              href="/reports"
+              className="font-semibold text-[var(--color-brand-accent)] underline underline-offset-2 hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+            >
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
     </section>
   );

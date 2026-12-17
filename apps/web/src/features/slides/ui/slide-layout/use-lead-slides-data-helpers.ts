@@ -5,6 +5,7 @@ import type { MyHistoryEntry, ReportSectionReadModel } from "@weeklyreport/share
 import { usePathname, useSearchParams } from "next/navigation";
 import { useContext, useMemo } from "react";
 
+import { useAppLocale } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
@@ -94,6 +95,7 @@ interface LeadDeckPeriod {
 // Preserve an explicit report request; otherwise select the active or newest
 // available history option according to the period resolver.
 export function useLeadDeckPeriod(requestedReportId: string | null): LeadDeckPeriod {
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const activeQ = useQuery(trpc.reports.getActive.queryOptions());
   const historyQ = useQuery(trpc.reports.myHistory.queryOptions({ limit: 50 }));
@@ -105,8 +107,8 @@ export function useLeadDeckPeriod(requestedReportId: string | null): LeadDeckPer
 
   const activeReportId = activeQ.data?.reportId ?? null;
   const periodOptions = useMemo(
-    () => buildLeadSlidePeriodOptions(historyQ.data?.items ?? [], activeReportId),
-    [historyQ.data?.items, activeReportId],
+    () => buildLeadSlidePeriodOptions(historyQ.data?.items ?? [], activeReportId, locale),
+    [historyQ.data?.items, activeReportId, locale],
   );
   const targetReportId = useMemo(
     () =>
@@ -177,6 +179,7 @@ export function useLeadDeckSlides({
   isEveryone,
   visibilityHydrated,
 }: LeadDeckSourceData): SectionSlideModel[] {
+  const locale = useAppLocale();
   const foreignContentRows = useMemo(
     () => (isOwnDeck && isEveryone && visibilityHydrated ? (foreignContent ?? []) : []),
     [foreignContent, isEveryone, isOwnDeck, visibilityHydrated],
@@ -187,8 +190,16 @@ export function useLeadDeckSlides({
       byPeriodData.section,
       isOwnDeck ? (crossAuthors ?? []) : [],
       foreignContentRows,
-      isEveryone && visibilityHydrated,
+      { showOwnerBadges: isEveryone && visibilityHydrated, locale },
     );
-  }, [byPeriodData, crossAuthors, foreignContentRows, isEveryone, isOwnDeck, visibilityHydrated]);
+  }, [
+    byPeriodData,
+    crossAuthors,
+    foreignContentRows,
+    isEveryone,
+    isOwnDeck,
+    visibilityHydrated,
+    locale,
+  ]);
   return useMemo(() => (sectionModel ? [sectionModel] : []), [sectionModel]);
 }

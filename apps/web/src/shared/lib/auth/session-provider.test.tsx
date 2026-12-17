@@ -9,6 +9,7 @@ import { type UserSession, userSessionSchema } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
 import { TRPCProxyContext } from "../trpc/trpc-context";
 import { LAST_ROLE_STORAGE_KEY, readLastRole } from "./last-role";
@@ -167,6 +168,20 @@ describe("SessionProvider + useSession", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Protected report")).toBeInTheDocument();
     expect(attempts).toBe(2);
+  });
+
+  it("renders Russian session-error copy when the active locale is ru", async () => {
+    const { Wrapper } = buildHarness(() => Promise.reject(new Error("Synthetic network failure")));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(
+      <I18nProvider initialLocale="ru">
+        <Wrapper>
+          <p>Protected report</p>
+        </Wrapper>
+      </I18nProvider>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось проверить сессию");
+    expect(screen.getByRole("button", { name: "Попробовать снова" })).toBeInTheDocument();
   });
 
   it("throws a clear error when useSession() is called outside the provider", () => {

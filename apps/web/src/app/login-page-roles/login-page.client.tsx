@@ -6,18 +6,14 @@ import { useSearchParams } from "next/navigation";
 import { type JSX, Suspense, useEffect, useReducer } from "react";
 
 import { PulseBackground, PulseMark, TaglineCycler } from "../../features/landing";
+import { useTranslations } from "../../i18n/provider";
 import { type LastRoleRecord, readLastRole } from "../../shared/lib/auth/last-role";
 import { sanitizeNext } from "../../shared/lib/navigation/safe-next";
 import { getScalarSearchParam } from "../../shared/lib/navigation/scalar-search-param";
 import { webEnv } from "../../shared/lib/runtime/web-env";
 import { useTRPC } from "../../shared/lib/trpc/trpc-context";
 import { LastRoleCard, PrimaryCta } from "../login-page-controls";
-import {
-  defaultRedirectFor,
-  FALLBACK_REDIRECT,
-  getSessionRole,
-  ROLE_LABEL,
-} from "./login-page-roles";
+import { defaultRedirectFor, FALLBACK_REDIRECT, getSessionRole } from "./login-page-roles";
 
 const AUTH_STUB = webEnv.authStub();
 const APP_VERSION = webEnv.appVersion();
@@ -106,13 +102,15 @@ function LastRoleStatus({
   readonly lastRole: LastRoleRecord | null;
   readonly lastRoleLoaded: boolean;
 }) {
-  if (!AUTH_STUB) return <p>Secure organization sign-in</p>;
+  const t = useTranslations("site");
+  const tCommon = useTranslations("common");
+  if (!AUTH_STUB) return <p>{t("login.secureSignIn")}</p>;
   if (!lastRoleLoaded) return null;
   return (
     <p>
       {lastRole
-        ? `Resuming as ${ROLE_LABEL[lastRole.role]} · pick a different role below`
-        : "Dev mode · default role: admin · or pick a role below"}
+        ? t("login.resumingAs", { role: tCommon(`roles.${lastRole.role}`) })
+        : t("login.devModeDefault")}
     </p>
   );
 }
@@ -130,18 +128,19 @@ function SignInPanel({
   readonly ssoHref: string;
   readonly sessionError: boolean;
 }) {
+  const t = useTranslations("site");
   return (
     <div className="relative flex w-full flex-col items-center justify-center bg-[var(--color-card)] px-6 sm:px-10 lg:w-[480px] lg:flex-none">
       <div className="w-full max-w-[320px] text-center">
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-tight tracking-[-0.02em] lg:sr-only">
-          Weekly Report
+          {t("brand.name")}
         </h1>
         <p className="mb-8 mt-2 text-[15px] lg:hidden text-[var(--color-muted-foreground)]">
-          Status Reporting System
+          {t("login.subtitle")}
         </p>
 
         <h2 className="mb-5 font-[family-name:var(--font-display)] text-xl font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
-          Sign in
+          {t("login.heading")}
         </h2>
 
         {sessionError ? (
@@ -150,7 +149,7 @@ function SignInPanel({
             role="alert"
             data-testid="landing-session-error"
           >
-            Sign-in status could not be verified. Refresh the page to try again.
+            {t("login.sessionError")}
           </div>
         ) : (
           <PrimaryCta authStub={AUTH_STUB} lastRole={lastRole} ssoHref={ssoHref} />
@@ -178,7 +177,8 @@ function SignInPanel({
             <span className="lg:hidden">{orgFullName}</span>
             {APP_VERSION && (
               <>
-                <span className="lg:hidden"> · </span>v{APP_VERSION}
+                <span className="lg:hidden"> · </span>
+                {t("login.version", { version: APP_VERSION })}
               </>
             )}
           </p>

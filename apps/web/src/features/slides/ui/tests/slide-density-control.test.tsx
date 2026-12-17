@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import { SlideDensityControl } from "../slide-article-grid/slide-density-control";
 
 describe("SlideDensityControl", () => {
@@ -21,5 +22,18 @@ describe("SlideDensityControl", () => {
 
     expect(screen.getByText("Format")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Slide density" })).toBeInTheDocument();
+  });
+
+  it("renders Russian format labels when the active locale is ru", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <SlideDensityControl value="document" onChange={vi.fn()} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText("Формат")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Плотность слайдов" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Документ" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Презентация" })).toBeInTheDocument();
   });
 });

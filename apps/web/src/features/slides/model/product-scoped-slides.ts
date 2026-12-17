@@ -1,5 +1,6 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
 import {
   accumulateProductSections,
   type ProductAccumulator,
@@ -9,7 +10,11 @@ import type { SectionSlideModel } from "./section-slide-contracts";
 import { buildSectionSlideModel } from "./section-slide-model/section-slide-model";
 import { buildSlideRecordAttribution } from "./slide-record-attribution/slide-record-attribution";
 
-function toProductSlide(accumulator: ProductAccumulator, reportId: string): SectionSlideModel {
+function toProductSlide(
+  accumulator: ProductAccumulator,
+  reportId: string,
+  locale: AppLocale,
+): SectionSlideModel {
   const section: ReportSectionReadModel = {
     reportSectionId: `product-${accumulator.projectId}`,
     reportId,
@@ -42,6 +47,7 @@ function toProductSlide(accumulator: ProductAccumulator, reportId: string): Sect
   };
   const model = buildSectionSlideModel(section, {
     recordAttribution: buildSlideRecordAttribution(accumulator.sourceSections),
+    locale,
   });
   return {
     ...model,
@@ -53,8 +59,9 @@ function toProductSlide(accumulator: ProductAccumulator, reportId: string): Sect
 
 export function buildProductScopedSlides(
   sections: readonly ReportSectionReadModel[],
+  locale: AppLocale = "en",
 ): SectionSlideModel[] {
-  const products = accumulateProductSections(sections);
+  const products = accumulateProductSections(sections, locale);
   const reportId = sections[0]?.reportId ?? SHARED_PRODUCT_ID;
-  return [...products.values()].map((product) => toProductSlide(product, reportId));
+  return [...products.values()].map((product) => toProductSlide(product, reportId, locale));
 }

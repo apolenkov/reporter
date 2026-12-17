@@ -3,6 +3,8 @@ import { MS_PER_SECOND, type PeriodStatus } from "@weeklyreport/shared";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import {
   formatClientErrorMessage,
@@ -81,6 +83,8 @@ export function usePdfExportJob({
   reportId,
   periodStatus,
 }: UsePdfExportJobArgs): UsePdfExportJobResult {
+  const t = useTranslations("site");
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const [activeJob, setActiveJob] = useReducer(replaceState<ActivePdfExportJob>, null);
   const jobId = activeJob?.reportId === reportId ? activeJob.jobId : null;
@@ -121,7 +125,7 @@ export function usePdfExportJob({
 
   useEffect(() => {
     if (jobId === null) return;
-    const outcome = readJobOutcome(statusQ.error, statusQ.data);
+    const outcome = readJobOutcome(statusQ.error, statusQ.data, t, locale);
     if (outcome === null) return;
 
     if (outcome.kind === "failed") {
@@ -140,10 +144,10 @@ export function usePdfExportJob({
 
     if (lastDownloadedJobIdRef.current === outcome.jobId) return;
     lastDownloadedJobIdRef.current = outcome.jobId;
-    deliverArtifact(outcome.artifactUrl, (url) => setFallback({ reportId, url }));
+    deliverArtifact(outcome.artifactUrl, (url) => setFallback({ reportId, url }), t("pdf.ready"));
     removeStoredActiveJob(reportId);
     setActiveJob(null);
-  }, [statusQ.data, statusQ.error, jobId, reportId]);
+  }, [statusQ.data, statusQ.error, jobId, reportId, t, locale]);
 
   const isExportable = periodStatus === "published";
   const isGenerating = requestMut.isPending || jobId !== null;
@@ -158,27 +162,20 @@ export function usePdfExportJob({
         setFallback(null);
         storeActiveJob(reportId, nextJobId);
         setActiveJob({ reportId, jobId: nextJobId });
-      }),
+      }, t("pdf.startFailed")),
     );
   }
 
-  return {
-    isExportable,
-    isGenerating,
-    disabled,
-    fallbackUrl,
-    recoveryRequired,
-    handleExport,
-  };
+  return { isExportable, isGenerating, disabled, fallbackUrl, recoveryRequired, handleExport };
 }
 
-function exportRequestHandlers(onStarted: (jobId: string) => void) {
+function exportRequestHandlers(onStarted: (jobId: string) => void, startFailedMessage: string) {
   return {
     onSuccess: (job: { jobId: string }) => {
       onStarted(job.jobId);
     },
     onError: (err: unknown) => {
-      toast.error(mutationErrorMessage(err, "Failed to start PDF export"));
+      toast.error(mutationErrorMessage(err, startFailedMessage));
     },
   };
 }
@@ -216,7 +213,12 @@ type JobOutcome =
 // last check hit a transient transport failure — none of those is a terminal
 // observation of the durable job. Only an observed terminal status or a
 // deterministic client error (a stale stored job reads NOT_FOUND) ends it.
-function readJobOutcome(error: unknown, data: JobStatusData | undefined): JobOutcome | null {
+function readJobOutcome(
+  error: unknown,
+  data: JobStatusData | undefined,
+  t: AppTranslator<"site">,
+  locale: AppLocale,
+): JobOutcome | null {
   if (error !== null) {
     const errorDetails = getClientErrorDetails(error);
     if (!errorDetails.isDeterministicClientError) {
@@ -225,8 +227,8 @@ function readJobOutcome(error: unknown, data: JobStatusData | undefined): JobOut
     return {
       kind: "failed",
       message: errorDetails.isInvalidLink
-        ? "PDF export status is no longer available. Please try again."
-        : formatClientErrorMessage("PDF export status check failed", error),
+        ? t("pdf.statusUnavailable")
+        : formatClientErrorMessage(t("pdf.statusCheckFailed"), error, locale),
     };
   }
   if (!data) return null;
@@ -238,7 +240,7 @@ function readJobOutcome(error: unknown, data: JobStatusData | undefined): JobOut
     };
   }
   if (data.status === "failed") {
-    return { kind: "failed", message: "PDF export failed. Please try again." };
+    return { kind: "failed", message: t("pdf.exportFailed") };
   }
   if (data.status === "recovery_required") {
     return { kind: "recovery_required" };
@@ -246,7 +248,11 @@ function readJobOutcome(error: unknown, data: JobStatusData | undefined): JobOut
   return null;
 }
 
-function deliverArtifact(artifactUrl: string, setFallbackUrl: (url: string) => void): void {
+function deliverArtifact(
+  artifactUrl: string,
+  setFallbackUrl: (url: string) => void,
+  readyMessage: string,
+): void {
   const download = document.createElement("a");
   download.href = artifactUrl;
   download.download = "";
@@ -257,5 +263,5 @@ function deliverArtifact(artifactUrl: string, setFallbackUrl: (url: string) => v
     download.remove();
   }
   setFallbackUrl(artifactUrl);
-  toast.success("PDF ready");
+  toast.success(readyMessage);
 }

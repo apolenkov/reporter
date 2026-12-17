@@ -4,8 +4,9 @@ import { sessionRoleSchema } from "@weeklyreport/shared";
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../i18n/provider";
 import { type LastRoleRecord } from "../shared/lib/auth/last-role";
-import { DEV_EMAIL_FOR_ROLE, devLoginHref, ROLE_LABEL } from "./login-page-roles/login-page-roles";
+import { DEV_EMAIL_FOR_ROLE, devLoginHref } from "./login-page-roles/login-page-roles";
 
 const LOGIN_HAIRLINE_CLASSNAME = "border-[var(--color-border-warm)]";
 
@@ -15,10 +16,12 @@ const STUB_CARD_CLASSNAME = `min-h-40 rounded-md border ${LOGIN_HAIRLINE_CLASSNA
 const PRIMARY_CTA_MIN_HEIGHT = "52px";
 
 function RoleOptionsList() {
+  const t = useTranslations("site");
+  const tCommon = useTranslations("common");
   return (
     <ul
       className="mt-2 grid grid-cols-2 gap-1.5"
-      aria-label="Sign in as"
+      aria-label={t("login.signInAs")}
       data-testid="last-role-switcher"
     >
       {sessionRoleSchema.options.map((role) => (
@@ -28,7 +31,7 @@ function RoleOptionsList() {
             className={`flex min-h-11 items-center justify-center rounded border ${LOGIN_HAIRLINE_CLASSNAME} bg-[var(--color-card)] px-2 py-1.5 text-center text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)]`}
             data-testid={`last-role-option-${role}`}
           >
-            {ROLE_LABEL[role]}
+            {tCommon(`roles.${role}`)}
           </a>
         </li>
       ))}
@@ -52,13 +55,25 @@ function primaryCtaHref(
   return devLoginHref("admin", DEV_EMAIL_FOR_ROLE.admin);
 }
 
-function primaryCtaAriaLabel(authStub: boolean, lastRole: LastRoleRecord | null): string {
-  if (!authStub) return "Sign in";
-  if (lastRole) return `Enter application as ${lastRole.name} (${ROLE_LABEL[lastRole.role]})`;
-  return "Enter application as admin";
+function primaryCtaAriaLabel(
+  authStub: boolean,
+  lastRole: LastRoleRecord | null,
+  t: AppTranslator<"site">,
+  tCommon: AppTranslator<"common">,
+): string {
+  if (!authStub) return t("login.signIn");
+  if (lastRole) {
+    return t("login.enterAsUser", {
+      name: lastRole.name,
+      role: tCommon(`roles.${lastRole.role}`),
+    });
+  }
+  return t("login.enterAsAdmin");
 }
 
 export function PrimaryCta({ authStub, lastRole, ssoHref }: PrimaryCtaProps): JSX.Element {
+  const t = useTranslations("site");
+  const tCommon = useTranslations("common");
   return (
     <a
       href={primaryCtaHref(authStub, lastRole, ssoHref)}
@@ -67,7 +82,7 @@ export function PrimaryCta({ authStub, lastRole, ssoHref }: PrimaryCtaProps): JS
         minHeight: PRIMARY_CTA_MIN_HEIGHT,
         boxShadow: "var(--shadow-primary-cta)",
       }}
-      aria-label={primaryCtaAriaLabel(authStub, lastRole)}
+      aria-label={primaryCtaAriaLabel(authStub, lastRole, t, tCommon)}
       data-testid="primary-cta"
     >
       <svg
@@ -85,7 +100,7 @@ export function PrimaryCta({ authStub, lastRole, ssoHref }: PrimaryCtaProps): JS
         <polyline points="10 17 15 12 10 7" />
         <line x1="15" y1="12" x2="3" y2="12" />
       </svg>
-      {authStub ? "Enter Application" : "Sign in"}
+      {authStub ? t("login.enterApplication") : t("login.signIn")}
     </a>
   );
 }
@@ -97,6 +112,9 @@ interface LastRoleCardProps {
 
 // The shared minimum height keeps each AUTH_STUB state visually stable.
 export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps): JSX.Element {
+  const t = useTranslations("site");
+  const tCommon = useTranslations("common");
+
   if (!lastRoleLoaded) {
     return (
       <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint-skeleton" aria-hidden="true">
@@ -113,9 +131,14 @@ export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps): J
     return (
       <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint">
         <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">
-          Last session:{" "}
-          <span className="font-semibold text-[var(--color-foreground)]">{lastRole.name}</span>{" "}
-          <span className="whitespace-nowrap">· {ROLE_LABEL[lastRole.role]}</span>
+          {t.rich("login.lastSession", {
+            name: lastRole.name,
+            role: tCommon(`roles.${lastRole.role}`),
+            strong: (chunks) => (
+              <span className="font-semibold text-[var(--color-foreground)]">{chunks}</span>
+            ),
+            roleSpan: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+          })}
         </p>
         <RoleOptionsList />
       </div>
@@ -123,7 +146,9 @@ export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps): J
   }
   return (
     <div className={STUB_CARD_CLASSNAME} data-testid="role-picker">
-      <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">Sign in as:</p>
+      <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">
+        {t("login.signInAsHeading")}
+      </p>
       <RoleOptionsList />
     </div>
   );

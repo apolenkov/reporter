@@ -1,12 +1,19 @@
-import type { JSX } from "react"; // File/component keep the pulse- prefix; the mark itself reads «Weekly Report».
+"use client";
+
+import type { JSX } from "react";
+
+import { useTranslations } from "../../../i18n/provider";
+
+// File/component keep the pulse- prefix; the mark itself reads «Weekly Report».
 export function PulseMark(): JSX.Element {
+  const t = useTranslations("site");
   return (
-    <div className="pulse-mark" role="img" aria-label="Weekly Report">
+    <div className="pulse-mark" role="img" aria-label={t("brand.name")}>
       <span className="pulse-word" aria-hidden="true">
-        WEEKLY
+        {t("brand.word")}
       </span>
       <span className="pulse-strong" aria-hidden="true">
-        REPORT
+        {t("brand.strong")}
       </span>
     </div>
   );

@@ -1,3 +1,5 @@
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { CrossAuthorContentRow } from "../../../report-sections";
 import { type GridColumnKey, type GridRow, itemToneEntry, sortStageNames } from "./slide-grid-rows";
 
@@ -11,9 +13,9 @@ export interface ForeignGridRow {
 type ForeignRowBase = Pick<GridRow, "authorId">;
 
 const toForeignItemRow =
-  (base: ForeignRowBase) =>
+  (base: ForeignRowBase, locale: AppLocale) =>
   (item: CrossAuthorContentRow["items"][number]): ForeignGridRow => {
-    const { tone, hoverLabel } = itemToneEntry(item.workflowStatus);
+    const { tone, hoverLabel } = itemToneEntry(item.workflowStatus, locale);
     return {
       productId: item.projectId,
       column: item.type === "next" ? "next" : "current",
@@ -29,15 +31,17 @@ const toForeignItemRow =
   };
 
 const toForeignRiskRow =
-  (base: ForeignRowBase) =>
+  (base: ForeignRowBase, locale: AppLocale) =>
   (risk: CrossAuthorContentRow["risks"][number]): ForeignGridRow => {
+    const tCommon = createTranslatorFor(locale, "common");
+    const tSlides = createTranslatorFor(locale, "siteSlides");
     const blocked = risk.severity === "blocked";
     const details = [
       ...(risk.impact.trim().length > 0
-        ? [{ label: "Impact" as const, text: risk.impact.trim() }]
+        ? [{ label: tSlides("rows.detailImpact"), text: risk.impact.trim() }]
         : []),
       ...(risk.mitigation.trim().length > 0
-        ? [{ label: "Mitigation" as const, text: risk.mitigation.trim() }]
+        ? [{ label: tSlides("rows.detailMitigation"), text: risk.mitigation.trim() }]
         : []),
     ];
     return {
@@ -48,7 +52,7 @@ const toForeignRiskRow =
         id: risk.id,
         text: risk.risk.trim(),
         tone: blocked ? "blocked" : "at-risk",
-        hoverLabel: blocked ? "Blocked" : "At risk",
+        hoverLabel: blocked ? tCommon("statuses.blocked") : tCommon("statuses.atRisk"),
         ...(details.length === 0 ? {} : { details }),
         stageNames: sortStageNames(risk.stageNames),
       },
@@ -56,8 +60,9 @@ const toForeignRiskRow =
   };
 
 const toForeignDecisionRow =
-  (base: ForeignRowBase) =>
+  (base: ForeignRowBase, locale: AppLocale) =>
   (decision: CrossAuthorContentRow["decisions"][number]): ForeignGridRow => {
+    const tSlides = createTranslatorFor(locale, "siteSlides");
     const impact = decision.impact.trim();
     return {
       productId: decision.productId,
@@ -67,23 +72,28 @@ const toForeignDecisionRow =
         id: decision.id,
         text: decision.text.trim(),
         tone: "note",
-        hoverLabel: "Decision",
-        ...(impact.length === 0 ? {} : { details: [{ label: "Impact", text: impact }] }),
+        hoverLabel: tSlides("rows.toneDecision"),
+        ...(impact.length === 0
+          ? {}
+          : { details: [{ label: tSlides("rows.detailImpact"), text: impact }] }),
         stageNames: sortStageNames(decision.stageNames),
       },
     };
   };
 
 // Everyone-mode co-owner rows keep real author identity; foreign rows are never ranked.
-export function buildForeignRows(foreign: readonly CrossAuthorContentRow[]): ForeignGridRow[] {
+export function buildForeignRows(
+  foreign: readonly CrossAuthorContentRow[],
+  locale: AppLocale = "en",
+): ForeignGridRow[] {
   return foreign.flatMap((ca) => {
     const base: ForeignRowBase = {
       authorId: ca.authorId,
     };
     return [
-      ...ca.items.map(toForeignItemRow(base)),
-      ...ca.risks.map(toForeignRiskRow(base)),
-      ...ca.decisions.map(toForeignDecisionRow(base)),
+      ...ca.items.map(toForeignItemRow(base, locale)),
+      ...ca.risks.map(toForeignRiskRow(base, locale)),
+      ...ca.decisions.map(toForeignDecisionRow(base, locale)),
     ];
   });
 }

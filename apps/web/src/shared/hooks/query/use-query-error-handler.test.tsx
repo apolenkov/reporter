@@ -87,7 +87,7 @@ describe("useQueryErrorHandler", () => {
       { wrapper: Wrapper },
     );
 
-    expect(formatClientErrorMessage).toHaveBeenCalledWith("Failed to load form", error);
+    expect(formatClientErrorMessage).toHaveBeenCalledWith("Failed to load form", error, "en");
     // The hook passes formatClientErrorMessage's return value directly to
     // toast.error. The mock returns "<prefix>." so we assert that string.
     expect(toast.error).toHaveBeenCalledWith("Failed to load form.");

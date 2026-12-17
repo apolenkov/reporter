@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import type { SlideGridModel } from "../../model/slide-grid-authors/slide-grid-model";
 import { SlideGridHeader, SlideLegend, SlidePriorityStrip } from "./slide-article-header";
 
@@ -53,6 +54,41 @@ describe("SlideGridHeader", () => {
       expect(screen.getByTestId("slide-metric-priority")).toHaveTextContent(priorityLabel);
     },
   );
+
+  it("renders Russian plural metrics, on-track chip, and legend roles when locale is ru", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <SlideGridHeader
+          ownerName="Иван Иванов"
+          grid={{
+            ...offTrackGrid,
+            counters: { current: 2, risks: 5, priorities: 1 },
+            onTrack: { on: 1, total: 3 },
+          }}
+        />
+        <SlideLegend
+          authors={[
+            {
+              id: "u1",
+              name: "Иван Иванов",
+              initials: "ИИ",
+              role: "lead",
+              colorIndex: 0,
+              isOwner: true,
+            },
+          ]}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByTestId("slide-metric-current")).toHaveTextContent("2 текущие");
+    expect(screen.getByTestId("slide-metric-risk")).toHaveTextContent("5 рисков");
+    expect(screen.getByTestId("slide-metric-priority")).toHaveTextContent("1 приоритет");
+    expect(screen.getByTestId("slide-on-track-chip")).toHaveTextContent(
+      "В графике: 1 из 3 продуктов",
+    );
+    expect(screen.getByTestId("slide-legend")).toHaveTextContent("Лид");
+  });
 });
 
 describe("SlidePriorityStrip", () => {

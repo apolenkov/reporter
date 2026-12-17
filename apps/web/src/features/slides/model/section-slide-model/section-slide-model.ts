@@ -1,6 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { shortNameFromName } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import type { CrossAuthorContentRow } from "../../../report-sections";
 import type { SectionSlideModel } from "../section-slide-contracts";
 import { applyForeignProductHealth } from "../section-slide-foreign";
@@ -14,18 +15,20 @@ interface BuildSectionSlideOptions {
   readonly foreign?: readonly CrossAuthorContentRow[];
   readonly foreignHealth?: Parameters<typeof applyForeignProductHealth>[1];
   readonly showOwnerBadges?: boolean;
+  readonly locale?: AppLocale;
 }
 
 export function buildSectionSlideModel(
   section: ReportSectionReadModel,
   options: BuildSectionSlideOptions = {},
 ): SectionSlideModel {
-  const projection = buildSectionProductProjection(section);
+  const locale = options.locale ?? "en";
+  const projection = buildSectionProductProjection(section, locale);
   const productSlides =
     options.foreignHealth === undefined || options.foreignHealth.length === 0
       ? projection.productSlides
       : applyForeignProductHealth(projection.productSlides, options.foreignHealth);
-  const health = buildSectionSlideHealth(section, projection);
+  const health = buildSectionSlideHealth(section, projection, locale);
   const counts = {
     productCount: projection.products.length,
     currentCount: projection.currentItems.length,
@@ -54,6 +57,7 @@ export function buildSectionSlideModel(
       section,
       recordAttribution: options.recordAttribution,
       productStatuses: new Map(productSlides.map((product) => [product.id, product.status])),
+      locale,
       ...(options.foreign === undefined ? {} : { foreign: options.foreign }),
       ...(options.showOwnerBadges === undefined
         ? {}

@@ -1,8 +1,12 @@
-import { type Role, ROLE_LABEL } from "@weeklyreport/shared";
+"use client";
+
+import type { Role } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Card, CardContent, CardHeader } from "@weeklyreport/ui/components/ui/card";
 import Link from "next/link";
 import type { JSX } from "react";
+
+import { useTranslations } from "../../../i18n/provider";
 
 // Only requiredRoles is rendered — the viewer's own role is withheld so
 // protected routes cannot be used to enumerate role state.
@@ -12,7 +16,9 @@ export interface ForbiddenPageProps {
 }
 
 export function ForbiddenPage({ requiredRoles, homeHref }: ForbiddenPageProps): JSX.Element {
-  const rolesLabel = requiredRoles.map((role) => ROLE_LABEL[role]).join(" or ");
+  const t = useTranslations("site");
+  const tCommon = useTranslations("common");
+  const rolesLabel = requiredRoles.map((role) => tCommon(`roles.${role}`)).join(t("forbidden.or"));
   return (
     <main
       id="main-content"
@@ -21,19 +27,18 @@ export function ForbiddenPage({ requiredRoles, homeHref }: ForbiddenPageProps): 
     >
       <Card className="max-w-md">
         <CardHeader>
-          <h1 className="leading-none font-semibold">Page unavailable for your role</h1>
+          <h1 className="leading-none font-semibold">{t("forbidden.title")}</h1>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            You do not have access to this page.
             {/* C5224: an empty list has no role to name, and the sentence read
                 "available to the  role only". */}
             {requiredRoles.length > 0
-              ? ` It is available to the ${rolesLabel} role only; your home page lists what your role can open.`
-              : " Your home page lists what your role can open."}
+              ? t("forbidden.bodyWithRoles", { roles: rolesLabel })
+              : t("forbidden.bodyNoRoles")}
           </p>
           <Button asChild>
-            <Link href={homeHref}>Go to my home page</Link>
+            <Link href={homeHref}>{t("forbidden.goHome")}</Link>
           </Button>
         </CardContent>
       </Card>

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import { ForbiddenPage } from "./forbidden-page";
 
 describe("ForbiddenPage", () => {
@@ -51,5 +52,22 @@ describe("ForbiddenPage", () => {
     expect(allMains[0]).not.toHaveAttribute("role");
     expect(allMains[0]).toHaveAttribute("id", "main-content");
     expect(allMains[0]).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("renders Russian access-denied copy and role names when locale is ru", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <ForbiddenPage requiredRoles={["head", "admin"]} homeHref="/reporter/report" />
+      </I18nProvider>,
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Страница недоступна для вашей роли" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Руководитель или Администратор/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Перейти на главную" })).toHaveAttribute(
+      "href",
+      "/reporter/report",
+    );
   });
 });

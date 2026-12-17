@@ -1,5 +1,7 @@
 import { aggregateTrafficLight } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { SectionSlideModel, SlideProduct } from "../section-slide-contracts";
 import type {
   GridColumnKey,
@@ -172,10 +174,18 @@ function slidePageLabel(
   productName: string,
   productPageIndex: number,
   productPageTotal: number,
+  locale: AppLocale,
 ): string {
   if (productPageTotal === 1) return productName;
-  if (productPageIndex === 0) return `${productName} — 1 of ${String(productPageTotal)}`;
-  return `${productName} — continuation ${String(productPageIndex + 1)} of ${String(productPageTotal)}`;
+  const t = createTranslatorFor(locale, "siteSlides");
+  if (productPageIndex === 0) {
+    return t("pagination.firstPage", { name: productName, total: productPageTotal });
+  }
+  return t("pagination.continuationPage", {
+    name: productName,
+    page: productPageIndex + 1,
+    total: productPageTotal,
+  });
 }
 
 function buildPage(
@@ -186,10 +196,12 @@ function buildPage(
     records,
     productPageIndex,
     productPageTotal,
+    locale,
   }: {
     readonly records: readonly LocatedRecord[];
     readonly productPageIndex: number;
     readonly productPageTotal: number;
+    readonly locale: AppLocale;
   },
 ): SectionSlideModel {
   const sourceProduct = model.productSlides.find((candidate) => candidate.id === product.id);
@@ -209,7 +221,7 @@ function buildPage(
     risks: page.risks.map((row) => row.text),
     decisions: page.decisions.map((row) => row.text),
     priorities: page.priorities.map((card) => card.text),
-    pageLabel: slidePageLabel(product.name, productPageIndex, productPageTotal),
+    pageLabel: slidePageLabel(product.name, productPageIndex, productPageTotal, locale),
     grid: pageGrid(grid, product, pageProduct(product, records, productPageIndex === 0), page),
   };
 }
@@ -217,6 +229,7 @@ function buildPage(
 export function paginateSectionSlides(
   model: SectionSlideModel,
   recordsPerPage = PRESENTATION_RECORDS_PER_PAGE,
+  locale: AppLocale = "en",
 ): SectionSlideModel[] {
   if (recordsPerPage < 1) throw new RangeError("recordsPerPage must be positive");
   const grid = model.grid;
@@ -228,6 +241,7 @@ export function paginateSectionSlides(
         records,
         productPageIndex: index,
         productPageTotal: productPages.length,
+        locale,
       }),
     );
   });
@@ -241,8 +255,11 @@ export function paginateSectionSlides(
 export function slidesForDensity(
   slides: readonly SectionSlideModel[],
   density: SlideDensity,
+  locale: AppLocale = "en",
 ): SectionSlideModel[] {
   return density === "document"
     ? [...slides]
-    : slides.flatMap((slide) => paginateSectionSlides(slide));
+    : slides.flatMap((slide) =>
+        paginateSectionSlides(slide, PRESENTATION_RECORDS_PER_PAGE, locale),
+      );
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { SectionSlideModel } from "../../model/section-slide-contracts";
 import type { GridAuthor, SlideGridModel } from "../../model/slide-grid-authors/slide-grid-model";
 import { collectStageNames } from "../../model/slide-grid-authors/slide-grid-model";
@@ -36,6 +36,7 @@ function SlideProductList({
   readonly authorsById: ReadonlyMap<string, GridAuthor>;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
 }) {
+  const t = useTranslations("siteSlides");
   return (
     <div className="flex flex-1 flex-col gap-3">
       {grid.products.map((card) => (
@@ -47,7 +48,9 @@ function SlideProductList({
         />
       ))}
       {grid.products.length === 0 && (
-        <p className="text-sm text-[var(--color-muted-foreground)]">No products on this slide</p>
+        <p className="text-sm text-[var(--color-muted-foreground)]">
+          {t("empty.noProductsOnSlide")}
+        </p>
       )}
     </div>
   );

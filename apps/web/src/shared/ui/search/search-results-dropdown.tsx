@@ -1,9 +1,10 @@
 import type { RecordOmissionSummary, SearchHit } from "@weeklyreport/shared";
 import { type JSX, type ReactNode, useEffect } from "react";
 
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { formatDateWithYear } from "../../lib/format/format-date";
 import { searchOmissionNote } from "../../lib/format/record-omission-text";
-import { renderSnippet, searchOptionId, targetUrlFor, TYPE_BADGE } from "./search-input-utils";
+import { renderSnippet, searchOptionId, searchTypeBadge, targetUrlFor } from "./search-input-utils";
 
 export interface SearchResultsDropdownProps {
   readonly resultsId: string;
@@ -30,12 +31,13 @@ function StatusRow({
   readonly actionLabel?: string;
   readonly onAction?: () => void;
 }) {
+  const t = useTranslations("site");
   return (
     <div
       role="status"
       aria-live="polite"
       aria-busy={loading ? "true" : undefined}
-      aria-label={loading ? "Searching reports" : undefined}
+      aria-label={loading ? t("search.searchingAria") : undefined}
       className="px-3 py-2 text-sm text-[var(--color-muted-foreground)]"
     >
       <span>{children}</span>
@@ -54,13 +56,14 @@ function StatusRow({
 
 // Type badge on the left, created date on the right.
 function SearchHitMetaRow({ hit }: { readonly hit: SearchHit }) {
+  const locale = useAppLocale();
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-        {TYPE_BADGE[hit.type].label}
+        {searchTypeBadge(hit.type, locale).label}
       </span>
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        {formatDateWithYear(new Date(hit.createdAt))}
+        {formatDateWithYear(new Date(hit.createdAt), locale)}
       </span>
     </div>
   );
@@ -97,6 +100,7 @@ function SearchHitOption({
   readonly onHoverHit: (idx: number) => void;
   readonly onSelectHit: (url: string) => void;
 }) {
+  const t = useTranslations("site");
   const target = targetUrlFor(hit, isViewer);
   if (target.kind === "unavailable") {
     return (
@@ -106,7 +110,7 @@ function SearchHitOption({
         role="option"
         aria-selected={false}
         disabled
-        title="Destination unavailable"
+        title={t("search.destinationUnavailable")}
         className="flex w-full flex-col gap-1 border-b border-[var(--color-border)] px-3 py-2 text-left last:border-b-0 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <SearchHitContent hit={hit} />
@@ -158,9 +162,12 @@ export function SearchResultsDropdown({
   onHoverHit,
   onSelectHit,
 }: SearchResultsDropdownProps): JSX.Element {
+  const t = useTranslations("site");
+  const locale = useAppLocale();
   const showEmpty = !isError && !isFetching && hits.length === 0;
   // Said beside the results, zero hits included, once a search has answered.
-  const omissionNote = omissions && !isError && !isFetching ? searchOmissionNote(omissions) : null;
+  const omissionNote =
+    omissions && !isError && !isFetching ? searchOmissionNote(omissions, locale) : null;
   useRevealActiveOption(resultsId, activeIndex);
 
   return (
@@ -168,22 +175,22 @@ export function SearchResultsDropdown({
       tabIndex={-1}
       className="absolute z-[var(--layer-popover)] mt-1 max-h-[420px] w-full overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] shadow-lg"
     >
-      {isFetching && <StatusRow loading>Searching…</StatusRow>}
+      {isFetching && <StatusRow loading>{t("search.searching")}</StatusRow>}
 
       {isError && (
-        <StatusRow actionLabel="Try again" onAction={onRetry}>
-          Search failed
+        <StatusRow actionLabel={t("errors.tryAgain")} onAction={onRetry}>
+          {t("search.failed")}
         </StatusRow>
       )}
 
       {showEmpty && (
         <StatusRow>
-          <span>No results found</span>
-          <span className="ml-1">Try a different search.</span>
+          <span>{t("search.noResults")}</span>
+          <span className="ml-1">{t("search.tryDifferent")}</span>
         </StatusRow>
       )}
 
-      <div id={resultsId} role="listbox" aria-label="Search results">
+      <div id={resultsId} role="listbox" aria-label={t("search.resultsAria")}>
         {hits.map((hit, idx) => (
           <SearchHitOption
             key={`${hit.type}-${hit.id}`}
@@ -201,7 +208,7 @@ export function SearchResultsDropdown({
       {omissionNote && (
         <p
           role="note"
-          aria-label="Records search leaves out"
+          aria-label={t("search.omissionsAria")}
           className="border-t border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-muted-foreground)]"
         >
           {omissionNote}

@@ -1,6 +1,9 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
+import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
 import type {
   DecisionEntry,
   KanbanItem,
@@ -81,14 +84,15 @@ export function resolveSlideInlineRecord(
   section: ReportSectionReadModel,
   data: MappedLeadForm,
   ref: GridRowEditableRef,
+  locale: AppLocale = "en",
 ): SlideInlineEditRecord | null {
   switch (ref.kind) {
     case "item":
-      return resolveItemRecord(section, data, ref);
+      return resolveItemRecord(section, data, ref, locale);
     case "risk":
-      return resolveRiskRecord(section, data, ref);
+      return resolveRiskRecord(section, data, ref, locale);
     case "decision":
-      return resolveDecisionRecord(section, data, ref);
+      return resolveDecisionRecord(section, data, ref, locale);
   }
 }
 
@@ -96,20 +100,22 @@ function resolveItemRecord(
   section: ReportSectionReadModel,
   data: MappedLeadForm,
   ref: GridRowEditableRef,
+  locale: AppLocale,
 ): SlideInlineEditRecord | null {
   const raw = section.items.find((item) => item.stableId === ref.stableId);
   if (!raw) return null;
   const list = raw.type === "current" ? data.currentWeekItems : data.nextWeekItems;
   const item = list.find((entry) => entry.id === raw.id);
   if (!item) return null;
+  const t = createTranslatorFor(locale, "siteSlides");
   return {
     kind: "item",
     ref,
     item: toKanbanItem(item),
     week: raw.type,
-    deleteTitle: raw.type === "next" ? "Delete next-week item?" : "Delete item?",
+    deleteTitle: raw.type === "next" ? t("inlineEdit.deleteNextItem") : t("inlineEdit.deleteItem"),
     deletePreview: item.text,
-    deleteSubtitle: `From ${item.productName}`,
+    deleteSubtitle: t("inlineEdit.fromProduct", { name: item.productName }),
   };
 }
 
@@ -117,18 +123,23 @@ function resolveRiskRecord(
   section: ReportSectionReadModel,
   data: MappedLeadForm,
   ref: GridRowEditableRef,
+  locale: AppLocale,
 ): SlideInlineEditRecord | null {
   const raw = section.risks.find((risk) => risk.stableId === ref.stableId);
   if (!raw) return null;
   const risk = data.risks.find((entry) => entry.id === raw.id);
   if (!risk) return null;
+  const t = createTranslatorFor(locale, "siteSlides");
   return {
     kind: "risk",
     ref,
     risk: toRiskEntry(risk),
-    deleteTitle: "Delete risk?",
-    deletePreview: risk.text || "(no description)",
-    deleteSubtitle: `${risk.productName} · ${risk.stageNames.join(", ") || "no stage set"}`,
+    deleteTitle: t("inlineEdit.deleteRisk"),
+    deletePreview: risk.text || t("inlineEdit.noDescription"),
+    deleteSubtitle: t("inlineEdit.riskSubtitle", {
+      product: risk.productName,
+      stages: stageDisplayList(risk.stageNames, locale) || t("inlineEdit.noStageSet"),
+    }),
   };
 }
 
@@ -136,18 +147,20 @@ function resolveDecisionRecord(
   section: ReportSectionReadModel,
   data: MappedLeadForm,
   ref: GridRowEditableRef,
+  locale: AppLocale,
 ): SlideInlineEditRecord | null {
   const raw = section.decisions.find((decision) => decision.stableId === ref.stableId);
   if (!raw) return null;
   const decision = data.decisions.find((entry) => entry.id === raw.id);
   if (!decision) return null;
+  const t = createTranslatorFor(locale, "siteSlides");
   return {
     kind: "decision",
     ref,
     decision: toDecisionEntry(decision),
-    deleteTitle: "Delete decision?",
-    deletePreview: decision.text || "(no description)",
-    deleteSubtitle: `Owner: ${decision.owner}`,
+    deleteTitle: t("inlineEdit.deleteDecision"),
+    deletePreview: decision.text || t("inlineEdit.noDescription"),
+    deleteSubtitle: t("inlineEdit.decisionSubtitle", { owner: decision.owner }),
   };
 }
 

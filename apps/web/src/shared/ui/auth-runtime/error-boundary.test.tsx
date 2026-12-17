@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Component, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import { QueryErrorBoundary } from "./error-boundary";
 
 const toastError = vi.fn();
@@ -72,5 +73,19 @@ describe("QueryErrorBoundary", () => {
     fireEvent.click(retry);
     expect(screen.getByText("child")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("renders Russian error copy and toast when the active locale is ru", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <QueryErrorBoundary>
+          <BoomChild text="child" />
+        </QueryErrorBoundary>
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Произошла ошибка");
+    expect(screen.getByRole("button", { name: "Попробовать снова" })).toBeInTheDocument();
+    expect(toastError).toHaveBeenCalledWith("На странице произошла неожиданная ошибка.");
   });
 });

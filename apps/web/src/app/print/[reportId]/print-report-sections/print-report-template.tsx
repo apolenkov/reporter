@@ -2,7 +2,14 @@ import type { WeeklyReportReadModel } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { mapWeeklyReport } from "../../../../features/report-sections/model/weekly-report-groupers/weekly-report";
-import { formatDateTime, joinPeriodLabel } from "../../../../shared/lib/format/format-date";
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
+import {
+  formatDateTime,
+  formatPeriodRangeWithYear,
+  formatWeekLabel,
+  joinPeriodLabel,
+} from "../../../../shared/lib/format/format-date";
 import { buildPrintActivityReports } from "../print-activity-projection";
 import { PrintExecutiveSummary, PrintRecordOmissionNotice } from "../print-executive-summary";
 import {
@@ -17,19 +24,39 @@ import { PrintReportStyles } from "./print-report-styles";
 
 interface PrintReportTemplateProps {
   readonly data: WeeklyReportReadModel;
+  readonly locale?: AppLocale;
+}
+
+function formatPrintPeriodLabel(
+  data: Partial<Pick<WeeklyReportReadModel, "periodStart" | "periodEnd" | "weekLabel">>,
+  fallback: { readonly weekLabel: string; readonly dateRange: string },
+  locale: AppLocale,
+): string {
+  if (data.periodStart !== undefined && data.periodEnd !== undefined) {
+    return joinPeriodLabel(
+      data.weekLabel ?? formatWeekLabel(data.periodStart, locale),
+      formatPeriodRangeWithYear(data.periodStart, data.periodEnd, locale),
+      locale,
+    );
+  }
+  return joinPeriodLabel(fallback.weekLabel, fallback.dateRange, locale);
 }
 
 // Server-rendered by design: the renderer's ready contract
 // (data-print-state="ready" + loaded fonts) is satisfied from SSR markup, so
 // PDF conversion never depends on client hydration in the embedded browser.
-export function PrintReportTemplate({ data }: PrintReportTemplateProps): JSX.Element {
+export function PrintReportTemplate({
+  data,
+  locale = "en",
+}: PrintReportTemplateProps): JSX.Element {
+  const t = createTranslatorFor(locale, "sitePrint");
   const view = mapWeeklyReport(data);
-  const activityReports = buildPrintActivityReports(data.leadSections);
+  const activityReports = buildPrintActivityReports(data.leadSections, locale);
   const summaryReports = [...view.products, ...activityReports];
   const blockedCount = summaryReports.filter((report) => report.status === "blocked").length;
   const atRiskCount = summaryReports.filter((report) => report.status === "at-risk").length;
   const decisionCount = summaryReports.reduce((sum, report) => sum + report.decisions.length, 0);
-  const periodLabel = joinPeriodLabel(view.period.weekLabel, view.period.dateRange);
+  const periodLabel = formatPrintPeriodLabel(data, view.period, locale);
   return (
     <>
       <PrintReportStyles />
@@ -41,7 +68,11 @@ export function PrintReportTemplate({ data }: PrintReportTemplateProps): JSX.Ele
       >
         <PrintReportHeader
           periodLabel={periodLabel}
-          submissionSummary={`${view.submissionCount}/${view.totalLeads} reporters submitted`}
+          submissionSummary={t("submissionSummary", {
+            submitted: view.submissionCount,
+            total: view.totalLeads,
+          })}
+          locale={locale}
         />
         <PrintExecutiveSummary
           submitted={view.submissionCount}
@@ -49,14 +80,16 @@ export function PrintReportTemplate({ data }: PrintReportTemplateProps): JSX.Ele
           blockedCount={blockedCount}
           atRiskCount={atRiskCount}
           decisionCount={decisionCount}
+          locale={locale}
         />
-        <PrintRecordOmissionNotice summary={data.recordOmissions} />
-        <PrintPortfolioOverview view={view} />
-        <PrintProductReports view={view} />
-        <PrintActivityReports reports={activityReports} />
+        <PrintRecordOmissionNotice summary={data.recordOmissions} locale={locale} />
+        <PrintPortfolioOverview view={view} locale={locale} />
+        <PrintProductReports view={view} locale={locale} />
+        <PrintActivityReports reports={activityReports} locale={locale} />
         <PrintReportFooter
-          generatedAt={formatDateTime(new Date())}
+          generatedAt={formatDateTime(new Date(), locale)}
           reportId={view.period.reportId}
+          locale={locale}
         />
       </main>
     </>

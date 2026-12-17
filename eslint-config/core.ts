@@ -358,8 +358,7 @@ export const coreConfig: Linter.Config[] = [
     },
   },
   {
-    // Translated UI copy lives only in the ru/en dictionaries. Stage 2 widens
-    // TRANSLATED_UI_SCOPE to the whole web tree without touching this rule.
+    // UI copy of the whole web application lives only in the ru/en dictionaries.
     files: [...TRANSLATED_UI_SCOPE],
     ignores: [...TEST_CONTOUR_IGNORES],
     rules: {

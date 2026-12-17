@@ -1,9 +1,13 @@
+import { createTranslatorFor } from "../../../i18n/translate";
+
+const en = createTranslatorFor("en", "site");
+
 // Taglines for the landing hero cycler.
 // All phrases are cadence-neutral (no "weekly") — see tagline-cycler.tsx.
 export const LANDING_TAGLINES: readonly string[] = [
-  "Your portfolio's pulse, distilled.",
-  "Every project. One clear signal.",
-  "Status reporting, finally effortless.",
-  "From scattered updates to one view.",
-  "Your team's progress, at a glance.",
+  en("landing.taglines.pulse"),
+  en("landing.taglines.signal"),
+  en("landing.taglines.effortless"),
+  en("landing.taglines.oneView"),
+  en("landing.taglines.progress"),
 ];

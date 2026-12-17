@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { TabHeader, TabSearch } from "./tab-header";
+import { I18nProvider } from "../../../i18n/provider";
+import { TabFilter, TabHeader, TabSearch } from "./tab-header";
 
 describe("TabHeader responsive composition", () => {
   it("keeps content stacked and actions wrappable below xl", () => {
@@ -49,5 +50,22 @@ describe("TabSearch caption", () => {
 
     const field = screen.getByRole("searchbox", { name: "Filter this list" });
     expect(field).not.toHaveAttribute("aria-label");
+  });
+
+  it("uses Russian default placeholders and aria-labels when locale is ru", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <TabSearch value="" onChange={() => undefined} />
+        <TabFilter
+          value="all"
+          onChange={() => undefined}
+          options={[{ value: "all", label: "Все" }]}
+        />
+      </I18nProvider>,
+    );
+
+    const search = screen.getByRole("searchbox", { name: "Поиск" });
+    expect(search).toHaveAttribute("placeholder", "Поиск…");
+    expect(screen.getByRole("combobox", { name: "Фильтр" })).toBeInTheDocument();
   });
 });

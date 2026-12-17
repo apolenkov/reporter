@@ -1,6 +1,8 @@
 import type { JSX } from "react";
 
 import type { MapWeeklyReportResult } from "../../../../features/report-sections";
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { PrintActivityReport } from "../print-activity-projection";
 import { PrintActivitySection } from "../print-activity-section";
 import { PrintPortfolioTable } from "../print-portfolio-table";
@@ -15,10 +17,13 @@ import {
 export function PrintReportHeader({
   periodLabel,
   submissionSummary,
+  locale = "en",
 }: {
   readonly periodLabel: string;
   readonly submissionSummary: string;
+  readonly locale?: AppLocale;
 }): JSX.Element {
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <header
       style={{
@@ -37,7 +42,7 @@ export function PrintReportHeader({
           letterSpacing: "-0.16px",
         }}
       >
-        Software Development — Status Report
+        {t("headerTitle")}
       </h1>
       <p style={{ margin: 0, fontSize: "13px", color: TEXT_SECONDARY }}>
         {periodLabel} &middot; {submissionSummary}
@@ -48,10 +53,13 @@ export function PrintReportHeader({
 
 export function PrintProductReports({
   view,
+  locale = "en",
 }: {
   readonly view: MapWeeklyReportResult;
+  readonly locale?: AppLocale;
 }): JSX.Element | null {
   if (view.products.length === 0) return null;
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <>
       <div className="page-break-before" />
@@ -65,10 +73,10 @@ export function PrintProductReports({
             color: printStatusColor("on-track"),
           }}
         >
-          Product Reports
+          {t("productReports")}
         </h2>
         {view.products.map((report) => (
-          <PrintProductSection key={report.id} report={report} />
+          <PrintProductSection key={report.id} report={report} locale={locale} />
         ))}
       </section>
     </>
@@ -77,10 +85,13 @@ export function PrintProductReports({
 
 export function PrintActivityReports({
   reports,
+  locale = "en",
 }: {
   readonly reports: readonly PrintActivityReport[];
+  readonly locale?: AppLocale;
 }): JSX.Element | null {
   if (reports.length === 0) return null;
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <section>
       <h2
@@ -92,10 +103,10 @@ export function PrintActivityReports({
           color: printStatusColor("on-track"),
         }}
       >
-        Activity Reports
+        {t("activityReports")}
       </h2>
       {reports.map((report) => (
-        <PrintActivitySection key={report.id} report={report} />
+        <PrintActivitySection key={report.id} report={report} locale={locale} />
       ))}
     </section>
   );
@@ -103,9 +114,12 @@ export function PrintActivityReports({
 
 export function PrintPortfolioOverview({
   view,
+  locale = "en",
 }: {
   readonly view: MapWeeklyReportResult;
+  readonly locale?: AppLocale;
 }): JSX.Element {
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <section style={{ marginBottom: "20px" }}>
       <h2
@@ -117,9 +131,9 @@ export function PrintPortfolioOverview({
           color: printStatusColor("on-track"),
         }}
       >
-        Portfolio Overview
+        {t("portfolioOverview")}
       </h2>
-      <PrintPortfolioTable products={view.portfolio} />
+      <PrintPortfolioTable products={view.portfolio} locale={locale} />
     </section>
   );
 }
@@ -127,10 +141,13 @@ export function PrintPortfolioOverview({
 export function PrintReportFooter({
   generatedAt,
   reportId,
+  locale = "en",
 }: {
   readonly generatedAt: string;
   readonly reportId: string;
+  readonly locale?: AppLocale;
 }): JSX.Element {
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <footer
       style={{
@@ -142,7 +159,7 @@ export function PrintReportFooter({
         color: TEXT_TERTIARY,
       }}
     >
-      Generated {generatedAt} — Report ID: {reportId}
+      {t("footer", { generatedAt, reportId })}
     </footer>
   );
 }

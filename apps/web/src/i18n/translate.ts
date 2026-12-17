@@ -18,6 +18,11 @@ export function createTranslatorFor<Namespace extends AppNamespace>(
   });
 }
 
+// Moments such as "saved at" follow the reader's clock. Calendar dates of a
+// reporting period pass `timeZone: "UTC"` at the call site.
 export function createFormatterFor(locale: AppLocale): ReturnType<typeof createFormatter> {
-  return createFormatter({ locale, timeZone: "UTC" });
+  return createFormatter({
+    locale,
+    timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
 }
