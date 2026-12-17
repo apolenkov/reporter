@@ -64,7 +64,6 @@ function attributePriorRecords(
   records: readonly CarryOverRecord[],
   sourceSections: readonly ReportSectionReadModel[],
   targetSections: readonly ReportSectionReadModel[],
-  matchedAuthorIds: ReadonlySet<string>,
 ): ReadonlySet<string> {
   const rowIndex = buildRowAuthorIndex(sourceSections, targetSections);
   const recordedAuthors = new Set<string>();
@@ -72,9 +71,9 @@ function attributePriorRecords(
   for (const record of records) {
     const owners = attributeRecordAuthors(record, rowIndex);
     // Keep surviving targets even after their source section was removed.
-    // For an unattributable record also protect every matched author.
-    const candidates = owners.length === 0 ? matchedAuthorIds : owners;
-    for (const authorId of candidates) recordedAuthors.add(authorId);
+    // A deleted source section may have no remaining match.
+    if (owners.length === 0) return targets;
+    for (const authorId of owners) recordedAuthors.add(authorId);
   }
   return new Set([...recordedAuthors].filter((authorId) => targets.has(authorId)));
 }
@@ -83,34 +82,24 @@ function collectPriorRecordedAuthors(
   existing: PriorCarryOverExecution,
   sourceSections: readonly ReportSectionReadModel[],
   targetSections: readonly ReportSectionReadModel[],
-  matchedAuthorIds: ReadonlySet<string>,
 ): ReadonlySet<string> {
   const expectedRecordCount =
     existing.execution.carriedItemCount + existing.execution.carriedDecisionCount;
-  if (existing.records === null) {
-    return expectedRecordCount > 0 ? new Set(matchedAuthorIds) : new Set();
+  if ((existing.records?.length ?? 0) < expectedRecordCount) {
+    return new Set(targetSections.map((section) => section.authorId));
   }
-  if (expectedRecordCount === 0 && existing.records.length === 0) return new Set();
-  const owners = attributePriorRecords(
-    existing.records,
-    sourceSections,
-    targetSections,
-    matchedAuthorIds,
-  );
-  return existing.records.length < expectedRecordCount
-    ? new Set([...matchedAuthorIds, ...owners])
-    : owners;
+  if (!existing.records?.length) return new Set();
+  return attributePriorRecords(existing.records, sourceSections, targetSections);
 }
 
 // Pre-dedupe eligibility unioned with prior execution record owners (failing
-// closed to all matched authors whenever a prior record cannot be attributed).
+// closed to all target authors whenever a prior record cannot be attributed).
 export function selectParticipantAuthorIds(input: {
   readonly matchedPairs: readonly MatchedCarryOverSection[];
   readonly sourceSections: readonly ReportSectionReadModel[];
   readonly targetSections: readonly ReportSectionReadModel[];
   readonly existingExecution: PriorCarryOverExecution | null;
 }): ReadonlySet<string> {
-  const matchedAuthorIds = new Set(input.matchedPairs.map((pair) => pair.authorId));
   const participants = new Set<string>();
 
   for (const pair of input.matchedPairs) {
@@ -124,7 +113,6 @@ export function selectParticipantAuthorIds(input: {
       input.existingExecution,
       input.sourceSections,
       input.targetSections,
-      matchedAuthorIds,
     );
     for (const authorId of recordedAuthors) {
       participants.add(authorId);

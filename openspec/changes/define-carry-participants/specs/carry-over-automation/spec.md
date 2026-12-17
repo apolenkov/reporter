@@ -2,7 +2,7 @@
 
 ### Requirement: Carry-over participants are selected before lineage deduplication
 
-`CarryOverService.executeCarryOver` MUST validate author uniqueness across all matched `source ∩ target` sections before participant filtering. A matched author MUST be a participant when pre-dedupe source eligibility finds at least one carryable item or unresolved decision with an attached target parent, or when an existing `CarryOverExecution` has a `CarryOverRecord` for that author. If any prior record is unattributable, selection MUST fail closed to all matched authors.
+`CarryOverService.executeCarryOver` MUST validate author uniqueness across all matched `source ∩ target` sections before participant filtering. A matched author MUST be a participant when pre-dedupe source eligibility finds at least one carryable item or unresolved decision with an attached target parent, or when an existing `CarryOverExecution` has a `CarryOverRecord` for that author. If any prior record is unattributable, selection MUST fail closed to all target authors.
 
 #### Scenario: A recorded target survives removal of its source section
 
@@ -101,3 +101,9 @@ When no matched author in non-empty `source ∩ target` is a participant, `Carry
 - **WHEN** a concurrent loser resolves that execution
 - **THEN** the loser MUST return the persisted execution and its records with an existing draft from the winning report, without inserting the caller's rows
 - **AND** an untraceable row in a report with a submitted section MUST still block concurrent resolution
+
+#### Scenario: Both the original section and the transferred item disappear
+
+- **GIVEN** a previous transfer to Alpha and Beta, followed by deletion of the Alpha source section and its transferred target item
+- **WHEN** Alpha submits the target section and Beta retries the transfer
+- **THEN** replay MUST reject without writing, even though only Beta still has a matching source section

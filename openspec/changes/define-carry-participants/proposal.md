@@ -6,7 +6,7 @@ Existing `openspec/specs/carry-over-automation/spec.md` restricts section lockin
 
 ## What Changes
 
-- Define carry-over participants inside `source ∩ target` using pre-lineage-dedupe eligibility (at least one carryable item or unresolved decision with an attached target parent), unioned on replay with authors referenced by `existingExecution.records` (failing closed to all matched authors if any record cannot be attributed).
+- Define carry-over participants inside `source ∩ target` using pre-lineage-dedupe eligibility (at least one carryable item or unresolved decision with an attached target parent), unioned on replay with authors referenced by `existingExecution.records` (failing closed to all target authors if any record cannot be attributed).
 - Keep `assertUniqueCarriedAuthors` across all matched `source ∩ target` sections before participant filtering.
 - Anchor zero-participant runs on matched `draft` target sections (recording a 0/0 `CarryOverExecution` without incrementing `ReportSection.version`) and fail closed with `CarryOverDomainError` when all matched target sections are `submitted`, never passing an empty target list to `writeCarryOver`.
 - Preserve `writeCarryOver` locking, editability re-check, submitted-before-replay ordering, race conflict classification, unresolved decision cloning, and insert-driven `ReportSection.version` increments unchanged.
