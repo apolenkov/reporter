@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../test-utils/expect-defined.js";
-import { type EmailRenderInput, type RenderedEmail,renderEmail } from "./render-template";
+import { type EmailRenderInput, type RenderedEmail, renderEmail } from "./render-template";
 
 const renderEnglish = (input: EmailRenderInput): Promise<RenderedEmail> => renderEmail(input, "en");
 

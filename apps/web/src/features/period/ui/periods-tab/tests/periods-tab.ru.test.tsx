@@ -8,14 +8,14 @@ import type { AppSettings } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { AppLocale } from "../../../../i18n/config";
-import { I18nProvider } from "../../../../i18n/provider";
-import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
-import { createMockTRPC } from "../../../../test-utils/mock-trpc";
-import { PeriodsSubTab } from "../settings-periods-fields-base/settings-periods-sub-tab";
-import { PeriodsTab } from "./periods-tab";
-import { openRow, publishedFresh } from "./periods-tab.test-harness";
-import { HistoryPanel } from "./report-history-panel";
+import type { AppLocale } from "../../../../../i18n/config";
+import { I18nProvider } from "../../../../../i18n/provider";
+import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
+import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
+import { PeriodsSubTab } from "../../settings-periods-fields-base/settings-periods-sub-tab";
+import { PeriodsTab } from "../periods-tab";
+import { openRow, publishedFresh } from "../periods-tab.test-harness";
+import { HistoryPanel } from "../report-history-panel";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },

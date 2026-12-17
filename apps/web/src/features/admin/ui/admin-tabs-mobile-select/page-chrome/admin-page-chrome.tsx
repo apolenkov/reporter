@@ -2,8 +2,8 @@
 
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
-import type { AdminTab } from "../../model/admin-tab-dependencies";
+import { useTranslations } from "../../../../../i18n/provider";
+import type { AdminTab } from "../../../model/admin-tab-dependencies";
 
 export function AdminPageHeading(): JSX.Element {
   const t = useTranslations("adminCore");

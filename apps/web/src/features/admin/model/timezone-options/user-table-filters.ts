@@ -38,8 +38,6 @@ export function userStatusFilterOptions(
   ];
 }
 
-export const USER_STATUS_FILTER_OPTIONS = userStatusFilterOptions("en");
-
 export function userGroupFilterOptions(
   groups: readonly AdminGroupView[],
   locale: AppLocale = "en",

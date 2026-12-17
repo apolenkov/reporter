@@ -11,8 +11,6 @@ export function crossProductLabel(locale: AppLocale = "en"): string {
   return createTranslatorFor(locale, "siteSlides")("subsection.sharedContext");
 }
 
-export const CROSS_PRODUCT_LABEL = crossProductLabel("en");
-
 // Activity-linked rows have no projectId of their own; their home product
 // comes from the activity's single linked product (shared card otherwise).
 export function buildActivityHomeById(

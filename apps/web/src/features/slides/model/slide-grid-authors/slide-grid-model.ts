@@ -29,7 +29,7 @@ export type {
 // Shared is a pseudo-card for cross-product content; product scoping excludes
 // this id from product chips.
 export const SHARED_CARD_ID = "cross-product";
-export function sharedCardName(locale: AppLocale = "en"): string {
+function sharedCardName(locale: AppLocale = "en"): string {
   return createTranslatorFor(locale, "siteSlides")("subsection.sharedContext");
 }
 export const SHARED_CARD_NAME = sharedCardName("en");

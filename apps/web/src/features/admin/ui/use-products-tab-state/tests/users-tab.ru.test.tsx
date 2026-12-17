@@ -7,12 +7,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { AppLocale } from "../../../../i18n/config";
-import { I18nProvider } from "../../../../i18n/provider";
-import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
-import { createMockTRPC } from "../../../../test-utils/mock-trpc";
-import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
-import { UsersTab } from "./users-tab";
+import type { AppLocale } from "../../../../../i18n/config";
+import { I18nProvider } from "../../../../../i18n/provider";
+import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
+import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
+import type { AdminGroupView, AdminUserView } from "../../../model/admin-types/admin-types";
+import { UsersTab } from "../users-tab";
 
 vi.mock("sonner", () => ({
   toast: {

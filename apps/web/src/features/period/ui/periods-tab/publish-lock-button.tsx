@@ -6,8 +6,6 @@ import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 
-export const PUBLISH_REQUIREMENT_HINT = "Publish requires at least one submitted section.";
-
 // A hand-off may only take focus the replaced control dropped. Focus the
 // reviewer moved while the status flip was pending stays where they put it.
 function focusWasDropped(): boolean {

@@ -4,7 +4,7 @@ import type { JSX } from "react";
 
 import { resolveLocale } from "../i18n/config";
 import { messagesForLocale } from "../i18n/messages";
-import { NotFoundContent } from "./not-found-content";
+import { NotFoundContent } from "./not-found-content/not-found-content";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = resolveLocale(await getLocale());

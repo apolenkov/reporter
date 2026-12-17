@@ -1,5 +1,4 @@
 export { deriveHeadPeriods } from "./model/head-report-periods";
-export { historySubtitle } from "./model/report-history-role";
 export { retainedDraftSourceReason } from "./model/retained-draft-source";
 export type { CrossAuthorEntry } from "./model/sdlc-cross-author";
 export { useHistoryData } from "./model/use-lead-form-fill-from/use-report-history-data";
@@ -18,7 +17,7 @@ export { HeadPublishLockAction } from "./ui/fill-from-button/head-publish-lock-a
 export { PeriodNavigator } from "./ui/lead-history-skeleton/period-navigator";
 export { PeriodNavigationSkeleton } from "./ui/navigation/period-navigation-skeleton";
 export { PeriodsTab } from "./ui/periods-tab/periods-tab";
-export { PUBLISH_REQUIREMENT_HINT, PublishLockButton } from "./ui/periods-tab/publish-lock-button";
+export { PublishLockButton } from "./ui/periods-tab/publish-lock-button";
 export { HistoryPanel } from "./ui/periods-tab/report-history-panel";
 export { HistoryToolbar } from "./ui/report-history-toolbar/report-history-toolbar";
 export { RequestReopenDialog } from "./ui/report-history-toolbar/request-reopen-dialog";

@@ -43,8 +43,6 @@ export function reminderPresets(locale: AppLocale = "en"): readonly ReminderPres
   }));
 }
 
-export const REMINDER_PRESETS: readonly ReminderPresetOption[] = reminderPresets("en");
-
 export function presetForPolicy(
   kind: AdminReminderPolicyView["kind"],
   audience: AdminReminderPolicyView["audience"],

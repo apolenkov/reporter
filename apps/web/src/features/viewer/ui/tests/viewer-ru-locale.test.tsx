@@ -5,9 +5,9 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { I18nProvider } from "../../../i18n/provider";
-import { deriveViewerAuthority, ViewerAuthorityLabel } from "./viewer-authority-label";
-import { ViewerContextControls } from "./viewer-context-controls";
+import { I18nProvider } from "../../../../i18n/provider";
+import { deriveViewerAuthority, ViewerAuthorityLabel } from "../viewer-authority-label";
+import { ViewerContextControls } from "../viewer-context-controls";
 
 describe("Viewer Russian locale", () => {
   it("renders working-report authority label and context controls in Russian", () => {

@@ -6,8 +6,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { I18nProvider } from "../../../i18n/provider";
-import { type FeedbackCardItem, FeedbackRecordCard } from "./feedback-record-card";
+import { I18nProvider } from "../../../../i18n/provider";
+import { type FeedbackCardItem, FeedbackRecordCard } from "../feedback-record-card";
 
 const ITEM: FeedbackCardItem = {
   id: "fb-1",

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { JSX } from "react";
 
-import { useTranslations } from "../i18n/provider";
+import { useTranslations } from "../../i18n/provider";
 
 export function NotFoundContent(): JSX.Element {
   const t = useTranslations("site");

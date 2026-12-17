@@ -5,14 +5,14 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { I18nProvider } from "../../../i18n/provider";
-import { mapReviewDashboardData, mapWeeklyDashboardData } from "../model/dashboard";
-import { QUEUE_NOW, queueReport } from "../model/dashboard-queue.fixtures";
-import { BlockedAtRiskTable } from "./blocked-at-risk-table";
-import { KpiCards } from "./dashboard-source-slot/kpi-cards";
-import { LeadSummaryTable } from "./dashboard-source-slot/lead-summary-table";
+import { I18nProvider } from "../../../../i18n/provider";
+import { mapReviewDashboardData, mapWeeklyDashboardData } from "../../model/dashboard";
+import { QUEUE_NOW, queueReport } from "../../model/dashboard-queue.fixtures";
+import { BlockedAtRiskTable } from "../blocked-at-risk-table";
+import { KpiCards } from "../dashboard-source-slot/kpi-cards";
+import { LeadSummaryTable } from "../dashboard-source-slot/lead-summary-table";
 
-vi.mock("../../../shared/lib/trpc/trpc-context", () => ({
+vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
     reminders: {
       dispatchPending: { mutationOptions: () => ({ mutationFn: vi.fn() }) },
