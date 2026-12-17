@@ -357,7 +357,9 @@ describe("ExportPdfButton", () => {
     });
     expect(window.sessionStorage).toHaveLength(1);
     expect(window.sessionStorage.key(0)).toContain(REPORT_ID);
-    expect(window.sessionStorage.getItem(expectDefined(window.sessionStorage.key(0)))).toBe(JOB_ID);
+    expect(window.sessionStorage.getItem(expectDefined(window.sessionStorage.key(0)))).toBe(
+      `en:${JOB_ID}`,
+    );
 
     first.unmount();
     renderButton({ statusQuery: COMPLETED_STATUS });

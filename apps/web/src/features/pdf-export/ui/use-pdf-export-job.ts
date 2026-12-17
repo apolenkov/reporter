@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { MS_PER_SECOND, type PeriodStatus } from "@weeklyreport/shared";
+import { appLocaleSchema, MS_PER_SECOND, type PeriodStatus } from "@weeklyreport/shared";
 import { useEffect, useReducer, useRef } from "react";
 import { toast } from "sonner";
 
@@ -19,26 +19,37 @@ const ACTIVE_JOB_STORAGE_PREFIX = "weeklyreport:pdf-export:active";
 interface ActivePdfExportJob {
   readonly reportId: string;
   readonly jobId: string;
-  readonly locale?: AppLocale;
+  // null: the job was stored before its language was recorded.
+  readonly locale: AppLocale | null;
 }
 
 function activeJobStorageKey(reportId: string): string {
   return `${ACTIVE_JOB_STORAGE_PREFIX}:${reportId}`;
 }
 
-function readStoredActiveJob(reportId: string): string | null {
+// Stored as "<locale>:<jobId>" so a reload keeps the language the PDF was
+// requested in, whatever the interface language is by then.
+function readStoredActiveJob(reportId: string): ActivePdfExportJob | null {
   if (typeof window === "undefined") return null;
   try {
-    return window.sessionStorage.getItem(activeJobStorageKey(reportId));
+    const stored = window.sessionStorage.getItem(activeJobStorageKey(reportId));
+    if (stored === null) return null;
+    const separator = stored.indexOf(":");
+    const locale = appLocaleSchema.safeParse(stored.slice(0, Math.max(separator, 0)));
+    return {
+      reportId,
+      jobId: stored.slice(separator + 1),
+      locale: locale.success ? locale.data : null,
+    };
   } catch {
     return null;
   }
 }
 
-function storeActiveJob(reportId: string, jobId: string): void {
+function storeActiveJob(reportId: string, jobId: string, locale: AppLocale): void {
   if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.setItem(activeJobStorageKey(reportId), jobId);
+    window.sessionStorage.setItem(activeJobStorageKey(reportId), `${locale}:${jobId}`);
   } catch {
     // The live export still works when tab-scoped storage is unavailable.
   }
@@ -103,7 +114,7 @@ export function usePdfExportJob({
   const trpc = useTRPC();
   const [activeJob, setActiveJob] = useReducer(replaceState<ActivePdfExportJob>, null);
   const jobId = activeJob?.reportId === reportId ? activeJob.jobId : null;
-  const activeJobLocale = activeJob?.reportId === reportId ? (activeJob.locale ?? locale) : locale;
+  const activeJobLocale = activeJob?.reportId === reportId ? activeJob.locale : null;
   const { fallbackUrl, setFallback } = useLocaleScopedFallback(reportId, locale);
   // Same reportId keying as the fallback link: a report switch hides the
   // quarantine notice instead of leaking it onto another report.
@@ -132,8 +143,7 @@ export function usePdfExportJob({
     // delivery guard and restore this report's stored job. The fallback link is
     // derived from reportId, so the previous report's link cannot leak.
     lastDownloadedJobIdRef.current = null;
-    const storedJobId = readStoredActiveJob(reportId);
-    setActiveJob(storedJobId === null ? null : { reportId, jobId: storedJobId });
+    setActiveJob(readStoredActiveJob(reportId));
   }, [reportId]);
 
   useEffect(() => {
@@ -159,7 +169,10 @@ export function usePdfExportJob({
     lastDownloadedJobIdRef.current = outcome.jobId;
     deliverArtifact(
       outcome.artifactUrl,
-      (url) => setFallback({ reportId, locale: activeJobLocale, url }),
+      (url) => {
+        // Without a known language the link could offer a PDF in the other one.
+        if (activeJobLocale !== null) setFallback({ reportId, locale: activeJobLocale, url });
+      },
       t("pdf.ready"),
     );
     removeStoredActiveJob(reportId);
@@ -178,7 +191,7 @@ export function usePdfExportJob({
       exportRequestHandlers((nextJobId) => {
         setRecoveryNotice(null);
         setFallback(null);
-        storeActiveJob(reportId, nextJobId);
+        storeActiveJob(reportId, nextJobId, requestedLocale);
         setActiveJob({ reportId, jobId: nextJobId, locale: requestedLocale });
       }, t("pdf.startFailed")),
     );
