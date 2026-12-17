@@ -80,11 +80,12 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   await assertRecordControlReachable("Cancel", "result-600");
   await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
   await waitClosed(RECORD_POPOVER);
-  await command(["set", "viewport", "1280", "400"]);
+  // The panel is about 276px tall, so at 320px it must scroll wherever the row sits.
+  await command(["set", "viewport", "1280", "320"]);
   await openRecord("This week", result);
-  await assertRecordSurfaceGeometry("result-400", true);
-  await assertRecordControlReachable("More details", "result-400");
-  await assertRecordControlReachable("Cancel", "result-400");
+  await assertRecordSurfaceGeometry("result-320", true);
+  await assertRecordControlReachable("More details", "result-320");
+  await assertRecordControlReachable("Cancel", "result-320");
   await continueToCanonicalEditor("This week");
   assert.equal(await value("Description *"), result);
   await cancelUpdate("This week");
