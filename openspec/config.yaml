@@ -73,8 +73,10 @@ context: |
     router input); use `safeText()` helper for user-facing text fields
   - Shared schemas/enums live in `@weeklyreport/shared` — update there
     before duplicating in app code
-  - Static production UI strings in `apps/web/src/**/*.tsx` stay English;
-    Russian is allowed only as data, seeds, comments, or tests
+  - UI copy is Russian first and English second; user-visible text in
+    translated web files lives only in the typed `ru` and `en` dictionaries,
+    never hardcoded in components; stored values and user-entered text are
+    never translated; Russian is also allowed as data, seeds, comments, or tests
   - Disposable-database operations use the one exact validator in
     `prisma/guards/destructive-guard.ts`: loopback only, raw URL path exactly
     `weeklyreport_e2e` or `weeklyreport_e2e_lane_[a-o]_test`, no query/fragment
