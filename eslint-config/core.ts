@@ -9,7 +9,9 @@ import unusedImports from "eslint-plugin-unused-imports";
 import tseslint from "typescript-eslint";
 
 import { maxParamsRule, PARAMETER_LIMIT } from "./max-params.ts";
+import { noHardcodedCopyRule, TRANSLATED_UI_SCOPE } from "./no-hardcoded-copy.ts";
 import { noLocalReturnTypeRule } from "./no-local-return-type.ts";
+import { TEST_CONTOUR_IGNORES } from "./test-contours.ts";
 import { webApiRuntimeRule } from "./web-api-runtime.ts";
 
 const DEPTH_LIMIT = 3;
@@ -57,6 +59,7 @@ export const coreConfig: Linter.Config[] = [
       weeklyreport: {
         rules: {
           "max-params": maxParamsRule,
+          "no-hardcoded-copy": noHardcodedCopyRule,
           "no-local-return-type": noLocalReturnTypeRule,
           "web-api-runtime": webApiRuntimeRule,
         },
@@ -352,6 +355,15 @@ export const coreConfig: Linter.Config[] = [
         projectService: false,
         project: ["./tsconfig.k6.json"],
       },
+    },
+  },
+  {
+    // Translated UI copy lives only in the ru/en dictionaries. Stage 2 widens
+    // TRANSLATED_UI_SCOPE to the whole web tree without touching this rule.
+    files: [...TRANSLATED_UI_SCOPE],
+    ignores: [...TEST_CONTOUR_IGNORES],
+    rules: {
+      "weeklyreport/no-hardcoded-copy": "error",
     },
   },
 ];

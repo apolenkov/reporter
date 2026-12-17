@@ -43,6 +43,13 @@ export const overrideConfig: Linter.Config[] = [
     },
   },
   {
+    // next-intl's build plugin loads the request config module by its default export.
+    files: ["apps/web/src/i18n/request.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", reflectRestriction],
+    },
+  },
+  {
     // k6 scenario entrypoints use a default export by the k6 execution contract.
     files: ["deploy/tester-kit/load/read-pages.ts"],
     rules: {

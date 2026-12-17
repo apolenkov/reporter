@@ -239,6 +239,9 @@ const folderTree: FolderTree = {
             },
           },
         },
+        i18n: {
+          tests: {},
+        },
         features: {
           admin: {
             model: {
