@@ -6,6 +6,7 @@ import { command, fill, findRole, getAttr, refsByRole, snapshot, waitText } from
 import { registerE2eHooks } from "../fixtures.js";
 import { assertFocused, centerControl } from "../focus.js";
 import {
+  continueToWriteStep,
   entryLabel,
   LEAD_FORM_FIXTURE,
   roleText,
@@ -55,6 +56,7 @@ registerE2eHooks();
 
 void test("Overview shows product and activity lineage in all three weeks", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await waitText("Project activities");
   const headings = await snapshot();
   assert.equal(scopeCount(headings, "heading", "Products"), 1);
@@ -74,14 +76,16 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
       LEAD_FORM_FIXTURE.nextText,
     ),
   );
-  const activity = await namedBlock("article", `Activity ${ACTIVITY}`);
-  assert.ok(activity.includes("Products:"));
-  assert.ok(activity.includes("No item"));
-  assert.ok(!activity.includes("owned stages"));
+  const activityScope = scopeSnapshot(headings, "article", `Activity ${ACTIVITY}`);
+  assert.ok(activityScope.snapshot.includes("Products:"));
+  assert.equal(refsByRole(activityScope, "button", /^Edit text: /u).length, 0);
+  assert.equal(refsByRole(activityScope, "textbox", entryLabel(ACTIVITY)).length, 1);
+  assert.ok(!activityScope.snapshot.includes("owned stages"));
 });
 
 void test("items rest as a status icon, text and stage badge", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await waitText("Project activities");
   const text = LEAD_FORM_FIXTURE.currentText;
   const current = await weekGroup("This week", text, PRODUCT);
@@ -117,6 +121,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
 
 void test("expanded units show every row and long updates stay in full", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   for (const text of EXTRA_UPDATES) await addActivity(text);
   await reloadOverview();
   const before = await writeCount();
@@ -158,6 +163,7 @@ void test("expanded units show every row and long updates stay in full", async (
 
 void test("report health is one summary line that expands on demand", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await waitText("Project activities");
   const collapsed = scopeSnapshot(await snapshot(), "region", "Report health");
   assert.equal(scopeCount(collapsed, "DisclosureTriangle", HEALTH_SUMMARY), 1);
@@ -169,6 +175,7 @@ void test("report health is one summary line that expands on demand", async () =
 
 void test("the item dialog preserves pending input and makes health inspection modal", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await expandHealth();
   const pulse = `Inspect health for ${PRODUCT}`;
   await namedRef("button", pulse);
@@ -202,6 +209,7 @@ void test("the item dialog preserves pending input and makes health inspection m
 
 void test("health inspection without an item dialog restores focus without writes", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const before = await writeCount();
   await expandHealth();
   const pulse = `Inspect health for ${PRODUCT}`;
@@ -247,6 +255,7 @@ void test("health inspection without an item dialog restores focus without write
 
 void test("activity health stays stage-free and historical health stays read-only", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const before = await writeCount();
   const product = await roleText("article", `Product ${PRODUCT}`);
   await clickRole("button", ACTIVITY);
@@ -271,6 +280,7 @@ for (const [width, height] of [
 ] as const) {
   void test(`cancelling an entry restores visible focus at ${width}×${height}`, async () => {
     await openLeadReport();
+    await continueToWriteStep();
     const entry = entryLabel(PRODUCT);
     await command(["set", "viewport", String(width), String(height)]);
     await centerControl(await namedRef("textbox", entry));
@@ -299,6 +309,7 @@ for (const [width, height] of [
 
 void test("the item editor saves current and next week through the canonical form", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   for (const week of ["This week", "Next week"] as const) {
     const text = `E2E canonical ${week} activity`;
     await addActivity(text, week);
@@ -342,6 +353,7 @@ void test("the item editor saves current and next week through the canonical for
 
 void test("direct item actions edit details and move between current and next week", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const text = "E2E reversible week placement";
   await addInProgress(text);
   await itemAction("This week", text, "More details");
@@ -386,6 +398,7 @@ void test("direct item actions edit details and move between current and next we
 
 void test("Edit details changes the parent and persists its owned stage", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const text = "E2E canonical parent placement";
   await addActivity(text);
   await itemAction("This week", text, "More details");

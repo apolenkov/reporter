@@ -5,6 +5,7 @@ import { openLeadReport } from "../../access.js";
 import { type BrowserSnapshot, command, refsByRole, snapshot, waitText } from "../../browser.js";
 import {
   clickBackdrop,
+  continueToWriteStep,
   scopeCount,
   scopeSnapshot,
   setOffline,
@@ -116,6 +117,7 @@ export function registerSlideSavesCases(): void {
       const text = `E2E retry ${entry.kind.toLowerCase()}`;
       const record: SlideRecord = { kind: entry.kind, parent: ACTIVITY, text };
       await openLeadReport();
+      await continueToWriteStep();
       await createSlideSaveRecord(record);
       await openSlides();
       await openSlideRecord(record);
@@ -159,6 +161,7 @@ export function registerSlideSavesCases(): void {
           ? "Edit decision"
           : `Edit ${entry.kind.toLowerCase()} — ${ACTIVITY.name}`;
       await openLeadReport();
+      await continueToWriteStep();
       await createSlideSaveRecord(record);
       await openSlides();
       await openSlideRecord(record);

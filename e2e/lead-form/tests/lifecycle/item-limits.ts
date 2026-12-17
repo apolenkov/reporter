@@ -6,6 +6,7 @@ import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import { openLeadReport } from "../../access.js";
 import { command, findRole, getAttr, reload, snapshot } from "../../browser.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   oneRef,
   saveDraft,
@@ -84,6 +85,7 @@ export async function checkRecordLimit(
 export function registerItemLimitsCases(): void {
   void test("item description and pause reason limits accept corrected boundary values", async () => {
     await openLeadReport();
+    await continueToWriteStep();
     await startActivityUpdate("E2E item description limit");
     const description = await checkAddFormLimit("E2E boundary item ");
     await saveActivityUpdate(description);
@@ -111,6 +113,7 @@ export function registerItemLimitsCases(): void {
   void test("next step limit accepts a corrected boundary value", async () => {
     const text = "E2E next step limit item";
     await openLeadReport();
+    await continueToWriteStep();
     await startActivityUpdate(text);
     await saveActivityUpdate(text);
     // A new entry starts Done, which cannot carry a next step: resume it first.

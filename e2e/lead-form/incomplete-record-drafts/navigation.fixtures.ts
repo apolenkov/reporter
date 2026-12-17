@@ -7,6 +7,7 @@ import { SEED_REPORTS } from "../../../prisma/seeds/support/seed-periods/seed-pe
 import { loginAsLead, openLeadReport } from "../access.js";
 import { command, findRole, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
 import {
+  continueToWriteStep,
   entryLabel,
   LEAD_FORM_FIXTURE,
   roleText,
@@ -50,7 +51,7 @@ export type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 export const EARLIER_OPEN_WORK_LINE = /^\d+ earlier open items?$/;
 
 export const OVERVIEW_WRITE_CONTROL =
-  /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Choose outcome: |Edit text: |\+ Risk or decision|Move .* to (?:next|current) week$|Edit weekly fields for )/;
+  /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Choose outcome: |Edit text: |\+ Risk|\+ Decision|Move .* to (?:next|current) week$|Edit weekly fields for )/;
 
 export function namedRefs(
   data: Snapshot,
@@ -126,6 +127,7 @@ export async function openReadOnlyReport(mode: "overview" | "slides" = "overview
   await loginAsLead();
   await command(["network", "requests"]);
   await openLeadReport(mode);
+  if (mode === "overview") await continueToWriteStep();
   await waitText(LEAD_FORM_FIXTURE.currentText);
 }
 

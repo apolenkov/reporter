@@ -5,6 +5,7 @@ import { openLeadReport } from "../../access.js";
 import { command, findRole, refsByRole, reload, snapshot, waitText } from "../../browser.js";
 import { assertFocused } from "../../focus.js";
 import {
+  continueToWriteStep,
   entryLabel,
   LEAD_FORM_FIXTURE,
   oneRef,
@@ -47,6 +48,7 @@ import {
 export function registerAutosaveCases(): void {
   void test("draft changes persist after reload", async () => {
     await openLeadReport();
+    await continueToWriteStep();
     await command(["network", "requests"]);
     await startActivityUpdate("E2E persisted draft item");
     await saveActivityUpdate("E2E persisted draft item");
@@ -62,6 +64,7 @@ export function registerAutosaveCases(): void {
   void test("save failure preserves local changes and recovers", async () => {
     const text = "E2E retained after induced failure";
     await openLeadReport();
+    await continueToWriteStep();
     await startActivityUpdate(text);
     await command(["network", "requests"]);
     await command(["network", "route", SAVE_ROUTE, "--abort"]);
@@ -81,6 +84,7 @@ export function registerAutosaveCases(): void {
   void test("failed autosave retries through the draft action and persists", async () => {
     const text = "E2E draft coordinator retry";
     await openLeadReport();
+    await continueToWriteStep();
     await command(["network", "requests"]);
     // The weekly fields stay closed until the Activity's edit control opens them.
     assert.equal(scopeCount(await snapshot(), "form", WEEKLY_FORM.name), 0);
@@ -121,6 +125,7 @@ export function registerAutosaveCases(): void {
     // A resume that raced the network coming back is retried once.
     assert.ok((await postCount("reports.saveDraft")) >= 1);
     await reload();
+    await continueToWriteStep();
     await waitText(text);
     await findRole("button", WEEKLY_EDIT, "click");
     assert.equal(await inputValue(WEEKLY_FORM, "Description"), text);
@@ -132,6 +137,7 @@ export function registerAutosaveCases(): void {
   void test("pending canonical save locks write actions until connectivity returns", async () => {
     const text = "E2E paused canonical save";
     await openLeadReport();
+    await continueToWriteStep();
     await startActivityUpdate(text);
     await command(["network", "requests"]);
     await command(["network", "requests", "--clear"]);

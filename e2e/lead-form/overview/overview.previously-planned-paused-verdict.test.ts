@@ -6,6 +6,7 @@ import { openLeadReport } from "../access.js";
 import { command, fill, findRole, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   OPEN_WORK_FIXTURE,
   saveDraft,
@@ -65,6 +66,7 @@ void test("Previously planned Paused verdict needs a reason and writes the selec
   await openLeadReport();
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
+  await continueToWriteStep();
   const reason = "E2E verdict pause reason";
   await clickRef(await verdictControl("button", "Paused…"));
   await waitVerdictReason("Paused…");
@@ -93,6 +95,7 @@ void test("Previously planned Won't do verdict keeps its reason and leaves the p
   await openLeadReport();
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
+  await continueToWriteStep();
   const reason = "E2E verdict won't do reason";
   await clickRef(await verdictControl("button", "Won’t do…"));
   await fillVerdictReason("Won’t do…", reason);
@@ -105,6 +108,7 @@ void test("Previously planned Won't do verdict keeps its reason and leaves the p
 
 void test("earlier open work is one collapsed line that expands to its items", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await waitOpenWork();
   const collapsed = scopeSnapshot(await snapshot(), "region", REGISTER_NAME);
   assert.equal(scopeCount(collapsed, "DisclosureTriangle", OPEN_ITEMS_SUMMARY), 1);
@@ -119,6 +123,7 @@ void test("Previous verdict then an explicit edit replans active work without ch
   await openLeadReport();
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
+  await continueToWriteStep();
   const text = LEAD_FORM_FIXTURE.previousText;
   // The verdict rail replaced the replan icon: Continue creates the active
   // occurrence, which the lead then rewrites through the canonical editor.
@@ -143,6 +148,7 @@ void test("Previous verdict then an explicit edit replans active work without ch
 
 void test("carried work confirms through the status icon without duplicate continuation", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const parent = LEAD_FORM_FIXTURE.carriedProductName;
   const text = LEAD_FORM_FIXTURE.carriedText;
   await assertStatus("Next week", LEAD_FORM_FIXTURE.explicitNextText, "Planned", parent);
@@ -168,6 +174,7 @@ void test("carried work confirms through the status icon without duplicate conti
 
 void test("carried work still confirms when its editor is saved", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const parent = LEAD_FORM_FIXTURE.carriedProductName;
   const text = LEAD_FORM_FIXTURE.carriedText;
   await openEditor("This week", text, parent);
@@ -183,6 +190,7 @@ void test("a carried item and its saved next step refuse a week move", async () 
   await openLeadReport();
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
+  await continueToWriteStep();
   const parent = LEAD_FORM_FIXTURE.carriedProductName;
   await openEditor("This week", LEAD_FORM_FIXTURE.carriedText, parent);
   await saveUpdate("This week", parent);
@@ -220,6 +228,7 @@ void test("own reviewer record feedback opens from the item's comment control", 
   // lead-item-comment-access: the comment control reveals the record's
   // authorized comments; the Lead's own item may be replied to.
   await openLeadReport();
+  await continueToWriteStep();
   const text = LEAD_FORM_FIXTURE.currentText;
   const row = await weekBlock("This week", text, PRODUCT);
   assert.ok(!row.includes(LEAD_FORM_FIXTURE.ownReviewComment));
@@ -243,6 +252,7 @@ void test("Parent and stages retains pending outcome details and saves the chose
   await openLeadReport();
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
+  await continueToWriteStep();
   await waitOpenWork();
   const before = await writeCount();
   await openWorkOutcome(OPEN_WORK_FIXTURE.continue, "Continue work");
@@ -299,6 +309,7 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
   await openLeadReport();
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
+  await continueToWriteStep();
   const text = "E2E outcome transport retries preserve lineage";
   const reason = "E2E cancellation input retained after a transport failure";
   await addInProgress(text);

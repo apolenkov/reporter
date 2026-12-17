@@ -5,7 +5,7 @@ import { ROLE_HOME_PATH, ROLE_LABEL } from "@weeklyreport/shared";
 
 import { command, getUrl, open, refsByRole, reload, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
-import { waitScope, waitSnapshot } from "../helpers.js";
+import { continueToWriteStep, waitScope, waitSnapshot } from "../helpers.js";
 
 registerE2eHooks();
 
@@ -46,6 +46,7 @@ for (const [width, height] of [
       `Expected the Reporter report under ${home}/`,
     );
     await waitScope({ role: "heading", name: "My Report" });
+    await continueToWriteStep(undefined, click);
     await command(["wait", "--fn", `(${THIS_WEEK_ENTRY.toString()}).test(${ACTIVE_NAME})`]);
     // The first This week entry line in document order is the landing target.
     const first = await command([
@@ -65,9 +66,10 @@ for (const [width, height] of [
     await command(["press", "Enter"]);
     await command(["wait", "--fn", SETTLED_SAVE]);
     assert(clicks <= MAX_CLICKS, `Expected at most ${MAX_CLICKS} clicks, got ${clicks}`);
-    assert.equal(clicks, 1);
+    assert.equal(clicks, 2);
 
     await reload();
+    await continueToWriteStep();
     await waitText(text);
     // The item must come back in This week of the unit that held focus.
     const ENTRY_SELECTOR = JSON.stringify(`[data-overview-focus="${entryKey}"]`);

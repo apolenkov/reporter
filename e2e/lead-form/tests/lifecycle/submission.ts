@@ -8,6 +8,7 @@ import {
   openEntry,
   roleText,
   saveDraft,
+  scopeCount,
   scopeSnapshot,
   waitClosed,
   waitScope,
@@ -78,6 +79,13 @@ async function confirmCarriedItem(): Promise<void> {
 }
 
 const CONFIRM_SUBMIT = /^Submit(?:, mark these On Track)?$/u;
+const PREVIEW_REGION = { role: "region", name: "Report preview before submission" } as const;
+
+export async function openPreviewStep(): Promise<void> {
+  if (scopeCount(await snapshot(), PREVIEW_REGION.role, PREVIEW_REGION.name) === 1) return;
+  await findRole("button", "Continue to Step 3: Preview & submit", "click");
+  await waitScope(PREVIEW_REGION);
+}
 
 /**
  * The submit confirmation lists every unset status and is taller than a short
@@ -97,6 +105,7 @@ export async function withTallViewport(task: () => Promise<void>): Promise<void>
 export async function submitReport(currentCount = 6): Promise<void> {
   const confirmation = { role: "alertdialog", name: "Confirm submission" };
   await withTallViewport(async () => {
+    await openPreviewStep();
     await clickCompletion("Submit");
     await confirmAndWait(confirmation, currentCount);
   });

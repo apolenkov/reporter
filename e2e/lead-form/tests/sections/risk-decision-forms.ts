@@ -35,13 +35,10 @@ function recordForm(parent: ParentCase, kind: RecordKind): Scope {
   };
 }
 
-// "+ Risk or decision" inside the unit opens one inline form; the radios pick
-// the record kind (Risk is the default).
+// "+ Risk" and "+ Decision" inside the unit open their inline forms directly.
 export async function openRecordForm(parent: ParentCase, kind: RecordKind): Promise<Scope> {
   await waitText(parent.name);
-  await scopedClick(unitScope(parent), "+ Risk or decision");
-  if (kind === "Decision")
-    await command(["click", await scopedRef(unitScope(parent), "radio", kind)]);
+  await scopedClick(unitScope(parent), kind === "Risk" ? "+ Risk" : "+ Decision");
   const form = recordForm(parent, kind);
   await waitScope(form);
   return form;
@@ -64,7 +61,6 @@ export async function createRisk(parent: ParentCase, text: string): Promise<void
   const form = await openRecordForm(parent, "Risk");
   await fillIn(form, "Risk", text);
   await chooseOwnedStages(parent, form);
-  await scopedClick(form, "+ Add impact and mitigation");
   await fillIn(form, "Impact", `${text} impact`);
   await fillIn(form, "Mitigation", `${text} mitigation`);
   await scopedClick(form, "Save risk");
@@ -135,7 +131,6 @@ export async function createDecision(parent: ParentCase, text: string): Promise<
   const form = await openRecordForm(parent, "Decision");
   await fillIn(form, "Decision", text);
   await chooseOwnedStages(parent, form);
-  await scopedClick(form, "+ Add impact and deadline");
   await fillIn(form, "Impact", `${text} impact`);
   await setDeadline(form, "2000-01-01", "Impact");
   await scopedClick(form, "Save decision");

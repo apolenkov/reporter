@@ -6,6 +6,7 @@ import { openLeadReport } from "../access.js";
 import { command, fill, findRole, getAttr, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   OPEN_WORK_FIXTURE,
   roleText,
@@ -51,6 +52,7 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   await openLeadReport();
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
+  await continueToWriteStep();
   await openWorkOutcome(OPEN_WORK_FIXTURE.continue, "Continue work");
   await clickRole("button", "Continue");
   const result = await fillOutcomeBoundary("This period's update", "E2E current outcome boundary ");
@@ -97,6 +99,7 @@ void test("Plan next outcome limit preserves a commitment of 500 characters", as
   await openLeadReport();
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
+  await continueToWriteStep();
   await openWorkOutcome(OPEN_WORK_FIXTURE.planned, "Plan this work");
   await clickRole("button", "Plan next");
   const commitment = await fillOutcomeBoundary(
@@ -119,6 +122,7 @@ void test("Won't do outcome limit preserves a reason of 500 characters in histor
   await openLeadReport();
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
+  await continueToWriteStep();
   const text = "E2E cancellation boundary target";
   await addInProgress(text);
   await itemAction("This week", text, "Resolve plan");
@@ -144,6 +148,7 @@ void test("historical plan item limit retains input without changing saved work"
   await openLeadReport();
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
+  await continueToWriteStep();
   await expandOpenWork();
   const savedData = await roleText("region", "Status overview");
   const savedWork = await roleText("region", REGISTER_NAME);

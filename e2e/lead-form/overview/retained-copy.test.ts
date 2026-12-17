@@ -12,6 +12,7 @@ import { openLeadReport } from "../access.js";
 import { command, findRole, getAttr, refsByRole, reload, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   oneRef,
   scopedRef,
@@ -91,6 +92,7 @@ for (const kind of ["risk", "decision"] as const) {
     });
     await waitText("Saved draft — needs details");
     await reload();
+    await continueToWriteStep();
     await waitText(text);
     await waitText("Saved, unfinished");
     const after = await readRetainedCopyState();
@@ -129,6 +131,7 @@ void test("Fill from links to both retained drafts without replacing the target"
   const period = SEED_HISTORY_REPORTS.find(({ id }) => id === OPEN_WORK_FIXTURE.archiveReportId);
   assert.ok(period);
   await openLeadReport();
+  await continueToWriteStep();
   await findRole("switch", "Show closed (archived) report periods", "click");
   await findRole("button", "Choose past report to fill from", "click");
   const picker = { role: "region", name: "Past reports" };

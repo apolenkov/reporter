@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { openLeadReport } from "../../access.js";
 import { type BrowserSnapshot, command, refsByRole } from "../../browser.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   scopeCount,
   scopedRef,
@@ -65,6 +66,7 @@ export async function saveConcurrentLeadUpdate(
   session: string,
 ): Promise<void> {
   await openLeadReport("overview", session);
+  await continueToWriteStep(session);
   await command(["network", "requests"], session);
   await openItemEditor(LEAD_FORM_FIXTURE.currentText, session);
   await command(
