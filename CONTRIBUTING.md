@@ -82,11 +82,11 @@ validates OpenSpec, scans for secrets, and audits dependencies. Production
 build runs `pnpm build` and builds the four release images without pushing
 them. Run `pnpm check:full` locally on the assembled batch and merge after review;
 branch pushes run `pnpm check:push` automatically. Dispatch the workflow when
-GitHub-side checks are needed. For UI changes, before merging, manually dispatch
-`ci.yml` (keeping its manual trigger unchanged) on the exact PR head SHA, wait
-for every job — including all four browser e2e shards — to finish green with no
-skips, re-run from scratch if the PR head SHA changes, and attach the passing
-run link to the PR. Use the [deployment guide](docs/gitlab-ci.md) for a
+GitHub-side checks are needed. For UI changes, manually dispatch
+`ci.yml` on the PR branch and confirm that the run's head SHA matches the PR
+head. Before merging, require every job to pass, including all four browser
+shards. Check for skipped or pending tests. Attach the passing run link to
+the PR and repeat the run if the head changes. Use the [deployment guide](docs/gitlab-ci.md) for a
 GitLab-hosted installation.
 
 Use the [security policy](SECURITY.md) for private vulnerability reports.
