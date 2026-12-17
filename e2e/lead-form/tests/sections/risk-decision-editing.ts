@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { openLeadReport } from "../../access.js";
 import { getAttr, waitText } from "../../browser.js";
+import { continueToWriteStep } from "../../helpers.js";
 import {
   checked,
   DECISION_DIALOG,
@@ -28,6 +29,7 @@ export function registerRiskDecisionEditingCases(): void {
     void test(`${parent.kind} risks support create, edit and delete`, async () => {
       const text = `E2E ${parent.kind} risk`;
       await openLeadReport();
+      await continueToWriteStep();
       await createRisk(parent, text);
       await openSlides();
       const record: SlideRecord = { kind: "Risk", parent, text };
@@ -55,6 +57,7 @@ export function registerRiskDecisionEditingCases(): void {
     void test(`${parent.kind} decisions support create, edit and delete`, async () => {
       const text = `E2E ${parent.kind} decision`;
       await openLeadReport();
+      await continueToWriteStep();
       await createDecision(parent, text);
       await openSlides();
       const record: SlideRecord = { kind: "Decision", parent, text };

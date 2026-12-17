@@ -17,6 +17,7 @@ import {
 } from "../../browser.js";
 import {
   clickBackdrop,
+  continueToWriteStep,
   oneRef,
   roleText,
   scopeCount,
@@ -61,6 +62,7 @@ async function assertPendingReopen(reason: string): Promise<void> {
 export function registerReopenRequestsCases(): void {
   void test("reopen reason limits, dirty cancel and failed request retain input", async () => {
     await openLeadReport();
+    await continueToWriteStep();
     await prepareSubmission();
     await submitReport();
     await findRole("button", "Request reopen", "click");
@@ -129,6 +131,7 @@ export function registerReopenRequestsCases(): void {
   });
   void test("reopen supports an empty optional reason", async () => {
     await openLeadReport();
+    await continueToWriteStep();
     await prepareSubmission();
     await submitReport();
     await findRole("button", "Request reopen", "click");
@@ -148,6 +151,7 @@ export function registerReopenRequestsCases(): void {
     const reason = "E2E pending reopen request survives dismissal attempts";
     const dialog = { role: "dialog", name: "Request reopen" };
     await openLeadReport();
+    await continueToWriteStep();
     await prepareSubmission();
     await submitReport();
     await findRole("button", "Request reopen", "click");

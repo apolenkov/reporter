@@ -6,6 +6,7 @@ import { command, getAttr, snapshot, waitText } from "../../browser.js";
 import { assertFocused } from "../../focus.js";
 import {
   clickBackdrop,
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   roleText,
   scopeCount,
@@ -17,6 +18,7 @@ import {
   click,
   fill,
   openSlides,
+  persistedOverviewReload,
   persistedReload,
   ref,
   scopedClick,
@@ -60,9 +62,10 @@ async function discardDirtyDialog(
 }
 
 // The inline form has no discard prompt: Cancel closes it, drops the typed
-// text and returns focus to the unit's "+ Risk or decision" button.
+// text and returns focus to the unit's "+ Risk" / "+ Decision" button.
 async function validateSupportingForm(kind: RecordKind): Promise<void> {
   const saveLabel = `Save ${kind.toLowerCase()}`;
+  const startLabel = kind === "Risk" ? "+ Risk" : "+ Decision";
   let form = await openRecordForm(ACTIVITY, kind);
   await assertFocused(kind);
   // Native required validation blocks an empty submit and keeps the form open.
@@ -73,10 +76,6 @@ async function validateSupportingForm(kind: RecordKind): Promise<void> {
     true,
   );
   assert.equal(scopeCount(await snapshot(), "form", form.name), 1);
-  await scopedClick(
-    form,
-    kind === "Risk" ? "+ Add impact and mitigation" : "+ Add impact and deadline",
-  );
   assert.notEqual(
     await getAttr(await scopedRef(form, "textbox", "Impact"), "aria-invalid"),
     "true",
@@ -89,12 +88,12 @@ async function validateSupportingForm(kind: RecordKind): Promise<void> {
   await fillIn(form, kind, `E2E unsaved ${kind.toLowerCase()}`);
   await scopedClick(form, "Cancel");
   await waitClosed(form);
-  await assertFocused("+ Risk or decision");
+  await assertFocused(startLabel);
   form = await openRecordForm(ACTIVITY, kind);
   assert.equal(await value("textbox", kind), "");
   await scopedClick(form, "Cancel");
   await waitClosed(form);
-  await assertFocused("+ Risk or decision");
+  await assertFocused(startLabel);
 }
 
 export function registerDialogValidationCases(): void {
@@ -105,6 +104,7 @@ export function registerDialogValidationCases(): void {
       text: "E2E discard item",
     };
     await openLeadReport();
+    await continueToWriteStep();
     await createItem(ACTIVITY, "Current", record.text);
     await openSlides();
     await openSlideRecord(record);
@@ -126,10 +126,11 @@ export function registerDialogValidationCases(): void {
     void test(`${kind.toLowerCase()} form validates required fields and discards unsaved changes`, async () => {
       const support = kind === "Risk" ? "Risks & Blockers" : "Decisions";
       await openLeadReport();
+      await continueToWriteStep();
       await expandSupport(support);
       const baseline = await roleText("region", support);
       await validateSupportingForm(kind);
-      await persistedReload(LEAD_FORM_FIXTURE.currentText);
+      await persistedOverviewReload(LEAD_FORM_FIXTURE.currentText);
       await expandSupport(support);
       assert.equal(await roleText("region", support), baseline);
       assert.equal(

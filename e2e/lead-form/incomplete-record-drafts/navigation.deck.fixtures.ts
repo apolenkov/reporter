@@ -95,20 +95,19 @@ export async function assertOwnSavePayload(marker: string): Promise<void> {
   }
 }
 
-// "+ Risk or decision" inside the unit opens one inline form (Risk by default).
+// "+ Risk" inside the unit opens the inline risk form with details expanded.
 export async function addRecoveryRisk(text: string): Promise<void> {
   const unit = {
     role: "article",
     name: `Activity ${LEAD_FORM_FIXTURE.activityName}`,
   };
-  await command(["click", await scopedRef(unit, "button", "+ Risk or decision")]);
+  await command(["click", await scopedRef(unit, "button", "+ Risk")]);
   const form = {
     role: "form",
     name: `Add risk to ${LEAD_FORM_FIXTURE.activityName}`,
   };
   await waitScope(form);
   await command(["fill", await scopedRef(form, "textbox", "Risk"), text]);
-  await command(["click", await scopedRef(form, "button", "+ Add impact and mitigation")]);
   await command([
     "fill",
     await scopedRef(form, "textbox", "Impact"),
@@ -133,7 +132,7 @@ export async function assertOverviewEditingUnavailable(): Promise<void> {
     namedRefs(
       data,
       "button",
-      (name) => OVERVIEW_WRITE_CONTROL.test(name) || name.startsWith("+ Risk or"),
+      (name) => OVERVIEW_WRITE_CONTROL.test(name) || name === "+ Risk" || name === "+ Decision",
     ).length,
     0,
   );

@@ -21,6 +21,7 @@ import {
 } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   oneRef,
   roleText,
@@ -43,14 +44,15 @@ const PUBLISH_DIALOG = {
 
 async function saveUnfinishedRisk(): Promise<void> {
   await openLeadReport();
-  // The inline form under the Activity unit's "+ Risk or decision" opens in
-  // place; Risk is the default kind and the parent is the unit itself.
+  await continueToWriteStep();
+  // The inline form under the Activity unit's "+ Risk" opens in place with the
+  // unit as parent.
   await command([
     "click",
     await scopedRef(
       { role: "article", name: `Activity ${LEAD_FORM_FIXTURE.activityName}` },
       "button",
-      "+ Risk or decision",
+      "+ Risk",
     ),
   ]);
   await command(["fill", await scopedRef(INLINE_FORM, "textbox", "Risk"), NAME]);
@@ -65,6 +67,7 @@ void test("a risk saved with its name only survives reload and blocks submit by 
   await saveUnfinishedRisk();
 
   await reload();
+  await continueToWriteStep();
   await waitText(NAME);
   await waitText("Saved, unfinished");
   // The blockers sit in the collapsed "Before you submit" disclosure.
@@ -72,8 +75,11 @@ void test("a risk saved with its name only survives reload and blocks submit by 
   await waitText(`Finish the risk "${NAME}"`);
   const data = await snapshot();
   assert.ok(data.snapshot.includes("unfinished"), "The saved risk is marked as unfinished");
-  const submit = oneRef(data, "button", /^Submit(?: · \d+ to fix)?$/u);
-  // Submit stays reachable (it focuses the blockers) but is aria-disabled.
+  await findRole("button", "Continue to Step 3: Preview & submit", "click");
+  await waitScope({ role: "region", name: "Report preview before submission" });
+  const previewData = await snapshot();
+  const submit = oneRef(previewData, "button", /^Submit(?: · \d+ to fix)?$/u);
+  // Submit stays reachable on Step 3 (it focuses the blockers) but is aria-disabled.
   assert.equal(
     await getAttr(submit, "aria-disabled"),
     "true",

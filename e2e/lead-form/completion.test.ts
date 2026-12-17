@@ -40,6 +40,7 @@ import {
 import { registerE2eHooks } from "./fixtures.js";
 import { assertFocused, centerControl } from "./focus.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   oneRef,
   roleText,
@@ -59,6 +60,7 @@ registerE2eHooks();
 
 void test("completion guidance jumps to missing work", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await clearRequests();
   assert.match(
     await roleText("region", "Before you submit"),
@@ -115,6 +117,8 @@ void test("completion guidance jumps to missing work", async () => {
   await command(["click", expandDecisions]);
   await findRole("region", "Risks & Blockers", "text");
   await findRole("region", "Decisions", "text");
+  await findRole("button", "Continue to Step 3: Preview & submit", "click");
+  await waitScope({ role: "region", name: "Report preview before submission" });
   const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
   assert.equal(await getAttr(submit, "aria-disabled"), "true");
   await assertNoReportWrites();
@@ -122,6 +126,7 @@ void test("completion guidance jumps to missing work", async () => {
 
 void test("confirming suggested continuations clears the review counter and its blocker", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await clearRequests();
   const review = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const missingCurrent = "Project Каталог товаров needs at least one Current Week item.";
@@ -143,12 +148,15 @@ void test("confirming suggested continuations clears the review counter and its 
   const readiness = await roleText("region", "Before you submit");
   assert.doesNotMatch(readiness, /to review/u);
   assert.match(readiness, /Complete the items below before submitting\./u);
+  await findRole("button", "Continue to Step 3: Preview & submit", "click");
+  await waitScope({ role: "region", name: "Report preview before submission" });
   const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
   assert.equal(await getAttr(submit, "aria-disabled"), "true");
 });
 
 void test("Fill from previous handles cancel and persists canonical replacement", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await addMarker("E2E fill replacement marker");
   await clearRequests();
   const confirmation = await openFillConfirmation();
@@ -161,6 +169,7 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   await clickScoped(replacement, "button", "Replace & fill");
   await waitText("Form filled from selected period");
   await reload();
+  await continueToWriteStep();
   await waitForFilledProduct();
   await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
   const data = await snapshot();
@@ -202,6 +211,7 @@ void test("Fill from previous handles cancel and persists canonical replacement"
 
 void test("Fill from pending replacement blocks dismissal and duplicate writes", async (context) => {
   await openLeadReport();
+  await continueToWriteStep();
   await saveDraft();
   await clearRequests();
   const confirmation = await openFillConfirmation();
@@ -278,6 +288,7 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
   // One request, or the failed resumed write plus exactly one retry.
   assert.equal(calls.length, retried ? 2 : 1);
   await reload();
+  await continueToWriteStep();
   await waitForFilledProduct();
   await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
   await findRole("button", `Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`, "text");
@@ -285,6 +296,7 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
 
 void test("Fill from previous dirty overwrite retains input and recovers from failure", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await createUnsavedStatus();
   await clearRequests();
   await requestOverwrite();
@@ -339,6 +351,7 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
   await waitText("Form filled from selected period");
   await command(["network", "unroute", DRAFT_ROUTE]);
   await reload();
+  await continueToWriteStep();
   await waitForFilledProduct();
   await waitButton(`Edit text: ${LEAD_FORM_FIXTURE.previousText}, This week`);
   assert.equal(
@@ -355,6 +368,7 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
 
 void test("past-report picker searches and restores focus without changing the draft", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await clearRequests();
   await findRole("switch", "Show closed (archived) report periods", "click");
   await findRole("button", "Choose past report to fill from", "click");

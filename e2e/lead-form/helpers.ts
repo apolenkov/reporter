@@ -239,3 +239,39 @@ export async function openEntry(
 ): Promise<void> {
   await findRole("textbox", entryLabel(unitName, week), "click", { session });
 }
+
+const GUIDED_STEPS_NAV = { role: "navigation", name: "Weekly report steps" } as const;
+const CARRY_STEP_REGION = { role: "region", name: "Carry from last week" } as const;
+const STATUS_OVERVIEW_REGION = { role: "region", name: "Status overview" } as const;
+const CONTINUE_TO_WRITE = "Continue to Step 2: Write & plan";
+
+/**
+ * Advances from guided Step 1 ("Carry from last week") to Step 2 ("Write & plan")
+ * when the stepper and carry step are open; leaves read-only or Step 2 views untouched.
+ */
+export async function continueToWriteStep(
+  session?: string,
+  clickRef?: (ref: string) => Promise<void>,
+): Promise<void> {
+  await waitScope({ role: "heading", name: "My Report" }, session);
+  const data = await waitSnapshot(
+    (observed) =>
+      scopeCount(observed, STATUS_OVERVIEW_REGION.role, STATUS_OVERVIEW_REGION.name) === 1 ||
+      (scopeCount(observed, GUIDED_STEPS_NAV.role, GUIDED_STEPS_NAV.name) === 1 &&
+        scopeCount(observed, CARRY_STEP_REGION.role, CARRY_STEP_REGION.name) === 1 &&
+        refsByRole(observed, "button", CONTINUE_TO_WRITE).length === 1),
+    "Expected Status overview or Carry from last week step",
+    session,
+  );
+  if (
+    scopeCount(data, GUIDED_STEPS_NAV.role, GUIDED_STEPS_NAV.name) === 1 &&
+    scopeCount(data, CARRY_STEP_REGION.role, CARRY_STEP_REGION.name) === 1
+  ) {
+    if (clickRef) {
+      await clickRef(oneRef(data, "button", CONTINUE_TO_WRITE));
+    } else {
+      await findRole("button", CONTINUE_TO_WRITE, "click", { session });
+    }
+    await waitScope(STATUS_OVERVIEW_REGION, session);
+  }
+}

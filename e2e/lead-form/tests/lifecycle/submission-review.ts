@@ -13,6 +13,7 @@ import {
   waitText,
 } from "../../browser.js";
 import {
+  continueToWriteStep,
   entryLabel,
   LEAD_FORM_FIXTURE,
   oneRef,
@@ -35,6 +36,7 @@ import {
 import { headLeadRow, respondToReopen, sendReopen } from "./reopen-actions.js";
 import {
   assertSubmitted,
+  openPreviewStep,
   prepareSubmission,
   submitReport,
   withTallViewport,
@@ -43,9 +45,11 @@ import {
 export function registerSubmissionReviewCases(): void {
   void test("submit, reopen and resubmit restore editability", async () => {
     await openLeadReport();
+    await continueToWriteStep();
     await prepareSubmission();
     const confirmation = { role: "alertdialog", name: "Confirm submission" };
     await withTallViewport(async () => {
+      await openPreviewStep();
       await clickCompletion("Submit");
       assert.match(
         namedScope(await waitScope(confirmation), confirmation).snapshot,
@@ -62,6 +66,7 @@ export function registerSubmissionReviewCases(): void {
     await sendReopen("E2E reopen approval");
     await respondToReopen("E2E reopen approval", "Approve");
     await reload();
+    await continueToWriteStep();
     await waitDraftSaved();
     await waitSnapshot(
       (data) =>
@@ -80,6 +85,7 @@ export function registerSubmissionReviewCases(): void {
   });
   void test("Head rejection keeps the Lead report submitted", async () => {
     await openLeadReport();
+    await continueToWriteStep();
     await prepareSubmission();
     await submitReport();
     await sendReopen("E2E rejected reopen");
@@ -91,6 +97,7 @@ export function registerSubmissionReviewCases(): void {
   });
   void test("Head request changes returns reason to Lead", async () => {
     await openLeadReport();
+    await continueToWriteStep();
     await prepareSubmission();
     await submitReport();
     const reason = "E2E reviewer requires a clearer delivery outcome";
@@ -146,6 +153,7 @@ export function registerSubmissionReviewCases(): void {
       await close(session);
     }
     await reload();
+    await continueToWriteStep();
     await waitText(reason);
     const contents = await roleText("region", "Reviewer feedback");
     assert(contents.includes(reason));

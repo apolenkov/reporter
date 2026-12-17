@@ -46,6 +46,7 @@ import { registerE2eHooks } from "./fixtures.js";
 import { assertFocused } from "./focus.js";
 import {
   ARCHIVED_FILL_FIXTURE,
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   roleText,
   saveDraft,
@@ -62,6 +63,7 @@ registerE2eHooks();
 
 void test("published lineage disables Fill from without a write", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   // Continue is now the "In progress" outcome of the prior-plan question.
   const question = {
     role: "group",
@@ -74,6 +76,7 @@ void test("published lineage disables Fill from without a write", async () => {
   );
   await saveDraft();
   await reload();
+  await continueToWriteStep();
   await waitButton("Fill from most recent submitted period");
   await clearRequests();
   for (const name of [
@@ -91,6 +94,7 @@ void test("published lineage disables Fill from without a write", async () => {
 void test("Fill from without submitted history explains the disabled action", async (context) => {
   await prepareE2eData("minimal", context.signal);
   await openLeadReport();
+  await continueToWriteStep();
   await waitText("Minimal editable report item");
   await clearRequests();
   const fillRef = await refFor("button", "Fill from most recent submitted period");
@@ -110,6 +114,7 @@ void test("Fill from without submitted history explains the disabled action", as
 void test("archived-only history explains Fill from and preserves the draft after cancellation", async (context) => {
   await prepareE2eData("minimal", context.signal, "archived-fill-only");
   await openLeadReport();
+  await continueToWriteStep();
   const current = "Edit text: Minimal editable report item, This week";
   await waitButton(current);
   await clearRequests();
@@ -160,6 +165,7 @@ void test("archived-only history explains Fill from and preserves the draft afte
   await findRole("button", current, "text");
   await assertNoReportWrites();
   await reload();
+  await continueToWriteStep();
   await waitButton(current);
   assert.equal(await getAttr(await refFor("switch", archiveSwitch), "aria-checked"), "false");
   await findRole("button", picker, "click");
@@ -333,9 +339,11 @@ void test("report chat questions, clarification, retry and sources stay read-onl
 
 void test("report chat reload clears its exchange while the saved draft persists", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   await addMarker("E2E persisted chat marker");
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
   await reload();
+  await continueToWriteStep();
   await revealAndWaitButton("Retry report chat availability check");
   await findRole("button", "Retry report chat availability check", "text");
   await command(["network", "unroute", AVAILABILITY_ROUTE]);
@@ -353,6 +361,7 @@ void test("report chat reload clears its exchange while the saved draft persists
   await command(["network", "unroute", SINGLE_AVAILABILITY_ROUTE]);
   await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
   await reload();
+  await continueToWriteStep();
   await waitText("E2E persisted chat marker");
   await revealAndWaitButton("Retry report chat availability check");
   await findRole("button", "Retry report chat availability check", "text");

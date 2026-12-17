@@ -6,6 +6,7 @@ import { loginAsHead, openLeadReport } from "../access.js";
 import { command, headSession, open, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
+  continueToWriteStep,
   entryLabel,
   LEAD_FORM_FIXTURE,
   oneRef,
@@ -14,6 +15,7 @@ import {
   type Scope,
   scopeCount,
   waitClosed,
+  waitScope,
 } from "../helpers.js";
 import { registerDialogValidationCases } from "../tests/sections/dialog-validation.js";
 import {
@@ -48,16 +50,17 @@ async function createPublishedLineageDraft(decisionText: string): Promise<void> 
   await createItem(PRODUCT, "Next", nextText, "minimal");
   const form = await openRecordForm(PRODUCT, "Decision");
   assert.ok(
-    (await roleText("group", "Stage")).includes("Planning"),
-    "Decision form lists the product's owned stage",
+    (await roleText("article", `Product ${PRODUCT.name}`)).includes("Planning"),
+    "Decision form shows the product's single owned stage",
   );
   await fillIn(form, "Decision", decisionText);
-  await scopedClick(form, "+ Add impact and deadline");
   await fillIn(form, "Impact", "E2E original published impact");
   await scopedClick(form, "Save decision");
   await waitClosed(form);
   await saveChanges();
-  await clickRef(oneRef(await snapshot(), "button", /^Submit\b/));
+  await clickRef(oneRef(await snapshot(), "button", "Continue to Step 3: Preview & submit"));
+  await waitScope({ role: "region", name: "Report preview before submission" });
+  await clickRef(oneRef(await snapshot(), "button", "Confirm and submit"));
   await waitModal("Confirm submission", "alertdialog");
   await scopedClick({ role: "alertdialog", name: "Confirm submission" }, "Submit");
   await waitText("Report submitted");
@@ -90,6 +93,7 @@ async function publishAndReopenPeriod(): Promise<void> {
   await waitText("Period reopened", session);
   await waitNoModals(session);
   await openLeadReport();
+  await continueToWriteStep();
   await waitText(MINIMAL_CURRENT_TEXT);
   assert.equal(scopeCount(await snapshot(), "textbox", entryLabel(PRODUCT.name, "current")), 1);
 }
@@ -155,6 +159,7 @@ registerRiskDecisionEditingCases();
 void test("reopened published records retain edit and forbid destructive deletion", async (context) => {
   await prepareE2eData("minimal", context.signal);
   await openLeadReport();
+  await continueToWriteStep();
   await waitText(MINIMAL_CURRENT_TEXT);
   const decisionText = "E2E published decision";
   await createPublishedLineageDraft(decisionText);
