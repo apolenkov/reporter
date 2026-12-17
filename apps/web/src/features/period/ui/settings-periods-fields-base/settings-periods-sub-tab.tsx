@@ -4,6 +4,7 @@ import type { AppSettings } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useServerSeededDraft } from "../../../../shared/hooks/drafts/use-server-seeded-draft";
 import { CheckIcon, useUpdateSettingsMut } from "../../../../shared/ui/settings/settings-tab";
 import { PeriodBaseFields } from "./settings-periods-fields-base";
@@ -16,6 +17,7 @@ function UnifiedActivityViewToggle({
   readonly checked: boolean;
   readonly onCheckedChange: (checked: boolean) => void;
 }) {
+  const t = useTranslations("adminPeriod");
   return (
     <label className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]">
       <input
@@ -26,11 +28,9 @@ function UnifiedActivityViewToggle({
         className="mt-1 h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-accent)]"
       />
       <span>
-        <span className="block font-medium">Unified activity view</span>
+        <span className="block font-medium">{t("settings.unifiedViewTitle")}</span>
         <span className="block text-xs text-[var(--color-muted-foreground)]">
-          Reporters see one section grouped by state (done, in progress, blocked, planned next,
-          deferred) instead of the classic Current week / Next week split. Display only — stored
-          records are unchanged.
+          {t("settings.unifiedViewDescription")}
         </span>
       </span>
     </label>
@@ -48,6 +48,7 @@ function SavePeriodPolicyRow({
   readonly disabled: boolean;
   readonly onSave: () => void;
 }) {
+  const t = useTranslations("adminPeriod");
   return (
     <div className="flex items-center gap-3 pt-2">
       <button
@@ -55,9 +56,9 @@ function SavePeriodPolicyRow({
         onClick={onSave}
         disabled={isSaving || disabled}
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        aria-label="Save period policy"
+        aria-label={t("settings.saveAria")}
       >
-        {isSaving ? "Saving…" : "Save Period Policy"}
+        {isSaving ? t("settings.saving") : t("settings.saveLabel")}
       </button>
       {isSaved && (
         <span
@@ -66,7 +67,7 @@ function SavePeriodPolicyRow({
           aria-live="polite"
         >
           <CheckIcon />
-          Period policy saved
+          {t("settings.saved")}
         </span>
       )}
     </div>
@@ -92,8 +93,9 @@ function toPeriodPolicyPatch(draft: AppSettings) {
 }
 
 function usePeriodPolicyForm(serverSettings: AppSettings) {
+  const t = useTranslations("adminPeriod");
   const { draft, setDraft, markClean } = useServerSeededDraft<AppSettings>(serverSettings);
-  const updateSettingsMut = useUpdateSettingsMut("Period policy");
+  const updateSettingsMut = useUpdateSettingsMut(t("settings.toastLabel"));
   const [showSaved, setShowSaved] = useState(false);
   const [invalidFields, setInvalidFields] = useState<ReadonlySet<string>>(() => new Set());
   const [saveAcknowledgement, setSaveAcknowledgement] = useState<{
@@ -156,6 +158,7 @@ export function PeriodsSubTab({
 }: {
   readonly serverSettings: AppSettings;
 }): JSX.Element {
+  const t = useTranslations("adminPeriod");
   const {
     acceptedServerSeed,
     draft,
@@ -199,7 +202,7 @@ export function PeriodsSubTab({
           className="text-xs text-[var(--color-destructive)]"
           data-testid="period-policy-invalid-hint"
         >
-          Fix the highlighted numeric fields before saving.
+          {t("settings.fixInvalidHint")}
         </p>
       )}
 

@@ -1,5 +1,7 @@
 import type { ReactNode, RefObject, SetStateAction } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { useAppLocale } from "../../../../i18n/provider";
 import type { ItemStatus } from "../../model/item-status/item-status";
 import type {
   ParentActivityOption,
@@ -83,12 +85,19 @@ interface ItemEditDialogHandle {
 
 // The dialog's whole surface. Every editable field clears its own validation
 // error on change, so a corrected field stops complaining before save.
-function buildItemEditHandle(
-  formState: ItemEditFormState,
-  derived: ItemEditDerived,
-  save: ItemEditSave,
-  week: "current" | "next" | undefined,
-): ItemEditDialogHandle {
+function buildItemEditHandle({
+  formState,
+  derived,
+  save,
+  week,
+  locale,
+}: {
+  readonly formState: ItemEditFormState;
+  readonly derived: ItemEditDerived;
+  readonly save: ItemEditSave;
+  readonly week: "current" | "next" | undefined;
+  readonly locale: AppLocale;
+}): ItemEditDialogHandle {
   return {
     dialogSurfaceRef: formState.dialogSurfaceRef,
     requestClose: formState.requestClose,
@@ -132,6 +141,7 @@ function buildItemEditHandle(
         week,
         trimmedNextStepText: formState.nextStepText.trim(),
         trimmedPausedReason: formState.pausedReason.trim(),
+        locale,
       });
       formState.setErrors((previous) => ({
         ...previous,
@@ -152,6 +162,7 @@ function buildItemEditHandle(
 }
 
 export function useItemEditDialog(args: UseItemEditDialogArgs): ItemEditDialogHandle {
+  const locale = useAppLocale();
   // A record dialog reads the open draft's stage memory; outside a lead-form
   // draft there is none, so the selector keeps its empty/sole-stage defaults.
   const stageMemory = useDraftStageMemory();
@@ -176,6 +187,7 @@ export function useItemEditDialog(args: UseItemEditDialogArgs): ItemEditDialogHa
   useInlineEditUnloadGuard(args.presentation === "inline" && formState.dirty);
 
   const derived = deriveItemEditFields({
+    locale,
     isCreate: formState.isCreate,
     item: args.item,
     initial: formState.initial,
@@ -215,5 +227,11 @@ export function useItemEditDialog(args: UseItemEditDialogArgs): ItemEditDialogHa
     onSaveAndAddAnother: formState.isCreate ? args.onSaveAndAddAnother : undefined,
   });
 
-  return buildItemEditHandle(formState, derived, save, args.item === null ? args.week : undefined);
+  return buildItemEditHandle({
+    formState,
+    derived,
+    save,
+    week: args.item === null ? args.week : undefined,
+    locale,
+  });
 }

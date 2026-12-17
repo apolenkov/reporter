@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { LeadInfo } from "../../model/dashboard";
 import { primaryAction } from "../../model/dashboard-leads";
@@ -29,19 +30,26 @@ function reportHref(reportId: string, leadId: string): string {
 
 function QueueLink({
   href,
-  label,
+  action,
   leadName,
 }: {
   readonly href: string;
-  readonly label: "Open" | "Review";
+  readonly action: "open" | "review";
   readonly leadName: string;
 }) {
+  const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
+  const isReview = action === "review";
+  const label = isReview ? t("queue.review") : tc("actions.open");
+  const ariaLabel = isReview
+    ? t("queue.reviewSectionAria", { name: leadName })
+    : t("queue.openSectionAria", { name: leadName });
   return (
     <a
       href={href}
-      aria-label={`${label} ${leadName} report section`}
+      aria-label={ariaLabel}
       className={`inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] ${
-        label === "Review"
+        isReview
           ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
           : "bg-[var(--color-card)] text-[var(--color-brand-accent)] hover:bg-[var(--color-success)]"
       }`}
@@ -56,12 +64,13 @@ export function LeadPrimaryAction({
   reportId,
   onMutated,
 }: LeadQueueActionsProps): JSX.Element {
+  const t = useTranslations("headDashboard");
   const action = primaryAction(lead);
   if (action === "review" || action === "open") {
     return (
       <QueueLink
         href={`${reportHref(reportId, lead.id)}${action === "review" ? "&scope=lead&review=1" : ""}`}
-        label={action === "review" ? "Review" : "Open"}
+        action={action}
         leadName={lead.name}
       />
     );
@@ -77,7 +86,9 @@ export function LeadPrimaryAction({
       />
     );
   }
-  return <span className="text-xs text-[var(--color-muted-foreground)]">Read only</span>;
+  return (
+    <span className="text-xs text-[var(--color-muted-foreground)]">{t("queue.readOnly")}</span>
+  );
 }
 
 function secondaryActionState(lead: LeadInfo): SecondaryActionState {
@@ -114,13 +125,14 @@ function SecondaryActionSet({
 }: LeadQueueActionsProps & {
   readonly actions: SecondaryActionState;
 }) {
+  const t = useTranslations("headDashboard");
   return (
     <div
       className="flex flex-wrap items-center gap-2 [&>a]:h-[var(--dashboard-action-h)] [&>a]:w-[var(--dashboard-detail-action-w)] [&>a]:justify-center [&>button]:h-[var(--dashboard-action-h)] [&>button]:w-[var(--dashboard-detail-action-w)] [&>button]:justify-center"
-      aria-label="Reporter actions"
+      aria-label={t("queue.reporterActionsAria")}
     >
       {actions.showOpen ? (
-        <QueueLink href={reportHref(reportId, lead.id)} label="Open" leadName={lead.name} />
+        <QueueLink href={reportHref(reportId, lead.id)} action="open" leadName={lead.name} />
       ) : null}
       {actions.showRemind && lead.reminderRuleId !== null ? (
         <RemindLeadButton
@@ -155,12 +167,13 @@ export function LeadSecondaryActions({
   reportId,
   onMutated,
 }: LeadQueueActionsProps): JSX.Element {
+  const t = useTranslations("headDashboard");
   const actions = secondaryActionState(lead);
 
   if (!hasSecondaryAction(actions)) {
     return (
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        No additional actions for this state.
+        {t("queue.noAdditionalActions")}
       </span>
     );
   }

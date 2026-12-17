@@ -1,8 +1,9 @@
 "use client";
 
 import { Maximize2, Minimize2 } from "lucide-react";
-import type { Ref } from "react";
-import type { JSX } from "react";
+import type { JSX, Ref } from "react";
+
+import { useTranslations } from "../../../../i18n/provider";
 
 interface SlideFullscreenButtonProps {
   readonly isFullscreen: boolean;
@@ -19,6 +20,7 @@ export function SlideFullscreenButton({
   variant = "default",
   buttonRef,
 }: SlideFullscreenButtonProps): JSX.Element | null {
+  const t = useTranslations("siteSlides");
   if (variant === "floating" && !isFullscreen) return null;
 
   // Floating overlay keeps its labeled pill; the in-toolbar default is an
@@ -29,7 +31,7 @@ export function SlideFullscreenButton({
       ? "btn-press fixed top-4 right-4 z-[var(--layer-popover)] inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-[var(--color-card)] px-4 py-1.5 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-foreground)] shadow-lg transition-colors hover:bg-[var(--color-surface-hover)]"
       : "btn-press inline-flex h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)]";
 
-  const label = isFullscreen ? "Exit fullscreen" : "Enter fullscreen";
+  const label = isFullscreen ? t("fullscreen.exit") : t("fullscreen.enter");
 
   return (
     <button
@@ -48,7 +50,7 @@ export function SlideFullscreenButton({
       )}
       {/* The self-gate above means a rendered floating variant is always
           fullscreen — the pill only ever needs to offer "Exit". */}
-      {variant === "floating" && " Exit"}
+      {variant === "floating" && ` ${t("fullscreen.exitShort")}`}
     </button>
   );
 }

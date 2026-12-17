@@ -1,6 +1,8 @@
 import { Lock } from "lucide-react";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import { STAGE_ICONS, STATUS_CONFIG } from "../../model/lead-submit-readiness/stage-chip-config";
 import { stageShortLabel } from "../../model/stage-ownership/stage-tags";
 import type { StageAssignment } from "../../model/status-overview-next-step/types";
@@ -32,12 +34,14 @@ export function StageChipContent({
   readonly stage: StageAssignment;
   readonly isLocked: boolean;
 }): JSX.Element {
+  const locale = useAppLocale();
+  const displayName = stageDisplayName(stage.stageName, locale);
   return (
     <>
       <span className="flex min-w-0 items-center gap-2 truncate lg:gap-1.5">
         <StageIconGlyph stageName={stage.stageName} />
-        <span className="min-w-0 truncate xl:hidden">{stageShortLabel(stage.stageName)}</span>
-        <span className="hidden whitespace-nowrap xl:inline">{stage.stageName}</span>
+        <span className="min-w-0 truncate xl:hidden">{stageShortLabel(displayName)}</span>
+        <span className="hidden whitespace-nowrap xl:inline">{displayName}</span>
       </span>
       <span
         aria-hidden="true"
@@ -53,11 +57,12 @@ export function StageChipContent({
 }
 
 export function AssigneeLabel({ stage }: { readonly stage: StageAssignment }): JSX.Element {
+  const t = useTranslations("leadOverview");
   const isMine = stage.ownership === "mine";
   return (
     <span
       className="block max-w-full truncate text-xs"
-      title={stage.assignee ?? "Unassigned"}
+      title={stage.assignee ?? t("sh.un")}
       style={{
         color: isMine ? "var(--color-brand-accent)" : "var(--color-muted-foreground)",
         fontWeight: isMine ? ASSIGNEE_FONT_WEIGHT_MINE : ASSIGNEE_FONT_WEIGHT_OTHER,

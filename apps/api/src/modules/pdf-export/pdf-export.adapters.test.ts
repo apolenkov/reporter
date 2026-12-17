@@ -22,6 +22,7 @@ describe("PDF export infrastructure adapters", () => {
         jobId: "job-1",
         generation: 1,
         requestedBy: "user-1",
+        locale: "en",
       },
       { traceparent: "trace", correlationId: "correlation" },
     );
@@ -33,6 +34,7 @@ describe("PDF export infrastructure adapters", () => {
         jobId: "job-1",
         generation: 1,
         requestedBy: "user-1",
+        locale: "en",
         traceparent: "trace",
         correlationId: "correlation",
       },
@@ -57,6 +59,7 @@ describe("PDF export infrastructure adapters", () => {
         jobId: "job-1",
         generation: 1,
         requestedBy: "user-1",
+        locale: "ru",
       },
       {},
     );

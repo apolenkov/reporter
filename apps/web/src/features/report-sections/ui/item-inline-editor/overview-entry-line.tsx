@@ -4,6 +4,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@weeklyreport/ui/compon
 import { type JSX, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../i18n/translate";
+import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import { StageIcon, StageToggles } from "../overview-record-context/overview-stages";
 
@@ -13,6 +17,8 @@ function useClearEntry(
   onChange: ItemComposerProps["onChange"],
   onCancel: ItemComposerProps["onCancel"],
 ) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   const revision = useRef(0);
   const clear = () => {
     if (!value.text) {
@@ -22,12 +28,12 @@ function useClearEntry(
     const version = ++revision.current;
     const previous = value.text;
     onChange({ ...value, text: "" });
-    toast("Entry cleared.", {
+    toast(t("en.c"), {
       action: {
-        label: "Undo",
+        label: tc("actions.undo"),
         onClick: () => {
           if (!input.current?.isConnected || input.current.value || revision.current !== version) {
-            toast.error("Can’t put it back now: save or cancel the entry first.");
+            toast.error(t("en.uf"));
             return;
           }
           revision.current++;
@@ -45,16 +51,22 @@ function useClearEntry(
   };
 }
 
-export function entryPlaceholder(
-  week: "current" | "next",
-): "+ What happened this week" | "+ Plan for next week" {
-  return week === "current" ? "+ What happened this week" : "+ Plan for next week";
+export function entryPlaceholder(week: "current" | "next", locale: AppLocale = "en"): string {
+  const t = createTranslatorFor(locale, "leadOverview");
+  return week === "current" ? t("en.pc") : t("en.pn");
 }
 
-export function overviewEntryLabel(name: string, week: "current" | "next"): string {
+export function overviewEntryLabel(
+  name: string,
+  week: "current" | "next",
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "leadOverview");
+  const tc = createTranslatorFor(locale, "common");
+  const weekLabel = week === "current" ? tc("weeks.current") : tc("weeks.next");
   return week === "current"
-    ? `Add what happened — ${name}, This week`
-    : `Plan something — ${name}, Next week`;
+    ? t("en.lc", { name, week: weekLabel })
+    : t("en.lp", { name, week: weekLabel });
 }
 function useEntryFocus() {
   const input = useRef<HTMLTextAreaElement>(null);
@@ -76,17 +88,23 @@ export function OverviewEntryLine({
   onCancel,
   onDetails,
 }: { readonly onDetails: (origin: HTMLElement) => void } & ItemComposerProps): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  const locale = useAppLocale();
   const input = useEntryFocus();
   const [choosing, setChoosing] = useState(false);
   const { changed, clear } = useClearEntry(input, value, onChange, onCancel);
-  const placeholder = entryPlaceholder(target.week);
+  const placeholder = entryPlaceholder(target.week, locale);
   const save = () => {
     if (value.text.trim() && !view.pending && view.canSubmit) onSubmit("save-and-add-another");
   };
 
   return (
     <form
-      aria-label={`Add item for ${target.parent.name}, ${target.week} week`}
+      aria-label={t("en.aa", {
+        name: target.parent.name,
+        week: target.week === "current" ? t("en.wc") : t("en.wn"),
+      })}
       onSubmit={(event) => {
         event.preventDefault();
         save();
@@ -114,7 +132,7 @@ export function OverviewEntryLine({
         ref={input}
         data-overview-focus={`entry:${target.parent.kind}:${target.parent.id}:${target.week}`}
         placeholder={placeholder}
-        aria-label={overviewEntryLabel(target.parent.name, target.week)}
+        aria-label={overviewEntryLabel(target.parent.name, target.week, locale)}
         value={value.text}
         disabled={view.pending}
         className="min-h-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-sm focus-visible:ring-1 focus-visible:ring-ring"
@@ -130,10 +148,10 @@ export function OverviewEntryLine({
             <EntryStages {...{ choosing, setChoosing, value, view, onChange }} />
           )}
           <Button type="button" variant="ghost" onClick={(event) => onDetails(event.currentTarget)}>
-            More details
+            {t("sh.md")}
           </Button>
           <Button type="submit" disabled={view.pending}>
-            Save
+            {tc("actions.save")}
           </Button>
         </div>
       )}
@@ -152,15 +170,17 @@ function EntryStages({
   choosing: boolean;
   setChoosing: (open: boolean) => void;
 }) {
-  const stageName = value.stageNames.join(", ");
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  const stageName = stageDisplayList(value.stageNames, locale);
   return (
     <Popover open={choosing} onOpenChange={setChoosing}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={`Stage: ${stageName}`}
-          title={`Stage: ${stageName}`}
+          aria-label={t("sh.sl", { name: stageName })}
+          title={t("sh.sl", { name: stageName })}
         >
           <StageIcon name={value.stageNames[0] ?? ""} />
         </Button>

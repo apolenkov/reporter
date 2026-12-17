@@ -4,7 +4,6 @@ import { ROLE_HOME_PATH, sessionRoleSchema } from "@weeklyreport/shared";
 import { buildDevLoginHref } from "../../shared/lib/navigation/dev-login-href";
 
 // Homed in shared so login, role-switcher, and api dev-login cannot drift.
-export { ROLE_LABEL } from "@weeklyreport/shared";
 
 // Fallback email when no last-role hint; keyed by DbRole (pre-session lookup).
 export { DEV_LOGIN_EMAIL_BY_ROLE as DEV_EMAIL_FOR_ROLE } from "@weeklyreport/shared";

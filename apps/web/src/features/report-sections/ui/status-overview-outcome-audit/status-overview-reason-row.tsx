@@ -3,6 +3,7 @@
 import { SAFE_TEXT_MAX_LENGTH, safeText } from "@weeklyreport/shared";
 import { type JSX, type SubmitEvent, useContext, useEffect, useId, useRef, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 
 const FOCUS_RING =
@@ -15,6 +16,8 @@ function ReasonActions({
   readonly busy: boolean;
   readonly onCancel: () => void;
 }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   return (
     <>
       <button
@@ -22,7 +25,7 @@ function ReasonActions({
         disabled={busy}
         className={`min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50 ${FOCUS_RING}`}
       >
-        {busy ? "Saving…" : "Save"}
+        {busy ? t("sh.sv2") : tc("actions.save")}
       </button>
       <button
         type="button"
@@ -30,16 +33,18 @@ function ReasonActions({
         onClick={onCancel}
         className={`min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-sm text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50 ${FOCUS_RING}`}
       >
-        Cancel
+        {tc("actions.cancel")}
       </button>
     </>
   );
 }
 
-function reasonError(reason: string, message: string | undefined): string {
-  return reason.trim() === ""
-    ? "One line is enough, but it can’t be empty."
-    : (message ?? "Add a visible reason.");
+function reasonError(
+  reason: string,
+  message: string | undefined,
+  t: AppTranslator<"leadOverview">,
+): string {
+  return reason.trim() === "" ? t("rsn.e") : (message ?? t("rsn.v"));
 }
 
 interface ReasonRowProps {
@@ -56,15 +61,16 @@ function usePendingReason(
   input: React.RefObject<HTMLInputElement | null>,
   reason: string,
 ) {
+  const t = useTranslations("leadOverview");
   const { onReasonDraft } = useContext(OverviewRecordContext);
   useEffect(() => {
     if (!reason.trim()) return;
     onReasonDraft?.(errorId, {
-      label: `Unsaved reason: ${reason}`,
+      label: t("rsn.u", { reason }),
       overviewFocus: `${errorId}-field`,
     });
     return () => onReasonDraft?.(errorId, null);
-  }, [errorId, onReasonDraft, reason, input]);
+  }, [errorId, onReasonDraft, reason, input, t]);
 }
 
 export function ReasonRow({
@@ -75,6 +81,7 @@ export function ReasonRow({
   onSubmit,
   onCancel,
 }: ReasonRowProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   const [reason, setReason] = useState("");
   const [invalid, setInvalid] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -91,7 +98,7 @@ export function ReasonRow({
     if (busy) return;
     const parsed = safeText().safeParse(reason);
     if (!parsed.success) {
-      setInvalid(reasonError(reason, parsed.error.issues[0]?.message));
+      setInvalid(reasonError(reason, parsed.error.issues[0]?.message, t));
       input.current?.focus();
       return;
     }

@@ -8,6 +8,7 @@ import {
 } from "@weeklyreport/ui/components/ui/dialog";
 import { type JSX, type RefObject, useEffect, useRef } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { usePortalTarget } from "./document-body-portal";
 import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
 
@@ -91,7 +92,7 @@ function ConfirmDeleteContent({
   preview,
   subtitle,
   consequence,
-  confirmLabel = "Delete",
+  confirmLabel,
   reversible = false,
   showReversibility = true,
   tone = "destructive",
@@ -101,6 +102,8 @@ function ConfirmDeleteContent({
   triggerRef,
   restoreFocusFallbackRef,
 }: ConfirmDeleteContentProps) {
+  const t = useTranslations("common");
+  const resolvedConfirmLabel = confirmLabel ?? t("actions.delete");
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = usePendingFocusPark(isPending);
   const preventWhilePending = (event: Event) => {
@@ -133,7 +136,7 @@ function ConfirmDeleteContent({
       />
       <ConfirmDeleteActions
         cancelRef={cancelRef}
-        confirmLabel={confirmLabel}
+        confirmLabel={resolvedConfirmLabel}
         tone={tone}
         isPending={isPending}
         onConfirm={onConfirm}
@@ -156,6 +159,7 @@ function ConfirmDeleteBody({
   reversible,
   showReversibility,
 }: ConfirmDeleteBodyProps) {
+  const t = useTranslations("leadRecords");
   return (
     <>
       <DialogTitle asChild>
@@ -185,7 +189,7 @@ function ConfirmDeleteBody({
 
           {showReversibility ? (
             <p className="mt-4 text-xs text-[var(--color-muted-foreground)]">
-              {reversible ? "This can be reversed later." : "This action cannot be undone."}
+              {reversible ? t("shared.dialogs.reversible") : t("shared.dialogs.irreversible")}
             </p>
           ) : null}
         </div>
@@ -218,6 +222,7 @@ function ConfirmDeleteActions({
   onConfirm,
   onCancel,
 }: ConfirmDeleteActionsProps) {
+  const t = useTranslations("common");
   return (
     <div className="mt-5 flex justify-end gap-2">
       <button
@@ -227,7 +232,7 @@ function ConfirmDeleteActions({
         onClick={onCancel}
         disabled={isPending}
       >
-        Cancel
+        {t("actions.cancel")}
       </button>
       <button
         type="button"

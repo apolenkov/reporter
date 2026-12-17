@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type JSX, type ReactElement, type RefObject, useMemo, useState } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
@@ -42,6 +43,7 @@ interface SlideDeckArgs {
 }
 
 function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
+  const locale = useAppLocale();
   const trpc = useTRPC();
 
   const weeklyQ = useQuery(trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {}));
@@ -89,14 +91,19 @@ function useHeadSlideDeck({ reportId, scope, enableActivity }: SlideDeckArgs) {
     if (weeklyQ.data.leadSections.length > 0) {
       const base =
         scope === "product"
-          ? buildProductScopedSlides(weeklyQ.data.leadSections)
-          : weeklyQ.data.leadSections.map((section) => buildSectionSlideModel(section));
+          ? buildProductScopedSlides(weeklyQ.data.leadSections, locale)
+          : weeklyQ.data.leadSections.map((section) => buildSectionSlideModel(section, { locale }));
       return sortSlidesForReview(base);
     }
     if (!needsActivityFallback || activityQ.data?.reportId !== weeklyQ.data.reportId) return [];
-    return sortSlidesForReview(activityQ.data.rows.map((row) => buildActivitySlideModel(row)));
-  }, [weeklyQ.data, activityQ.data, scope, needsActivityFallback]);
-  const slides = useMemo(() => slidesForDensity(documentSlides, "document"), [documentSlides]);
+    return sortSlidesForReview(
+      activityQ.data.rows.map((row) => buildActivitySlideModel(row, locale)),
+    );
+  }, [weeklyQ.data, activityQ.data, scope, needsActivityFallback, locale]);
+  const slides = useMemo(
+    () => slidesForDensity(documentSlides, "document", locale),
+    [documentSlides, locale],
+  );
 
   return {
     weeklyQ,
@@ -121,14 +128,15 @@ interface SlideDeckState {
 function slideDeckFallback(
   state: SlideDeckState,
   toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"],
+  t: AppTranslator<"siteSlides">,
 ): ReactElement | null {
   if (state.isWeeklyLoading) return <SlideSkeleton mode="head" toolbar={toolbar} />;
 
   if (state.isWeeklyError) {
     return (
       <SlideEmptyState
-        title="Slides could not load"
-        message="Refresh the page after the weekly report is available."
+        title={t("empty.loadErrorTitle")}
+        message={t("empty.headLoadErrorMessage")}
       />
     );
   }
@@ -136,8 +144,8 @@ function slideDeckFallback(
   if (!state.hasPeriod) {
     return (
       <SlideEmptyState
-        title="No active deck"
-        message="There is no open or reopened report period to assemble into slides."
+        title={t("empty.noActiveDeckTitle")}
+        message={t("empty.noActiveDeckMessage")}
       />
     );
   }
@@ -149,8 +157,8 @@ function slideDeckFallback(
   if (state.isActivityError) {
     return (
       <SlideEmptyState
-        title="Slides could not load"
-        message="Refresh the page after the weekly report is available."
+        title={t("empty.loadErrorTitle")}
+        message={t("empty.headLoadErrorMessage")}
       />
     );
   }
@@ -177,6 +185,7 @@ export function HeadSlidesClient({
   isFullscreen,
   onToggle,
 }: HeadSlidesClientProps = {}): JSX.Element {
+  const t = useTranslations("siteSlides");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const { weeklyQ, activityQ, needsActivityFallback, activityMismatch, slides } = useHeadSlideDeck({
@@ -197,6 +206,7 @@ export function HeadSlidesClient({
       isActivityError: activityQ.isError,
     },
     isFullscreen !== undefined && onToggle !== undefined ? "none" : "fullscreen",
+    t,
   );
   if (fallback) return fallback;
 

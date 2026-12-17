@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
 import { SearchInput } from "../../../../shared/ui/search/search-input";
@@ -91,6 +92,7 @@ function ProductsTabDialogs({
   setPendingArchive,
   confirmArchive,
 }: ProductsTabDialogsProps) {
+  const t = useTranslations("adminCore");
   return (
     <>
       {showDialog && (
@@ -110,11 +112,11 @@ function ProductsTabDialogs({
 
       <ConfirmDeleteDialog
         open={pendingArchive !== null}
-        title="Archive product?"
+        title={t("products.archiveTitle")}
         preview={pendingArchive?.name ?? ""}
-        subtitle="Reporter assignments and stage data are preserved."
-        consequence="The product will disappear from active forms and dashboards until restored."
-        confirmLabel="Archive"
+        subtitle={t("products.archiveSubtitle")}
+        consequence={t("products.archiveConsequence")}
+        confirmLabel={t("products.archive")}
         reversible
         onConfirm={confirmArchive}
         onCancel={() => setPendingArchive(null)}
@@ -138,26 +140,27 @@ function ProductsTabHeader({
   onLocalSearchChange,
   onAdd,
 }: ProductsTabHeaderProps) {
+  const t = useTranslations("adminCore");
   return (
     <TabHeader
-      title="Products"
-      description="Active and archived products. Filter narrows this list; Search reports opens any product or report."
-      count={`${activeCount} active · ${archivedCount} archived`}
+      title={t("products.title")}
+      description={t("products.description")}
+      count={t("products.count", { activeCount, archivedCount })}
       search={
         <>
           <TabSearch
             value={localSearch}
             onChange={onLocalSearchChange}
-            label="Filter this list"
-            placeholder="Product name…"
+            label={t("products.filterLabel")}
+            placeholder={t("products.filterPlaceholder")}
             testId="products-local-search"
           />
           <div className="flex flex-col gap-1 sm:w-72">
-            <FieldCaption>Search reports</FieldCaption>
+            <FieldCaption>{t("products.searchReportsLabel")}</FieldCaption>
             <div className="relative">
               <SearchInput
                 scope="all"
-                placeholder="Any product or report…"
+                placeholder={t("products.searchReportsPlaceholder")}
                 className="[&_input]:pl-9"
               />
               <Search
@@ -173,10 +176,10 @@ function ProductsTabHeader({
           type="button"
           onClick={onAdd}
           className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
-          aria-label="Add new product"
+          aria-label={t("products.addAria")}
         >
           <PlusIcon />
-          Add product
+          {t("products.add")}
         </button>
       }
     />

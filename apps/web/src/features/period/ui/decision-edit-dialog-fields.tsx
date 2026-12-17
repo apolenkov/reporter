@@ -4,6 +4,7 @@ import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { RecordTextareaField } from "../../../shared/ui/forms/record-textarea-field";
 import type { ParentActivityOption, Product, RecordParent } from "../../report-sections";
 import { ParentPicker, StageStep } from "../../report-sections";
@@ -69,25 +70,23 @@ function DecisionTextField({
   textError,
   textRef,
 }: Pick<DecisionProseColumnProps, "text" | "onTextChange" | "textError" | "textRef">) {
+  const t = useTranslations("leadPeriod");
   return (
     <RecordTextareaField
       id="dec-text"
-      label="Decision"
+      label={t("decision.labelDecision")}
       required
       value={text}
       onChange={onTextChange}
       error={textError}
-      placeholder="e.g. Approve hiring of 2 SDETs in Q3…"
+      placeholder={t("decision.placeholder")}
       minHeightPx={60}
       focusOnMount
       textareaRef={textRef}
       characterLimit={SAFE_TEXT_MAX_LENGTH}
       fill={false}
       hint={
-        <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">
-          The choice you need leadership to make — phrase it as a yes/no or short statement, not a
-          discussion topic.
-        </p>
+        <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t("decision.hint")}</p>
       }
     />
   );
@@ -97,6 +96,7 @@ function DecisionDeadlineField({
   deadline,
   onDeadlineChange,
 }: Pick<DecisionProseColumnProps, "deadline" | "onDeadlineChange">) {
+  const t = useTranslations("leadPeriod");
   // ISO dates compare lexicographically; en-CA formats the local day as such.
   const isPast = deadline !== "" && deadline < new Date().toLocaleDateString("en-CA");
   return (
@@ -105,7 +105,7 @@ function DecisionDeadlineField({
         className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
         htmlFor="dec-deadline"
       >
-        Deadline
+        {t("decision.deadline")}
       </label>
       <input
         id="dec-deadline"
@@ -123,19 +123,12 @@ function DecisionDeadlineField({
           role="status"
           className="mt-1 text-xs text-[var(--color-muted-foreground)]"
         >
-          Deadline is in the past.
+          {t("decision.deadlinePast")}
         </p>
       ) : null}
     </div>
   );
 }
-
-const IMPACT_LATER_HINT = (
-  <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">
-    Optional for now. Only you see this decision until its impact is filled in, and the report
-    cannot be submitted without it.
-  </p>
-);
 
 function DecisionProseColumn({
   text,
@@ -150,6 +143,10 @@ function DecisionProseColumn({
   impactRef,
   impactOptional,
 }: DecisionProseColumnProps) {
+  const t = useTranslations("leadPeriod");
+  const impactLaterHint = (
+    <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t("decision.impactLater")}</p>
+  );
   return (
     <div className="flex flex-1 flex-col gap-4">
       <DecisionTextField
@@ -163,13 +160,13 @@ function DecisionProseColumn({
 
       <RecordTextareaField
         id="dec-impact"
-        label="Impact"
+        label={t("decision.labelImpact")}
         required={!impactOptional}
-        hint={impactOptional ? IMPACT_LATER_HINT : undefined}
+        hint={impactOptional ? impactLaterHint : undefined}
         value={impact}
         onChange={onImpactChange}
         error={impactError}
-        placeholder="What changes when this is decided?"
+        placeholder={t("decision.impactPlaceholder")}
         minHeightPx={50}
         textareaRef={impactRef}
         characterLimit={SAFE_TEXT_MAX_LENGTH}
@@ -191,10 +188,11 @@ function DecisionClassificationColumn({
   headerProductName,
   onStageChange,
 }: DecisionClassificationColumnProps) {
+  const t = useTranslations("leadPeriod");
   return (
     <div className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] p-4">
       <span className="block text-xs font-semibold tracking-wide text-[var(--color-muted-foreground)] uppercase">
-        Classification
+        {t("decision.classification")}
       </span>
 
       <ParentPicker
@@ -215,8 +213,8 @@ function DecisionClassificationColumn({
           error={stageError}
           deadEndNotice={
             headerProductName
-              ? `No stages assigned on ${headerProductName} — contact admin.`
-              : "No stages assigned — contact admin."
+              ? t("decision.deadEndWith", { name: headerProductName })
+              : t("decision.deadEnd")
           }
           onChange={(next) => onStageChange([...next])}
         />

@@ -1,6 +1,7 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useId, useState } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import type { Parent, StatusOverviewRecordTarget } from "../../../../../report-sections";
 import type { RetainedRecordCopy } from "./retained-record-copy";
 
@@ -23,11 +24,14 @@ function CopyDestination({
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
+  const t = useTranslations("leadRecords");
+  const kindLabel = (kind: string) =>
+    kind === "product" ? t("overview.retained.kindProduct") : t("overview.retained.kindActivity");
   const id = useId();
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium">
-        Add to
+        {t("overview.retained.addTo")}
       </label>
       <select
         id={id}
@@ -37,16 +41,19 @@ function CopyDestination({
         onChange={(event) => onChange(event.target.value)}
         className="min-h-[var(--touch-target-min)] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >
-        <option value="">Choose a current product or activity</option>
+        <option value="">{t("overview.retained.chooseTarget")}</option>
         {targets.map((target) => (
           <option key={`${target.kind}:${target.id}`} value={`${target.kind}:${target.id}`}>
-            {target.name} ({target.kind})
+            {t("overview.retained.targetOption", {
+              name: target.name,
+              kind: kindLabel(target.kind),
+            })}
           </option>
         ))}
       </select>
       {targets.length === 0 && (
         <p className="text-sm text-[var(--color-muted-foreground)]">
-          No eligible product or activity is available in this report.
+          {t("overview.retained.noTargets")}
         </p>
       )}
     </div>
@@ -61,13 +68,16 @@ function CopySourceDescription({
 }: Pick<CopyFormProps, "copy" | "sourceLabel" | "sourceReason"> & {
   readonly headingId: string;
 }) {
+  const t = useTranslations("leadRecords");
+  const kind =
+    copy.kind === "risk" ? t("overview.retained.kindRisk") : t("overview.retained.kindDecision");
   return (
     <>
       <h2 id={headingId} className="text-base font-semibold text-[var(--color-foreground)]">
-        Copy retained {copy.kind}
+        {t("overview.retained.title", { kind })}
       </h2>
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        From your report: {sourceLabel}. The source stays unchanged.
+        {t("overview.retained.fromReport", { label: sourceLabel })}
       </p>
       <p className="text-sm text-[var(--color-muted-foreground)]">{sourceReason}</p>
       <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{copy.input.text}</p>
@@ -76,6 +86,11 @@ function CopySourceDescription({
 }
 
 export function RetainedRecordCopyForm(props: CopyFormProps): JSX.Element {
+  const t = useTranslations("leadRecords");
+  const copyKind =
+    props.copy.kind === "risk"
+      ? t("overview.retained.kindRisk")
+      : t("overview.retained.kindDecision");
   const { copy, targets, blockedReason, onOpen, onDismiss } = props;
   const headingId = useId();
   const [selected, setSelected] = useState("");
@@ -91,10 +106,7 @@ export function RetainedRecordCopyForm(props: CopyFormProps): JSX.Element {
       })
     )
       onDismiss();
-    else
-      setError(
-        "The current context changed. Check the report and choose an available product or activity.",
-      );
+    else setError(t("overview.retained.contextChanged"));
   };
   return (
     <section
@@ -116,8 +128,7 @@ export function RetainedRecordCopyForm(props: CopyFormProps): JSX.Element {
         }}
       />
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        Review the copied details and current stages in the form. Nothing is added until you choose
-        Save.
+        {t("overview.retained.reviewNote")}
       </p>
       {blockedReason && (
         <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
@@ -131,10 +142,10 @@ export function RetainedRecordCopyForm(props: CopyFormProps): JSX.Element {
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={!!blockedReason || !target} onClick={open}>
-          Review copied {copy.kind}
+          {t("overview.retained.reviewButton", { kind: copyKind })}
         </Button>
         <Button type="button" variant="outline" onClick={onDismiss}>
-          Dismiss copy
+          {t("overview.retained.dismiss")}
         </Button>
       </div>
     </section>

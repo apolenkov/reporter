@@ -1,5 +1,7 @@
 import type { JSX } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { printStatusColor, TEXT_PRIMARY, TEXT_SECONDARY } from "./print-report-theme";
 
 // Error heading uses the blocked/danger red from the print status palette.
@@ -25,9 +27,11 @@ export const SHELL_STYLE = {
 
 interface PrintReportShellProps {
   readonly reportId: string;
+  readonly locale?: AppLocale;
 }
 
-export function ErrorShell({ reportId }: PrintReportShellProps): JSX.Element {
+export function ErrorShell({ reportId, locale = "en" }: PrintReportShellProps): JSX.Element {
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <main
       id="main-content"
@@ -43,11 +47,9 @@ export function ErrorShell({ reportId }: PrintReportShellProps): JSX.Element {
           color: ERROR_HEADING_COLOR,
         }}
       >
-        Report could not be rendered
+        {t("errorTitle")}
       </h1>
-      <p style={{ color: TEXT_SECONDARY }}>
-        Report {reportId} failed to load and cannot be exported.
-      </p>
+      <p style={{ color: TEXT_SECONDARY }}>{t("errorBody", { reportId })}</p>
     </main>
   );
 }

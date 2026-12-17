@@ -9,7 +9,6 @@ interface NavBarModel {
   readonly visibleLinks: readonly NavLink[];
   readonly initials: string;
   readonly userName: string | null;
-  readonly homeLabel: string;
   readonly identityMeta: string;
   readonly sessionLoading: boolean;
 }
@@ -55,15 +54,21 @@ function initialsForUser(user: SessionUser): string {
   });
 }
 
-function buildIdentityMeta(
-  organization: SessionOrganization,
-  user: SessionUser,
-  role: Role | null,
-  loading: boolean,
-): string {
+function buildIdentityMeta({
+  organization,
+  user,
+  role,
+  loading,
+  roleLabel,
+}: {
+  readonly organization: SessionOrganization;
+  readonly user: SessionUser;
+  readonly role: Role | null;
+  readonly loading: boolean;
+  readonly roleLabel: (role: Role) => string;
+}): string {
   const organizationName = !loading && organization !== null ? organization.shortName : null;
-  const roleLabel = role ? ROLE_LABEL[role] : null;
-  return [organizationName, user?.reportingGroupName, roleLabel]
+  return [organizationName, user?.reportingGroupName, role ? roleLabel(role) : null]
     .filter((part): part is string => Boolean(part))
     .join(" · ");
 }
@@ -74,12 +79,14 @@ export function buildNavBarModel({
   sessionLoading,
   hydrated,
   productFeedbackInboxEnabled = false,
+  roleLabel = (role) => ROLE_LABEL[role],
 }: {
   readonly user: SessionState["user"];
   readonly organization: SessionState["organization"];
   readonly sessionLoading: boolean;
   readonly hydrated: boolean;
   readonly productFeedbackInboxEnabled?: boolean;
+  readonly roleLabel?: (role: Role) => string;
 }): NavBarModel {
   const visible = resolveVisibleSession(user, organization, sessionLoading, hydrated);
   const role: Role | null = visible.user?.role ?? null;
@@ -89,8 +96,13 @@ export function buildNavBarModel({
     visibleLinks: linksForRole(role, productFeedbackInboxEnabled),
     initials: initialsForUser(visible.user),
     userName: visible.user?.name ?? null,
-    homeLabel: visible.user ? `${visible.user.name} home` : "Profile loading",
-    identityMeta: buildIdentityMeta(visible.organization, visible.user, role, visible.loading),
+    identityMeta: buildIdentityMeta({
+      organization: visible.organization,
+      user: visible.user,
+      role,
+      loading: visible.loading,
+      roleLabel,
+    }),
     sessionLoading: visible.loading,
   };
 }

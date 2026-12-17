@@ -209,6 +209,7 @@ describe("PdfExportProcessor.onModuleInit", () => {
         artifactUrl: null,
       }),
       requestedBy: identityA.requestedBy,
+      locale: "ru",
     };
     const writes = {
       markFailed: vi

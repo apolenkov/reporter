@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type JSX, useEffect, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useSession } from "../../../../shared/lib/auth/session-provider";
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
 import { webEnv } from "../../../../shared/lib/runtime/web-env";
@@ -23,6 +24,8 @@ const Agentation = dynamic(
 );
 
 export function ProductFeedbackWidget(): JSX.Element | null {
+  const t = useTranslations("headFeedback");
+  const tc = useTranslations("common");
   const { user } = useSession();
   const enabled = webEnv.productFeedback();
   const pathname = usePathname();
@@ -67,16 +70,16 @@ export function ProductFeedbackWidget(): JSX.Element | null {
           className="fixed right-6 bottom-24 z-[2147483646] w-[min(24rem,calc(100vw-3rem))] shadow-lg"
           variant="destructive"
         >
-          <AlertTitle>Feedback status unknown</AlertTitle>
+          <AlertTitle>{t("widget.unknownTitle")}</AlertTitle>
           <AlertDescription>
-            <p>Could not confirm that feedback was saved. Your annotation is still here.</p>
+            <p>{t("widget.unknownBody")}</p>
             <Button
               disabled={!delivery.canRetry || delivery.retrying}
               size="sm"
               variant="outline"
               onClick={delivery.retry}
             >
-              {delivery.retrying ? "Checking…" : "Retry"}
+              {delivery.retrying ? t("widget.checking") : tc("actions.retry")}
             </Button>
           </AlertDescription>
         </Alert>

@@ -2,6 +2,7 @@
 
 import { type JSX, type KeyboardEvent, useEffect, useRef } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { useDiscardGuard } from "../../../../../../shared/ui/dialogs/use-discard-guard";
 import { useInlineEditUnloadGuard } from "../../../../../report-sections/client";
 import { isPlanInputEdited } from "./overview-plan-command";
@@ -35,15 +36,17 @@ function OutcomeSaveButton({
   pending,
   disabled,
 }: Pick<ComposerProps, "state" | "pending"> & { readonly disabled: boolean }) {
+  const t = useTranslations("leadRecords");
   if (state.mode !== "restore" && state.fields.outcome === null) return null;
-  const label = state.mode === "restore" ? "Restore plan" : "Save outcome";
+  const label =
+    state.mode === "restore" ? t("overview.plan.restorePlan") : t("overview.plan.saveOutcome");
   return (
     <button
       type="submit"
       disabled={disabled}
       className={`${BUTTON} bg-[var(--color-primary)] font-semibold text-[var(--color-primary-foreground)]`}
     >
-      {pending ? "Saving outcome…" : label}
+      {pending ? t("overview.plan.savingOutcome") : label}
     </button>
   );
 }
@@ -78,17 +81,19 @@ function ComposerActions({
   readonly canSubmit: boolean;
   readonly onCancel: () => void;
 }) {
+  const common = useTranslations("common");
   return (
     <div className="flex flex-wrap gap-2">
       <OutcomeSaveButton state={state} pending={pending} disabled={!canSubmit} />
       <button type="button" disabled={pending} className={BUTTON} onClick={onCancel}>
-        Cancel
+        {common("actions.cancel")}
       </button>
     </div>
   );
 }
 
 export function OverviewPlanComposer(props: ComposerProps): JSX.Element {
+  const t = useTranslations("leadRecords");
   useInlineEditUnloadGuard(isPlanInputEdited(props.state));
   const firstChoice = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -102,7 +107,7 @@ export function OverviewPlanComposer(props: ComposerProps): JSX.Element {
     pending,
   );
   const restore = state.mode === "restore";
-  const title = restore ? "Restore plan" : "Resolve plan";
+  const title = restore ? t("overview.plan.restorePlan") : t("overview.plan.resolvePlan");
   const canSubmit = !pending && !blockedReason && !recoveryReason;
   const choices = state.unitKey === null ? CHOICES : ACTIVE_ITEM_CHOICES;
   return (
@@ -128,9 +133,7 @@ export function OverviewPlanComposer(props: ComposerProps): JSX.Element {
               onChange={props.onChange}
             />
           ) : (
-            <p className="text-sm">
-              Restore the state before cancellation. The audit history is retained.
-            </p>
+            <p className="text-sm">{t("overview.plan.restoreInfo")}</p>
           )}
         </fieldset>
         <ComposerMessages

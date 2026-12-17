@@ -1,7 +1,10 @@
+"use client";
+
 import type { RecordCommentView } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import type { AccordionReviewContext } from "../../../model/report-review-model";
 import type { RecordCommentAnchor } from "../record-comments";
 import { RecordComments } from "../record-comments";
@@ -22,6 +25,7 @@ export function ReviewedRow({
   };
   readonly children: ReactNode;
 }): JSX.Element {
+  const t = useTranslations("leadRecords");
   // Mount comment controls only when comments exist or the record is reviewable.
   const hasReviewContent = (record.comments?.length ?? 0) > 0 || (record.canReview ?? false);
   return (
@@ -36,7 +40,9 @@ export function ReviewedRow({
           currentUserId={review.currentUserId}
           isAdmin={review.isAdmin}
           subject={subject}
-          subjectReference={anchor.riskId ? `risk ${anchor.riskId}` : undefined}
+          subjectReference={
+            anchor.riskId ? t("review.comments.subjectRisk", { id: anchor.riskId }) : undefined
+          }
           onMutated={review.onMutated}
         />
       ) : null}

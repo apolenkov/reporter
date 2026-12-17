@@ -1,6 +1,7 @@
 import { isReopenAutoCloseNote } from "@weeklyreport/shared";
 import { type JSX, type Ref, useEffect, useRef } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import {
   formatDateTime,
   formatPeriodRangeWithYear,
@@ -36,12 +37,6 @@ function isSystemClosed(r: ReopenRequest): boolean {
   return r.status === "rejected" && isReopenAutoCloseNote(r.reviewNote);
 }
 
-const STATUS_LABEL: Record<ReopenRequest["status"], string> = {
-  pending: "Pending",
-  approved: "Approved",
-  rejected: "Rejected",
-};
-
 const STATUS_PALETTE: Record<ReopenRequest["status"], string> = {
   pending: "bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk-fg)]",
   approved: "bg-[var(--color-success)] text-[var(--color-brand-accent)]",
@@ -50,12 +45,35 @@ const STATUS_PALETTE: Record<ReopenRequest["status"], string> = {
 
 const NEUTRAL_PALETTE = "bg-[var(--color-surface-hover)] text-[var(--color-muted-foreground)]";
 
-function formatPeriod(periodStart: string, periodEnd: string, label: string | null): string {
-  return joinPeriodLabel(label, formatPeriodRangeWithYear(periodStart, periodEnd));
+function formatPeriod(
+  periodStart: string,
+  periodEnd: string,
+  label: string | null,
+  locale: "en" | "ru",
+): string {
+  return joinPeriodLabel(label, formatPeriodRangeWithYear(periodStart, periodEnd, locale), locale);
+}
+
+const REOPEN_STATUS_KEYS = {
+  pending: "review.reopen.pending",
+  approved: "review.reopen.approved",
+  rejected: "review.reopen.rejected",
+} as const;
+
+function reopenStatusLabel(
+  request: ReopenRequest,
+  systemClosed: boolean,
+  t: AppTranslator<"leadRecords">,
+): string {
+  if (systemClosed) return t("review.reopen.autoClosed");
+  return t(REOPEN_STATUS_KEYS[request.status]);
 }
 
 function ReopenRequestMeta({ request: r }: { readonly request: ReopenRequest }) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   const systemClosed = isSystemClosed(r);
+  const statusLabel = reopenStatusLabel(r, systemClosed, t);
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -66,25 +84,27 @@ function ReopenRequestMeta({ request: r }: { readonly request: ReopenRequest }) 
         <span
           className={`rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${systemClosed ? NEUTRAL_PALETTE : STATUS_PALETTE[r.status]}`}
         >
-          {systemClosed ? "Auto-closed" : STATUS_LABEL[r.status]}
+          {statusLabel}
         </span>
       </div>
       <div className="text-xs text-[var(--color-muted-foreground)]">
-        {formatPeriod(r.report.periodStart, r.report.periodEnd, r.report.weekLabel)}
-        {" · requested "}
-        {formatDateTime(r.createdAt)}
+        {formatPeriod(r.report.periodStart, r.report.periodEnd, r.report.weekLabel, locale)}
+        {t("review.reopen.requestedSuffix")}
+        {formatDateTime(r.createdAt, locale)}
       </div>
     </div>
   );
 }
 
 function ReopenRequestNotes({ request: r }: { readonly request: ReopenRequest }) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   return (
     <>
       {r.reason && (
         <div className="mt-3 rounded-[var(--radius)] bg-[var(--color-surface-hover)] p-3 text-sm text-[var(--color-foreground)]">
           <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-            Reason
+            {t("review.reopen.reason")}
           </div>
           <div className="mt-1 whitespace-pre-wrap">{r.reason}</div>
         </div>
@@ -93,12 +113,12 @@ function ReopenRequestNotes({ request: r }: { readonly request: ReopenRequest })
       {r.status !== "pending" && r.reviewNote && (
         <div className="mt-3 rounded-[var(--radius)] border border-[var(--color-border)] p-3 text-sm">
           <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-            {isSystemClosed(r) ? "System Note" : "Head Comment"}
+            {isSystemClosed(r) ? t("review.reopen.systemNote") : t("review.reopen.headComment")}
           </div>
           <div className="mt-1 whitespace-pre-wrap">{r.reviewNote}</div>
           {r.reviewedBy && r.reviewedAt && (
             <div className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              {r.reviewedBy.name} · {formatDateTime(r.reviewedAt)}
+              {r.reviewedBy.name} · {formatDateTime(r.reviewedAt, locale)}
             </div>
           )}
         </div>
@@ -116,6 +136,7 @@ function RespondButton({
   readonly isSaving: boolean;
   readonly buttonRef: Ref<HTMLButtonElement>;
 }) {
+  const t = useTranslations("leadRecords");
   return (
     <div className="flex gap-2">
       <button
@@ -125,7 +146,7 @@ function RespondButton({
         onClick={onStartRespond}
         className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-3 py-1.5 text-xs font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
       >
-        Respond
+        {t("review.reopen.respond")}
       </button>
     </div>
   );

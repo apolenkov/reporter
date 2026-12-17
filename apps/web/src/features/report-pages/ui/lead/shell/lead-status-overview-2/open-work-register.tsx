@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
 import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-work-register";
 import type { OpenWorkRegisterItem } from "./open-work-register-model";
@@ -7,54 +8,57 @@ import type { OpenWorkRegisterItem } from "./open-work-register-model";
 const ACTION_BUTTON =
   "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:text-[var(--color-muted-foreground)] disabled:hover:bg-transparent";
 
-function sourceLabel(item: OpenWorkRegisterItem): string {
-  return item.occurrence.source === "published" ? "Published" : "Submitted";
+function sourceLabel(item: OpenWorkRegisterItem, t: AppTranslator<"leadRecords">): string {
+  return item.occurrence.source === "published"
+    ? t("overview.openWork.published")
+    : t("overview.openWork.submitted");
 }
 
-function progressLabel(item: OpenWorkRegisterItem): string {
-  if (item.occurrence.item.resolution != null) return "Cancelled";
-  if (item.automaticPauseReason != null) return "Paused";
+function progressLabel(item: OpenWorkRegisterItem, t: AppTranslator<"leadRecords">): string {
+  if (item.occurrence.item.resolution != null) return t("overview.openWork.cancelled");
+  if (item.automaticPauseReason != null) return t("overview.openWork.paused");
   switch (item.occurrence.item.workflowStatus) {
     case "paused":
-      return "Paused";
+      return t("overview.openWork.paused");
     case "postponed":
-      return "Postponed";
+      return t("overview.openWork.postponed");
     case "planned":
-      return "Planned";
+      return t("overview.openWork.planned");
     case "in_progress":
-      return "In progress";
+      return t("overview.openWork.inProgress");
     case "done":
-      return "Done";
+      return t("overview.openWork.done");
   }
 }
 
 function OpenWorkReason({ item }: { readonly item: OpenWorkRegisterItem }) {
+  const t = useTranslations("leadRecords");
   const historical = item.occurrence.item;
   if (historical.resolution != null) {
     return (
       <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-        Cancellation reason: {historical.resolution.reason}
+        {t("overview.openWork.cancellationReason", { reason: historical.resolution.reason })}
       </p>
     );
   }
   if (item.automaticPauseReason != null) {
     return (
       <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-        Pause reason: {item.automaticPauseReason}
+        {t("overview.openWork.pauseReason", { reason: item.automaticPauseReason })}
       </p>
     );
   }
   if (historical.workflowStatus === "paused") {
     return (
       <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-        Pause reason: {historical.pausedReason}
+        {t("overview.openWork.pauseReason", { reason: historical.pausedReason ?? "" })}
       </p>
     );
   }
   if (historical.workflowStatus === "postponed") {
     return (
       <p className="text-xs text-[var(--color-muted-foreground)]">
-        Deferral reason was not recorded.
+        {t("overview.openWork.deferralReasonMissing")}
       </p>
     );
   }
@@ -91,10 +95,11 @@ function TerminalWorkBody({
   readonly disabled: boolean;
   readonly onOpen: (item: OpenWorkRegisterItem) => void;
 }) {
+  const t = useTranslations("leadRecords");
   return (
     <>
       <p className="mb-3 text-sm text-[var(--color-muted-foreground)]">
-        Reopening creates a new occurrence in this report. Historical reports remain unchanged.
+        {t("overview.openWork.reopeningNote")}
       </p>
       <OpenWorkList items={items} disabled={disabled} onOpen={onOpen} />
     </>
@@ -110,11 +115,12 @@ function TerminalWorkHistory({
   readonly disabled: boolean;
   readonly onOpen: (item: OpenWorkRegisterItem) => void;
 }) {
+  const t = useTranslations("leadRecords");
   if (items.length === 0) return null;
   return (
     <details className="border-t border-[var(--color-border-subtle)] pt-2">
       <summary className={`${SUMMARY} text-[var(--color-primary)]`}>
-        Completed and cancelled work ({items.length})
+        {t("overview.openWork.completedAndCancelled", { count: items.length })}
       </summary>
       <TerminalWorkBody items={items} disabled={disabled} onOpen={onOpen} />
     </details>
@@ -130,6 +136,7 @@ function OpenWorkRow({
   readonly disabled: boolean;
   readonly onOpen: (item: OpenWorkRegisterItem) => void;
 }) {
+  const t = useTranslations("leadRecords");
   const historical = item.occurrence.item;
   const parent = item.occurrence.parent;
   return (
@@ -143,13 +150,16 @@ function OpenWorkRow({
         </span>
       </p>
       <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-        {parent.name ?? (parent.kind === "product" ? "Product" : "Activity")}
+        {parent.name ??
+          (parent.kind === "product"
+            ? t("overview.openWork.product")
+            : t("overview.openWork.activity"))}
         {" · "}
-        {progressLabel(item)} · {sourceLabel(item)} · {item.periodLabel}
+        {progressLabel(item, t)} · {sourceLabel(item, t)} · {item.periodLabel}
       </p>
       {historical.nextStepText ? (
         <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-          Last confirmed next step: {historical.nextStepText}
+          {t("overview.openWork.lastNextStep", { text: historical.nextStepText })}
         </p>
       ) : null}
       <OpenWorkReason item={item} />
@@ -167,12 +177,12 @@ function OpenWorkRow({
   );
 }
 
-function summaryLabel(query: OpenWorkRegisterQuery): string {
+function summaryLabel(query: OpenWorkRegisterQuery, t: AppTranslator<"leadRecords">): string {
   const open = query.openItems.length;
   if (open === 0) {
-    return `Completed and cancelled work (${query.terminalItems.length})`;
+    return t("overview.openWork.completedAndCancelled", { count: query.terminalItems.length });
   }
-  return `${open} earlier open ${open === 1 ? "item" : "items"}`;
+  return t("overview.openWork.earlierOpen", { count: open });
 }
 
 function RegisterBody({
@@ -184,13 +194,14 @@ function RegisterBody({
   readonly disabled: boolean;
   readonly onOpen: (item: OpenWorkRegisterItem) => void;
 }) {
+  const t = useTranslations("leadRecords");
   if (query.openItems.length === 0) {
     return <TerminalWorkBody items={query.terminalItems} disabled={disabled} onOpen={onOpen} />;
   }
   return (
     <>
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        Resume or replan work without changing its published history.
+        {t("overview.openWork.resumeBody")}
       </p>
       <OpenWorkList items={query.openItems} disabled={disabled} onOpen={onOpen} />
       <TerminalWorkHistory items={query.terminalItems} disabled={disabled} onOpen={onOpen} />
@@ -209,12 +220,13 @@ export function OpenWorkRegister({
   readonly disabledReason: string | null;
   readonly onOpen: (item: OpenWorkRegisterItem) => void;
 }): JSX.Element | null {
+  const t = useTranslations("leadRecords");
   const openCount = query.openItems.length;
   const hasItems = openCount + query.terminalItems.length > 0;
   if (!hasItems && !query.error) return null;
   return (
     <section
-      aria-label="Open work from earlier periods"
+      aria-label={t("overview.openWork.sectionLabel")}
       aria-busy={query.isLoading}
       className="card-surface px-4"
     >
@@ -222,14 +234,14 @@ export function OpenWorkRegister({
         <div role="alert" className="space-y-2 py-3 text-sm">
           <p>{query.error}</p>
           <button type="button" className={ACTION_BUTTON} onClick={query.retry}>
-            Retry open work
+            {t("overview.openWork.retry")}
           </button>
         </div>
       ) : null}
       {hasItems ? (
         <details>
           <summary className={`${SUMMARY} text-[var(--color-foreground)]`}>
-            {summaryLabel(query)}
+            {summaryLabel(query, t)}
           </summary>
           <div className="space-y-3 pb-4">
             <RegisterBody query={query} disabled={actionsDisabled} onOpen={onOpen} />

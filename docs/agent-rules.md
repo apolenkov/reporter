@@ -27,7 +27,10 @@ the owner's global instructions; it does not replace their decisions.
 | `docs`, `openspec/specs`      | Current product guides/ADRs; requirements and scenarios           |
 
 Reuse existing owners and public contracts; keep tests beside their owner. Read `docs/exemplary-code-standard.md`.
-UI copy in `apps/web/src/**/*.tsx` is English. Required runtime configuration
+UI copy is Russian first and English second. User-visible text in translated
+web files lives only in the typed `ru` and `en` dictionaries (`apps/web/src/i18n/messages`),
+never hardcoded in components; stored values and user-entered text are never
+translated. Required runtime configuration
 fails closed; no silent defaults, new lint exemptions or compatibility layers.
 Comments explain current rationale; use `TODO(<ref>): note` for tracked work.
 

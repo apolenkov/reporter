@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import { AccordionSection } from "../../../../../shared/ui/report-shell/accordion-section";
 import { DecisionsSection } from "../../../../period";
 import type { DecisionEntry, LeadFormLoadedViewModel } from "../../../../report-sections";
@@ -35,6 +36,7 @@ export function LeadFormDecisionsSection({
   summaryOnly,
   stagesForProduct,
 }: LeadFormDecisionsSectionProps): JSX.Element {
+  const t = useTranslations("leadHeader");
   const {
     activityOptions,
     currentUser,
@@ -48,17 +50,19 @@ export function LeadFormDecisionsSection({
       groupExpanded={groupExpanded}
       testId="lead-section-decisions"
       icon={<ChatIcon />}
-      title="Decisions"
+      title={t("toolbar.decisions")}
       titleColor="var(--color-brand-accent)"
       badge={`${decisions.length}`}
       badgeStyle={{
         background: "var(--color-success)",
         color: "var(--color-brand-accent)",
       }}
-      subtitle="Decisions that need leadership attention, with impact and affected stages."
+      subtitle={t("toolbar.decisionsSubtitle")}
       actions={
         !isReadOnly && !summaryOnly ? (
-          <LeadFormAddButton onClick={actions.addDecision}>+ Add decision</LeadFormAddButton>
+          <LeadFormAddButton onClick={actions.addDecision}>
+            {t("toolbar.addDecision")}
+          </LeadFormAddButton>
         ) : null
       }
     >

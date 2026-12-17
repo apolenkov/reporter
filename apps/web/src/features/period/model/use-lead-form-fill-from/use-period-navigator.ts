@@ -4,6 +4,8 @@ import type { PeriodState } from "@weeklyreport/shared";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useId, useMemo } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { copyReportSearchParams } from "../../../../shared/lib/navigation/report-search-params";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { ReportPeriod } from "../../../report-sections";
@@ -27,14 +29,18 @@ interface PeriodListboxOption {
   readonly submitted: boolean;
 }
 
-export function periodLabel(period: {
-  readonly dateRange: string;
-  readonly isCurrent: boolean;
-  readonly periodState?: PeriodState | undefined;
-}): string {
-  if (period.isCurrent) return `${period.dateRange} (Current)`;
+export function periodLabel(
+  period: {
+    readonly dateRange: string;
+    readonly isCurrent: boolean;
+    readonly periodState?: PeriodState | undefined;
+  },
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "leadPeriod");
+  if (period.isCurrent) return t("nav.currentLabel", { range: period.dateRange });
   if (period.periodState === "scheduled") {
-    return `${period.dateRange} (Scheduled)`;
+    return t("nav.scheduledLabel", { range: period.dateRange });
   }
   return period.dateRange;
 }

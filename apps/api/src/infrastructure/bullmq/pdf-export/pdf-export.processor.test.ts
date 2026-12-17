@@ -1,4 +1,4 @@
-import { AUTH_COOKIE_NAME, pdfExportJobSchema } from "@weeklyreport/shared";
+import { AUTH_COOKIE_NAME, LOCALE_COOKIE, pdfExportJobSchema } from "@weeklyreport/shared";
 import type { Job, Queue } from "bullmq";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -365,6 +365,7 @@ describe("PdfExportProcessor.processJob", () => {
         artifactUrl: null,
       }),
       requestedBy,
+      locale: "ru",
     };
     const repository = {
       getExportJob: vi.fn().mockResolvedValue(durableJob),
@@ -426,7 +427,98 @@ describe("PdfExportProcessor.processJob", () => {
       "job-1",
       "user-1",
     );
-    expect(mockService.buildAuthCookies).toHaveBeenCalledWith("fresh-jwt");
+    expect(mockService.buildAuthCookies).toHaveBeenCalledWith("fresh-jwt", "ru");
+  });
+
+  it.each([
+    ["explicit en locale", "en" as const, "en" as const],
+    ["legacy payload without locale", undefined, "ru" as const],
+  ])("forwards the expected print locale cookie for %s", async (_label, jobLocale, expected) => {
+    const { PdfExportService: RealPdfExportService } = await vi.importActual<
+      typeof import("../../../modules/pdf-export/pdf-export-2/pdf-export.service.js")
+    >("../../../modules/pdf-export/pdf-export-2/pdf-export.service.js");
+    const jobId = "759b2767-0f86-41e2-b025-49730ca010e4";
+    const reportId = "659b2767-0f86-41e2-b025-49730ca010e4";
+    const requestedBy = "00000000-0000-4000-8000-00000000aaaa";
+    const durableJob: PdfExportJobRecord = {
+      ...pdfExportJobSchema.parse({
+        jobId,
+        reportId,
+        status: "queued",
+        generation: 1,
+        requestedAt: new Date("2026-06-09T00:00:00Z"),
+        completedAt: null,
+        checksum: null,
+        templateVersion: "phase-2-pdf-v1",
+        artifactUrl: null,
+      }),
+      requestedBy,
+      locale: expected,
+    };
+    const repository = {
+      getExportJob: vi.fn().mockResolvedValue(durableJob),
+      saveExportJob: vi.fn().mockResolvedValue(durableJob),
+    } as unknown as PdfExportRepository;
+    const service = new RealPdfExportService(
+      repository,
+      createNullLogger(),
+      { enqueue: () => Promise.resolve() },
+      NOOP_PDF_EXPORT_TELEMETRY,
+      {
+        PDF_BASE_URL: "http://localhost:3000",
+        PDF_EXPORT_JWT_SECRET: "test-pdf-export-secret-at-least-32-chars",
+      },
+    );
+    const renderer = createMockRenderer();
+    const processor = new PdfExportProcessor(
+      service,
+      renderer,
+      STUB_ENV,
+      createNullLogger(),
+      createMockArtifactStore(),
+    );
+
+    await (processor as unknown as ProcessorTestSeam).processJob(
+      createMockJob({
+        reportId,
+        jobId,
+        requestedBy,
+        generation: 1,
+        ...(jobLocale === undefined ? {} : { locale: jobLocale }),
+      }),
+    );
+
+    expect(renderer.render).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cookies: expect.arrayContaining([
+          expect.objectContaining({ name: AUTH_COOKIE_NAME, httpOnly: true }),
+          expect.objectContaining({
+            name: LOCALE_COOKIE,
+            value: expected,
+            domain: "localhost",
+            path: "/",
+          }),
+        ]) as unknown,
+      }),
+    );
+  });
+
+  it("rejects queue payloads carrying an unsupported locale unrecoverably", async () => {
+    const renderer = createMockRenderer();
+    const mockService = createMockPdfExportService();
+    const processor = new PdfExportProcessor(mockService as never, renderer, STUB_ENV);
+    const job = createMockJob({
+      reportId: "report-1",
+      jobId: "job-1",
+      requestedBy: "user-1",
+      locale: "de" as never,
+    });
+
+    await expect(
+      (processor as unknown as ProcessorTestSeam).processJob(job),
+    ).rejects.toBeInstanceOf(UnrecoverableError);
+    expect(mockService.assertPdfExportJobIdentity).not.toHaveBeenCalled();
+    expect(renderer.render).not.toHaveBeenCalled();
   });
 
   it("marks export completed with correct args", async () => {

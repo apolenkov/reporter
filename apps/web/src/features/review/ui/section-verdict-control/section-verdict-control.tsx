@@ -6,6 +6,9 @@ import { reviewVerdictInputSchema } from "@weeklyreport/shared";
 import { type JSX, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidateReview } from "../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -19,18 +22,22 @@ type VerdictBadge =
 
 // isCurrent is server-derived — a stale post-resubmit verdict reads "Awaiting
 // review". Current changes_requested outranks approved (blocking signal wins).
-export function resolveBadge(reviews: readonly SectionReviewView[]): VerdictBadge {
+export function resolveBadge(
+  reviews: readonly SectionReviewView[],
+  locale: AppLocale = "en",
+): VerdictBadge {
+  const t = createTranslatorFor(locale, "leadRecords");
   const current = reviews.filter((review) => review.isCurrent);
   if (current.some((review) => review.verdict === "changes_requested")) {
-    return { kind: "changes", label: "Changes requested" };
+    return { kind: "changes", label: t("review.verdict.changes") };
   }
   if (current.some((review) => review.verdict === "approved")) {
-    return { kind: "approved", label: "Approved" };
+    return { kind: "approved", label: t("review.verdict.approved") };
   }
   if (reviews.length > 0) {
-    return { kind: "awaiting", label: "Awaiting review" };
+    return { kind: "awaiting", label: t("review.verdict.awaiting") };
   }
-  return { kind: "none", label: "Not reviewed" };
+  return { kind: "none", label: t("review.verdict.none") };
 }
 
 const BADGE_STYLE: Record<VerdictBadge["kind"], { bg: string; fg: string }> = {
@@ -65,11 +72,16 @@ function VerdictBadgeLabel({ badge }: { readonly badge: VerdictBadge }) {
 
 // A changes-requested verdict that unsubmitted the section outranks the plain
 // verdict copy — the lead getting the section back is the newsworthy part.
-function verdictToastMessage(result: { unsubmitted: boolean; verdict: ReviewVerdict }): string {
+function verdictToastMessage(
+  result: { unsubmitted: boolean; verdict: ReviewVerdict },
+  t: AppTranslator<"leadRecords">,
+): string {
   if (result.unsubmitted) {
-    return "Changes requested — section returned to the reporter";
+    return t("review.verdict.toastUnsubmitted");
   }
-  return result.verdict === "approved" ? "Section approved" : "Changes requested";
+  return result.verdict === "approved"
+    ? t("review.verdict.toastApproved")
+    : t("review.verdict.toastChanges");
 }
 
 const APPROVE_BUTTON_CLASSNAME =
@@ -82,6 +94,17 @@ const REQUEST_CHANGES_BUTTON_CLASSNAME =
 // for assistive tech while the visible text stays short. The pending state uses
 // aria-disabled with a click guard: a natively disabled focused button drops
 // focus to <body>.
+function approveAriaLabel(
+  subjectName: string | undefined,
+  pending: boolean,
+  t: AppTranslator<"leadRecords">,
+): string | undefined {
+  if (!subjectName) return undefined;
+  return pending
+    ? t("review.verdict.savingVerdictAria", { name: subjectName })
+    : t("review.verdict.approveAria", { name: subjectName });
+}
+
 function VerdictActions({
   subjectName,
   pending,
@@ -97,6 +120,7 @@ function VerdictActions({
   readonly onApprove: () => void;
   readonly onRequestChanges: () => void;
 }) {
+  const t = useTranslations("leadRecords");
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-1.5">
       <button
@@ -107,12 +131,10 @@ function VerdictActions({
           if (!disabled) onApprove();
         }}
         aria-disabled={disabled}
-        aria-label={
-          subjectName ? `${pending ? "Saving verdict for" : "Approve"} ${subjectName}` : undefined
-        }
+        aria-label={approveAriaLabel(subjectName, pending, t)}
         aria-busy={pending}
       >
-        {pending ? "Saving…" : "Approve"}
+        {pending ? t("review.verdict.saving") : t("review.verdict.approve")}
       </button>
       <button
         type="button"
@@ -122,10 +144,12 @@ function VerdictActions({
           if (!disabled) onRequestChanges();
         }}
         aria-disabled={disabled}
-        aria-label={subjectName ? `Request changes for ${subjectName}` : undefined}
+        aria-label={
+          subjectName ? t("review.verdict.requestChangesAria", { name: subjectName }) : undefined
+        }
         aria-busy={pending}
       >
-        Request changes
+        {t("review.verdict.requestChanges")}
       </button>
     </span>
   );
@@ -163,7 +187,7 @@ function recoverUnsubmittedFocus(control: HTMLElement | null, dialogOpen: boolea
   if (!ownsFocus) return;
   const author = control?.closest<HTMLElement>('[id^="report-lead-"]');
   const sections = control?.closest<HTMLElement>('[aria-label="Report sections"]');
-  const verdict = control?.closest<HTMLElement>('[aria-label="Section verdict"]');
+  const verdict = control?.closest<HTMLElement>("[data-section-verdict]");
   window.setTimeout(() => {
     if (
       document.activeElement !== document.body &&
@@ -184,9 +208,12 @@ export function SectionVerdictControl({
   subjectName,
   onMutated,
 }: SectionVerdictControlProps): JSX.Element {
+  const t = useTranslations("leadRecords");
+  const errors = useTranslations("leadErrors");
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const badge = resolveBadge(reviews);
+  const badge = resolveBadge(reviews, locale);
   const pending = useSectionVerdictPending(reportSectionId);
   const [control, setControl] = useState<HTMLDivElement | null>(null);
 
@@ -195,7 +222,7 @@ export function SectionVerdictControl({
 
   const onVerdictRecorded = (result: { unsubmitted: boolean; verdict: ReviewVerdict }) => {
     if (result.unsubmitted) recoverUnsubmittedFocus(control, requestingChanges);
-    toast.success(verdictToastMessage(result));
+    toast.success(verdictToastMessage(result, t));
     invalidateReview(qc, trpc);
     onMutated();
   };
@@ -207,7 +234,7 @@ export function SectionVerdictControl({
     trpc.review.verdict.mutationOptions({
       onSuccess: onVerdictRecorded,
       onError: (err: unknown) => {
-        toast.error(mutationErrorMessage(err, "Failed to record verdict"));
+        toast.error(mutationErrorMessage(err, errors("verdict.failed")));
       },
     }),
   );

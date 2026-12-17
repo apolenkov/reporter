@@ -9,6 +9,7 @@ import type {
 } from "@weeklyreport/shared";
 import { ROLE_LABEL } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import { initialsFromName } from "../../../../shared/lib/format/user-initials";
 import { mapLeadDecisions, mapLeadPriorities } from "../item-status/lead-form-decisions";
@@ -101,6 +102,7 @@ export interface MapLeadFormArgs {
     hasPendingReopen?: boolean;
   };
   history: readonly MyHistoryEntry[];
+  locale?: AppLocale | undefined;
 }
 
 export interface MappedLeadForm {
@@ -121,6 +123,7 @@ export interface MappedLeadForm {
 
 // Inputs must be settled before mapping; page guards own loading checks.
 export function mapLeadFormData(args: MapLeadFormArgs): MappedLeadForm {
+  const locale = args.locale ?? "en";
   const section = args.byPeriod.section;
   // Lock the form when the period is locked OR the section is already submitted.
   const readOnly = args.byPeriod.readOnly || section.status === "submitted";
@@ -134,13 +137,13 @@ export function mapLeadFormData(args: MapLeadFormArgs): MappedLeadForm {
 
   return {
     products: mapLeadProducts(section),
-    currentWeekItems: mapLeadItems(section, "current"),
-    nextWeekItems: mapLeadItems(section, "next"),
-    risks: mapLeadRisks(section),
-    decisions: mapLeadDecisions(section),
+    currentWeekItems: mapLeadItems(section, "current", locale),
+    nextWeekItems: mapLeadItems(section, "next", locale),
+    risks: mapLeadRisks(section, locale),
+    decisions: mapLeadDecisions(section, locale),
     priorities: mapLeadPriorities(section),
     activityCards: mapLeadActivityCards(section),
-    periods: mapLeadPeriods(args.history, args.active.reportId),
+    periods: mapLeadPeriods(args.history, args.active.reportId, locale),
     currentUser: {
       name: args.active.authorName,
       initials: initialsFromName(args.active.authorName),

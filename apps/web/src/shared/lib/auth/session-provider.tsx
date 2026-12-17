@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { createContext, type JSX, type ReactNode, useContext, useEffect, useMemo } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../hooks/query/use-query-error-handler";
 import { webEnv } from "../runtime/web-env";
 import { useTRPC } from "../trpc/trpc-context";
@@ -88,6 +89,7 @@ function SessionLoadError({
   readonly isRetrying: boolean;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("site");
   return (
     <main
       id="main-content"
@@ -95,9 +97,9 @@ function SessionLoadError({
       className="flex min-h-svh items-center justify-center p-6"
     >
       <Alert variant="destructive" className="max-w-md" role="alert">
-        <AlertTitle>Could not verify your session.</AlertTitle>
+        <AlertTitle>{t("errors.sessionTitle")}</AlertTitle>
         <AlertDescription>
-          WeeklyReport could not load your account. Your data is safe.
+          {t("errors.sessionDescription")}
           <Button
             type="button"
             variant="outline"
@@ -105,7 +107,7 @@ function SessionLoadError({
             disabled={isRetrying}
             onClick={onRetry}
           >
-            {isRetrying ? "Retrying…" : "Try again"}
+            {isRetrying ? t("errors.retrying") : t("errors.tryAgain")}
           </Button>
         </AlertDescription>
       </Alert>
@@ -114,6 +116,7 @@ function SessionLoadError({
 }
 
 export function SessionProvider({ children }: { children: ReactNode }): JSX.Element {
+  const t = useTranslations("site");
   const trpc = useTRPC();
   const query = useQuery(trpc.auth.me.queryOptions());
   const { data } = query;
@@ -151,7 +154,7 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
     return (
       <main id="main-content" tabIndex={-1} className="p-6">
         <p role="status" className="text-sm">
-          Updating access…
+          {t("errors.updatingAccess")}
         </p>
       </main>
     );

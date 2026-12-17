@@ -3,6 +3,7 @@
 import { User, Users } from "lucide-react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import {
   segmentClassName,
   SegmentedToggle,
@@ -10,11 +11,10 @@ import {
 import type { RecordVisibility } from "../../../../../report-sections/client";
 
 const RECORD_VISIBILITY_OPTIONS = [
-  { key: "mine", label: "Mine only", Icon: User },
-  { key: "everyone", label: "Everyone", Icon: Users },
+  { key: "mine", Icon: User },
+  { key: "everyone", Icon: Users },
 ] as const satisfies readonly {
   readonly key: RecordVisibility;
-  readonly label: string;
   readonly Icon: typeof User;
 }[];
 
@@ -33,27 +33,31 @@ export function RecordVisibilityToggle({
   // at lg so the toggle reads as a segmented control, not a filled button.
   readonly desktopLabels?: boolean;
 }): JSX.Element {
+  const t = useTranslations("leadHeader");
   const labelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";
   return (
-    <SegmentedToggle ariaLabel="Record visibility">
-      {RECORD_VISIBILITY_OPTIONS.map((option) => (
-        <button
-          key={option.key}
-          type="button"
-          aria-pressed={value === option.key}
-          aria-label={option.label}
-          title={option.label}
-          disabled={disabled}
-          onClick={() => onChange(option.key)}
-          className={`btn-press ${segmentClassName(value === option.key, {
-            iconOnly: true,
-            desktopLabels,
-          })} disabled:cursor-not-allowed disabled:opacity-50`}
-        >
-          <option.Icon className="h-4 w-4" aria-hidden="true" />
-          <span className={labelClassName}>{option.label}</span>
-        </button>
-      ))}
+    <SegmentedToggle ariaLabel={t("toolbar.visibility")}>
+      {RECORD_VISIBILITY_OPTIONS.map((option) => {
+        const label = option.key === "mine" ? t("toolbar.mineOnly") : t("toolbar.everyone");
+        return (
+          <button
+            key={option.key}
+            type="button"
+            aria-pressed={value === option.key}
+            aria-label={label}
+            title={label}
+            disabled={disabled}
+            onClick={() => onChange(option.key)}
+            className={`btn-press ${segmentClassName(value === option.key, {
+              iconOnly: true,
+              desktopLabels,
+            })} disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            <option.Icon className="h-4 w-4" aria-hidden="true" />
+            <span className={labelClassName}>{label}</span>
+          </button>
+        );
+      })}
     </SegmentedToggle>
   );
 }

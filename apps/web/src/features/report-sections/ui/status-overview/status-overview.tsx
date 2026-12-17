@@ -2,6 +2,7 @@
 
 import { type JSX, useEffect, useId, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import {
   buildStatusOverviewLineage,
   countPendingPlans,
@@ -16,21 +17,18 @@ import { UNIT_GROUPS, UnitGroup } from "../status-overview-status-input/status-o
 
 export type { StatusOverviewProps } from "../status-overview-outcome-audit/status-overview-props";
 
-function columnHeadingDescription(label: string): string {
-  if (label === "Last week") return "How it went · read-only";
-  if (label === "This week") return "Progress";
-  return "Plan";
-}
-
 function ColumnHeading({
   id,
   label,
+  description,
   period,
 }: {
   readonly id: string;
   readonly label: string;
+  readonly description: string;
   readonly period: string | null;
 }) {
+  const tc = useTranslations("common");
   return (
     <div
       id={id}
@@ -40,9 +38,9 @@ function ColumnHeading({
         {label}
       </h3>
       <p className="mt-0.5 truncate text-xs text-[var(--color-foreground)]">
-        {period ?? "Period unavailable"}
+        {period ?? tc("periodUnavailable")}
       </p>
-      <p className="text-xs text-muted-foreground">{columnHeadingDescription(label)}</p>
+      <p className="text-xs text-muted-foreground">{description}</p>
     </div>
   );
 }
@@ -76,6 +74,8 @@ function StatusOverviewHeader({
   readonly autosaveStatus: StatusOverviewProps["autosaveStatus"];
   readonly detailsHref: StatusOverviewProps["detailsHref"];
 }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3 md:mb-6 md:border-b md:border-[var(--color-border-subtle)] md:pb-4">
       <div>
@@ -85,16 +85,14 @@ function StatusOverviewHeader({
           data-overview-focus-heading
           className="text-xl font-semibold tracking-[-0.02em] text-[var(--color-foreground)]"
         >
-          Status overview
+          {t("ov.t")}
         </h2>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          Prior commitments, current delivery, and the next plan in one view.
-        </p>
+        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{t("ov.d")}</p>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-3">
         {previousPlanSource ? (
           <span className="text-xs text-[var(--color-muted-foreground)]">
-            Prior plan: {previousPlanSource}
+            {t("ov.pp", { source: tc(`previousPlan.${previousPlanSource}`) })}
           </span>
         ) : null}
         {autosaveStatus ? (
@@ -111,7 +109,7 @@ function StatusOverviewHeader({
             href={detailsHref}
             className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-3 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
           >
-            Risks &amp; decisions
+            {t("ov.rd")}
           </a>
         ) : null}
       </div>
@@ -126,30 +124,51 @@ export function StatusOverviewColumnHeadings({
   readonly periods: StatusOverviewProps["model"]["periods"];
   readonly hidePreviousColumn?: boolean | undefined;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   return (
     <div className="sr-only">
       {!hidePreviousColumn && (
         <ColumnHeading
           id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.previouslyPlanned}
-          label="Last week"
+          label={tc("weeks.last")}
+          description={t("ov.hw")}
           period={periods.previouslyPlanned}
         />
       )}
       <ColumnHeading
         id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.currentWeek}
-        label="This week"
+        label={tc("weeks.current")}
+        description={t("ov.pg")}
         period={periods.currentWeek}
       />
       <ColumnHeading
         id={STATUS_OVERVIEW_COLUMN_HEADER_IDS.nextWeek}
-        label="Next week"
+        label={tc("weeks.next")}
+        description={t("ov.pl")}
         period={periods.nextWeek}
       />
     </div>
   );
 }
 
+function StepsList(): JSX.Element {
+  const t = useTranslations("leadOverview");
+  return (
+    <ol
+      aria-label={t("ov.sl")}
+      className="mb-3 flex list-decimal flex-wrap gap-x-8 gap-y-1 rounded-md bg-muted py-2 pl-8 pr-3 text-sm"
+    >
+      <li>{t("ov.s1")}</li>
+      <li>{t("ov.s2")}</li>
+      <li>{t("ov.s3")}</li>
+      <li>{t("ov.s4")}</li>
+    </ol>
+  );
+}
+
 export function StatusOverview(props: StatusOverviewProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   const { model, detailsHref, autosaveStatus, health } = props;
   const idPrefix = useId();
   const { closeInspection, healthPanelId, inspection, setInspection } =
@@ -179,17 +198,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
         />
       ) : null}
 
-      {props.editable && !props.hideStepsList && (
-        <ol
-          aria-label="Report steps"
-          className="mb-3 flex list-decimal flex-wrap gap-x-8 gap-y-1 rounded-md bg-muted py-2 pl-8 pr-3 text-sm"
-        >
-          <li>Answer last week&apos;s plan</li>
-          <li>Write what was done</li>
-          <li>Plan next week</li>
-          <li>Submit</li>
-        </ol>
-      )}
+      {props.editable && !props.hideStepsList && <StepsList />}
       <StageLegend />
       <OverviewWeekGrid
         plans={plans}
@@ -209,7 +218,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
 
         {model.units.length === 0 ? (
           <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
-            No reporting units are available for this period.
+            {t("ov.e")}
           </div>
         ) : (
           <div className="space-y-4 rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3">

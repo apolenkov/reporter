@@ -1,6 +1,8 @@
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
 import { HOURS_PER_DAY, MS_PER_HOUR } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { formatTimestampShort } from "../../../shared/lib/format/format-date";
 import type { BlockedAtRiskItem } from "./dashboard-escalations";
 
@@ -15,26 +17,34 @@ export interface KpiData {
   readonly decisionCount: number;
 }
 
-function formatRelativeDeadline(deadline: Date, now: Date): string {
+function formatRelativeDeadline(deadline: Date, now: Date, locale: AppLocale): string {
+  const t = createTranslatorFor(locale, "headDashboard");
   const diffMs = deadline.getTime() - now.getTime();
-  if (diffMs <= 0) return "Past";
+  if (diffMs <= 0) return t("kpi.deadlinePast");
   const totalHours = Math.floor(diffMs / MS_PER_HOUR);
   const days = Math.floor(totalHours / HOURS_PER_DAY);
   const hours = totalHours - days * HOURS_PER_DAY;
-  if (days > 0) return `${days}d ${hours}h`;
-  return `${hours}h`;
+  if (days > 0) return t("kpi.deadlineDaysHours", { days, hours });
+  return t("kpi.deadlineHours", { hours });
 }
 
-function deadlineLabelFor(isEditablePeriod: boolean, deadline: Date | null, now: Date): string {
-  if (!isEditablePeriod) return "Closed";
-  if (deadline === null) return "No deadline";
-  return formatRelativeDeadline(deadline, now);
+function deadlineLabelFor(
+  isEditablePeriod: boolean,
+  deadline: Date | null,
+  now: Date,
+  locale: AppLocale,
+): string {
+  const t = createTranslatorFor(locale, "headDashboard");
+  if (!isEditablePeriod) return t("kpi.deadlineClosed");
+  if (deadline === null) return t("kpi.deadlineNone");
+  return formatRelativeDeadline(deadline, now, locale);
 }
 
 export function buildKpiData(
   weeklyReport: WeeklyReportReadModel,
   now: Date,
   blockedAtRisk: readonly BlockedAtRiskItem[],
+  locale: AppLocale = "en",
 ): KpiData {
   const submitted = weeklyReport.submissionCount;
   const total = weeklyReport.totalLeads;
@@ -55,9 +65,9 @@ export function buildKpiData(
   const isEditablePeriod =
     weeklyReport.periodStatus === "open" || weeklyReport.periodStatus === "reopened";
   // A cleared deadline is an explicit state, not a countdown of zero.
-  const deadlineLabel = deadlineLabelFor(isEditablePeriod, weeklyReport.deadline, now);
+  const deadlineLabel = deadlineLabelFor(isEditablePeriod, weeklyReport.deadline, now, locale);
   const deadlineTime =
-    weeklyReport.deadline === null ? "—" : formatTimestampShort(weeklyReport.deadline);
+    weeklyReport.deadline === null ? "—" : formatTimestampShort(weeklyReport.deadline, locale);
 
   return {
     submitted,

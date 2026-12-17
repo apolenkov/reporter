@@ -1,5 +1,7 @@
 import { type SetStateAction, useEffect } from "react";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import {
   createOverviewComposerState,
   type OverviewItemDialogState,
@@ -25,6 +27,7 @@ interface SubmissionContext {
   readonly dialog: OverviewItemDialogState | null;
   readonly recoveryReason: string | null;
   readonly setDialog: SetDialog;
+  readonly locale?: AppLocale | undefined;
 }
 
 function driveDiscard(
@@ -91,12 +94,19 @@ interface DriveRefs {
 
 // The save this effect started must still be the open attempt, with no failed
 // write and no recovery in force, before its confirmed receipt may close.
-function acknowledgedAttempt(
-  editor: ReadyEditor,
-  dialog: OverviewItemDialogState,
-  startedAttempt: { current: number | null },
-  recoveryReason: string | null,
-): AcknowledgedOverviewItem | undefined {
+function acknowledgedAttempt({
+  editor,
+  dialog,
+  startedAttempt,
+  recoveryReason,
+  locale,
+}: {
+  readonly editor: ReadyEditor;
+  readonly dialog: OverviewItemDialogState;
+  readonly startedAttempt: { current: number | null };
+  readonly recoveryReason: string | null;
+  readonly locale: AppLocale;
+}): AcknowledgedOverviewItem | undefined {
   const attempt = dialog.submission?.attempt;
   if (
     attempt === undefined ||
@@ -105,7 +115,7 @@ function acknowledgedAttempt(
     recoveryReason
   )
     return undefined;
-  return overviewAcknowledgedItem(editor, dialog);
+  return overviewAcknowledgedItem(editor, dialog, locale);
 }
 
 // Only a plain create closes onto its new item. Add-another keeps the composer
@@ -174,6 +184,7 @@ function driveOverviewSubmission({
   setDialog,
   startedAttempt,
   createdFocus,
+  locale,
 }: SubmissionContext & DriveRefs): void {
   const submission = dialog?.submission;
   if (!editor || !dialog || !submission) return;
@@ -217,7 +228,13 @@ function driveOverviewSubmission({
       if (startedAttempt.current === attempt) void editor.draft.savePersisted(submission.token);
     });
   }
-  const acknowledged = acknowledgedAttempt(editor, dialog, startedAttempt, recoveryReason);
+  const acknowledged = acknowledgedAttempt({
+    editor,
+    dialog,
+    startedAttempt,
+    recoveryReason,
+    locale: locale ?? "en",
+  });
   if (acknowledged) {
     startedAttempt.current = null;
     finishAcknowledgedSubmission({
@@ -237,6 +254,7 @@ export function useOverviewSubmissionDriver({
   setDialog,
   startedAttempt,
   createdFocus,
+  locale,
 }: SubmissionContext & DriveRefs): void {
   useEffect(() => {
     driveOverviewSubmission({
@@ -246,16 +264,18 @@ export function useOverviewSubmissionDriver({
       setDialog,
       startedAttempt,
       createdFocus,
+      locale,
     });
-  }, [dialog, editor, recoveryReason, setDialog, startedAttempt, createdFocus]);
+  }, [dialog, editor, recoveryReason, setDialog, startedAttempt, createdFocus, locale]);
 }
 
 export function overviewSaveFailure(
   editor: ReadyEditor | null,
   dialog: OverviewItemDialogState | null,
+  locale: AppLocale = "en",
 ): string | null {
   return dialog?.submission && editor?.draft.autosave.state === "error"
-    ? "Save failed. Your update is still here; try saving again."
+    ? createTranslatorFor(locale, "leadErrors")("overview.saveFailedStillHere")
     : null;
 }
 
@@ -288,7 +308,8 @@ export function closeOverviewDialog(context: SubmissionContext): void {
     closeRecoveryDialog(context);
     return;
   }
-  const restore = editor && dialog ? abandonedSaveRestorePatch(editor, dialog) : null;
+  const restore =
+    editor && dialog ? abandonedSaveRestorePatch(editor, dialog, context.locale ?? "en") : null;
   if (editor && dialog?.submission && restore) {
     editor.draft.apply(restore);
     setDialog({

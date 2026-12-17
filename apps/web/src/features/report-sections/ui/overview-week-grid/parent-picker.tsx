@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type {
   ParentActivityOption,
   RecordParent,
@@ -80,8 +81,9 @@ export function ParentPicker({
   activities = [],
   onChange,
 }: ParentPickerProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   const hasActivities = activities.length > 0;
-  const label = hasActivities ? "Parent" : "Product";
+  const label = hasActivities ? t("pk.p") : t("sh.p");
   const totalOptions = products.length + activities.length;
   // An unresolved parent with options must stay selectable so the user can
   // resolve it; an empty picker is disabled, and a resolved sole option is
@@ -107,14 +109,14 @@ export function ParentPicker({
       >
         {isUnresolved && (
           <option value={UNRESOLVED_VALUE} disabled>
-            Select parent…
+            {t("pk.sp")}
           </option>
         )}
         {products.length > 0 && (
-          <ParentOptionGroup label="Products" kind="product" options={products} />
+          <ParentOptionGroup label={t("sh.ps")} kind="product" options={products} />
         )}
         {hasActivities && (
-          <ParentOptionGroup label="Activities" kind="activity" options={activities} />
+          <ParentOptionGroup label={t("sh.as")} kind="activity" options={activities} />
         )}
       </select>
       {error && (

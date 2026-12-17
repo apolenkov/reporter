@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { HistoryEntry } from "../../../report-sections";
@@ -23,12 +24,13 @@ function TrafficDot({
   readonly count: number;
   readonly className: string;
 }) {
+  const t = useTranslations("leadPeriod");
   return (
     <span
       role="img"
       className="inline-flex h-7 min-w-12 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] px-2 text-[12px] font-semibold text-[var(--color-foreground)]"
-      aria-label={`${label}: ${count}`}
-      title={`${label}: ${count}`}
+      aria-label={t("historyList.trafficLabel", { label, count })}
+      title={t("historyList.trafficLabel", { label, count })}
     >
       <span className={`h-2 w-2 rounded-full ${className}`} aria-hidden="true" />
       {count} {short}
@@ -37,66 +39,63 @@ function TrafficDot({
 }
 
 function StatusBadge({ status }: { readonly status: HistoryEntry["status"] }) {
+  const t = useTranslations("leadPeriod");
   if (status === "submitted") {
     return (
       <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-success)] px-3 py-1 text-xs font-semibold text-[var(--color-primary)]">
-        Submitted
+        {t("historyList.statusSubmitted")}
       </span>
     );
   }
   if (status === "published") {
     return (
       <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-success)] px-3 py-1 text-xs font-semibold text-[var(--color-primary)]">
-        Published
+        {t("historyList.statusPublished")}
       </span>
     );
   }
   if (status === "reopened") {
     return (
       <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
-        Reopened
+        {t("historyList.statusReopened")}
       </span>
     );
   }
   if (status === "archived") {
     return (
       <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-3 py-1 text-xs font-semibold text-[var(--color-primary-foreground)]">
-        Archived
+        {t("historyList.statusArchived")}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
-      Draft
+      {t("historyList.statusDraft")}
     </span>
   );
 }
 
-function formatCount(count: number, singular: string, plural = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-function describeHealth(lights: HistoryEntry["trafficLights"]) {
+function describeHealth(lights: HistoryEntry["trafficLights"], t: AppTranslator<"leadPeriod">) {
   if (lights.green > 0 && lights.yellow === 0 && lights.red === 0) {
-    return "All on track";
+    return t("historyList.allOnTrack");
   }
   const statusParts = [
-    lights.green > 0 ? `${lights.green} on track` : null,
-    lights.yellow > 0 ? `${lights.yellow} at risk` : null,
-    lights.red > 0 ? `${lights.red} blocked` : null,
-  ].filter(Boolean);
+    lights.green > 0 ? t("historyList.onTrackCount", { count: lights.green }) : null,
+    lights.yellow > 0 ? t("historyList.atRiskCount", { count: lights.yellow }) : null,
+    lights.red > 0 ? t("historyList.blockedCount", { count: lights.red }) : null,
+  ].filter((part): part is string => part !== null);
 
-  return statusParts.length > 0 ? statusParts.join(", ") : "No statuses";
+  return statusParts.length > 0 ? statusParts.join(", ") : t("historyList.noStatuses");
 }
 
-function buildHistorySummary(entry: HistoryEntry) {
+function buildHistorySummary(entry: HistoryEntry, t: AppTranslator<"leadPeriod">) {
   const scopeParts = [
-    entry.itemCount > 0 ? formatCount(entry.itemCount, "item") : null,
-    entry.riskCount > 0 ? formatCount(entry.riskCount, "risk") : null,
-    entry.decisionCount > 0 ? formatCount(entry.decisionCount, "decision") : null,
-  ].filter(Boolean);
+    entry.itemCount > 0 ? t("historyList.countItem", { count: entry.itemCount }) : null,
+    entry.riskCount > 0 ? t("historyList.countRisk", { count: entry.riskCount }) : null,
+    entry.decisionCount > 0 ? t("historyList.countDecision", { count: entry.decisionCount }) : null,
+  ].filter((part): part is string => part !== null);
 
-  return [describeHealth(entry.trafficLights), ...scopeParts].join(" · ");
+  return [describeHealth(entry.trafficLights, t), ...scopeParts].join(" · ");
 }
 
 function TimelineRow({
@@ -128,23 +127,40 @@ function TimelineRow({
 }
 
 function HistoryTimeline({ entry }: { readonly entry: HistoryEntry }) {
+  const t = useTranslations("leadPeriod");
   return (
     <div className="mt-4 space-y-1.5 border-t border-[var(--color-border-subtle)] pt-3">
       {entry.createdAt && (
-        <TimelineRow label="Created" value={entry.createdAt} title={entry.createdAtTitle} />
+        <TimelineRow
+          label={t("historyList.created")}
+          value={entry.createdAt}
+          title={entry.createdAtTitle}
+        />
       )}
       {entry.lastEditAt && (
-        <TimelineRow label="Last edit" value={entry.lastEditAt} title={entry.lastEditAtTitle} />
+        <TimelineRow
+          label={t("historyList.lastEdit")}
+          value={entry.lastEditAt}
+          title={entry.lastEditAtTitle}
+        />
       )}
       {entry.submissionState === "submitted" && entry.submittedAt && (
-        <TimelineRow label="Submitted" value={entry.submittedAt} title={entry.submittedAtTitle} />
+        <TimelineRow
+          label={t("historyList.submitted")}
+          value={entry.submittedAt}
+          title={entry.submittedAtTitle}
+        />
       )}
       {entry.submissionState === "not-submitted" && (
-        <TimelineRow label="Submitted" value="Not submitted" muted />
+        <TimelineRow
+          label={t("historyList.submitted")}
+          value={t("historyList.notSubmitted")}
+          muted
+        />
       )}
       {entry.publishedAt ? (
         <TimelineRow
-          label={entry.reopened ? "Last published" : "Published"}
+          label={entry.reopened ? t("historyList.lastPublished") : t("historyList.published")}
           value={entry.publishedAt}
           title={entry.publishedAtTitle}
         />
@@ -154,6 +170,8 @@ function HistoryTimeline({ entry }: { readonly entry: HistoryEntry }) {
 }
 
 function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
+  const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
   return (
     <Link
       // card clicks land on the addressed URL so the browser tab can be
@@ -172,34 +190,34 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
     >
       <div className="mb-3 flex items-center justify-between">
         <span className="font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
-          {joinPeriodLabel(entry.weekLabel, entry.dateRange)}
+          {joinPeriodLabel(entry.weekLabel, entry.dateRange, locale)}
         </span>
         <StatusBadge status={entry.archived ? "archived" : entry.status} />
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <TrafficDot
-          label="On track statuses"
-          short="on track"
+          label={t("historyList.onTrackStatuses")}
+          short={t("historyList.onTrackShort")}
           count={entry.trafficLights.green}
           className="bg-[var(--color-brand-accent)]"
         />
         <TrafficDot
-          label="At risk statuses"
-          short="at risk"
+          label={t("historyList.atRiskStatuses")}
+          short={t("historyList.atRiskShort")}
           count={entry.trafficLights.yellow}
           className="bg-[var(--color-status-dot-at-risk)]"
         />
         <TrafficDot
-          label="Blocked statuses"
-          short="blocked"
+          label={t("historyList.blockedStatuses")}
+          short={t("historyList.blockedShort")}
           count={entry.trafficLights.red}
           className="bg-[var(--color-destructive)]"
         />
       </div>
 
       <p className="mt-3 line-clamp-2 text-[13px] leading-5 text-[var(--color-muted-foreground)]">
-        {buildHistorySummary(entry)}
+        {buildHistorySummary(entry, t)}
       </p>
 
       <HistoryTimeline entry={entry} />
@@ -208,12 +226,11 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
 }
 
 export function LeadHistoryList({ entries }: LeadHistoryListProps): JSX.Element {
+  const t = useTranslations("leadPeriod");
   if (entries.length === 0) {
     return (
       <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center">
-        <p className="text-sm text-[var(--color-muted-foreground)]">
-          No past submissions yet. Your submitted reports will appear here.
-        </p>
+        <p className="text-sm text-[var(--color-muted-foreground)]">{t("historyList.empty")}</p>
       </div>
     );
   }

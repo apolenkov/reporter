@@ -1,5 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { toIsoDateString } from "../../../../shared/lib/format/format-date";
 import type { DecisionEntry, PriorityEntry } from "../status-overview-next-step/types";
 import { buildActivityIndex, buildProjectIndex } from "./lead-form-shared";
@@ -17,28 +19,35 @@ function requireDecisionId(decision: SectionDecision): string {
   throw new Error("Decision is missing id");
 }
 
+interface DecisionFallbacks {
+  readonly group: string;
+  readonly unknown: string;
+}
+
 function resolveDecisionProductName(
   decision: SectionDecision,
   projectIndex: ReturnType<typeof buildProjectIndex>,
   activityNameById: ReturnType<typeof buildActivityIndex>,
+  fallbacks: DecisionFallbacks,
 ): string {
   if (decision.productId) {
-    return projectIndex.get(decision.productId)?.name ?? "Group";
+    return projectIndex.get(decision.productId)?.name ?? fallbacks.group;
   }
   if (decision.activityId) {
-    return activityNameById.get(decision.activityId) ?? "Unknown";
+    return activityNameById.get(decision.activityId) ?? fallbacks.unknown;
   }
-  return "Unknown";
+  return fallbacks.unknown;
 }
 
 function resolveDecisionActivity(
   decision: SectionDecision,
   activityNameById: ReturnType<typeof buildActivityIndex>,
+  unknownLabel: string,
 ) {
   if (!decision.activityId) return {};
   return {
     activityId: decision.activityId,
-    activityName: activityNameById.get(decision.activityId) ?? "Unknown",
+    activityName: activityNameById.get(decision.activityId) ?? unknownLabel,
   };
 }
 
@@ -46,13 +55,14 @@ function mapDecision(
   decision: SectionDecision,
   projectIndex: ReturnType<typeof buildProjectIndex>,
   activityNameById: ReturnType<typeof buildActivityIndex>,
+  fallbacks: DecisionFallbacks,
 ): LeadDecisionEntry {
   return {
     id: requireDecisionId(decision),
     ...(decision.stableId === undefined ? {} : { stableId: decision.stableId }),
     productId: decision.productId ?? "",
-    productName: resolveDecisionProductName(decision, projectIndex, activityNameById),
-    ...resolveDecisionActivity(decision, activityNameById),
+    productName: resolveDecisionProductName(decision, projectIndex, activityNameById, fallbacks),
+    ...resolveDecisionActivity(decision, activityNameById, fallbacks.unknown),
     text: decision.text,
     owner: decision.owner,
     impact: decision.impact,
@@ -61,12 +71,22 @@ function mapDecision(
   };
 }
 
-export function mapLeadDecisions(section: ReportSectionReadModel): readonly LeadDecisionEntry[] {
+export function mapLeadDecisions(
+  section: ReportSectionReadModel,
+  locale: AppLocale = "en",
+): readonly LeadDecisionEntry[] {
+  const t = createTranslatorFor(locale, "common");
+  const fallbacks: DecisionFallbacks = {
+    group: t("fallbacks.group"),
+    unknown: t("fallbacks.unknown"),
+  };
   const projectIndex = buildProjectIndex(section);
   const activityNameById = buildActivityIndex(section);
   // Product-parented and activity-parented decisions render in the Decisions
   // section; parentless records use the invalid-input label.
-  return section.decisions.map((decision) => mapDecision(decision, projectIndex, activityNameById));
+  return section.decisions.map((decision) =>
+    mapDecision(decision, projectIndex, activityNameById, fallbacks),
+  );
 }
 
 export function mapLeadPriorities(section: ReportSectionReadModel): readonly LeadPriorityEntry[] {

@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
-import type { JSX } from "react";
+import type { CSSProperties, JSX } from "react";
 
-import { STATUS_BADGE, type WeeklyProductReport } from "../../../features/report-sections";
+import type { WeeklyProductReport } from "../../../features/report-sections";
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import {
   ATTENTION_BG,
   DECISION_ACCENT,
@@ -20,6 +21,7 @@ interface PrintRecordCollections {
 
 interface RecordListProps {
   readonly report: PrintRecordCollections;
+  readonly locale?: AppLocale;
 }
 
 type PrintItem = WeeklyProductReport["currentWeek"][number];
@@ -56,41 +58,74 @@ const BADGE_BASE: CSSProperties = {
   borderRadius: "4px",
 };
 
-const OUTCOME_LABELS = {
-  done: "Completed",
-  continue: "Continued",
-  plan_next: "Planned next step",
-  promote: "Promoted next step",
-  restore: "Restored plan",
-  wont_do: "Marked Won't do",
-} as const;
+function itemStatusLabel(status: PrintItem["status"], locale: AppLocale): string {
+  const tCommon = createTranslatorFor(locale, "common");
+  switch (status) {
+    case "in-progress":
+      return tCommon("progress.inProgress");
+    case "completed":
+      return tCommon("progress.done");
+    case "blocked":
+      return tCommon("statuses.blocked");
+    case "at-risk":
+      return tCommon("statuses.atRisk");
+    case "planned":
+      return tCommon("progress.planned");
+    case "paused":
+      return tCommon("progress.paused");
+    case "postponed":
+      return tCommon("progress.postponed");
+  }
+}
 
 function auditTimestamp(occurredAt: string): string {
   return occurredAt.replace("T", " ").replace(/:\d{2}(?:\.\d+)?Z$/, " UTC");
 }
 
-function PrintItemOutcome({ item }: { readonly item: PrintItem }) {
+function PrintItemOutcome({
+  item,
+  locale,
+}: {
+  readonly item: PrintItem;
+  readonly locale: AppLocale;
+}) {
+  const t = createTranslatorFor(locale, "sitePrint");
   const events = item.outcomeHistory ?? [];
   if (!item.nextStepText && item.resolution == null && events.length === 0) return null;
   return (
     <div style={{ marginTop: "2px", color: TEXT_SECONDARY, fontSize: "10px" }}>
-      {item.nextStepText ? <div>Next commitment: {item.nextStepText}</div> : null}
-      {item.resolution ? <div>Won&apos;t do: {item.resolution.reason}</div> : null}
+      {item.nextStepText ? (
+        <div>{t("records.nextCommitment", { text: item.nextStepText })}</div>
+      ) : null}
+      {item.resolution ? (
+        <div>{t("records.wontDo", { reason: item.resolution.reason })}</div>
+      ) : null}
       {events.length > 0 ? (
         <ul style={{ margin: "2px 0 0", paddingLeft: "14px" }}>
-          {events.map((event) => (
-            <li key={event.id}>
-              {OUTCOME_LABELS[event.outcome]} by {event.actorName} ·{" "}
-              {auditTimestamp(event.occurredAt)}
-              {event.reason ? ` · ${event.reason}` : ""}
-            </li>
-          ))}
+          {events.map((event) => {
+            const label = t(`records.outcomes.${event.outcome}`);
+            const time = auditTimestamp(event.occurredAt);
+            return (
+              <li key={event.id}>
+                {event.reason
+                  ? t("records.outcomeEventWithReason", {
+                      label,
+                      actor: event.actorName,
+                      time,
+                      reason: event.reason,
+                    })
+                  : t("records.outcomeEvent", { label, actor: event.actorName, time })}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       {events.length === 0 && item.resolution ? (
         <div>
-          Marked Won&apos;t do by {item.resolution.actorName} ·{" "}
-          {auditTimestamp(item.resolution.occurredAt)}
+          {t("records.markedWontDoBy", {
+            actor: item.resolution.actorName,
+            time: auditTimestamp(item.resolution.occurredAt),
+          })}
         </div>
       ) : null}
     </div>
@@ -143,28 +178,38 @@ const DECISION_BADGE_STYLE: CSSProperties = {
   fontWeight: 600,
 };
 
-function PrintPriorityRank({ item }: { readonly item: PrintItem }) {
+function PrintPriorityRank({
+  item,
+  locale,
+}: {
+  readonly item: PrintItem;
+  readonly locale: AppLocale;
+}) {
+  const t = createTranslatorFor(locale, "sitePrint");
   return item.priorityRank == null ? null : (
-    <span style={DECISION_BADGE_STYLE}>P{item.priorityRank}</span>
+    <span style={DECISION_BADGE_STYLE}>
+      {t("records.priorityBadge", { rank: item.priorityRank })}
+    </span>
   );
 }
 
-export function CurrentWeekRecords({ report }: RecordListProps): JSX.Element | null {
+export function CurrentWeekRecords({ report, locale = "en" }: RecordListProps): JSX.Element | null {
   if (report.currentWeek.length === 0) return null;
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <div style={RECORD_GROUP_STYLE}>
-      <h4 style={RECORD_TITLE_STYLE}>Current Week</h4>
+      <h4 style={RECORD_TITLE_STYLE}>{t("records.currentWeek")}</h4>
       <ul style={RECORD_LIST_STYLE}>
         {report.currentWeek.map((item) => (
           <li key={item.id}>
             <span style={{ color: TEXT_SECONDARY, fontSize: "10px" }}>[{item.stageLead}]</span>{" "}
-            {item.text} <PrintPriorityRank item={item} />{" "}
+            {item.text} <PrintPriorityRank item={item} locale={locale} />{" "}
             {item.resolution ? null : (
               <span style={workflowStatusBadgeStyle(item.status)}>
-                {STATUS_BADGE[item.status].label}
+                {itemStatusLabel(item.status, locale)}
               </span>
             )}
-            <PrintItemOutcome item={item} />
+            <PrintItemOutcome item={item} locale={locale} />
           </li>
         ))}
       </ul>
@@ -172,20 +217,21 @@ export function CurrentWeekRecords({ report }: RecordListProps): JSX.Element | n
   );
 }
 
-export function NextWeekRecords({ report }: RecordListProps): JSX.Element | null {
+export function NextWeekRecords({ report, locale = "en" }: RecordListProps): JSX.Element | null {
   if (report.nextWeek.length === 0) return null;
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <div style={RECORD_GROUP_STYLE}>
-      <h4 style={RECORD_TITLE_STYLE}>Next Week</h4>
+      <h4 style={RECORD_TITLE_STYLE}>{t("records.nextWeek")}</h4>
       <ul style={RECORD_LIST_STYLE}>
         {report.nextWeek.map((item) => (
           <li key={item.id}>
             <span style={{ color: TEXT_SECONDARY, fontSize: "10px" }}>[{item.stageLead}]</span>{" "}
-            {item.text} <PrintPriorityRank item={item} />{" "}
+            {item.text} <PrintPriorityRank item={item} locale={locale} />{" "}
             <span style={workflowStatusBadgeStyle(item.status)}>
-              {STATUS_BADGE[item.status].label}
+              {itemStatusLabel(item.status, locale)}
             </span>
-            <PrintItemOutcome item={item} />
+            <PrintItemOutcome item={item} locale={locale} />
           </li>
         ))}
       </ul>
@@ -193,12 +239,13 @@ export function NextWeekRecords({ report }: RecordListProps): JSX.Element | null
   );
 }
 
-export function RiskRecords({ report }: RecordListProps): JSX.Element | null {
+export function RiskRecords({ report, locale = "en" }: RecordListProps): JSX.Element | null {
   if (report.risks.length === 0) return null;
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <div style={RECORD_GROUP_STYLE}>
       <h4 style={{ ...RECORD_TITLE_STYLE, color: printStatusColor("blocked") }}>
-        Risks & Blockers
+        {t("records.risksAndBlockers")}
       </h4>
       <ul style={RECORD_LIST_STYLE}>
         {report.risks.map((risk) => (
@@ -211,11 +258,12 @@ export function RiskRecords({ report }: RecordListProps): JSX.Element | null {
   );
 }
 
-export function DecisionRecords({ report }: RecordListProps): JSX.Element | null {
+export function DecisionRecords({ report, locale = "en" }: RecordListProps): JSX.Element | null {
   if (report.decisions.length === 0) return null;
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <div style={RECORD_GROUP_STYLE}>
-      <h4 style={RECORD_TITLE_STYLE}>Decisions Needed</h4>
+      <h4 style={RECORD_TITLE_STYLE}>{t("records.decisionsNeeded")}</h4>
       <ul style={RECORD_LIST_STYLE}>
         {report.decisions.map((decision) => (
           <li key={decision.id}>
@@ -227,11 +275,12 @@ export function DecisionRecords({ report }: RecordListProps): JSX.Element | null
   );
 }
 
-export function PriorityRecords({ report }: RecordListProps): JSX.Element | null {
+export function PriorityRecords({ report, locale = "en" }: RecordListProps): JSX.Element | null {
   if (!report.priorities || report.priorities.length === 0) return null;
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <div style={RECORD_GROUP_STYLE}>
-      <h4 style={RECORD_TITLE_STYLE}>Priorities</h4>
+      <h4 style={RECORD_TITLE_STYLE}>{t("records.priorities")}</h4>
       <ol style={RECORD_LIST_STYLE}>
         {report.priorities.map((priority) => (
           <li key={priority.id} value={priority.rank}>

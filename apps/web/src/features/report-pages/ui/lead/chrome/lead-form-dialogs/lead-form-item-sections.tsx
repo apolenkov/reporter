@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { AccordionSection } from "../../../../../../shared/ui/report-shell/accordion-section";
 import { CurrentWeekSection } from "../../../../../period";
 import type { KanbanItem, LeadFormLoadedViewModel } from "../../../../../report-sections";
@@ -37,12 +38,15 @@ interface LeadFormItemSectionsProps {
 // Each branch below renders the same view model; only the layout differs.
 type WeekSectionProps = Omit<LeadFormItemSectionsProps, "unifiedView">;
 
+const ITEMS_COUNT_KEY = "header.itemsCount" as const;
+
 function UnifiedActivityAccordion({
   viewModel,
   actions,
   groupExpanded,
   stagesForProduct,
 }: WeekSectionProps) {
+  const t = useTranslations("leadHeader");
   const {
     activityOptions,
     currentUser,
@@ -60,12 +64,12 @@ function UnifiedActivityAccordion({
       groupExpanded={groupExpanded}
       testId="lead-section-unified"
       icon={<CalendarIcon />}
-      title="Activity"
-      badge={`${currentWeekItems.length + nextWeekItems.length} items`}
+      title={t("header.sectionActivityTitle")}
+      badge={t(ITEMS_COUNT_KEY, { count: currentWeekItems.length + nextWeekItems.length })}
       subtitle={
         isReadOnly
-          ? "Current and next week items in one list, grouped by state."
-          : "Current and next week items in one list, grouped by state. Use + Add to create records."
+          ? t("header.sectionActivitySubtitleReadOnly")
+          : t("header.sectionActivitySubtitleEditable")
       }
       actions={addItemAction(isReadOnly, actions.addCurrentWeekItem, products, activityOptions)}
     >
@@ -98,6 +102,7 @@ function CurrentWeekAccordion({
   groupExpanded,
   stagesForProduct,
 }: WeekSectionProps) {
+  const t = useTranslations("leadHeader");
   const {
     activityOptions,
     currentUser,
@@ -113,9 +118,9 @@ function CurrentWeekAccordion({
       groupExpanded={groupExpanded}
       testId="lead-section-current-week"
       icon={<CalendarIcon />}
-      title="Current Week"
-      badge={`${currentWeekItems.length} items`}
-      subtitle="Work completed or still in progress this week, grouped by product and SDLC stage."
+      title={t("header.sectionCurrentWeekTitle")}
+      badge={t(ITEMS_COUNT_KEY, { count: currentWeekItems.length })}
+      subtitle={t("header.sectionCurrentWeekSubtitle")}
       actions={addItemAction(isReadOnly, actions.addCurrentWeekItem, products, activityOptions)}
     >
       <CurrentWeekSection
@@ -144,6 +149,7 @@ function NextWeekAccordion({
   groupExpanded,
   stagesForProduct,
 }: WeekSectionProps) {
+  const t = useTranslations("leadHeader");
   const {
     activityOptions,
     currentUser,
@@ -159,9 +165,9 @@ function NextWeekAccordion({
       groupExpanded={groupExpanded}
       testId="lead-section-next-week"
       icon={<NextWeekIcon />}
-      title="Next Week"
-      badge={`${nextWeekItems.length} items`}
-      subtitle="Planned work for the next reporting week, scoped to product and SDLC stage."
+      title={t("header.sectionNextWeekTitle")}
+      badge={t(ITEMS_COUNT_KEY, { count: nextWeekItems.length })}
+      subtitle={t("header.sectionNextWeekSubtitle")}
       actions={addItemAction(isReadOnly, actions.addNextWeekItem, products, activityOptions)}
     >
       <NextWeekSection

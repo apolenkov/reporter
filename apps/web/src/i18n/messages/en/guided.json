@@ -1,0 +1,66 @@
+{
+  "stepper": {
+    "navLabel": "Weekly report steps",
+    "listLabel": "Report steps",
+    "step1": {
+      "title": "1. Carry from last week",
+      "description": "Review and carry open items",
+      "open": "{count} open",
+      "carried": "{count} carried",
+      "allHandled": "All handled"
+    },
+    "step2": {
+      "title": "2. Write & plan",
+      "description": "This week and next week",
+      "badge": "{current} this week · {next} planned"
+    },
+    "step3": {
+      "title": "3. Preview & submit",
+      "description": "Head view and readiness",
+      "toFix": "{count} to fix",
+      "ready": "Ready"
+    }
+  },
+  "write": {
+    "title": "Write & plan",
+    "hint": "Add this week's updates and next week's plans. Paste multiple lines to split them into items.",
+    "continue": "Continue to Step 3: Preview & submit"
+  },
+  "carry": {
+    "title": "Carry from last week",
+    "hint": "Answer prior plans or carry unfinished items into this week's draft.",
+    "continue": "Continue to Step 2: Write & plan",
+    "empty": "No unfinished items remain from last week. Continue to Step 2 to write this week's report and next week's plan.",
+    "listLabel": "Unfinished items from last week",
+    "carriedTitle": "Carried into this week's draft ({count})",
+    "carriedListLabel": "Carried items in current draft",
+    "inThisWeek": "In This week",
+    "inNextWeek": "In Next week",
+    "sectionLabel": "Carry from last week",
+    "pauseReason": "Pause reason: {reason}",
+    "selectLabel": "Select to carry: {text}",
+    "selectHint": "Select unfinished items to carry without overwriting your draft. Last week stays read-only.",
+    "selectedOf": "Selected {selected} of {total}",
+    "explain": "Checkboxes copy items into This week or Next week; “How did it go?” records a final outcome (Done, Paused, Won't do) for a single prior plan.",
+    "selectAll": "Select all ({count})",
+    "toThisWeek": "Carry to This week ({count})",
+    "toNextWeek": "Carry to Next week ({count})",
+    "clear": "Clear",
+    "confirmGroup": "Confirm carry over",
+    "confirmText": "Carry {count, plural, one {# item} other {# items}} into {target}? Last week stays read-only and duplicates are skipped. Because carried items come from a published report, you can edit, move, or close them later in Step 2 — you cannot delete them or undo this carry.",
+    "confirmAction": "Confirm carry",
+    "cancelAction": "Cancel",
+    "targetThisWeek": "This week",
+    "targetNextWeek": "Next week"
+  },
+  "preview": {
+    "eyebrow": "Preview · Head view (read-only)",
+    "periodFallback": "Current reporting period",
+    "hint": "This is how your section will appear to leadership. Your draft stays editable until you confirm submission.",
+    "backToEdit": "Back to edit draft",
+    "empty": "No reporting units are available for this period.",
+    "sectionLabel": "Report preview before submission",
+    "confirmAndSubmit": "Confirm and submit",
+    "finishIssues": "Finish {count, plural, one {# issue} other {# issues}} first"
+  }
+}

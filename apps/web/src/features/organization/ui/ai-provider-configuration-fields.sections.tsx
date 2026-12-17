@@ -1,7 +1,10 @@
+"use client";
+
 import type { AiProviderProfile, AiProviderReasoningMode } from "@weeklyreport/shared";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import {
   CredentialField,
   EndpointField,
@@ -28,29 +31,30 @@ function GenerationModelFields({
   busy: boolean;
   onChange: (value: AiProviderFormState["generation"]) => void;
 }>) {
+  const t = useTranslations("adminAi");
   const update = fieldUpdater(form, onChange);
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Planner model">
+      <Field label={t("fields.plannerModel")}>
         <input
           name="generation.plannerModel"
-          aria-label="Planner model"
+          aria-label={t("fields.plannerModel")}
           className={FIELD_CLASS}
           value={form.plannerModel}
           onChange={(event) => update("plannerModel", event.target.value)}
           disabled={busy}
-          placeholder="Provider model ID"
+          placeholder={t("fields.modelPlaceholder")}
         />
       </Field>
-      <Field label="Answer model">
+      <Field label={t("fields.answerModel")}>
         <input
           name="generation.answerModel"
-          aria-label="Answer model"
+          aria-label={t("fields.answerModel")}
           className={FIELD_CLASS}
           value={form.answerModel}
           onChange={(event) => update("answerModel", event.target.value)}
           disabled={busy}
-          placeholder="Provider model ID"
+          placeholder={t("fields.modelPlaceholder")}
         />
       </Field>
     </div>
@@ -72,13 +76,14 @@ function GenerationReasoningFields({
   reasoningErrorId: string;
   reasoningRef: RefObject<HTMLInputElement | null>;
 }>) {
+  const t = useTranslations("adminAi");
   const update = fieldUpdater(form, onChange);
   return (
     <>
-      <Field label="Reasoning" hint="Verified during provider testing.">
+      <Field label={t("fields.reasoning")} hint={t("fields.reasoningHint")}>
         <select
           name="generation.reasoningMode"
-          aria-label="Generation reasoning"
+          aria-label={t("fields.reasoningAria")}
           className={FIELD_CLASS}
           value={form.reasoningMode}
           onChange={(event) =>
@@ -86,17 +91,17 @@ function GenerationReasoningFields({
           }
           disabled={busy}
         >
-          <option value="provider_default">Provider default</option>
-          <option value="off">Off</option>
-          <option value="custom">Custom</option>
+          <option value="provider_default">{t("fields.reasoningDefault")}</option>
+          <option value="off">{t("fields.reasoningOff")}</option>
+          <option value="custom">{t("fields.reasoningCustom")}</option>
         </select>
       </Field>
       {form.reasoningMode === "custom" && (
-        <Field label="Custom reasoning value">
+        <Field label={t("fields.customReasoning")}>
           <input
             ref={reasoningRef}
             name="generation.reasoningCustomValue"
-            aria-label="Custom reasoning value"
+            aria-label={t("fields.customReasoning")}
             className={FIELD_CLASS}
             value={form.reasoningCustomValue}
             onChange={(event) => update("reasoningCustomValue", event.target.value)}
@@ -130,13 +135,18 @@ export function GenerationFields({
   reasoningErrorId: string;
   reasoningRef: RefObject<HTMLInputElement | null>;
 }>): JSX.Element {
+  const t = useTranslations("adminAi");
   const update = fieldUpdater(form, onChange);
   return (
     <section
       className="flex h-full flex-col gap-4 rounded-[var(--radius)] bg-[var(--color-surface-hover)]/60 p-4 sm:p-5"
       data-testid="ai-provider-generation-section"
     >
-      <SectionHeading eyebrow="01" title="Generation" description="Planner and answer models." />
+      <SectionHeading
+        eyebrow="01"
+        title={t("fields.generationTitle")}
+        description={t("fields.generationDescription")}
+      />
       <div className="grid gap-3 sm:grid-cols-2">
         <ProfileField
           connectionRole="generation"
@@ -164,7 +174,8 @@ export function GenerationFields({
         reasoningRef={reasoningRef}
       />
       <CredentialField
-        label="Generation credential"
+        name="generation-credential"
+        label={t("fields.generationCredential")}
         value={form.credential}
         configured={credentialConfigured}
         busy={busy}
@@ -187,6 +198,7 @@ function SeparateEmbeddingConnection({
   credentialConfigured: boolean;
   onChange: (value: AiProviderFormState["embeddings"]) => void;
 }>) {
+  const t = useTranslations("adminAi");
   const update = fieldUpdater(form, onChange);
   return (
     <div className="flex flex-col gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] p-3">
@@ -208,7 +220,8 @@ function SeparateEmbeddingConnection({
         )}
       </div>
       <CredentialField
-        label="Embeddings credential"
+        name="embeddings-credential"
+        label={t("fields.embeddingsCredential")}
         value={form.credential}
         configured={credentialConfigured}
         busy={busy}
@@ -233,6 +246,7 @@ export function EmbeddingFields({
   credentialConfigured: boolean;
   onChange: (value: AiProviderFormState["embeddings"]) => void;
 }>): JSX.Element {
+  const t = useTranslations("adminAi");
   const update = fieldUpdater(form, onChange);
   return (
     <section
@@ -241,19 +255,19 @@ export function EmbeddingFields({
     >
       <SectionHeading
         eyebrow="02"
-        title="Embeddings"
-        description="Model used for semantic search."
+        title={t("fields.embeddingsTitle")}
+        description={t("fields.embeddingsDescription")}
       />
       <Field
-        label="Embedding connection"
+        label={t("fields.embeddingConnection")}
         {...(requiresSeparateEmbeddings
           ? {
-              hint: "The selected generation provider does not support embeddings. Configure a separate embedding provider.",
+              hint: t("fields.separateRequiredHint"),
             }
           : {})}
       >
         <select
-          aria-label="Embedding connection mode"
+          aria-label={t("fields.embeddingModeAria")}
           className={FIELD_CLASS}
           value={form.mode}
           onChange={(event) =>
@@ -262,20 +276,20 @@ export function EmbeddingFields({
           disabled={busy || requiresSeparateEmbeddings}
         >
           {!requiresSeparateEmbeddings && (
-            <option value="reuse_generation">Use generation connection</option>
+            <option value="reuse_generation">{t("fields.reuseGeneration")}</option>
           )}
-          <option value="separate">Separate connection</option>
+          <option value="separate">{t("fields.separateConnection")}</option>
         </select>
       </Field>
-      <Field label="Embedding model">
+      <Field label={t("fields.embeddingModel")}>
         <input
           name="embeddings.model"
-          aria-label="Embedding model"
+          aria-label={t("fields.embeddingModel")}
           className={FIELD_CLASS}
           value={form.model}
           onChange={(event) => update("model", event.target.value)}
           disabled={busy}
-          placeholder="Provider embedding model ID"
+          placeholder={t("fields.embeddingModelPlaceholder")}
         />
       </Field>
       {form.mode === "separate" && (

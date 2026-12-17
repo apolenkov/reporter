@@ -1,0 +1,143 @@
+{
+  "fullscreen": {
+    "enter": "Enter fullscreen",
+    "exit": "Exit fullscreen",
+    "exitShort": "Exit",
+    "escHint": "Press Esc to exit fullscreen"
+  },
+  "carousel": {
+    "groupAria": "Slides",
+    "previousSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "controlsAria": "Slide carousel controls",
+    "deckAria": "Status slide deck (use arrow keys to navigate slides)",
+    "noProductScope": "No product scope",
+    "readyPercent": "{score}% ready",
+    "loadingAria": "Loading slides"
+  },
+  "density": {
+    "format": "Format",
+    "ariaLabel": "Slide density",
+    "document": "Document",
+    "presentation": "Presentation"
+  },
+  "empty": {
+    "loadErrorTitle": "Slides could not load",
+    "headLoadErrorMessage": "Refresh the page after the weekly report is available.",
+    "noActiveDeckTitle": "No active deck",
+    "noActiveDeckMessage": "There is no open or reopened report period to assemble into slides.",
+    "leadLoadErrorMessage": "Refresh the page after the report data is available.",
+    "noActiveSlideTitle": "No active slide",
+    "noActiveSlideMessage": "There is no report section available for this session.",
+    "noSlidesTitle": "No slides available",
+    "noSlidesMessage": "There is no report section in the current scope.",
+    "noProductsOnSlide": "No products on this slide",
+    "noStatusForPeriod": "no status for this period"
+  },
+  "columns": {
+    "current": "Current work",
+    "next": "Next focus",
+    "risks": "Risks",
+    "decisions": "Decisions",
+    "emptyAria": {
+      "current": "No Current work",
+      "next": "No Next focus",
+      "risks": "No Risks",
+      "decisions": "No Decisions"
+    },
+    "emptyMobile": {
+      "current": "No current work",
+      "next": "No next focus",
+      "risks": "No risks",
+      "decisions": "No decisions"
+    },
+    "emptyAriaFallback": "No {label}",
+    "emptyMobileFallback": "No {label}"
+  },
+  "header": {
+    "metricCurrent": "<num>{count}</num> current",
+    "metricRisk": "<num>{count}</num> {count, plural, one {risk} other {risks}}",
+    "metricPriority": "<num>{count}</num> {count, plural, one {priority} other {priorities}}",
+    "onTrackChip": "{on} of {total} products on track",
+    "unknownAuthor": "Unknown author",
+    "priorityBadge": "P{rank}"
+  },
+  "subsection": {
+    "linkedProducts": "Linked products: {names}",
+    "productLevel": "Product-level",
+    "sharedContext": "Shared context",
+    "crossProduct": "Cross-product",
+    "activityFallback": "Activity"
+  },
+  "rows": {
+    "editAria": "Edit {hoverLabel}: {excerpt}",
+    "expandDetailsAria": "Expand full details for {hoverLabel}: {text}",
+    "collapseDetailsAria": "Collapse full details for {hoverLabel}: {text}",
+    "detailLine": "{label}: {text}",
+    "toneCompleted": "Completed",
+    "toneDecision": "Decision",
+    "detailImpact": "Impact",
+    "detailMitigation": "Mitigation",
+    "itemWithWontDo": "{text} — Won't do: {reason}",
+    "itemWithNext": "{text} — Next: {next}"
+  },
+  "inlineEdit": {
+    "savingStatus": "Saving slide changes…",
+    "deleteRecordFallback": "Delete record?",
+    "deleteNextItem": "Delete next-week item?",
+    "deleteItem": "Delete item?",
+    "fromProduct": "From {name}",
+    "deleteRisk": "Delete risk?",
+    "deleteDecision": "Delete decision?",
+    "noDescription": "(no description)",
+    "noStageSet": "no stage set",
+    "riskSubtitle": "{product} · {stages}",
+    "decisionSubtitle": "Owner: {owner}",
+    "toastDeleted": "Slide record deleted",
+    "toastSaved": "Slide record saved",
+    "toastSaveFailed": "Slide save failed. Try again.",
+    "toastConflictReloaded": "This section was changed elsewhere. Reloaded the latest version — re-apply your slide edit and save again.",
+    "toastConflictReloadFailed": "This section was changed elsewhere. Reload failed — refresh the page and re-apply your slide edit."
+  },
+  "pagination": {
+    "firstPage": "{name} — 1 of {total}",
+    "continuationPage": "{name} — continuation {page} of {total}"
+  },
+  "periods": {
+    "periodLabel": "Period {week}",
+    "optionLabel": "{period} - {range}",
+    "optionCurrent": "{period} - {range} (Current)",
+    "optionArchived": "{period} - {range} (Archived)"
+  },
+  "readiness": {
+    "scope": "Scope",
+    "traffic": "Traffic lights",
+    "current": "Current work",
+    "next": "Next focus",
+    "risks": "Risk story",
+    "priorities": "Top priorities",
+    "decisions": "Decision context",
+    "sectionExists": "Section exists",
+    "sectionNotCreated": "Section not created yet",
+    "reviewProductStatuses": "Review product statuses",
+    "waitingForSection": "Waiting for section",
+    "noCurrentItemsYet": "No current items yet",
+    "addNextPeriodFocus": "Add next-period focus",
+    "waitingForContent": "Waiting for content",
+    "noRisksRaised": "No risks raised",
+    "noPrioritiesYet": "No priorities yet",
+    "noDecisionThisPeriod": "No decision this period",
+    "noProductScope": "No product scope",
+    "everyProductHasStatus": "Every product has a status",
+    "addStatusToEveryProduct": "Add status to every product",
+    "addAtLeastOneCurrentItem": "Add at least one current item",
+    "explainRiskSignal": "Explain the red or yellow signal",
+    "noActiveRiskSignal": "No active risk signal",
+    "addAtLeastOnePriority": "Add at least one priority",
+    "countProduct": "{count, plural, one {# product} other {# products}}",
+    "countItem": "{count, plural, one {# item} other {# items}}",
+    "countRisk": "{count, plural, one {# risk} other {# risks}}",
+    "countPriority": "{count, plural, one {# priority} other {# priorities}}",
+    "countDecision": "{count, plural, one {# decision} other {# decisions}}"
+  }
+}

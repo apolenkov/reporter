@@ -1,5 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { KanbanItem } from "../status-overview-next-step/types";
 import { deriveItemStatus } from "./item-status";
 import { buildActivityIndex, buildProjectIndex } from "./lead-form-shared";
@@ -34,15 +36,20 @@ function requireItemId(item: SectionItem): string {
   throw new Error("Item is missing id");
 }
 
+interface LeadItemLookups {
+  readonly projectIndex: ReturnType<typeof buildProjectIndex>;
+  readonly activityNameById: ReturnType<typeof buildActivityIndex>;
+  readonly unknownLabel: string;
+}
+
 function mapLeadItem(
   item: SectionItem,
   section: ReportSectionReadModel,
-  projectIndex: ReturnType<typeof buildProjectIndex>,
-  activityNameById: ReturnType<typeof buildActivityIndex>,
+  lookups: LeadItemLookups,
 ): LeadKanbanItem[] {
   const common = buildLeadItemCommon(item, section);
   if (item.activityId != null) {
-    const activityName = activityNameById.get(item.activityId) ?? "Unknown";
+    const activityName = lookups.activityNameById.get(item.activityId) ?? lookups.unknownLabel;
     return [
       {
         ...common,
@@ -60,7 +67,7 @@ function mapLeadItem(
       ...common,
       parent: { kind: "product" as const, id: item.projectId },
       productId: item.projectId,
-      productName: projectIndex.get(item.projectId)?.name ?? "Unknown",
+      productName: lookups.projectIndex.get(item.projectId)?.name ?? lookups.unknownLabel,
       activityId: null,
     },
   ];
@@ -69,14 +76,18 @@ function mapLeadItem(
 export function mapLeadItems(
   section: ReportSectionReadModel,
   itemType: "current" | "next",
+  locale: AppLocale = "en",
 ): LeadKanbanItem[] {
-  const projectIndex = buildProjectIndex(section);
-  const activityNameById = buildActivityIndex(section);
+  const lookups: LeadItemLookups = {
+    projectIndex: buildProjectIndex(section),
+    activityNameById: buildActivityIndex(section),
+    unknownLabel: createTranslatorFor(locale, "common")("fallbacks.unknown"),
+  };
   // Rows with EITHER parent render in the week sections — product rows under
   // their product column, activity rows under their activity lane
   // (splitItemBoard). A row with neither parent is malformed and stays
   // excluded.
   return section.items
     .filter((item) => item.type === itemType && (item.projectId != null || item.activityId != null))
-    .flatMap((item) => mapLeadItem(item, section, projectIndex, activityNameById));
+    .flatMap((item) => mapLeadItem(item, section, lookups));
 }

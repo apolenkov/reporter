@@ -1,6 +1,6 @@
 import { type JSX, useRef } from "react";
 
-import { pluralize } from "../../../../../../shared/lib/format/pluralize";
+import { useTranslations } from "../../../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import type { LeadFormDialogsWriteActions } from "../lead-form-dialogs/lead-form-dialogs";
@@ -15,34 +15,27 @@ interface SubmitConfirmCounts {
   readonly decisions: number;
 }
 
-const SUBMIT_COUNT_LABELS: readonly {
-  readonly key: keyof SubmitConfirmCounts;
-  readonly singular: string;
-  readonly plural: string;
-}[] = [
-  {
-    key: "currentWeekItems",
-    singular: "current week item",
-    plural: "current week items",
-  },
-  {
-    key: "nextWeekItems",
-    singular: "next week item",
-    plural: "next week items",
-  },
-  { key: "risks", singular: "risk", plural: "risks" },
-  { key: "decisions", singular: "decision", plural: "decisions" },
+const SUBMIT_COUNT_KEYS: readonly (keyof SubmitConfirmCounts)[] = [
+  "currentWeekItems",
+  "nextWeekItems",
+  "risks",
+  "decisions",
 ];
 
 function SubmitCountList({ counts }: { readonly counts: SubmitConfirmCounts }) {
+  const t = useTranslations("leadHeader");
+  const labels: Readonly<Record<keyof SubmitConfirmCounts, string>> = {
+    currentWeekItems: t("confirmDialog.currentWeekItems", { count: counts.currentWeekItems }),
+    nextWeekItems: t("confirmDialog.nextWeekItems", { count: counts.nextWeekItems }),
+    risks: t("confirmDialog.risks", { count: counts.risks }),
+    decisions: t("confirmDialog.decisions", { count: counts.decisions }),
+  };
   return (
     <div className="mt-3 space-y-1 text-sm">
-      {SUBMIT_COUNT_LABELS.map(({ key, singular, plural }) => (
+      {SUBMIT_COUNT_KEYS.map((key) => (
         <div key={key} className="flex items-center gap-2">
           <span className="font-medium">{counts[key]}</span>
-          <span className="text-[var(--color-muted-foreground)]">
-            {pluralize(counts[key], singular, plural)}
-          </span>
+          <span className="text-[var(--color-muted-foreground)]">{labels[key]}</span>
         </div>
       ))}
     </div>
@@ -51,10 +44,11 @@ function SubmitCountList({ counts }: { readonly counts: SubmitConfirmCounts }) {
 
 // Unset own stages are promoted to On Track on submit; say so before the fact.
 function UnsetStageWarning({ count }: { readonly count: number }) {
+  const t = useTranslations("leadHeader");
   if (count <= 0) return null;
   return (
     <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-      {count} stage{count === 1 ? "" : "s"} not set — they will be marked On Track.
+      {t("confirmDialog.unsetStages", { count })}
     </p>
   );
 }
@@ -74,6 +68,7 @@ function SubmitConfirmDialog({
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
+  const t = useTranslations("leadHeader");
   const statusTarget = useRef<HTMLElement | null>(null);
   return (
     <ConfirmationDialog
@@ -81,16 +76,18 @@ function SubmitConfirmDialog({
       open
       onClose={onCancel}
       onConfirm={onConfirm}
-      title="Confirm submission"
-      description="Your report will be locked and visible to the group head. To change it later, request a reopen."
-      confirmLabel={promotions?.length ? "Submit, mark these On Track" : "Submit"}
-      pendingLabel="Submitting…"
+      title={t("confirmDialog.title")}
+      description={t("confirmDialog.description")}
+      confirmLabel={
+        promotions?.length ? t("confirmDialog.confirmPromote") : t("confirmDialog.confirm")
+      }
+      pendingLabel={t("confirmDialog.pending")}
       isPending={submitPending}
     >
       <SubmitCountList counts={counts} />
       {promotions?.length ? (
         <div className="mt-3 space-y-2 text-sm">
-          <p>These unset statuses will be marked On Track.</p>
+          <p>{t("confirmDialog.promotionsHint")}</p>
           <ul className="list-disc pl-5">
             {promotions.map((status) => (
               <li key={status.id}>{status.label}</li>
@@ -115,7 +112,7 @@ function SubmitConfirmDialog({
               onCancel();
             }}
           >
-            Set statuses first
+            {t("confirmDialog.setStatusesFirst")}
           </button>
         </div>
       ) : (

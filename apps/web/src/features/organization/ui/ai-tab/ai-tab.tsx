@@ -12,6 +12,7 @@ import { Tabs, TabsContent } from "@weeklyreport/ui/components/ui/sheet/tabs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type JSX, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import {
   copyScalarSearchParams,
   getScalarSearchParam,
@@ -57,21 +58,24 @@ const isAiSettingsTab = (value: string): value is AiSettingsTab =>
 function providerReadinessLabel(
   provider: AiProviderControlRead | undefined,
   providerUnavailable: boolean,
+  t: AppTranslator<"adminOrg">,
 ): string {
-  if (providerUnavailable) return "Unavailable";
-  if (provider?.availability !== "available") return "Setup required";
-  if (provider.runtimeFailure) return "Failing";
-  return "Ready";
+  if (providerUnavailable) return t("aiTab.readinessUnavailable");
+  if (provider?.availability !== "available") return t("aiTab.readinessSetup");
+  if (provider.runtimeFailure) return t("aiTab.readinessFailing");
+  return t("aiTab.readinessReady");
 }
 
 function aiReadiness({
   provider,
   catalog,
   providerUnavailable,
+  t,
 }: Readonly<{
   provider: AiProviderControlRead | undefined;
   catalog: AiPromptCatalogRead | undefined;
   providerUnavailable: boolean;
+  t: AppTranslator<"adminOrg">;
 }>): Readonly<{ provider: string; features: string }> {
   const features = catalog?.features ?? [];
   const readyFeatures = features.filter(
@@ -79,8 +83,8 @@ function aiReadiness({
   ).length;
 
   return {
-    provider: providerReadinessLabel(provider, providerUnavailable),
-    features: `${readyFeatures}/${features.length} ready`,
+    provider: providerReadinessLabel(provider, providerUnavailable, t),
+    features: t("aiTab.featuresReadyCount", { ready: readyFeatures, total: features.length }),
   };
 }
 
@@ -134,9 +138,14 @@ function FeaturesPanel({
   onSelect: (featureKey: AiFeatureKey) => void;
   onRefresh: () => Promise<unknown>;
 }>) {
+  const t = useTranslations("adminOrg");
   return (
     <>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Registered AI features">
+      <div
+        className="flex flex-wrap gap-2"
+        role="group"
+        aria-label={t("aiTab.registeredFeaturesAria")}
+      >
         {features.map((feature) => (
           <button
             key={feature.featureKey}
@@ -152,11 +161,11 @@ function FeaturesPanel({
         ))}
       </div>
       {featureQ.isPending && selectedKey !== null && (
-        <p className="text-sm text-[var(--color-muted-foreground)]">Loading feature controls…</p>
+        <p className="text-sm text-[var(--color-muted-foreground)]">{t("aiTab.loadingFeature")}</p>
       )}
       {featureQ.isError && (
         <RetryAlert
-          message="Feature controls could not be loaded."
+          message={t("aiTab.featureLoadError")}
           isFetching={featureQ.isFetching}
           onRetry={() => void featureQ.refetch()}
         />
@@ -171,6 +180,7 @@ function FeaturesPanel({
 }
 
 export function AiTab(): JSX.Element {
+  const t = useTranslations("adminOrg");
   const trpc = useTRPC();
   const { featureKey, activeTab, setAiState } = useAiSettingsSelection();
   const providerQ = useQuery(trpc.admin.aiProvider.get.queryOptions());
@@ -186,6 +196,7 @@ export function AiTab(): JSX.Element {
     provider: providerQ.data,
     catalog: catalogQ.data,
     providerUnavailable: providerQ.isError,
+    t,
   });
 
   const refreshFeature = async () => {
@@ -200,9 +211,9 @@ export function AiTab(): JSX.Element {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-[var(--color-foreground)]">AI</h2>
+        <h2 className="text-xl font-semibold text-[var(--color-foreground)]">{t("aiTab.title")}</h2>
         <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          Configure a provider, test it, then enable report features.
+          {t("aiTab.description")}
         </p>
         <ReadinessSummary readiness={readiness} />
       </div>
@@ -211,7 +222,7 @@ export function AiTab(): JSX.Element {
 
       {catalogQ.isError && (
         <RetryAlert
-          message="AI feature catalog could not be loaded."
+          message={t("aiTab.catalogLoadError")}
           isFetching={catalogQ.isFetching}
           onRetry={() => {
             void catalogQ.refetch();

@@ -1,6 +1,8 @@
 import { reportDate, SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import { z } from "zod";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { getRequiredProseError } from "../../../../../../shared/ui/forms/record-prose-validation";
 import {
   buildActivityDecisionSave,
@@ -36,6 +38,7 @@ type Result<T> =
 function validateContext(
   args: Context,
   stages: readonly string[],
+  t: ReturnType<typeof createTranslatorFor<"leadErrors">>,
 ): { errors: Errors; parent: EligibleParent | undefined } {
   const parent = args.eligibleParents.find(
     (item) => item.kind === args.parent.kind && item.id === args.parent.id,
@@ -46,30 +49,32 @@ function validateContext(
     !parent.id.trim() ||
     (parent.kind === "product" && parent.product?.id !== parent.id)
   )
-    errors.parent = "Parent is no longer eligible.";
+    errors.parent = t("validation.parentEligible");
   if (
     !z.uuid().safeParse(args.identity.id).success ||
     !z.uuid().safeParse(args.identity.stableId).success
   )
-    errors.identity = "A valid record and stable identity are required.";
+    errors.identity = t("validation.identity");
   if (
     args.parent.kind === "activity"
       ? stages.length > 0
       : stages.length === 0 || stages.some((stage) => !args.eligibleStages.includes(stage))
   )
-    errors.stageNames = "Select currently eligible stages for this parent.";
+    errors.stageNames = t("validation.stageEligible");
   return { errors, parent };
 }
 
 export function prepareContextualRisk(
   args: Context & { readonly input: RiskInput },
+  locale: AppLocale = "en",
 ): Result<RiskEntry> {
+  const t = createTranslatorFor(locale, "leadErrors");
   const input = {
     ...args.input,
     impact: args.input.impact ?? "",
     mitigation: args.input.mitigation ?? "",
   };
-  const { errors, parent } = validateContext(args, args.input.stageNames);
+  const { errors, parent } = validateContext(args, args.input.stageNames, t);
   Object.assign(
     errors,
     collectRiskErrors({
@@ -77,10 +82,11 @@ export function prepareContextualRisk(
       detailsOptional: true,
       isActivityParent: args.parent.kind === "activity",
       effectiveStageNames: args.input.stageNames,
+      locale,
     }),
   );
   if (!(["at-risk", "blocked"] as readonly string[]).includes(args.input.severity))
-    errors.severity = "Select a severity.";
+    errors.severity = t("validation.severityRequired");
   if (Object.keys(errors).length > 0 || !parent) return { ok: false, errors };
   const common = {
     existingId: args.identity.id,
@@ -93,6 +99,7 @@ export function prepareContextualRisk(
           ...common,
           activityId: parent.id,
           activityName: parent.name,
+          locale,
         })
       : buildProductRiskEntry({
           ...common,
@@ -106,9 +113,11 @@ export function prepareContextualDecision(
     readonly input: DecisionInput;
     readonly authorName: string;
   },
+  locale: AppLocale = "en",
 ): Result<DecisionEntry> {
+  const t = createTranslatorFor(locale, "leadErrors");
   const input = { ...args.input, impact: args.input.impact ?? "" };
-  const { errors, parent } = validateContext(args, args.input.stageNames);
+  const { errors, parent } = validateContext(args, args.input.stageNames, t);
   Object.assign(
     errors,
     collectDecisionErrors({
@@ -116,12 +125,18 @@ export function prepareContextualDecision(
       impactOptional: true,
       availableStages: args.eligibleStages,
       effectiveStageNames: args.input.stageNames,
+      locale,
     }),
   );
-  const authorError = getRequiredProseError(args.authorName, "Author", SAFE_TEXT_MAX_LENGTH);
+  const authorError = getRequiredProseError(
+    args.authorName,
+    t("validation.author"),
+    SAFE_TEXT_MAX_LENGTH,
+    locale,
+  );
   if (authorError) errors.authorName = authorError;
   if (args.input.deadline && !reportDate().safeParse(args.input.deadline).success)
-    errors.deadline = "Enter a valid deadline.";
+    errors.deadline = t("validation.deadline");
   if (Object.keys(errors).length > 0 || !parent) return { ok: false, errors };
   const base = buildDecisionSaveBase({
     decision: null,

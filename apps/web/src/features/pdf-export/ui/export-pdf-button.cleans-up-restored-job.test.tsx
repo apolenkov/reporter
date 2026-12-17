@@ -250,7 +250,9 @@ describe("ExportPdfButton", () => {
     await waitFor(() => {
       expect(requestMutation).toHaveBeenCalledTimes(1);
     });
-    expect(expectDefined(captured["pdfExport.request"]).calls).toEqual([{ reportId: REPORT_ID }]);
+    expect(expectDefined(captured["pdfExport.request"]).calls).toEqual([
+      { reportId: REPORT_ID, locale: "en" },
+    ]);
   });
 
   it("retains the quarantine notice through pending and failed replacement until a new job is acknowledged", async () => {
@@ -307,7 +309,7 @@ describe("ExportPdfButton", () => {
     });
     await waitFor(() => {
       expect(screen.queryByText(RECOVERY_MESSAGE)).not.toBeInTheDocument();
-      expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(replacementJobId);
+      expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(`en:${replacementJobId}`);
     });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-busy", "true");
@@ -316,8 +318,8 @@ describe("ExportPdfButton", () => {
       jobId: replacementJobId,
     });
     expect(expectDefined(captured["pdfExport.request"]).calls).toEqual([
-      { reportId: REPORT_ID },
-      { reportId: REPORT_ID },
+      { reportId: REPORT_ID, locale: "en" },
+      { reportId: REPORT_ID, locale: "en" },
     ]);
     expect(anchorClick).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
@@ -361,7 +363,7 @@ describe("ExportPdfButton", () => {
     await waitFor(() => {
       expect(requestMutation).toHaveBeenCalledTimes(1);
     });
-    expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(JOB_ID);
+    expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(`en:${JOB_ID}`);
 
     // The first status check fails transiently: the stored job survives, the
     // control stays busy, and no failure toast fires — this is not an outcome.
@@ -371,7 +373,7 @@ describe("ExportPdfButton", () => {
         .find({ queryKey: [["pdfExport", "status"]] })?.observers[0];
       expect(statusObserver?.getCurrentResult().isError).toBe(true);
     });
-    expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(JOB_ID);
+    expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(`en:${JOB_ID}`);
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(button).toBeDisabled();
     expect(toastError).not.toHaveBeenCalled();
@@ -425,7 +427,7 @@ describe("ExportPdfButton", () => {
     expect(openMock).not.toHaveBeenCalled();
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(button).toBeDisabled();
-    expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(JOB_ID);
+    expect(window.sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY)).toBe(`en:${JOB_ID}`);
 
     const callsAtError = statusQueryFactory.mock.calls.length;
     await new Promise<void>((resolve) => {

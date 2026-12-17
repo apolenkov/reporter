@@ -1,5 +1,8 @@
+"use client";
+
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { LeadOverviewSupportSections } from "../../chrome/lead-form-toolbar-layout/lead-overview-support-sections";
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
@@ -45,6 +48,7 @@ export function OverviewReadiness({
   readonly readiness: ReadyEditor["view"]["submitReadiness"];
   readonly hasUnansweredPlans: boolean;
 }): JSX.Element | null {
+  const t = useTranslations("leadHeader");
   if (!editor || (editor.view.viewModel.isReadOnly && !pendingInput)) return null;
   return (
     <details
@@ -53,8 +57,10 @@ export function OverviewReadiness({
       className="scroll-mt-2 rounded-lg border bg-card"
     >
       <summary className="min-h-11 cursor-pointer px-4 py-2 font-semibold">
-        Before you submit
-        {readiness.blockingIssues.length > 0 ? ` · ${readiness.blockingIssues.length} to fix` : ""}
+        {t("readiness.title")}
+        {readiness.blockingIssues.length > 0
+          ? ` · ${t("readiness.toFix", { count: readiness.blockingIssues.length })}`
+          : ""}
       </summary>
       <LeadSubmitReadinessSummary
         hasUnansweredPlans={hasUnansweredPlans}

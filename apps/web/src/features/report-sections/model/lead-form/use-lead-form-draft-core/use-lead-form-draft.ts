@@ -3,6 +3,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { useMemo } from "react";
 
+import { useAppLocale } from "../../../../../i18n/provider";
 import type { CrossAuthorRow } from "../../item-status/lead-cross-author";
 import type { LeadSubmitReadiness } from "../../lead-submit-readiness/lead-submit-readiness";
 import type { LeadFormGeneration } from "../lead-form-generation";
@@ -38,6 +39,7 @@ export function useLeadFormDraft({
   crossAuthors,
   isEveryone,
 }: UseLeadFormDraftArgs): LeadFormDraft {
+  const locale = useAppLocale();
   const core = useLeadFormDraftCore({
     writePort,
     generation,
@@ -57,6 +59,7 @@ export function useLeadFormDraft({
     products: readinessProducts,
     autosaveState: core.autosave.state,
     submitPending: writePort.pending.submit,
+    locale,
   });
   return { ...core, submitReadiness };
 }

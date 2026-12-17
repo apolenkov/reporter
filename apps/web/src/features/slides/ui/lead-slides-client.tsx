@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useFullscreen } from "../../../shared/hooks/browser/use-fullscreen";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
 import type { CrossAuthorContentRow } from "../../report-sections";
@@ -52,28 +53,31 @@ type LeadSlidesClientProps =
     });
 
 // What renders instead of the deck; `null` means the deck itself is ready.
-function deckPlaceholder(state: {
-  readonly isLoading: boolean;
-  readonly isError: boolean;
-  readonly hasTargetReport: boolean;
-  readonly toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"];
-}): ReactElement | null {
+function deckPlaceholder(
+  state: {
+    readonly isLoading: boolean;
+    readonly isError: boolean;
+    readonly hasTargetReport: boolean;
+    readonly toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"];
+  },
+  t: AppTranslator<"siteSlides">,
+): ReactElement | null {
   if (state.isLoading) {
     return <SlideSkeleton mode="lead" toolbar={state.toolbar} />;
   }
   if (state.isError) {
     return (
       <SlideEmptyState
-        title="Slides could not load"
-        message="Refresh the page after the report data is available."
+        title={t("empty.loadErrorTitle")}
+        message={t("empty.leadLoadErrorMessage")}
       />
     );
   }
   if (!state.hasTargetReport) {
     return (
       <SlideEmptyState
-        title="No active slide"
-        message="There is no report section available for this session."
+        title={t("empty.noActiveSlideTitle")}
+        message={t("empty.noActiveSlideMessage")}
       />
     );
   }
@@ -137,6 +141,8 @@ function useLeadSlidesDeck({
   readonly showDensityControl: boolean;
   readonly deckRef: RefObject<HTMLElement | null>;
 }) {
+  const t = useTranslations("siteSlides");
+  const locale = useAppLocale();
   const leadSlides = useLeadSlidesData({
     initialReportId,
     foreignContent,
@@ -152,8 +158,8 @@ function useLeadSlidesDeck({
     restoreFocusFallbackRef: deckRef,
   });
   const slides = useMemo(
-    () => slidesForDensity(leadSlides.slides, density),
-    [leadSlides.slides, density],
+    () => slidesForDensity(leadSlides.slides, density, locale),
+    [leadSlides.slides, density, locale],
   );
 
   return {
@@ -163,12 +169,15 @@ function useLeadSlidesDeck({
     dialogs: inlineEditor.dialogs,
     onRowActivate: inlineEditor.onRowActivate,
     showFullscreenControls: !leadSlides.inReportMode,
-    placeholder: deckPlaceholder({
-      isLoading: leadSlides.isLoading,
-      isError: leadSlides.isError,
-      hasTargetReport: Boolean(leadSlides.targetReportId),
-      toolbar: deckSkeletonToolbar(showDensityControl, leadSlides.inReportMode),
-    }),
+    placeholder: deckPlaceholder(
+      {
+        isLoading: leadSlides.isLoading,
+        isError: leadSlides.isError,
+        hasTargetReport: Boolean(leadSlides.targetReportId),
+        toolbar: deckSkeletonToolbar(showDensityControl, leadSlides.inReportMode),
+      },
+      t,
+    ),
   };
 }
 

@@ -2,8 +2,8 @@
 
 import { type JSX, useCallback, useId, useRef } from "react";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import { SaveNowButton } from "../../../../../shared/ui/report-shell/report-breadcrumb/save-now-button";
-import { pendingReviewLabel } from "../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../report-sections/client";
 
 export interface LeadCompletionActionContract {
@@ -33,6 +33,7 @@ export function LeadCompletionActions({
   saveDisabled = false,
   label,
 }: LeadCompletionActionsProps): JSX.Element {
+  const t = useTranslations("leadHeader");
   const reasonId = useId();
   const submitRef = useRef<HTMLButtonElement>(null);
   const groupRef = useRef<HTMLDivElement>(null);
@@ -65,7 +66,7 @@ export function LeadCompletionActions({
           aria-describedby={reviewDisabled && reason ? reasonId : undefined}
           className="rounded-[var(--radius-pill)] px-3 text-sm font-semibold text-[var(--color-primary)] underline underline-offset-4 transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {pendingReviewLabel(pendingReviewCount)}
+          {t("readiness.pendingReview", { count: pendingReviewCount })}
         </button>
       ) : null}
       <button
@@ -77,7 +78,7 @@ export function LeadCompletionActions({
         data-testid="lead-completion-submit"
         aria-describedby={reason ? reasonId : undefined}
       >
-        Submit
+        {t("header.submit")}
       </button>
       {reason ? (
         <p

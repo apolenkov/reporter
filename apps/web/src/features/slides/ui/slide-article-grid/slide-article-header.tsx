@@ -1,7 +1,7 @@
 import { shortNameFromName, trafficLightToCanonical } from "@weeklyreport/shared";
-import type { ReactNode } from "react";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { SlideStatusBadge } from "../../../../shared/ui/feedback/slide-status-badge";
 import type {
   GridAuthor,
@@ -12,16 +12,28 @@ import { authorRoleLabel } from "../author-role-label";
 import { SLIDE_AUTHOR_BADGE_CLASS } from "../slide-layout/slide-layout";
 import { authorSlotBackground } from "./slide-article-rows";
 
-function metric(count: number, singular: string, plural = singular) {
-  const label = count === 1 ? singular : plural;
+type MetricKey = "metricCurrent" | "metricRisk" | "metricPriority";
+
+function metric(
+  count: number,
+  testIdSuffix: "current" | "risk" | "priority",
+  key: MetricKey,
+  t: AppTranslator<"siteSlides">,
+) {
   return (
     <span
-      key={label}
-      data-testid={`slide-metric-${singular}`}
+      key={testIdSuffix}
+      data-testid={`slide-metric-${testIdSuffix}`}
       className="whitespace-nowrap text-xs text-[var(--color-muted-foreground)]"
     >
-      <span className="text-sm font-bold tabular-nums text-[var(--color-foreground)]">{count}</span>{" "}
-      {label}
+      {t.rich(`header.${key}`, {
+        count,
+        num: (chunks) => (
+          <span className="text-sm font-bold tabular-nums text-[var(--color-foreground)]">
+            {chunks}
+          </span>
+        ),
+      })}
     </span>
   );
 }
@@ -40,6 +52,7 @@ export function SlideGridHeader({
   readonly heroControls?: ReactNode | undefined;
   readonly pageLabel?: string | undefined;
 }): JSX.Element {
+  const t = useTranslations("siteSlides");
   const short = grid.onTrack.on < grid.onTrack.total;
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-[var(--color-border-subtle)] pb-3">
@@ -56,11 +69,11 @@ export function SlideGridHeader({
         </span>
       ) : null}
       <span className="ml-auto flex max-w-full flex-wrap items-center gap-2">
-        {metric(grid.counters.current, "current")}
+        {metric(grid.counters.current, "current", "metricCurrent", t)}
         <span aria-hidden="true">·</span>
-        {metric(grid.counters.risks, "risk", "risks")}
+        {metric(grid.counters.risks, "risk", "metricRisk", t)}
         <span aria-hidden="true">·</span>
-        {metric(grid.counters.priorities, "priority", "priorities")}
+        {metric(grid.counters.priorities, "priority", "metricPriority", t)}
       </span>
       {grid.onTrack.total > 0 && (
         <span
@@ -71,7 +84,7 @@ export function SlideGridHeader({
               : "bg-[var(--color-chip-on-track-bg)] text-[var(--color-chip-on-track-text)]"
           }`}
         >
-          {grid.onTrack.on} of {grid.onTrack.total} products on track
+          {t("header.onTrackChip", { on: grid.onTrack.on, total: grid.onTrack.total })}
         </span>
       )}
       {heroControls}
@@ -86,17 +99,19 @@ function PriorityAuthorBadge({
   readonly author: GridAuthor | undefined;
   readonly showAuthorBadge: boolean;
 }) {
+  const t = useTranslations("siteSlides");
   if (!showAuthorBadge) return null;
   if (author === undefined) {
+    const unknownAuthor = t("header.unknownAuthor");
     return (
       <span
         data-testid="slide-priority-author-badge"
-        title="Unknown author"
+        title={unknownAuthor}
         className={SLIDE_AUTHOR_BADGE_CLASS}
         style={{ background: "var(--color-muted)" }}
       >
         <span aria-hidden="true">?</span>
-        <span className="sr-only">Unknown author</span>
+        <span className="sr-only">{unknownAuthor}</span>
       </span>
     );
   }
@@ -122,6 +137,7 @@ function PriorityCard({
   readonly author: GridAuthor | undefined;
   readonly showAuthorBadge: boolean;
 }) {
+  const t = useTranslations("siteSlides");
   return (
     <div className="flex w-full min-w-0 flex-col gap-1.5 rounded-[10px] border border-[var(--color-chip-at-risk-border)] bg-[var(--color-chip-at-risk-bg)] p-2.5 sm:w-auto sm:min-w-[180px] sm:max-w-[320px] sm:flex-1">
       <div className="flex items-start gap-1.5">
@@ -136,7 +152,7 @@ function PriorityCard({
               : { background: authorSlotBackground(author) }
           }
         >
-          P{card.rank}
+          {t("header.priorityBadge", { rank: card.rank })}
         </span>
         <span
           title={card.text}
@@ -188,6 +204,7 @@ export function SlideLegend({
 }: {
   readonly authors: readonly GridAuthor[];
 }): JSX.Element | null {
+  const locale = useAppLocale();
   if (authors.length === 0) return null;
   return (
     <div
@@ -205,7 +222,7 @@ export function SlideLegend({
           </span>
           <span className="min-w-0 break-words">
             {shortNameFromName(author.name)}
-            {author.role === undefined ? "" : ` · ${authorRoleLabel(author.role)}`}
+            {author.role === undefined ? "" : ` · ${authorRoleLabel(author.role, locale)}`}
           </span>
         </span>
       ))}

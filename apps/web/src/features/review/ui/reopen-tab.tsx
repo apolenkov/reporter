@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../shared/hooks/browser/use-focus-after-row-removed";
 import { formatClientErrorMessage } from "../../../shared/lib/errors/client-error-reporting";
 import type { ReopenDecision } from "../../../shared/ui/forms/reopen-respond-form";
@@ -13,12 +14,14 @@ import {
   useReopenTabState,
 } from "./section-verdict-control/use-reopen-tab-state";
 
-const FILTERS: readonly { value: ReopenFilterStatus; label: string }[] = [
-  { value: "pending", label: "Pending" },
-  { value: "approved", label: "Approved" },
-  { value: "rejected", label: "Rejected" },
-  { value: "all", label: "All" },
-];
+const FILTERS: readonly ReopenFilterStatus[] = ["pending", "approved", "rejected", "all"];
+
+const FILTER_LABEL_KEYS = {
+  pending: "review.reopen.pending",
+  approved: "review.reopen.approved",
+  rejected: "review.reopen.rejected",
+  all: "review.reopen.all",
+} as const;
 
 function ReopenFilterBar({
   filter,
@@ -27,21 +30,23 @@ function ReopenFilterBar({
   readonly filter: ReopenFilterStatus;
   readonly onChange: (next: ReopenFilterStatus) => void;
 }) {
+  const t = useTranslations("leadRecords");
+  const filterLabel = (value: ReopenFilterStatus) => t(FILTER_LABEL_KEYS[value]);
   return (
     <div className="flex gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] p-1">
-      {FILTERS.map((f) => (
+      {FILTERS.map((value) => (
         <button
-          key={f.value}
+          key={value}
           type="button"
-          onClick={() => onChange(f.value)}
+          onClick={() => onChange(value)}
           className={`rounded-[var(--radius-pill)] px-3 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1 ${
-            filter === f.value
+            filter === value
               ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)]"
               : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)]"
           }`}
-          aria-pressed={filter === f.value}
+          aria-pressed={filter === value}
         >
-          {f.label}
+          {filterLabel(value)}
         </button>
       ))}
     </div>
@@ -62,32 +67,22 @@ interface ReopenRequestListProps {
   readonly respond: (id: string, decision: ReopenDecision) => void;
 }
 
-function ReopenRequestList({
-  requests,
-  respondingId,
-  note,
-  onNoteChange,
-  isSaving,
-  pendingDecision,
-  startRespond,
-  cancelRespond,
-  respond,
-}: ReopenRequestListProps) {
+function ReopenRequestList(props: ReopenRequestListProps) {
   return (
     <ul className="space-y-3">
-      {requests.map((r) => (
+      {props.requests.map((r) => (
         <ReopenRequestCard
           key={r.id}
           request={r}
-          isResponding={respondingId === r.id}
-          note={note}
-          isSaving={isSaving}
-          pendingDecision={pendingDecision}
-          onStartRespond={() => startRespond(r.id)}
-          onCancelRespond={cancelRespond}
-          onNoteChange={onNoteChange}
-          onReject={() => respond(r.id, "rejected")}
-          onApprove={() => respond(r.id, "approved")}
+          isResponding={props.respondingId === r.id}
+          note={props.note}
+          isSaving={props.isSaving}
+          pendingDecision={props.pendingDecision}
+          onStartRespond={() => props.startRespond(r.id)}
+          onCancelRespond={props.cancelRespond}
+          onNoteChange={props.onNoteChange}
+          onReject={() => props.respond(r.id, "rejected")}
+          onApprove={() => props.respond(r.id, "approved")}
         />
       ))}
     </ul>
@@ -107,16 +102,17 @@ function ReopenTabHeader({
   readonly search: string;
   readonly setSearch: (next: string) => void;
 }) {
+  const t = useTranslations("leadRecords");
   return (
     <TabHeader
-      title="Reopen Requests"
-      description="Reporters ask for permission to edit a submitted section."
+      title={t("review.reopen.tabTitle")}
+      description={t("review.reopen.tabDescription")}
       count={countLabel}
       search={
         <TabSearch
           value={search}
           onChange={setSearch}
-          placeholder="Reporter, email, or week…"
+          placeholder={t("review.reopen.searchPlaceholder")}
           testId="reopen-search"
         />
       }
@@ -125,10 +121,15 @@ function ReopenTabHeader({
   );
 }
 
-function reopenCountLabel(isPending: boolean, hasNextPage: boolean, count: number): string {
-  if (isPending) return "Loading…";
-  if (hasNextPage) return `${count} loaded`;
-  return `${count} ${count === 1 ? "request" : "requests"}`;
+function reopenCountLabel(
+  isPending: boolean,
+  hasNextPage: boolean,
+  count: number,
+  t: AppTranslator<"leadRecords">,
+): string {
+  if (isPending) return t("review.reopen.countLoading");
+  if (hasNextPage) return t("review.reopen.countLoaded", { count });
+  return t("review.reopen.countRequests", { count });
 }
 
 function ReopenPagination({
@@ -138,13 +139,16 @@ function ReopenPagination({
   readonly listQuery: ReturnType<typeof useReopenTabState>["listQuery"];
   readonly hasRequests: boolean;
 }) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   if (listQuery.isError && hasRequests) {
     return (
       <ReopenNextPageIssue
         focusOnMount={listQuery.isFetchNextPageError}
         errorMessage={formatClientErrorMessage(
-          "Some requests could not be loaded",
+          t("review.reopen.someFailed"),
           listQuery.error,
+          locale,
         )}
         isRetrying={listQuery.isFetching}
         onRetry={() => {
@@ -171,6 +175,8 @@ function ReopenPagination({
 }
 
 export function ReopenTab(): JSX.Element {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   const {
     filter,
     setFilter,
@@ -198,7 +204,12 @@ export function ReopenTab(): JSX.Element {
   return (
     <div className="space-y-4">
       <ReopenTabHeader
-        countLabel={reopenCountLabel(listQuery.isPending, listQuery.hasNextPage, requests.length)}
+        countLabel={reopenCountLabel(
+          listQuery.isPending,
+          listQuery.hasNextPage,
+          requests.length,
+          t,
+        )}
         filter={filter}
         setFilter={setFilter}
         search={search}
@@ -209,14 +220,14 @@ export function ReopenTab(): JSX.Element {
         ref={resultsRef}
         tabIndex={-1}
         role="region"
-        aria-label="Reopen requests"
+        aria-label={t("review.reopen.regionLabel")}
         className="space-y-4 rounded-[var(--radius)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
       >
         <ReopenListStatus
           isPending={listQuery.isPending}
           errorMessage={
             listQuery.isError && requests.length === 0
-              ? formatClientErrorMessage("Failed to load requests", listQuery.error)
+              ? formatClientErrorMessage(t("review.reopen.loadFailed"), listQuery.error, locale)
               : null
           }
           isEmpty={requests.length === 0}
@@ -262,15 +273,16 @@ function ReopenListStatus({
   readonly filter: ReopenFilterStatus;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("leadRecords");
   if (isPending) {
     return (
       <div
         className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-sm text-[var(--color-muted-foreground)]"
         role="status"
         aria-busy="true"
-        aria-label="Loading reopen requests"
+        aria-label={t("review.reopen.loadingLabel")}
       >
-        Loading…
+        {t("review.reopen.loading")}
       </div>
     );
   }
@@ -286,7 +298,7 @@ function ReopenListStatus({
           onClick={onRetry}
           className="mt-3 rounded-[var(--radius-pill)] border border-current px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
         >
-          Retry
+          {t("review.reopen.retry")}
         </button>
       </div>
     );
@@ -294,12 +306,16 @@ function ReopenListStatus({
   if (!isEmpty) return null;
   return (
     <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-      {emptyStateMessage(hasSearch, filter)}
+      {emptyStateMessage(hasSearch, filter, t)}
     </div>
   );
 }
 
-function emptyStateMessage(hasSearch: boolean, filter: ReopenFilterStatus): string {
-  if (hasSearch) return "No requests match the search.";
-  return filter === "pending" ? "No pending reopen requests." : "Nothing here yet.";
+function emptyStateMessage(
+  hasSearch: boolean,
+  filter: ReopenFilterStatus,
+  t: AppTranslator<"leadRecords">,
+): string {
+  if (hasSearch) return t("review.reopen.emptySearch");
+  return filter === "pending" ? t("review.reopen.emptyPending") : t("review.reopen.emptyOther");
 }

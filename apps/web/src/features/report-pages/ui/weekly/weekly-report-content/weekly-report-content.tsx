@@ -1,6 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../../shared/hooks/browser/use-focus-after-row-removed";
 import type { LeadOverviewRow, WeeklyPortfolioProduct } from "../../../../report-sections";
 import { ActivityStatusStrip } from "../../../../report-sections";
@@ -108,10 +109,11 @@ function SectionsToolbar({
   submissionFilter,
   onFilterChange,
 }: SectionsToolbarProps & { readonly reviewEnabled: boolean }) {
+  const t = useTranslations("headReports");
   return (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
       <h2 className="font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
-        Sections
+        {t("content.sectionsTitle")}
       </h2>
       {reviewEnabled ? (
         <div className="flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto">
@@ -207,6 +209,7 @@ function ReportSectionsSurface({
 // Empty-state keys off FULL content (head-report-visibility), never the
 // submitted count; otherwise review surfaces + submitted-only-filtered accordion.
 export function ReportContent(props: ReportContentProps): JSX.Element {
+  const t = useTranslations("headReports");
   const sectionsRef = useFocusAfterRowRemoved<HTMLElement>(
     props.hasAnyContent
       ? props.accordion.leadGroups.length + props.accordion.products.length + 1
@@ -217,7 +220,7 @@ export function ReportContent(props: ReportContentProps): JSX.Element {
       <section
         ref={sectionsRef}
         tabIndex={-1}
-        aria-label="Report sections"
+        aria-label={t("content.sectionsAria")}
         className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >
         {props.reviewUnavailableNotice ? (

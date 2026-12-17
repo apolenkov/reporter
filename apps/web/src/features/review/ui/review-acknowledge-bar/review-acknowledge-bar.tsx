@@ -5,6 +5,7 @@ import type { ReviewAcknowledgementView } from "@weeklyreport/shared";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -44,6 +45,8 @@ export function ReviewAcknowledgeBar({
 }
 
 function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: string) {
+  const t = useTranslations("leadRecords");
+  const errors = useTranslations("leadErrors");
   const trpc = useTRPC();
   const qc = useQueryClient();
   const acksQ = useQuery(trpc.review.acknowledgements.queryOptions({ reportId, groupId }));
@@ -64,13 +67,13 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
       // Awaiting the refetch keeps the mutation pending until the roster shows
       // the receipt, so the control never re-enables in between.
       onSuccess: async () => {
-        toast.success("Acknowledged");
+        toast.success(t("review.acknowledge.acknowledged"));
         await qc
           .invalidateQueries(trpc.review.acknowledgements.pathFilter())
           .catch(() => undefined);
       },
       onError: (err: unknown) => {
-        toast.error(mutationErrorMessage(err, "Failed to acknowledge"));
+        toast.error(mutationErrorMessage(err, errors("acknowledge.failed")));
       },
     }),
   );
@@ -84,10 +87,15 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
   };
 }
 
-function acknowledgeLabel(pending: boolean, rosterLoading: boolean, acknowledged: boolean): string {
-  if (pending) return "Acknowledging…";
-  if (rosterLoading) return "Acknowledge…";
-  return acknowledged ? "Acknowledged" : "Acknowledge";
+function acknowledgeLabel(
+  pending: boolean,
+  rosterLoading: boolean,
+  acknowledged: boolean,
+  t: AppTranslator<"leadRecords">,
+): string {
+  if (pending) return t("review.acknowledge.acknowledging");
+  if (rosterLoading) return t("review.acknowledge.loading");
+  return acknowledged ? t("review.acknowledge.acknowledged") : t("review.acknowledge.action");
 }
 
 function AcknowledgementRoster({
@@ -99,17 +107,20 @@ function AcknowledgementRoster({
   readonly isHeadOrAdmin: boolean;
   readonly acks: readonly ReviewAcknowledgementView[];
 }): JSX.Element | null {
+  const t = useTranslations("leadRecords");
   if (rosterUnavailable) {
     return (
       <span className="text-xs text-[var(--color-destructive)]" role="alert">
-        Could not load acknowledgements
+        {t("review.acknowledge.couldNotLoad")}
       </span>
     );
   }
   if (isHeadOrAdmin && acks.length > 0) {
     return (
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        Seen by {acks.map((ack) => ack.userName ?? "—").join(", ")}
+        {t("review.acknowledge.seenBy", {
+          names: acks.map((ack) => ack.userName ?? "—").join(", "),
+        })}
       </span>
     );
   }
@@ -127,6 +138,7 @@ function AcknowledgeGroupControl({
   readonly currentUserId: string;
   readonly isHeadOrAdmin: boolean;
 }) {
+  const t = useTranslations("leadRecords");
   const suffix = ` · ${group.label}`;
   const { acks, acknowledged, rosterUnavailable, rosterLoading, ackMut } = useAcknowledgeGroup(
     reportId,
@@ -144,7 +156,7 @@ function AcknowledgeGroupControl({
         aria-pressed={rosterLoading ? undefined : acknowledged}
         aria-busy={ackMut.isPending || rosterLoading}
       >
-        {acknowledgeLabel(ackMut.isPending, rosterLoading, acknowledged) + suffix}
+        {acknowledgeLabel(ackMut.isPending, rosterLoading, acknowledged, t) + suffix}
       </button>
       <AcknowledgementRoster
         rosterUnavailable={rosterUnavailable}

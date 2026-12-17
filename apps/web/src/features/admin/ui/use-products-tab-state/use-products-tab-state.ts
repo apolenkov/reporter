@@ -5,6 +5,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { toAdminProjectInput, UnresolvedProjectLeadError } from "../../model/admin-types/admin";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
@@ -139,11 +140,13 @@ function productSaveActions({
   editingProduct,
   getUserById,
   saveProject,
+  unresolvedLeadMessage,
 }: {
   readonly form: ProductFormData;
   readonly editingProduct: AdminProductView | null;
   readonly getUserById: (id: string) => AdminUserView | undefined;
   readonly saveProject: (input: AdminProject) => void;
+  readonly unresolvedLeadMessage: string;
 }) {
   // Only an unresolved lead is recoverable here — the draft may hold a stale
   // owner id after a users refresh. Anything else escapes to the caller.
@@ -158,7 +161,7 @@ function productSaveActions({
       );
     } catch (error) {
       if (!(error instanceof UnresolvedProjectLeadError)) throw error;
-      toast.error("Reporter is no longer available — reselect the reporter and try again.");
+      toast.error(unresolvedLeadMessage);
       return undefined;
     }
   };
@@ -231,6 +234,7 @@ export function useProductsTabState({
   users,
   productFilter,
 }: UseProductsTabStateArgs): ProductsTabState {
+  const t = useTranslations("adminCore");
   const { leads, getUserById } = useProductLeads(users);
   const expansion = useProductExpansion(products, productFilter);
   const dialog = useProductEditDialog();
@@ -267,6 +271,7 @@ export function useProductsTabState({
       editingProduct: dialog.editingProduct,
       getUserById,
       saveProject: saveProjectMut.mutate,
+      unresolvedLeadMessage: t("products.unresolvedLeadToast"),
     }),
     leads,
     getUserById,

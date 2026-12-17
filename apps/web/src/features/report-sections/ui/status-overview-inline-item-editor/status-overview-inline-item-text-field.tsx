@@ -1,5 +1,7 @@
 import type { JSX, RefObject } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import type { ItemComposerProps, RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
 
@@ -34,13 +36,14 @@ export function fieldHelpers(
 }
 
 export function TextFields(props: FieldProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   const { value, view, onChange, id } = props;
   const description = useFocusOnMount<HTMLTextAreaElement>();
   const { error, describedBy, fieldError } = fieldHelpers(view, id);
   return (
     <>
       <label className="block space-y-1 text-sm">
-        Description
+        {t("sh.d")}
         <textarea
           ref={description}
           name="text"
@@ -80,7 +83,8 @@ export function InlineRecordTextField({
   readonly inputRef?: RefObject<HTMLTextAreaElement | null>;
   readonly onTextChange: (next: string) => void;
 }): JSX.Element {
-  const suffix = compact ? " (required before submit)" : " (optional for draft)";
+  const t = useTranslations("leadOverview");
+  const suffix = compact ? t("rf.rb") : t("rf.od");
   return (
     <label className="grid min-w-0 gap-1 text-sm">
       <span>
@@ -122,6 +126,8 @@ export function InlineRecordOwnedStages({
   readonly id: string;
   readonly onStagesChange: (next: readonly string[]) => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   const stages = [...new Set([...view.eligibleStages, ...stageNames])];
   return (
     <fieldset
@@ -129,8 +135,8 @@ export function InlineRecordOwnedStages({
       aria-invalid={Boolean(view.errors.stageNames)}
       aria-describedby={view.errors.stageNames ? `${id}-stages` : undefined}
     >
-      <legend>Stage</legend>
-      {view.eligibleStages.length === 0 && <p>No eligible owned stages available.</p>}
+      <legend>{t("sh.st")}</legend>
+      {view.eligibleStages.length === 0 && <p>{t("rf.no")}</p>}
       {stages.map((stage) => (
         <label
           key={stage}
@@ -151,8 +157,8 @@ export function InlineRecordOwnedStages({
               )
             }
           />
-          {stage}
-          {!view.eligibleStages.includes(stage) && " (no longer eligible)"}
+          {stageDisplayName(stage, locale)}
+          {!view.eligibleStages.includes(stage) && t("rf.nl")}
         </label>
       ))}
       {view.errors.stageNames && <p id={`${id}-stages`}>{view.errors.stageNames}</p>}
@@ -169,6 +175,7 @@ export function InlineRecordActions({
   readonly view: SharedRecordView;
   readonly onCancel: () => void;
 }): JSX.Element {
+  const tc = useTranslations("common");
   return (
     <div className="flex flex-wrap gap-2">
       <button
@@ -179,7 +186,7 @@ export function InlineRecordActions({
         {saveLabel}
       </button>
       <button type="button" onClick={onCancel} className={INLINE_RECORD_BUTTON}>
-        {view.cancelLabel ?? "Cancel"}
+        {view.cancelLabel ?? tc("actions.cancel")}
       </button>
     </div>
   );

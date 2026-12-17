@@ -1,3 +1,4 @@
+import { appLocaleSchema } from "@weeklyreport/shared";
 import { z } from "zod";
 
 import {
@@ -157,6 +158,9 @@ const envObjectSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+  // Scheduled emails carry no recipient language preference. Absent defaults
+  // to Russian in EmailReminderProcessor; an invalid value fails boot loud.
+  EMAIL_LOCALE: appLocaleSchema.optional(),
 
   // OpenTelemetry. The endpoint stays optional — the SDK only starts when
   // OTEL_EXPORTER_OTLP_ENDPOINT is set AND OTEL_SDK_DISABLED is not 'true'.

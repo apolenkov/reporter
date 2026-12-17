@@ -1,5 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { formSectionOf, sectionToDraftPayload } from "../../../../../report-sections";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 
@@ -17,11 +19,22 @@ function pendingOverviewFocus(
   if (activity) return `activity:${activity}`;
   return "report-details";
 }
-function records(section: ReportSectionReadModel) {
+const PENDING_KIND_KEYS = {
+  item: "overview.kindItem",
+  risk: "overview.kindRisk",
+  decision: "overview.kindDecision",
+} as const;
+
+type PendingRecordKind = keyof typeof PENDING_KIND_KEYS;
+
+function records(
+  section: ReportSectionReadModel,
+  t: ReturnType<typeof createTranslatorFor<"leadErrors">>,
+) {
   const payload = sectionToDraftPayload(section);
   const indexed = new Map<string, PendingRecord>();
   function add(
-    kind: string,
+    kind: PendingRecordKind,
     row: {
       stableId?: string | null | undefined;
       activityId?: string | null | undefined;
@@ -34,10 +47,11 @@ function records(section: ReportSectionReadModel) {
     const id = `unsaved:${kind}:${stableId ?? indexed.size}`;
     const overviewFocus = pendingOverviewFocus(product, activity);
     const old = indexed.get(id);
+    const kindLabel = t(PENDING_KIND_KEYS[kind]);
     indexed.set(id, {
       id,
       overviewFocus,
-      label: `Unsaved ${kind}: ${text}`,
+      label: t("overview.unsaved", { kind: kindLabel, text }),
       fields: (old?.fields ?? "") + JSON.stringify({ ...row, id: undefined }),
     });
   }
@@ -48,7 +62,11 @@ function records(section: ReportSectionReadModel) {
   return indexed;
 }
 
-export function overviewPendingRecords(editor: ReadyEditor | null): PendingRecord[] {
+export function overviewPendingRecords(
+  editor: ReadyEditor | null,
+  locale: AppLocale = "en",
+): PendingRecord[] {
+  const t = createTranslatorFor(locale, "leadErrors");
   if (!editor) return [];
   const saved = editor.view.data.byPeriodData?.section;
   if (
@@ -56,8 +74,8 @@ export function overviewPendingRecords(editor: ReadyEditor | null): PendingRecor
     !(editor.draft.autosave.dirty || editor.draft.autosave.isInFlight)
   )
     return [];
-  const before = records(formSectionOf(saved));
-  const after = records(editor.draft.section);
+  const before = records(formSectionOf(saved), t);
+  const after = records(editor.draft.section, t);
   const pending: PendingRecord[] = [];
   for (const [key, row] of new Map([...before, ...after])) {
     if (before.get(key)?.fields !== after.get(key)?.fields) pending.push(row);

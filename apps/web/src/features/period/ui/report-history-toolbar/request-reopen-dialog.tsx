@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
@@ -129,15 +130,16 @@ function ReopenReasonField({
   readonly error: string | null | undefined;
   readonly textareaRef: RefObject<HTMLTextAreaElement | null>;
 }) {
+  const t = useTranslations("leadPeriod");
   return (
     <>
       <div className="mt-4">
         <RecordTextareaField
           id="reopen-reason"
-          label="Reason (optional)"
+          label={t("requestReopen.label")}
           value={reason}
           onChange={onChange}
-          placeholder="e.g. Forgot to add the carry-over from last week…"
+          placeholder={t("requestReopen.placeholder")}
           minHeightPx={80}
           characterLimit={MAX_REOPEN_REASON_LENGTH}
           characterCount={characterCount}
@@ -188,27 +190,27 @@ function ReopenDialogShell({
 }
 
 function ReopenDialogHeader({ headingId }: { readonly headingId: string }) {
+  const t = useTranslations("leadPeriod");
   return (
     <>
       <h2
         id={headingId}
         className="font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]"
       >
-        Request reopen
+        {t("requestReopen.title")}
       </h2>
       <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-        Ask Head to unlock this section. A short note about what you need to change makes it easier
-        to approve quickly.
+        {t("requestReopen.description")}
       </p>
     </>
   );
 }
 
 function ReopenDialogFootnote() {
+  const t = useTranslations("leadPeriod");
   return (
     <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-      Once submitted, Head will see the request and either reopen the section or leave a note.
-      You'll be notified by email.
+      {t("requestReopen.footnote")}
     </p>
   );
 }
@@ -226,6 +228,8 @@ function ReopenDialogActions({
   onCancel,
   onConfirm,
 }: ReopenDialogActionsProps) {
+  const t = useTranslations("leadPeriod");
+  const common = useTranslations("common");
   return (
     <div className="mt-5 flex justify-end gap-3">
       <button
@@ -234,7 +238,7 @@ function ReopenDialogActions({
         disabled={pending}
         className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[40px] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
       >
-        Cancel
+        {common("actions.cancel")}
       </button>
       <button
         type="button"
@@ -243,11 +247,11 @@ function ReopenDialogActions({
         aria-busy={pending || undefined}
         className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[40px] items-center rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-brand-accent)] disabled:opacity-50"
       >
-        {pending ? "Sending…" : "Send request"}
+        {pending ? t("requestReopen.sending") : t("requestReopen.send")}
       </button>
       {pending ? (
         <span className="sr-only" role="status" aria-live="polite">
-          Sending…
+          {t("requestReopen.sending")}
         </span>
       ) : null}
     </div>

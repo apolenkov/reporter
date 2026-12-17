@@ -1,0 +1,49 @@
+{
+  "errorTitle": "Report could not be rendered",
+  "errorBody": "Report {reportId} failed to load and cannot be exported.",
+  "headerTitle": "Software Development — Status Report",
+  "submissionSummary": "{submitted}/{total} reporters submitted",
+  "executiveSummary": "Executive Summary",
+  "submitted": "Submitted",
+  "blockedEntities": "Blocked products / activities",
+  "atRiskEntities": "At-risk products / activities",
+  "decisions": "Decisions",
+  "recordsNotShown": "Records not shown",
+  "portfolioOverview": "Portfolio Overview",
+  "productReports": "Product Reports",
+  "activityReports": "Activity Reports",
+  "footer": "Generated {generatedAt} — Report ID: {reportId}",
+  "columns": {
+    "product": "Product",
+    "status": "Status",
+    "reporters": "Reporters",
+    "thisWeek": "This Week",
+    "nextWeek": "Next Week",
+    "risks": "Risks"
+  },
+  "records": {
+    "currentWeek": "Current Week",
+    "nextWeek": "Next Week",
+    "risksAndBlockers": "Risks & Blockers",
+    "decisionsNeeded": "Decisions Needed",
+    "priorities": "Priorities",
+    "priorityBadge": "P{rank}",
+    "nextCommitment": "Next commitment: {text}",
+    "wontDo": "Won't do: {reason}",
+    "outcomeEvent": "{label} by {actor} · {time}",
+    "outcomeEventWithReason": "{label} by {actor} · {time} · {reason}",
+    "markedWontDoBy": "Marked Won't do by {actor} · {time}",
+    "outcomes": {
+      "done": "Completed",
+      "continue": "Continued",
+      "plan_next": "Planned next step",
+      "promote": "Promoted next step",
+      "restore": "Restored plan",
+      "wont_do": "Marked Won't do"
+    }
+  },
+  "activity": {
+    "fallbackName": "Activity",
+    "riskSummary": "{risk} — Impact: {impact} — Mitigation: {mitigation}"
+  }
+}

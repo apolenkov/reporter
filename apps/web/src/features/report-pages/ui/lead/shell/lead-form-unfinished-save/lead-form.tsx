@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import {
   DraftStageMemoryProvider,
   DraftStageMemoryScopeProvider,
@@ -21,13 +22,17 @@ interface LeadFormProps {
 }
 
 function LeadFormUnavailable() {
+  const t = useTranslations("leadHeader");
   return (
-    <LeadFormEmptyState titleId="lead-form-unavailable-title" title="Report form unavailable">
+    <LeadFormEmptyState
+      titleId="lead-form-unavailable-title"
+      title={t("page.formUnavailableTitle")}
+    >
       <p role="status" className="text-sm text-[var(--color-foreground)]">
-        This reporting period does not have an editable section for your account.
+        {t("page.formUnavailableText")}
       </p>
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        Choose a report assigned to you, or ask an administrator to assign you a section.
+        {t("page.formUnavailableHint")}
       </p>
     </LeadFormEmptyState>
   );
@@ -39,13 +44,14 @@ function LeadFormEditor(
     readonly onSlidesEditorOpenChange: (open: boolean) => void;
   },
 ) {
+  const t = useTranslations("leadHeader");
   const { onSlidesEditorOpenChange, ...input } = props;
   const editor = useLeadFormEditor(input);
   if (editor.status === "no-active") {
     return (
-      <LeadFormEmptyState titleId="lead-form-no-active-title" title="No active reporting period">
+      <LeadFormEmptyState titleId="lead-form-no-active-title" title={t("page.noActiveTitle")}>
         <p role="status" className="text-sm text-[var(--color-foreground)]">
-          No active reporting period is available.
+          {t("page.noActiveText")}
         </p>
       </LeadFormEmptyState>
     );

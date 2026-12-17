@@ -186,4 +186,25 @@ describe("Login page — session query failure", () => {
     expect(screen.getByTestId("landing-session-error")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /sign in/i })).not.toBeInTheDocument();
   });
+
+  it("renders Russian sign-in copy when the active locale is ru", async () => {
+    vi.stubEnv("NEXT_PUBLIC_AUTH_STUB", "true");
+    const [{ I18nProvider }, LoginPageClient] = await Promise.all([
+      import("../../i18n/provider"),
+      loadLoginPageClient(),
+    ]);
+    render(
+      <I18nProvider initialLocale="ru">
+        <LoginPageClient initialOrg={STUB_ORG} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Вход" })).toBeInTheDocument();
+    expect(screen.getByText("Система статус-отчётов")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Войти в приложение как администратор" }),
+    ).toHaveTextContent("Войти в приложение");
+    expect(await screen.findByText("Войти как:")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Лид" })).toBeInTheDocument();
+  });
 });

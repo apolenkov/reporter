@@ -2,11 +2,16 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { deriveCardStatus } from "../../model/item-card-status";
 import type { StatusBadge } from "../../model/item-card-style";
 import { cardContainerStyle, STATUS_BADGE } from "../../model/item-card-style";
 import { deriveItemCardStageTags } from "../../model/stage-ownership/stage-tags";
-import type { KanbanItem, RiskEntry } from "../../model/status-overview-next-step/types";
+import type {
+  ItemStatus,
+  KanbanItem,
+  RiskEntry,
+} from "../../model/status-overview-next-step/types";
 import { ItemCardActions } from "../item-card-actions";
 import { ItemCardBadges } from "../item-card-badges";
 import { ItemCardStageTagsRow } from "../item-card-stage-tags";
@@ -48,6 +53,7 @@ export function ItemCard(props: ItemCardProps): JSX.Element {
       <ItemCardHeaderRow
         {...props}
         badge={badge}
+        displayStatus={displayStatus}
         alarmLocked={alarmLocked}
         lockAuthorName={lockAuthorName}
         locked={locked}
@@ -66,6 +72,7 @@ export function ItemCard(props: ItemCardProps): JSX.Element {
 // The status/action row opts out of flex shrink; the body region below flexes.
 interface ItemCardHeaderRowProps extends ItemCardProps {
   readonly badge: StatusBadge;
+  readonly displayStatus: ItemStatus;
   readonly alarmLocked: boolean;
   readonly lockAuthorName: string | undefined;
   readonly locked: boolean;
@@ -73,11 +80,12 @@ interface ItemCardHeaderRowProps extends ItemCardProps {
 }
 
 function ItemCardHeaderRow(props: ItemCardHeaderRowProps) {
-  const { item, badge, alarmLocked, lockAuthorName, publishedLocked } = props;
+  const { item, badge, displayStatus, alarmLocked, lockAuthorName, publishedLocked } = props;
   return (
     <div className="mb-2 flex min-w-0 shrink-0 flex-wrap items-start justify-between gap-2 md:flex-nowrap">
       <ItemCardBadges
         badge={badge}
+        displayStatus={displayStatus}
         alarmLocked={alarmLocked}
         lockAuthorName={lockAuthorName}
         priorityRank={item.priorityRank}
@@ -106,13 +114,14 @@ function ItemCardText({ text }: { readonly text: string }) {
 
 // Paused items always carry a reason so reviewers see why it stalled.
 function PausedReasonNote({ reason }: { readonly reason: string | null | undefined }) {
+  const t = useTranslations("leadOverview");
   if (reason == null || reason.trim().length === 0) return null;
   return (
     <p
       className="mt-1 line-clamp-2 shrink-0 text-xs italic text-[var(--color-muted-foreground)]"
       title={reason}
     >
-      Paused: {reason}
+      {t("ed.pn2", { reason })}
     </p>
   );
 }

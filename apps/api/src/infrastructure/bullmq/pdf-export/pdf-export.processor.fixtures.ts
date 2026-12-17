@@ -1,3 +1,4 @@
+import type { AppLocale } from "@weeklyreport/shared";
 import type { Job } from "bullmq";
 
 import type { EnvConfig } from "../../config/env.schema";
@@ -17,6 +18,7 @@ export interface PdfExportJobData {
   jobId: string;
   requestedBy: string;
   generation: number;
+  locale?: AppLocale;
 }
 
 // Test seam — `processJob` is `protected`; cast through this interface so

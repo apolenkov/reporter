@@ -1,5 +1,6 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
 import { type PlanVerdict, planVerdictWrite } from "../../../../../report-sections";
 import type { LeadFormOutcomeActions } from "../../../../../report-sections/client";
 import type { LeadFormWriteActions } from "../../chrome/overview-completion-focus/use-lead-form-write-actions";
@@ -36,18 +37,21 @@ interface UseVerdictWritesResult {
 }
 type SectionItem = ReportSectionReadModel["items"][number];
 type ResolveWrite = Extract<ReturnType<typeof planVerdictWrite>, { kind: "resolve-plan" }>;
-export const verdictMessage: Record<PlanVerdict, string> = {
-  done: "Marked Done in This week.",
-  continue: "Kept in This week as In progress.",
-  next: "Moved to Next week.",
-  paused: "Paused in This week.",
-  wont_do: "Closed as Won’t do. You can restore it until you submit.",
-};
-const FAILED = "The verdict could not be saved. Try again.";
 
-const PAUSE_NOT_APPLIED =
-  "The plan was continued, but the pause was not applied. Try Paused again.";
-export const NOT_APPLIED = "The verdict was not applied. Try again.";
+export function verdictMessageFor(verdict: PlanVerdict, t: AppTranslator<"leadErrors">): string {
+  switch (verdict) {
+    case "done":
+      return t("verdict.messageDone");
+    case "continue":
+      return t("verdict.messageContinue");
+    case "next":
+      return t("verdict.messageNext");
+    case "paused":
+      return t("verdict.messagePaused");
+    case "wont_do":
+      return t("verdict.messageWontDo");
+  }
+}
 // The created occurrence reaches the draft with the command's own render.
 const ADOPT_MS = 3000;
 
@@ -92,7 +96,11 @@ export function useVerdictWrites(
   guardedWrite?: (change: OverviewUndoWrite) => Promise<boolean>,
   announce?: (offer: UndoOffer) => void,
 ): UseVerdictWritesResult {
+  const t = useTranslations("leadErrors");
   const { until, whenIdle } = useEditorSettle(editor);
+  const failed = t("verdict.notSaved");
+  const pauseNotApplied = t("verdict.pauseNotApplied");
+  const notApplied = t("verdict.notApplied");
 
   // Applies a draft patch once no command is in flight and confirms the draft
   // took it, so a patch the draft refused is reported, never silently lost.
@@ -117,12 +125,12 @@ export function useVerdictWrites(
   // clean saved baseline, so save now and wait for it instead of refusing.
   const settledForCommand = async (ready: ReadyEditor): Promise<ReadyEditor | string> => {
     if (ready.outcomes.canExecute) return ready;
-    if (!ready.draft.dirty) return ready.outcomes.blockedReason ?? FAILED;
+    if (!ready.draft.dirty) return ready.outcomes.blockedReason ?? failed;
     await ready.draft.save();
     const fresh = await until(
       (next) => next.outcomes.canExecute || next.draft.autosave.state === "error",
     );
-    return fresh?.outcomes.canExecute ? fresh : ((fresh ?? ready).outcomes.blockedReason ?? FAILED);
+    return fresh?.outcomes.canExecute ? fresh : ((fresh ?? ready).outcomes.blockedReason ?? failed);
   };
 
   const resolveVerdict = async (
@@ -140,15 +148,22 @@ export function useVerdictWrites(
     if (announce && guardedWrite)
       return recordConfirmedOutcome(
         { ready, stableId, write, verdict, result },
-        { announce, guardedWrite, until },
+        {
+          announce,
+          guardedWrite,
+          until,
+          message: verdictMessageFor(verdict, t),
+          notApplied,
+          pauseNotApplied,
+        },
       );
     if (!write.thenPatch) return null;
     const created = result.section.items.find(
       (candidate) => candidate.stableId === result.stableId && candidate.type === "current",
     );
     return created?.id === undefined
-      ? PAUSE_NOT_APPLIED
-      : patchItem(created.id, write.thenPatch, PAUSE_NOT_APPLIED, ADOPT_MS);
+      ? pauseNotApplied
+      : patchItem(created.id, write.thenPatch, pauseNotApplied, ADOPT_MS);
   };
 
   return { patchItem, resolveVerdict, whenIdle };
@@ -172,10 +187,16 @@ async function recordConfirmedOutcome(
     announce,
     guardedWrite,
     until,
+    message,
+    notApplied,
+    pauseNotApplied,
   }: {
     announce: (offer: UndoOffer) => void;
     guardedWrite: (change: OverviewUndoWrite) => Promise<boolean>;
     until: (predicate: (editor: ReadyEditor) => boolean) => Promise<ReadyEditor | null>;
+    message: string;
+    notApplied: string;
+    pauseNotApplied: string;
   },
 ) {
   const target = { kind: "item" as const, stableId };
@@ -185,13 +206,13 @@ async function recordConfirmedOutcome(
       next.draft.receiptScope === ready.draft.receiptScope &&
       workSignature(next.draft.section, target) === expected,
   );
-  if (!confirmed) return NOT_APPLIED;
+  if (!confirmed) return notApplied;
   const row = result.section.items.find(
     (record) =>
       record.stableId === stableId &&
       (write.input.source.kind === "prior" || record.id === write.input.source.recordId),
   );
-  if (!row?.id) return NOT_APPLIED;
+  if (!row?.id) return notApplied;
   const reverse = reverseOutcome(stableId, row, verdict);
   if (write.thenPatch) {
     const saved = await guardedWrite({
@@ -199,15 +220,15 @@ async function recordConfirmedOutcome(
       target,
       patch: { kind: "item-patch", itemId: row.id, patch: write.thenPatch },
       reverse,
-      message: verdictMessage[verdict],
+      message,
     });
-    return saved ? null : PAUSE_NOT_APPLIED;
+    return saved ? null : pauseNotApplied;
   }
   announce({
     target,
     signature: expected,
     reverse,
-    message: verdictMessage[verdict],
+    message,
     scope: ready.draft.receiptScope,
   });
   return null;

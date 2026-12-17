@@ -2,6 +2,7 @@
 
 import { type JSX, useId, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { RotatingChevron } from "./report-breadcrumb/rotating-chevron";
 
 /** Identifies an event that should reveal a collapsed accordion section. */
@@ -81,12 +82,15 @@ function AccordionActionsToggle({
   readonly panelId: string;
   readonly onToggle: () => void;
 }) {
+  const t = useTranslations("leadRecords");
   return (
     <button
       type="button"
       className="flex h-10 w-10 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] shrink-0 items-center justify-center rounded-[var(--radius-pill)] transition-colors hover:bg-[var(--color-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1"
       onClick={onToggle}
-      aria-label={expanded ? `Collapse ${title}` : `Expand ${title}`}
+      aria-label={
+        expanded ? t("shared.feedback.collapse", { title }) : t("shared.feedback.expand", { title })
+      }
       aria-expanded={expanded}
       aria-controls={panelId}
     >

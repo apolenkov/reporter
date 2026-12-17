@@ -3,6 +3,7 @@
 import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import {
   type AccordionOpenSignal,
   AccordionSection,
@@ -10,7 +11,6 @@ import {
 import { ActivityStatusSection } from "../../../../period";
 import type { LeadActivityCard, LeadFormLoadedViewModel } from "../../../../report-sections";
 import { LeadFormAddButton } from "../chrome/lead-form-add-button";
-import { NO_RECORD_PARENTS_MESSAGE } from "../chrome/lead-form-add-item-button";
 import { AlertIcon, GridIcon } from "../chrome/lead-form-dialogs/lead-form-icons";
 import {
   LeadFormItemSections,
@@ -50,14 +50,15 @@ function ProductStatusAccordion({
   readonly groupExpanded: boolean;
   readonly productCount: number;
 }) {
+  const t = useTranslations("leadOverview");
   return (
     <AccordionSection
       groupExpanded={groupExpanded}
       testId="lead-section-product-status"
       icon={<GridIcon />}
-      title="Product Status"
-      badge={`${productCount} assigned products`}
-      subtitle="Assigned stages are highlighted. Blocked and at-risk stages link to the context you need to resolve them."
+      title={t("br.ps")}
+      badge={t("br.ap", { count: productCount })}
+      subtitle={t("br.pu")}
     >
       <LeadFormSyncBridge.Pipeline />
     </AccordionSection>
@@ -85,14 +86,15 @@ function ProjectActivitiesAccordion({
   readonly onTitleChange: (activityId: string, titleOverride: string | null) => void;
   readonly onDescriptionChange: (activityId: string, note: string | null) => void;
 }) {
+  const t = useTranslations("leadOverview");
   return (
     <AccordionSection
       groupExpanded={groupExpanded}
       testId="lead-section-activities"
       icon={<GridIcon />}
-      title="Project Activities"
-      badge={`${attachedCount} attached activities`}
-      subtitle="Weekly status for activities you are attached to. Activities carry no SDLC stage and never affect product health."
+      title={t("sh.pa")}
+      badge={t("br.aa", { count: attachedCount })}
+      subtitle={t("br.as")}
     >
       <ActivityStatusSection
         activities={activities}
@@ -125,13 +127,14 @@ export function RisksAccordion({
   readonly readOnly: boolean;
   readonly onAddRisk: () => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
     <AccordionSection
       groupExpanded={groupExpanded}
       openSignal={openSignal}
       testId="lead-section-risks"
       icon={<AlertIcon />}
-      title="Risks & Blockers"
+      title={t("sh.rb")}
       titleColor="var(--color-destructive)"
       badge={`${riskCount}`}
       badgeStyle={
@@ -142,15 +145,15 @@ export function RisksAccordion({
             }
           : undefined
       }
-      subtitle="Risks and blockers that need attention, with impact, mitigation, and affected stages."
+      subtitle={t("br.rs")}
       actions={
         !readOnly && !summaryOnly ? (
           <LeadFormAddButton
             onClick={onAddRisk}
             disabled={productCount + activityCount === 0}
-            title={productCount + activityCount > 0 ? undefined : NO_RECORD_PARENTS_MESSAGE}
+            title={productCount + activityCount > 0 ? undefined : t("br.np")}
           >
-            + Add risk
+            {t("br.ar")}
           </LeadFormAddButton>
         ) : null
       }

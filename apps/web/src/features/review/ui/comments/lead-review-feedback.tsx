@@ -3,6 +3,7 @@
 import type { SectionReviewView } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { isModifiedNavigation } from "../../../../shared/ui/feedback/modified-navigation";
 import { ReviewCommentList } from "../../../../shared/ui/feedback/review-comment-list";
 import {
@@ -11,18 +12,20 @@ import {
 } from "../../../../shared/ui/feedback/review-record-focus";
 import type { LeadReviewFeedbackRecord } from "../../../report-sections";
 
-const KIND_LABEL: Record<LeadReviewFeedbackRecord["kind"], string> = {
-  item: "Item",
-  risk: "Risk",
-  decision: "Decision",
-};
+const FEEDBACK_KIND_KEYS = {
+  item: "review.leadFeedback.kindItem",
+  risk: "review.leadFeedback.kindRisk",
+  decision: "review.leadFeedback.kindDecision",
+} as const;
 
 function FeedbackRecord({ record }: { readonly record: LeadReviewFeedbackRecord }) {
+  const t = useTranslations("leadRecords");
+  const kindLabel = t(FEEDBACK_KIND_KEYS[record.kind]);
   const anchor = reviewRecordAnchor(record.kind, record.id);
   return (
     <li className="flex flex-col gap-1.5">
       <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
-        {KIND_LABEL[record.kind]} &middot; {record.productName}
+        {kindLabel} &middot; {record.productName}
       </span>
       <a
         href={`#${anchor}`}
@@ -50,31 +53,31 @@ export function LeadReviewFeedback({
   readonly records: readonly LeadReviewFeedbackRecord[];
   readonly reviews: readonly SectionReviewView[];
 }): JSX.Element | null {
+  const t = useTranslations("leadRecords");
   // Reasons recorded with a current changes request; legacy verdicts have none.
   const reasons = reviews.filter(
     (review) => review.isCurrent && review.verdict === "changes_requested" && review.comment,
   );
   if (records.length === 0 && reasons.length === 0) return null;
   const total = records.reduce((sum, record) => sum + record.comments.length, 0);
-  const noun = total === 1 ? "note" : "notes";
   const hasRecords = records.length > 0;
 
   return (
     <section
-      aria-label="Reviewer feedback"
+      aria-label={t("review.leadFeedback.sectionLabel")}
       data-testid="lead-review-feedback"
       className="flex flex-col gap-3 rounded-[var(--radius)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] p-4"
     >
       <header className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
-          Reviewer feedback
+          {t("review.leadFeedback.badge")}
         </span>
         {/* Copy stays verdict-neutral: comments can exist pre-verdict on a
             still-submitted section, so the marker must not assert a
             resubmission that was never requested. */}
         {hasRecords ? (
           <span className="text-sm font-semibold text-[var(--color-foreground)]">
-            {total} reviewer {noun} on your records
+            {t("review.leadFeedback.notesOnRecords", { count: total })}
           </span>
         ) : null}
       </header>
@@ -85,7 +88,9 @@ export function LeadReviewFeedback({
           className="flex flex-col gap-1.5"
         >
           <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
-            Changes requested by {review.reviewerName ?? "the reviewer"}
+            {t("review.leadFeedback.changesRequestedBy", {
+              name: review.reviewerName ?? t("review.leadFeedback.theReviewer"),
+            })}
           </span>
           <p className="min-w-0 whitespace-pre-wrap break-words text-[13px] font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere]">
             {review.comment}

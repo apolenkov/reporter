@@ -3,6 +3,7 @@
 import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { HistoryEntry } from "../../../report-sections";
 import type { HistoryView } from "../../model/use-lead-form-fill-from/use-report-history-data";
 import { LeadHistoryList } from "../fill-from-button/lead-history-list";
@@ -22,13 +23,14 @@ interface HistoryPanelProps {
 }
 
 function HistoryEmptyState({ includeArchive }: { readonly includeArchive: boolean }) {
+  const t = useTranslations("adminPeriod");
   return (
     <div
       data-testid="history-empty-state"
       className="flex flex-1 items-center justify-center rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center"
     >
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        {includeArchive ? "No report history yet." : "No current history yet."}
+        {includeArchive ? t("history.emptyArchive") : t("history.emptyCurrent")}
       </p>
     </div>
   );
@@ -41,15 +43,16 @@ function ShowAllButton({
   readonly total: number;
   readonly onClick: () => void;
 }) {
+  const t = useTranslations("adminPeriod");
   return (
     <div className="flex items-center justify-center">
       <button
         type="button"
         className="btn-press inline-flex min-h-[44px] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-transparent px-4 py-1.5 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)]"
         onClick={onClick}
-        aria-label={`Show all ${total} reports`}
+        aria-label={t("history.showAllAria", { total })}
       >
-        Show all ({total})
+        {t("history.showAll", { total })}
       </button>
     </div>
   );
@@ -64,6 +67,7 @@ export function HistoryPanel({
   isLead,
   truncated,
 }: HistoryPanelProps): JSX.Element | null {
+  const t = useTranslations("adminPeriod");
   // "Show all" is paired with its archive scope. Switching scope collapses the
   // list; switching back restores that scope's expansion without a reset effect.
   const [showAllScope, setShowAllScope] = useState<boolean | null>(null);
@@ -79,18 +83,14 @@ export function HistoryPanel({
       role="alert"
       className="space-y-3 rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-card)] p-4 text-sm"
     >
-      <p>
-        {entries.length > 0
-          ? "History could not be fully loaded. The list and summary show loaded reports only."
-          : "History could not be loaded."}
-      </p>
+      <p>{entries.length > 0 ? t("history.partialLoadError") : t("history.loadError")}</p>
       <button
         type="button"
         onClick={failure.retry}
         disabled={failure.isRetrying}
         className="btn-press min-h-[44px] rounded-[var(--radius-pill)] border border-[var(--color-border)] px-4 py-2 font-semibold disabled:opacity-50"
       >
-        {failure.isRetrying ? "Retrying history…" : "Retry history"}
+        {failure.isRetrying ? t("history.retrying") : t("history.retry")}
       </button>
     </div>
   );
@@ -101,7 +101,7 @@ export function HistoryPanel({
       {errorNotice}
       {truncated && (
         <p role="status" className="min-w-0 text-sm text-[var(--color-muted-foreground)]">
-          Showing the latest {COMPILED_HISTORY_LIMIT} periods.
+          {t("history.truncated", { limit: COMPILED_HISTORY_LIMIT })}
         </p>
       )}
       <div

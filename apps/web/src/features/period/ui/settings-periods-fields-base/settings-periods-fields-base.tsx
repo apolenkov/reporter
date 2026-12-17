@@ -4,6 +4,7 @@ import type { AppSettings } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import {
   NumberField,
   ToggleField,
@@ -47,16 +48,20 @@ export function PeriodBaseFields({
 // When a period starts, how long it runs, and whether the next one is created
 // automatically.
 function PeriodShapeFields({ draft, setDraft, onValidityChange }: FieldGroupProps) {
+  const t = useTranslations("adminPeriod");
   return (
     <>
       <NumberField
         id="period-length-days"
-        label="Period length (days)"
+        label={t("settings.periodLengthLabel")}
         bounds={fieldLimits.PERIOD_LENGTH_DAYS}
         value={draft.periodLengthDays}
         onChange={(periodLengthDays) => setDraft((current) => ({ ...current, periodLengthDays }))}
         {...(onValidityChange === undefined ? {} : { onValidityChange })}
-        hint={`How many days each reporting period spans (default 7 = weekly). Must be ${fieldLimits.PERIOD_LENGTH_DAYS.min}..${fieldLimits.PERIOD_LENGTH_DAYS.max} days.`}
+        hint={t("settings.periodLengthHint", {
+          min: fieldLimits.PERIOD_LENGTH_DAYS.min,
+          max: fieldLimits.PERIOD_LENGTH_DAYS.max,
+        })}
       />
 
       <WorkingDaysField
@@ -66,8 +71,8 @@ function PeriodShapeFields({ draft, setDraft, onValidityChange }: FieldGroupProp
 
       <ToggleField
         name="auto-create-periods"
-        title="Auto-create periods"
-        description="Create the next reporting period automatically when the schedule advances."
+        title={t("settings.autoCreateTitle")}
+        description={t("settings.autoCreateDescription")}
         checked={draft.autoCreatePeriods}
         onChange={(autoCreatePeriods) => setDraft((current) => ({ ...current, autoCreatePeriods }))}
       />
@@ -78,34 +83,41 @@ function PeriodShapeFields({ draft, setDraft, onValidityChange }: FieldGroupProp
 // How late a submission is still accepted: the deadline itself, the always-on
 // grace window, and what happens after it.
 function SubmissionWindowFields({ draft, setDraft, onValidityChange }: FieldGroupProps) {
+  const t = useTranslations("adminPeriod");
   return (
     <>
       <NumberField
         id="deadline-days"
-        label="Default deadline days"
+        label={t("settings.deadlineDaysLabel")}
         bounds={fieldLimits.DEFAULT_DEADLINE_DAYS}
         value={draft.defaultDeadlineDays}
         onChange={(defaultDeadlineDays) =>
           setDraft((current) => ({ ...current, defaultDeadlineDays }))
         }
         {...(onValidityChange === undefined ? {} : { onValidityChange })}
-        hint={`Number of days after period start before reports are due. Must be ${fieldLimits.DEFAULT_DEADLINE_DAYS.min}..${fieldLimits.DEFAULT_DEADLINE_DAYS.max} days.`}
+        hint={t("settings.deadlineDaysHint", {
+          min: fieldLimits.DEFAULT_DEADLINE_DAYS.min,
+          max: fieldLimits.DEFAULT_DEADLINE_DAYS.max,
+        })}
       />
 
       <NumberField
         id="grace-period-hours"
-        label="Grace period (hours)"
+        label={t("settings.graceHoursLabel")}
         bounds={fieldLimits.GRACE_PERIOD_HOURS}
         value={draft.gracePeriodHours}
         onChange={(gracePeriodHours) => setDraft((current) => ({ ...current, gracePeriodHours }))}
         {...(onValidityChange === undefined ? {} : { onValidityChange })}
-        hint={`Submissions within this many hours past the deadline are always accepted, regardless of «allow late submissions». Must be ${fieldLimits.GRACE_PERIOD_HOURS.min}..${fieldLimits.GRACE_PERIOD_HOURS.max} hours.`}
+        hint={t("settings.graceHoursHint", {
+          min: fieldLimits.GRACE_PERIOD_HOURS.min,
+          max: fieldLimits.GRACE_PERIOD_HOURS.max,
+        })}
       />
 
       <ToggleField
         name="allow-late-submissions"
-        title="Allow late submissions"
-        description="Governs only what happens AFTER the grace window. When on, submissions are still accepted past the grace window. When off, submissions past deadline + grace are rejected."
+        title={t("settings.allowLateTitle")}
+        description={t("settings.allowLateDescription")}
         checked={draft.allowLateSubmissions}
         onChange={(allowLateSubmissions) =>
           setDraft((current) => ({ ...current, allowLateSubmissions }))
@@ -118,19 +130,15 @@ function SubmissionWindowFields({ draft, setDraft, onValidityChange }: FieldGrou
 // What publishes automatically once the window closes, and when a published
 // period drops out of the default views.
 function PublicationFields({ draft, setDraft, onValidityChange }: FieldGroupProps) {
+  const t = useTranslations("adminPeriod");
   return (
     <>
       <ToggleField
         name="auto-publish-after-deadline"
-        title="Auto-publish after deadline"
-        description={
-          <>
-            When on, the hourly auto-publisher publishes any still-draft period once{" "}
-            <code>deadline + grace</code> has passed (at the next top of the hour); sections
-            reporters never submitted appear empty in the published report. Independent of
-            «Auto-create periods».
-          </>
-        }
+        title={t("settings.autoPublishTitle")}
+        description={t.rich("settings.autoPublishDescription", {
+          code: (chunks) => <code>{chunks}</code>,
+        })}
         checked={draft.autoPublishAfterDeadline}
         onChange={(autoPublishAfterDeadline) =>
           setDraft((current) => ({ ...current, autoPublishAfterDeadline }))
@@ -139,14 +147,17 @@ function PublicationFields({ draft, setDraft, onValidityChange }: FieldGroupProp
 
       <NumberField
         id="auto-archive-weeks"
-        label="Auto-archive published periods after (weeks)"
+        label={t("settings.autoArchiveLabel")}
         bounds={fieldLimits.AUTO_ARCHIVE_WEEKS}
         value={draft.autoArchiveWeeksAfterPublish}
         onChange={(autoArchiveWeeksAfterPublish) =>
           setDraft((current) => ({ ...current, autoArchiveWeeksAfterPublish }))
         }
         {...(onValidityChange === undefined ? {} : { onValidityChange })}
-        hint={`0 = never archive. Otherwise: a published period drops out of the default «active» views after N weeks. Must be ${fieldLimits.AUTO_ARCHIVE_WEEKS.min}..${fieldLimits.AUTO_ARCHIVE_WEEKS.max} weeks.`}
+        hint={t("settings.autoArchiveHint", {
+          min: fieldLimits.AUTO_ARCHIVE_WEEKS.min,
+          max: fieldLimits.AUTO_ARCHIVE_WEEKS.max,
+        })}
       />
     </>
   );

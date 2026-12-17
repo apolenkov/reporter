@@ -1,24 +1,31 @@
 "use client";
 
-import { ROLE_LABEL } from "@weeklyreport/shared";
+import type { DbRole } from "@weeklyreport/shared";
 import { ChevronDown } from "lucide-react";
 import type { RefObject } from "react";
 import { type JSX, useRef, useState } from "react";
 
-import { pluralize } from "../../../../shared/lib/format/pluralize";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type { LeadInfo } from "../../model/dashboard";
 import { LeadPrimaryAction } from "./lead-queue-actions";
 import { LeadQueueDetail } from "./lead-queue-detail";
 import {
   contentSummary,
   freshnessLabel,
+  leadStatusLabel,
   QUEUE_ACTION_CELL_CLASS,
   QUEUE_ACTIONS_CLASS,
   QUEUE_META_CLASS,
   QUEUE_ROW_GRID_CLASS,
   STATUS_CLASSES,
-  STATUS_LABELS,
 } from "./lead-row-format";
+
+const ROLE_KEY = {
+  lead: "roles.lead",
+  head: "roles.head",
+  admin: "roles.admin",
+  viewer: "roles.viewer",
+} as const satisfies Record<DbRole, string>;
 
 interface LeadSummaryTableProps {
   readonly leads: readonly LeadInfo[];
@@ -29,6 +36,7 @@ interface LeadSummaryTableProps {
 }
 
 function LeadIdentity({ lead }: { readonly lead: LeadInfo }) {
+  const tc = useTranslations("common");
   return (
     <div className="flex min-w-0 items-center gap-3">
       <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-muted)] text-xs font-bold text-[var(--color-primary)]">
@@ -40,7 +48,7 @@ function LeadIdentity({ lead }: { readonly lead: LeadInfo }) {
         </span>
         {lead.role === "lead" ? null : (
           <span className="block truncate text-xs text-[var(--color-muted-foreground)]">
-            {ROLE_LABEL[lead.role]}
+            {tc(ROLE_KEY[lead.role])}
           </span>
         )}
       </span>
@@ -49,12 +57,13 @@ function LeadIdentity({ lead }: { readonly lead: LeadInfo }) {
 }
 
 function LeadStateBadges({ lead }: { readonly lead: LeadInfo }) {
+  const locale = useAppLocale();
   return (
     <div className="flex min-w-0 flex-wrap gap-1.5 max-sm:flex-col max-sm:items-end max-lg:justify-end">
       <span
         className={`inline-flex rounded-[var(--radius-pill)] border px-2.5 py-0.5 text-xs font-semibold ${STATUS_CLASSES[lead.status]}`}
       >
-        {STATUS_LABELS[lead.status]}
+        {leadStatusLabel(lead.status, locale)}
       </span>
       {lead.status === "submitted" || lead.reviewState === "changes-requested" ? (
         <span className="inline-flex rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-foreground)]">
@@ -78,17 +87,22 @@ function LeadRowToggle({
   readonly expanded: boolean;
   readonly onToggle: () => void;
 }) {
+  const t = useTranslations("headDashboard");
   return (
     <button
       ref={buttonRef}
       type="button"
       aria-expanded={expanded}
       aria-controls={detailId}
-      aria-label={`${expanded ? "Less details" : "Details"} for ${leadName}`}
+      aria-label={
+        expanded
+          ? t("queue.lessFor", { name: leadName })
+          : t("queue.detailsFor", { name: leadName })
+      }
       onClick={onToggle}
       className={`inline-flex h-[var(--dashboard-action-h)] items-center justify-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-2 text-xs font-semibold text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] ${QUEUE_ACTION_CELL_CLASS}`}
     >
-      {expanded ? "Less" : "Details"}
+      {expanded ? t("queue.less") : t("queue.details")}
       <ChevronDown
         aria-hidden="true"
         className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`}
@@ -114,17 +128,19 @@ function LeadQueueRowSummary({
   readonly expanded: boolean;
   readonly onToggle: () => void;
 }) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  const freshness = freshnessLabel(lead, locale);
   return (
     <div className={QUEUE_ROW_GRID_CLASS}>
       <LeadIdentity lead={lead} />
       <LeadStateBadges lead={lead} />
       <div className={QUEUE_META_CLASS}>
         <span className="min-w-0 text-xs text-[var(--color-muted-foreground)] max-lg:after:ml-2 max-lg:after:content-['·']">
-          {freshnessLabel(lead)}
-          {lead.isStale ? " · Needs attention" : ""}
+          {lead.isStale ? t("queue.freshnessWithAttention", { freshness }) : freshness}
         </span>
         <span className="min-w-0 text-xs font-medium text-[var(--color-foreground)]">
-          {contentSummary(lead)}
+          {contentSummary(lead, locale)}
         </span>
       </div>
       <div className={QUEUE_ACTIONS_CLASS}>
@@ -199,20 +215,17 @@ function LeadCountBadge({
   readonly listed: number;
   readonly expected: number | undefined;
 }) {
+  const t = useTranslations("headDashboard");
   const total = expected ?? listed;
   const outOfScope = total > listed;
   return (
     <span
-      title={
-        outOfScope
-          ? `Queue lists the ${listed} ${pluralize(listed, "reporter", "reporters")} in your scope; the Submissions card counts all ${total}`
-          : undefined
-      }
+      title={outOfScope ? t("queue.countScopeTitle", { listed, total }) : undefined}
       className="rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-[var(--color-muted-foreground)]"
     >
       {outOfScope
-        ? `${listed} of ${total} reporters`
-        : `${listed} ${pluralize(listed, "reporter", "reporters")}`}
+        ? t("queue.countOfTotal", { listed, total })
+        : t("queue.countReporters", { count: listed })}
     </span>
   );
 }
@@ -223,6 +236,7 @@ export function LeadSummaryTable({
   reportId,
   onMutated,
 }: LeadSummaryTableProps): JSX.Element {
+  const t = useTranslations("headDashboard");
   return (
     <section className="card-surface min-w-0" aria-labelledby="lead-summary-heading">
       <header className="border-b border-[var(--color-border)] px-4 py-3">
@@ -231,19 +245,15 @@ export function LeadSummaryTable({
             id="lead-summary-heading"
             className="font-[family-name:var(--font-sans)] text-base font-semibold text-[var(--color-foreground)]"
           >
-            Period Summary
+            {t("queue.title")}
           </h2>
           <LeadCountBadge listed={leads.length} expected={expectedLeads} />
         </div>
-        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-          One action queue ordered by review need, freshness, and completion.
-        </p>
+        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">{t("queue.subtitle")}</p>
       </header>
 
       {leads.length === 0 ? (
-        <p className="p-5 text-sm text-[var(--color-muted-foreground)]">
-          No reporter rows for the current period.
-        </p>
+        <p className="p-5 text-sm text-[var(--color-muted-foreground)]">{t("queue.empty")}</p>
       ) : (
         <ul className="grid min-w-0 gap-2 p-3 sm:p-4">
           {leads.map((lead) => (

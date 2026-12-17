@@ -1,0 +1,63 @@
+{
+  "status": {
+    "saveFailed": "The status could not be saved. Try again.",
+    "lockOpenInput": "Save or cancel the open status input before choosing another status.",
+    "saving": "Saving the status…"
+  },
+  "move": {
+    "nextStepStays": "A next step stays with its item.",
+    "nextStepPlanned": "Its next step is already planned in Next week. Edit the next step instead",
+    "thisWeekHasItem": "This week already has this item.",
+    "nextWeekHasItem": "Next week already has this item.",
+    "notSaved": "Not saved yet. Retry or discard the change first",
+    "wontDo": "Closed as Won’t do. Restore it first",
+    "readOnly": "Read-only report",
+    "doneStays": "Done items stay in This week"
+  },
+  "card": {
+    "inProgress": "In progress",
+    "done": "Done",
+    "blocked": "Blocked",
+    "atRisk": "At risk",
+    "planned": "Planned",
+    "paused": "Paused",
+    "postponed": "Postponed",
+    "lockedBy": "Status is set by {author}'s covering risk/blocker — resolve it with them to change.",
+    "locked": "Status is set by the covering risk/blocker — resolve it to change.",
+    "priority": "Priority {rank}",
+    "priorityRank": "Priority rank {rank}",
+    "priorityShort": "P{rank}",
+    "stages": "Item stages: {stages}",
+    "moveToCurrent": "Move to current week",
+    "moveToNext": "Move to next week",
+    "pause": "Pause",
+    "pauseTitle": "Pause (a reason is required)",
+    "markComplete": "Mark complete",
+    "edit": "Edit",
+    "delete": "Delete",
+    "publishedTitle": "In the published report — mark it done or carry it forward; it cannot be deleted.",
+    "published": "In published report"
+  },
+  "board": {
+    "projectActivities": "Project activities",
+    "activityItems": "Activity items",
+    "noItemsYet": "No items yet",
+    "addItemTo": "Add item to {name}",
+    "addShort": "+ Add",
+    "addItem": "+ Add item",
+    "noProducts": "No products assigned — contact admin",
+    "noCurrentReadOnly": "No current-week items.",
+    "noCurrentEditable": "No current-week items yet.",
+    "noNextReadOnly": "No next-week items.",
+    "noNextEditable": "No next-week items yet.",
+    "currentWeekItems": "Current week items",
+    "nextWeekItems": "Next week items"
+  },
+  "activity": {
+    "recordChanged": "This record changed — reopen it from the current list."
+  },
+  "collapsedStages": {
+    "aria": "Hidden stages — {stages}",
+    "more": "+{count} more"
+  }
+}

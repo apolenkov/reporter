@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { KanbanItem } from "../status-overview-next-step/types";
 import type { UnifiedActivityEntry } from "./unified-activity-entry";
 
@@ -79,6 +80,7 @@ export function useUnifiedActivityEditing({
   readOnly,
   onWeekItemsChange,
 }: UnifiedActivityEditingArgs): UnifiedActivityEditing {
+  const t = useTranslations("leadBoard");
   const [editState, setEditState] = useState<UnifiedActivityEditState | null>(null);
   const [pendingDelete, setPendingDelete] = useState<UnifiedActivityEntry | null>(null);
 
@@ -95,7 +97,7 @@ export function useUnifiedActivityEditing({
   // A commit that cannot find its live row must neither emit an unchanged
   // write nor close the dialog over the user's unsaved input.
   function staleTarget() {
-    toast.error("This record changed — reopen it from the current list.");
+    toast.error(t("activity.recordChanged"));
   }
 
   function saveEdited(next: KanbanItem) {

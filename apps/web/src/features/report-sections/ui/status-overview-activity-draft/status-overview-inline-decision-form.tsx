@@ -1,5 +1,6 @@
 import { type JSX, useId, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { DecisionComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
 import {
@@ -29,13 +30,12 @@ function DecisionDetailsSection({
   readonly expanded: boolean;
   readonly onToggle: () => void;
 }) {
+  const t = useTranslations("leadOverview");
   return (
     <>
       {!alwaysOpen && (
         <>
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            Impact can be added later. Complete it before submitting your section.
-          </p>
+          <p className="text-sm text-[var(--color-muted-foreground)]">{t("rf.dh")}</p>
           <button
             type="button"
             className={INLINE_RECORD_BUTTON}
@@ -43,7 +43,7 @@ function DecisionDetailsSection({
             aria-controls={`${id}-details`}
             onClick={onToggle}
           >
-            + Add impact and deadline
+            {t("rf.ad")}
           </button>
         </>
       )}
@@ -55,7 +55,7 @@ function DecisionDetailsSection({
           <InlineRecordTextField
             id={id}
             name="impact"
-            label="Impact"
+            label={t("sh.i")}
             required={false}
             compact={alwaysOpen}
             value={value.impact ?? ""}
@@ -71,6 +71,7 @@ function DecisionDetailsSection({
 }
 
 export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   const { target, value, view, onChange, onSubmit, onCancel } = props;
   const id = useId();
   const primary = useFocusOnMount<HTMLTextAreaElement>();
@@ -82,7 +83,7 @@ export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps): 
   return (
     <form
       autoComplete="off"
-      aria-label={`Add decision to ${target.parent.name}`}
+      aria-label={t("rf.ad2", { name: target.parent.name })}
       aria-busy={view.pending}
       onSubmit={(event) => {
         event.preventDefault();
@@ -94,7 +95,7 @@ export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps): 
       <InlineRecordTextField
         id={id}
         name="text"
-        label="Decision"
+        label={t("sh.dc")}
         required
         compact={alwaysOpen}
         value={value.text}
@@ -123,10 +124,10 @@ export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps): 
       <InlineRecordContextErrors parent={target.parent} view={view} />
       {view.pending && (
         <p role="status" className="text-sm">
-          Saving decision…
+          {t("rf.sd")}
         </p>
       )}
-      <InlineRecordActions saveLabel="Save decision" view={view} onCancel={onCancel} />
+      <InlineRecordActions saveLabel={t("rf.sc")} view={view} onCancel={onCancel} />
     </form>
   );
 }
@@ -137,9 +138,10 @@ function Deadline({
   onChange,
   id,
 }: Pick<DecisionComposerProps, "value" | "view" | "onChange"> & { readonly id: string }) {
+  const t = useTranslations("leadOverview");
   return (
     <label className="grid min-w-0 gap-1 text-sm">
-      <span className="font-medium">Deadline (optional)</span>
+      <span className="font-medium">{t("rf.do")}</span>
       <input
         type="date"
         name="deadline"

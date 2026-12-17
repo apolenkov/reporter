@@ -1,5 +1,6 @@
 import { type JSX, useId, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { Parent, RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../status-overview/use-focus-on-mount";
 import {
@@ -31,11 +32,12 @@ export function InlineRecordHeader({
   readonly parent: Parent;
   readonly view: SharedView;
 }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   if (view.compactContext) return null;
   return (
     <p className="text-sm [overflow-wrap:anywhere]">
-      {parent.kind === "product" ? "Product" : "Activity"}: <strong>{parent.name}</strong> · Author:{" "}
-      <strong>{view.authorName}</strong>
+      {parent.kind === "product" ? t("sh.p") : t("sh.a")}: <strong>{parent.name}</strong> ·{" "}
+      {t("sh.au")}: <strong>{view.authorName}</strong>
     </p>
   );
 }
@@ -86,13 +88,12 @@ function RiskDetailsSection({
   readonly expanded: boolean;
   readonly onToggle: () => void;
 }) {
+  const t = useTranslations("leadOverview");
   return (
     <>
       {!alwaysOpen && (
         <>
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            Impact and mitigation can be added later. Complete both before submitting your section.
-          </p>
+          <p className="text-sm text-[var(--color-muted-foreground)]">{t("rf.rh")}</p>
           <button
             type="button"
             className={INLINE_RECORD_BUTTON}
@@ -100,7 +101,7 @@ function RiskDetailsSection({
             aria-controls={`${id}-details`}
             onClick={onToggle}
           >
-            + Add impact and mitigation
+            {t("rf.ai")}
           </button>
         </>
       )}
@@ -109,7 +110,7 @@ function RiskDetailsSection({
           <InlineRecordTextField
             id={id}
             name="impact"
-            label="Impact"
+            label={t("sh.i")}
             required={false}
             compact={alwaysOpen}
             value={value.impact ?? ""}
@@ -120,7 +121,7 @@ function RiskDetailsSection({
           <InlineRecordTextField
             id={id}
             name="mitigation"
-            label="Mitigation"
+            label={t("sh.m")}
             required={false}
             compact={alwaysOpen}
             value={value.mitigation ?? ""}
@@ -135,6 +136,7 @@ function RiskDetailsSection({
 }
 
 export function StatusOverviewInlineRiskForm(props: RiskComposerProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   const { target, value, view, onChange, onSubmit, onCancel } = props;
   const id = useId();
   const primary = useFocusOnMount<HTMLTextAreaElement>();
@@ -146,7 +148,7 @@ export function StatusOverviewInlineRiskForm(props: RiskComposerProps): JSX.Elem
   return (
     <form
       autoComplete="off"
-      aria-label={`Add risk to ${target.parent.name}`}
+      aria-label={t("rf.ar", { name: target.parent.name })}
       aria-busy={view.pending}
       onSubmit={(event) => {
         event.preventDefault();
@@ -159,7 +161,7 @@ export function StatusOverviewInlineRiskForm(props: RiskComposerProps): JSX.Elem
         <InlineRecordTextField
           id={id}
           name="text"
-          label="Risk"
+          label={t("sh.r")}
           required
           compact={alwaysOpen}
           value={value.text}
@@ -190,10 +192,10 @@ export function StatusOverviewInlineRiskForm(props: RiskComposerProps): JSX.Elem
       <InlineRecordContextErrors parent={target.parent} view={view} />
       {view.pending && (
         <p role="status" className="text-sm">
-          Saving risk…
+          {t("rf.sr")}
         </p>
       )}
-      <InlineRecordActions saveLabel="Save risk" view={view} onCancel={onCancel} />
+      <InlineRecordActions saveLabel={t("rf.sv")} view={view} onCancel={onCancel} />
     </form>
   );
 }
@@ -204,9 +206,11 @@ function Severity({
   onChange,
   id,
 }: Pick<RiskComposerProps, "value" | "view" | "onChange"> & { readonly id: string }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   return (
     <label className="grid gap-1 text-sm">
-      <span className="font-medium">Severity</span>
+      <span className="font-medium">{t("sh.sv")}</span>
       <select
         name="severity"
         value={value.severity}
@@ -219,8 +223,8 @@ function Severity({
         }
         className={INLINE_RECORD_CONTROL}
       >
-        <option value="at-risk">At risk</option>
-        <option value="blocked">Blocked</option>
+        <option value="at-risk">{tc("statuses.atRisk")}</option>
+        <option value="blocked">{tc("statuses.blocked")}</option>
       </select>
       {view.errors.severity && <span id={`${id}-severity`}>{view.errors.severity}</span>}
     </label>

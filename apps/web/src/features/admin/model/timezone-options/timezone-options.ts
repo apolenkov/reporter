@@ -1,71 +1,83 @@
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
+
 // Curated IANA subset (not the ~600-zone full list) for Reminders + Settings.
-const TIMEZONE_OPTIONS: readonly {
-  group: string;
-  zones: readonly { value: string; label: string }[];
-}[] = [
+const TIMEZONE_GROUP_SPECS = [
   {
-    group: "Russia",
+    groupKey: "russia",
     zones: [
-      { value: "Europe/Kaliningrad", label: "Kaliningrad (UTC+2)" },
-      { value: "Europe/Moscow", label: "Moscow (UTC+3)" },
-      { value: "Europe/Samara", label: "Samara (UTC+4)" },
-      { value: "Asia/Yekaterinburg", label: "Yekaterinburg (UTC+5)" },
-      { value: "Asia/Omsk", label: "Omsk (UTC+6)" },
-      { value: "Asia/Novosibirsk", label: "Novosibirsk (UTC+7)" },
-      { value: "Asia/Krasnoyarsk", label: "Krasnoyarsk (UTC+7)" },
-      { value: "Asia/Irkutsk", label: "Irkutsk (UTC+8)" },
-      { value: "Asia/Yakutsk", label: "Yakutsk (UTC+9)" },
-      { value: "Asia/Vladivostok", label: "Vladivostok (UTC+10)" },
-      { value: "Asia/Magadan", label: "Magadan (UTC+11)" },
-      { value: "Asia/Kamchatka", label: "Kamchatka (UTC+12)" },
+      "Europe/Kaliningrad",
+      "Europe/Moscow",
+      "Europe/Samara",
+      "Asia/Yekaterinburg",
+      "Asia/Omsk",
+      "Asia/Novosibirsk",
+      "Asia/Krasnoyarsk",
+      "Asia/Irkutsk",
+      "Asia/Yakutsk",
+      "Asia/Vladivostok",
+      "Asia/Magadan",
+      "Asia/Kamchatka",
     ],
   },
   {
-    group: "Europe",
+    groupKey: "europe",
+    zones: ["Europe/London", "Europe/Berlin", "Europe/Paris", "Europe/Istanbul"],
+  },
+  {
+    groupKey: "americas",
     zones: [
-      { value: "Europe/London", label: "London (UTC+0/+1)" },
-      { value: "Europe/Berlin", label: "Berlin (UTC+1/+2)" },
-      { value: "Europe/Paris", label: "Paris (UTC+1/+2)" },
-      { value: "Europe/Istanbul", label: "Istanbul (UTC+3)" },
+      "America/New_York",
+      "America/Chicago",
+      "America/Denver",
+      "America/Los_Angeles",
+      "America/Sao_Paulo",
     ],
   },
   {
-    group: "Americas",
+    groupKey: "asiaPacific",
     zones: [
-      { value: "America/New_York", label: "New York (UTC-5/-4)" },
-      { value: "America/Chicago", label: "Chicago (UTC-6/-5)" },
-      { value: "America/Denver", label: "Denver (UTC-7/-6)" },
-      { value: "America/Los_Angeles", label: "Los Angeles (UTC-8/-7)" },
-      { value: "America/Sao_Paulo", label: "São Paulo (UTC-3)" },
+      "Asia/Dubai",
+      "Asia/Karachi",
+      "Asia/Kolkata",
+      "Asia/Bangkok",
+      "Asia/Shanghai",
+      "Asia/Singapore",
+      "Asia/Tokyo",
+      "Asia/Seoul",
+      "Australia/Sydney",
     ],
   },
   {
-    group: "Asia / Pacific",
-    zones: [
-      { value: "Asia/Dubai", label: "Dubai (UTC+4)" },
-      { value: "Asia/Karachi", label: "Karachi (UTC+5)" },
-      { value: "Asia/Kolkata", label: "Kolkata (UTC+5:30)" },
-      { value: "Asia/Bangkok", label: "Bangkok (UTC+7)" },
-      { value: "Asia/Shanghai", label: "Shanghai (UTC+8)" },
-      { value: "Asia/Singapore", label: "Singapore (UTC+8)" },
-      { value: "Asia/Tokyo", label: "Tokyo (UTC+9)" },
-      { value: "Asia/Seoul", label: "Seoul (UTC+9)" },
-      { value: "Australia/Sydney", label: "Sydney (UTC+10/+11)" },
-    ],
+    groupKey: "other",
+    zones: ["UTC"],
   },
-  {
-    group: "Other",
-    zones: [{ value: "UTC", label: "UTC" }],
-  },
-];
+] as const;
+
+export interface TimezoneOptionGroup {
+  readonly group: string;
+  readonly zones: readonly { readonly value: string; readonly label: string }[];
+}
 
 // The wire schema accepts any IANA-resolvable zone, wider than this curated
 // list — keep a stored out-of-list value selectable so the select shows the
 // real value instead of silently falling back to the first option.
-export function timezoneOptionsWith(current: string): typeof TIMEZONE_OPTIONS {
-  const known = TIMEZONE_OPTIONS.some((group) =>
-    group.zones.some((zone) => zone.value === current),
-  );
-  if (known || current === "") return TIMEZONE_OPTIONS;
-  return [{ group: "Current", zones: [{ value: current, label: current }] }, ...TIMEZONE_OPTIONS];
+export function timezoneOptionsWith(
+  current: string,
+  locale: AppLocale = "en",
+): readonly TimezoneOptionGroup[] {
+  const t = createTranslatorFor(locale, "adminOps");
+  const options: readonly TimezoneOptionGroup[] = TIMEZONE_GROUP_SPECS.map((spec) => ({
+    group: t(`timezones.groups.${spec.groupKey}`),
+    zones: spec.zones.map((zone) => ({
+      value: zone,
+      label: t(`timezones.zones.${zone}`),
+    })),
+  }));
+  const known = options.some((group) => group.zones.some((zone) => zone.value === current));
+  if (known || current === "") return options;
+  return [
+    { group: t("timezones.groups.current"), zones: [{ value: current, label: current }] },
+    ...options,
+  ];
 }

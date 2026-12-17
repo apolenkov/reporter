@@ -2,6 +2,7 @@
 
 import { type JSX, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import type { ItemEditDialogProps } from "../item-edit-dialog/item-edit-dialog";
 import type { ItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-store";
@@ -15,8 +16,10 @@ import type { ItemEditDiscardBaseline } from "../status-overview/use-item-edit-f
 
 const EMPTY_ACTIVITIES: readonly ParentActivityOption[] = [];
 
-function overviewWeekLabel(week: "current" | "next"): string {
-  return week === "current" ? "This week" : "Next week";
+type CommonT = AppTranslator<"common">;
+
+function overviewWeekLabel(week: "current" | "next", tc: CommonT): string {
+  return week === "current" ? tc("weeks.current") : tc("weeks.next");
 }
 
 function ActiveWeekFieldset({
@@ -28,13 +31,15 @@ function ActiveWeekFieldset({
   readonly onWeekChange: ((week: "current" | "next") => void) | undefined;
   readonly disabled: boolean;
 }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   if (!onWeekChange) return null;
   return (
     <fieldset>
       <legend className="text-xs font-semibold text-[var(--color-muted-foreground)]">
-        Active week
+        {t("ii.aw")}
       </legend>
-      <div role="radiogroup" aria-label="Active week" className="mt-1 flex gap-2">
+      <div role="radiogroup" aria-label={t("ii.aw")} className="mt-1 flex gap-2">
         {(["current", "next"] as const).map((week) => (
           <label
             key={week}
@@ -49,7 +54,7 @@ function ActiveWeekFieldset({
               onChange={() => onWeekChange(week)}
               className="sr-only"
             />
-            {overviewWeekLabel(week)}
+            {overviewWeekLabel(week, tc)}
           </label>
         ))}
       </div>
@@ -66,6 +71,8 @@ function InlineEditActions({
   readonly onCancel: () => void;
   readonly onSaveAndAddAnother?: (() => void) | undefined;
 }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   const cancelRef = useFocusCancelWhenLocked(saveBlocked);
   return (
     <div className="flex flex-wrap gap-2">
@@ -74,7 +81,7 @@ function InlineEditActions({
         disabled={saveBlocked}
         className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-3 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-brand-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
-        Save
+        {tc("actions.save")}
       </button>
       {onSaveAndAddAnother ? (
         <button
@@ -83,7 +90,7 @@ function InlineEditActions({
           disabled={saveBlocked}
           className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-transparent px-3 text-sm font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
         >
-          Save and add another
+          {t("sh.sa")}
         </button>
       ) : null}
       <button
@@ -92,7 +99,7 @@ function InlineEditActions({
         onClick={onCancel}
         className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >
-        Cancel
+        {tc("actions.cancel")}
       </button>
     </div>
   );
@@ -112,11 +119,14 @@ type ItemInlineEditorProps = Omit<ItemEditDialogProps, "open" | "onDelete"> & {
   readonly hideNextStatus?: boolean | undefined;
 };
 
-function inlineEditHint(confirmationOnly: boolean, hasAddAnother: boolean): string {
-  if (confirmationOnly) return "No changes are made until you save.";
-  if (hasAddAnother)
-    return "Ctrl/⌘ + Enter to save · Ctrl/⌘ + Shift + Enter to save and add another";
-  return "Ctrl/⌘ + Enter to save";
+function inlineEditHint(
+  confirmationOnly: boolean,
+  hasAddAnother: boolean,
+  t: AppTranslator<"leadOverview">,
+): string {
+  if (confirmationOnly) return t("ii.hn");
+  if (hasAddAnother) return t("ii.ha");
+  return t("ii.hs");
 }
 
 function InlineEditHint({
@@ -126,11 +136,12 @@ function InlineEditHint({
   readonly confirmationOnly: boolean;
   readonly hasAddAnother: boolean;
 }) {
+  const t = useTranslations("leadOverview");
   return (
     <p
       className={`text-xs text-[var(--color-muted-foreground)] ${confirmationOnly ? "" : "hidden [@media(hover:hover)_and_(pointer:fine)]:block"}`}
     >
-      {inlineEditHint(confirmationOnly, hasAddAnother)}
+      {inlineEditHint(confirmationOnly, hasAddAnother, t)}
     </p>
   );
 }
@@ -174,9 +185,12 @@ function InlineFormView({
   weekChangeDisabled,
   nextStepTextareaRef,
 }: InlineFormViewProps) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  const weekLabel = overviewWeekLabel(week, tc);
   return (
     <form
-      aria-label={`${overviewWeekLabel(week)} update for ${form.parentName}`}
+      aria-label={t("ii.uf", { week: weekLabel, name: form.parentName })}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -192,7 +206,7 @@ function InlineFormView({
       className="min-w-0 space-y-3"
     >
       <p className="break-words text-xs font-semibold text-[var(--color-muted-foreground)]">
-        {form.parentName} · {overviewWeekLabel(week)}
+        {form.parentName} · {weekLabel}
       </p>
       <fieldset disabled={confirmationOnly} className="min-w-0 space-y-3 border-0 p-0">
         <ActiveWeekFieldset

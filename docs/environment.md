@@ -56,6 +56,13 @@ dashboards and Prometheus alert rules live under
 `deploy/helm/weeklyreport/observability/` as DevOps reference material; see
 `docs/kubernetes.md`.
 
+## Email notifications
+
+Scheduled deadline reminders and escalation digests have no per-recipient
+language preference. Set optional `EMAIL_LOCALE` to `ru` or `en` (defaults to
+`ru` when omitted); any other value fails API startup validation in
+`apps/api/src/infrastructure/config/env.schema.ts`.
+
 ## Precedence and ownership
 
 Production CI and Helm fix

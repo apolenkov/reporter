@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { OwningGroup } from "../products-tab/use-group-products";
 
 function ProductGroupChipsMessage({
@@ -11,6 +12,7 @@ function ProductGroupChipsMessage({
   readonly kind: "loading" | "error" | "empty";
   readonly children: React.ReactNode;
 }) {
+  const t = useTranslations("adminCore");
   const tone =
     kind === "error" ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]";
   return (
@@ -19,7 +21,7 @@ function ProductGroupChipsMessage({
       data-testid={`product-group-chips-${kind}`}
       role={kind === "loading" ? "status" : undefined}
       aria-busy={kind === "loading" ? "true" : undefined}
-      aria-label={kind === "loading" ? "Loading product groups" : undefined}
+      aria-label={kind === "loading" ? t("products.groupsLoadingAria") : undefined}
     >
       {children}
     </span>
@@ -36,23 +38,34 @@ export interface ProductGroupsView {
 }
 
 export function ProductGroupChips({ group, isLoading, isError }: ProductGroupsView): JSX.Element {
+  const t = useTranslations("adminCore");
   if (isLoading) {
-    return <ProductGroupChipsMessage kind="loading">Loading groups…</ProductGroupChipsMessage>;
+    return (
+      <ProductGroupChipsMessage kind="loading">
+        {t("products.groupsLoading")}
+      </ProductGroupChipsMessage>
+    );
   }
 
   if (isError) {
-    return <ProductGroupChipsMessage kind="error">Groups unavailable</ProductGroupChipsMessage>;
+    return (
+      <ProductGroupChipsMessage kind="error">
+        {t("products.groupsUnavailable")}
+      </ProductGroupChipsMessage>
+    );
   }
 
   if (group === undefined) {
-    return <ProductGroupChipsMessage kind="empty">No groups</ProductGroupChipsMessage>;
+    return (
+      <ProductGroupChipsMessage kind="empty">{t("products.noGroups")}</ProductGroupChipsMessage>
+    );
   }
 
   return (
     <ul
       className="flex flex-wrap gap-1"
       data-testid="product-group-chips"
-      aria-label="Groups owning this product"
+      aria-label={t("products.groupsListAria")}
     >
       <li className="inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-0.5 text-xs font-medium text-[var(--color-foreground)]">
         {group.name}

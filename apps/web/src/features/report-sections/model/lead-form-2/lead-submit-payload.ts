@@ -1,5 +1,7 @@
 import type { SubmitSectionPayload } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { type DraftSaveContent, toActivityStatusPayload } from "./lead-section-draft-payload";
 
 export type LeadSubmitPayload = Omit<SubmitSectionPayload, "activityStatuses" | "stageStatuses"> & {
@@ -21,19 +23,34 @@ export interface UnfinishedDraftRecord {
  * The unfinished risks and decisions a draft carries. They are saved for the
  * author but cannot be submitted, so each one blocks the submission by name.
  */
+function riskUnfinishedLabel(
+  risk: string,
+  missingImpact: boolean,
+  missingMitigation: boolean,
+  t: ReturnType<typeof createTranslatorFor<"leadHeader">>,
+): string {
+  if (missingImpact && missingMitigation) {
+    return t("readiness.finishRiskImpactAndMitigation", { risk });
+  }
+  if (missingMitigation) return t("readiness.finishRiskMitigation", { risk });
+  return t("readiness.finishRiskImpact", { risk });
+}
+
 export function unfinishedDraftRecords(
   draftPayload: DraftSaveContent,
+  locale: AppLocale = "en",
 ): readonly UnfinishedDraftRecord[] {
+  const t = createTranslatorFor(locale, "leadHeader");
   const risks = draftPayload.risks.flatMap((risk, index) => {
-    const missing: string[] = [];
-    if (written(risk.impact) === null) missing.push("impact");
-    if (written(risk.mitigation) === null) missing.push("mitigation");
-    if (missing.length === 0) return [];
+    const missingImpact = written(risk.impact) === null;
+    const missingMitigation = written(risk.mitigation) === null;
+    if (!missingImpact && !missingMitigation) return [];
+    const label = riskUnfinishedLabel(risk.risk, missingImpact, missingMitigation, t);
     return [
       {
         kind: "risk" as const,
         key: risk.stableId ?? risk.id ?? String(index),
-        label: `Finish the risk "${risk.risk}": add its ${missing.join(" and ")}.`,
+        label,
       },
     ];
   });
@@ -43,7 +60,7 @@ export function unfinishedDraftRecords(
           {
             kind: "decision" as const,
             key: decision.stableId ?? decision.id ?? String(index),
-            label: `Finish the decision "${decision.text}": add its impact.`,
+            label: t("readiness.finishDecisionImpact", { decision: decision.text }),
           },
         ]
       : [],

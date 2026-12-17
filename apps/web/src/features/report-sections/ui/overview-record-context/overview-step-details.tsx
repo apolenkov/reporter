@@ -2,6 +2,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { type JSX, useSyncExternalStore } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { ActiveRecordEditor } from "./overview-record-context";
 
 export function OverviewStepDetails({
@@ -17,6 +18,8 @@ export function OverviewStepDetails({
   save: () => void;
   error: string;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   const { store } = editor;
   const fields = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   return (
@@ -34,9 +37,9 @@ export function OverviewStepDetails({
           restoreFocus();
         }}
       >
-        <SheetTitle>Next step details</SheetTitle>
+        <SheetTitle>{t("rec.nd")}</SheetTitle>
         <textarea
-          aria-label="Step text"
+          aria-label={t("rec.st")}
           value={fields.nextStepText}
           disabled={editor.pending}
           onChange={(event) => store.setters.setNextStepText(event.target.value)}
@@ -51,10 +54,10 @@ export function OverviewStepDetails({
         {(error || editor.error) && <p role="alert">{error || editor.error}</p>}
         <div>
           <Button variant="ghost" onClick={close}>
-            Back
+            {tc("actions.back")}
           </Button>
           <Button disabled={editor.pending} onClick={save}>
-            Save
+            {tc("actions.save")}
           </Button>
         </div>
       </SheetContent>

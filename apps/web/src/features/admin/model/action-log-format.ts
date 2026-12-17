@@ -1,13 +1,17 @@
 import type { AdminActionLogEvent } from "@weeklyreport/shared";
 
-import { formatDateTime } from "../../../shared/lib/format/format-date";
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 
-// The guard stays here: `formatDateTime` renders an unparseable value as
-// "Invalid Date", while the log table shows a hyphen for a missing timestamp.
-export function formatTimestamp(value: string): string {
+// Renders in the viewer's local timezone while honoring the active UI locale;
+// unparseable values render as a hyphen sentinel in the log table.
+export function formatTimestamp(value: string, locale: AppLocale = "en"): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return formatDateTime(date);
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "ru-RU", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
 }
 
 const SHORT_ID_TAIL = 8;
@@ -53,13 +57,12 @@ export function humanizeProcedure(procedure: string): string {
   return `${context.join(" · ")}: ${humanizeProcedureSegment(action)}`;
 }
 
-const STATUS_LABEL: Readonly<Record<AdminActionLogEvent["status"], string>> = {
-  success: "OK",
-  fail: "Error",
-};
-
-export function statusLabel(value: AdminActionLogEvent["status"]): string {
-  return STATUS_LABEL[value];
+export function statusLabel(
+  value: AdminActionLogEvent["status"],
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "adminOps");
+  return value === "success" ? t("actionLog.statusSuccess") : t("actionLog.statusFail");
 }
 
 export async function copyToClipboard(text: string): Promise<boolean> {

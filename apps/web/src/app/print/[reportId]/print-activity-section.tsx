@@ -1,6 +1,6 @@
-import type { CSSProperties } from "react";
-import type { JSX } from "react";
+import type { CSSProperties, JSX } from "react";
 
+import type { AppLocale } from "../../../i18n/config";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import type { PrintActivityReport } from "./print-activity-projection";
 import {
@@ -26,7 +26,13 @@ const HEADER_STYLE: CSSProperties = {
   borderBottom: `2px solid ${printStatusColor("on-track")}`,
 };
 
-function ActivityHeader({ report }: { readonly report: PrintActivityReport }) {
+function ActivityHeader({
+  report,
+  locale,
+}: {
+  readonly report: PrintActivityReport;
+  readonly locale: AppLocale;
+}) {
   const contributorNames = report.contributors.map((contributor) => contributor.name).join(" · ");
   return (
     <div className="print-entity-header" style={HEADER_STYLE}>
@@ -56,7 +62,7 @@ function ActivityHeader({ report }: { readonly report: PrintActivityReport }) {
             report.status === "empty" ? BRAND_DARK_SURFACE : printStatusColor(report.status),
         }}
       >
-        {statusLabel(report.status, "print")}
+        {statusLabel(report.status, "print", locale)}
       </span>
       <span
         style={{
@@ -76,12 +82,14 @@ function ActivityHeader({ report }: { readonly report: PrintActivityReport }) {
 
 export function PrintActivitySection({
   report,
+  locale = "en",
 }: {
   readonly report: PrintActivityReport;
+  readonly locale?: AppLocale;
 }): JSX.Element {
   return (
     <section style={{ marginBottom: "16px" }}>
-      <ActivityHeader report={report} />
+      <ActivityHeader report={report} locale={locale} />
       {report.presentations.map((presentation) => (
         <div
           key={presentation.reportSectionId}
@@ -103,10 +111,10 @@ export function PrintActivitySection({
           ) : null}
         </div>
       ))}
-      <CurrentWeekRecords report={report} />
-      <NextWeekRecords report={report} />
-      <RiskRecords report={report} />
-      <DecisionRecords report={report} />
+      <CurrentWeekRecords report={report} locale={locale} />
+      <NextWeekRecords report={report} locale={locale} />
+      <RiskRecords report={report} locale={locale} />
+      <DecisionRecords report={report} locale={locale} />
     </section>
   );
 }

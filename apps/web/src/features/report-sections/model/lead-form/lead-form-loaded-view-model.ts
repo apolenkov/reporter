@@ -4,6 +4,7 @@ import type {
   ReportSectionReadModel,
 } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import type { UnifiedActivityEntry } from "../activity/unified-activity-entry";
 import { deriveActivityAlarmFloor } from "../alarms/activity-alarm";
@@ -61,6 +62,7 @@ export interface LeadFormLoadedInput {
   readonly isSubmitted: boolean;
   readonly selectedPeriodId: string | null;
   readonly showArchivePeriods: boolean;
+  readonly locale?: AppLocale | undefined;
 }
 
 export interface LeadFormLoadedViewModel {
@@ -213,6 +215,7 @@ export function buildLeadFormLoadedViewModel(input: LeadFormLoadedInput): LeadFo
       hasPendingReopen: input.hasPendingReopen ?? false,
     },
     history: input.history,
+    locale: input.locale ?? "en",
   });
 
   const data = withDraftRecordSaveStates(mapped, input.draftSection, input.draftPersistence);

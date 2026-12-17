@@ -3,6 +3,7 @@
 import type { ReactNode, RefObject } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 
 export function PeriodDialogSurface({
@@ -51,6 +52,7 @@ export function PeriodDialogActions({
   readonly canSubmit: boolean;
   readonly submitLabel: string;
 }): JSX.Element {
+  const tCommon = useTranslations("common");
   return (
     <div className="mt-6 flex justify-end gap-3">
       <button
@@ -60,7 +62,7 @@ export function PeriodDialogActions({
         data-testid="periods-create-cancel"
         className="btn-press rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Cancel
+        {tCommon("actions.cancel")}
       </button>
       <button
         type="button"

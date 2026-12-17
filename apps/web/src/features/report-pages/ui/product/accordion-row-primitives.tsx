@@ -1,11 +1,24 @@
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { STATUS_BADGE, type StatusBadgeStatus } from "./accordion-tokens";
 
 export { Rail } from "../../../../shared/ui/report-shell/rail";
 
+const STATUS_BADGE_KEYS = {
+  blocked: "statuses.blocked",
+  "at-risk": "statuses.atRisk",
+  "in-progress": "progress.inProgress",
+  completed: "progress.done",
+  planned: "progress.planned",
+  paused: "progress.paused",
+  postponed: "progress.postponed",
+} as const;
+
 // Gold priority badge shown beside item text while keeping 1., 2., 3. row order numbers intact.
 export function RankMark({ rank }: { readonly rank: number }): JSX.Element {
+  const t = useTranslations("headReports");
+  const label = t("accordion.priority", { rank });
   return (
     <span
       className="mt-0.5 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums leading-none"
@@ -13,9 +26,9 @@ export function RankMark({ rank }: { readonly rank: number }): JSX.Element {
         background: "var(--color-brand-gold)",
         color: "var(--color-foreground)",
       }}
-      title={`Priority ${String(rank)}`}
+      title={label}
     >
-      Priority {rank}
+      {label}
     </span>
   );
 }
@@ -45,14 +58,16 @@ export function Gutter({
 }
 
 export function StatusBadge({ status }: { readonly status: StatusBadgeStatus }): JSX.Element {
+  const tc = useTranslations("common");
   const cfg = STATUS_BADGE[status];
+  const labelKey = STATUS_BADGE_KEYS[status];
   return (
     <span className="flex justify-start pt-px sm:justify-end">
       <span
         className="whitespace-nowrap rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
         style={{ background: cfg.bg, color: cfg.fg }}
       >
-        {cfg.label}
+        {tc(labelKey)}
       </span>
     </span>
   );

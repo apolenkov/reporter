@@ -11,23 +11,38 @@ import {
 import { ChevronDown } from "lucide-react";
 import { type JSX, useState } from "react";
 
+import type { AppLocale } from "../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
+import { createFormatterFor } from "../../../i18n/translate";
 import type { FeedbackCaptureItem } from "./feedback-capture-evidence";
 import { FeedbackRecordDetails } from "./feedback-record-details";
 import { FeedbackRecordWorkflows } from "./feedback-record-workflows";
 import { detailsToggleId } from "./feedback-removal-focus";
 
-export const STATUS_LABELS: Readonly<Record<FeedbackStatus, string>> = {
-  open: "New",
-  in_progress: "Acknowledged",
-  resolved: "Resolved",
-  wont_fix: "Dismissed / won't fix",
-};
-export const TYPE_LABELS: Readonly<Record<FeedbackType, string>> = {
-  question: "Question",
-  change: "Change",
-  bug: "Bug",
-  other: "Other",
-};
+const STATUS_LABEL_KEYS = {
+  open: "statuses.open",
+  in_progress: "statuses.in_progress",
+  resolved: "statuses.resolved",
+  wont_fix: "statuses.wont_fix",
+} as const satisfies Record<FeedbackStatus, string>;
+
+const TYPE_LABEL_KEYS = {
+  question: "types.question",
+  change: "types.change",
+  bug: "types.bug",
+  other: "types.other",
+} as const satisfies Record<FeedbackType, string>;
+
+export function feedbackStatusLabel(
+  status: FeedbackStatus,
+  t: AppTranslator<"headFeedback">,
+): string {
+  return t(STATUS_LABEL_KEYS[status]);
+}
+
+export function feedbackTypeLabel(type: FeedbackType, t: AppTranslator<"headFeedback">): string {
+  return t(TYPE_LABEL_KEYS[type]);
+}
 export interface FeedbackCardItem {
   readonly id: string;
   readonly type: FeedbackType;
@@ -56,11 +71,11 @@ export interface FeedbackCardItem {
   readonly agentationContext: AgentationContext | null;
 }
 type FeedbackCapability = FeedbackCapabilities;
-function formatSubmitted(value: Date): string {
-  return new Intl.DateTimeFormat("en", {
+function formatSubmitted(value: Date, locale: AppLocale): string {
+  return createFormatterFor(locale).dateTime(value, {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(value);
+  });
 }
 export function FeedbackRecordCard({
   item,
@@ -77,18 +92,30 @@ export function FeedbackRecordCard({
   readonly onDismiss?: ((id: string, reason: string) => Promise<void>) | undefined;
   readonly onDelete?: ((id: string) => Promise<void>) | undefined;
 }): JSX.Element {
+  const locale = useAppLocale();
+  const t = useTranslations("headFeedback");
   const [detailsOpen, setDetailsOpen] = useState(false);
   const hasAnnotation = item.annotations.length > 0;
   const hasCapture = hasAnnotation && Boolean(item.screenshotUrl);
-  const sourceLabel = item.source === "agentation" ? "Agentation" : "Legacy feedback";
+  const sourceLabel =
+    item.source === "agentation" ? t("card.sourceAgentation") : t("card.sourceLegacy");
   const capabilities = item.capabilities;
+  const createdFormatted = formatSubmitted(item.createdAt, locale);
+  const timestampMeta =
+    item.updatedAt.getTime() === item.createdAt.getTime()
+      ? t("card.submitted", { author: item.authorName, date: createdFormatted })
+      : t("card.submittedUpdated", {
+          author: item.authorName,
+          created: createdFormatted,
+          updated: formatSubmitted(item.updatedAt, locale),
+        });
   return (
     <article className="min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-full bg-[var(--color-surface)] px-2 py-1 font-medium">
-              {TYPE_LABELS[item.type]}
+              {feedbackTypeLabel(item.type, t)}
             </span>
             <span className="rounded-full border border-[var(--color-border)] px-2 py-1 font-medium">
               {sourceLabel}
@@ -98,12 +125,7 @@ export function FeedbackRecordCard({
           <p className="whitespace-pre-wrap text-sm text-[var(--color-foreground)]">
             {item.message}
           </p>
-          <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-            {item.authorName} · Submitted {formatSubmitted(item.createdAt)}
-            {item.updatedAt.getTime() === item.createdAt.getTime()
-              ? null
-              : ` · Updated ${formatSubmitted(item.updatedAt)}`}
-          </p>
+          <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">{timestampMeta}</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <StatusField item={item} onChangeStatus={onChangeStatus} />
@@ -148,6 +170,7 @@ function CardActionBar({
   readonly onDismiss?: ((id: string, reason: string) => Promise<void>) | undefined;
   readonly onDelete?: ((id: string) => Promise<void>) | undefined;
 }) {
+  const t = useTranslations("headFeedback");
   const showDismiss = capabilities.dismiss && item.status !== "wont_fix";
   return (
     <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-4">
@@ -162,7 +185,7 @@ function CardActionBar({
         {hasCapture ? (
           <ChevronDown aria-hidden="true" className={`size-4 ${detailsOpen ? "rotate-180" : ""}`} />
         ) : null}
-        {detailsOpen ? "Hide details" : "Details"}
+        {detailsOpen ? t("card.hideDetails") : t("card.details")}
       </button>
       <FeedbackRecordWorkflows
         item={item}
@@ -175,10 +198,14 @@ function CardActionBar({
   );
 }
 
-function statusLabelFor(status: FeedbackStatus, source: FeedbackCardItem["source"]): string {
-  if (status !== "wont_fix") return STATUS_LABELS[status];
-  if (source === "agentation") return "Dismissed";
-  return "Won't fix";
+function statusLabelFor(
+  status: FeedbackStatus,
+  source: FeedbackCardItem["source"],
+  t: AppTranslator<"headFeedback">,
+): string {
+  if (status !== "wont_fix") return feedbackStatusLabel(status, t);
+  if (source === "agentation") return t("statuses.dismissed");
+  return t("statuses.wontFixOnly");
 }
 
 function StatusField({
@@ -188,35 +215,36 @@ function StatusField({
   readonly item: FeedbackCardItem;
   readonly onChangeStatus: (id: string, status: FeedbackStatus) => void;
 }) {
+  const t = useTranslations("headFeedback");
   const statuses = FEEDBACK_STATUSES.filter(
     (status) => !(item.source === "agentation" && status === "wont_fix"),
   );
   if (item.source === "agentation" && item.status === "wont_fix") {
     return (
       <span className="rounded-full border border-[var(--color-border)] px-2 py-1 text-xs">
-        Dismissed
+        {t("statuses.dismissed")}
       </span>
     );
   }
   if (!item.capabilities.triage) {
     return (
       <span className="rounded-full border border-[var(--color-border)] px-2 py-1 text-xs">
-        {statusLabelFor(item.status, item.source)}
+        {statusLabelFor(item.status, item.source, t)}
       </span>
     );
   }
   return (
     <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-      Status
+      {t("card.statusLabel")}
       <select
-        aria-label={`Status for feedback from ${item.authorName}`}
+        aria-label={t("card.statusForAria", { author: item.authorName })}
         className="rounded-lg border border-[var(--color-border)] bg-transparent px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
         onChange={(event) => onChangeStatus(item.id, event.target.value as FeedbackStatus)}
         value={item.status}
       >
         {statuses.map((status) => (
           <option key={status} value={status}>
-            {statusLabelFor(status, item.source)}
+            {statusLabelFor(status, item.source, t)}
           </option>
         ))}
       </select>

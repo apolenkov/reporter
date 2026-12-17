@@ -4,15 +4,12 @@ import { ArrowRight } from "lucide-react";
 import type { ComponentProps, CSSProperties } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { StageStatus } from "../../../report-sections";
 import type { Product } from "../../../report-sections";
 import { STAGE_CHIP_BOX_HEIGHT, StageChip } from "../../../report-sections";
 import type { ProductPipelineView } from "../../model/sdlc-pipeline-view";
 import { CollapsedStagesIndicator } from "./sdlc-collapsed-indicator";
-
-const NO_OWN_STAGES_NOTE = "No stages assigned to you";
-
-const OWN_STAGES_LABEL = "Your stages";
 
 const COMPLETENESS_RING_WIDTH = "1.5px";
 const COMPLETENESS_RING_STYLE = "dashed";
@@ -70,6 +67,7 @@ function CompletenessPill({
   readonly completeness: ProductPipelineView["completeness"];
   readonly showRing: boolean;
 }) {
+  const t = useTranslations("leadPeriod");
   return (
     <span
       className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-[var(--color-muted-foreground)]"
@@ -79,14 +77,10 @@ function CompletenessPill({
           ? `${COMPLETENESS_RING_WIDTH} ${COMPLETENESS_RING_STYLE} var(--color-muted-foreground)`
           : `${COMPLETENESS_RING_WIDTH} solid transparent`,
       }}
-      title={
-        completeness.complete
-          ? "Your input is complete"
-          : "Set a status on every stage you own to finish your input"
-      }
+      title={completeness.complete ? t("pipeline.complete") : t("pipeline.completeHint")}
       data-complete={completeness.complete}
     >
-      {completeness.filled}/{completeness.total} {OWN_STAGES_LABEL}
+      {completeness.filled}/{completeness.total} {t("pipeline.ownStages")}
     </span>
   );
 }
@@ -192,6 +186,7 @@ export function SdlcProductCard({
   readOnly,
   onStatusChange,
 }: SdlcProductCardProps): JSX.Element {
+  const t = useTranslations("leadPeriod");
   return (
     <div className="rounded-xl p-4" style={view.cardStyle}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -205,7 +200,7 @@ export function SdlcProductCard({
       and a brief note instead of an empty grid. */}
       {view.showNoOwnStagesNote ? (
         <p className="pb-1 text-[13px] italic text-[var(--color-muted-foreground)]">
-          {NO_OWN_STAGES_NOTE}
+          {t("pipeline.noOwnStages")}
         </p>
       ) : (
         <StagesRow

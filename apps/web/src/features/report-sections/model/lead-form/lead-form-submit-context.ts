@@ -1,5 +1,6 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import type { CrossAuthorRow } from "../item-status/lead-cross-author";
 import {
   applyCrossAuthorStageOverrides,
@@ -62,6 +63,7 @@ interface LeadSubmitReadinessArgs {
   readonly products: ReadinessInput["products"];
   readonly autosaveState: ReadinessInput["autosaveState"];
   readonly submitPending: boolean;
+  readonly locale?: AppLocale | undefined;
 }
 
 // The gate reads the live draft, so a lead sees readiness before autosave lands.
@@ -71,18 +73,22 @@ export function buildLeadSubmitReadiness({
   products,
   autosaveState,
   submitPending,
+  locale = "en",
 }: LeadSubmitReadinessArgs): LeadSubmitReadiness {
-  return deriveLeadSubmitReadiness({
-    draftSection,
-    draftPayload,
-    products,
-    activities: (draftSection?.activities ?? []).map((activity) => ({
-      id: activity.activityId,
-      name: activity.activityName,
-    })),
-    stages: buildSubmitStages(draftPayload, draftSection),
-    ownRisks: draftSection ? mapLeadRisks(draftSection) : [],
-    autosaveState,
-    submitPending,
-  });
+  return deriveLeadSubmitReadiness(
+    {
+      draftSection,
+      draftPayload,
+      products,
+      activities: (draftSection?.activities ?? []).map((activity) => ({
+        id: activity.activityId,
+        name: activity.activityName,
+      })),
+      stages: buildSubmitStages(draftPayload, draftSection),
+      ownRisks: draftSection ? mapLeadRisks(draftSection, locale) : [],
+      autosaveState,
+      submitPending,
+    },
+    locale,
+  );
 }

@@ -2,7 +2,12 @@ import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 
 import { Inject, Injectable } from "@nestjs/common";
-import { PDF_EXPORT_QUEUE_NAME } from "@weeklyreport/shared";
+import {
+  type AppLocale,
+  appLocaleSchema,
+  DEFAULT_LOCALE,
+  PDF_EXPORT_QUEUE_NAME,
+} from "@weeklyreport/shared";
 import { type Job, UnrecoverableError } from "bullmq";
 import { ClsService } from "nestjs-cls";
 
@@ -61,6 +66,19 @@ const pdfExportQueueJobId = (jobId: string, generation: number): string =>
 const matchesQueueJob = (job: { id?: string }, identity: PdfExportJobIdentity): boolean =>
   job.id === pdfExportQueueJobId(identity.jobId, identity.generation);
 
+// Pre-locale queue jobs omit the field and render in Russian; an explicit
+// unsupported value is malformed Redis data and fails unrecoverably.
+const resolvePdfExportJobLocale = (jobId: string, value: unknown): AppLocale => {
+  if (value === undefined) {
+    return DEFAULT_LOCALE;
+  }
+  const parsed = appLocaleSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new UnrecoverableError(`pdf-export job ${jobId} payload has an invalid locale`);
+  }
+  return parsed.data;
+};
+
 interface PdfExportJobData extends JobTraceContext {
   reportId: string;
   jobId: string;
@@ -72,6 +90,8 @@ interface PdfExportJobData extends JobTraceContext {
   // JWT from it at execution time so the durable payload never persists a
   // bearer credential.
   requestedBy: string;
+  // Render locale captured at request/retry time; omitted on pre-locale jobs.
+  locale?: AppLocale;
 }
 
 @Injectable()
@@ -171,12 +191,13 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
     if (typeof rawData !== "object" || rawData === null) {
       throw new UnrecoverableError("pdf-export job payload is not an object");
     }
-    const { reportId, jobId, requestedBy, generation } = job.data;
+    const { reportId, jobId, requestedBy, generation, locale: rawLocale } = job.data;
     // A payload without a valid generation can never render safely — fail the
     // job unrecoverably rather than substitute the row's current generation.
     if (!isPdfExportGeneration(generation)) {
       throw new UnrecoverableError(`pdf-export job ${jobId} payload is missing a valid generation`);
     }
+    const locale = resolvePdfExportJobLocale(jobId, rawLocale);
     // The dispatch contract addresses every queue job `${jobId}-g${generation}`:
     // a bare, foreign, or id-less delivery is as malformed as a bad generation
     // — reject it before durable identity, render, artifact, or write.
@@ -203,7 +224,7 @@ export class PdfExportProcessor extends RawBullMqProcessor<PdfExportJobData> {
     const pdfBuffer = await this.timed(jobId, "renderer.render", () =>
       this.pdfRenderer.render({
         url: reportUrl,
-        cookies: this.pdfExportService.buildAuthCookies(authToken),
+        cookies: this.pdfExportService.buildAuthCookies(authToken, locale),
         traceId: jobId,
       }),
     );

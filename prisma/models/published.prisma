@@ -52,6 +52,8 @@ model PdfExportJob {
   status              PdfExportStatus @default(pending)
   // Monotonic dispatch generation; every retry increments it by exactly one.
   generation          Int             @default(1)
+  // Render locale frozen at request time so recovery retries keep the caller's language.
+  locale              String          @default("ru")
   templateVersion     String
   filePath            String?
   checksum            String?

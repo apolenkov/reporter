@@ -1,5 +1,8 @@
+"use client";
+
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { isModifiedNavigation } from "../feedback/modified-navigation";
 import { revealAndFocus } from "../feedback/reveal-and-focus";
 import { reviewRecordAnchor } from "../feedback/review-record-focus";
@@ -31,6 +34,7 @@ export function RecordSummary<T extends SummaryRecord>({
   readonly kind: "risk" | "decision";
   readonly onEdit: ((record: T) => void) | undefined;
 }): JSX.Element {
+  const t = useTranslations("leadRecords");
   return (
     <ul className="divide-y divide-border">
       {records.map((record) => {
@@ -48,7 +52,13 @@ export function RecordSummary<T extends SummaryRecord>({
               <button
                 type="button"
                 onClick={() => onEdit(record)}
-                aria-label={`Edit ${kind}: ${record.text}`}
+                aria-label={t("shared.feedback.editRecordAria", {
+                  kind:
+                    kind === "risk"
+                      ? t("shared.feedback.kinds.risk")
+                      : t("shared.feedback.kinds.decision"),
+                  text: record.text,
+                })}
                 className="min-h-11 text-left font-medium underline decoration-dotted underline-offset-4"
               >
                 {record.text}
@@ -63,7 +73,7 @@ export function RecordSummary<T extends SummaryRecord>({
             <a
               href={`#${targetId}`}
               className="min-h-11 content-center text-primary underline"
-              aria-label={`Show in report: ${record.text}`}
+              aria-label={t("shared.feedback.showInReportAria", { text: record.text })}
               onClick={(event) => {
                 if (isModifiedNavigation(event)) return;
                 const target = document.getElementById(targetId);
@@ -73,7 +83,7 @@ export function RecordSummary<T extends SummaryRecord>({
                 });
               }}
             >
-              Show in report
+              {t("shared.feedback.showInReport")}
             </a>
             {onEdit && !record.foreign && missing && (
               <button
@@ -83,7 +93,7 @@ export function RecordSummary<T extends SummaryRecord>({
                 className="min-h-11 text-primary underline"
                 onClick={() => onEdit(record)}
               >
-                Complete details
+                {t("shared.feedback.completeDetails")}
               </button>
             )}
           </li>

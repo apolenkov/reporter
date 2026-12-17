@@ -92,11 +92,20 @@ interface ProcessorSeam {
 // therefore needs headroom well beyond the default 5s per-test budget.
 const SMTP_GREETING_HEADROOM_MS = 30_000;
 
+const EN_ENV = { ...SMTP_ENV, EMAIL_LOCALE: "en" } as EnvConfig;
+
 describe("email-dispatch integration", () => {
-  it(
-    "deadline reminder: message arrives in Mailpit with correct recipient and subject",
+  it.for([
+    {
+      name: "Russian by default",
+      env: SMTP_ENV,
+      words: ["Напоминание:", "срок сдачи раздела отчёта"],
+    },
+    { name: "English", env: EN_ENV, words: ["Reminder:", "report section deadline"] },
+  ])(
+    "deadline reminder in $name: message arrives in Mailpit with correct recipient and subject",
     { timeout: SMTP_GREETING_HEADROOM_MS },
-    async (ctx) => {
+    async ({ env, words }, ctx) => {
       if (!mailpitUp) {
         if (REQUIRED_INTEGRATION_DEPS) {
           throw new Error("Required integration dependency unavailable: Mailpit");
@@ -107,11 +116,11 @@ describe("email-dispatch integration", () => {
 
       const recipient = `deadline-dispatch-${Date.now()}@test.local`;
 
-      const emailService = new EmailService(SMTP_ENV, createNullLogger());
+      const emailService = new EmailService(env, createNullLogger());
       const processor = new EmailReminderProcessor(
         remindersStub as never,
         emailService,
-        SMTP_ENV,
+        env,
         adminStub as never,
       );
 
@@ -142,17 +151,23 @@ describe("email-dispatch integration", () => {
       expect(msg.To.some((a) => a.Address === recipient)).toBe(true);
 
       expect(msg.Subject).toContain("[TEST]");
-      expect(msg.Subject).toContain("Reminder:");
-      expect(msg.Subject.toLowerCase()).toContain("report section deadline");
+      for (const word of words) expect(msg.Subject).toContain(word);
 
       expect(remindersStub.markReminderSent).toHaveBeenCalledWith(executionId);
     },
   );
 
-  it(
-    "escalation reminder: message arrives in Mailpit addressed to head with escalation subject",
+  it.for([
+    {
+      name: "Russian by default",
+      env: SMTP_ENV,
+      words: ["Нужно ваше внимание:", "несданный раздел"],
+    },
+    { name: "English", env: EN_ENV, words: ["Action required:", "late report section"] },
+  ])(
+    "escalation reminder in $name: message arrives in Mailpit addressed to head with escalation subject",
     { timeout: SMTP_GREETING_HEADROOM_MS },
-    async (ctx) => {
+    async ({ env, words }, ctx) => {
       if (!mailpitUp) {
         if (REQUIRED_INTEGRATION_DEPS) {
           throw new Error("Required integration dependency unavailable: Mailpit");
@@ -163,11 +178,11 @@ describe("email-dispatch integration", () => {
 
       const headRecipient = `escalation-dispatch-${Date.now()}@test.local`;
 
-      const emailService = new EmailService(SMTP_ENV, createNullLogger());
+      const emailService = new EmailService(env, createNullLogger());
       const processor = new EmailReminderProcessor(
         remindersStub as never,
         emailService,
-        SMTP_ENV,
+        env,
         adminStub as never,
       );
 
@@ -201,8 +216,7 @@ describe("email-dispatch integration", () => {
 
       expect(msg.To.some((a) => a.Address === headRecipient)).toBe(true);
       expect(msg.Subject).toContain("[TEST]");
-      expect(msg.Subject).toContain("Action required:");
-      expect(msg.Subject).toContain("late report section");
+      for (const word of words) expect(msg.Subject).toContain(word);
       expect(remindersStub.markReminderSent).toHaveBeenCalledWith(executionId);
     },
   );

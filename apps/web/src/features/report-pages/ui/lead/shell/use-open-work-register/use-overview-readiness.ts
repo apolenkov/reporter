@@ -1,5 +1,6 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import type { LeadSubmitReadiness } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewPendingRecords } from "../overview-input-provider/overview-pending-records";
@@ -19,40 +20,76 @@ export const FALLBACK_READINESS = {
 
 const REPORT_DETAILS = "report-details";
 const emptySubscription = () => () => undefined;
+interface DraftIssue {
+  readonly id: string;
+  readonly label: string;
+  readonly overviewFocus: string;
+}
+
+function activityDraftIssues(
+  activityIds: ReadonlySet<string>,
+  t: AppTranslator<"leadErrors">,
+): DraftIssue[] {
+  return [...activityIds].map((id) => ({
+    id: `unsaved:${id}`,
+    label: t("overview.unsavedActivityFields"),
+    overviewFocus: `activity:${id}`,
+  }));
+}
+
+function itemDraftIssue(
+  editing: EditingState,
+  itemDirty: boolean,
+  t: AppTranslator<"leadErrors">,
+): DraftIssue | null {
+  const item = editing.dialog.dialog;
+  if (!item || (!itemDirty && !item.submission)) return null;
+  return {
+    id: `unsaved:item:${item.stableId ?? "entry"}`,
+    label: t("overview.unsavedUpdate", {
+      text: item.draftStore.getSnapshot().text || t("overview.emptyText"),
+    }),
+    overviewFocus:
+      item.mode === "create"
+        ? `entry:${item.target.unitKind}:${item.target.unitId}:${item.week}`
+        : `title:${item.target.focusNextStep ? "next" : item.week}:${item.stableId ?? item.target.recordId}`,
+  };
+}
+
+function recordDraftIssue(
+  editing: EditingState,
+  t: AppTranslator<"leadErrors">,
+): DraftIssue | null {
+  const record = editing.record.state;
+  if (!record || !isRecordInputEdited(record)) return null;
+  return {
+    id: `unsaved:${record.kind}:${record.identity.stableId}`,
+    label: t("overview.unsaved", {
+      kind: record.kind === "risk" ? t("overview.kindRisk") : t("overview.kindDecision"),
+      text: record.value.text,
+    }),
+    overviewFocus: `${record.parent.kind}:${record.parent.id}`,
+  };
+}
+
 function overviewDraftIssues(
   editing: EditingState,
   itemDirty: boolean,
   activityIds: ReadonlySet<string>,
-) {
-  const issues = [...activityIds].map((id) => ({
-    id: `unsaved:${id}`,
-    label: "Unsaved activity fields",
-    overviewFocus: `activity:${id}`,
-  }));
-  const item = editing.dialog.dialog;
-  if (item && (itemDirty || item.submission)) {
-    issues.push({
-      id: `unsaved:item:${item.stableId ?? "entry"}`,
-      label: `Unsaved update: ${item.draftStore.getSnapshot().text || "Empty text"}`,
-      overviewFocus:
-        item.mode === "create"
-          ? `entry:${item.target.unitKind}:${item.target.unitId}:${item.week}`
-          : `title:${item.target.focusNextStep ? "next" : item.week}:${item.stableId ?? item.target.recordId}`,
-    });
-  }
-  const record = editing.record.state;
-  if (record && isRecordInputEdited(record))
-    issues.push({
-      id: `unsaved:${record.kind}:${record.identity.stableId}`,
-      label: `Unsaved ${record.kind}: ${record.value.text}`,
-      overviewFocus: `${record.parent.kind}:${record.parent.id}`,
-    });
-  if (editing.plan.dialog)
+  t: AppTranslator<"leadErrors">,
+): DraftIssue[] {
+  const issues = activityDraftIssues(activityIds, t);
+  const item = itemDraftIssue(editing, itemDirty, t);
+  if (item) issues.push(item);
+  const record = recordDraftIssue(editing, t);
+  if (record) issues.push(record);
+  if (editing.plan.dialog) {
     issues.push({
       id: "unsaved-plan",
-      label: "Plan outcome awaiting confirmation",
+      label: t("overview.planAwaitingConfirmation"),
       overviewFocus: editing.plan.dialog.unitKey ?? REPORT_DETAILS,
     });
+  }
   return issues;
 }
 
@@ -92,6 +129,8 @@ export function useOverviewReadiness(
   onReasonDraft: (id: string, issue: ReasonIssue | null) => void;
   hasReasonDraft: boolean;
 } {
+  const t = useTranslations("leadErrors");
+  const locale = useAppLocale();
   const { issues, onReasonDraft } = useReasonIssues();
   const store = editing.dialog.dialog?.draftStore;
   const itemDirty = useSyncExternalStore(
@@ -99,9 +138,9 @@ export function useOverviewReadiness(
     () => store?.isDirty() ?? false,
     () => false,
   );
-  const unsaved = overviewDraftIssues(editing, itemDirty, pendingActivityIds);
+  const unsaved = overviewDraftIssues(editing, itemDirty, pendingActivityIds, t);
   for (const [id, issue] of issues) unsaved.push({ id, ...issue });
-  for (const row of overviewPendingRecords(readyEditor))
+  for (const row of overviewPendingRecords(readyEditor, locale))
     if (!unsaved.some((issue) => issue.id === row.id)) unsaved.push(row);
   if (
     unsaved.length === 0 &&
@@ -109,7 +148,7 @@ export function useOverviewReadiness(
   )
     unsaved.push({
       id: "unsaved-section",
-      label: "Section changes are waiting to save.",
+      label: t("overview.sectionChangesPending"),
       overviewFocus: REPORT_DETAILS,
     });
   const readiness = readyEditor

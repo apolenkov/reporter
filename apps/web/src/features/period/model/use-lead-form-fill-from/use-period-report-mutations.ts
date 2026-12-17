@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidatePeriodLifecycle } from "../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -13,6 +14,7 @@ interface PeriodReportMutations {
 
 // Shared publish/reopen actions used by period controls and report pages.
 export function usePeriodReportMutations(): PeriodReportMutations {
+  const t = useTranslations("leadPeriod");
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -20,9 +22,9 @@ export function usePeriodReportMutations(): PeriodReportMutations {
     trpc.period.publish.mutationOptions({
       onSuccess: () => {
         invalidatePeriodLifecycle(qc, trpc);
-        toast.success("Period published & locked");
+        toast.success(t("errors.periodPublishedLocked"));
       },
-      onError: toastMutationError("Failed to publish period"),
+      onError: toastMutationError(t("errors.publishFailed")),
     }),
   );
 
@@ -30,9 +32,9 @@ export function usePeriodReportMutations(): PeriodReportMutations {
     trpc.period.reopen.mutationOptions({
       onSuccess: () => {
         invalidatePeriodLifecycle(qc, trpc);
-        toast.success("Period reopened");
+        toast.success(t("errors.periodReopened"));
       },
-      onError: toastMutationError("Failed to reopen period"),
+      onError: toastMutationError(t("errors.reopenFailedPeriod")),
     }),
   );
 

@@ -3,7 +3,9 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
+import { stageDisplayList } from "../../../../../../shared/lib/format/stage-label";
 import {
   type StatusOverviewItem,
   type VerdictHandler,
@@ -12,19 +14,19 @@ import {
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
 import type { CarryCandidate } from "./guided-weekly-model";
 
-function statusDisplayLabel(status: CarryCandidate["workflowStatus"]): string {
-  switch (status) {
-    case "in_progress":
-      return "In progress";
-    case "paused":
-      return "Paused";
-    case "postponed":
-      return "Postponed";
-    case "planned":
-      return "Planned";
-    case "done":
-      return "Done";
-  }
+const STATUS_KEY = {
+  in_progress: "inProgress",
+  paused: "paused",
+  postponed: "postponed",
+  planned: "planned",
+  done: "done",
+} as const;
+
+function statusDisplayLabel(
+  status: CarryCandidate["workflowStatus"],
+  t: AppTranslator<"common">,
+): string {
+  return t(`progress.${STATUS_KEY[status]}`);
 }
 
 function CarryConfirmBanner({
@@ -40,25 +42,22 @@ function CarryConfirmBanner({
   readonly onConfirmCarry: () => void;
   readonly onCancelConfirm: () => void;
 }) {
+  const t = useTranslations("guided");
+  const target =
+    confirmTarget === "current" ? t("carry.targetThisWeek") : t("carry.targetNextWeek");
   return (
     <div
       role="group"
-      aria-label="Confirm carry over"
+      aria-label={t("carry.confirmGroup")}
       className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-primary)]/30 bg-[var(--color-card)] px-3 py-2 text-sm"
     >
-      <span>
-        Carry <strong>{selectedCount}</strong> {selectedCount === 1 ? "item" : "items"} into{" "}
-        <strong>{confirmTarget === "current" ? "This week" : "Next week"}</strong>? Last week stays
-        read-only and duplicates are skipped. Because carried items come from a published report,
-        you can edit, move, or close them later in Step 2 — you cannot delete them or undo this
-        carry.
-      </span>
+      <span>{t("carry.confirmText", { count: selectedCount, target })}</span>
       <div className="flex items-center gap-2">
         <Button type="button" size="sm" disabled={busy} onClick={onConfirmCarry}>
-          Confirm carry
+          {t("carry.confirmAction")}
         </Button>
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onCancelConfirm}>
-          Cancel
+          {t("carry.cancelAction")}
         </Button>
       </div>
     </div>
@@ -80,11 +79,12 @@ function CarryToolbarActions({
   readonly onClear: () => void;
   readonly onRequestCarry: (target: "current" | "next") => void;
 }) {
+  const t = useTranslations("guided");
   return (
     <div className="flex flex-wrap items-center gap-2">
       {selectedCount < eligibleCount && (
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onSelectAll}>
-          Select all ({eligibleCount})
+          {t("carry.selectAll", { count: eligibleCount })}
         </Button>
       )}
       {selectedCount > 0 && (
@@ -96,7 +96,7 @@ function CarryToolbarActions({
             disabled={busy}
             onClick={() => onRequestCarry("current")}
           >
-            Carry to This week ({selectedCount})
+            {t("carry.toThisWeek", { count: selectedCount })}
           </Button>
           <Button
             type="button"
@@ -105,10 +105,10 @@ function CarryToolbarActions({
             disabled={busy}
             onClick={() => onRequestCarry("next")}
           >
-            Carry to Next week ({selectedCount})
+            {t("carry.toNextWeek", { count: selectedCount })}
           </Button>
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onClear}>
-            Clear
+            {t("carry.clear")}
           </Button>
         </>
       )}
@@ -137,27 +137,18 @@ export function CarrySelectionToolbar({
   readonly onConfirmCarry: () => void;
   readonly onCancelConfirm: () => void;
 }): JSX.Element | null {
+  const t = useTranslations("guided");
   if (eligibleCount === 0) return null;
   return (
     <div className="space-y-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
           <p className="text-sm text-[var(--color-foreground)]">
-            {selectedCount === 0 ? (
-              <>
-                Select unfinished items to carry without overwriting your draft. Last week stays
-                read-only.
-              </>
-            ) : (
-              <>
-                Selected <strong>{selectedCount}</strong> of {eligibleCount}
-              </>
-            )}
+            {selectedCount === 0
+              ? t("carry.selectHint")
+              : t("carry.selectedOf", { selected: selectedCount, total: eligibleCount })}
           </p>
-          <p className="text-xs text-[var(--color-muted-foreground)]">
-            Checkboxes copy items into This week or Next week; &ldquo;How did it go?&rdquo; records
-            a final outcome (Done, Paused, Won&apos;t do) for a single prior plan.
-          </p>
+          <p className="text-xs text-[var(--color-muted-foreground)]">{t("carry.explain")}</p>
         </div>
         <CarryToolbarActions
           eligibleCount={eligibleCount}
@@ -182,6 +173,9 @@ export function CarrySelectionToolbar({
 }
 
 function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate }) {
+  const t = useTranslations("common");
+  const tg = useTranslations("guided");
+  const locale = useAppLocale();
   return (
     <div className="min-w-0 flex-1 space-y-1">
       <p className="break-words text-sm font-semibold text-[var(--color-foreground)]">
@@ -190,11 +184,11 @@ function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate })
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
         <span>{candidate.unitName}</span>
         <span>·</span>
-        <span>{statusDisplayLabel(candidate.workflowStatus)}</span>
+        <span>{statusDisplayLabel(candidate.workflowStatus, t)}</span>
         {candidate.stageNames.length > 0 && (
           <>
             <span>·</span>
-            <span>{candidate.stageNames.join(", ")}</span>
+            <span>{stageDisplayList(candidate.stageNames, locale)}</span>
           </>
         )}
         <span>·</span>
@@ -202,7 +196,7 @@ function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate })
       </p>
       {candidate.pausedReason ? (
         <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-          Pause reason: {candidate.pausedReason}
+          {tg("carry.pauseReason", { reason: candidate.pausedReason })}
         </p>
       ) : null}
       {candidate.carryDisabledReason ? (
@@ -234,6 +228,7 @@ export function CandidateRow({
   readonly onKeptNext: (item: StatusOverviewItem) => void;
   readonly onOpenWork: (item: OpenWorkRegisterItem) => void;
 }): JSX.Element {
+  const t = useTranslations("guided");
   const overviewItem = candidate.overviewItem;
   const openWorkItem = candidate.openWorkItem;
   const handleVerdict: VerdictHandler = async (item, verdict, reason) => {
@@ -254,7 +249,7 @@ export function CandidateRow({
                 type="checkbox"
                 checked={candidate.batchEligible && checked}
                 disabled={disabled || !candidate.batchEligible}
-                aria-label={`Select to carry: ${candidate.text}`}
+                aria-label={t("carry.selectLabel", { text: candidate.text })}
                 aria-describedby={
                   candidate.carryDisabledReason ? `carry-reason-${candidate.stableId}` : undefined
                 }

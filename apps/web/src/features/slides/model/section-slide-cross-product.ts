@@ -1,18 +1,34 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import type { SlideProduct } from "./section-slide-contracts";
 import { CROSS_PRODUCT_ID, nonEmpty } from "./section-slide-model-helpers";
 
 type ProductPredicate = (productId: string | null | undefined) => boolean;
 
-export function itemDisplayText(item: ReportSectionReadModel["items"][number]): string {
+export function itemDisplayText(
+  item: ReportSectionReadModel["items"][number],
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "siteSlides");
   const text = item.text.trim();
-  if (item.resolution != null) return `${text} — Won't do: ${item.resolution.reason}`;
-  if (item.nextStepText?.trim()) return `${text} — Next: ${item.nextStepText.trim()}`;
+  if (item.resolution != null) {
+    return t("rows.itemWithWontDo", { text, reason: item.resolution.reason });
+  }
+  if (item.nextStepText?.trim()) {
+    return t("rows.itemWithNext", { text, next: item.nextStepText.trim() });
+  }
   return text;
 }
 
-function crossProductSlices(section: ReportSectionReadModel, isCrossProduct: ProductPredicate) {
+function crossProductSlices(
+  section: ReportSectionReadModel,
+  isCrossProduct: ProductPredicate,
+  locale: AppLocale,
+) {
+  const formatItem = (item: ReportSectionReadModel["items"][number]) =>
+    itemDisplayText(item, locale);
   const itemTexts = (type: "current" | "next") =>
     section.items
       .filter(
@@ -22,7 +38,7 @@ function crossProductSlices(section: ReportSectionReadModel, isCrossProduct: Pro
           isCrossProduct(item.projectId) &&
           nonEmpty(item.text),
       )
-      .map(itemDisplayText);
+      .map(formatItem);
   const rankedItems = section.items.filter(
     (item) =>
       item.priorityRank != null &&
@@ -46,10 +62,10 @@ function crossProductSlices(section: ReportSectionReadModel, isCrossProduct: Pro
           nonEmpty(decision.text),
       )
       .map((decision) => decision.text.trim()),
-    priorities: rankedItems.map(itemDisplayText),
+    priorities: rankedItems.map(formatItem),
     itemRanks: Object.fromEntries(
       rankedItems.flatMap<readonly [string, number]>((item) =>
-        item.priorityRank == null ? [] : [[itemDisplayText(item), item.priorityRank]],
+        item.priorityRank == null ? [] : [[formatItem(item), item.priorityRank]],
       ),
     ),
   };
@@ -59,13 +75,15 @@ function crossProductSlices(section: ReportSectionReadModel, isCrossProduct: Pro
 export function buildCrossProductSlide(
   section: ReportSectionReadModel,
   projectIds: ReadonlySet<string>,
+  locale: AppLocale = "en",
 ): SlideProduct | null {
+  const t = createTranslatorFor(locale, "siteSlides");
   const isCrossProduct = (productId: string | null | undefined) =>
     !productId || !projectIds.has(productId);
-  const slices = crossProductSlices(section, isCrossProduct);
+  const slices = crossProductSlices(section, isCrossProduct, locale);
   const slide: SlideProduct = {
     id: CROSS_PRODUCT_ID,
-    name: "Cross-product",
+    name: t("subsection.crossProduct"),
     status: null,
     stages: [],
     ...slices,

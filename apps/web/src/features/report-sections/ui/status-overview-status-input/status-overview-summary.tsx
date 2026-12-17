@@ -1,5 +1,7 @@
 import { type JSX, type ReactNode, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import {
   statusDotClassName,
   statusLabel,
@@ -10,6 +12,7 @@ import type { StatusOverviewUnit } from "../../model/status-overview-next-step/s
 import { healthLocations, type OpenHealthDetail } from "../overview-week-grid/report-health-pulse";
 
 function StatusBadge({ unit }: { readonly unit: StatusOverviewUnit }) {
+  const locale = useAppLocale();
   if (unit.status !== "blocked" && unit.status !== "at-risk") return null;
   return (
     <span
@@ -19,7 +22,7 @@ function StatusBadge({ unit }: { readonly unit: StatusOverviewUnit }) {
         aria-hidden="true"
         className={`h-1.5 w-1.5 rounded-full ${statusDotClassName(unit.status)}`}
       />
-      {statusLabel(unit.status, "screen")}
+      {statusLabel(unit.status, "screen", locale)}
     </span>
   );
 }
@@ -27,12 +30,14 @@ function StatusBadge({ unit }: { readonly unit: StatusOverviewUnit }) {
 const STAGE_PREVIEW_COUNT = 3;
 
 function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   const [expanded, setExpanded] = useState(false);
   const visibleStages = expanded ? unit.stages : unit.stages.slice(0, STAGE_PREVIEW_COUNT);
   return (
     <>
       {visibleStages.length > 0 ? (
-        <ul aria-label={`Stages for ${unit.name}`} className="space-y-1">
+        <ul aria-label={t("sh.sf", { name: unit.name })} className="space-y-1">
           {visibleStages.map((stage) => (
             <li
               key={stage.name}
@@ -43,7 +48,8 @@ function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
                 className={`size-1.5 shrink-0 rounded-full ${statusDotClassName(stage.status)}`}
               />
               <span>
-                {stage.name} · {statusLabel(stage.status, "screen")}
+                {stageDisplayName(stage.name, locale)} ·{" "}
+                {statusLabel(stage.status, "screen", locale)}
               </span>
             </li>
           ))}
@@ -56,7 +62,7 @@ function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
           onClick={() => setExpanded(!expanded)}
           className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-1 text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
         >
-          {expanded ? "Show fewer stages" : `Show all ${String(unit.stages.length)} stages`}
+          {expanded ? t("sh.shf") : t("sh.sha", { count: unit.stages.length })}
         </button>
       ) : null}
     </>
@@ -70,8 +76,9 @@ function HealthOrStages({
   readonly health: ReportHealthUnit | undefined;
   readonly unit: StatusOverviewUnit;
 }): JSX.Element | null {
+  const locale = useAppLocale();
   if (health) {
-    const locations = healthLocations(health);
+    const locations = healthLocations(health, locale);
     if (!locations) return null;
     return <p className="break-words text-xs text-[var(--color-muted-foreground)]">{locations}</p>;
   }
@@ -126,6 +133,7 @@ export function StatusOverviewUnitSummary({
   readonly onInspect: OpenHealthDetail;
   readonly headerAction?: ReactNode;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   const description = unit.activityFields?.description;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -148,19 +156,19 @@ export function StatusOverviewUnitSummary({
         <StatusBadge unit={health ? { ...unit, status: health.status } : unit} />
         {unit.historical ? (
           <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
-            Historical
+            {t("sh.hi")}
           </span>
         ) : null}
         {unit.stages.length > 0 ? (
           <span className="text-xs text-[var(--color-muted-foreground)]">
-            {unit.stages.length} {unit.stages.length === 1 ? "stage" : "stages"}
+            {t("sh.sc2", { count: unit.stages.length })}
           </span>
         ) : null}
       </div>
       <HealthOrStages health={health} unit={unit} />
       {unit.linkedProducts.length > 0 ? (
         <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-          Products: {unit.linkedProducts.join(", ")}
+          {t("sh.pl", { names: unit.linkedProducts.join(", ") })}
         </p>
       ) : null}
     </div>

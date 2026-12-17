@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import { useAppLocale } from "../../../../../../i18n/provider";
 import {
   type ItemStatusInput,
   type KanbanItem,
@@ -78,24 +79,19 @@ export function useOverviewItemEditor(
   reportId: string,
   output?: LeadStatusOverviewOutput,
 ): OverviewItemEditorResult {
+  const locale = useAppLocale();
   const isReadOnly = editor?.view.viewModel.isReadOnly ?? true;
   const [dialog, setDialog] = useRetainedOverviewState("item", reportId);
   const [error, setError] = useState<string | null>(null);
-  const recoveryReason = overviewEditorRecoveryReason(editor, dialog, model);
+  const recoveryReason = overviewEditorRecoveryReason(editor, dialog, model, locale);
   const startedAttempt = useRef<number | null>(null);
   const promotionAttempt = useRef<string | null>(null);
   const { createdFocus, requestCloseRef, keepFocus, rememberFocus } = useEditorFocus(
     dialog !== null,
   );
   const focusMoved = useOverviewMovedFocus();
-  useOverviewSubmissionDriver({
-    editor,
-    dialog,
-    recoveryReason,
-    setDialog,
-    startedAttempt,
-    createdFocus,
-  });
+  const submissionCtx = { editor, dialog, recoveryReason, setDialog, locale };
+  useOverviewSubmissionDriver({ ...submissionCtx, startedAttempt, createdFocus });
   const shared = { editor, dialog, isReadOnly, setDialog };
   const openers = {
     ...shared,
@@ -115,6 +111,7 @@ export function useOverviewItemEditor(
     setError,
     startedAttempt,
     promotionAttempt,
+    locale,
   };
   const saveAndAddAnother =
     dialog?.mode === "create"
@@ -122,7 +119,7 @@ export function useOverviewItemEditor(
           saveOverviewItem(saveContext, updatedItem, { addAnother: true })
       : undefined;
   const close = () => {
-    closeOverviewDialog({ editor, dialog, recoveryReason, setDialog });
+    closeOverviewDialog(submissionCtx);
     startedAttempt.current = null;
     promotionAttempt.current = null;
     setError(null);
@@ -133,7 +130,7 @@ export function useOverviewItemEditor(
     requestCloseRef,
     restoreDialog: (saved: OverviewItemDialogState) => setDialog((current) => current ?? saved),
     ...details,
-    error: error ?? overviewSaveFailure(editor, dialog),
+    error: error ?? overviewSaveFailure(editor, dialog, locale),
     recoveryReason,
     ...editOpeners,
     addItem,

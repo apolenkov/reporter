@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 
+import { useAppLocale } from "../../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../../i18n/translate";
 import { mutationErrorMessage } from "../../../../../shared/lib/errors/mutation-error-message";
 import type { LeadFormGeneration } from "../lead-form-generation";
 import type { LeadFormWritePort } from "../lead-form-write-port/lead-form-write-port";
@@ -43,20 +45,22 @@ export function useLeadFormRevoke({
   handleRevoke: () => void;
   confirmRevoke: () => void;
 } {
+  const locale = useAppLocale();
   const [showRevokeDialog, setShowRevokeDialog] = useGenerationState(generation, false);
   const captureGeneration = useCommittedGenerationCapture(generation);
 
   const revoke = async () => {
+    const t = createTranslatorFor(locale, "leadHeader");
     const isCurrent = captureGeneration();
     if (!sectionIdForActions || !isCurrent) return;
     try {
       await writePort.revoke({ reportSectionId: sectionIdForActions });
       if (!isCurrent()) return;
       onRevoked();
-      toast.success("Section unlocked");
+      toast.success(t("toasts.sectionUnlocked"));
     } catch (error: unknown) {
       if (!isCurrent()) return;
-      toast.error(mutationErrorMessage(error, "Revoke failed"));
+      toast.error(mutationErrorMessage(error, t("toasts.revokeFailed")));
     }
   };
 

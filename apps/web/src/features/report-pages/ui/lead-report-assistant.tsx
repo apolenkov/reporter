@@ -13,6 +13,7 @@ import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { LoaderCircle, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
 import { type JSX, useRef, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { ReasonTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 import { ToolbarIconButton } from "../../../shared/ui/report-shell/segmented-toggle/toolbar-icon-button";
@@ -34,51 +35,53 @@ function getAvailabilityPresentation({
   isAvailable,
   isChecking,
   failed,
+  t,
 }: {
   readonly isAvailable: boolean;
   readonly isChecking: boolean;
   readonly failed: boolean;
+  readonly t: AppTranslator<"leadShell">;
 }): AssistantAvailabilityPresentation {
   if (isChecking) {
     return {
-      ariaLabel: "Checking report chat availability",
+      ariaLabel: t("assistant.checking"),
       disabled: true,
-      title: "Checking report chat availability",
+      title: t("assistant.checking"),
     };
   }
   if (failed) {
     return {
-      ariaLabel: "Report chat unavailable",
+      ariaLabel: t("assistant.unavailable"),
       disabled: true,
-      title:
-        "Report chat availability could not be confirmed. Retry the check or ask an administrator to configure AI.",
+      title: t("assistant.unavailableFailed"),
     };
   }
   if (isAvailable) {
     return {
-      ariaLabel: "Open report chat",
+      ariaLabel: t("assistant.open"),
       disabled: false,
-      title: "Open report chat",
+      title: t("assistant.open"),
     };
   }
   return {
-    ariaLabel: "Report chat unavailable",
+    ariaLabel: t("assistant.unavailable"),
     disabled: true,
-    title: "Report chat is unavailable until an administrator configures AI",
+    title: t("assistant.notConfigured"),
   };
 }
 
 function AssistantSheetHeader() {
+  const t = useTranslations("leadShell");
   return (
     <SheetHeader className="border-b border-[var(--color-border)] bg-[var(--color-surface-hover)] px-5 py-5 pr-14">
       <div className="flex items-center gap-2 text-[var(--color-primary)]">
         <Sparkles className="size-4" aria-hidden="true" />
         <span className="text-xs font-semibold uppercase tracking-[0.18em]">
-          Reporter workspace
+          {t("assistant.eyebrow")}
         </span>
       </div>
-      <SheetTitle className="text-xl tracking-tight">Report chat</SheetTitle>
-      <SheetDescription>Ask one question about the reports you can access.</SheetDescription>
+      <SheetTitle className="text-xl tracking-tight">{t("assistant.title")}</SheetTitle>
+      <SheetDescription>{t("assistant.description")}</SheetDescription>
     </SheetHeader>
   );
 }
@@ -122,13 +125,15 @@ function AvailabilityRetryButton({
   readonly isFetching: boolean;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("leadShell");
+  const label = t("assistant.retryCheck");
   return (
     <ToolbarIconButton
-      aria-label="Retry report chat availability check"
+      aria-label={label}
       aria-busy={isFetching}
       disabled={isFetching}
       onClick={onRetry}
-      title="Retry report chat availability check"
+      title={label}
       className="border-[var(--color-border)] bg-transparent text-[var(--color-foreground)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
     >
       {isFetching ? (
@@ -144,6 +149,7 @@ function AvailabilityRetryButton({
 }
 
 export function LeadReportAssistant(): JSX.Element {
+  const t = useTranslations("leadShell");
   const trpc = useTRPC();
   const [open, setOpen] = useState(false);
   const questionRef = useRef<HTMLTextAreaElement>(null);
@@ -155,6 +161,7 @@ export function LeadReportAssistant(): JSX.Element {
     isAvailable,
     isChecking: isCheckingAvailability,
     failed: availabilityFailed,
+    t,
   });
   const {
     question,

@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from "react";
 
-import { pluralize } from "../../../shared/lib/format/pluralize";
+import { useTranslations } from "../../../i18n/provider";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { BlockedAtRiskItem } from "../model/dashboard";
 import { groupByProduct, type ProductGroup } from "../model/dashboard-escalations";
@@ -39,6 +39,7 @@ function HeaderLabel({
   readonly hasItems: boolean;
   readonly issueCount: number;
 }) {
+  const t = useTranslations("headDashboard");
   return (
     <div className="flex items-center gap-3">
       <AlertIcon />
@@ -47,7 +48,7 @@ function HeaderLabel({
           hasItems ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
         }`}
       >
-        Blocked & At Risk
+        {t("escalations.title")}
       </span>
       <span
         className={`inline-flex items-center rounded-[var(--radius-pill)] px-2.5 py-0.5 font-[family-name:var(--font-sans)] text-[13px] font-semibold tabular-nums ${
@@ -56,7 +57,7 @@ function HeaderLabel({
             : "bg-[var(--color-muted)] text-[var(--color-muted-foreground)]"
         }`}
       >
-        {issueCount} {pluralize(issueCount, "issue", "issues")}
+        {t("escalations.issueCount", { count: issueCount })}
       </span>
     </div>
   );

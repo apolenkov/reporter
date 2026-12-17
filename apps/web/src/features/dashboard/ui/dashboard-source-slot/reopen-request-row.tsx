@@ -3,9 +3,11 @@
 import { shortNameFromName } from "@weeklyreport/shared";
 import { type JSX, type RefObject, useEffect, useRef } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import {
   formatDateTime,
   formatPeriodRangeWithYear,
+  formatWeekLabel,
   joinPeriodLabel,
 } from "../../../../shared/lib/format/format-date";
 import { ReopenRespondForm } from "../../../../shared/ui/forms/reopen-respond-form";
@@ -48,6 +50,10 @@ function ReopenRequestHeader({
   readonly onStartRespond: () => void;
   readonly triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  const weekLabel =
+    locale === "ru" ? formatWeekLabel(r.report.periodStart, locale) : r.report.weekLabel;
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="space-y-1">
@@ -57,13 +63,14 @@ function ReopenRequestHeader({
           </span>
           <span className="text-xs text-[var(--color-muted-foreground)]">
             {joinPeriodLabel(
-              r.report.weekLabel,
-              formatPeriodRangeWithYear(r.report.periodStart, r.report.periodEnd),
+              weekLabel,
+              formatPeriodRangeWithYear(r.report.periodStart, r.report.periodEnd, locale),
+              locale,
             )}
           </span>
         </div>
         <div className="text-xs text-[var(--color-muted-foreground)]">
-          Requested {formatDateTime(r.createdAt)}
+          {t("reopen.requestedAt", { time: formatDateTime(r.createdAt, locale) })}
         </div>
       </div>
       {!isResponding && (
@@ -74,7 +81,7 @@ function ReopenRequestHeader({
           onClick={onStartRespond}
           className="btn-press inline-flex items-center max-md:w-full max-md:justify-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-3 py-1.5 text-xs font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
         >
-          Respond
+          {t("reopen.respond")}
         </button>
       )}
     </div>

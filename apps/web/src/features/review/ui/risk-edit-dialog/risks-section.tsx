@@ -2,6 +2,8 @@
 
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
 import type { ParentActivityOption, Product, RiskEntry } from "../../../report-sections";
@@ -52,10 +54,11 @@ function RiskList({
   onDelete,
   onToggleSeverity,
 }: RiskListProps) {
+  const t = useTranslations("leadRecords");
   if (risks.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
-        {readOnly ? "No risks reported." : "No risks reported. Use “+ Add risk” when you spot one."}
+        {readOnly ? t("review.riskDialog.emptyReadOnly") : t("review.riskDialog.emptyEditable")}
       </div>
     );
   }
@@ -95,6 +98,8 @@ function RisksSectionDialogs({
   stagesForProduct,
   unfinishedAllowed,
 }: RisksSectionDialogsProps) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   const { pendingDelete } = editing;
 
   return (
@@ -113,12 +118,13 @@ function RisksSectionDialogs({
 
       <ConfirmDeleteDialog
         open={pendingDelete !== null}
-        title="Delete risk?"
-        preview={pendingDelete?.text || "(no description)"}
+        title={t("review.riskDialog.deleteTitle")}
+        preview={pendingDelete?.text || t("review.riskDialog.noDescription")}
         subtitle={
           pendingDelete
-            ? `${riskDisplayName(pendingDelete)} · ${
-                pendingDelete.stageNames.join(", ") || "no stage set"
+            ? `${riskDisplayName(pendingDelete, locale)} · ${
+                stageDisplayList(pendingDelete.stageNames, locale) ||
+                t("review.riskDialog.noStageSet")
               }`
             : undefined
         }
@@ -142,6 +148,7 @@ export function RisksSection({
   addSignal = 0,
   unfinishedAllowed,
 }: RisksSectionProps): JSX.Element {
+  const locale = useAppLocale();
   const editing = useRiskListEditing({
     risks,
     readOnly,
@@ -156,7 +163,7 @@ export function RisksSection({
       {summaryOnly && (
         <RecordSummary
           records={risks.filter((record) => !record.foreign)}
-          incompleteLabel={(record) => unfinishedRecordLabel(record.draftSaveState)}
+          incompleteLabel={(record) => unfinishedRecordLabel(record.draftSaveState, locale)}
           kind="risk"
           onEdit={readOnly ? undefined : editing.openEdit}
         />

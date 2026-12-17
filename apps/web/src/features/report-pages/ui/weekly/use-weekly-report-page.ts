@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContext, useMemo, useState } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { invalidateReview } from "../../../../shared/lib/query/cache-keys";
@@ -67,6 +68,7 @@ export type WeeklyReportPageState =
 
 // Scope to reportId when given; otherwise the session's active period.
 function useWeeklyReportQuery(reportId: string | undefined, focusedAuthorId: string | null) {
+  const t = useTranslations("headReports");
   const trpc = useTRPC();
   const weeklyQ = useQuery({
     ...trpc.weeklyReport.get.queryOptions(reportId ? { reportId } : {}),
@@ -78,7 +80,7 @@ function useWeeklyReportQuery(reportId: string | undefined, focusedAuthorId: str
     component: "WeeklyReportPage",
     procedure: "weeklyReport.get",
     context: { reportId: reportId ?? null, authorId: focusedAuthorId },
-    toastPrefix: "Failed to load status report",
+    toastPrefix: t("shell.loadFailedPrefix"),
   });
   // `reportData` narrows off `no-period` / undefined so every downstream
   // consumer sees only loaded, active report data.
@@ -99,6 +101,7 @@ function useWeeklyReportPageView({
   focusedAuthorId,
   submissionFilter,
 }: WeeklyReportPageViewArgs): WeeklyReportPageView | null {
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
   const sessionState = useContext(SessionContext);
@@ -116,8 +119,19 @@ function useWeeklyReportPageView({
       focusedAuthorId,
       submissionFilter,
       onReviewMutated: () => invalidateReview(qc, trpc),
+      locale,
     });
-  }, [reportData, scope, currentRole, currentUserId, focusedAuthorId, submissionFilter, qc, trpc]);
+  }, [
+    reportData,
+    scope,
+    currentRole,
+    currentUserId,
+    focusedAuthorId,
+    submissionFilter,
+    qc,
+    trpc,
+    locale,
+  ]);
 }
 
 // Client-only display preferences. `submitted` is effective only when review
@@ -137,6 +151,7 @@ function readyState({
   setReviewMode,
   mutations,
   reviewUnavailableNotice,
+  t,
 }: {
   readonly view: WeeklyReportPageView;
   readonly submissionFilter: SubmissionFilter;
@@ -145,6 +160,7 @@ function readyState({
   readonly setReviewMode: (next: ReviewMode) => void;
   readonly mutations: WeeklyReportMutations;
   readonly reviewUnavailableNotice: string | null;
+  readonly t: AppTranslator<"headReports">;
 }): WeeklyReportPageState {
   return {
     kind: "ready",
@@ -165,18 +181,32 @@ function readyState({
         mutations.isPublishOrReopenPending ||
         mutations.isArchivePending ||
         mutations.isRestorePending,
-      archiveLabel: mutations.isArchivePending ? "Archiving…" : "Archive",
-      restoreLabel: mutations.isRestorePending ? "Restoring…" : "Restore",
+      archiveLabel: mutations.isArchivePending ? t("shell.archiving") : t("shell.archive"),
+      restoreLabel: mutations.isRestorePending ? t("shell.restoring") : t("shell.restore"),
     },
   };
 }
 
-function resolveReviewPreference(
-  params: UseWeeklyReportPageParams,
-  view: WeeklyReportPageView,
-  sections: NonNullable<WeeklyReportPageViewArgs["reportData"]>["leadSections"],
-  localMode: ReviewMode,
-) {
+function reviewUnavailableText(
+  authorId: string | undefined,
+  t: AppTranslator<"headReports">,
+): string {
+  return authorId ? t("shell.reviewUnavailableSection") : t("shell.reviewUnavailableReport");
+}
+
+function resolveReviewPreference({
+  params,
+  view,
+  sections,
+  localMode,
+  t,
+}: {
+  readonly params: UseWeeklyReportPageParams;
+  readonly view: WeeklyReportPageView;
+  readonly sections: NonNullable<WeeklyReportPageViewArgs["reportData"]>["leadSections"];
+  readonly localMode: ReviewMode;
+  readonly t: AppTranslator<"headReports">;
+}) {
   const targetedSection = sections.find((section) => section.authorId === params.authorId);
   const targetEligible = params.authorId
     ? targetedSection !== undefined &&
@@ -196,15 +226,15 @@ function resolveReviewPreference(
   return {
     reviewMode: requested && eligible ? ("review" as const) : ("read" as const),
     reviewUnavailableNotice:
-      params.reviewIntent && !eligible
-        ? `Review is unavailable for this ${params.authorId ? "section" : "report"}.`
-        : null,
+      params.reviewIntent && !eligible ? reviewUnavailableText(params.authorId, t) : null,
   };
 }
 
 // Discriminated-union return keeps early-return shell semantics: hooks always
 // run; only the final derivation is gated on loaded, non-terminal data.
 export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyReportPageState {
+  const locale = useAppLocale();
+  const t = useTranslations("headReports");
   const { reportId, redirectToCanonical, canonicalBasePath, scope } = params;
   const focusedAuthorId = params.authorId ?? null;
   const mutations = useWeeklyReportMutations();
@@ -235,7 +265,7 @@ export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyRe
 
   if (weeklyQ.isPending) return { kind: "loading" };
 
-  const terminalNotice = resolveTerminalNotice(weeklyQ);
+  const terminalNotice = resolveTerminalNotice(weeklyQ, locale);
   if (terminalNotice) return { kind: "notice", notice: terminalNotice };
 
   if (!view) return { kind: "empty" };
@@ -243,13 +273,15 @@ export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyRe
   return readyState({
     view,
     mutations,
+    t,
     ...preferences,
-    ...resolveReviewPreference(
+    ...resolveReviewPreference({
       params,
       view,
-      reportData?.leadSections ?? [],
-      preferences.reviewMode,
-    ),
+      sections: reportData?.leadSections ?? [],
+      localMode: preferences.reviewMode,
+      t,
+    }),
     setReviewMode: params.onReviewModeChange ?? preferences.setReviewMode,
   });
 }

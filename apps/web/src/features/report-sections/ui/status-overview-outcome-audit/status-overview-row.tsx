@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { type JSX, type ReactNode, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
 import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
 import type {
@@ -25,11 +26,10 @@ import { TimelineEntryLane } from "../status-overview-status-input/status-overvi
 
 function previousUnavailableNoticeText(
   column: StatusOverviewUnit["columns"]["priorCommitments"],
+  t: AppTranslator<"leadOverview">,
 ): string | null {
   if (column.items.length > 0) return null;
-  return column.availability === "unavailable"
-    ? "Last week’s report isn’t available."
-    : "No update last week.";
+  return column.availability === "unavailable" ? t("ln.pu") : t("ln.np");
 }
 
 interface StatusOverviewUnitRowProps extends ItemHandlers {
@@ -67,6 +67,7 @@ function UnitWeekSections({
   readonly recordSlot: ItemHandlers["recordSlot"];
   readonly handlers: Omit<ItemHandlers, "editorSlot" | "recordSlot">;
 }) {
+  const t = useTranslations("leadOverview");
   const ineligible = unit.kind === "product" && handlers.ownedStageStarts?.length === 0;
   const canRenderEntry =
     !unit.historical &&
@@ -86,7 +87,7 @@ function UnitWeekSections({
         editorSlot={editorSlot}
         hidePreviousColumn={hidePreviousColumn}
         previousNotice={
-          hidePreviousColumn ? null : previousUnavailableNoticeText(unit.columns.lastWeek)
+          hidePreviousColumn ? null : previousUnavailableNoticeText(unit.columns.lastWeek, t)
         }
         renderEntryFooter={
           canRenderEntry
@@ -126,12 +127,16 @@ export function StatusOverviewUnitRow({
   headerAction,
   ...handlers
 }: StatusOverviewUnitRowProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   const [collapsed, setCollapsed] = useState(false);
   return (
     <article
       id={unit.key}
       tabIndex={-1}
-      aria-label={`${unit.kind === "product" ? "Product" : "Activity"} ${unit.name}`}
+      aria-label={t("ln.ua", {
+        kind: unit.kind === "product" ? t("sh.p") : t("sh.a"),
+        name: unit.name,
+      })}
       className="mb-3 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-card shadow-sm last:mb-0"
     >
       <div className="overview-unit">
@@ -182,11 +187,12 @@ function CollapseUnit({
   panelId: string;
   name: string;
 }) {
+  const t = useTranslations("leadOverview");
   return (
     <button
       type="button"
       className="order-last ml-auto inline-flex size-11 shrink-0 items-center justify-center"
-      aria-label={`${collapsed ? "Expand" : "Collapse"} ${name}`}
+      aria-label={t(collapsed ? "ln.ex" : "ln.co", { name })}
       data-unit-collapse=""
       aria-expanded={!collapsed}
       aria-controls={`${panelId}-body`}

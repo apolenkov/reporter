@@ -1,5 +1,7 @@
 import { type JSX, useCallback } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
+
 interface LoadMoreRequestsButtonProps {
   readonly isLoading: boolean;
   readonly onLoadMore: () => void;
@@ -9,6 +11,7 @@ export function LoadMoreRequestsButton({
   isLoading,
   onLoadMore,
 }: LoadMoreRequestsButtonProps): JSX.Element {
+  const t = useTranslations("leadRecords");
   return (
     <div className="flex justify-center">
       <button
@@ -17,7 +20,7 @@ export function LoadMoreRequestsButton({
         onClick={onLoadMore}
         className="rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-[var(--color-card)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 disabled:opacity-50"
       >
-        {isLoading ? "Loading…" : "Load more"}
+        {isLoading ? t("review.reopen.loading") : t("review.reopen.loadMore")}
       </button>
     </div>
   );
@@ -36,6 +39,7 @@ export function ReopenNextPageIssue({
   isRetrying,
   onRetry,
 }: ReopenNextPageIssueProps): JSX.Element {
+  const t = useTranslations("leadRecords");
   const focusRetry = useCallback((element: HTMLButtonElement | null) => element?.focus(), []);
 
   return (
@@ -51,7 +55,7 @@ export function ReopenNextPageIssue({
         onClick={onRetry}
         className="rounded-[var(--radius-pill)] border border-current px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 disabled:opacity-50"
       >
-        {isRetrying ? "Retrying…" : "Retry"}
+        {isRetrying ? t("review.reopen.retrying") : t("review.reopen.retry")}
       </button>
     </div>
   );

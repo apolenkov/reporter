@@ -66,7 +66,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
 
   it("locks the export row FOR UPDATE inside one transaction before the callback", async () => {
     const { prisma, tx } = createLockedPrisma(
-      exportRow({ status: "failed", error: "browser crashed" }),
+      exportRow({ status: "failed", locale: "en", error: "browser crashed" }),
     );
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
@@ -77,6 +77,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
         reportId: REPORT_ID,
         status: "failed",
         generation: 1,
+        locale: "en",
         requestedBy: AUTHOR_ID,
       });
       seen.push("callback");
@@ -88,6 +89,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     const [strings] = expectDefined(tx.$queryRaw.mock.calls[0]) as unknown as [readonly string[]];
     expect(strings.join("")).toContain('FROM "PdfExportJob"');
     expect(strings.join("")).toContain('"generation"');
+    expect(strings.join("")).toContain('"locale"');
     expect(strings.join("")).toContain("FOR UPDATE");
     expect(seen).toEqual(["callback"]);
   });

@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
 
 interface GroupsTableProps {
@@ -56,14 +57,15 @@ export function GroupsTable({
 const HEAD_CELL_CLASS = "px-4 py-3 font-semibold text-[var(--color-foreground)]";
 
 function GroupsTableHead() {
+  const t = useTranslations("adminCore");
   return (
     <thead>
       <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-        <th className={HEAD_CELL_CLASS}>Name</th>
-        <th className={HEAD_CELL_CLASS}>Description</th>
-        <th className={HEAD_CELL_CLASS}>Leader</th>
-        <th className={HEAD_CELL_CLASS}>Status</th>
-        <th className={`${HEAD_CELL_CLASS} text-right`}>Actions</th>
+        <th className={HEAD_CELL_CLASS}>{t("groups.colName")}</th>
+        <th className={HEAD_CELL_CLASS}>{t("groups.colDescription")}</th>
+        <th className={HEAD_CELL_CLASS}>{t("groups.colLeader")}</th>
+        <th className={HEAD_CELL_CLASS}>{t("groups.colStatus")}</th>
+        <th className={`${HEAD_CELL_CLASS} text-right`}>{t("groups.colActions")}</th>
       </tr>
     </thead>
   );
@@ -78,6 +80,8 @@ interface GroupRowProps {
 }
 
 function GroupRow({ group, headName, canArchive, onEdit, onArchive }: GroupRowProps) {
+  const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   return (
     <tr className="border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-surface-hover)]">
       <td className="px-4 py-3 font-medium text-[var(--color-foreground)]">{group.name}</td>
@@ -85,7 +89,7 @@ function GroupRow({ group, headName, canArchive, onEdit, onArchive }: GroupRowPr
       <td className="px-4 py-3 text-[var(--color-foreground)]">{headName}</td>
       <td className="px-4 py-3">
         <span className={group.archived ? STATUS_ARCHIVED_CLASS : STATUS_ACTIVE_CLASS}>
-          {group.archived ? "Archived" : "Active"}
+          {group.archived ? t("groups.statusArchived") : t("groups.statusActive")}
         </span>
       </td>
       <td className="px-4 py-3 text-right">
@@ -94,18 +98,18 @@ function GroupRow({ group, headName, canArchive, onEdit, onArchive }: GroupRowPr
             type="button"
             onClick={() => onEdit(group)}
             className={ROW_ACTION_EDIT_CLASS}
-            aria-label={`Edit ${group.name}`}
+            aria-label={t("groups.editAria", { name: group.name })}
           >
-            Edit
+            {common("actions.edit")}
           </button>
           {canArchive && (
             <button
               type="button"
               onClick={() => onArchive(group)}
               className={ROW_ACTION_ARCHIVE_CLASS}
-              aria-label={`Archive ${group.name}`}
+              aria-label={t("groups.archiveAria", { name: group.name })}
             >
-              Archive
+              {t("groups.archive")}
             </button>
           )}
         </div>

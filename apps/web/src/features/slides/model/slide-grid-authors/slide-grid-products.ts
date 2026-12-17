@@ -1,5 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import {
   type CellBuckets,
@@ -40,6 +42,7 @@ interface BuildProductSubsectionsInput {
   readonly activityHomeById: ReadonlyMap<string, string>;
   readonly authorOrder: ReadonlyMap<string, number>;
   readonly sharedCardId: string;
+  readonly locale?: AppLocale;
 }
 
 interface HomedSubsection {
@@ -52,6 +55,7 @@ type ActivityMeta = ReportSectionReadModel["activities"][number];
 function buildActivityEntries(
   input: BuildProductSubsectionsInput,
   activityMeta: ReadonlyMap<string, ActivityMeta>,
+  fallbackActivityName: string,
 ): readonly HomedSubsection[] {
   const { section, activityCells, activityHomeById, authorOrder, sharedCardId } = input;
   const recordOnlyActivityIds = [...activityCells.keys()].filter(
@@ -65,7 +69,7 @@ function buildActivityEntries(
         subsection: {
           kind: "project" as const,
           id: activityId,
-          name: meta ? activityDisplayTitle(meta) : "Activity",
+          name: meta ? activityDisplayTitle(meta) : fallbackActivityName,
           note: meta?.note ?? null,
           linkedProducts: meta?.linkedProducts ?? [],
           status: meta ? (meta.derivedStatus ?? meta.status) : null,
@@ -83,7 +87,8 @@ function buildActivityEntries(
 export function buildProductSubsections(
   input: BuildProductSubsectionsInput,
 ): ReadonlyMap<string, readonly GridSubsection[]> {
-  const { section, productLevel, authorOrder } = input;
+  const { section, productLevel, authorOrder, locale = "en" } = input;
+  const t = createTranslatorFor(locale, "siteSlides");
   const activityMeta = new Map(
     section.activities.map((activity) => [activity.activityId, activity]),
   );
@@ -94,7 +99,7 @@ export function buildProductSubsections(
       subsection: {
         kind: "product-level" as const,
         id: `${productId}-product-level`,
-        name: "Product-level",
+        name: t("subsection.productLevel"),
         note: null,
         linkedProducts: [],
         status: null,
@@ -105,9 +110,10 @@ export function buildProductSubsections(
   );
 
   // Product-level first, then activities: card order follows insertion order.
-  return [...productLevelEntries, ...buildActivityEntries(input, activityMeta)].reduce<
-    ReadonlyMap<string, readonly GridSubsection[]>
-  >(
+  return [
+    ...productLevelEntries,
+    ...buildActivityEntries(input, activityMeta, t("subsection.activityFallback")),
+  ].reduce<ReadonlyMap<string, readonly GridSubsection[]>>(
     (acc, { home, subsection }) => new Map(acc).set(home, [...(acc.get(home) ?? []), subsection]),
     new Map<string, readonly GridSubsection[]>(),
   );

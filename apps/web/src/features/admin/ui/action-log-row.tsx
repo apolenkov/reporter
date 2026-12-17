@@ -1,9 +1,10 @@
 "use client";
 
-import { type AdminActionLogEvent, ROLE_LABEL } from "@weeklyreport/shared";
+import type { AdminActionLogEvent } from "@weeklyreport/shared";
 import { ChevronDown, Copy } from "lucide-react";
 import { Fragment, type JSX, useId, useState } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import {
   copyToClipboard,
   formatTimestamp,
@@ -26,6 +27,7 @@ function UserCell({
   readonly row: AdminActionLogEvent;
   readonly userName?: string | undefined;
 }) {
+  const common = useTranslations("common");
   return (
     <td className="px-4 py-3">
       <div
@@ -35,7 +37,7 @@ function UserCell({
         {userName ?? truncate(row.userId, MAX_USER_ID_LENGTH)}
       </div>
       <div className="text-xs text-[var(--color-muted-foreground)]">
-        {row.role ? ROLE_LABEL[row.role] : "-"}
+        {row.role ? common(`roles.${row.role}`) : "-"}
       </div>
     </td>
   );
@@ -60,6 +62,7 @@ function ProcedureCell({ row }: { readonly row: AdminActionLogEvent }) {
 }
 
 function StatusCell({ row }: { readonly row: AdminActionLogEvent }) {
+  const locale = useAppLocale();
   return (
     <td className="px-4 py-3">
       <span
@@ -69,7 +72,7 @@ function StatusCell({ row }: { readonly row: AdminActionLogEvent }) {
             : "bg-[var(--color-destructive)] text-[var(--color-destructive-foreground)]"
         }`}
       >
-        {statusLabel(row.status)}
+        {statusLabel(row.status, locale)}
       </span>
       {row.reason ? (
         <div
@@ -94,13 +97,19 @@ function DetailField({ label, value }: { readonly label: string; readonly value:
   );
 }
 
-function copyStatusMessage(result: "idle" | "success" | "error"): string {
-  if (result === "success") return "Copied";
-  if (result === "error") return "Copy failed";
+function copyStatusMessage(
+  result: "idle" | "success" | "error",
+  t: AppTranslator<"adminOps">,
+): string {
+  if (result === "success") return t("actionLog.copied");
+  if (result === "error") return t("actionLog.copyFailed");
   return "";
 }
 
 function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
+  const t = useTranslations("adminOps");
+  const common = useTranslations("common");
+  const locale = useAppLocale();
   const [copyResult, setCopyResult] = useState<"idle" | "success" | "error">("idle");
 
   async function copyDetails(): Promise<void> {
@@ -112,17 +121,17 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
     <div className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm font-semibold text-[var(--color-foreground)]">
-          Safe event details
+          {t("actionLog.safeEventDetails")}
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label="Copy action details"
+            aria-label={t("actionLog.copyDetailsAria")}
             onClick={() => void copyDetails()}
             className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] md:min-h-8"
           >
             <Copy aria-hidden="true" className="size-3.5" />
-            Copy
+            {t("actionLog.copy")}
           </button>
           <span
             role="status"
@@ -130,25 +139,31 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
             aria-atomic="true"
             className="min-w-20 text-xs text-[var(--color-muted-foreground)]"
           >
-            {copyStatusMessage(copyResult)}
+            {copyStatusMessage(copyResult, t)}
           </span>
         </div>
       </div>
       <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <DetailField label="Event ID" value={row.id} />
+        <DetailField label={t("actionLog.detailEventId")} value={row.id} />
         <DetailField
-          label="Timestamp"
-          value={`${formatTimestamp(row.createdAt)} (${row.createdAt})`}
+          label={t("actionLog.detailTimestamp")}
+          value={`${formatTimestamp(row.createdAt, locale)} (${row.createdAt})`}
         />
-        <DetailField label="User ID" value={row.userId} />
-        <DetailField label="Role" value={row.role === null ? null : ROLE_LABEL[row.role]} />
-        <DetailField label="Procedure" value={row.procedure} />
-        <DetailField label="Target ID" value={row.targetId} />
-        <DetailField label="Status" value={row.status} />
-        <DetailField label="Reason" value={row.reason} />
-        <DetailField label="IP" value={row.ip} />
-        <DetailField label="Correlation ID" value={row.correlationId} />
-        <DetailField label="Duration" value={`${String(row.durationMs)} ms`} />
+        <DetailField label={t("actionLog.detailUserId")} value={row.userId} />
+        <DetailField
+          label={t("actionLog.detailRole")}
+          value={row.role === null ? null : common(`roles.${row.role}`)}
+        />
+        <DetailField label={t("actionLog.detailProcedure")} value={row.procedure} />
+        <DetailField label={t("actionLog.detailTargetId")} value={row.targetId} />
+        <DetailField label={t("actionLog.detailStatus")} value={row.status} />
+        <DetailField label={t("actionLog.detailReason")} value={row.reason} />
+        <DetailField label={t("actionLog.detailIp")} value={row.ip} />
+        <DetailField label={t("actionLog.detailCorrelationId")} value={row.correlationId} />
+        <DetailField
+          label={t("actionLog.detailDuration")}
+          value={t("actionLog.durationMs", { ms: String(row.durationMs) })}
+        />
       </dl>
     </div>
   );
@@ -161,6 +176,8 @@ export function ActionLogRow({
   readonly row: AdminActionLogEvent;
   readonly userName?: string | undefined;
 }): JSX.Element {
+  const t = useTranslations("adminOps");
+  const locale = useAppLocale();
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
 
@@ -168,7 +185,7 @@ export function ActionLogRow({
     <Fragment>
       <tr className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]">
         <td className="hidden whitespace-nowrap px-4 py-3 text-[var(--color-muted-foreground)] sm:table-cell">
-          {formatTimestamp(row.createdAt)}
+          {formatTimestamp(row.createdAt, locale)}
         </td>
         <UserCell row={row} userName={userName} />
         <ProcedureCell row={row} />
@@ -182,11 +199,11 @@ export function ActionLogRow({
             aria-expanded={expanded}
             aria-controls={detailId}
             data-reveal-independence="source-bound-row-local"
-            aria-label={`${expanded ? "Hide" : "Show"} action details`}
+            aria-label={expanded ? t("actionLog.hideDetailsAria") : t("actionLog.showDetailsAria")}
             onClick={() => setExpanded((current) => !current)}
             className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-xs font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] md:min-h-8"
           >
-            Details
+            {t("actionLog.detailsButton")}
             <ChevronDown
               aria-hidden="true"
               className={`size-3.5 ${expanded ? "rotate-180" : ""}`}
@@ -197,7 +214,11 @@ export function ActionLogRow({
       {expanded ? (
         <tr className="border-b border-[var(--color-border)] bg-[var(--color-card)]">
           <td colSpan={COLUMN_COUNT} className="px-4 py-3">
-            <div id={detailId} role="region" aria-label={`Action details for ${row.id}`}>
+            <div
+              id={detailId}
+              role="region"
+              aria-label={t("actionLog.detailsRegionAria", { id: row.id })}
+            >
               <ActionLogDetails row={row} />
             </div>
           </td>

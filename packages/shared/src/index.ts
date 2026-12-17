@@ -10,6 +10,14 @@ export * from "./auth/cookie-name.js";
 export * from "./auth/index.js";
 export * from "./constants.js";
 export {
+  type AppLocale,
+  appLocaleSchema,
+  DEFAULT_LOCALE,
+  LOCALE_COOKIE,
+  LOCALES,
+  resolveLocale,
+} from "./locale.js";
+export {
   composeName,
   initials,
   initialsFromName,

@@ -1,5 +1,7 @@
 import { type ReportSectionReadModel, UNDO_REVIEW_COMMENTS_MESSAGE } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { sectionToDraftPayload } from "../../../../../report-sections";
 import { focusCompletionIssue } from "../../chrome/overview-completion-focus/overview-completion-focus";
 
@@ -11,28 +13,57 @@ export interface UndoTarget {
   readonly stableIds?: readonly string[] | undefined;
   readonly week?: UndoWeek | undefined;
 }
-export function undoFailureMessage(error: unknown): string {
+export function undoFailureMessage(error: unknown, locale: AppLocale = "en"): string {
   return error instanceof Error && error.message === UNDO_REVIEW_COMMENTS_MESSAGE
     ? UNDO_REVIEW_COMMENTS_MESSAGE
-    : "Undo was not confirmed.";
+    : createTranslatorFor(locale, "leadErrors")("overview.undoNotConfirmed");
 }
 
-export function undoRefusal(state: {
-  deletion?: boolean | undefined;
-  ownEditor?: boolean;
-  occupied?: UndoWeek | undefined;
-  saving: boolean;
-  editing: boolean;
-  reply: boolean;
-  changed: boolean;
-}): string | null {
-  if (state.saving) return "Still saving. Try Undo in a moment.";
-  const wording = state.deletion === false ? itemRefusals : deletedRefusals;
-  if (state.editing) return state.ownEditor ? wording.editing : deletedRefusals.editing;
-  if (state.reply) return wording.reply;
+interface UndoRefusalState {
+  readonly deletion?: boolean | undefined;
+  readonly ownEditor?: boolean;
+  readonly occupied?: UndoWeek | undefined;
+  readonly saving: boolean;
+  readonly editing: boolean;
+  readonly reply: boolean;
+  readonly changed: boolean;
+}
+
+function editingRefusal(
+  state: UndoRefusalState,
+  t: ReturnType<typeof createTranslatorFor<"leadErrors">>,
+): string {
+  return state.deletion === false && state.ownEditor
+    ? t("overview.undoItemEditing")
+    : t("overview.undoDeletedEditing");
+}
+
+function replyRefusal(
+  state: UndoRefusalState,
+  t: ReturnType<typeof createTranslatorFor<"leadErrors">>,
+): string {
+  return state.deletion === false ? t("overview.undoItemReply") : t("overview.undoDeletedReply");
+}
+
+function changedRefusal(
+  state: UndoRefusalState,
+  t: ReturnType<typeof createTranslatorFor<"leadErrors">>,
+): string {
+  return state.deletion === false
+    ? t("overview.undoItemChanged")
+    : t("overview.undoDeletedChanged");
+}
+
+export function undoRefusal(state: UndoRefusalState, locale: AppLocale = "en"): string | null {
+  const t = createTranslatorFor(locale, "leadErrors");
+  if (state.saving) return t("overview.stillSavingUndo");
+  if (state.editing) return editingRefusal(state, t);
+  if (state.reply) return replyRefusal(state, t);
   if (state.occupied)
-    return `Can’t undo: ${state.occupied === "current" ? "This week" : "Next week"} already has this item.`;
-  if (state.changed) return wording.changed;
+    return t("overview.undoOccupied", {
+      week: state.occupied === "current" ? t("overview.weekThis") : t("overview.weekNext"),
+    });
+  if (state.changed) return changedRefusal(state, t);
   return null;
 }
 function targetRows(
@@ -70,21 +101,11 @@ export function workSignature(section: ReportSectionReadModel, target: UndoTarge
   return JSON.stringify([fields, outcomes]);
 }
 
-const deletedRefusals = {
-  editing: "Can’t undo while a form is open. Save or cancel it first.",
-  reply: "Can’t undo while its discussion has an unsent reply. Send or clear it first.",
-  changed: "Can’t undo: this work changed after that.",
-};
-const itemRefusals = {
-  editing: "Can’t undo while this item is being edited. Save or cancel first.",
-  reply: "Can’t undo while a reply is being written in its discussion. Send or clear it first.",
-  changed: "Can’t undo: this item changed after that.",
-};
-
 export function undoDestinationAction(
   week: UndoWeek | undefined,
   target: UndoTarget,
   inScope: () => boolean,
+  locale: AppLocale = "en",
 ): { cancel?: { label: string; onClick: () => void } } {
   if (!week) return {};
   const selector = `[data-overview-week-tab="${week}"]`;
@@ -95,5 +116,10 @@ export function undoDestinationAction(
     show();
     return {};
   }
-  return { cancel: { label: "Show", onClick: show } };
+  return {
+    cancel: {
+      label: createTranslatorFor(locale, "leadErrors")("overview.undoShow"),
+      onClick: show,
+    },
+  };
 }

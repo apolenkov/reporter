@@ -4,6 +4,7 @@ import { DEFAULT_ORGANIZATION_IDENTITY } from "@weeklyreport/shared";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useContext, useEffect, useMemo } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import {
   formatPeriodRangeWithYear,
@@ -72,15 +73,17 @@ interface ReportPeriodBounds {
 // Period bounds arrive untyped-at-runtime from the transport, so the title is
 // only written once both ends really are Dates; unmount restores the previous.
 export function useReportDocumentTitle(period: ReportPeriodBounds | undefined): void {
+  const locale = useAppLocale();
+  const t = useTranslations("headReports");
   const titleParts = useMemo(() => {
     const start = period?.periodStart;
     const end = period?.periodEnd;
     if (!(start instanceof Date) || !(end instanceof Date)) return null;
     return {
       week: isoWeekNumber(start),
-      range: formatPeriodRangeWithYear(start, end),
+      range: formatPeriodRangeWithYear(start, end, locale),
     };
-  }, [period]);
+  }, [period, locale]);
   // Mirrors the root metadata template (`%s · ${orgName}`); absent organization
   // resolves to the canonical tenant-neutral placeholder, never a product brand.
   const titleBrand =
@@ -90,9 +93,13 @@ export function useReportDocumentTitle(period: ReportPeriodBounds | undefined): 
     if (typeof document === "undefined") return;
     if (!titleParts) return;
     const previous = document.title;
-    document.title = `Week ${titleParts.week}, ${titleParts.range} · ${titleBrand}`;
+    document.title = t("shell.documentTitle", {
+      week: titleParts.week,
+      range: titleParts.range,
+      brand: titleBrand,
+    });
     return () => {
       document.title = previous;
     };
-  }, [titleParts, titleBrand]);
+  }, [titleParts, titleBrand, t]);
 }

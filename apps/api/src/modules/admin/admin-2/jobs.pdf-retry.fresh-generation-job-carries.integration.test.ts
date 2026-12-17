@@ -260,6 +260,7 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
     createdAt: row.createdAt,
     reportId: row.reportId,
     requestedBy: row.requestedBy,
+    locale: row.locale,
     templateVersion: row.templateVersion,
     publicationAt: row.publicationAt,
     publicationSnapshot: row.publicationSnapshot,
@@ -280,6 +281,7 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
       reportId: randomUUID(),
       requestedBy: randomUUID(),
       generation: 1,
+      locale: "en",
     });
     await worker.pause();
 
@@ -296,6 +298,7 @@ describe("JobsService — pdf-export generation retry (Postgres + BullMQ integra
       reportId: testData.report.id,
       requestedBy: testData.head.id,
       generation: 2,
+      locale: "ru",
     });
     const after = await exportRow(jobId);
     expect(after.status).toBe("pending");

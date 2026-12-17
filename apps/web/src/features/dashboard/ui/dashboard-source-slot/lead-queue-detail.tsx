@@ -1,36 +1,36 @@
 import type { JSX } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatRelativePast } from "../../../../shared/lib/format/format-date";
 import type { LeadInfo } from "../../model/dashboard";
 import { LeadSecondaryActions } from "./lead-queue-actions";
 
-const COUNT_FIELDS: readonly {
-  readonly label: string;
-  readonly get: (lead: LeadInfo) => number;
-}[] = [
-  { label: "Products", get: (lead) => lead.productCount ?? 0 },
-  { label: "Current", get: (lead) => lead.currentItemCount ?? 0 },
-  { label: "Next", get: (lead) => lead.nextItemCount ?? 0 },
-  { label: "Risks", get: (lead) => lead.riskCount ?? 0 },
-  { label: "Decisions", get: (lead) => lead.decisionCount ?? 0 },
-  { label: "Priorities", get: (lead) => lead.priorityCount ?? 0 },
-  { label: "Activities", get: (lead) => lead.activityCount ?? 0 },
-];
+const COUNT_FIELDS = [
+  { key: "queue.fields.products", get: (lead: LeadInfo) => lead.productCount ?? 0 },
+  { key: "queue.fields.current", get: (lead: LeadInfo) => lead.currentItemCount ?? 0 },
+  { key: "queue.fields.next", get: (lead: LeadInfo) => lead.nextItemCount ?? 0 },
+  { key: "queue.fields.risks", get: (lead: LeadInfo) => lead.riskCount ?? 0 },
+  { key: "queue.fields.decisions", get: (lead: LeadInfo) => lead.decisionCount ?? 0 },
+  { key: "queue.fields.priorities", get: (lead: LeadInfo) => lead.priorityCount ?? 0 },
+  { key: "queue.fields.activities", get: (lead: LeadInfo) => lead.activityCount ?? 0 },
+] as const;
 
-function relativeTime(value: Date | null, emptyLabel: string): string {
-  return value ? formatRelativePast(value, new Date(), "activity") : emptyLabel;
+function relativeTime(value: Date | null, emptyLabel: string, locale: AppLocale): string {
+  return value ? formatRelativePast(value, new Date(), "activity", locale) : emptyLabel;
 }
 
 function LeadCountGrid({ lead }: { readonly lead: LeadInfo }) {
+  const t = useTranslations("headDashboard");
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
       {COUNT_FIELDS.map((field) => (
         <div
-          key={field.label}
+          key={field.key}
           className="rounded-[var(--radius-sm)] bg-[var(--color-surface-muted)] p-2"
         >
           <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-            {field.label}
+            {t(field.key)}
           </dt>
           <dd className="mt-1 text-sm font-semibold tabular-nums text-[var(--color-foreground)]">
             {field.get(lead)}
@@ -42,19 +42,33 @@ function LeadCountGrid({ lead }: { readonly lead: LeadInfo }) {
 }
 
 function LeadQueueFacts({ lead }: { readonly lead: LeadInfo }) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
   const facts = [
-    ["Last edit", relativeTime(lead.lastEditAt, "No edits yet")],
-    ["Submitted", relativeTime(lead.submittedAt, "Not submitted")],
     [
-      "Review",
-      `${lead.reviewLabel} · ${String(lead.reviews.length)} verdict${lead.reviews.length === 1 ? "" : "s"}`,
+      "lastEdit",
+      t("queue.facts.lastEdit"),
+      relativeTime(lead.lastEditAt, t("queue.noEditsYet"), locale),
     ],
-    ["Attention", lead.attentionLabel],
+    [
+      "submitted",
+      t("queue.facts.submitted"),
+      relativeTime(lead.submittedAt, t("queue.notSubmitted"), locale),
+    ],
+    [
+      "review",
+      t("queue.facts.review"),
+      t("queue.facts.reviewValue", {
+        reviewLabel: lead.reviewLabel,
+        count: lead.reviews.length,
+      }),
+    ],
+    ["attention", t("queue.facts.attention"), lead.attentionLabel],
   ] as const;
   return (
     <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-      {facts.map(([label, value]) => (
-        <div key={label}>
+      {facts.map(([key, label, value]) => (
+        <div key={key}>
           <dt className="text-xs text-[var(--color-muted-foreground)]">{label}</dt>
           <dd className="font-medium text-[var(--color-foreground)]">{value}</dd>
         </div>

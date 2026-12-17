@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import { expectDefined } from "../../../../test-utils/expect-defined";
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
 import {
@@ -279,5 +280,36 @@ describe("SlideProductCard status presentation", () => {
     expect(empty).toHaveTextContent("No risks");
     const current = screen.getByRole("heading", { name: "Current work" });
     expect(current).not.toHaveClass("max-sm:hidden");
+  });
+
+  it("renders Russian product status, subsection, and empty cell labels when locale is ru", () => {
+    const grid = buildSlideGridModel({
+      locale: "ru",
+      section: makeReportSectionFixture({
+        projects: [{ projectId: "p1", projectName: "Alpha", trafficLight: "green" }],
+        items: [
+          {
+            projectId: "p1",
+            activityId: null,
+            type: "current",
+            text: "Релиз завершён",
+            tag: "",
+            carriedOver: false,
+            workflowStatus: "done",
+          },
+        ],
+      }),
+    });
+    const card = expectDefined(grid.products[0]);
+    render(
+      <I18nProvider initialLocale="ru">
+        <SlideProductCard card={card} authorsById={authorsById} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText("Уровень продукта")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Текущая работа" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Нет рисков")).toHaveTextContent("Нет рисков");
+    expect(screen.getByLabelText("Нет решений")).toHaveTextContent("Нет решений");
   });
 });

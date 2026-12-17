@@ -2,17 +2,19 @@
 
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
+import { createFormatterFor } from "../../../i18n/translate";
 import { FeedbackCaptureEvidence } from "./feedback-capture-evidence";
 import type { FeedbackCardItem } from "./feedback-record-card";
 
 const CONTEXT_FIELDS = [
-  ["element", "Element"],
-  ["elementPath", "Element path"],
-  ["selectedText", "Selected text"],
-  ["nearbyText", "Nearby text"],
-  ["sourceFile", "Source file"],
-  ["reactComponents", "React components"],
-  ["accessibility", "Accessibility"],
+  ["element", "details.ctxElement"],
+  ["elementPath", "details.ctxElementPath"],
+  ["selectedText", "details.ctxSelectedText"],
+  ["nearbyText", "details.ctxNearbyText"],
+  ["sourceFile", "details.ctxSourceFile"],
+  ["reactComponents", "details.ctxReactComponents"],
+  ["accessibility", "details.ctxAccessibility"],
 ] as const;
 
 export function FeedbackRecordDetails({
@@ -22,6 +24,9 @@ export function FeedbackRecordDetails({
   readonly item: FeedbackCardItem;
   readonly hasCapture: boolean;
 }): JSX.Element {
+  const locale = useAppLocale();
+  const t = useTranslations("headFeedback");
+  const formatter = createFormatterFor(locale);
   const renderedContext =
     item.agentationContext !== null && Object.values(item.agentationContext).some(Boolean)
       ? item.agentationContext
@@ -31,10 +36,10 @@ export function FeedbackRecordDetails({
       <FeedbackRecordIdentity item={item} />
       {hasCapture ? <FeedbackCaptureEvidence item={item} /> : null}
       {renderedContext ? <ContextBlock context={renderedContext} /> : null}
-      <section aria-label="Feedback thread" className="mt-4 space-y-3">
-        <h2 className="text-sm font-semibold">Conversation</h2>
+      <section aria-label={t("details.threadAria")} className="mt-4 space-y-3">
+        <h2 className="text-sm font-semibold">{t("details.conversation")}</h2>
         <div className="rounded-lg bg-[var(--color-surface)] p-3 text-sm">
-          <p className="font-medium">Original · {item.authorName}</p>
+          <p className="font-medium">{t("details.originalBy", { author: item.authorName })}</p>
           <p className="mt-1 whitespace-pre-wrap">{item.message}</p>
         </div>
         {item.thread.map((message) => (
@@ -42,19 +47,19 @@ export function FeedbackRecordDetails({
             className="rounded-lg border border-[var(--color-border)] p-3 text-sm"
             key={message.id}
           >
-            <span className="font-medium">{threadActor(item, message)}</span>
+            <span className="font-medium">{threadActor(item, message, t)}</span>
             <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
-              {new Intl.DateTimeFormat("en", {
+              {formatter.dateTime(new Date(message.timestamp), {
                 dateStyle: "medium",
                 timeStyle: "short",
-              }).format(new Date(message.timestamp))}
+              })}
             </span>
             <br />
             {message.content}
           </p>
         ))}
         {item.thread.length === 0 ? (
-          <p className="text-sm text-[var(--color-muted-foreground)]">No replies yet.</p>
+          <p className="text-sm text-[var(--color-muted-foreground)]">{t("details.noReplies")}</p>
         ) : null}
       </section>
     </div>
@@ -62,26 +67,28 @@ export function FeedbackRecordDetails({
 }
 
 function FeedbackRecordIdentity({ item }: { readonly item: FeedbackCardItem }) {
+  const t = useTranslations("headFeedback");
+  const notRecorded = t("details.notRecorded");
   const fields = [
-    ["Page", item.url],
+    ["page", t("details.page"), item.url],
     ...(item.source === "agentation"
       ? ([
-          ["Session", item.agentationSessionId ?? "Not recorded"],
-          ["Annotation", item.agentationAnnotationId ?? "Not recorded"],
+          ["session", t("details.session"), item.agentationSessionId ?? notRecorded],
+          ["annotation", t("details.annotation"), item.agentationAnnotationId ?? notRecorded],
         ] as const)
       : []),
   ] as const;
   const agentation = item.source === "agentation";
   return (
     <section
-      aria-label={agentation ? "Agentation record" : "Feedback record"}
+      aria-label={agentation ? t("details.agentationRecord") : t("details.feedbackRecord")}
       className="grid gap-2 rounded-lg border border-[var(--color-border)] p-3 text-sm sm:grid-cols-3"
     >
       <h2 className="font-semibold sm:col-span-3">
-        {agentation ? "Agentation record" : "Recorded page"}
+        {agentation ? t("details.agentationRecord") : t("details.recordedPage")}
       </h2>
-      {fields.map(([label, value]) => (
-        <p className="min-w-0" key={label}>
+      {fields.map(([key, label, value]) => (
+        <p className="min-w-0" key={key}>
           <span className="font-medium">{label}</span>
           <br />
           <code className="break-all text-xs text-[var(--color-muted-foreground)]">{value}</code>
@@ -91,26 +98,33 @@ function FeedbackRecordIdentity({ item }: { readonly item: FeedbackCardItem }) {
   );
 }
 
-function threadActor(item: FeedbackCardItem, message: FeedbackCardItem["thread"][number]): string {
-  if (message.role === "agent") return "Agent";
+function threadActor(
+  item: FeedbackCardItem,
+  message: FeedbackCardItem["thread"][number],
+  t: AppTranslator<"headFeedback">,
+): string {
+  if (message.role === "agent") return t("details.agent");
   if (message.authorUserId === item.authorUserId) return item.authorName;
-  return message.authorUserId ? `User · ${message.authorUserId}` : "User";
+  return message.authorUserId
+    ? t("details.userWithId", { id: message.authorUserId })
+    : t("details.user");
 }
 function ContextBlock({
   context,
 }: {
   readonly context: NonNullable<FeedbackCardItem["agentationContext"]>;
 }) {
+  const t = useTranslations("headFeedback");
   return (
     <section
-      aria-label="Agentation target"
+      aria-label={t("details.targetAria")}
       className="mt-4 grid gap-2 rounded-lg border border-[var(--color-border)] p-3 text-sm sm:grid-cols-2"
     >
-      <h2 className="sm:col-span-2 font-semibold">Captured target context</h2>
-      {CONTEXT_FIELDS.map(([field, label]) =>
+      <h2 className="sm:col-span-2 font-semibold">{t("details.capturedTargetContext")}</h2>
+      {CONTEXT_FIELDS.map(([field, labelKey]) =>
         context[field] ? (
           <p className="min-w-0" key={field}>
-            <span className="font-medium">{label}</span>
+            <span className="font-medium">{t(labelKey)}</span>
             <br />
             <span className="break-words text-[var(--color-muted-foreground)]">
               {context[field]}

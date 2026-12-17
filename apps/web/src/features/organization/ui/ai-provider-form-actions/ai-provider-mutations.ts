@@ -5,92 +5,107 @@ import type { AiProviderConfigurationRead } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
 export const AI_PROVIDER_TEST_QUEUED_MESSAGE = "Provider test queued.";
 
-const CAPABILITY_LABELS = {
-  authentication: "Authentication",
-  structured_planner: "Structured planner",
-  planner_tool_call: "Planner tool call",
-  structured_answer: "Structured answer",
-  token_usage: "Token usage",
-  batch_embeddings: "Batch embeddings",
+const CAPABILITY_KEYS = {
+  authentication: "messages.capabilities.authentication",
+  structured_planner: "messages.capabilities.structured_planner",
+  planner_tool_call: "messages.capabilities.planner_tool_call",
+  structured_answer: "messages.capabilities.structured_answer",
+  token_usage: "messages.capabilities.token_usage",
+  batch_embeddings: "messages.capabilities.batch_embeddings",
 } as const;
 
-const failureDescription = (failureCode: string | undefined): string => {
+const failureDescription = (
+  failureCode: string | undefined,
+  t: AppTranslator<"adminAi">,
+): string => {
   if (failureCode === "tool_use_failed") {
-    return "The model did not produce a valid tool call after retry.";
+    return t("messages.failures.toolUseFailed");
   }
   if (failureCode === "rate_limit_exceeded" || failureCode === "provider_http_429") {
-    return "The provider rate limit was exceeded after retry.";
+    return t("messages.failures.rateLimit");
   }
   if (failureCode === "provider_authentication_failed") {
-    return "The provider rejected the credential.";
+    return t("messages.failures.authFailed");
   }
   if (failureCode === "OpenAiCompatibleProtocolError") {
-    return "The provider response is incompatible.";
+    return t("messages.failures.protocolError");
   }
   if (failureCode === "ReportAssistantProviderError") {
-    return "The provider rejected the request or is temporarily unavailable.";
+    return t("messages.failures.providerError");
   }
-  return "The capability check did not pass.";
+  return t("messages.failures.generic");
 };
 
 type CapabilityTestResult = NonNullable<AiProviderConfigurationRead["testResult"]>;
 type CapabilityLane = CapabilityTestResult["generation"] | CapabilityTestResult["embeddings"];
 
-const capabilityTestMessage = (revision: AiProviderConfigurationRead): string => {
+const capabilityTestMessage = (
+  revision: AiProviderConfigurationRead,
+  t: AppTranslator<"adminAi">,
+): string => {
   const result = revision.testResult;
-  if (!result) return "The provider capability test failed.";
+  if (!result) return t("messages.testFailed");
   if (result.status === "passed") {
-    return "Generation, planner, answer, and embeddings passed.";
+    return t("messages.testPassed");
   }
   if (result.status === "inconclusive") {
     return revision.embeddings.mode === "reuse_generation"
-      ? "Generation and Embeddings share one connection; the test was inconclusive. Retry when the provider is available."
-      : "Generation or Embeddings was temporarily unavailable; retry the test.";
+      ? t("messages.inconclusiveShared")
+      : t("messages.inconclusiveSeparate");
   }
-  const laneMessage = (label: string, lane: CapabilityLane): string | null => {
+  const laneMessage = (laneLabel: string, lane: CapabilityLane): string | null => {
     const failed = lane.capabilities.find(({ status }) => status === "failed");
     if (failed) {
-      return `${label} · ${CAPABILITY_LABELS[failed.capability]}: ${failureDescription(failed.failureCode)}`;
+      return t("messages.laneCapabilityFailed", {
+        lane: laneLabel,
+        capability: t(CAPABILITY_KEYS[failed.capability]),
+        description: failureDescription(failed.failureCode, t),
+      });
     }
     if (lane.status === "failed") {
-      return `${label}: the connection did not pass its required checks.`;
+      return t("messages.laneChecksFailed", { lane: laneLabel });
     }
     return null;
   };
   const messages = [
-    laneMessage("Generation", result.generation),
+    laneMessage(t("messages.laneGeneration"), result.generation),
     ...(revision.embeddings.mode === "reuse_generation"
       ? []
-      : [laneMessage("Embeddings", result.embeddings)]),
+      : [laneMessage(t("messages.laneEmbeddings"), result.embeddings)]),
   ].filter((message): message is string => message !== null);
-  return messages[0] ?? "The provider capability test did not produce a complete result.";
+  return messages[0] ?? t("messages.incompleteResult");
 };
 
 export const providerTestExecutionMessage = (
   revision: AiProviderConfigurationRead,
+  locale: AppLocale = "en",
 ): string | null => {
+  const t = createTranslatorFor(locale, "adminAi");
   const execution = revision.latestExecution;
   if (!execution) return null;
   if (execution.state === "queued") {
-    return AI_PROVIDER_TEST_QUEUED_MESSAGE;
+    return t("messages.testQueued");
   }
   if (execution.state === "running") {
-    return "Provider test running.";
+    return t("messages.testRunning");
   }
   if (execution.outcome === "inconclusive") {
-    return "The provider test could not be completed because the provider is temporarily unavailable. Retry the test.";
+    return t("messages.testInconclusiveTemp");
   }
   if (execution.outcome === "configuration_error") {
     return execution.failureCode === "provider_authentication_failed"
-      ? "Generation authentication failed. Replace the rejected provider credential and save a new draft."
-      : "The provider rejected its configuration. Review the endpoint and model identifiers.";
+      ? t("messages.authFailed")
+      : t("messages.configRejected");
   }
-  return capabilityTestMessage(revision);
+  return capabilityTestMessage(revision, t);
 };
 
 type AiProviderMutationsInput = Readonly<{
@@ -124,6 +139,8 @@ const useAiProviderDraftMutations = ({
   setMessage,
   setOperationFailed,
 }: AiProviderMutationsInput): AiProviderDraftMutations => {
+  const t = useTranslations("adminAi");
+  const locale = useAppLocale();
   const save = useMutation(
     trpc.admin.aiProvider.save.mutationOptions({
       onMutate: () => {
@@ -132,9 +149,9 @@ const useAiProviderDraftMutations = ({
       },
       onSuccess: (revision) => {
         setSavedRevision(revision);
-        setMessage("Draft saved. Test it before activation.");
+        setMessage(t("messages.draftSaved"));
         setOperationFailed(false);
-        toast.success("AI provider draft saved");
+        toast.success(t("messages.draftSavedToast"));
         refresh();
       },
       onError: (error) => {
@@ -151,9 +168,11 @@ const useAiProviderDraftMutations = ({
       },
       onSuccess: (revision) => {
         setSavedRevision(revision);
-        setMessage(providerTestExecutionMessage(revision) ?? capabilityTestMessage(revision));
+        setMessage(
+          providerTestExecutionMessage(revision, locale) ?? capabilityTestMessage(revision, t),
+        );
         setOperationFailed(false);
-        toast.success("AI provider test queued");
+        toast.success(t("messages.testQueuedToast"));
         refresh();
       },
       onError: (error) => {
@@ -170,7 +189,7 @@ const useAiProviderDraftMutations = ({
       },
       onSuccess: () => {
         setSavedRevision(null);
-        setMessage("Discarded AI provider attempt.");
+        setMessage(t("messages.discarded"));
         setOperationFailed(false);
         refresh();
       },
@@ -192,6 +211,7 @@ const useAiProviderLifecycleMutations = ({
   setMessage,
   setOperationFailed,
 }: AiProviderMutationsInput): AiProviderLifecycleMutations => {
+  const t = useTranslations("adminAi");
   const activate = useMutation(
     trpc.admin.aiProvider.activate.mutationOptions({
       onMutate: () => {
@@ -203,7 +223,7 @@ const useAiProviderLifecycleMutations = ({
       onSuccess: () => {
         onActivationPendingChange("activate", false);
         setSavedRevision(null);
-        setMessage("Activation completed atomically.");
+        setMessage(t("messages.activated"));
         setOperationFailed(false);
         refresh();
       },
@@ -222,7 +242,7 @@ const useAiProviderLifecycleMutations = ({
         setOperationFailed(false);
       },
       onSuccess: () => {
-        setMessage("AI is disabled; the retained configuration was not deleted.");
+        setMessage(t("messages.disabled"));
         setOperationFailed(false);
         refresh();
       },
@@ -242,7 +262,7 @@ const useAiProviderLifecycleMutations = ({
       },
       onSuccess: () => {
         onActivationPendingChange("restore", false);
-        setMessage("The retained AI provider is being restored atomically.");
+        setMessage(t("messages.restoring"));
         setOperationFailed(false);
         refresh();
       },

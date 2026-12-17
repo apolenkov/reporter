@@ -1,15 +1,17 @@
 import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { formatPeriodRangeWithYear } from "../../../../../../shared/lib/format/format-date";
 
 type SectionItem = ReportSectionReadModel["items"][number];
 
 type OpenWorkAction =
-  | { readonly kind: "resume"; readonly label: "Resume paused work" }
-  | { readonly kind: "continue"; readonly label: "Continue work" }
-  | { readonly kind: "replan"; readonly label: "Replan deferred work" }
-  | { readonly kind: "plan"; readonly label: "Plan this work" }
-  | { readonly kind: "reopen"; readonly label: "Reopen in this report" };
+  | { readonly kind: "resume"; readonly label: string }
+  | { readonly kind: "continue"; readonly label: string }
+  | { readonly kind: "replan"; readonly label: string }
+  | { readonly kind: "plan"; readonly label: string }
+  | { readonly kind: "reopen"; readonly label: string };
 
 export interface OpenWorkRegisterItem {
   readonly key: string;
@@ -28,16 +30,19 @@ export interface OpenWorkRegisterModel {
   readonly terminalItems: readonly OpenWorkRegisterItem[];
 }
 
-function actionFor(item: LeadOpenWorkHistoryOccurrence["item"]): OpenWorkAction {
+function actionFor(
+  item: LeadOpenWorkHistoryOccurrence["item"],
+  t: ReturnType<typeof createTranslatorFor<"leadRecords">>,
+): OpenWorkAction {
   switch (item.workflowStatus) {
     case "paused":
-      return { kind: "resume", label: "Resume paused work" };
+      return { kind: "resume", label: t("overview.openWork.actionResume") };
     case "postponed":
-      return { kind: "replan", label: "Replan deferred work" };
+      return { kind: "replan", label: t("overview.openWork.actionReplan") };
     case "planned":
-      return { kind: "plan", label: "Plan this work" };
+      return { kind: "plan", label: t("overview.openWork.actionPlan") };
     case "in_progress":
-      return { kind: "continue", label: "Continue work" };
+      return { kind: "continue", label: t("overview.openWork.actionContinue") };
     case "done":
       throw new Error("Terminal work cannot be projected into the open register.");
   }
@@ -46,8 +51,6 @@ function actionFor(item: LeadOpenWorkHistoryOccurrence["item"]): OpenWorkAction 
 function isTerminal(item: LeadOpenWorkHistoryOccurrence["item"]): boolean {
   return item.workflowStatus === "done" || item.resolution != null;
 }
-
-const AUTOMATIC_PAUSE_REASON = "Not scheduled for the new week";
 
 /**
  * A Current planned item with no explicit next-period commitment does not
@@ -60,12 +63,13 @@ function isAutomaticallyPaused(item: LeadOpenWorkHistoryOccurrence["item"]): boo
 function registerItem(
   occurrence: LeadOpenWorkHistoryOccurrence,
   action: OpenWorkAction,
+  locale: AppLocale,
   automaticPauseReason: string | null = null,
 ): OpenWorkRegisterItem {
   return {
     key: occurrence.item.stableId,
     occurrence,
-    periodLabel: formatPeriodRangeWithYear(occurrence.periodStart, occurrence.periodEnd),
+    periodLabel: formatPeriodRangeWithYear(occurrence.periodStart, occurrence.periodEnd, locale),
     automaticPauseReason,
     action,
   };
@@ -79,7 +83,10 @@ function registerItem(
 export function projectOpenWorkRegister(
   occurrences: readonly LeadOpenWorkHistoryOccurrence[],
   currentItems: readonly Pick<SectionItem, "stableId">[],
+  locale: AppLocale = "en",
 ): OpenWorkRegisterModel {
+  const t = createTranslatorFor(locale, "leadRecords");
+  const automaticPauseReason = t("overview.openWork.notScheduled");
   const decided = new Set(currentItems.flatMap((item) => (item.stableId ? [item.stableId] : [])));
   const open: OpenWorkRegisterItem[] = [];
   const terminal: OpenWorkRegisterItem[] = [];
@@ -90,21 +97,23 @@ export function projectOpenWorkRegister(
       decided.add(stableId);
       if (isTerminal(occurrence.item)) {
         terminal.push(
-          registerItem(occurrence, {
-            kind: "reopen",
-            label: "Reopen in this report",
-          }),
+          registerItem(
+            occurrence,
+            { kind: "reopen", label: t("overview.openWork.actionReopen") },
+            locale,
+          ),
         );
       } else if (isAutomaticallyPaused(occurrence.item)) {
         open.push(
           registerItem(
             occurrence,
-            { kind: "resume", label: "Resume paused work" },
-            AUTOMATIC_PAUSE_REASON,
+            { kind: "resume", label: t("overview.openWork.actionResume") },
+            locale,
+            automaticPauseReason,
           ),
         );
       } else {
-        open.push(registerItem(occurrence, actionFor(occurrence.item)));
+        open.push(registerItem(occurrence, actionFor(occurrence.item, t), locale));
       }
     }
   }
@@ -124,8 +133,11 @@ export function openWorkDisabledReason(
   canEdit: boolean,
   pendingInput: boolean,
   outcomeBlockedReason: string | null,
+  locale: AppLocale = "en",
 ): string | null {
-  if (!canEdit) return "Open an editable report to resume or replan this work.";
-  if (pendingInput) return "Save or cancel the open input before starting another action.";
+  if (!canEdit) return createTranslatorFor(locale, "leadErrors")("overview.openWorkNotEditable");
+  if (pendingInput) {
+    return createTranslatorFor(locale, "leadErrors")("overview.openWorkPendingInput");
+  }
   return outcomeBlockedReason;
 }

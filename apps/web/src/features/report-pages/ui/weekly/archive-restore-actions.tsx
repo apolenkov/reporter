@@ -3,6 +3,8 @@
 import type { PeriodStatus } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
+
 const TOOLBAR_BUTTON_CLASS =
   "btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-4 py-1.5 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -55,11 +57,12 @@ export function ArchiveRestoreActions({
   onRestore,
   mutationState,
 }: ArchiveRestoreActionsProps): JSX.Element | null {
+  const t = useTranslations("headReports");
   if (archived) {
     return (
       <ToolbarLifecycleButton
         label={mutationState.restoreLabel}
-        ariaLabel="Restore this report from the archive"
+        ariaLabel={t("shell.restoreAria")}
         onClick={onRestore}
         disabled={mutationState.isLifecyclePending}
       />
@@ -73,7 +76,7 @@ export function ArchiveRestoreActions({
   return (
     <ToolbarLifecycleButton
       label={mutationState.archiveLabel}
-      ariaLabel="Move this report to the archive"
+      ariaLabel={t("shell.archiveAria")}
       onClick={onArchive}
       disabled={mutationState.isLifecyclePending}
     />

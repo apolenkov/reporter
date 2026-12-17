@@ -1,6 +1,8 @@
 import type { SearchHit } from "@weeklyreport/shared";
 import { useEffect, useState } from "react";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { ADMIN_ROUTE } from "../navigation/nav-links/nav-links";
 
 export type SearchScope = "mine" | "all" | "published";
@@ -11,8 +13,9 @@ export const MAX_LEN = 200;
 
 // Only the `all` scope reaches product hits; lead and viewer sessions exclude
 // them. The accessible name follows that reach instead of a fixed string.
-export function searchScopeLabel(scope: SearchScope): string {
-  return scope === "all" ? "Search reports and products" : "Search reports";
+export function searchScopeLabel(scope: SearchScope, locale: AppLocale = "en"): string {
+  const t = createTranslatorFor(locale, "site");
+  return scope === "all" ? t("search.scopeAll") : t("search.scopeReports");
 }
 
 // One option-id contract: the input's active descendant and the popup's reveal
@@ -57,12 +60,22 @@ export function targetUrlFor(hit: SearchHit, isViewer: boolean): SearchTarget {
   return { kind: "unavailable" };
 }
 
-export const TYPE_BADGE: Record<SearchHit["type"], { label: string; aria: string }> = {
-  item: { label: "Task", aria: "Task match" },
-  risk: { label: "Risk", aria: "Risk match" },
-  decision: { label: "Decision", aria: "Decision match" },
-  project: { label: "Product", aria: "Product match" },
-};
+export function searchTypeBadge(
+  type: SearchHit["type"],
+  locale: AppLocale = "en",
+): { readonly label: string; readonly aria: string } {
+  const t = createTranslatorFor(locale, "site");
+  switch (type) {
+    case "item":
+      return { label: t("search.badges.item"), aria: t("search.badges.itemAria") };
+    case "risk":
+      return { label: t("search.badges.risk"), aria: t("search.badges.riskAria") };
+    case "decision":
+      return { label: t("search.badges.decision"), aria: t("search.badges.decisionAria") };
+    case "project":
+      return { label: t("search.badges.project"), aria: t("search.badges.projectAria") };
+  }
+}
 
 // Marker width used when unwrapping server-highlighted snippets.
 const SNIPPET_MARKER_LENGTH = 2;

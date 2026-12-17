@@ -382,16 +382,19 @@ describe("EmailReminderProcessor.processJob", () => {
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
 
-    expect(renderEmail).toHaveBeenCalledWith({
-      kind: "deadline",
-      props: {
-        leadName: deadlineJobData.leadName,
-        reportPeriod: deadlineJobData.reportPeriod,
-        deadlineIso: deadlineJobData.deadlineIso,
-        sectionUrl: deadlineJobData.sectionUrl,
-        organization: deadlineJobData.organization,
+    expect(renderEmail).toHaveBeenCalledWith(
+      {
+        kind: "deadline",
+        props: {
+          leadName: deadlineJobData.leadName,
+          reportPeriod: deadlineJobData.reportPeriod,
+          deadlineIso: deadlineJobData.deadlineIso,
+          sectionUrl: deadlineJobData.sectionUrl,
+          organization: deadlineJobData.organization,
+        },
       },
-    });
+      "ru",
+    );
     expect(mockEmail.sendMailMultipart).toHaveBeenCalledWith(
       deadlineJobData.recipientEmail,
       {
@@ -417,16 +420,19 @@ describe("EmailReminderProcessor.processJob", () => {
 
     await (processor as unknown as ProcessorTestSeam).processJob(job);
 
-    expect(renderEmail).toHaveBeenCalledWith({
-      kind: "escalation",
-      props: {
-        headName: escalationJobData.headName,
-        cycleDate: escalationJobData.cycleDate,
-        reportPeriod: escalationJobData.reportPeriod,
-        lateLeads: escalationJobData.lateLeads,
-        organization: escalationJobData.organization,
+    expect(renderEmail).toHaveBeenCalledWith(
+      {
+        kind: "escalation",
+        props: {
+          headName: escalationJobData.headName,
+          cycleDate: escalationJobData.cycleDate,
+          reportPeriod: escalationJobData.reportPeriod,
+          lateLeads: escalationJobData.lateLeads,
+          organization: escalationJobData.organization,
+        },
       },
-    });
+      "ru",
+    );
     expect(mockEmail.sendMailMultipart).toHaveBeenCalledWith(
       escalationJobData.recipientEmail,
       {
@@ -434,6 +440,65 @@ describe("EmailReminderProcessor.processJob", () => {
         html: renderedEmailFixture.html,
         text: renderedEmailFixture.text,
       },
+      null,
+    );
+  });
+
+  it("renders English emails in both handlers when EMAIL_LOCALE=en", async () => {
+    const actualEmail = await vi.importActual<typeof import("../../../modules/email/index.js")>(
+      "../../../modules/email/index.js",
+    );
+    vi.mocked(renderEmail).mockImplementation(actualEmail.renderEmail);
+    const enEnv = { ...STUB_ENV, EMAIL_LOCALE: "en" as const };
+
+    const deadlineEmail = createMockEmailService();
+    const deadlineProcessor = new EmailReminderProcessor(
+      createMockRemindersService(deadlineJobData) as never,
+      deadlineEmail,
+      enEnv,
+      createMockSnapshotAdminService() as never,
+    );
+    await (deadlineProcessor as unknown as ProcessorTestSeam).processJob(
+      createMockJob(deadlineJobData),
+    );
+
+    const escalationEmail = createMockEmailService();
+    const escalationProcessor = new EmailReminderProcessor(
+      createMockRemindersService(escalationJobData) as never,
+      escalationEmail,
+      enEnv,
+      createMockSnapshotAdminService() as never,
+    );
+    await (escalationProcessor as unknown as ProcessorTestSeam).processJob(
+      createMockJob(escalationJobData),
+    );
+
+    expect(renderEmail).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ kind: "deadline" }),
+      "en",
+    );
+    expect(renderEmail).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ kind: "escalation" }),
+      "en",
+    );
+    expect(deadlineEmail.sendMailMultipart).toHaveBeenCalledWith(
+      deadlineJobData.recipientEmail,
+      expect.objectContaining({
+        subject: `[Acme] Reminder: ${deadlineJobData.reportPeriod} report section deadline`,
+        html: expect.stringContaining('<html lang="en">') as unknown,
+        text: expect.stringContaining("Hi Jane Lead,") as unknown,
+      }),
+      null,
+    );
+    expect(escalationEmail.sendMailMultipart).toHaveBeenCalledWith(
+      escalationJobData.recipientEmail,
+      expect.objectContaining({
+        subject: `[Acme] Action required: 1 late report section (${escalationJobData.cycleDate})`,
+        html: expect.stringContaining('<html lang="en">') as unknown,
+        text: expect.stringContaining("Hello Head Person,") as unknown,
+      }),
       null,
     );
   });

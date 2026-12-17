@@ -1,7 +1,11 @@
+"use client";
+
 // Mirrors LeadHistoryList card grid dimensions to avoid layout shift on data arrival.
 
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
+
+import { useTranslations } from "../../../../i18n/provider";
 
 interface LeadHistorySkeletonProps {
   readonly count?: number;
@@ -12,12 +16,13 @@ const DEFAULT_SKELETON_CARD_COUNT = 6;
 export function LeadHistorySkeleton({
   count = DEFAULT_SKELETON_CARD_COUNT,
 }: LeadHistorySkeletonProps): JSX.Element {
+  const t = useTranslations("leadPeriod");
   return (
     <div
       className="grid gap-4 sm:grid-cols-2"
       role="status"
       aria-busy="true"
-      aria-label="Loading history"
+      aria-label={t("nav.loadingHistory")}
     >
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="card-surface p-5">

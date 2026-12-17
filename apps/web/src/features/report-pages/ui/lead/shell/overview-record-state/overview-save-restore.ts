@@ -1,3 +1,4 @@
+import type { AppLocale } from "../../../../../../i18n/config";
 import type { DraftPatch } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import {
@@ -30,13 +31,14 @@ export function restorePatchFor(
 export function abandonedSaveRestorePatch(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
+  locale: AppLocale = "en",
 ): DraftPatch | null {
   const submission = dialog.submission;
   if (
     !submission ||
     editor.draft.autosave.state !== "error" ||
     dialog.generation !== editor.generation ||
-    !overviewSubmittedItemIsCurrent(editor, dialog)
+    !overviewSubmittedItemIsCurrent(editor, dialog, locale)
   )
     return null;
   if (dialog.mode === "edit") return submission.restore;

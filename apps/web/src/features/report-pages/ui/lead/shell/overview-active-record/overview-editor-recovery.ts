@@ -1,5 +1,7 @@
 import type { LeadStatusOverviewOutput, ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import {
   type KanbanItem,
   mapLeadItems,
@@ -12,12 +14,19 @@ import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-e
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
-export function buildPriorPlanSeed(
-  output: LeadStatusOverviewOutput | undefined,
-  currentSection: ReportSectionReadModel,
-  model: StatusOverviewModel,
-  item: StatusOverviewItem,
-): { target: StatusOverviewCreateTarget; seed: KanbanItem } | null {
+export function buildPriorPlanSeed({
+  output,
+  currentSection,
+  model,
+  item,
+  locale = "en",
+}: {
+  readonly output: LeadStatusOverviewOutput | undefined;
+  readonly currentSection: ReportSectionReadModel;
+  readonly model: StatusOverviewModel;
+  readonly item: StatusOverviewItem;
+  readonly locale?: AppLocale | undefined;
+}): { target: StatusOverviewCreateTarget; seed: KanbanItem } | null {
   if (
     output?.predecessor.availability !== "available" ||
     item.source !== "previous" ||
@@ -39,7 +48,7 @@ export function buildPriorPlanSeed(
     (candidate) => candidate.id === recordId && candidate.stableId === stableId,
   );
   const mapped = predecessor
-    ? mapLeadItems(output.predecessor.section, predecessor.type).find(
+    ? mapLeadItems(output.predecessor.section, predecessor.type, locale).find(
         (candidate) => candidate.id === predecessor.id,
       )
     : undefined;
@@ -107,6 +116,7 @@ export interface AcknowledgedOverviewItem {
 function findAcknowledgedItem(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
+  locale: AppLocale,
 ): AcknowledgedOverviewItem | undefined {
   const submission = dialog.submission;
   const receipt = editor.draft.lastSaveReceipt;
@@ -135,6 +145,7 @@ function findAcknowledgedItem(
   const confirmed = mapLeadItems(
     { ...editor.draft.section, items: receipt.persistedItems },
     dialog.week,
+    locale,
   ).find((row) => row.id === identity.serverId);
   return confirmed && overviewItemFieldsUnchanged(submission.item, confirmed)
     ? { stableId, week: dialog.week }
@@ -144,6 +155,7 @@ function findAcknowledgedItem(
 export function overviewSubmittedItemIsCurrent(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
+  locale: AppLocale = "en",
 ): boolean {
   const submitted = dialog.submission?.item;
   if (!submitted) return false;
@@ -156,15 +168,18 @@ export function overviewSubmittedItemIsCurrent(
     const current = projectedItems(editor, dialog).find((row) => row.id === item.id);
     return current ? overviewItemFieldsUnchanged(submitted, current) : false;
   }
-  return dialog.mode === "create" ? findAcknowledgedItem(editor, dialog) !== undefined : false;
+  return dialog.mode === "create"
+    ? findAcknowledgedItem(editor, dialog, locale) !== undefined
+    : false;
 }
 
 export function overviewAcknowledgedItem(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
+  locale: AppLocale = "en",
 ): AcknowledgedOverviewItem | undefined {
-  const acknowledged = findAcknowledgedItem(editor, dialog);
-  return acknowledged !== undefined && overviewSubmittedItemIsCurrent(editor, dialog)
+  const acknowledged = findAcknowledgedItem(editor, dialog, locale);
+  return acknowledged !== undefined && overviewSubmittedItemIsCurrent(editor, dialog, locale)
     ? acknowledged
     : undefined;
 }
@@ -188,24 +203,25 @@ export function findOverviewDraftItem(
 function submissionScopeRecovery(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
+  locale: AppLocale,
 ): string | null {
-  if (dialog.generation !== editor.generation)
-    return "The report draft changed. Your unsaved input is kept below and has not overwritten the new draft.";
+  const t = createTranslatorFor(locale, "leadErrors");
+  if (dialog.generation !== editor.generation) return t("overview.recoveryDraftChanged");
   if (dialog.submission && dialog.submission.receiptScope !== editor.draft.receiptScope)
-    return "The report activation changed. Your unsaved input is kept below and has not overwritten the new draft.";
+    return t("overview.recoveryActivationChanged");
   const recovery = editor.draft.saveRecovery;
   if (
     dialog.submission &&
     recovery?.phase === "reconciliation" &&
     recovery.token === dialog.submission.token
   )
-    return "This update changed while you were editing. Your unsaved input is kept below and has not overwritten those changes.";
+    return t("overview.recoveryChangedWhileEditing");
   return null;
 }
 
-function discardedSaveRecovery(dialog: OverviewItemDialogState): string | null {
+function discardedSaveRecovery(dialog: OverviewItemDialogState, locale: AppLocale): string | null {
   return dialog.submission?.discard?.failed
-    ? "The restoration was not confirmed. Your unsaved input is kept below. Reload the report before trying again."
+    ? createTranslatorFor(locale, "leadErrors")("overview.recoveryRestoreNotConfirmed")
     : null;
 }
 
@@ -213,13 +229,14 @@ export function overviewEditorRecoveryReason(
   editor: ReadyEditor | null,
   dialog: OverviewItemDialogState | null,
   model: StatusOverviewModel,
+  locale: AppLocale = "en",
 ): string | null {
+  const t = createTranslatorFor(locale, "leadErrors");
   if (!dialog) return null;
-  if (!editor || editor.view.viewModel.isReadOnly)
-    return "The report is not editable right now. Your unsaved input is kept below.";
-  const scopeRecovery = submissionScopeRecovery(editor, dialog);
+  if (!editor || editor.view.viewModel.isReadOnly) return t("overview.recoveryNotEditable");
+  const scopeRecovery = submissionScopeRecovery(editor, dialog, locale);
   if (scopeRecovery) return scopeRecovery;
-  if (dialog.submission?.discard) return discardedSaveRecovery(dialog);
+  if (dialog.submission?.discard) return discardedSaveRecovery(dialog, locale);
   const parent =
     dialog.mode === "create"
       ? { kind: dialog.target.unitKind, id: dialog.target.unitId }
@@ -230,46 +247,47 @@ export function overviewEditorRecoveryReason(
       (unit) => unit.kind === parent.kind && unit.id === parent.id && !unit.historical,
     )
   )
-    return "This reporting unit is no longer available. Your unsaved input is kept below.";
+    return t("overview.recoveryUnitUnavailable");
   if (dialog.mode === "create")
-    return dialog.submission && !overviewSubmittedItemIsCurrent(editor, dialog)
-      ? "Your submitted update was not confirmed. It is kept below and has not overwritten the current draft."
+    return dialog.submission && !overviewSubmittedItemIsCurrent(editor, dialog, locale)
+      ? t("overview.recoverySubmittedNotConfirmed")
       : null;
-  return editedItemRecoveryReason(editor, dialog, parent);
+  return editedItemRecoveryReason(editor, dialog, parent, locale);
 }
 
 function editedItemRecoveryReason(
   editor: ReadyEditor,
   dialog: Extract<OverviewItemDialogState, { mode: "edit" }>,
   parent: { readonly kind: "product" | "activity"; readonly id: string },
+  locale: AppLocale,
 ): string | null {
+  const t = createTranslatorFor(locale, "leadErrors");
   const item = findOverviewDraftItem(editor, dialog);
   const expectedWeek = dialog.submission ? dialog.week : dialog.target.source;
-  if (item?.type !== expectedWeek)
-    return "This update is no longer in the selected week. Your unsaved input is kept below.";
+  if (item?.type !== expectedWeek) return t("overview.recoveryNotInSelectedWeek");
   const parentId = parent.kind === "product" ? item.projectId : item.activityId;
-  if (parentId !== parent.id)
-    return "This update has moved to another reporting unit. Your unsaved input is kept below.";
+  if (parentId !== parent.id) return t("overview.recoveryMovedUnit");
   const currentItems =
     expectedWeek === "current"
       ? editor.view.viewModel.ownCurrentWeekItems
       : editor.view.viewModel.ownNextWeekItems;
   const current = currentItems.find((row) => row.id === item.id);
-  const submittedReason = submittedEditRecoveryReason(dialog, current);
+  const submittedReason = submittedEditRecoveryReason(dialog, current, locale);
   if (dialog.submission) return submittedReason;
   const baseline = dialog.promotion?.sourceItem ?? dialog.item;
   if (!current || !overviewItemFieldsUnchanged(baseline, current))
-    return "This update changed while you were editing. Your unsaved input is kept below and has not overwritten those changes.";
+    return t("overview.recoveryChangedWhileEditing");
   return null;
 }
 
 function submittedEditRecoveryReason(
   dialog: Extract<OverviewItemDialogState, { mode: "edit" }>,
   current: KanbanItem | undefined,
+  locale: AppLocale,
 ): string | null {
   return current &&
     dialog.submission &&
     overviewItemFieldsUnchanged(dialog.submission.item, current)
     ? null
-    : "Your submitted update was not confirmed. It is kept below and has not overwritten the current draft.";
+    : createTranslatorFor(locale, "leadErrors")("overview.recoverySubmittedNotConfirmed");
 }

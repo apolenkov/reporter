@@ -3,6 +3,7 @@
 import type { AiProviderControlRead } from "@weeklyreport/shared";
 import { type JSX, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { embeddingDimensionsLabel } from "../ai-provider-configuration-fields.types";
 import { profileLabel } from "./ai-provider-form";
@@ -30,19 +31,24 @@ function RetainedRevisionRow({
   discardPending: boolean;
   onRequest: (action: "restore" | "discard") => void;
 }>) {
+  const t = useTranslations("adminAi");
+  const locale = useAppLocale();
   return (
     <div className="flex flex-col gap-2 border-t border-[var(--color-border)] py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between">
       <div className="text-[var(--color-muted-foreground)]">
         <span className="font-medium text-[var(--color-foreground)]">
-          {profileLabel(revision.generation.profile)}
+          {profileLabel(revision.generation.profile, locale)}
         </span>{" "}
         · {revision.lifecycle} · {revision.embeddings.model} /{" "}
-        {embeddingDimensionsLabel(revision.embeddings.dimensions)}
+        {embeddingDimensionsLabel(revision.embeddings.dimensions, locale)}
         {revision.lifecycle === "preparing" && (
           <span data-testid="ai-retained-preparation-progress">
-            {" "}
-            · {revision.progress.completed}/{revision.progress.total} complete ·{" "}
-            {revision.progress.failed} failed · {revision.progress.elapsedMs} ms
+            {t("diagnostics.retainedProgress", {
+              completed: revision.progress.completed,
+              total: revision.progress.total,
+              failed: revision.progress.failed,
+              elapsedMs: revision.progress.elapsedMs,
+            })}
           </span>
         )}
       </div>
@@ -53,7 +59,7 @@ function RetainedRevisionRow({
           disabled={busy}
           onClick={() => onRequest("restore")}
         >
-          {restorePending ? "Restoring…" : "Restore"}
+          {restorePending ? t("diagnostics.restoring") : t("diagnostics.restore")}
         </button>
       )}
       {(revision.lifecycle === "draft" || revision.lifecycle === "failed") && (
@@ -63,7 +69,7 @@ function RetainedRevisionRow({
           disabled={busy}
           onClick={() => onRequest("discard")}
         >
-          {discardPending ? "Discarding…" : "Discard"}
+          {discardPending ? t("diagnostics.discarding") : t("diagnostics.discard")}
         </button>
       )}
     </div>
@@ -79,6 +85,7 @@ export function AiProviderRetainedRevisions({
   onRestore,
   onDiscard,
 }: AiProviderRetainedRevisionsProps): JSX.Element | null {
+  const t = useTranslations("adminAi");
   const [confirmation, setConfirmation] = useState<{
     action: "restore" | "discard";
     revisionId: string;
@@ -90,13 +97,13 @@ export function AiProviderRetainedRevisions({
     <section className="flex flex-col gap-3 border-t border-[var(--color-border)] pt-4">
       <div>
         <p className="text-xs font-semibold tracking-[0.12em] text-[var(--color-muted-foreground)] uppercase">
-          Previous configurations
+          {t("diagnostics.previousEyebrow")}
         </p>
         <h4 className="mt-1 text-sm font-semibold text-[var(--color-foreground)]">
-          Retained revisions
+          {t("diagnostics.retainedTitle")}
         </h4>
         <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          Restore a previous configuration or discard an unsuccessful attempt.
+          {t("diagnostics.retainedDescription")}
         </p>
       </div>
       {retained.map((revision) => (
@@ -120,15 +127,17 @@ export function AiProviderRetainedRevisions({
         }}
         title={
           confirmation?.action === "restore"
-            ? "Restore AI provider?"
-            : "Discard AI provider attempt?"
+            ? t("diagnostics.restoreTitle")
+            : t("diagnostics.discardTitle")
         }
         description={
           confirmation?.action === "restore"
-            ? "Make this retained configuration active for all users."
-            : "Discard this attempt. Its credential cannot be restored."
+            ? t("diagnostics.restoreDescription")
+            : t("diagnostics.discardDescription")
         }
-        confirmLabel={confirmation?.action === "restore" ? "Restore" : "Discard"}
+        confirmLabel={
+          confirmation?.action === "restore" ? t("diagnostics.restore") : t("diagnostics.discard")
+        }
         variant={confirmation?.action === "discard" ? "destructive" : "default"}
       />
     </section>

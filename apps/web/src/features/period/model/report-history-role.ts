@@ -1,7 +1,8 @@
 import type { Role } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import {
-  isHead,
   isHeadLike,
   isLead as isLeadRole,
   isViewer,
@@ -18,15 +19,9 @@ export function historySearchScope(role: Role | null): SearchScope | null {
   return null;
 }
 
-export function historySearchPlaceholder(role: Role | null): string {
-  if (isLeadRole(role)) return "Search my reports…";
-  if (isViewer(role)) return "Search published reports…";
-  return "Search reports and products…";
-}
-
-export function historySubtitle(role: Role | null): string {
-  if (isLeadRole(role)) return "Your submitted reports and drafts.";
-  if (isHead(role)) return "Compiled group report history.";
-  if (isViewer(role)) return "Published report history.";
-  return "Compiled report history.";
+export function historySearchPlaceholder(role: Role | null, locale: AppLocale = "en"): string {
+  const t = createTranslatorFor(locale, "adminPeriod");
+  if (isLeadRole(role)) return t("history.searchMine");
+  if (isViewer(role)) return t("history.searchPublished");
+  return t("history.searchAll");
 }

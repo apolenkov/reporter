@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import { LANDING_TAGLINES } from "./landing-page.constants";
 import { TAGLINE_FADE_MS, TAGLINE_VISIBLE_MS, TaglineCycler } from "./tagline-cycler";
 
@@ -85,5 +86,19 @@ describe("TaglineCycler", () => {
       vi.advanceTimersByTime(TAGLINE_VISIBLE_MS + 1);
     });
     expect(el).toHaveAttribute("data-visible", "false");
+  });
+
+  it("renders Russian taglines when the active locale is ru", () => {
+    const draw = vi.spyOn(crypto, "getRandomValues").mockReturnValue(new Uint8Array([0x00]));
+    try {
+      render(
+        <I18nProvider initialLocale="ru">
+          <TaglineCycler />
+        </I18nProvider>,
+      );
+      expect(screen.getByRole("paragraph")).toHaveTextContent("Пульс портфеля без лишнего шума.");
+    } finally {
+      draw.mockRestore();
+    }
   });
 });

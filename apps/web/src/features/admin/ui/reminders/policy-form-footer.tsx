@@ -1,5 +1,8 @@
+"use client";
+
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 
 interface PolicyFormFooterProps {
@@ -15,6 +18,7 @@ interface PolicyFormFooterProps {
 }
 
 function ActiveToggle({ form, onChange }: Pick<PolicyFormFooterProps, "form" | "onChange">) {
+  const t = useTranslations("adminOps");
   return (
     <label className="inline-flex items-center gap-2 text-sm">
       <input
@@ -24,15 +28,19 @@ function ActiveToggle({ form, onChange }: Pick<PolicyFormFooterProps, "form" | "
         checked={form.active}
         onChange={(e) => onChange((prev) => ({ ...prev, active: e.target.checked }))}
       />
-      <span>Active</span>
+      <span>{t("reminders.form.activeLabel")}</span>
     </label>
   );
 }
 
-function saveButtonLabel(isSaving: boolean, editing: boolean): string {
-  if (isSaving) return "Saving…";
-  if (editing) return "Save changes";
-  return "Create reminder";
+function saveButtonLabel(
+  isSaving: boolean,
+  editing: boolean,
+  t: AppTranslator<"adminOps">,
+): string {
+  if (isSaving) return t("reminders.form.saving");
+  if (editing) return t("reminders.form.saveChanges");
+  return t("reminders.form.createReminder");
 }
 
 function PolicyFormActions({
@@ -43,6 +51,8 @@ function PolicyFormActions({
   onCancel,
   onSave,
 }: Omit<PolicyFormFooterProps, "form" | "onChange">) {
+  const t = useTranslations("adminOps");
+  const common = useTranslations("common");
   return (
     <div className="flex flex-wrap items-center gap-2 sm:justify-end">
       {!validityValid && validityReason && (
@@ -59,7 +69,7 @@ function PolicyFormActions({
         disabled={isSaving}
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Cancel
+        {common("actions.cancel")}
       </button>
       <button
         type="button"
@@ -68,7 +78,7 @@ function PolicyFormActions({
         data-testid="policy-save-button"
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {saveButtonLabel(isSaving, editing)}
+        {saveButtonLabel(isSaving, editing, t)}
       </button>
     </div>
   );

@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../features/admin", () => ({
   ADMIN_TAB_LABELS: { users: "Users", products: "Products" },
   ADMIN_TABS: ["users", "products"],
+  AdminPageHeading: () => <h1>Admin</h1>,
   AdminPanel: ({
     activeTab,
     productFilter,
@@ -21,7 +22,9 @@ vi.mock("../../../features/admin", () => ({
       data-product-filter={productFilter ?? ""}
     />
   ),
+  AdminTabLabel: ({ tab }: { tab: string }) => <span>{tab}</span>,
   AdminTabsMobileSelect: () => null,
+  AdminTabsNavLabel: () => "Admin sections",
   isAdminTab: (value: string) => ["users", "products"].includes(value),
   JobsTabLabel: () => null,
 }));

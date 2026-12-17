@@ -2,6 +2,8 @@ import { AlertDialog } from "@weeklyreport/ui/components/ui/alert-dialog";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
+
 export type OccupiedWeek = "current" | "next";
 
 export function usePlacementConfirmation(scope: string | null): {
@@ -42,6 +44,8 @@ export function OverviewPlacementConfirmation({
   week: OccupiedWeek | null | undefined;
   choose: (accept: boolean) => void;
 }): JSX.Element | null {
+  const t = useTranslations("leadRecords");
+  const common = useTranslations("common");
   if (!week) return null;
   const current = week === "current";
   return (
@@ -55,24 +59,28 @@ export function OverviewPlacementConfirmation({
         <AlertDialog.Overlay className="fixed inset-0 z-(--layer-overlay) bg-overlay" />
         <AlertDialog.Content className="fixed top-1/2 left-1/2 z-(--layer-dialog) w-[min(24rem,95vw)] -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-card p-4 shadow-md">
           <AlertDialog.Title>
-            {current ? "Already in This week" : "Already planned in Next week"}
+            {current
+              ? t("overview.placement.alreadyThisWeek")
+              : t("overview.placement.alreadyNextWeek")}
           </AlertDialog.Title>
           <AlertDialog.Description>
             {current
-              ? "Nothing was moved: This week already has this item."
-              : "Bring the existing Next week record into This week?"}
+              ? t("overview.placement.nothingMovedThis")
+              : t("overview.placement.bringExisting")}
           </AlertDialog.Description>
           <div className="flex justify-end gap-2">
             {!current && (
               <AlertDialog.Cancel asChild>
                 <Button variant="ghost" onClick={() => choose(false)}>
-                  Cancel
+                  {common("actions.cancel")}
                 </Button>
               </AlertDialog.Cancel>
             )}
             <AlertDialog.Action asChild>
               <Button onClick={() => choose(true)}>
-                {current ? "Use the This week item" : "Bring into This week"}
+                {current
+                  ? t("overview.placement.useThisWeek")
+                  : t("overview.placement.bringIntoThisWeek")}
               </Button>
             </AlertDialog.Action>
           </div>

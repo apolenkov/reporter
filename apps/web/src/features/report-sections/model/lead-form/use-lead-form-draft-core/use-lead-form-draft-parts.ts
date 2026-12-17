@@ -12,6 +12,8 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { useAppLocale } from "../../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../../i18n/translate";
 import { mutationErrorMessage } from "../../../../../shared/lib/errors/mutation-error-message";
 import type { DraftSaveContent } from "../../lead-form-2/lead-section-draft-payload";
 import { sectionToDraftPayload } from "../../lead-form-2/lead-section-draft-payload";
@@ -84,23 +86,21 @@ export function useConflictReload(
   refetchSection: () => Promise<unknown>,
   captureGeneration: ReturnType<typeof useGenerationCapture>,
 ): () => void {
+  const locale = useAppLocale();
   return useCallback(() => {
+    const t = createTranslatorFor(locale, "leadHeader");
     const isCurrent = captureGeneration();
     if (!isCurrent) return;
     void refetchSection()
       .then(() => {
         if (!isCurrent()) return;
-        toast.error(
-          "This section was changed elsewhere. Reloaded the latest version — re-apply your changes and save again.",
-        );
+        toast.error(t("toasts.sectionChangedReloaded"));
       })
       .catch(() => {
         if (!isCurrent()) return;
-        toast.error(
-          "This section was changed elsewhere. Reload failed — refresh the page and re-apply your changes.",
-        );
+        toast.error(t("toasts.sectionChangedReloadFailed"));
       });
-  }, [captureGeneration, refetchSection]);
+  }, [captureGeneration, locale, refetchSection]);
 }
 
 export function useDraftPayload(
@@ -113,11 +113,10 @@ export function useDraftPayload(
   return draftPayload;
 }
 
-// A bare browser transport message ("Failed to fetch") is not actionable.
-const SUBMIT_FAILURE_MESSAGE = "Submit failed. Check your connection and try again.";
-
-function submitErrorMessage(error: unknown): string {
-  return mutationErrorMessage(error, SUBMIT_FAILURE_MESSAGE) || SUBMIT_FAILURE_MESSAGE;
+function submitErrorMessage(error: unknown, locale: "ru" | "en"): string {
+  // A bare browser transport message ("Failed to fetch") is not actionable.
+  const fallback = createTranslatorFor(locale, "leadHeader")("toasts.submitFailed");
+  return mutationErrorMessage(error, fallback) || fallback;
 }
 
 export function useGenerationBoundApply(
@@ -165,11 +164,12 @@ export function useDraftSubmit({
   handleConflict,
   setIsSubmitted,
 }: DraftSubmitArgs): () => Promise<SubmitOutcome> {
+  const locale = useAppLocale();
   return useCallback(async (): Promise<SubmitOutcome> => {
     if (isOutcomeLocked()) return "not-ready";
     if (!draftPayload) return "no-draft";
     // Readiness names each unfinished record; a submission never drops one.
-    if (unfinishedDraftRecords(draftPayload).length > 0) return "not-ready";
+    if (unfinishedDraftRecords(draftPayload, locale).length > 0) return "not-ready";
     const isCurrent = captureGeneration();
     if (
       !isCurrent ||
@@ -195,7 +195,7 @@ export function useDraftSubmit({
         handleConflict();
         return "conflict";
       }
-      toast.error(submitErrorMessage(error));
+      toast.error(submitErrorMessage(error, locale));
       return "error";
     }
   }, [
@@ -206,6 +206,7 @@ export function useDraftSubmit({
     generation,
     handleConflict,
     isOutcomeLocked,
+    locale,
     setIsSubmitted,
     sectionIdForActions,
     versionRef,

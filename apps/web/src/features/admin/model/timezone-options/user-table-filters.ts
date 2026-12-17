@@ -1,5 +1,7 @@
-import { ROLE_LABEL, sessionRoleSchema } from "@weeklyreport/shared";
+import { sessionRoleSchema } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { AdminGroupView, AdminUserView } from "../admin-types/admin-types";
 
 export type UserRoleFilter = (typeof sessionRoleSchema.options)[number] | "all";
@@ -7,30 +9,42 @@ export type UserRoleFilter = (typeof sessionRoleSchema.options)[number] | "all";
 // uses the "all" literal and is converted at the boundary.
 export type UserGroupFilter = string | null;
 
-export const USER_ROLE_FILTER_OPTIONS: readonly {
-  readonly value: UserRoleFilter;
-  readonly label: string;
-}[] = [
-  { value: "all", label: "All roles" },
-  ...sessionRoleSchema.options.map((role) => ({
-    value: role,
-    label: ROLE_LABEL[role],
-  })),
-];
+export type UserStatusFilter = "active" | "inactive" | "all";
 
-export const USER_STATUS_FILTER_OPTIONS = [
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
-  { value: "all", label: "All" },
-] as const;
+export function userRoleFilterOptions(
+  locale: AppLocale = "en",
+): readonly { readonly value: UserRoleFilter; readonly label: string }[] {
+  const t = createTranslatorFor(locale, "adminCore");
+  const common = createTranslatorFor(locale, "common");
+  return [
+    { value: "all", label: t("users.allRoles") },
+    ...sessionRoleSchema.options.map((role) => ({
+      value: role,
+      label: common(`roles.${role}`),
+    })),
+  ];
+}
 
-export type UserStatusFilter = (typeof USER_STATUS_FILTER_OPTIONS)[number]["value"];
+export const USER_ROLE_FILTER_OPTIONS = userRoleFilterOptions("en");
+
+export function userStatusFilterOptions(
+  locale: AppLocale = "en",
+): readonly { readonly value: UserStatusFilter; readonly label: string }[] {
+  const t = createTranslatorFor(locale, "adminCore");
+  return [
+    { value: "active", label: t("users.statusActive") },
+    { value: "inactive", label: t("users.statusInactive") },
+    { value: "all", label: t("users.statusAll") },
+  ];
+}
 
 export function userGroupFilterOptions(
   groups: readonly AdminGroupView[],
+  locale: AppLocale = "en",
 ): readonly { readonly value: string; readonly label: string }[] {
+  const t = createTranslatorFor(locale, "adminCore");
   return [
-    { value: "all", label: "All groups" },
+    { value: "all", label: t("users.allGroups") },
     ...groups.map((group) => ({ value: group.id, label: group.name })),
   ];
 }
@@ -42,10 +56,11 @@ interface UserTableFilters {
   readonly status: UserStatusFilter;
 }
 
-function matchesSearch(user: AdminUserView, search: string): boolean {
+function matchesSearch(user: AdminUserView, search: string, locale: AppLocale): boolean {
   const needle = search.trim().toLowerCase();
   if (needle === "") return true;
-  return [user.name, user.email, user.role, user.department, user.position ?? ""]
+  const roleLabel = createTranslatorFor(locale, "common")(`roles.${user.role}`);
+  return [user.name, user.email, user.role, roleLabel, user.department, user.position ?? ""]
     .join(" ")
     .toLowerCase()
     .includes(needle);
@@ -54,12 +69,13 @@ function matchesSearch(user: AdminUserView, search: string): boolean {
 export function filterAdminUsers(
   users: readonly AdminUserView[],
   filters: UserTableFilters,
+  locale: AppLocale = "en",
 ): readonly AdminUserView[] {
   return users.filter((user) => {
     if (filters.role !== "all" && user.role !== filters.role) return false;
     if (filters.groupId !== null && user.groupId !== filters.groupId) return false;
     if (filters.status === "active" && !user.isActive) return false;
     if (filters.status === "inactive" && user.isActive) return false;
-    return matchesSearch(user, filters.search);
+    return matchesSearch(user, filters.search, locale);
   });
 }

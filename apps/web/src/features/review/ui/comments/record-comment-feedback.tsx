@@ -3,6 +3,7 @@
 import type { RecordCommentView } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 
 export type CommentFeedback = Readonly<{
@@ -45,12 +46,13 @@ export function CommentDeleteDialog({
   readonly onConfirm: (commentId: string) => void;
   readonly onCancel: () => void;
 }): JSX.Element {
+  const t = useTranslations("leadRecords");
   return (
     <ConfirmDeleteDialog
       open={candidate !== null}
-      title="Delete review comment?"
+      title={t("review.comments.deleteDialogTitle")}
       preview={candidate?.text ?? ""}
-      subtitle={candidate?.reviewerName ?? "Reviewer"}
+      subtitle={candidate?.reviewerName ?? t("shared.feedback.reviewer")}
       isPending={isPending}
       onConfirm={() => {
         if (candidate) onConfirm(candidate.id);

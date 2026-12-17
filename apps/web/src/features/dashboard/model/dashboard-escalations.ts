@@ -1,6 +1,10 @@
 import type { Escalation } from "@weeklyreport/shared";
 import { shortNameFromName } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
+import { stageDisplayName } from "../../../shared/lib/format/stage-label";
+
 // Presentation row for one escalation. Product and author identities remain
 // available for grouping and rendering even when display names collide.
 export interface BlockedAtRiskItem {
@@ -27,30 +31,29 @@ export function groupByProduct(items: readonly BlockedAtRiskItem[]): readonly Pr
   });
 }
 
-// A product-level "flagged red" roll-up has no stage by design, so it reads
-// "Flagged" matches the report accordion's EscalationRow for a product-level
-// roll-up whose absence of a concrete stage is intentional.
-const FLAGGED_STAGE_LABEL = "Flagged";
-
-export function escalationToBlockedItem(escalation: Escalation): BlockedAtRiskItem {
+export function escalationToBlockedItem(
+  escalation: Escalation,
+  locale: AppLocale = "en",
+): BlockedAtRiskItem {
   if (escalation.type === "blocked") {
     return {
       productId: escalation.productId,
       authorId: escalation.authorId,
       severity: "blocked",
       product: escalation.productName,
-      stage: escalation.stageName,
+      stage: stageDisplayName(escalation.stageName, locale),
       assignee: shortNameFromName(escalation.leadName),
       description: escalation.description,
     };
   }
   if (escalation.type === "at_risk") {
+    const flaggedStage = createTranslatorFor(locale, "headDashboard")("escalations.flaggedStage");
     return {
       productId: escalation.productId,
       authorId: escalation.authorId,
       severity: "at-risk",
       product: escalation.productName,
-      stage: escalation.stageName ?? FLAGGED_STAGE_LABEL,
+      stage: escalation.stageName ? stageDisplayName(escalation.stageName, locale) : flaggedStage,
       assignee: shortNameFromName(escalation.leadName),
       description: escalation.description,
     };
@@ -61,7 +64,7 @@ export function escalationToBlockedItem(escalation: Escalation): BlockedAtRiskIt
     authorId: escalation.authorId,
     severity: "at-risk",
     product: escalation.productName,
-    stage: escalation.stageName,
+    stage: stageDisplayName(escalation.stageName, locale),
     assignee: shortNameFromName(escalation.leadName),
     description: escalation.description,
   };

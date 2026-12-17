@@ -1,0 +1,107 @@
+{
+  "history": {
+    "title": "History",
+    "subtitleLead": "Your submitted reports and drafts.",
+    "subtitleHead": "Compiled group report history.",
+    "subtitleViewer": "Published report history.",
+    "subtitleDefault": "Compiled report history.",
+    "summaryLead": "My History Summary",
+    "summaryPortfolio": "Portfolio History Summary"
+  },
+  "latest": {
+    "openingAria": "Opening the status report",
+    "openingText": "Opening the status report…",
+    "unavailableTitle": "Status report unavailable",
+    "unavailableBody": "Could not load the status report.",
+    "tryAgain": "Try again",
+    "emptyTitle": "No status report yet",
+    "emptyBody": "There is no report to show yet."
+  },
+  "preview": {
+    "eyebrow": "Section preview",
+    "subtitle": "Your section as it appears in the head's consolidated report.",
+    "backToForm": "← Back to form"
+  },
+  "viewer": {
+    "workingBanner": "Working report — includes drafts",
+    "stateDraft": "Draft",
+    "stateReopened": "Reopened",
+    "statePublished": "Published",
+    "historyUnavailable": "Period history unavailable",
+    "showingLatest": "Showing the latest {count} periods.",
+    "recordScopeAria": "Record scope"
+  },
+  "shell": {
+    "statusReport": "Status Report",
+    "portfolioReport": "Portfolio report",
+    "loadingStatusReportAria": "Loading status report",
+    "lifecycleArchived": "Archived",
+    "lifecyclePublished": "Published",
+    "lifecycleLive": "Live",
+    "submittedBadge": "{lifecycle} · {submitted}/{total} Submitted",
+    "publishRequirementHint": "Publish requires at least one submitted section.",
+    "archive": "Archive",
+    "archiving": "Archiving…",
+    "restore": "Restore",
+    "restoring": "Restoring…",
+    "archiveAria": "Move this report to the archive",
+    "restoreAria": "Restore this report from the archive",
+    "archivedToast": "Report archived",
+    "archiveFailedToast": "Failed to archive report",
+    "restoredToast": "Report restored",
+    "restoreFailedToast": "Failed to restore report",
+    "loadFailedPrefix": "Failed to load status report",
+    "reviewUnavailableSection": "Review is unavailable for this section.",
+    "reviewUnavailableReport": "Review is unavailable for this report.",
+    "documentTitle": "Week {week}, {range} · {brand}"
+  },
+  "notices": {
+    "notFoundTitle": "Report not found",
+    "notFoundBody": "This link is invalid or the report no longer exists.",
+    "loadFailedTitle": "Report could not be loaded",
+    "loadFailedBody": "A temporary problem prevented loading this report. Refresh the page to try again.",
+    "noPeriodTitle": "No active reporting period",
+    "noPeriodBody": "Ask an admin to open a new period to start collecting status reports."
+  },
+  "content": {
+    "sectionsTitle": "Sections",
+    "sectionsAria": "Report sections",
+    "emptyTitle": "No report content for {periodLabel}",
+    "emptySubmittedBody": "Submitted sections contain no report content.",
+    "emptyNoneBody": "No sections have been submitted for this period.",
+    "viewHistoryLink": "View report history →"
+  },
+  "portfolio": {
+    "reportersOverview": "Reporters Overview",
+    "portfolioOverview": "Portfolio Overview",
+    "countReporters": "{count, plural, one {# reporter} other {# reporters}}",
+    "countProducts": "{count, plural, one {# product} other {# products}}",
+    "subtitleLead": "Each reporter's contribution — open their section below.",
+    "subtitleProduct": "Status across all authors, whatever the Sections filter shows. Products with content open detailed sections.",
+    "jumpToLeadTitle": "Jump to {name}'s section",
+    "openProductTitle": "Open {name} details",
+    "cardCounts": "{current} current · {next} next · {risks, plural, one {# risk} other {# risks}}",
+    "noUpdates": "No updates",
+    "unassigned": "Unassigned",
+    "unknown": "Unknown",
+    "submissionSummary": "{submitted}/{total} submitted",
+    "riskSummaryText": "{risk} — Impact: {impact} — Mitigation: {mitigation}"
+  },
+  "accordion": {
+    "priority": "Priority {rank}",
+    "flagged": "Flagged",
+    "decision": "Decision",
+    "currentWeek": "Current Week",
+    "nextWeek": "Next Week",
+    "risksAndBlockers": "Risks & Blockers",
+    "decisions": "Decisions",
+    "itemCount": "{count, plural, one {# item} other {# items}}"
+  },
+  "autosave": {
+    "failure": "Autosave failed. Check your connection and use Save to retry."
+  },
+  "activityRecords": {
+    "detailsUnavailable": "Activity details unavailable",
+    "detailsUnavailableNote": "These saved records no longer have activity details in this section."
+  }
+}

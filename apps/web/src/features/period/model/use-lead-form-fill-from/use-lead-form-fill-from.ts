@@ -3,6 +3,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { LeadFormGeneration } from "../../../report-sections";
 import type { LeadFormWritePort } from "../../../report-sections/client";
 import { isLeadFormWriteConflict, useGenerationState } from "../../../report-sections/client";
@@ -67,19 +68,20 @@ export function useLeadFormFillFrom({
   cancelPendingFillFrom: () => void;
   fillFromPending: boolean;
 } {
+  const t = useTranslations("leadPeriod");
   const fillFrom = async (input: FillFromInput) => {
     try {
       const result = await writePort.fillFrom(input);
       // Adopt the authoritative result as a self-write so the follow-up refetch
       // is not misreported as an external conflict.
       if (result.section) onFilled(result.section);
-      toast.success("Form filled from selected period");
+      toast.success(t("errors.fillSuccess"));
     } catch (error: unknown) {
       if (isLeadFormWriteConflict(error)) {
         onConflict();
         return;
       }
-      const message = error instanceof Error ? error.message : "Fill from failed";
+      const message = error instanceof Error ? error.message : t("errors.fillFailed");
       toast.error(message);
       throw error instanceof Error ? error : new Error(message);
     }

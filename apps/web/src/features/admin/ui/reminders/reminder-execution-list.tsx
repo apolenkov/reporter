@@ -1,5 +1,8 @@
+"use client";
+
 import { type JSX, useId } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatDateTime } from "../../../../shared/lib/format/format-date";
 import type { AdminReminderExecutionView } from "../../model/admin-types/admin-types";
 
@@ -7,12 +10,12 @@ interface ReminderExecutionListProps {
   readonly executions: readonly AdminReminderExecutionView[];
 }
 
-const STATUS_LABELS: Record<AdminReminderExecutionView["status"], string> = {
-  queued: "Queued",
-  sending: "Sending",
-  sent: "Sent",
-  failed: "Failed",
-};
+const STATUS_KEYS = {
+  queued: "reminders.executions.statusQueued",
+  sending: "reminders.executions.statusSending",
+  sent: "reminders.executions.statusSent",
+  failed: "reminders.executions.statusFailed",
+} as const satisfies Record<AdminReminderExecutionView["status"], string>;
 
 function statusClass(status: AdminReminderExecutionView["status"]): string {
   switch (status) {
@@ -30,21 +33,23 @@ function statusClass(status: AdminReminderExecutionView["status"]): string {
 const HEAD_CELL_CLASS = "px-3 py-3 font-semibold text-[var(--color-foreground)]";
 
 function ExecutionRow({ execution }: { readonly execution: AdminReminderExecutionView }) {
+  const t = useTranslations("adminOps");
+  const locale = useAppLocale();
   return (
     <tr data-testid={`reminder-execution-${execution.id}`}>
       <td className="px-3 py-3 text-[var(--color-foreground)]">{execution.recipientEmail}</td>
       <td className="whitespace-nowrap px-3 py-3 text-[var(--color-muted-foreground)]">
-        {formatDateTime(execution.scheduledFor)}
+        {formatDateTime(execution.scheduledFor, locale)}
       </td>
       <td className="px-3 py-3">
         <span
           className={`inline-flex rounded-[var(--radius-pill)] px-2 py-1 text-xs font-semibold ${statusClass(execution.status)}`}
         >
-          {STATUS_LABELS[execution.status]}
+          {t(STATUS_KEYS[execution.status])}
         </span>
       </td>
       <td className="whitespace-nowrap px-3 py-3 text-[var(--color-muted-foreground)]">
-        {execution.sentAt ? formatDateTime(execution.sentAt) : "—"}
+        {execution.sentAt ? formatDateTime(execution.sentAt, locale) : "—"}
       </td>
       <td
         className={`max-w-[18rem] px-3 py-3 ${execution.errorMessage ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"}`}
@@ -56,6 +61,7 @@ function ExecutionRow({ execution }: { readonly execution: AdminReminderExecutio
 }
 
 export function ReminderExecutionList({ executions }: ReminderExecutionListProps): JSX.Element {
+  const t = useTranslations("adminOps");
   const scrollHintId = useId();
   return (
     <section
@@ -68,20 +74,20 @@ export function ReminderExecutionList({ executions }: ReminderExecutionListProps
             id="reminder-execution-heading"
             className="text-base font-semibold text-[var(--color-foreground)]"
           >
-            Delivery activity
+            {t("reminders.executions.heading")}
           </h2>
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Recent reminder attempts and their confirmed delivery state.
+            {t("reminders.executions.description")}
           </p>
         </div>
         <span className="text-xs text-[var(--color-muted-foreground)]">
-          {executions.length} {executions.length === 1 ? "execution" : "executions"}
+          {t("reminders.executions.count", { count: executions.length })}
         </span>
       </div>
 
       {executions.length === 0 ? (
         <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--color-border)] px-3 py-4 text-sm text-[var(--color-muted-foreground)]">
-          No reminder deliveries yet.
+          {t("reminders.executions.empty")}
         </p>
       ) : (
         <>
@@ -89,33 +95,33 @@ export function ReminderExecutionList({ executions }: ReminderExecutionListProps
             id={scrollHintId}
             className="mb-2 text-xs text-[var(--color-muted-foreground)] lg:hidden"
           >
-            <span aria-hidden="true">↔</span> Scroll horizontally to see all columns.
+            <span aria-hidden="true">↔</span> {t("reminders.executions.scrollHint")}
           </p>
           <div
             role="region"
-            aria-label="Reminder delivery activity table"
+            aria-label={t("reminders.executions.tableAria")}
             aria-describedby={scrollHintId}
             tabIndex={0}
             className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
           >
             <table className="w-full min-w-[44rem] text-left text-sm">
-              <caption className="sr-only">Reminder delivery activity</caption>
+              <caption className="sr-only">{t("reminders.executions.caption")}</caption>
               <thead>
                 <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
                   <th scope="col" className={HEAD_CELL_CLASS}>
-                    Recipient
+                    {t("reminders.executions.colRecipient")}
                   </th>
                   <th scope="col" className={HEAD_CELL_CLASS}>
-                    Scheduled
+                    {t("reminders.executions.colScheduled")}
                   </th>
                   <th scope="col" className={HEAD_CELL_CLASS}>
-                    Status
+                    {t("reminders.executions.colStatus")}
                   </th>
                   <th scope="col" className={HEAD_CELL_CLASS}>
-                    Sent
+                    {t("reminders.executions.colSent")}
                   </th>
                   <th scope="col" className={HEAD_CELL_CLASS}>
-                    Error
+                    {t("reminders.executions.colError")}
                   </th>
                 </tr>
               </thead>

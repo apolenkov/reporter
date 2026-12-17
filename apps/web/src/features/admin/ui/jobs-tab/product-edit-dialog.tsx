@@ -3,6 +3,7 @@
 import { MAX_PRODUCTS_PER_LEAD, shortName } from "@weeklyreport/shared";
 import { type JSX, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
@@ -33,10 +34,11 @@ function ProductNameField({
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
+  const t = useTranslations("adminCore");
   return (
     <div>
       <label htmlFor="product-name" className={FIELD_LABEL_CLASS}>
-        Product Name
+        {t("products.fieldName")}
       </label>
       <input
         id="product-name"
@@ -65,6 +67,7 @@ function LeadOwnerField({
   readonly retainedOwner: AdminUserView | undefined;
   readonly leadProductCount: number;
 }) {
+  const t = useTranslations("adminCore");
   // A stored owner id that neither active leads nor a retained deactivated
   // owner still claims (e.g. a users refetch mid-draft) keeps the select's
   // value via a disabled option — otherwise the DOM would silently display
@@ -74,7 +77,7 @@ function LeadOwnerField({
   return (
     <div>
       <label htmlFor="product-lead" className={FIELD_LABEL_CLASS}>
-        Reporter
+        {t("products.fieldReporter")}
       </label>
       <select
         id="product-lead"
@@ -87,7 +90,7 @@ function LeadOwnerField({
       >
         {value === "" && (
           <option value="" disabled>
-            Select reporter…
+            {t("products.selectReporter")}
           </option>
         )}
         {/* A deactivated current owner is absent from `leads` (active-only):
@@ -100,7 +103,7 @@ function LeadOwnerField({
         )}
         {missingOwner && (
           <option value={value} disabled>
-            Unavailable reporter — reselect
+            {t("products.unavailableReporter")}
           </option>
         )}
         {leads.map((lead) => (
@@ -113,7 +116,7 @@ function LeadOwnerField({
         className="mt-1.5 text-xs text-[var(--color-muted-foreground)]"
         data-testid="lead-product-count"
       >
-        {leadProductCount} of {MAX_PRODUCTS_PER_LEAD} products
+        {t("products.leadProductCount", { count: leadProductCount, max: MAX_PRODUCTS_PER_LEAD })}
       </p>
       {leadProductCount >= MAX_PRODUCTS_PER_LEAD ? (
         <p
@@ -121,7 +124,7 @@ function LeadOwnerField({
           data-testid="lead-product-overcap"
           className="mt-1 text-xs font-medium text-[var(--color-status-at-risk-fg)]"
         >
-          At or above the recommended {MAX_PRODUCTS_PER_LEAD}-product limit — you can still save.
+          {t("products.leadProductOvercap", { max: MAX_PRODUCTS_PER_LEAD })}
         </p>
       ) : null}
     </div>
@@ -143,10 +146,11 @@ function ProductFormFields({
   readonly leadProductCount: number;
   readonly isSaving: boolean;
 }) {
+  const t = useTranslations("adminCore");
   return (
     <fieldset
       disabled={isSaving}
-      aria-label="Product fields"
+      aria-label={t("products.fieldsAria")}
       className="mt-4 min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto pr-1"
     >
       <ProductNameField value={form.name} onChange={(name) => onFormChange({ ...form, name })} />
@@ -173,6 +177,7 @@ export function ProductEditDialog({
   onSave,
   onClose,
 }: ProductEditDialogProps): JSX.Element {
+  const t = useTranslations("adminCore");
   const surfaceRef = useRef<HTMLDivElement>(null);
   const closeIfIdle = () => {
     if (!isSaving) onClose();
@@ -187,7 +192,7 @@ export function ProductEditDialog({
     containerRef: surfaceRef,
   });
 
-  const dialogTitle = editingProduct ? "Edit product" : "Add product";
+  const dialogTitle = editingProduct ? t("products.editTitle") : t("products.addTitle");
   return (
     <DialogSurface
       surfaceRef={surfaceRef}
@@ -214,7 +219,7 @@ export function ProductEditDialog({
           isSaving={isSaving}
         />
         <AdminEntityDialogActions
-          saveLabel={editingProduct !== null ? "Save changes" : "Add product"}
+          saveLabel={editingProduct !== null ? t("products.saveChanges") : t("products.addTitle")}
           isSaving={isSaving}
           canSave={canSave}
           onClose={closeIfIdle}

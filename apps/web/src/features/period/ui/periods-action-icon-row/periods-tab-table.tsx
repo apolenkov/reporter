@@ -3,6 +3,7 @@
 import type { PeriodListItem, PeriodState } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import {
   formatDateWithYear,
   formatPeriodRangeWithYear,
@@ -15,17 +16,24 @@ export interface PeriodTableProps extends PeriodActionHandlers {
   readonly testIdPrefix: "active" | "archive";
 }
 
-const PERIOD_COLUMN_HEADINGS = ["Period", "State", "Progress", "Deadline"] as const;
-
 function PeriodTableHeaderRow() {
+  const t = useTranslations("adminPeriod");
+  const headings = [
+    t("table.colPeriod"),
+    t("table.colState"),
+    t("table.colProgress"),
+    t("table.colDeadline"),
+  ];
   return (
     <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-      {PERIOD_COLUMN_HEADINGS.map((heading) => (
+      {headings.map((heading) => (
         <th key={heading} className="px-4 py-3 font-semibold text-[var(--color-foreground)]">
           {heading}
         </th>
       ))}
-      <th className="px-4 py-3 text-right font-semibold text-[var(--color-foreground)]">Actions</th>
+      <th className="px-4 py-3 text-right font-semibold text-[var(--color-foreground)]">
+        {t("table.colActions")}
+      </th>
     </tr>
   );
 }
@@ -52,10 +60,11 @@ export function PeriodTable({ rows, testIdPrefix, ...actions }: PeriodTableProps
 
 // State pill plus the "reopened" marker — the only cell with two signals.
 function PeriodStateCell({ row }: { readonly row: PeriodListItem }) {
+  const t = useTranslations("adminPeriod");
   return (
     <td className="min-w-0 px-3 py-1 sm:px-4 sm:py-3">
       <span className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)] sm:hidden">
-        State
+        {t("table.colState")}
       </span>
       <StateBadge state={row.periodState} />
       {row.periodStatus === "reopened" && (
@@ -67,7 +76,7 @@ function PeriodStateCell({ row }: { readonly row: PeriodListItem }) {
           }}
           data-testid={`periods-row-${row.id}-reopened-badge`}
         >
-          reopened
+          {t("table.reopenedBadge")}
         </span>
       )}
     </td>
@@ -82,6 +91,8 @@ function PeriodRow({
   readonly row: PeriodListItem;
   readonly testIdPrefix: "active" | "archive";
 } & Omit<PeriodTableProps, "rows" | "testIdPrefix">) {
+  const t = useTranslations("adminPeriod");
+  const locale = useAppLocale();
   return (
     <tr
       data-testid={`periods-${testIdPrefix}-row-${row.id}`}
@@ -90,22 +101,22 @@ function PeriodRow({
     >
       <td className="col-span-2 min-w-0 px-3 py-1 font-medium text-[var(--color-foreground)] sm:min-w-48 sm:px-4 sm:py-3">
         <span className="block break-words">
-          {row.weekLabel ?? formatWeekLabel(row.periodStart)}
+          {row.weekLabel ?? formatWeekLabel(row.periodStart, locale)}
         </span>
         <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">
-          {formatPeriodRangeWithYear(row.periodStart, row.periodEnd)}
+          {formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale)}
         </span>
       </td>
       <PeriodStateCell row={row} />
       <td className="min-w-0 px-3 py-1 sm:px-4 sm:py-3">
         <span className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)] sm:hidden">
-          Progress
+          {t("table.colProgress")}
         </span>
         <ProgressBadge submitted={row.submittedCount} total={row.totalCount} rowId={row.id} />
       </td>
       <td className="col-span-2 min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3">
-        <span className="mb-1 block text-xs font-semibold sm:hidden">Deadline</span>
-        {row.deadline === null ? "No deadline" : formatDateWithYear(row.deadline)}
+        <span className="mb-1 block text-xs font-semibold sm:hidden">{t("table.colDeadline")}</span>
+        {row.deadline === null ? t("table.noDeadline") : formatDateWithYear(row.deadline, locale)}
       </td>
       <td className="col-span-2 min-w-0 px-3 pb-1 pt-3 text-left sm:px-4 sm:py-3 sm:text-right">
         <ActionIconRow row={row} {...actions} />
@@ -138,14 +149,28 @@ const CHIP_TONE = {
   },
 } as const;
 
-const STATE_BADGE_STYLES: Record<PeriodState, { bg: string; text: string; label: string }> = {
-  scheduled: { ...CHIP_TONE.neutral, label: "scheduled" },
-  open: { ...CHIP_TONE.brand, label: "open" },
-  published: { ...CHIP_TONE.violet, label: "published" },
-  archived: { ...CHIP_TONE.muted, label: "archived" },
+const STATE_BADGE_STYLES: Record<PeriodState, { bg: string; text: string }> = {
+  scheduled: CHIP_TONE.neutral,
+  open: CHIP_TONE.brand,
+  published: CHIP_TONE.violet,
+  archived: CHIP_TONE.muted,
 };
 
+function stateLabel(state: PeriodState, t: AppTranslator<"adminPeriod">): string {
+  switch (state) {
+    case "scheduled":
+      return t("table.stateScheduled");
+    case "open":
+      return t("table.stateOpen");
+    case "published":
+      return t("table.statePublished");
+    case "archived":
+      return t("table.stateArchived");
+  }
+}
+
 function StateBadge({ state }: { readonly state: PeriodState }) {
+  const t = useTranslations("adminPeriod");
   const s = STATE_BADGE_STYLES[state];
   return (
     <span
@@ -153,7 +178,7 @@ function StateBadge({ state }: { readonly state: PeriodState }) {
       style={{ backgroundColor: s.bg, color: s.text }}
       data-testid={`state-badge-${state}`}
     >
-      {s.label}
+      {stateLabel(state, t)}
     </span>
   );
 }
@@ -182,6 +207,7 @@ function ProgressBadge({
   readonly total: number;
   readonly rowId: string;
 }) {
+  const t = useTranslations("adminPeriod");
   // Edge case: total === 0 happens for newly minted periods before the
   // auto-creator provisioned the per-lead sections. Show `—` so the row
   // doesn't claim "0/0 complete" — that would imply 100% and mislead.
@@ -201,8 +227,8 @@ function ProgressBadge({
   const pending = total - submitted;
   const tooltipText =
     pending > 0
-      ? `${submitted} of ${total} reporters submitted — ${pending} pending`
-      : `All ${total} reporters submitted`;
+      ? t("table.progressPending", { submitted, total, pending })
+      : t("table.progressAll", { total });
   return (
     <span
       className="inline-flex items-center rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold tabular-nums"

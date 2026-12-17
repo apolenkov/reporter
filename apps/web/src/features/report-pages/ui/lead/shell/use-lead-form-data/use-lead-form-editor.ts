@@ -2,6 +2,7 @@
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import { useAppLocale } from "../../../../../../i18n/provider";
 import {
   buildLeadFormLoadedViewModel,
   type DraftPatch,
@@ -188,6 +189,7 @@ function useLeadFormEditorWithData(
   writePort: LeadFormWritePort,
   data: LeadFormEditorData,
 ): LeadFormEditorHandle {
+  const locale = useAppLocale();
   const isSlidesMode = mode === "slides";
   const generation = data.byPeriodData ? leadFormGenerationOf(data.byPeriodData.section) : null;
   const editing = useLeadFormEditing({
@@ -200,11 +202,12 @@ function useLeadFormEditorWithData(
     data.readState.status === "ready" ? resolveLeadFormLoaded(data, editing.draft.draft) : null;
   const viewModel = loaded
     ? buildLeadFormLoadedViewModel({
-        ...leadFormViewModelInput(data, loaded, editing),
+        ...leadFormViewModelInput(data, loaded, editing, locale),
         draftPersistence: {
           autosave: editing.draft.autosave,
           recovery: editing.draft.saveRecovery,
         },
+        locale,
       })
     : null;
   const quickAdd = useLeadFormQuickAdd({
@@ -230,7 +233,12 @@ function useLeadFormEditorWithData(
       draftSection: loaded.draftSection,
       autosave: draft.autosave,
       submitReadiness: draft.submitReadiness,
-      draftActions: buildDraftActions(draft, editing.addSignals, viewModel, loaded.draftSection),
+      draftActions: buildDraftActions(
+        draft,
+        editing.addSignals,
+        { ...viewModel, locale },
+        loaded.draftSection,
+      ),
       writeActions: editing.writeActions,
       isSlidesMode,
       isSubmitted: editing.isSubmitted,

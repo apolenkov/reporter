@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import type { Product } from "../../report-sections";
 
 interface AddItemButtonProps {
@@ -11,6 +12,7 @@ interface AddItemButtonProps {
 
 // Disabled when no assigned product can seed the create dialog.
 export function AddItemButton({ defaultProduct, onAdd }: AddItemButtonProps): JSX.Element {
+  const t = useTranslations("leadBoard");
   return (
     <div className="flex justify-end">
       <button
@@ -20,11 +22,11 @@ export function AddItemButton({ defaultProduct, onAdd }: AddItemButtonProps): JS
         disabled={!defaultProduct}
         title={
           defaultProduct
-            ? `Add item to ${defaultProduct.name}`
-            : "No products assigned — contact admin"
+            ? t("board.addItemTo", { name: defaultProduct.name })
+            : t("board.noProducts")
         }
       >
-        + Add item
+        {t("board.addItem")}
       </button>
     </div>
   );

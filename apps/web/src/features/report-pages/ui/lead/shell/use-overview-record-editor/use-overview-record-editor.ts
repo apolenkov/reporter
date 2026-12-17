@@ -1,8 +1,14 @@
-import type {
-  DecisionInput,
-  RiskInput,
-  StatusOverviewModel,
-  StatusOverviewRecordTarget,
+import { type RefObject, useEffect, useRef } from "react";
+
+import { useAppLocale } from "../../../../../../i18n/provider";
+import {
+  type DecisionInput,
+  type DraftPatch,
+  type ItemReplyScope,
+  type RiskInput,
+  type StatusOverviewModel,
+  type StatusOverviewRecordTarget,
+  useItemReplyScope,
 } from "../../../../../report-sections";
 import { useRetainedOverviewState } from "../overview-input-provider/overview-input-provider";
 import {
@@ -17,6 +23,7 @@ import {
   type SetOverviewRecord,
 } from "../overview-record-state/overview-record-state";
 import { retryOriginalSave } from "../overview-record-state/overview-save-retry";
+import { type UndoTarget, workSignature } from "../overview-record-state/overview-undo";
 import type { RetainedRecordCopy } from "../retained-record-copy-form/retained-record-copy";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import { useOverviewFocusReturn } from "../use-open-work-register/use-overview-focus-return";
@@ -88,13 +95,14 @@ export function useOverviewRecordEditor(
   reportId: string,
   blocked: boolean,
 ): OverviewRecordEditorResult {
+  const locale = useAppLocale();
   const [state, setState] = useRetainedOverviewState("record", reportId);
   const open = useRecordOpener({ editor, model, state, setState, blocked });
   useOverviewRecordSubmission(editor, state, setState);
   const setError = (message: string | null) =>
     setState((current) => (current ? { ...current, message } : current));
   const submit = () => {
-    if (!state || !editor || overviewRecordScopeReason(editor, state)) return;
+    if (!state || !editor || overviewRecordScopeReason(editor, state, locale)) return;
     const submission = state.submission;
     const discard = submission?.discard;
     if (submission && discard?.notSent) {
@@ -113,10 +121,11 @@ export function useOverviewRecordEditor(
         { setError },
         editor,
         state.submission.discard?.token ?? state.submission.token,
+        locale,
       );
       return;
     }
-    const prepared = prepareOverviewRecord(editor, state);
+    const prepared = prepareOverviewRecord(editor, state, locale);
     if (!prepared.ok) {
       setState({ ...state, errors: prepared.errors });
       return;
@@ -185,4 +194,66 @@ function switchRecordKind({
         stageNames: state.value.stageNames,
       },
     } as OverviewRecordState);
+}
+
+export type Reverse = (editor: ReadyEditor) =>
+  | DraftPatch
+  | { kind: "restore-input"; restore: () => void }
+  | {
+      kind: "restore-outcome";
+      recordId: string;
+      stableId: string;
+      undoEventId: string;
+    }
+  | null;
+
+export interface RestoreConditions {
+  input?: boolean;
+  deletion?: boolean;
+  restoreWeek?: "current" | "next";
+}
+
+export interface ConfirmedUndo extends RestoreConditions {
+  target: UndoTarget;
+  scope: string;
+  signature: string;
+  changed: boolean;
+  reverse: Reverse;
+}
+
+interface UndoOfferRefs {
+  readonly environment: RefObject<{
+    readonly editing: boolean;
+    readonly editingId: string | null;
+    readonly reply: ItemReplyScope | null;
+  }>;
+  readonly offers: RefObject<Set<ConfirmedUndo>>;
+}
+
+export function useUndoOfferRefs(
+  editor: ReadyEditor | null,
+  editing: boolean,
+  editingId: string | null,
+): UndoOfferRefs {
+  const reply = useItemReplyScope();
+  const environment = useRef({ editing, editingId, reply });
+  const offers = useRef(new Set<ConfirmedUndo>());
+  useEffect(() => {
+    environment.current = { editing, editingId, reply };
+    for (const offer of offers.current) {
+      if (
+        editor?.draft.receiptScope !== offer.scope ||
+        workSignature(editor.draft.section, offer.target) !== offer.signature
+      )
+        offer.changed = true;
+    }
+  }, [editor, editing, editingId, reply]);
+  useEffect(() => {
+    const active = offers.current;
+    return () => {
+      for (const offer of active) offer.changed = true;
+      active.clear();
+    };
+  }, []);
+  return { environment, offers };
 }

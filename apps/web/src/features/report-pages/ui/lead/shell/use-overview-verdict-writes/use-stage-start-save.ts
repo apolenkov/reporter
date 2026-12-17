@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import {
   type KanbanItem,
   ownedStagesForProject,
@@ -25,6 +26,7 @@ export function useStageStartSave(
   stageError: string | null;
   save: (item: KanbanItem, action: (item: KanbanItem) => void) => void;
 } {
+  const t = useTranslations("leadErrors");
   const [stageError, setStageError] = useState<string | null>(null);
   const section = editor.draft.section;
   const save = (item: KanbanItem, action: (item: KanbanItem) => void) => {
@@ -33,7 +35,7 @@ export function useStageStartSave(
       item.parent.kind === "product" &&
       !stageStartStillEligible(section, item.parent.id, item.stageNames)
     ) {
-      setStageError("Select currently owned stages. Your input has been retained.");
+      setStageError(t("validation.currentOwnedStages"));
       return;
     }
     setStageError(null);

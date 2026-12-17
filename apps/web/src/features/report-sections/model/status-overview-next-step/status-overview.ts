@@ -8,6 +8,8 @@ import type {
 } from "@weeklyreport/shared";
 import { MS_PER_WEEK } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { formatPeriodRangeWithYear } from "../../../../shared/lib/format/format-date";
 import {
   buildStatusOverviewUnit,
@@ -43,6 +45,7 @@ export interface StatusOverviewProjectionSource {
   readonly previousPlan: StatusOverviewPreviousPlan;
   readonly periods: StatusOverviewPeriodLabels;
   readonly currentItemsEditable: boolean;
+  readonly locale?: AppLocale | undefined;
 }
 
 export type StatusOverviewUnitKind = "product" | "activity";
@@ -159,17 +162,18 @@ export interface StatusOverviewModel {
 export interface StatusOverviewProjectionOptions {
   readonly currentSection?: ReportSectionReadModel | undefined;
   readonly currentItemsEditable?: boolean | undefined;
+  readonly locale?: AppLocale | undefined;
 }
 
-const PREVIOUS_PLAN_UNAVAILABLE_LABEL: Readonly<
+const PREVIOUS_PLAN_UNAVAILABLE_KEY: Readonly<
   Record<
     Extract<LeadStatusOverviewOutput["predecessor"], { availability: "unavailable" }>["reason"],
-    string
+    "ov.pn" | "ov.ps" | "ov.pi"
   >
 > = {
-  no_predecessor: "No previous reporting period",
-  section_unavailable: "No submitted prior plan is available",
-  invalid_published_snapshot: "The published prior plan is unavailable",
+  no_predecessor: "ov.pn",
+  section_unavailable: "ov.ps",
+  invalid_published_snapshot: "ov.pi",
 };
 
 function shiftPeriod(date: Date): Date {
@@ -196,9 +200,9 @@ function withSourceComments(
 
 function overviewCurrentSection(
   output: LeadStatusOverviewOutput,
-  options: StatusOverviewProjectionOptions,
+  options: StatusOverviewProjectionOptions | undefined,
 ): StatusOverviewSection {
-  const draft = options.currentSection;
+  const draft = options?.currentSection;
   if (!draft) return output.current.section;
   return options.currentItemsEditable === true
     ? draft
@@ -207,12 +211,15 @@ function overviewCurrentSection(
 
 function normalizeOverviewInput(
   output: LeadStatusOverviewOutput,
-  options: StatusOverviewProjectionOptions,
+  options: StatusOverviewProjectionOptions | undefined,
+  locale: AppLocale,
 ): StatusOverviewProjectionSource {
   const predecessor = output.predecessor;
+  const t = createTranslatorFor(locale, "leadOverview");
   return {
     currentSection: overviewCurrentSection(output, options),
-    currentItemsEditable: options.currentItemsEditable === true,
+    currentItemsEditable: options?.currentItemsEditable === true,
+    locale,
     previousPlan:
       predecessor.availability === "available"
         ? {
@@ -222,17 +229,22 @@ function normalizeOverviewInput(
           }
         : {
             availability: "unavailable",
-            reason: PREVIOUS_PLAN_UNAVAILABLE_LABEL[predecessor.reason],
+            reason: t(PREVIOUS_PLAN_UNAVAILABLE_KEY[predecessor.reason]),
           },
     periods: {
       previouslyPlanned:
         "periodStart" in predecessor
-          ? formatPeriodRangeWithYear(predecessor.periodStart, predecessor.periodEnd)
+          ? formatPeriodRangeWithYear(predecessor.periodStart, predecessor.periodEnd, locale)
           : null,
-      currentWeek: formatPeriodRangeWithYear(output.current.periodStart, output.current.periodEnd),
+      currentWeek: formatPeriodRangeWithYear(
+        output.current.periodStart,
+        output.current.periodEnd,
+        locale,
+      ),
       nextWeek: formatPeriodRangeWithYear(
         shiftPeriod(output.current.periodStart),
         shiftPeriod(output.current.periodEnd),
+        locale,
       ),
     },
   };
@@ -241,9 +253,9 @@ function normalizeOverviewInput(
 /** Projects the validated wire response into the route-independent Overview UI model. */
 export function projectStatusOverview(
   output: LeadStatusOverviewOutput,
-  options: StatusOverviewProjectionOptions = {},
+  options?: StatusOverviewProjectionOptions,
 ): StatusOverviewModel {
-  const input = normalizeOverviewInput(output, options);
+  const input = normalizeOverviewInput(output, options, options?.locale ?? "en");
   const previousSection =
     input.previousPlan.availability === "available" ? input.previousPlan.section : null;
   const units = (["product", "activity"] as const).flatMap((kind) =>

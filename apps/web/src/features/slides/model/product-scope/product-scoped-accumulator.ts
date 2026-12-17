@@ -1,9 +1,10 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { aggregateTrafficLight, shortNameFromName } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import {
   buildActivityHomeById,
-  CROSS_PRODUCT_LABEL,
+  crossProductLabel,
   makeIdentityResolver,
   SHARED_PRODUCT_ID,
 } from "../product-scoped-activity-home";
@@ -147,24 +148,24 @@ function appendRecord(
 
 function accumulateActivities(
   products: ProductMap,
-  section: ReportSectionReadModel,
-  activityHomeById: ReadonlyMap<string, string>,
-  ownedProducts: ReadonlyMap<string, string>,
+  input: {
+    readonly section: ReportSectionReadModel;
+    readonly activityHomeById: ReadonlyMap<string, string>;
+    readonly ownedProducts: ReadonlyMap<string, string>;
+    readonly sharedLabel: string;
+  },
 ): ProductMap {
+  const { section, activityHomeById, ownedProducts, sharedLabel } = input;
   return [...section.activities].reduce((result, activity) => {
     const home = activityHomeById.get(activity.activityId) ?? SHARED_PRODUCT_ID;
-    return updateProduct(
-      result,
-      home,
-      ownedProducts.get(home) ?? CROSS_PRODUCT_LABEL,
-      (accumulator) =>
-        registerContribution(
-          {
-            ...accumulator,
-            activities: [...accumulator.activities, activity],
-          },
-          section,
-        ),
+    return updateProduct(result, home, ownedProducts.get(home) ?? sharedLabel, (accumulator) =>
+      registerContribution(
+        {
+          ...accumulator,
+          activities: [...accumulator.activities, activity],
+        },
+        section,
+      ),
     );
   }, products);
 }
@@ -173,9 +174,11 @@ function addSection(
   products: ProductMap,
   section: ReportSectionReadModel,
   knownProducts: ReadonlyMap<string, string>,
+  locale: AppLocale,
 ) {
+  const sharedLabel = crossProductLabel(locale);
   const activityHomeById = buildActivityHomeById(section, new Set(knownProducts.keys()));
-  const identityFor = makeIdentityResolver(knownProducts, activityHomeById);
+  const identityFor = makeIdentityResolver(knownProducts, activityHomeById, locale);
   const withProjects = section.projects.reduce(
     (result, project) => addProject(result, project, section),
     products,
@@ -196,7 +199,12 @@ function addSection(
       }),
     withItems,
   );
-  const withActivities = accumulateActivities(withRisks, section, activityHomeById, knownProducts);
+  const withActivities = accumulateActivities(withRisks, {
+    section,
+    activityHomeById,
+    ownedProducts: knownProducts,
+    sharedLabel,
+  });
   return section.decisions.reduce(
     (result, decision) =>
       appendRecord(result, identityFor(decision.productId, decision.activityId), section, {
@@ -228,10 +236,11 @@ function buildProductCatalog(
 
 export function accumulateProductSections(
   sections: readonly ReportSectionReadModel[],
+  locale: AppLocale = "en",
 ): ReadonlyMap<string, ProductAccumulator> {
   const knownProducts = buildProductCatalog(sections);
   return sections.reduce<ProductMap>(
-    (products, section) => addSection(products, section, knownProducts),
+    (products, section) => addSection(products, section, knownProducts, locale),
     new Map(),
   );
 }

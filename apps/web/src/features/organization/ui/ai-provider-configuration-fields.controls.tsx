@@ -1,7 +1,10 @@
+"use client";
+
 import type { AiProviderConnectionRole, AiProviderProfile } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { profileLabel } from "./ai-provider-configuration-fields.types";
 
 export const FIELD_CLASS =
@@ -54,11 +57,17 @@ export function ProfileField({
   busy: boolean;
   onChange: (value: AiProviderProfile) => void;
 }>): JSX.Element {
+  const t = useTranslations("adminAi");
+  const locale = useAppLocale();
   return (
-    <Field label="Provider">
+    <Field label={t("fields.provider")}>
       <select
         name={`${connectionRole}.profile`}
-        aria-label={`${connectionRole === "generation" ? "Generation" : "Embeddings"} provider profile`}
+        aria-label={
+          connectionRole === "generation"
+            ? t("fields.generationProfileAria")
+            : t("fields.embeddingsProfileAria")
+        }
         className={FIELD_CLASS}
         value={value}
         onChange={(event) => onChange(event.target.value as AiProviderProfile)}
@@ -66,7 +75,7 @@ export function ProfileField({
       >
         {profiles.map((profile) => (
           <option key={profile} value={profile}>
-            {profileLabel(profile)}
+            {profileLabel(profile, locale)}
           </option>
         ))}
       </select>
@@ -85,10 +94,13 @@ export function EndpointField({
   busy: boolean;
   onChange: (value: string) => void;
 }>): JSX.Element {
+  const t = useTranslations("adminAi");
   const accessibleLabel =
-    connectionRole === "generation" ? "Generation endpoint" : "Embeddings endpoint";
+    connectionRole === "generation"
+      ? t("fields.generationEndpointAria")
+      : t("fields.embeddingsEndpointAria");
   return (
-    <Field label="Endpoint">
+    <Field label={t("fields.endpoint")}>
       <input
         name={`${connectionRole}.baseUrl`}
         type="url"
@@ -97,43 +109,46 @@ export function EndpointField({
         value={baseUrl}
         onChange={(event) => onChange(event.target.value)}
         disabled={busy}
-        placeholder="https://approved.example.com/v1"
+        placeholder={t("fields.endpointPlaceholder")}
       />
     </Field>
   );
 }
 
 export function CredentialField({
+  name,
   label,
   value,
   configured,
   busy,
   onChange,
 }: Readonly<{
+  name: string;
   label: string;
   value: string;
   configured: boolean;
   busy: boolean;
   onChange: (value: string) => void;
 }>): JSX.Element {
+  const t = useTranslations("adminAi");
   return (
     <Field
       label={label}
-      hint={
-        configured
-          ? "Leave blank to keep the saved credential."
-          : "Encrypted at rest. Diagnostics show a masked suffix."
-      }
+      hint={configured ? t("fields.credentialKeepHint") : t("fields.credentialEncryptHint")}
     >
       <input
-        name={label.toLowerCase().replaceAll(" ", "-")}
+        name={name}
         aria-label={label}
         className={FIELD_CLASS}
         type="password"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={busy}
-        placeholder={configured ? "Saved credential" : "Paste the provider key"}
+        placeholder={
+          configured
+            ? t("fields.credentialSavedPlaceholder")
+            : t("fields.credentialPastePlaceholder")
+        }
         autoComplete="new-password"
       />
     </Field>

@@ -1,6 +1,9 @@
+"use client";
+
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import { PeriodNavigationSkeleton } from "../../../../period";
 import { SlideSkeleton } from "../../../../slides";
 
@@ -9,9 +12,10 @@ import { SlideSkeleton } from "../../../../slides";
 const PORTFOLIO_CARD_COUNT = 15;
 
 function HeaderTitleSkeleton() {
+  const t = useTranslations("headReports");
   return (
     <>
-      <h1 className="sr-only">Status Report</h1>
+      <h1 className="sr-only">{t("shell.statusReport")}</h1>
       <Skeleton aria-hidden="true" className="h-8 w-40" />
     </>
   );
@@ -205,12 +209,13 @@ export function WeeklyReportSkeleton({
   readonly mode?: "form" | "slides";
   readonly audience?: "head" | "viewer";
 }): JSX.Element {
+  const t = useTranslations("headReports");
   return (
     <div
       role="status"
       className="space-y-4"
       aria-busy="true"
-      aria-label="Loading status report"
+      aria-label={t("shell.loadingStatusReportAria")}
       data-testid="weekly-report-skeleton"
       data-layout-key="report-page"
       data-layout-stability="position-width"

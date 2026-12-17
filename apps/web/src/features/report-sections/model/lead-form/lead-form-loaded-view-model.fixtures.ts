@@ -87,6 +87,7 @@ function makeForeignContent(): CrossAuthorContentRow[] {
 }
 
 export function makeInput(overrides: Partial<LeadFormLoadedInput> = {}): LeadFormLoadedInput {
+  const { locale, ...rest } = overrides;
   const section = makeSection();
   return {
     active: section,
@@ -103,7 +104,8 @@ export function makeInput(overrides: Partial<LeadFormLoadedInput> = {}): LeadFor
     isSubmitted: false,
     selectedPeriodId: "",
     showArchivePeriods: false,
-    ...overrides,
+    ...rest,
+    locale: locale ?? "en",
   };
 }
 

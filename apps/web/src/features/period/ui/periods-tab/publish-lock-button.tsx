@@ -3,9 +3,8 @@
 import type { PeriodStatus } from "@weeklyreport/shared";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
-
-export const PUBLISH_REQUIREMENT_HINT = "Publish requires at least one submitted section.";
 
 // A hand-off may only take focus the replaced control dropped. Focus the
 // reviewer moved while the status flip was pending stays where they put it.
@@ -41,6 +40,7 @@ function ReopenPeriodControl({
   readonly isPending: boolean;
   readonly takeFocusRequest: () => boolean;
 }) {
+  const t = useTranslations("adminPeriod");
   const [showReopenDialog, setShowReopenDialog] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -62,7 +62,7 @@ function ReopenPeriodControl({
         className="btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-4 py-1.5 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         onClick={() => setShowReopenDialog(true)}
         disabled={isPending}
-        aria-label="Reopen period"
+        aria-label={t("publishLock.reopenButton")}
       >
         <svg
           viewBox="0 0 24 24"
@@ -77,16 +77,16 @@ function ReopenPeriodControl({
           <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
           <path d="M3 21v-5h5" />
         </svg>
-        Reopen period
+        {t("publishLock.reopenButton")}
       </button>
 
       <ConfirmDeleteDialog
         open={showReopenDialog}
-        title="Reopen this period?"
-        preview="The published report will be unlocked."
-        subtitle="Reporters can edit their sections again. Sections they already submitted return to draft and must be submitted again."
-        consequence="The current published version will be replaced when you publish again."
-        confirmLabel="Reopen"
+        title={t("publishLock.reopenTitle")}
+        preview={t("publishLock.reopenPreview")}
+        subtitle={t("publishLock.reopenSubtitle")}
+        consequence={t("publishLock.reopenConsequence")}
+        confirmLabel={t("publishLock.reopenConfirm")}
         reversible
         onConfirm={handleConfirmReopen}
         onCancel={() => setShowReopenDialog(false)}
@@ -112,25 +112,26 @@ function PublishConfirmDialog({
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
+  const t = useTranslations("adminPeriod");
   return (
     <ConfirmDeleteDialog
       open={open}
-      title="Publish & lock report?"
+      title={t("publishLock.publishTitle")}
       preview={
         pendingCount > 0
-          ? `${pendingCount} of ${totalLeads} reporters haven't submitted yet.`
-          : `All ${totalLeads} reporters have submitted. The report is ready to publish.`
+          ? t("publishLock.publishPendingPreview", { pendingCount, totalLeads })
+          : t("publishLock.publishAllPreview", { totalLeads })
       }
       subtitle={
         [
-          ...(pendingCount > 0
-            ? ["Their sections will appear empty in the published report."]
-            : []),
+          ...(pendingCount > 0 ? [t("publishLock.publishPendingSubtitle")] : []),
           ...(omittedRecordsNote === undefined ? [] : [omittedRecordsNote]),
         ].join(" ") || undefined
       }
-      consequence="Reporters can no longer edit this period."
-      confirmLabel={pendingCount > 0 ? "Publish anyway" : "Publish & lock"}
+      consequence={t("publishLock.publishConsequence")}
+      confirmLabel={
+        pendingCount > 0 ? t("publishLock.publishAnyway") : t("publishLock.publishAndLock")
+      }
       tone="primary"
       showReversibility={false}
       onConfirm={onConfirm}
@@ -147,9 +148,11 @@ export function PublishLockButton({
   onReopen,
   isPending = false,
   canPublish = true,
-  publishDisabledReason = PUBLISH_REQUIREMENT_HINT,
+  publishDisabledReason,
   omittedRecordsNote,
 }: PublishLockButtonProps): JSX.Element {
+  const t = useTranslations("adminPeriod");
+  const resolvedDisabledReason = publishDisabledReason ?? t("publishLock.requirementHint");
   const [showDialog, setShowDialog] = useState(false);
   const publishButtonRef = useRef<HTMLButtonElement>(null);
   const focusPublishRef = useRef(false);
@@ -212,9 +215,9 @@ export function PublishLockButton({
         }}
         disabled={publishDisabled}
         aria-disabled={publishDisabled}
-        title={!canPublish ? publishDisabledReason : undefined}
+        title={!canPublish ? resolvedDisabledReason : undefined}
       >
-        {canPublish ? "Publish & lock" : "Nothing to publish"}
+        {canPublish ? t("publishLock.publishAndLock") : t("publishLock.nothingToPublish")}
       </button>
 
       <PublishConfirmDialog

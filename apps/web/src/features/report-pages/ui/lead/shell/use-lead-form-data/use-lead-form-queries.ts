@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { getClientErrorDetails } from "../../../../../../shared/lib/errors/client-error-reporting";
@@ -54,12 +55,13 @@ export function useLeadFormLoadErrors({
   readonly targetReportId: string | null;
   readonly sessionRole: SessionUser["role"] | null;
 }): void {
+  const t = useTranslations("leadShell");
   useQueryErrorHandler(activeQ, {
     event: "leadForm.activeReport.load_failed",
     component: "LeadForm",
     procedure: "reports.getActive",
     context: { reportId: pinnedReportId ?? null },
-    toastPrefix: "Failed to load active report",
+    toastPrefix: t("queries.failedActive"),
   });
 
   useQueryErrorHandler(byPeriodQ, {
@@ -67,14 +69,14 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "leadForm.byPeriod",
     context: { reportId: targetReportId || null, role: sessionRole },
-    toastPrefix: "Failed to load form",
+    toastPrefix: t("queries.failedForm"),
   });
 
   useQueryErrorHandler(historyQ, {
     event: "leadForm.history.load_failed",
     component: "LeadForm",
     procedure: "reports.myHistory",
-    toastPrefix: "Failed to load history",
+    toastPrefix: t("queries.failedHistory"),
   });
 
   useQueryErrorHandler(viewSettingsQ, {
@@ -82,7 +84,7 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "leadForm.viewSettings",
     context: { reportId: targetReportId || null },
-    toastPrefix: "Failed to load form settings",
+    toastPrefix: t("queries.failedSettings"),
   });
 
   useQueryErrorHandler(crossAuthorsQ, {
@@ -90,7 +92,7 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "leadForm.crossAuthors",
     context: { reportId: targetReportId || null },
-    toastPrefix: "Failed to load cross-author data",
+    toastPrefix: t("queries.failedCrossAuthors"),
   });
 }
 

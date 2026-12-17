@@ -2,11 +2,12 @@
 
 import { type ComponentProps, type ComponentType, type JSX, useId, useState } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { PAUSED_PROGRESS } from "../../../../shared/lib/status/item-progress-presentation";
+import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { AccordionReviewContext } from "../../../review/index";
 import type { ReviewedRow } from "../../../review/index";
 import type { HeadActivityRecords } from "../../model/head-activity-records";
-import { STATUS_BADGE } from "../../model/item-card-style";
 import { deriveItemStatus } from "../../model/item-status/item-status";
 import { sortByPriorityRank } from "../../model/priority/priority-sort";
 import {
@@ -26,6 +27,23 @@ function ReadRow({ children }: ComponentProps<ActivityReviewRow>) {
   return children;
 }
 
+const PROGRESS_LABEL_KEYS = {
+  "in-progress": "progress.inProgress",
+  completed: "progress.done",
+  planned: "progress.planned",
+  paused: "progress.paused",
+  postponed: "progress.postponed",
+} as const;
+
+function itemStatusText(
+  status: ReturnType<typeof deriveItemStatus>,
+  tc: AppTranslator<"common">,
+  locale: ReturnType<typeof useAppLocale>,
+): string {
+  if (status === "at-risk" || status === "blocked") return statusLabel(status, "screen", locale);
+  return tc(PROGRESS_LABEL_KEYS[status]);
+}
+
 function ActivityItem({
   item,
   index,
@@ -39,7 +57,11 @@ function ActivityItem({
   readonly review: AccordionReviewContext | undefined;
   readonly Row: ActivityReviewRow;
 }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  const locale = useAppLocale();
   const status = deriveItemStatus(item);
+  const statusText = itemStatusText(status, tc, locale);
   const projected = {
     id: recordId(item),
     text: item.text,
@@ -62,9 +84,11 @@ function ActivityItem({
             index={index}
             className="select-none text-xs font-semibold tabular-nums leading-none text-[var(--color-muted-foreground)]"
           />
-          {item.priorityRank != null ? <span>Priority {item.priorityRank}</span> : null}
+          {item.priorityRank != null ? (
+            <span>{t("sh.pr", { rank: item.priorityRank })}</span>
+          ) : null}
           <span className={status === "paused" ? PAUSED_PROGRESS.className : undefined}>
-            {status === "paused" ? PAUSED_PROGRESS.label : STATUS_BADGE[status].label}
+            {statusText}
           </span>
         </div>
         <ItemRecordContent item={projected} />
@@ -84,6 +108,7 @@ function ActivityRisk({
   readonly review: AccordionReviewContext | undefined;
   readonly Row: ActivityReviewRow;
 }) {
+  const tc = useTranslations("common");
   const projected = {
     ...risk,
     id: recordId(risk),
@@ -105,7 +130,7 @@ function ActivityRisk({
               : "text-xs text-[var(--color-status-at-risk-fg)]"
           }
         >
-          {risk.severity === "blocked" ? "Blocked" : "At risk"}
+          {risk.severity === "blocked" ? tc("statuses.blocked") : tc("statuses.atRisk")}
         </span>
         <RiskRecordContent risk={projected} />
       </div>
@@ -122,20 +147,25 @@ export function ActivityRecordDetails({
   readonly review?: AccordionReviewContext | undefined;
   readonly Row?: ActivityReviewRow | undefined;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   return (
     <div className="mt-2 min-w-0">
       <button
         type="button"
-        aria-label={`${card.activityName} details for ${card.authorName}`}
+        aria-label={t("ac.df", { name: card.activityName, author: card.authorName })}
         aria-expanded={expanded}
         aria-controls={id}
         onClick={() => setExpanded(!expanded)}
         className="min-h-[var(--touch-target-min)] max-w-full rounded-[var(--radius-sm)] text-left text-xs font-medium text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere]"
       >
-        Current {card.currentItems.length} · Next {card.nextItems.length} · Risks &amp; Blockers{" "}
-        {card.risks.length} · Decisions {card.decisions.length}
+        {t("ac.c", {
+          current: card.currentItems.length,
+          next: card.nextItems.length,
+          risks: card.risks.length,
+          decisions: card.decisions.length,
+        })}
       </button>
       <div id={id} hidden={!expanded}>
         {expanded ? <ActivityRecords card={card} review={review} Row={Row} /> : null}
@@ -153,16 +183,16 @@ function ActivityRecords({
   readonly review: AccordionReviewContext | undefined;
   readonly Row: ActivityReviewRow;
 }) {
+  const t = useTranslations("leadOverview");
+  const itemSections = [
+    { key: "current", label: t("ac.cu"), items: card.currentItems },
+    { key: "next", label: t("ac.nx"), items: card.nextItems },
+  ] as const;
   return (
     <div className="space-y-3 border-t border-[var(--color-border-subtle)] pt-3">
-      {(
-        [
-          ["Current", card.currentItems],
-          ["Next", card.nextItems],
-        ] as const
-      ).map(([label, items]) =>
+      {itemSections.map(({ key, label, items }) =>
         items.length > 0 ? (
-          <section key={label} aria-label={label}>
+          <section key={key} aria-label={label}>
             <h3 className="text-sm font-semibold">{label}</h3>
             {sortByPriorityRank(items).map((item, index) => (
               <ActivityItem
@@ -178,16 +208,16 @@ function ActivityRecords({
         ) : null,
       )}
       {card.risks.length > 0 ? (
-        <section aria-label="Risks & Blockers">
-          <h3 className="text-sm font-semibold">Risks &amp; Blockers</h3>
+        <section aria-label={t("sh.rb")}>
+          <h3 className="text-sm font-semibold">{t("sh.rb")}</h3>
           {card.risks.map((risk) => (
             <ActivityRisk Row={Row} key={risk.id} risk={risk} card={card} review={review} />
           ))}
         </section>
       ) : null}
       {card.decisions.length > 0 ? (
-        <section aria-label="Decisions">
-          <h3 className="text-sm font-semibold">Decisions</h3>
+        <section aria-label={t("ac.dc")}>
+          <h3 className="text-sm font-semibold">{t("ac.dc")}</h3>
           {card.decisions.map((decision) => (
             <Row
               key={recordId(decision)}

@@ -5,6 +5,8 @@ import {
   safeText,
 } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { getPauseReasonError } from "../../../../shared/ui/forms/pause-reason-validation";
 import { deriveItemAlarmFromRisks } from "../../model/alarms/item-alarm";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
@@ -19,12 +21,15 @@ import { IN_PROGRESS_STATUS } from "../item-inline-editor/item-status-choices";
 
 const itemDescriptionSchema = safeText();
 
-function descriptionError(trimmed: string): string | undefined {
-  if (trimmed.length === 0) return "Description is required";
+type LeadOverviewT = ReturnType<typeof createTranslatorFor<"leadOverview">>;
+
+function descriptionError(trimmed: string, t: LeadOverviewT): string | undefined {
+  if (trimmed.length === 0) return t("ed.dr");
   const description = itemDescriptionSchema.safeParse(trimmed);
   if (description.success) return undefined;
-  if (trimmed.length > SAFE_TEXT_MAX_LENGTH)
-    return `Description must be ${SAFE_TEXT_MAX_LENGTH} characters or fewer.`;
+  if (trimmed.length > SAFE_TEXT_MAX_LENGTH) {
+    return t("ed.dt", { limit: SAFE_TEXT_MAX_LENGTH });
+  }
   return description.error.issues[0]?.message;
 }
 
@@ -34,15 +39,17 @@ export function collectItemErrors(args: {
   readonly isActivityParent: boolean;
   readonly availableStages: readonly string[];
   readonly effectiveStageNames: readonly string[];
+  readonly locale?: AppLocale | undefined;
 }): { text?: string; stageNames?: string } {
+  const t = createTranslatorFor(args.locale ?? "en", "leadOverview");
   const stageRequired =
     !args.isActivityParent &&
     args.availableStages.length > 0 &&
     args.effectiveStageNames.length === 0;
-  const textError = descriptionError(args.trimmed);
+  const textError = descriptionError(args.trimmed, t);
   return {
     ...(textError ? { text: textError } : {}),
-    ...(stageRequired ? { stageNames: "Select at least one stage." } : {}),
+    ...(stageRequired ? { stageNames: t("ed.ss") } : {}),
   };
 }
 
@@ -52,13 +59,16 @@ export function collectItemStatusErrors(args: {
   readonly week?: "current" | "next" | undefined;
   readonly trimmedNextStepText: string;
   readonly trimmedPausedReason: string;
+  readonly locale?: AppLocale | undefined;
 }): { nextStepText?: string; pausedReason?: string } {
+  const locale = args.locale ?? "en";
+  const t = createTranslatorFor(locale, "leadOverview");
   const pausedReasonError =
-    args.status === "paused" ? getPauseReasonError(args.trimmedPausedReason) : undefined;
+    args.status === "paused" ? getPauseReasonError(args.trimmedPausedReason, locale) : undefined;
   return {
     ...(Array.from(args.trimmedNextStepText).length > SAFE_TEXT_MAX_LENGTH
       ? {
-          nextStepText: `Next step must be ${SAFE_TEXT_MAX_LENGTH} characters or fewer.`,
+          nextStepText: t("ed.nt", { limit: SAFE_TEXT_MAX_LENGTH }),
         }
       : {}),
     // The server refuses invisible-only text; the editor refuses it too.
@@ -67,12 +77,12 @@ export function collectItemStatusErrors(args: {
       : {}),
     ...(args.status === "completed" && args.trimmedNextStepText.length > 0
       ? {
-          nextStepText: "A completed item cannot have a next step. Resume it or clear the plan.",
+          nextStepText: t("ed.cn"),
         }
       : {}),
     ...(args.week === "next" && args.trimmedNextStepText.length > 0
       ? {
-          nextStepText: "A Next week item cannot have a next step. Clear the plan.",
+          nextStepText: t("ed.nw"),
         }
       : {}),
     // The server's safeText also refuses null bytes and oversized values; the

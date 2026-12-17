@@ -2,6 +2,7 @@
 
 import { type JSX, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
 import { useCurrentUserId } from "../../model/timezone-options/use-current-user-id";
@@ -33,6 +34,7 @@ export function UserEditDialog({
   onSave,
   onClose,
 }: UserEditDialogProps): JSX.Element {
+  const t = useTranslations("adminCore");
   const currentUserId = useCurrentUserId();
   const isOwnAdminRow =
     editingUser !== null && editingUser.id === currentUserId && editingUser.role === "admin";
@@ -50,11 +52,12 @@ export function UserEditDialog({
     containerRef: surfaceRef,
   });
 
+  const dialogTitle = editingUser ? t("users.editTitle") : t("users.addTitle");
   return (
     <UserEditDialogShell
       surfaceRef={surfaceRef}
-      title={editingUser ? "Edit user" : "Add user"}
-      ariaLabel={editingUser ? "Edit user" : "Add user"}
+      title={dialogTitle}
+      ariaLabel={dialogTitle}
       onClose={closeIfIdle}
     >
       <form
@@ -76,7 +79,7 @@ export function UserEditDialog({
         <AdminEntityDialogActions
           canSave={canSave}
           isSaving={isSaving}
-          saveLabel={editingUser ? "Save changes" : "Add user"}
+          saveLabel={editingUser ? t("users.saveChanges") : t("users.addTitle")}
           onClose={closeIfIdle}
         />
       </form>

@@ -1,5 +1,7 @@
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { getRequiredProseError } from "../../../shared/ui/forms/record-prose-validation";
 import type { DecisionEntry, ParentActivityOption, Product } from "../../report-sections";
 import { canonicalStageNames } from "../../report-sections";
@@ -10,20 +12,22 @@ export interface DecisionFieldErrors {
   stageNames?: string;
 }
 
-function decisionImpactError(
-  impact: string,
-  publishedLocked: boolean | undefined,
-  impactOptional: boolean | undefined,
-): DecisionFieldErrors {
-  if (impact.trim().length === 0) {
-    if (publishedLocked === true) {
+function decisionImpactError(args: {
+  readonly impact: string;
+  readonly publishedLocked: boolean | undefined;
+  readonly impactOptional: boolean | undefined;
+  readonly locale: AppLocale;
+  readonly t: ReturnType<typeof createTranslatorFor<"leadPeriod">>;
+}): DecisionFieldErrors {
+  if (args.impact.trim().length === 0) {
+    if (args.publishedLocked === true) {
       return {
-        impact: "This decision has been published. Restore its Impact or enter a new one.",
+        impact: args.t("decision.errorPublishedImpact"),
       };
     }
-    if (impactOptional === true) return {};
+    if (args.impactOptional === true) return {};
   }
-  return decisionProseError("Impact", impact, "impact");
+  return decisionProseError(args.t("decision.fieldImpact"), args.impact, "impact", args.locale);
 }
 
 export function collectDecisionErrors(args: {
@@ -34,12 +38,21 @@ export function collectDecisionErrors(args: {
   // An author's unfinished decision may be saved before its impact is written.
   readonly impactOptional?: boolean;
   readonly publishedLocked?: boolean | undefined;
+  readonly locale?: AppLocale | undefined;
 }): DecisionFieldErrors {
+  const locale = args.locale ?? "en";
+  const t = createTranslatorFor(locale, "leadPeriod");
   const stageRequired = args.availableStages.length > 0 && args.effectiveStageNames.length === 0;
   return {
-    ...decisionProseError("Decision text", args.text, "text"),
-    ...decisionImpactError(args.impact, args.publishedLocked, args.impactOptional),
-    ...(stageRequired ? { stageNames: "Select at least one stage." } : {}),
+    ...decisionProseError(t("decision.fieldText"), args.text, "text", locale),
+    ...decisionImpactError({
+      impact: args.impact,
+      publishedLocked: args.publishedLocked,
+      impactOptional: args.impactOptional,
+      locale,
+      t,
+    }),
+    ...(stageRequired ? { stageNames: t("decision.errorStageRequired") } : {}),
   };
 }
 
@@ -47,8 +60,9 @@ function decisionProseError(
   label: string,
   value: string,
   field: "text" | "impact",
+  locale: AppLocale,
 ): DecisionFieldErrors {
-  const error = getRequiredProseError(value, label, SAFE_TEXT_MAX_LENGTH);
+  const error = getRequiredProseError(value, label, SAFE_TEXT_MAX_LENGTH, locale);
   return error ? { [field]: error } : {};
 }
 

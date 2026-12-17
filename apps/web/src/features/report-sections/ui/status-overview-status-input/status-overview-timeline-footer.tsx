@@ -1,6 +1,7 @@
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type {
   StatusOverviewCreateTarget,
   StatusOverviewRecordTarget,
@@ -41,6 +42,7 @@ export function UnitEntryInput({
   readonly describedBy?: string | undefined;
   readonly readOnly?: boolean;
 }): JSX.Element | null {
+  const locale = useAppLocale();
   if (unit.historical) return null;
   const target: StatusOverviewCreateTarget = { source, unitKind: unit.kind, unitId: unit.id };
   const begin = (text: string) => {
@@ -48,9 +50,9 @@ export function UnitEntryInput({
   };
   return (
     <GrowingTextarea
-      aria-label={overviewEntryLabel(unit.name, source)}
+      aria-label={overviewEntryLabel(unit.name, source, locale)}
       aria-describedby={describedBy}
-      placeholder={entryPlaceholder(source)}
+      placeholder={entryPlaceholder(source, locale)}
       data-overview-focus={source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`}
       readOnly={readOnly}
       onPaste={(event) => {
@@ -89,6 +91,7 @@ export function TimelineEntryLane({
     | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
     | undefined;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   const isEditingHere =
     editorSlot?.mode === "create" &&
     editorSlot.unitKey === unit.key &&
@@ -122,7 +125,7 @@ export function TimelineEntryLane({
           ) : null}
           {needsCurrentItem && (
             <p id={requiredHintId} className="mt-1.5 text-xs text-muted-foreground">
-              Add at least one This week update for {unit.name} before submitting.
+              {t("en.rh", { name: unit.name })}
             </p>
           )}
         </>
@@ -153,6 +156,7 @@ export function StatusOverviewTimelineFooter({
   readonly recordSlot?: StatusOverviewRecordSlot | undefined;
   readonly ownedStageStarts?: readonly string[] | undefined;
 }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   if (recordSlot?.unitKey === unit.key)
     return <div className="min-w-0 px-3 py-2">{recordSlot.content}</div>;
   const gridClass = hidePreviousColumn ? "overview-week-grid-two-col" : TIMELINE_GRID;
@@ -167,13 +171,13 @@ export function StatusOverviewTimelineFooter({
         >
           {unit.columns.currentWeek.items.length === 0 &&
             unit.columns.priorCommitments.items.length === 0 &&
-            "No update this week."}
+            t("ln.nc")}
         </div>
         <div
           data-overview-create-lane="next"
           className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]"
         >
-          {unit.columns.nextWeek.items.length === 0 && "Nothing planned."}
+          {unit.columns.nextWeek.items.length === 0 && t("ln.nt")}
         </div>
       </div>
     );

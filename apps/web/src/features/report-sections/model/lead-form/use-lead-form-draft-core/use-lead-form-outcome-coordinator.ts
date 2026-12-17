@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import type { AppLocale } from "../../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import {
   blockedReasonOf,
   commandError,
@@ -18,7 +20,6 @@ import {
   type ResolvePlanCommandInput,
   type RestorePlanCommandInput,
   resultMatchesScope,
-  WAIT_FOR_OUTCOME,
 } from "../lead-form-outcome-coordinator-helpers";
 import type { LeadFormOutcomeResult } from "../lead-form-write-port/lead-form-write-port";
 
@@ -45,8 +46,6 @@ interface ActiveCommand {
   readonly scopeKey: string;
 }
 
-const SECTION_UNAVAILABLE = "This report section is unavailable.";
-
 // The prepared-request registry is dropped whenever the command scope moves.
 function usePreparedRegistry(scope: OutcomeScope | null) {
   const preparedScopeRef = useRef<string | null>(scope?.key ?? null);
@@ -71,7 +70,12 @@ function usePreparedRegistry(scope: OutcomeScope | null) {
 
 // Single-flight gate: at most one active command per scope, adopted only while
 // that command and its scope are still current.
-function useOutcomeGate(args: OutcomeCoordinatorArgs, scope: OutcomeScope | null) {
+function useOutcomeGate(
+  args: OutcomeCoordinatorArgs,
+  scope: OutcomeScope | null,
+  locale: AppLocale,
+) {
+  const t = useTranslations("leadShell");
   const activeRef = useRef<ActiveCommand | null>(null);
   const liveScopeRef = useRef<OutcomeScope | null>(scope);
   const [pending, setPendingScope] = useState<string | null>(null);
@@ -99,9 +103,9 @@ function useOutcomeGate(args: OutcomeCoordinatorArgs, scope: OutcomeScope | null
     (commandScope: OutcomeScope): symbol => {
       const active = activeRef.current;
       if (active !== null && active.scopeKey === commandScope.key) {
-        throw commandError(WAIT_FOR_OUTCOME);
+        throw commandError(t("outcomes.waitForOutcome"));
       }
-      const reason = blockedReasonOf(args, commandScope, false);
+      const reason = blockedReasonOf(args, commandScope, false, locale);
       if (reason !== null) throw commandError(reason);
 
       const token = Symbol("lead-form-outcome-command");
@@ -109,7 +113,7 @@ function useOutcomeGate(args: OutcomeCoordinatorArgs, scope: OutcomeScope | null
       setPendingScope(commandScope.key);
       return token;
     },
-    [args],
+    [args, locale, t],
   );
 
   const release = useCallback((token: symbol, commandScope: OutcomeScope) => {
@@ -152,7 +156,9 @@ function useOutcomeExecutor(
   args: OutcomeCoordinatorArgs,
   scope: OutcomeScope | null,
   gate: ReturnType<typeof useOutcomeGate>,
+  locale: AppLocale,
 ) {
+  const t = useTranslations("leadShell");
   const prepareRegistry = usePreparedRegistry(scope);
   const { acquire, release, adoptIfCurrent } = gate;
   return useCallback(
@@ -164,7 +170,7 @@ function useOutcomeExecutor(
       send: (prepared: Prepared) => Promise<LeadFormOutcomeResult>,
     ): Promise<LeadFormOutcomeResult> => {
       if (scope === null || args.draftSection === null) {
-        throw commandError(SECTION_UNAVAILABLE);
+        throw commandError(t("outcomes.sectionUnavailable"));
       }
       const token = acquire(scope);
       try {
@@ -172,6 +178,7 @@ function useOutcomeExecutor(
           scope,
           draftSection: args.draftSection,
           version: args.version,
+          locale,
         });
         const result = await send(prepared);
         adoptIfCurrent(result, scope, token);
@@ -180,7 +187,7 @@ function useOutcomeExecutor(
         release(token, scope);
       }
     },
-    [acquire, adoptIfCurrent, args, prepareRegistry, release, scope],
+    [acquire, adoptIfCurrent, args, locale, prepareRegistry, release, scope, t],
   );
 }
 
@@ -191,14 +198,15 @@ function useOutcomeExecutor(
 export function useLeadFormOutcomeCoordinator(
   args: OutcomeCoordinatorArgs,
 ): LeadFormOutcomeActions & { readonly isLocked: () => boolean } {
+  const locale = useAppLocale();
   const scope = useMemo(
     () => outcomeScopeOf(args.generation, args.sectionId, args.draftSection),
     [args.draftSection, args.generation, args.sectionId],
   );
-  const gate = useOutcomeGate(args, scope);
+  const gate = useOutcomeGate(args, scope, locale);
   const { isActiveIn, locallyPending } = gate;
-  const execute = useOutcomeExecutor(args, scope, gate);
-  const blockedReason = blockedReasonOf(args, scope, locallyPending);
+  const execute = useOutcomeExecutor(args, scope, gate, locale);
+  const blockedReason = blockedReasonOf(args, scope, locallyPending, locale);
 
   const resolve = useCallback<LeadFormOutcomeActions["resolve"]>(
     (input, sourceStableId) =>

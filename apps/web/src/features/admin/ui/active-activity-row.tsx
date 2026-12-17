@@ -3,7 +3,7 @@
 import type { ProjectActivity } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
-import { pluralize } from "../../../shared/lib/format/pluralize";
+import { useTranslations } from "../../../i18n/provider";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { AdminUserView } from "../model/admin-types/admin-types";
 import { ActivityLeadsEditor } from "./activities-table/activity-leads-editor";
@@ -34,6 +34,7 @@ function ActivitySummary({
   readonly toggleId: string;
   readonly panelId: string;
 }) {
+  const t = useTranslations("adminCore");
   const linkedNames = activity.linkedProducts.map((link) => link.productName).join(", ");
 
   return (
@@ -43,7 +44,11 @@ function ActivitySummary({
         type="button"
         onClick={() => onToggleExpand(activity.id)}
         className="flex h-7 w-7 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]"
-        aria-label={`${isExpanded ? "Collapse" : "Expand"} reporter attachments for ${activity.name}`}
+        aria-label={
+          isExpanded
+            ? t("activities.collapseLeadsAria", { name: activity.name })
+            : t("activities.expandLeadsAria", { name: activity.name })
+        }
         aria-expanded={isExpanded}
         aria-controls={panelId}
       >
@@ -55,12 +60,16 @@ function ActivitySummary({
             {activity.name}
           </span>
           <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
-            Group: {groupName}
+            {t("activities.groupLabel", { name: groupName })}
           </span>
         </div>
         <span className="break-words text-xs text-[var(--color-muted-foreground)]">
-          {linkedNames ? `Linked products: ${linkedNames}` : "No linked products"}
-          {activity.jiraAccounts.length > 0 ? ` · Jira: ${activity.jiraAccounts.join(", ")}` : ""}
+          {linkedNames
+            ? t("activities.linkedProducts", { names: linkedNames })
+            : t("activities.noLinkedProducts")}
+          {activity.jiraAccounts.length > 0
+            ? t("activities.jiraSuffix", { accounts: activity.jiraAccounts.join(", ") })
+            : ""}
         </span>
       </div>
     </div>
@@ -78,27 +87,29 @@ function ActivityRowActions({
   readonly onArchive: (activity: ProjectActivity) => void;
   readonly isArchiving: boolean;
 }) {
+  const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   return (
     <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        {activity.leadIds.length} {pluralize(activity.leadIds.length, "reporter", "reporters")}
+        {t("activities.reportersCount", { count: activity.leadIds.length })}
       </span>
       <button
         type="button"
         onClick={() => onEdit(activity)}
         className="btn-press inline-flex min-h-[34px] max-md:min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]"
-        aria-label={`Edit ${activity.name}`}
+        aria-label={t("activities.editAria", { name: activity.name })}
       >
-        Edit
+        {common("actions.edit")}
       </button>
       <button
         type="button"
         onClick={() => onArchive(activity)}
         disabled={isArchiving}
         className="btn-press inline-flex min-h-[34px] max-md:min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-muted)] disabled:cursor-not-allowed disabled:opacity-50"
-        aria-label={`Archive ${activity.name}`}
+        aria-label={t("activities.archiveAria", { name: activity.name })}
       >
-        Archive
+        {t("activities.archive")}
       </button>
     </div>
   );

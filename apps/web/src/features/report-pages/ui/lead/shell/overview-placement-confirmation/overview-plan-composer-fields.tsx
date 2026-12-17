@@ -2,6 +2,7 @@
 
 import { type JSX, type RefObject, useEffect, useId, useRef, useState } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import {
   computeEffectiveStageNames,
   ownedStagesForProject,
@@ -21,14 +22,21 @@ export const BUTTON =
 const FIELD =
   "w-full min-h-24 resize-y rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
 export const CHOICES = [
-  { value: "done", label: "Done" },
-  { value: "continue", label: "Continue" },
-  { value: "plan_next", label: "Plan next" },
-  { value: "wont_do", label: "Won't do" },
+  { value: "done" },
+  { value: "continue" },
+  { value: "plan_next" },
+  { value: "wont_do" },
 ] as const;
 export const ACTIVE_ITEM_CHOICES = CHOICES.filter(
   ({ value }) => value === "done" || value === "wont_do",
 );
+
+const CHOICE_LABEL_KEYS = {
+  done: "overview.plan.done",
+  continue: "overview.plan.continue",
+  plan_next: "overview.plan.planNext",
+  wont_do: "overview.plan.wontDo",
+} as const;
 
 export interface ComposerProps {
   readonly state: OverviewPlanState;
@@ -43,6 +51,7 @@ export interface ComposerProps {
 }
 
 function OutcomeDetails({ state, onChange }: Pick<ComposerProps, "state" | "onChange">) {
+  const t = useTranslations("leadRecords");
   const id = useId();
   const { fields, editorAtOpen } = state;
   // Opened once for an unresolved parent; afterwards only the user's own
@@ -55,7 +64,7 @@ function OutcomeDetails({ state, onChange }: Pick<ComposerProps, "state" | "onCh
   return (
     <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className={`${BUTTON} cursor-pointer py-3 text-[var(--color-primary)]`}>
-        Parent and stages
+        {t("overview.plan.parentAndStages")}
       </summary>
       <div className="space-y-3 pt-2">
         <ParentPicker
@@ -83,7 +92,7 @@ function OutcomeDetails({ state, onChange }: Pick<ComposerProps, "state" | "onCh
             availableStages={stages}
             isDeadEnd={stages.length === 0}
             error={undefined}
-            deadEndNotice="No stages are assigned here. Choose another parent or contact your administrator."
+            deadEndNotice={t("overview.plan.noStages")}
             onChange={(stageNames) => onChange({ stageNames })}
           />
         ) : null}
@@ -98,13 +107,15 @@ function outcomeField(outcome: PlanOutcome): "reason" | "planText" | "resultText
   return "resultText";
 }
 
-function outcomeLabel(outcome: PlanOutcome): string {
-  if (outcome === "wont_do") return "Why won't this be done?";
-  if (outcome === "plan_next") return "Next-period commitment";
-  return "This period's update";
+function outcomeLabel(outcome: PlanOutcome, t: AppTranslator<"leadRecords">): string {
+  if (outcome === "wont_do") return t("overview.plan.whyWontDo");
+  if (outcome === "plan_next") return t("overview.plan.nextCommitment");
+  return t("overview.plan.thisUpdate");
 }
 
 function OutcomeFields({ state, onChange }: Pick<ComposerProps, "state" | "onChange">) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   const id = useId();
   const input = useRef<HTMLTextAreaElement>(null);
   const { fields } = state;
@@ -113,7 +124,7 @@ function OutcomeFields({ state, onChange }: Pick<ComposerProps, "state" | "onCha
   }, [fields.outcome]);
   if (fields.outcome === null) return null;
   const field = outcomeField(fields.outcome);
-  const label = outcomeLabel(fields.outcome);
+  const label = outcomeLabel(fields.outcome, t);
   return (
     <div className="space-y-3">
       <div>
@@ -132,7 +143,7 @@ function OutcomeFields({ state, onChange }: Pick<ComposerProps, "state" | "onCha
       {fields.outcome === "continue" ? (
         <div>
           <label htmlFor={`${id}-next`} className="mb-1 block text-sm font-semibold">
-            Next step (optional)
+            {t("overview.plan.nextStepOptional")}
           </label>
           <textarea
             id={`${id}-next`}
@@ -144,12 +155,13 @@ function OutcomeFields({ state, onChange }: Pick<ComposerProps, "state" | "onCha
         </div>
       ) : null}
       {fields.outcome === "plan_next" ? (
-        <p className="text-xs text-[var(--color-muted-foreground)]">{nextPlanHint(state)}</p>
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          {nextPlanHint(state, locale)}
+        </p>
       ) : null}
       {fields.outcome === "wont_do" ? (
         <p className="text-xs text-[var(--color-muted-foreground)]">
-          The reason and author are recorded. You can restore this plan while the section is
-          editable.
+          {t("overview.plan.reasonRecorded")}
         </p>
       ) : null}
       <OutcomeDetails state={state} onChange={onChange} />
@@ -167,9 +179,15 @@ export function OutcomeChoices({
   readonly choices: readonly (typeof CHOICES)[number][];
   readonly firstChoice: RefObject<HTMLButtonElement | null>;
 }): JSX.Element {
+  const t = useTranslations("leadRecords");
+  const choiceLabel = (value: (typeof CHOICES)[number]["value"]) => t(CHOICE_LABEL_KEYS[value]);
   return (
     <>
-      <div role="group" aria-label="Plan outcome" className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={t("overview.plan.planOutcomeAria")}
+        className="flex flex-wrap gap-2"
+      >
         {choices.map((choice, index) => (
           <button
             key={choice.value}
@@ -179,7 +197,7 @@ export function OutcomeChoices({
             className={`${BUTTON} border border-[var(--color-border-strong)] aria-pressed:bg-[var(--color-surface-hover)]`}
             onClick={() => onChoose(choice.value)}
           >
-            {choice.label}
+            {choiceLabel(choice.value)}
           </button>
         ))}
       </div>

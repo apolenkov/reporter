@@ -1,6 +1,9 @@
-import { type Role, ROLE_LABEL } from "@weeklyreport/shared";
+"use client";
+
+import type { Role } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { getLogoHref } from "./nav-active";
 
 const USER_IDENTITY_SLOT_CLASS = "flex min-w-0 max-w-[260px] flex-col justify-center py-3";
@@ -48,6 +51,7 @@ function IdentitySlot({
   readonly identityMeta: string;
   readonly sessionLoading: boolean;
 }) {
+  const t = useTranslations("common");
   if (sessionLoading) {
     return (
       <div className={USER_IDENTITY_SLOT_CLASS} aria-hidden="true">
@@ -59,12 +63,13 @@ function IdentitySlot({
   if (userName === null) return null;
   return (
     <div className={USER_IDENTITY_SLOT_CLASS} data-testid="nav-identity" title={identityMeta}>
-      <span className="min-w-0 max-w-full text-[13px] leading-4 text-[var(--color-foreground)] [overflow-wrap:break-word]">
+      {/* Two lines at most: a long name must not push the page down on phones. */}
+      <span className="line-clamp-2 min-w-0 max-w-full text-[13px] leading-4 text-[var(--color-foreground)] [overflow-wrap:break-word]">
         <span className="font-semibold">{userName}</span>
       </span>
       {role && (
         <span className="text-xs font-semibold text-[var(--color-muted-foreground)] lg:hidden">
-          {ROLE_LABEL[role]}
+          {t(`roles.${role}`)}
         </span>
       )}
       <span className="hidden min-w-0 max-w-full truncate whitespace-nowrap text-xs font-semibold leading-4 text-[var(--color-muted-foreground)] lg:block">

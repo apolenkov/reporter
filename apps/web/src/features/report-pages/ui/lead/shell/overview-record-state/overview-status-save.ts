@@ -1,5 +1,7 @@
 import type { ItemWorkflowStatus } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import type { ItemStatusInput, StatusOverviewItem } from "../../../../../report-sections";
 import { buildSetItemStatusPatch, itemStatusRiskText } from "../../../../../report-sections";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
@@ -14,20 +16,21 @@ interface StatusSaveRequest {
 export function saveOverviewStatus(
   editor: ReadyEditor,
   { item, status, input = {} }: StatusSaveRequest,
+  locale: AppLocale = "en",
 ): Promise<string | null> {
-  if (editor.view.viewModel.isReadOnly)
-    return Promise.resolve("This report is read-only. Reload the report.");
+  const t = createTranslatorFor(locale, "leadErrors");
+  if (editor.view.viewModel.isReadOnly) return Promise.resolve(t("overview.reportReadOnlyReload"));
   const recordId = item.recordId;
   const source =
     typeof recordId === "string"
       ? editor.draft.section.items.find((row) => row.id === recordId)
       : undefined;
   if (!source?.id || source.resolution != null || editor.draft.section.status !== "draft")
-    return Promise.resolve("This update is no longer available. Reload the report.");
+    return Promise.resolve(t("overview.updateNoLongerAvailable"));
   const risk = itemStatusRiskText(editor.draft.section, source);
-  if (risk) return Promise.resolve(`Set by risk: ${risk} — resolve it in Risks & Blockers`);
+  if (risk) return Promise.resolve(t("overview.setByRisk", { risk }));
   const patch = buildSetItemStatusPatch(editor.draft.section, source.id, status, input);
-  if (!patch) return Promise.resolve("Add the required status input, then try again.");
+  if (!patch) return Promise.resolve(t("overview.addStatusInput"));
   editor.draft.apply(patch);
   return Promise.resolve(null);
 }

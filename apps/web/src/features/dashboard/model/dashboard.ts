@@ -7,6 +7,7 @@ import type {
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
 import { type BlockedAtRiskItem, escalationToBlockedItem } from "./dashboard-escalations";
 import { buildKpiData, type KpiData } from "./dashboard-kpi";
 import type { LeadInfo } from "./dashboard-lead-presentation";
@@ -22,6 +23,7 @@ export interface MapWeeklyDashboardArgs {
   readonly weeklyReport: WeeklyReportReadModel;
   // Override `now` for deterministic deadline tests.
   readonly now?: Date;
+  readonly locale?: AppLocale | undefined;
 }
 
 export interface MapReviewDashboardArgs {
@@ -31,6 +33,7 @@ export interface MapReviewDashboardArgs {
   // Override `now` for deterministic queue freshness and ordering tests.
   readonly now?: Date;
   readonly currentUserId?: string;
+  readonly locale?: AppLocale | undefined;
 }
 
 interface MappedDashboard {
@@ -44,7 +47,10 @@ export type MappedWeeklyDashboard = Pick<MappedDashboard, "kpi" | "blockedAtRisk
 
 export type MappedReviewDashboard = Pick<MappedDashboard, "leads" | "pendingLeads">;
 
-function mapBlockedAtRisk(weeklyReport: WeeklyReportReadModel): readonly BlockedAtRiskItem[] {
+function mapBlockedAtRisk(
+  weeklyReport: WeeklyReportReadModel,
+  locale: AppLocale,
+): readonly BlockedAtRiskItem[] {
   const flaggedRedProducts = new Set(
     weeklyReport.escalations.filter((e) => e.type === "at_risk").map((e) => e.productId),
   );
@@ -56,7 +62,7 @@ function mapBlockedAtRisk(weeklyReport: WeeklyReportReadModel): readonly Blocked
   return weeklyReport.escalations
     .filter((e) => e.type !== "at_risk" || !stageKeyedProducts.has(e.productId))
     .map((e) => ({
-      ...escalationToBlockedItem(e),
+      ...escalationToBlockedItem(e, locale),
       ...(flaggedRedProducts.has(e.productId) ? { productFlaggedRed: true } : {}),
     }));
 }
@@ -64,10 +70,11 @@ function mapBlockedAtRisk(weeklyReport: WeeklyReportReadModel): readonly Blocked
 export function mapWeeklyDashboardData({
   weeklyReport,
   now = new Date(),
+  locale = "en",
 }: MapWeeklyDashboardArgs): MappedWeeklyDashboard {
-  const blockedAtRisk = mapBlockedAtRisk(weeklyReport);
+  const blockedAtRisk = mapBlockedAtRisk(weeklyReport, locale);
   return {
-    kpi: buildKpiData(weeklyReport, now, blockedAtRisk),
+    kpi: buildKpiData(weeklyReport, now, blockedAtRisk, locale),
     blockedAtRisk,
   };
 }
@@ -78,11 +85,13 @@ export function mapReviewDashboardData({
   activity,
   now = new Date(),
   currentUserId,
+  locale = "en",
 }: MapReviewDashboardArgs): MappedReviewDashboard {
   const leads = buildLeadInfos({
     review,
     weeklyReport,
     now,
+    locale,
     ...(activity ? { activity } : {}),
     ...(currentUserId ? { currentUserId } : {}),
   });

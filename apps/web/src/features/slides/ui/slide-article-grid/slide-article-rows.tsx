@@ -1,8 +1,10 @@
 import { type JSX, type ReactNode, type RefObject, useId, useRef, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { shortItemLabel } from "../../../../shared/lib/format/short-label";
 import type {
   GridAuthor,
+  GridColumnKey,
   GridRow,
   GridRowEditableRef,
 } from "../../model/slide-grid-authors/slide-grid-model";
@@ -10,7 +12,7 @@ import {
   AuthorBadge,
   StageWatermarks,
   TONE_BORDER,
-  TONE_SR_LABEL,
+  toneSrLabel,
   useHoverTooltip,
 } from "../slide-layout/slide-row-marks";
 
@@ -85,6 +87,8 @@ function RowDetails({
   readonly activatable: boolean;
   readonly onEdit: () => void;
 }) {
+  const t = useTranslations("siteSlides");
+  const tCommon = useTranslations("common");
   return (
     <div
       id={id}
@@ -102,11 +106,14 @@ function RowDetails({
           {activatable && (
             <button
               type="button"
-              aria-label={`Edit ${row.hoverLabel}: ${shortItemLabel(row.text)}`}
+              aria-label={t("rows.editAria", {
+                hoverLabel: row.hoverLabel,
+                excerpt: shortItemLabel(row.text),
+              })}
               onClick={onEdit}
               className="rounded-sm px-1 py-0.5 font-medium text-[var(--color-muted-foreground)] underline-offset-2 hover:text-[var(--color-foreground)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]"
             >
-              Edit
+              {tCommon("actions.edit")}
             </button>
           )}
         </>
@@ -153,17 +160,21 @@ function ItemRow({
   readonly showStages: boolean;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
 }) {
+  const t = useTranslations("siteSlides");
+  const locale = useAppLocale();
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   const bodyRef = useRef<HTMLButtonElement>(null);
-  const srLabel = TONE_SR_LABEL[row.tone];
+  const srLabel = toneSrLabel(row.tone, locale);
   const { activatable, activate } = createRowActivation({
     editableRef: row.editableRef,
     onRowActivate,
   });
   // Keep the card at two lines; pointer hover exposes its status and full text.
   // The metadata rail cannot change the prose's stable left edge.
-  const detailLines = (row.details ?? []).map(({ label, text }) => `${label}: ${text}`);
+  const detailLines = (row.details ?? []).map(({ label, text }) =>
+    t("rows.detailLine", { label, text }),
+  );
   const statusTooltip = useHoverTooltip<HTMLLIElement>(
     [row.hoverLabel, row.text, ...detailLines].join("\n"),
   );
@@ -181,7 +192,11 @@ function ItemRow({
       <div data-testid="slide-row-content" className="min-w-0">
         {/* min-h = 2 lines at 13px x 1.3 line-height. */}
         <RowBody
-          ariaLabel={`${expanded ? "Collapse" : "Expand"} full details for ${row.hoverLabel}: ${row.text}`}
+          ariaLabel={
+            expanded
+              ? t("rows.collapseDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
+              : t("rows.expandDetailsAria", { hoverLabel: row.hoverLabel, text: row.text })
+          }
           controls={detailsId}
           expanded={expanded}
           onEdit={activatable ? activate : undefined}
@@ -211,26 +226,37 @@ export function SlideCell({
   authorsById,
   showStages,
   label,
+  columnKey,
   onRowActivate,
 }: {
   readonly rows: readonly GridRow[];
   readonly authorsById: ReadonlyMap<string, GridAuthor>;
   readonly showStages: boolean;
   readonly label: string;
+  readonly columnKey?: GridColumnKey | undefined;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
 }): JSX.Element {
+  const t = useTranslations("siteSlides");
   if (rows.length === 0) {
+    const emptyAria =
+      columnKey === undefined
+        ? t("columns.emptyAriaFallback", { label })
+        : t(`columns.emptyAria.${columnKey}`);
+    const emptyMobile =
+      columnKey === undefined
+        ? t("columns.emptyMobileFallback", { label: label.toLowerCase() })
+        : t(`columns.emptyMobile.${columnKey}`);
     return (
       <span
         role="img"
-        aria-label={`No ${label}`}
+        aria-label={emptyAria}
         className="text-[13px] text-[var(--color-muted-foreground)]"
       >
         <span aria-hidden="true" className="max-sm:hidden">
           —
         </span>
         <span aria-hidden="true" className="sm:hidden">
-          No {label.toLowerCase()}
+          {emptyMobile}
         </span>
       </span>
     );

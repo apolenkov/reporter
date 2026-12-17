@@ -1,6 +1,9 @@
 "use client";
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
+
 interface StageMultiSelectProps {
   readonly id: string;
   readonly value: readonly string[];
@@ -10,31 +13,52 @@ interface StageMultiSelectProps {
   readonly previewSeverity?: "at-risk" | "blocked" | undefined;
 }
 
-function computeBannerText(
-  selected: readonly string[],
-  previewSeverity: "at-risk" | "blocked",
-): string {
-  const severityLabel = previewSeverity === "blocked" ? "Blocked" : "At risk";
+interface StageScopeLabels {
+  readonly t: AppTranslator<"leadOverview">;
+  readonly tc: AppTranslator<"common">;
+  readonly locale: ReturnType<typeof useAppLocale>;
+}
+
+function computeBannerText({
+  selected,
+  previewSeverity,
+  t,
+  tc,
+  locale,
+}: StageScopeLabels & {
+  readonly selected: readonly string[];
+  readonly previewSeverity: "at-risk" | "blocked";
+}): string {
+  const severityLabel =
+    previewSeverity === "blocked" ? tc("statuses.blocked") : tc("statuses.atRisk");
   const [onlySelected] = selected;
   if (onlySelected === undefined) {
     return "";
   }
   if (selected.length === 1) {
-    return `Stage ${onlySelected} will show as ${severityLabel}.`;
+    return t("ss.s1", { stage: stageDisplayName(onlySelected, locale), severity: severityLabel });
   }
-  return `Selected stages will show as ${severityLabel}.`;
+  return t("ss.s2", { severity: severityLabel });
 }
 
 function isStageSelected(selected: readonly string[], stage: string): boolean {
   return selected.includes(stage);
 }
 
-function deriveStageScopePresentation(
-  selected: readonly string[],
-  previewSeverity: "at-risk" | "blocked" | undefined,
-) {
+function deriveStageScopePresentation({
+  selected,
+  previewSeverity,
+  t,
+  tc,
+  locale,
+}: StageScopeLabels & {
+  readonly selected: readonly string[];
+  readonly previewSeverity: "at-risk" | "blocked" | undefined;
+}) {
   return {
-    bannerText: previewSeverity ? computeBannerText(selected, previewSeverity) : "",
+    bannerText: previewSeverity
+      ? computeBannerText({ selected, previewSeverity, t, tc, locale })
+      : "",
   };
 }
 
@@ -46,6 +70,9 @@ export function StageMultiSelect({
   onChange,
   previewSeverity,
 }: StageMultiSelectProps): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  const locale = useAppLocale();
   // A saved record can outlive the stages it names (an admin may reassign a
   // product stage after the record was written). An unavailable name has no
   // checkbox, so it is shown as a removable chip rather than dropped: the
@@ -60,7 +87,13 @@ export function StageMultiSelect({
   const toggle = (stage: string) =>
     onChange(isSelected(stage) ? value.filter((item) => item !== stage) : [...value, stage]);
 
-  const { bannerText } = deriveStageScopePresentation(selected, previewSeverity);
+  const { bannerText } = deriveStageScopePresentation({
+    selected,
+    previewSeverity,
+    t,
+    tc,
+    locale,
+  });
 
   return (
     <fieldset
@@ -68,9 +101,9 @@ export function StageMultiSelect({
       aria-invalid={error ? "true" : "false"}
     >
       <legend className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]">
-        Stage
+        {t("sh.st")}
       </legend>
-      <StageHelperText id={helperId} />
+      <StageHelperText id={helperId} t={t} />
       {bannerText && <StageScopeBanner text={bannerText} />}
       <StageChoices stages={stages} isSelected={isSelected} onToggle={toggle} />
       {unavailable.length > 0 && (
@@ -88,10 +121,10 @@ export function StageMultiSelect({
   );
 }
 
-function StageHelperText({ id }: { readonly id: string }) {
+function StageHelperText({ id, t }: { readonly id: string; t: AppTranslator<"leadOverview"> }) {
   return (
     <p id={id} className="mb-2 text-xs text-[var(--color-muted-foreground)]">
-      Select at least one assigned stage. A single owned stage is applied automatically.
+      {t("ss.h")}
     </p>
   );
 }
@@ -122,20 +155,25 @@ function UnassignedStageChips({
   readonly stages: readonly string[];
   readonly onRemove: (stage: string) => void;
 }) {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   return (
     <div data-testid="unassigned-stage-chips" className="mt-2 flex flex-wrap gap-2">
-      {stages.map((stage) => (
-        <button
-          key={stage}
-          type="button"
-          aria-label={`Remove ${stage} — no longer assigned`}
-          className={UNASSIGNED_STAGE_CHIP_CLASS}
-          onClick={() => onRemove(stage)}
-        >
-          <span className="truncate">{`${stage} — no longer assigned`}</span>
-          <RemoveIcon />
-        </button>
-      ))}
+      {stages.map((stage) => {
+        const displayName = stageDisplayName(stage, locale);
+        return (
+          <button
+            key={stage}
+            type="button"
+            aria-label={t("ss.ra", { stage: displayName })}
+            className={UNASSIGNED_STAGE_CHIP_CLASS}
+            onClick={() => onRemove(stage)}
+          >
+            <span className="truncate">{t("ss.na", { stage: displayName })}</span>
+            <RemoveIcon />
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -151,19 +189,21 @@ function StageChoices({
   readonly isSelected: (stage: string) => boolean;
   readonly onToggle: (stage: string) => void;
 }) {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   const singleStage = stages.length === 1 ? stages[0] : undefined;
   if (stages.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-muted)] px-3 py-2.5 text-sm text-[var(--color-muted-foreground)]">
-        No assigned stages available.
+        {t("ss.ns")}
       </div>
     );
   }
   if (singleStage) {
     return (
       <div className="inline-flex min-h-[34px] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] px-3 py-1 text-xs font-semibold text-[var(--color-muted-foreground)]">
-        {singleStage}
-        <span className="ml-2 text-xs font-medium">Applied automatically</span>
+        {stageDisplayName(singleStage, locale)}
+        <span className="ml-2 text-xs font-medium">{t("ss.aa")}</span>
       </div>
     );
   }
@@ -192,6 +232,7 @@ function StageChoice({
   readonly checked: boolean;
   readonly onToggle: (stage: string) => void;
 }) {
+  const locale = useAppLocale();
   return (
     <label
       className={`${STAGE_CHOICE_CLASS} ${
@@ -204,7 +245,7 @@ function StageChoice({
         checked={checked}
         onChange={() => onToggle(stage)}
       />
-      {stage}
+      {stageDisplayName(stage, locale)}
     </label>
   );
 }

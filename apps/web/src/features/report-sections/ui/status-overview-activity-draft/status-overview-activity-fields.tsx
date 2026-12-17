@@ -7,8 +7,12 @@ import {
 import { Pencil } from "lucide-react";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { useTranslations } from "../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { useInlineEditUnloadGuard } from "../status-overview/use-inline-edit-unload-guard";
 import { activityDraftDirty, normalize } from "./status-overview-activity-draft";
+import { FieldError } from "./status-overview-additional-updates";
 
 export interface StatusOverviewActivityFieldsValue {
   readonly titleOverride: string | null;
@@ -23,12 +27,15 @@ export interface StatusOverviewActivityFieldsChange {
 
 // Lengths are checked on the trimmed value, as the save schema trims it. Blank
 // clears the field; invisible-only text is refused, as the save schema does.
-function limitError(label: string, value: string, limit: number): string | undefined {
+function limitError(
+  label: string,
+  value: string,
+  limit: number,
+  t: ReturnType<typeof createTranslatorFor<"leadOverview">>,
+): string | undefined {
   const trimmed = value.trim();
   if (trimmed !== "" && !hasVisibleText(trimmed)) return INVISIBLE_TEXT_MESSAGE;
-  return trimmed.length > limit
-    ? `${label} must be ${String(limit)} characters or fewer.`
-    : undefined;
+  return trimmed.length > limit ? t("dr.tl", { label, limit }) : undefined;
 }
 
 interface ActivityFieldErrors {
@@ -37,32 +44,19 @@ interface ActivityFieldErrors {
   readonly invalid: boolean;
 }
 
-export function activityFieldErrors(title: string, description: string): ActivityFieldErrors {
-  const titleError = limitError("Weekly title", title, MAX_ACTIVITY_NAME_LENGTH);
-  const descriptionError = limitError("Description", description, SAFE_TEXT_MAX_LENGTH);
+export function activityFieldErrors(
+  title: string,
+  description: string,
+  locale: AppLocale = "en",
+): ActivityFieldErrors {
+  const t = createTranslatorFor(locale, "leadOverview");
+  const titleError = limitError(t("dr.wt"), title, MAX_ACTIVITY_NAME_LENGTH, t);
+  const descriptionError = limitError(t("sh.d"), description, SAFE_TEXT_MAX_LENGTH, t);
   return {
     titleError,
     descriptionError,
     invalid: titleError !== undefined || descriptionError !== undefined,
   };
-}
-
-function FieldError({
-  id,
-  message,
-}: {
-  readonly id: string;
-  readonly message: string | undefined;
-}): ReactElement | null {
-  return message === undefined ? null : (
-    <span
-      id={id}
-      role="alert"
-      className="mt-1 block text-xs font-normal text-[var(--color-destructive)]"
-    >
-      {message}
-    </span>
-  );
 }
 
 interface ActivityFieldsDraft {
@@ -156,9 +150,10 @@ export function ActivityTitleField({
   readonly error: string | undefined;
   readonly onChange: (next: string) => void;
 }): ReactElement | null {
+  const t = useTranslations("leadOverview");
   return (
     <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
-      Weekly title
+      {t("dr.wt")}
       <input
         type="text"
         name={`activity-title-${activityId}`}
@@ -189,9 +184,10 @@ export function ActivityDescriptionField({
   readonly error: string | undefined;
   readonly onChange: (next: string) => void;
 }): ReactElement | null {
+  const t = useTranslations("leadOverview");
   return (
     <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
-      Description
+      {t("sh.d")}
       <textarea
         name={`activity-description-${activityId}`}
         autoComplete="off"
@@ -227,6 +223,8 @@ export function ActivityFieldActions({
   readonly onCancel: () => void;
   readonly onReset: () => void;
 }): ReactElement | null {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
       <button
@@ -236,7 +234,7 @@ export function ActivityFieldActions({
         data-testid={`activity-fields-save-${activityId}`}
         className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
-        Save weekly fields
+        {t("dr.sv")}
       </button>
       <button
         type="button"
@@ -244,7 +242,7 @@ export function ActivityFieldActions({
         data-testid={`activity-fields-cancel-${activityId}`}
         className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-xs text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
-        Cancel
+        {tc("actions.cancel")}
       </button>
       <button
         type="button"
@@ -252,7 +250,7 @@ export function ActivityFieldActions({
         data-testid={`activity-fields-reset-${activityId}`}
         className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-xs text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >
-        Reset to catalogue name
+        {t("dr.rs")}
       </button>
     </div>
   );
@@ -301,12 +299,13 @@ export function ActivityFieldsEditButton({
   readonly name: string;
   readonly disclosure: ActivityFieldsDisclosure;
 }): ReactElement | null {
+  const t = useTranslations("leadOverview");
   if (disclosure.isOpen(activityId)) return null;
   return (
     <button
       ref={disclosure.buttonRef(activityId)}
       type="button"
-      aria-label={`Edit weekly fields for ${name}`}
+      aria-label={t("dr.ef", { name })}
       data-testid={`activity-fields-edit-${activityId}`}
       onClick={() => disclosure.setOpen(activityId, true)}
       className="inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"

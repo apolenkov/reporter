@@ -1,3 +1,6 @@
+import type { AppLocale } from "../../../../../../i18n/config";
+import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import type {
   DecisionInput,
   RiskComposerProps,
@@ -44,38 +47,47 @@ function recordPending(
   );
 }
 
-function saveRecoveryMessage(needsReconciliation: boolean, retry: boolean): string | null {
-  if (needsReconciliation)
-    return "This save needs reconciliation. Keep a copy of your input and reload the report before saving again.";
-  if (retry)
-    return "The save is not confirmed. Save retries the original request; your later changes stay here.";
+function saveRecoveryMessage(
+  needsReconciliation: boolean,
+  retry: boolean,
+  locale: AppLocale,
+): string | null {
+  const t = createTranslatorFor(locale, "leadErrors");
+  if (needsReconciliation) return t("overview.saveNeedsReconciliation");
+  if (retry) return t("overview.saveNotConfirmed");
   return null;
 }
 
-function recordMessage({
-  diverged,
-  detached,
-  unresolved,
-  message,
-  blocked,
-  recoveryMessage,
-}: {
-  readonly diverged: boolean;
-  readonly detached: boolean;
-  readonly unresolved: boolean;
-  readonly message: string | null;
-  readonly blocked: string | null;
-  readonly recoveryMessage: string | null;
-}): string | null {
+function recordMessage(
+  {
+    diverged,
+    detached,
+    unresolved,
+    message,
+    blocked,
+    recoveryMessage,
+  }: {
+    readonly diverged: boolean;
+    readonly detached: boolean;
+    readonly unresolved: boolean;
+    readonly message: string | null;
+    readonly blocked: string | null;
+    readonly recoveryMessage: string | null;
+  },
+  locale: AppLocale,
+): string | null {
+  const t = createTranslatorFor(locale, "leadErrors");
   if (diverged) return message;
-  if (detached)
-    return "This input cannot be saved from this editor. Closing it does not undo an earlier save, which may still finish. Check the report before creating another record.";
-  if (unresolved)
-    return "The save is not resolved and the report is not editable. Your input is kept here; this editor stays open until the save is resolved. Reload the report if the save needs reconciliation.";
+  if (detached) return t("overview.inputCannotSaveDetached");
+  if (unresolved) return t("overview.saveUnresolved");
   return blocked ?? message ?? recoveryMessage;
 }
 
-function recordSaveProgress(editor: ReadyEditor | null, state: OverviewRecordState) {
+function recordSaveProgress(
+  editor: ReadyEditor | null,
+  state: OverviewRecordState,
+  locale: AppLocale,
+) {
   const submission = state.submission;
   const token = submission?.discard?.token ?? submission?.token;
   const recovery = editor?.draft.saveRecovery;
@@ -83,7 +95,11 @@ function recordSaveProgress(editor: ReadyEditor | null, state: OverviewRecordSta
   const notSent = submission?.discard?.notSent === true;
   const pending = recordPending(editor, submission, matchingRecovery);
   const retry = notSent || matchingRecovery?.phase === "ambiguous";
-  const recoveryMessage = saveRecoveryMessage(matchingRecovery?.phase === "reconciliation", retry);
+  const recoveryMessage = saveRecoveryMessage(
+    matchingRecovery?.phase === "reconciliation",
+    retry,
+    locale,
+  );
   return { pending, retry, recoveryMessage };
 }
 
@@ -91,8 +107,12 @@ function recordView(
   editor: ReadyEditor | null,
   state: OverviewRecordState,
   blocked: string | null,
+  locale: AppLocale,
 ): RiskComposerProps["view"] {
-  const { pending, retry, recoveryMessage } = recordSaveProgress(editor, state);
+  const errors = createTranslatorFor(locale, "leadErrors");
+  const records = createTranslatorFor(locale, "leadRecords");
+  const common = createTranslatorFor(locale, "common");
+  const { pending, retry, recoveryMessage } = recordSaveProgress(editor, state, locale);
   const detached = canCloseSubmittedRecord(editor, state);
   const unresolved =
     (!editor || editor.view.viewModel.isReadOnly) &&
@@ -102,26 +122,37 @@ function recordView(
     defaultDetailsOpen: true,
     compactContext: true,
     eligibleStages: overviewRecordEligibleStages(editor, state),
-    authorName: editor?.draft.section.authorName ?? "Unavailable",
+    authorName: editor?.draft.section.authorName ?? errors("overview.unavailable"),
     errors: state.errors,
-    message: recordMessage({
-      diverged: state.submission?.phase === "diverged",
-      detached,
-      unresolved,
-      message: state.message,
-      blocked,
-      recoveryMessage,
-    }),
-    cancelLabel: detached ? "Close editor" : "Cancel",
+    message: recordMessage(
+      {
+        diverged: state.submission?.phase === "diverged",
+        detached,
+        unresolved,
+        message: state.message,
+        blocked,
+        recoveryMessage,
+      },
+      locale,
+    ),
+    cancelLabel: detached ? records("overview.record.closeEditor") : common("actions.cancel"),
     dirty: isRecordInputEdited(state),
     pending: !blocked && !detached && pending,
     canSubmit: !blocked && !detached && !pending && (!state.submission || retry),
   };
 }
 
-function recordComposerHeading(state: OverviewRecordState): string {
-  if (state.baseline !== null) return `Edit ${state.kind}`;
-  return state.kind === "risk" ? "New risk" : "New decision";
+function recordComposerHeading(
+  state: OverviewRecordState,
+  t: AppTranslator<"leadRecords">,
+): string {
+  if (state.baseline !== null) {
+    return t("overview.record.composerEdit", {
+      kind:
+        state.kind === "risk" ? t("overview.record.riskKind") : t("overview.record.decisionKind"),
+    });
+  }
+  return state.kind === "risk" ? t("overview.record.newRisk") : t("overview.record.newDecision");
 }
 
 function singleProductStage(
@@ -142,9 +173,10 @@ function RecordComposer({
   readonly state: OverviewRecordState;
   readonly view: RiskComposerProps["view"];
 }) {
+  const t = useTranslations("leadRecords");
   useInlineEditUnloadGuard(view.dirty);
   const common = { view, onSubmit: record.submit, onCancel: record.close };
-  const heading = recordComposerHeading(state);
+  const heading = recordComposerHeading(state, t);
   const singleStage = singleProductStage(state, view.eligibleStages);
   const canSwitch = Boolean(record.switchKind && !state.submission && !state.baseline);
   return (
@@ -167,7 +199,9 @@ function RecordComposer({
             onClick={record.switchKind}
             className="text-xs font-medium text-[var(--color-primary)] underline underline-offset-2"
           >
-            Switch to {state.kind === "risk" ? "decision" : "risk"}
+            {state.kind === "risk"
+              ? t("overview.record.switchToDecision")
+              : t("overview.record.switchToRisk")}
           </button>
         ) : null}
       </div>
@@ -194,6 +228,7 @@ export function overviewRecordPresentation(
   editor: ReadyEditor | null,
   model: StatusOverviewModel,
   record: RecordActions,
+  locale: AppLocale = "en",
 ): { slot: StatusOverviewRecordSlot | undefined; recovery: React.ReactNode } {
   const state = record.state;
   if (!state) return { slot: undefined, recovery: null };
@@ -204,10 +239,14 @@ export function overviewRecordPresentation(
       !candidate.historical,
   );
   const blocked =
-    overviewRecordScopeReason(editor, state) ??
-    (unit ? null : "This reporting unit is no longer available. Your input is retained.");
+    overviewRecordScopeReason(editor, state, locale) ??
+    (unit ? null : createTranslatorFor(locale, "leadErrors")("overview.reportingUnitUnavailable"));
   const content = (
-    <RecordComposer record={record} state={state} view={recordView(editor, state, blocked)} />
+    <RecordComposer
+      record={record}
+      state={state}
+      view={recordView(editor, state, blocked, locale)}
+    />
   );
   return unit && !blocked
     ? { slot: { unitKey: unit.key, content }, recovery: null }

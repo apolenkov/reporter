@@ -1,7 +1,7 @@
-import type { CSSProperties } from "react";
-import type { JSX } from "react";
+import type { CSSProperties, JSX } from "react";
 
 import type { WeeklyProductReport } from "../../../features/report-sections";
+import type { AppLocale } from "../../../i18n/config";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import {
   CurrentWeekRecords,
@@ -20,6 +20,7 @@ import {
 
 interface PrintProductSectionProps {
   readonly report: WeeklyProductReport;
+  readonly locale?: AppLocale;
 }
 
 // Brand green for product chrome (same as printStatusColor("on-track")).
@@ -47,7 +48,7 @@ const PRODUCT_INITIALS_STYLE: CSSProperties = {
   fontWeight: 600,
 };
 
-function PrintProductHeader({ report }: PrintProductSectionProps) {
+function PrintProductHeader({ report, locale = "en" }: PrintProductSectionProps) {
   return (
     <div className="print-entity-header" style={PRODUCT_HEADER_STYLE}>
       <span style={PRODUCT_INITIALS_STYLE}>{report.initials}</span>
@@ -76,7 +77,7 @@ function PrintProductHeader({ report }: PrintProductSectionProps) {
           backgroundColor: printStatusColor(report.status),
         }}
       >
-        {statusLabel(report.status, "print")}
+        {statusLabel(report.status, "print", locale)}
       </span>
       <span
         style={{
@@ -114,16 +115,19 @@ function PrintNeedsAttention({ report }: PrintProductSectionProps) {
   );
 }
 
-export function PrintProductSection({ report }: PrintProductSectionProps): JSX.Element {
+export function PrintProductSection({
+  report,
+  locale = "en",
+}: PrintProductSectionProps): JSX.Element {
   return (
     <section style={{ marginBottom: "16px" }}>
-      <PrintProductHeader report={report} />
-      <PrintNeedsAttention report={report} />
-      <CurrentWeekRecords report={report} />
-      <NextWeekRecords report={report} />
-      <RiskRecords report={report} />
-      <DecisionRecords report={report} />
-      <PriorityRecords report={report} />
+      <PrintProductHeader report={report} locale={locale} />
+      <PrintNeedsAttention report={report} locale={locale} />
+      <CurrentWeekRecords report={report} locale={locale} />
+      <NextWeekRecords report={report} locale={locale} />
+      <RiskRecords report={report} locale={locale} />
+      <DecisionRecords report={report} locale={locale} />
+      <PriorityRecords report={report} locale={locale} />
     </section>
   );
 }

@@ -1,5 +1,8 @@
+"use client";
+
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 import {
   getOffsetAmount,
@@ -47,6 +50,7 @@ function OffsetAmountInput({
   applyOffset,
   onValidityChange,
 }: OffsetControlProps) {
+  const t = useTranslations("adminOps");
   const [raw, setRaw] = useState(() => String(magnitude));
   const [error, setError] = useState<string | null>(null);
   // Render-phase adjust: reseed raw text when the committed magnitude changes
@@ -61,7 +65,7 @@ function OffsetAmountInput({
     setRaw(text);
     const parsed = parseOffsetMagnitude(text);
     if (parsed === null) {
-      setError("Enter a non-negative whole number");
+      setError(t("reminders.form.offsetError"));
       onValidityChange?.(false);
       return;
     }
@@ -82,7 +86,7 @@ function OffsetAmountInput({
         aria-describedby={error ? "policy-offset-minutes-error" : undefined}
         value={raw}
         onChange={(e) => handleChange(e.target.value)}
-        aria-label="reminder offset amount"
+        aria-label={t("reminders.form.offsetAmountAria")}
         className={POLICY_FORM_INPUT_CLASS}
       />
       {error !== null && (
@@ -99,11 +103,12 @@ function OffsetAmountInput({
 }
 
 function OffsetUnitSelect({ magnitude, unit, beforeDeadline, applyOffset }: OffsetControlProps) {
+  const t = useTranslations("adminOps");
   return (
     <select
       name="reminder-offset-unit"
       autoComplete="off"
-      aria-label="reminder offset unit"
+      aria-label={t("reminders.form.offsetUnitAria")}
       value={unit}
       onChange={(e) => {
         // The option list and the union stay in lockstep via OFFSET_UNITS;
@@ -117,7 +122,7 @@ function OffsetUnitSelect({ magnitude, unit, beforeDeadline, applyOffset }: Offs
     >
       {OFFSET_UNITS.map((option) => (
         <option key={option} value={option}>
-          {option}
+          {t(`reminders.form.units.${option}`)}
         </option>
       ))}
     </select>
@@ -130,19 +135,20 @@ function OffsetDirectionSelect({
   beforeDeadline,
   applyOffset,
 }: OffsetControlProps) {
+  const t = useTranslations("adminOps");
   return (
     <select
       name="reminder-offset-direction"
       autoComplete="off"
-      aria-label="before or after deadline"
+      aria-label={t("reminders.form.offsetDirectionAria")}
       value={beforeDeadline ? "before" : "after"}
       onChange={(e) => {
         applyOffset(magnitude, unit, e.target.value === "before");
       }}
       className={POLICY_FORM_INPUT_CLASS}
     >
-      <option value="before">before deadline</option>
-      <option value="after">after deadline</option>
+      <option value="before">{t("reminders.form.beforeDeadline")}</option>
+      <option value="after">{t("reminders.form.afterDeadline")}</option>
     </select>
   );
 }
@@ -156,6 +162,7 @@ export function ReminderOffsetRow({
   readonly onChange: (next: PolicyFormState | ((prev: PolicyFormState) => PolicyFormState)) => void;
   readonly onValidityChange?: (valid: boolean) => void;
 }): JSX.Element {
+  const t = useTranslations("adminOps");
   // Offset shown to admins as a positive number + before/after toggle.
   const beforeDeadline = form.offsetMinutes <= 0;
   const unit = getOffsetUnit(form.offsetMinutes);
@@ -177,7 +184,7 @@ export function ReminderOffsetRow({
   return (
     <div className="min-w-0 md:col-span-2">
       <label htmlFor="policy-offset-minutes" className={POLICY_FORM_LABEL_CLASS}>
-        Send
+        {t("reminders.form.sendLabel")}
       </label>
       <div className="grid gap-2 sm:grid-cols-[88px_minmax(120px,1fr)_minmax(168px,1.2fr)]">
         <OffsetAmountInput {...controls} />

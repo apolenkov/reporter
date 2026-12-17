@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
-import { countLabel } from "../../../../shared/lib/format/pluralize";
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
 import type { ReportPeriod } from "../../../report-sections";
 import type { AnchoredPanelCoordinates } from "../../model/use-anchored-panel-position";
@@ -29,11 +29,12 @@ function PeriodSearchInput({
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
+  const t = useTranslations("leadPeriod");
   return (
     <div className="relative mb-2">
       <SearchIcon />
       <label htmlFor="period-search" className="sr-only">
-        Search reports
+        {t("fillFrom.searchLabel")}
       </label>
       <input
         id="period-search"
@@ -41,7 +42,7 @@ function PeriodSearchInput({
         autoComplete="off"
         type="text"
         className="w-full max-md:min-h-[var(--touch-target-min)] rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-card)] px-3 py-1.5 pl-8 text-[13px] text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)] focus:outline-none"
-        placeholder="Search reports…"
+        placeholder={t("fillFrom.searchPlaceholder")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -58,6 +59,7 @@ function PeriodRowButton({
   readonly isPrevious: boolean;
   readonly onSelect: () => void;
 }) {
+  const t = useTranslations("leadPeriod");
   return (
     <button
       type="button"
@@ -78,19 +80,19 @@ function PeriodRowButton({
           </span>
           {period.archived && (
             <span className="inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
-              Archived
+              {t("fillFrom.archived")}
             </span>
           )}
           {isPrevious && (
             <span className="inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-2 py-0.5 text-xs font-semibold text-[var(--color-primary-foreground)]">
-              Latest submitted
+              {t("fillFrom.latestSubmitted")}
             </span>
           )}
         </div>
         <div className="text-xs text-[var(--color-muted-foreground)]">
-          {countLabel(period.productCount ?? 0, "product", "products")} &middot;{" "}
-          {countLabel(period.itemCount ?? 0, "item", "items")} &middot;{" "}
-          {countLabel(period.riskCount ?? 0, "risk", "risks")}
+          {t("fillFrom.productCount", { count: period.productCount ?? 0 })} &middot;{" "}
+          {t("fillFrom.itemCount", { count: period.itemCount ?? 0 })} &middot;{" "}
+          {t("fillFrom.riskCount", { count: period.riskCount ?? 0 })}
         </div>
       </div>
     </button>
@@ -113,11 +115,11 @@ interface FillFromDropdownPanelProps {
   readonly onSelect: (period: ReportPeriod) => void;
 }
 
-function pastReportsEmptyMessage(archivedHidden: boolean): string {
+function pastReportsEmptyMessage(archivedHidden: boolean, t: AppTranslator<"leadPeriod">): string {
   if (archivedHidden) {
-    return "No submitted reports in open periods. Show closed (archived) report periods to see more.";
+    return t("fillFrom.noReportsArchived");
   }
-  return "No submitted past reports found.";
+  return t("fillFrom.noReportsFound");
 }
 
 export function FillFromDropdownPanel({
@@ -133,6 +135,7 @@ export function FillFromDropdownPanel({
   onSearchChange,
   onSelect,
 }: FillFromDropdownPanelProps): JSX.Element | null {
+  const t = useTranslations("leadPeriod");
   if (!open || !pos) return null;
   return (
     <DocumentBodyPortal>
@@ -140,7 +143,7 @@ export function FillFromDropdownPanel({
         id={id}
         ref={panelRef}
         role="region"
-        aria-label="Past reports"
+        aria-label={t("fillFrom.panelLabel")}
         className="fixed z-50 flex flex-col rounded-xl border border-[var(--color-muted)] bg-[var(--color-popover)] p-3 shadow-lg"
         style={{
           top: pos.top,
@@ -154,12 +157,12 @@ export function FillFromDropdownPanel({
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {pastPeriods.length === 0 && (
             <p className="px-2 py-3 text-center text-[13px] text-[var(--color-muted-foreground)]">
-              {pastReportsEmptyMessage(archivedHidden)}
+              {pastReportsEmptyMessage(archivedHidden, t)}
             </p>
           )}
           {pastPeriods.length > 0 && filteredPeriods.length === 0 && (
             <p className="px-2 py-3 text-center text-[13px] text-[var(--color-muted-foreground)]">
-              No reports match your search.
+              {t("fillFrom.noMatch")}
             </p>
           )}
           {filteredPeriods.map((p) => (

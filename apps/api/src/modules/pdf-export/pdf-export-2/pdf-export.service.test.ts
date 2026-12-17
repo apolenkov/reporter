@@ -59,6 +59,19 @@ describe("PdfExportService", () => {
     );
   });
 
+  it("rejects export requests with an unsupported locale", async () => {
+    const repository = createRepository(publishedReport);
+    const createExportJob = vi.spyOn(repository, "createExportJob");
+    const queue = { enqueue: vi.fn() };
+    const service = createPdfExportService(repository, undefined, queue);
+
+    await expect(
+      service.requestPdfExport(reportId, requesterSession, "head", "de" as never),
+    ).rejects.toThrow(new PdfExportDomainError("Unsupported PDF export locale."));
+    expect(createExportJob).not.toHaveBeenCalled();
+    expect(queue.enqueue).not.toHaveBeenCalled();
+  });
+
   it("creates an async queued export job for a published report", async () => {
     const service = createPdfExportService(createRepository(publishedReport));
     const job = await service.requestPdfExport(reportId, requesterSession);

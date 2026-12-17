@@ -2,7 +2,7 @@
 
 import type { JSX } from "react";
 
-import { pluralize } from "../../../../shared/lib/format/pluralize";
+import { useTranslations } from "../../../../i18n/provider";
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
 import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 
@@ -21,18 +21,19 @@ export function RemindersTabHeader({
   onNewReminder,
   newReminderDisabled,
 }: RemindersTabHeaderProps): JSX.Element {
+  const t = useTranslations("adminOps");
   return (
     <TabHeader
-      title="Reminders"
-      description="Each reminder fires automatically relative to every report deadline inside its validity window."
-      count={`${policyCount} ${pluralize(policyCount, "reminder", "reminders")}`}
+      title={t("reminders.title")}
+      description={t("reminders.description")}
+      count={t("reminders.count", { count: policyCount })}
       search={
         <TabSearch
           value={search}
           onChange={onSearchChange}
-          placeholder="Search reminders…"
+          placeholder={t("reminders.searchPlaceholder")}
           testId="reminders-search"
-          ariaLabel="Search reminders"
+          ariaLabel={t("reminders.searchAria")}
         />
       }
       actions={
@@ -44,7 +45,7 @@ export function RemindersTabHeader({
           className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <PlusIcon />
-          New Reminder
+          {t("reminders.newButton")}
         </button>
       }
     />

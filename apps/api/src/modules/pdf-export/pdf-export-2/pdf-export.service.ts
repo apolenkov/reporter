@@ -1,6 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  type AppLocale,
+  appLocaleSchema,
   AUTH_COOKIE_NAME,
+  DEFAULT_LOCALE,
+  LOCALE_COOKIE,
   type PdfExportJob,
   pdfExportJobSchema,
   type UserSession,
@@ -50,6 +54,14 @@ const PDF_EXPORT_INITIAL_GENERATION = 1;
 // Telemetry role label for non-tRPC callers (workers/cron) with no session role.
 const SYSTEM_ROLE_LABEL = "system";
 
+const parseExportLocale = (locale: AppLocale): AppLocale => {
+  const parsed = appLocaleSchema.safeParse(locale);
+  if (!parsed.success) {
+    throw new PdfExportDomainError("Unsupported PDF export locale.");
+  }
+  return parsed.data;
+};
+
 export type { PdfExportOrphanScanSummary, PdfExportRetryInput };
 
 @Injectable()
@@ -90,7 +102,9 @@ export class PdfExportService {
     session: UserSession,
     // Role label for weeklyreport_pdf_export_requests_total; worker/cron default to 'system'.
     requestedByRole?: string,
+    locale: AppLocale = DEFAULT_LOCALE,
   ): Promise<PdfExportJob> {
+    const exportLocale = parseExportLocale(locale);
     const report = await this.repository.getPublishedReportForExport(reportId, session);
 
     if (!report) {
@@ -103,6 +117,7 @@ export class PdfExportService {
     this.logger.info("requesting PDF export", {
       reportId,
       requestedBy: session.userId,
+      locale: exportLocale,
     });
     const job = await this.repository.createExportJob(
       pdfExportJobSchema.parse({
@@ -118,6 +133,7 @@ export class PdfExportService {
       }),
       session.userId,
       report,
+      exportLocale,
     );
 
     // The durable job carries only non-credential identifiers; the worker
@@ -129,6 +145,7 @@ export class PdfExportService {
         jobId: job.jobId,
         generation: job.generation,
         requestedBy: session.userId,
+        locale: exportLocale,
       });
       if (!dispatched) {
         // The locked re-verification observed a row that is no longer pending
@@ -298,17 +315,26 @@ export class PdfExportService {
     return reconcileTerminalStatePure(this.recoveryDeps, identity, loadCurrentTerminalState);
   }
 
-  // Scope the render credential to the print origin used by Gotenberg.
-  buildAuthCookies(authToken: string): PdfRenderCookie[] {
+  // Scope the render credential and locale cookie to the print origin used by Gotenberg.
+  buildAuthCookies(authToken: string, locale: AppLocale = DEFAULT_LOCALE): PdfRenderCookie[] {
     const baseUrl = requireEnv(this.env, "PDF_BASE_URL");
+    const domain = new URL(baseUrl).hostname;
 
     return [
       {
         name: AUTH_COOKIE_NAME,
         value: authToken,
-        domain: new URL(baseUrl).hostname,
+        domain,
         path: "/",
         httpOnly: true,
+        sameSite: "Lax",
+      },
+      {
+        name: LOCALE_COOKIE,
+        value: locale,
+        domain,
+        path: "/",
+        httpOnly: false,
         sameSite: "Lax",
       },
     ];

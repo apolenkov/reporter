@@ -3,12 +3,13 @@
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { LocaleSwitcher } from "../../../../i18n/locale-switcher";
 import { webEnv } from "../../../lib/runtime/web-env";
 import { DevRoleSwitcher } from "../../auth-runtime/role-switcher";
 import { NavLogoutButton } from "./nav-logout-button";
 
 const RIGHT_RAIL_CLASS =
-  "relative flex items-center justify-end gap-2.5 justify-self-end xl:w-[272px]";
+  "relative flex items-center justify-end gap-2 justify-self-end xl:w-[272px]";
 
 const RIGHT_RAIL_SKELETON_BASE_CLASS =
   "h-[var(--toolbar-control-h)] min-w-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)] bg-[var(--color-muted)]/40";
@@ -44,6 +45,7 @@ export function NavRightRail({
   // the expanded navigation text. Keep it limited to currently available actions.
   return (
     <div className={RIGHT_RAIL_CLASS}>
+      <LocaleSwitcher />
       {sessionLoading ? (
         <RightRailSkeleton />
       ) : (

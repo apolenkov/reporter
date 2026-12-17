@@ -1,3 +1,5 @@
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { ownedStagesForProject } from "../../../../../report-sections";
 import {
   prepareContextualDecision,
@@ -24,11 +26,11 @@ export function isRecordScopeDetached(
 export function overviewRecordScopeReason(
   editor: ReadyEditor | null,
   state: OverviewRecordState,
+  locale: AppLocale = "en",
 ): string | null {
-  if (!editor || editor.view.viewModel.isReadOnly)
-    return "This report is not editable. Your input is still here.";
-  if (isRecordScopeDetached(editor, state))
-    return "The report draft changed. Your input is retained and has not overwritten the new draft.";
+  const t = createTranslatorFor(locale, "leadErrors");
+  if (!editor || editor.view.viewModel.isReadOnly) return t("overview.reportNotEditableInputHere");
+  if (isRecordScopeDetached(editor, state)) return t("overview.draftChangedRetained");
   return null;
 }
 
@@ -86,14 +88,17 @@ export function overviewRecordEligibleStages(
 export function prepareOverviewRecord(
   editor: ReadyEditor | null,
   state: OverviewRecordState,
+  locale: AppLocale = "en",
 ):
   | { readonly ok: true; readonly record: OverviewRecordSubmission["record"] }
   | { readonly ok: false; readonly errors: Readonly<Record<string, string>> } {
-  const reason = overviewRecordScopeReason(editor, state);
+  const reason = overviewRecordScopeReason(editor, state, locale);
   if (reason || !editor)
     return {
       ok: false,
-      errors: { context: reason ?? "The editor is unavailable." },
+      errors: {
+        context: reason ?? createTranslatorFor(locale, "leadErrors")("overview.editorUnavailable"),
+      },
     };
   const section = editor.draft.section;
   const products = editor.view.viewModel.products.filter((product) =>
@@ -118,13 +123,16 @@ export function prepareOverviewRecord(
     ],
   };
   if (state.kind === "risk") {
-    const result = prepareContextualRisk({ ...context, input: state.value });
+    const result = prepareContextualRisk({ ...context, input: state.value }, locale);
     return result.ok ? { ok: true, record: { kind: "risk", entry: result.record } } : result;
   }
-  const result = prepareContextualDecision({
-    ...context,
-    input: state.value,
-    authorName: section.authorName,
-  });
+  const result = prepareContextualDecision(
+    {
+      ...context,
+      input: state.value,
+      authorName: section.authorName,
+    },
+    locale,
+  );
   return result.ok ? { ok: true, record: { kind: "decision", entry: result.record } } : result;
 }

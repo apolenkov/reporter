@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { AdminProductView } from "../../model/admin-types/admin-types";
 import { invalidateGroupProductOwnership } from "../../model/admin-types/group-products-invalidation";
@@ -109,6 +110,7 @@ interface GroupProductsState {
 }
 
 export function useGroupProducts({ groupId, products }: GroupProductsArgs): GroupProductsState {
+  const t = useTranslations("adminCore");
   const trpc = useTRPC();
 
   const attachedQuery = useQuery(trpc.admin.listGroupProducts.queryOptions({ groupId }));
@@ -140,7 +142,7 @@ export function useGroupProducts({ groupId, products }: GroupProductsArgs): Grou
 
     const owner = owningGroupByProductId.get(productId);
     if (nextChecked && owner && owner.id !== groupId) {
-      toast.error(`Already attached to ${owner.name}`);
+      toast.error(t("groups.productsAlreadyAttached", { name: owner.name }));
       return;
     }
 

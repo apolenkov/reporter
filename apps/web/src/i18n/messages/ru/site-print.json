@@ -1,0 +1,49 @@
+{
+  "errorTitle": "Не удалось сформировать отчёт",
+  "errorBody": "Не удалось загрузить отчёт {reportId}, выгрузка невозможна.",
+  "headerTitle": "Разработка программного обеспечения: статус-отчёт",
+  "submissionSummary": "Отправили отчёт: {submitted} из {total}",
+  "executiveSummary": "Краткая сводка",
+  "submitted": "Отправлено",
+  "blockedEntities": "Заблокировано продуктов и направлений",
+  "atRiskEntities": "Под риском: продукты и направления",
+  "decisions": "Решения",
+  "recordsNotShown": "Записи не показаны",
+  "portfolioOverview": "Обзор портфеля",
+  "productReports": "Отчёты по продуктам",
+  "activityReports": "Отчёты по направлениям",
+  "footer": "Сформировано {generatedAt}, ID отчёта: {reportId}",
+  "columns": {
+    "product": "Продукт",
+    "status": "Статус",
+    "reporters": "Лиды",
+    "thisWeek": "Эта неделя",
+    "nextWeek": "Следующая неделя",
+    "risks": "Риски"
+  },
+  "records": {
+    "currentWeek": "Текущая неделя",
+    "nextWeek": "Следующая неделя",
+    "risksAndBlockers": "Риски и блокеры",
+    "decisionsNeeded": "Требуются решения",
+    "priorities": "Приоритеты",
+    "priorityBadge": "P{rank}",
+    "nextCommitment": "Следующее обязательство: {text}",
+    "wontDo": "Не будем делать: {reason}",
+    "outcomeEvent": "{label}: {actor} · {time}",
+    "outcomeEventWithReason": "{label}: {actor} · {time} · {reason}",
+    "markedWontDoBy": "Отмечено «Не будем делать»: {actor} · {time}",
+    "outcomes": {
+      "done": "Завершено",
+      "continue": "Продолжено",
+      "plan_next": "Запланирован следующий шаг",
+      "promote": "Следующий шаг перенесён",
+      "restore": "План восстановлен",
+      "wont_do": "Отмечено «Не будем делать»"
+    }
+  },
+  "activity": {
+    "fallbackName": "Направление",
+    "riskSummary": "{risk}. Влияние: {impact}. Меры: {mitigation}"
+  }
+}

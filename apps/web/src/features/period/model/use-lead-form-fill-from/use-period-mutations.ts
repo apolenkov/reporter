@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { invalidatePeriodLifecycle } from "../../../../shared/lib/query/cache-keys";
 import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -33,30 +34,31 @@ function usePeriodStateMutations(
     readonly onReopenSuccess: () => void;
   },
 ) {
+  const t = useTranslations("leadPeriod");
   const trpc = useTRPC();
 
   return {
     publishMut: useMutation(
       trpc.period.publish.mutationOptions({
-        onSuccess: notifyDone("Period published", callbacks.onPublishSuccess),
+        onSuccess: notifyDone(t("errors.periodPublished"), callbacks.onPublishSuccess),
         onError: notifyError,
       }),
     ),
     reopenMut: useMutation(
       trpc.period.reopen.mutationOptions({
-        onSuccess: notifyDone("Period reopened", callbacks.onReopenSuccess),
+        onSuccess: notifyDone(t("errors.periodReopened"), callbacks.onReopenSuccess),
         onError: notifyError,
       }),
     ),
     archiveMut: useMutation(
       trpc.admin.archivePeriod.mutationOptions({
-        onSuccess: notifyDone("Period archived"),
+        onSuccess: notifyDone(t("errors.periodArchived")),
         onError: notifyError,
       }),
     ),
     unarchiveMut: useMutation(
       trpc.admin.unarchivePeriod.mutationOptions({
-        onSuccess: notifyDone("Period unarchived"),
+        onSuccess: notifyDone(t("errors.periodUnarchived")),
         onError: notifyError,
       }),
     ),
@@ -70,24 +72,25 @@ function usePeriodRecordMutations(
   onEditSuccess: () => void,
   onDeleteSuccess: () => void,
 ) {
+  const t = useTranslations("leadPeriod");
   const trpc = useTRPC();
 
   return {
     createMut: useMutation(
       trpc.admin.createPeriodManual.mutationOptions({
-        onSuccess: notifyDone("Period created", onCreateSuccess),
+        onSuccess: notifyDone(t("errors.periodCreated"), onCreateSuccess),
         onError: notifyError,
       }),
     ),
     updateMut: useMutation(
       trpc.admin.updatePeriodManual.mutationOptions({
-        onSuccess: notifyDone("Period updated", onEditSuccess),
+        onSuccess: notifyDone(t("errors.periodUpdated"), onEditSuccess),
         onError: notifyError,
       }),
     ),
     deleteMut: useMutation(
       trpc.admin.deleteReport.mutationOptions({
-        onSuccess: notifyDone("Period deleted", onDeleteSuccess),
+        onSuccess: notifyDone(t("errors.periodDeleted"), onDeleteSuccess),
         onError: notifyError,
       }),
     ),

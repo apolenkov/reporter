@@ -1,14 +1,17 @@
+"use client";
+
 import type { AiProviderConfigurationRead, AiProviderControlRead } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { AiProviderOperationError } from "./ai-provider-form-actions/ai-provider-operation-error";
 
 type CapabilityStatus = "passed" | "failed" | "inconclusive";
 
-function capabilityStatusLabel(status: CapabilityStatus): string {
-  if (status === "passed") return "Passed";
-  if (status === "failed") return "Failed";
-  return "Inconclusive";
+function capabilityStatusLabel(status: CapabilityStatus, t: AppTranslator<"adminAi">): string {
+  if (status === "passed") return t("feedback.statusPassed");
+  if (status === "failed") return t("feedback.statusFailed");
+  return t("feedback.statusInconclusive");
 }
 
 function embeddingStatusFor(
@@ -30,25 +33,27 @@ export function AiProviderCardFeedback({
   message: string | null;
   operationFailed?: boolean;
 }>): JSX.Element {
+  const t = useTranslations("adminAi");
   const capabilityResult = revision?.testResult;
   const embeddingStatus = embeddingStatusFor(revision);
+  const embeddingStatusText = capabilityStatusLabel(embeddingStatus ?? "inconclusive", t);
   return (
     <>
       {capabilityResult && (
         <div
           className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-xs sm:text-sm"
           data-testid="ai-capability-results"
-          aria-label="AI provider capability results"
+          aria-label={t("feedback.resultsAria")}
         >
           <p className="inline-flex items-center gap-1.5">
-            <span className="font-semibold">Generation:</span>{" "}
-            {capabilityStatusLabel(capabilityResult.generation.status)}
+            <span className="font-semibold">{t("feedback.generationLabel")}</span>{" "}
+            {capabilityStatusLabel(capabilityResult.generation.status, t)}
           </p>
           <p className="inline-flex items-center gap-1.5">
-            <span className="font-semibold">Embeddings:</span>{" "}
+            <span className="font-semibold">{t("feedback.embeddingsLabel")}</span>{" "}
             {revision.embeddings.mode === "reuse_generation"
-              ? `Same connection as Generation · ${capabilityStatusLabel(embeddingStatus ?? "inconclusive")}`
-              : capabilityStatusLabel(embeddingStatus ?? "inconclusive")}
+              ? t("feedback.sameConnectionStatus", { status: embeddingStatusText })
+              : embeddingStatusText}
           </p>
         </div>
       )}
@@ -57,8 +62,12 @@ export function AiProviderCardFeedback({
           className="mt-4 border-l-2 border-[var(--color-brand-accent)] pl-3 text-sm text-[var(--color-muted-foreground)]"
           data-testid="ai-preparation-progress"
         >
-          Preparation: {revision.progress.completed}/{revision.progress.total} complete;{" "}
-          {revision.progress.failed} failed; elapsed {revision.progress.elapsedMs} ms.
+          {t("feedback.preparationProgress", {
+            completed: revision.progress.completed,
+            total: revision.progress.total,
+            failed: revision.progress.failed,
+            elapsedMs: revision.progress.elapsedMs,
+          })}
         </p>
       )}
       {message && !operationFailed && (

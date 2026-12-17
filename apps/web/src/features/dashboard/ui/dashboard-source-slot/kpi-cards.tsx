@@ -2,7 +2,7 @@
 
 import type { JSX } from "react";
 
-import { pluralize } from "../../../../shared/lib/format/pluralize";
+import { useTranslations } from "../../../../i18n/provider";
 import type { KpiData } from "../../model/dashboard";
 
 interface KpiCardsProps {
@@ -24,20 +24,21 @@ function SubmissionsCard({
   readonly total: number;
   readonly pendingCount: number;
 }) {
+  const t = useTranslations("headDashboard");
   const submissionPercent = total > 0 ? Math.round((submitted / total) * PERCENT_MAX) : 0;
 
   return (
     <section
       className={KPI_CARD_CLASS}
       style={{ borderLeft: "3px solid var(--color-brand-accent)" }}
-      aria-label={`Submissions: ${submitted} of ${total}, ${pendingCount} pending`}
+      aria-label={t("kpi.submissionsAria", { submitted, total, pendingCount })}
     >
       <div
         className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full"
         style={{
           background: `conic-gradient(var(--color-brand-accent) 0% ${submissionPercent}%, var(--color-border) ${submissionPercent}% 100%)`,
         }}
-        title={`${submitted} of ${total} reporters submitted this week (${submissionPercent}%)`}
+        title={t("kpi.submissionsTitle", { submitted, total, percent: submissionPercent })}
       >
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-card)]">
           <span className="font-[family-name:var(--font-sans)] text-xs font-bold leading-none text-[var(--color-primary)]">
@@ -46,10 +47,10 @@ function SubmissionsCard({
         </div>
       </div>
       <div className="min-w-0">
-        <p className={KPI_CAPTION_CLASS}>Submissions</p>
+        <p className={KPI_CAPTION_CLASS}>{t("kpi.submissions")}</p>
         {pendingCount > 0 && (
           <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
-            {pendingCount} pending
+            {t("kpi.pendingBadge", { count: pendingCount })}
           </span>
         )}
       </div>
@@ -64,14 +65,15 @@ function DeadlineCard({
   readonly deadlineLabel: string;
   readonly deadlineTime: string;
 }) {
+  const t = useTranslations("headDashboard");
   return (
     <section
       className={KPI_CARD_CLASS}
       style={{ borderLeft: "3px solid var(--color-warning)" }}
-      aria-label={`Deadline: ${deadlineLabel}, ${deadlineTime}`}
+      aria-label={t("kpi.deadlineAria", { label: deadlineLabel, time: deadlineTime })}
     >
       <div className="min-w-0">
-        <p className={KPI_CAPTION_CLASS}>Deadline</p>
+        <p className={KPI_CAPTION_CLASS}>{t("kpi.deadline")}</p>
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-[family-name:var(--font-sans)] text-xl font-bold leading-none text-[var(--color-foreground)]">
             {deadlineLabel}
@@ -111,29 +113,34 @@ function RisksCard({
   readonly atRiskCount: number;
   readonly decisionCount: number;
 }) {
+  const t = useTranslations("headDashboard");
   return (
     <section
       className={RISKS_CARD_CLASS}
       style={{ borderLeft: "3px solid var(--color-destructive)" }}
-      aria-label={`Risks: ${blockedCount} blocked, ${atRiskCount} at risk, ${decisionCount} ${pluralize(decisionCount, "decision", "decisions")}`}
+      aria-label={t("kpi.risksAria", {
+        blocked: blockedCount,
+        atRisk: atRiskCount,
+        decisions: decisionCount,
+      })}
     >
       <div className="min-w-0">
-        <p className={KPI_CAPTION_CLASS}>Risks &amp; Blockers</p>
+        <p className={KPI_CAPTION_CLASS}>{t("kpi.risksAndBlockers")}</p>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
           <RiskStat
             count={blockedCount}
             countClassName="text-lg font-bold text-[var(--color-destructive)]"
-            label="blocked"
+            label={t("kpi.blockedShort")}
           />
           <RiskStat
             count={atRiskCount}
             countClassName="text-lg font-bold text-[var(--color-status-at-risk-fg)]"
-            label="at risk"
+            label={t("kpi.atRiskShort")}
           />
           <RiskStat
             count={decisionCount}
             countClassName="text-lg font-bold text-[var(--color-primary)]"
-            label={pluralize(decisionCount, "decision", "decisions")}
+            label={t("kpi.decisionsUnit", { count: decisionCount })}
           />
         </div>
       </div>

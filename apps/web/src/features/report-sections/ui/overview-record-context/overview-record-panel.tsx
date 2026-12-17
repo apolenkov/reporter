@@ -1,16 +1,17 @@
 import { safeText } from "@weeklyreport/shared";
-import { AlertDialog } from "@weeklyreport/ui/components/ui/alert-dialog";
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
 import { type JSX, type RefObject, useRef, useState, useSyncExternalStore } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { PanelActions } from "../item-inline-editor/overview-record-actions";
 import type { ActiveRecordEditor, PanelProps } from "./overview-record-context";
-import { OverviewRecordSurface } from "./overview-record-surface";
+import {
+  OverviewRecordSurface,
+  PanelConfirm,
+  type PanelConfirmKind,
+} from "./overview-record-surface";
 import { StageToggles } from "./overview-stages";
 import { OverviewStepDetails } from "./overview-step-details";
-
-type PanelConfirmKind = "discard" | "delete" | null;
 
 export function OverviewRecordPanel({
   item,
@@ -23,9 +24,10 @@ export function OverviewRecordPanel({
   published,
   moveReason,
 }: PanelProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   const [stepDetails, setStepDetails] = useState(false);
   const stepDetailsOrigin = useRef<HTMLButtonElement>(null);
-  const state = usePanelFields(item, editor, owned, published);
+  const state = usePanelFields({ item, editor, owned, published, t });
   const { dirty, confirm, cancel, invalid, save } = state;
   return (
     <OverviewRecordSurface
@@ -80,32 +82,37 @@ export function OverviewRecordPanel({
   );
 }
 
-function deletionReason(
-  published: boolean,
-  editorPublished: boolean | undefined,
-  step: boolean,
-  canRemove: boolean,
-): string | undefined {
-  if ((published || editorPublished) && !step)
-    return "Published in last week’s report. It can’t be deleted";
-  if (!canRemove) return "This entry cannot be deleted.";
+function deletionReason({
+  published,
+  editorPublished,
+  step,
+  canRemove,
+  t,
+}: {
+  readonly published: boolean;
+  readonly editorPublished: boolean | undefined;
+  readonly step: boolean;
+  readonly canRemove: boolean;
+  readonly t: AppTranslator<"leadOverview">;
+}): string | undefined {
+  if ((published || editorPublished) && !step) return t("rec.dp");
+  if (!canRemove) return t("rec.cd");
   return undefined;
 }
 
-function confirmTitle(confirm: PanelConfirmKind, step: boolean): string {
-  if (confirm === "delete") {
-    if (step) return "Delete this next step?";
-    return "Delete this entry?";
-  }
-  return "Discard changes?";
-}
-
-function usePanelFields(
-  item: PanelProps["item"],
-  editor: ActiveRecordEditor,
-  owned: readonly string[],
-  published: boolean,
-) {
+function usePanelFields({
+  item,
+  editor,
+  owned,
+  published,
+  t,
+}: {
+  readonly item: PanelProps["item"];
+  readonly editor: ActiveRecordEditor;
+  readonly owned: readonly string[];
+  readonly published: boolean;
+  readonly t: AppTranslator<"leadOverview">;
+}) {
   const { store } = editor;
   const value = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const dirty = store.isDirty(value);
@@ -121,11 +128,17 @@ function usePanelFields(
     else editor.close();
   };
   const save = () => {
-    const error = validationError(value, step, owned);
+    const error = validationError(value, step, owned, t);
     setInvalid(error);
     if (!error && !editor.pending) editor.save();
   };
-  const deletion = deletionReason(published, editor.published, step, editor.remove != null);
+  const deletion = deletionReason({
+    published,
+    editorPublished: editor.published,
+    step,
+    canRemove: editor.remove != null,
+    t,
+  });
   const askDelete = () => {
     returnToDelete.current = true;
     setConfirm("delete");
@@ -153,86 +166,25 @@ function validationError(
   value: ReturnType<ActiveRecordEditor["store"]["getSnapshot"]>,
   step: boolean,
   owned: readonly string[],
+  t: AppTranslator<"leadOverview">,
 ) {
   const text = step ? value.nextStepText : value.text;
-  if (!text.trim()) {
-    return "The text can’t be empty. Press Esc to cancel.";
-  }
+  if (!text.trim()) return t("rec.te");
   const parsed = safeText().safeParse(text);
   if (!parsed.success) {
-    return parsed.error.issues[0]?.message ?? "Check the text.";
+    return parsed.error.issues[0]?.message ?? t("rec.ct");
   }
   if (!step && value.nextStepText.trim() && !safeText().safeParse(value.nextStepText).success) {
-    return "Check the next step text.";
+    return t("rec.cn");
   }
   if (
     !step &&
     value.parent.kind === "product" &&
     (value.stageNames.length === 0 || value.stageNames.some((name) => !owned.includes(name)))
   ) {
-    return "Choose an available stage.";
+    return t("rec.cs");
   }
   return "";
-}
-
-function PanelConfirm({
-  confirm,
-  setConfirm,
-  item,
-  editor,
-  step,
-  field,
-  actionRow,
-  returnToDelete,
-}: Pick<PanelProps, "item" | "editor"> & {
-  returnToDelete: RefObject<boolean>;
-  confirm: PanelConfirmKind;
-  setConfirm: (value: null) => void;
-  step: boolean;
-  field: RefObject<HTMLTextAreaElement | null>;
-  actionRow: RefObject<HTMLDivElement | null>;
-}) {
-  return (
-    <AlertDialog.Root open={!!confirm}>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-(--layer-overlay) bg-overlay" />
-        <AlertDialog.Content
-          aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-(--layer-dialog) -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-card p-4 shadow-lg"
-          onEscapeKeyDown={(event) => {
-            event.preventDefault();
-            setConfirm(null);
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            (returnToDelete.current
-              ? actionRow.current?.querySelector<HTMLElement>('[aria-label="Delete"]')
-              : field.current
-            )?.focus();
-          }}
-        >
-          <AlertDialog.Title>{confirmTitle(confirm, step)}</AlertDialog.Title>
-          {confirm === "delete" && <AlertDialog.Description>{item.text}</AlertDialog.Description>}
-          <AlertDialog.Cancel asChild>
-            <Button variant="ghost" onClick={() => setConfirm(null)}>
-              {confirm === "delete" ? "Cancel" : "Keep editing"}
-            </Button>
-          </AlertDialog.Cancel>
-          <AlertDialog.Action asChild>
-            <Button
-              onClick={() => {
-                if (confirm === "delete") editor.remove?.(step);
-                else (editor.discard ?? editor.close)();
-                setConfirm(null);
-              }}
-            >
-              {confirm === "delete" ? "Delete" : "Discard"}
-            </Button>
-          </AlertDialog.Action>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
-  );
 }
 
 function PanelFields({
@@ -252,12 +204,13 @@ function PanelFields({
   value: ReturnType<ActiveRecordEditor["store"]["getSnapshot"]>;
   setInvalid: (message: string) => void;
 }) {
+  const t = useTranslations("leadOverview");
   return (
     <>
       <textarea
         ref={field}
         rows={3}
-        aria-label={step ? "Step text" : "Record text"}
+        aria-label={step ? t("rec.st") : t("rec.rt")}
         className="w-full resize-y rounded-md border bg-card p-2"
         value={step ? value.nextStepText : value.text}
         onChange={(event) => {
@@ -267,7 +220,7 @@ function PanelFields({
       />
       {!step && (owned.length > 1 || value.stageNames.some((name) => !owned.includes(name))) && (
         <fieldset disabled={editor.pending}>
-          <legend>Stage</legend>
+          <legend>{t("sh.st")}</legend>
           <StageToggles
             owned={owned}
             selected={value.stageNames}
@@ -277,11 +230,11 @@ function PanelFields({
       )}
       {item.source === "current" && (
         <label>
-          Next step
+          {t("sh.ns")}
           <GrowingTextarea
             className="block rounded-md border px-2 py-1"
             readOnly={occupied}
-            title={occupied ? "Next week already has this item" : undefined}
+            title={occupied ? t("rec.nw") : undefined}
             value={value.nextStepText}
             onChange={(event) => store.setters.setNextStepText(event.target.value)}
           />

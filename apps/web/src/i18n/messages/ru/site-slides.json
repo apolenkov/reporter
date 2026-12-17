@@ -1,0 +1,143 @@
+{
+  "fullscreen": {
+    "enter": "Открыть на весь экран",
+    "exit": "Выйти из полноэкранного режима",
+    "exitShort": "Выйти",
+    "escHint": "Нажмите Esc, чтобы выйти из полноэкранного режима"
+  },
+  "carousel": {
+    "groupAria": "Слайды",
+    "previousSlide": "Предыдущий слайд",
+    "nextSlide": "Следующий слайд",
+    "controlsAria": "Управление каруселью слайдов",
+    "deckAria": "Слайды статуса (переключайте слайды стрелками)",
+    "noProductScope": "Нет назначенных продуктов",
+    "readyPercent": "Готовность: {score}%",
+    "loadingAria": "Загрузка слайдов"
+  },
+  "density": {
+    "format": "Формат",
+    "ariaLabel": "Плотность слайдов",
+    "document": "Документ",
+    "presentation": "Презентация"
+  },
+  "empty": {
+    "loadErrorTitle": "Не удалось загрузить слайды",
+    "headLoadErrorMessage": "Обновите страницу, когда еженедельный отчёт станет доступен.",
+    "noActiveDeckTitle": "Нет активного набора слайдов",
+    "noActiveDeckMessage": "Нет открытого или возвращённого отчётного периода для сборки слайдов.",
+    "leadLoadErrorMessage": "Обновите страницу, когда данные отчёта станут доступны.",
+    "noActiveSlideTitle": "Нет активного слайда",
+    "noActiveSlideMessage": "Для этой сессии нет доступного раздела отчёта.",
+    "noSlidesTitle": "Нет доступных слайдов",
+    "noSlidesMessage": "В текущей выборке нет разделов отчёта.",
+    "noProductsOnSlide": "На этом слайде нет продуктов",
+    "noStatusForPeriod": "нет статуса за этот период"
+  },
+  "columns": {
+    "current": "Текущая работа",
+    "next": "Планы далее",
+    "risks": "Риски",
+    "decisions": "Решения",
+    "emptyAria": {
+      "current": "Нет текущей работы",
+      "next": "Нет планов далее",
+      "risks": "Нет рисков",
+      "decisions": "Нет решений"
+    },
+    "emptyMobile": {
+      "current": "Нет текущей работы",
+      "next": "Нет планов далее",
+      "risks": "Нет рисков",
+      "decisions": "Нет решений"
+    },
+    "emptyAriaFallback": "Нет данных: {label}",
+    "emptyMobileFallback": "Нет данных: {label}"
+  },
+  "header": {
+    "metricCurrent": "<num>{count}</num> {count, plural, one {текущая} few {текущие} many {текущих} other {текущих}}",
+    "metricRisk": "<num>{count}</num> {count, plural, one {риск} few {риска} many {рисков} other {рисков}}",
+    "metricPriority": "<num>{count}</num> {count, plural, one {приоритет} few {приоритета} many {приоритетов} other {приоритетов}}",
+    "onTrackChip": "В графике: {on} из {total} продуктов",
+    "unknownAuthor": "Неизвестный автор",
+    "priorityBadge": "P{rank}"
+  },
+  "subsection": {
+    "linkedProducts": "Связанные продукты: {names}",
+    "productLevel": "Уровень продукта",
+    "sharedContext": "Общий контекст",
+    "crossProduct": "Межпродуктовое",
+    "activityFallback": "Направление"
+  },
+  "rows": {
+    "editAria": "Изменить ({hoverLabel}): {excerpt}",
+    "expandDetailsAria": "Развернуть подробности ({hoverLabel}): {text}",
+    "collapseDetailsAria": "Свернуть подробности ({hoverLabel}): {text}",
+    "detailLine": "{label}: {text}",
+    "toneCompleted": "Завершено",
+    "toneDecision": "Решение",
+    "detailImpact": "Влияние",
+    "detailMitigation": "Меры",
+    "itemWithWontDo": "{text}. Не будем делать: {reason}",
+    "itemWithNext": "{text}. Далее: {next}"
+  },
+  "inlineEdit": {
+    "savingStatus": "Сохранение изменений слайда…",
+    "deleteRecordFallback": "Удалить запись?",
+    "deleteNextItem": "Удалить позицию следующей недели?",
+    "deleteItem": "Удалить позицию?",
+    "fromProduct": "Из {name}",
+    "deleteRisk": "Удалить риск?",
+    "deleteDecision": "Удалить решение?",
+    "noDescription": "(без описания)",
+    "noStageSet": "этап не задан",
+    "riskSubtitle": "{product} · {stages}",
+    "decisionSubtitle": "Ответственный: {owner}",
+    "toastDeleted": "Запись на слайде удалена",
+    "toastSaved": "Запись на слайде сохранена",
+    "toastSaveFailed": "Не удалось сохранить изменения на слайде. Попробуйте снова.",
+    "toastConflictReloaded": "Раздел изменили в другом месте. Загружена последняя версия: повторите правку на слайде и сохраните ещё раз.",
+    "toastConflictReloadFailed": "Раздел изменили в другом месте. Не удалось обновить: обновите страницу и повторите правку на слайде."
+  },
+  "pagination": {
+    "firstPage": "{name}, 1 из {total}",
+    "continuationPage": "{name}, продолжение {page} из {total}"
+  },
+  "periods": {
+    "periodLabel": "Период {week}",
+    "optionLabel": "{period}, {range}",
+    "optionCurrent": "{period}, {range} (текущий)",
+    "optionArchived": "{period}, {range} (архив)"
+  },
+  "readiness": {
+    "scope": "Охват",
+    "traffic": "Светофоры",
+    "current": "Текущая работа",
+    "next": "Планы далее",
+    "risks": "Риски",
+    "priorities": "Главные приоритеты",
+    "decisions": "Решения",
+    "sectionExists": "Раздел создан",
+    "sectionNotCreated": "Раздел ещё не создан",
+    "reviewProductStatuses": "Проверьте статусы продуктов",
+    "waitingForSection": "Ожидаем создания раздела",
+    "noCurrentItemsYet": "Пока нет текущих позиций",
+    "addNextPeriodFocus": "Добавьте планы на следующий период",
+    "waitingForContent": "Ожидаем наполнения",
+    "noRisksRaised": "Риски не указаны",
+    "noPrioritiesYet": "Приоритеты пока не указаны",
+    "noDecisionThisPeriod": "В этом периоде решений нет",
+    "noProductScope": "Нет назначенных продуктов",
+    "everyProductHasStatus": "У каждого продукта указан статус",
+    "addStatusToEveryProduct": "Укажите статус для каждого продукта",
+    "addAtLeastOneCurrentItem": "Добавьте хотя бы одну текущую позицию",
+    "explainRiskSignal": "Поясните красный или жёлтый статус",
+    "noActiveRiskSignal": "Нет активных рисков",
+    "addAtLeastOnePriority": "Укажите хотя бы один приоритет",
+    "countProduct": "{count, plural, one {# продукт} few {# продукта} many {# продуктов} other {# продуктов}}",
+    "countItem": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиций}}",
+    "countRisk": "{count, plural, one {# риск} few {# риска} many {# рисков} other {# рисков}}",
+    "countPriority": "{count, plural, one {# приоритет} few {# приоритета} many {# приоритетов} other {# приоритетов}}",
+    "countDecision": "{count, plural, one {# решение} few {# решения} many {# решений} other {# решений}}"
+  }
+}

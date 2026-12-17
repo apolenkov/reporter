@@ -2,6 +2,7 @@
 
 import { type JSX, type ReactNode, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { sortByPriorityRank } from "../../model/priority/priority-sort";
 import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
 import type {
@@ -13,7 +14,6 @@ import type { ItemHandlers } from "../status-overview-inline-item-editor/status-
 import { Lane } from "./status-overview-lane";
 import { STATUS_OVERVIEW_COLUMNS } from "./status-overview-layout";
 
-const PERIOD_UNAVAILABLE = "Period unavailable";
 type WeekColumn = (typeof STATUS_OVERVIEW_COLUMNS)[number];
 
 function editorBelongsToWeekItem(
@@ -31,20 +31,22 @@ export function MobilePeriodsSummary({
 }: {
   readonly periods: StatusOverviewModel["periods"];
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   return (
     <div
       data-testid="overview-mobile-periods"
       role="group"
-      aria-label="Reporting periods"
+      aria-label={t("gr.rp")}
       className="mx-3 mb-2 grid grid-cols-3 gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] px-2 py-1.5 md:hidden"
     >
       {STATUS_OVERVIEW_COLUMNS.map((column) => (
         <div key={column.key} className="min-w-0">
           <span className="block text-xs font-semibold text-[var(--color-muted-foreground)]">
-            {column.label}
+            {tc(column.labelKey)}
           </span>
           <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-            {periods[column.key] ?? PERIOD_UNAVAILABLE}
+            {periods[column.key] ?? tc("periodUnavailable")}
           </p>
         </div>
       ))}
@@ -113,6 +115,7 @@ function NumberedWeekItemRow({
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
   readonly onKeptNext: (rowKey: string) => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   const { onAddItem: _onAddItem, ...itemHandlers } = handlers;
   const nextKey = row.next?.recordId ?? row.next?.key;
   const onVerdict: ItemHandlers["onVerdict"] = itemHandlers.onVerdict
@@ -130,7 +133,7 @@ function NumberedWeekItemRow({
     >
       {source === "previous" && row.previousParent ? (
         <p className="mb-1 pl-[1.875rem] break-words text-xs text-[var(--color-muted-foreground)]">
-          Previously in {row.previousParent}
+          {t("ln.pi", { parent: row.previousParent })}
         </p>
       ) : null}
       <div className="flex min-w-0 items-start gap-2.5">
@@ -157,10 +160,14 @@ function NumberedWeekItemRow({
   );
 }
 
-function emptyWeekText(source: WeekColumn["source"], previousNotice?: string | null): string {
-  if (source === "previous") return previousNotice ?? "No update last week.";
-  if (source === "current") return "No update this week.";
-  return "Nothing planned.";
+function emptyWeekText(
+  source: WeekColumn["source"],
+  t: AppTranslator<"leadOverview">,
+  previousNotice?: string | null,
+): string {
+  if (source === "previous") return previousNotice ?? t("ln.np");
+  if (source === "current") return t("ln.nc");
+  return t("ln.nt");
 }
 
 function WeekSection({
@@ -180,6 +187,8 @@ function WeekSection({
   readonly previousNotice?: string | null | undefined;
   readonly footer?: ReactNode;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   const [keptRows, setKeptRows] = useState<ReadonlySet<string>>(() => new Set());
   const hasVerdict = Boolean(handlers.onVerdict);
   const resolvedEntries = sortByPriorityRank(
@@ -204,7 +213,7 @@ function WeekSection({
       <div className="flex flex-wrap items-baseline justify-between gap-2 bg-[var(--color-surface-muted)]/55 px-4 py-1.5">
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="text-xs font-bold uppercase tracking-[0.07em] text-[var(--color-muted-foreground)]">
-            {column.label}
+            {tc(column.labelKey)}
           </span>
           {periodLabel ? (
             <span className="text-xs text-[var(--color-muted-foreground)]">· {periodLabel}</span>
@@ -232,7 +241,7 @@ function WeekSection({
       )}
       {resolvedEntries.length === 0 && !footer && (
         <p className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]">
-          {emptyWeekText(column.source, previousNotice)}
+          {emptyWeekText(column.source, t, previousNotice)}
         </p>
       )}
       {footer}
@@ -257,13 +266,14 @@ export function LineageRowList({
   readonly renderEntryFooter?: ((source: "current" | "next") => ReactNode) | undefined;
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   const visibleRows = hidePreviousColumn
     ? rows.filter(
         (row) => row.current !== null || row.next !== null || row.answerState === "pending",
       )
     : rows;
   if (visibleRows.length === 0 && !renderEntryFooter) {
-    return <p className="px-4 py-2 text-sm text-[var(--color-muted-foreground)]">No items yet</p>;
+    return <p className="px-4 py-2 text-sm text-[var(--color-muted-foreground)]">{t("ln.ni")}</p>;
   }
   const columns = hidePreviousColumn
     ? STATUS_OVERVIEW_COLUMNS.filter((column) => column.source !== "previous")

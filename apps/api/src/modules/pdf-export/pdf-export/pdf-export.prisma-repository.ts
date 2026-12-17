@@ -1,6 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  type AppLocale,
   type AssembledReport,
+  DEFAULT_LOCALE,
   type PdfExportJob,
   type PublishedReportSnapshot,
   publishedReportSnapshotSchema,
@@ -64,6 +66,7 @@ export class PdfExportPrismaRepository implements PdfExportRepository {
     job: PdfExportJob,
     requestedBy: string,
     snapshot: AssembledReport,
+    locale: AppLocale = DEFAULT_LOCALE,
   ): Promise<PdfExportJob> {
     if (requestedBy === "") {
       throw new PdfExportDomainError("PDF export job creation requires a requester.");
@@ -86,6 +89,7 @@ export class PdfExportPrismaRepository implements PdfExportRepository {
         ],
         status: pdfStatusToDb[job.status],
         generation: job.generation,
+        locale,
         requestedBy,
         templateVersion: job.templateVersion,
         filePath: job.artifactUrl,
@@ -171,7 +175,7 @@ export class PdfExportPrismaRepository implements PdfExportRepository {
   ): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<LockedPdfExportJobRow[]>`
-        SELECT "id", "reportId", "status", "generation", "templateVersion",
+        SELECT "id", "reportId", "status", "generation", "locale", "templateVersion",
           "filePath", "checksum", "error", "requestedBy", "createdAt", "updatedAt"
         FROM "PdfExportJob" WHERE "id" = ${jobId} FOR UPDATE`;
       const row = rows[0];

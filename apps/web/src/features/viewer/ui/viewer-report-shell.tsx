@@ -6,6 +6,8 @@ import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { ReactNode } from "react";
 import { type JSX, useMemo } from "react";
 
+import type { AppLocale } from "../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { isLead } from "../../../shared/lib/auth/role-predicates";
 import { useSession } from "../../../shared/lib/auth/session-provider";
@@ -32,9 +34,10 @@ interface ViewerReportShellProps {
 // Shown only while the one-shot /reports/latest redirect is in flight, so the
 // terminal "invalid link" notice never flashes during recovery.
 function ViewerRecoveryNotice() {
+  const t = useTranslations("headReports");
   return (
     <p className="py-16 text-center text-sm text-[var(--color-muted-foreground)]" role="status">
-      Opening the status report…
+      {t("latest.openingText")}
     </p>
   );
 }
@@ -71,6 +74,7 @@ function ViewerSlidesView({
   readonly reportScope: "lead" | "product";
   readonly chrome: ViewerChrome;
 }) {
+  const t = useTranslations("headReports");
   return (
     <>
       <header
@@ -80,7 +84,7 @@ function ViewerSlidesView({
       >
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-            Status Report
+            {t("shell.statusReport")}
           </h1>
           {chrome.isLoading ? <ViewerAuthoritySkeleton /> : chrome.headerContextLabel}
         </div>
@@ -145,6 +149,7 @@ function deriveViewerDisplay(
   displayed: WeeklyReportGetResponse | undefined,
   canExportPdf: boolean,
   mode: ViewerReportShellProps["mode"],
+  locale: AppLocale,
 ): {
   readonly headerContextLabel: ReactNode;
   readonly exportPdf: ReactNode;
@@ -155,7 +160,7 @@ function deriveViewerDisplay(
   return {
     headerContextLabel:
       mode === "form" && displayed.periodStatus === "published" ? undefined : (
-        <ViewerAuthorityLabel authority={deriveViewerAuthority(displayed.periodStatus)} />
+        <ViewerAuthorityLabel authority={deriveViewerAuthority(displayed.periodStatus, locale)} />
       ),
     exportPdf: canExportPdf ? (
       <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />
@@ -183,6 +188,7 @@ export function ViewerReportShell({
   mode,
   authorId,
 }: ViewerReportShellProps): JSX.Element {
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const session = useSession();
 
@@ -219,8 +225,8 @@ export function ViewerReportShell({
   );
 
   const periods = useMemo(
-    () => deriveViewerPeriods(historyQ.data?.entries, displayedQ.data, reportId),
-    [historyQ.data, displayedQ.data, reportId],
+    () => deriveViewerPeriods(historyQ.data?.entries, displayedQ.data, reportId, locale),
+    [historyQ.data, displayedQ.data, reportId, locale],
   );
 
   if (shouldRecover) {
@@ -232,6 +238,7 @@ export function ViewerReportShell({
       displayedQ.data,
       session.user !== null && !isLead(session.user.role),
       mode,
+      locale,
     ),
     isLoading: displayedQ.isLoading,
     documentActionsLoading: isDocumentActionsPending(

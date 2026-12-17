@@ -1,5 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { RiskEntry } from "../status-overview-next-step/types";
 import { buildActivityIndex, buildProjectIndex } from "./lead-form-shared";
 
@@ -17,16 +19,17 @@ function mapRisk(
   risk: SectionRisk,
   projectIndex: ReturnType<typeof buildProjectIndex>,
   activityNameById: ReturnType<typeof buildActivityIndex>,
+  unknownLabel: string,
 ): LeadRiskEntry {
   const activityName = risk.activityId
-    ? (activityNameById.get(risk.activityId) ?? "Unknown")
+    ? (activityNameById.get(risk.activityId) ?? unknownLabel)
     : undefined;
   const productName = risk.projectId ? projectIndex.get(risk.projectId)?.name : undefined;
   return {
     id: requireRiskId(risk),
     ...(risk.stableId === undefined ? {} : { stableId: risk.stableId }),
     productId: risk.projectId ?? "",
-    productName: productName ?? activityName ?? "Unknown",
+    productName: productName ?? activityName ?? unknownLabel,
     ...(risk.activityId ? { activityId: risk.activityId, activityName } : {}),
     stageNames: risk.stageNames,
     severity: risk.severity,
@@ -38,12 +41,16 @@ function mapRisk(
 
 // The mapper copies risk, impact, and mitigation independently; write
 // validation enforces the required non-empty fields.
-export function mapLeadRisks(section: ReportSectionReadModel): LeadRiskEntry[] {
+export function mapLeadRisks(
+  section: ReportSectionReadModel,
+  locale: AppLocale = "en",
+): LeadRiskEntry[] {
+  const unknownLabel = createTranslatorFor(locale, "common")("fallbacks.unknown");
   const projectIndex = buildProjectIndex(section);
   const activityNameById = buildActivityIndex(section);
   // Activity-parented risks render in the Risks section labeled with the
   // activity name, beside product risks.
   return section.risks
     .filter((r) => r.projectId != null || r.activityId != null)
-    .map((risk) => mapRisk(risk, projectIndex, activityNameById));
+    .map((risk) => mapRisk(risk, projectIndex, activityNameById, unknownLabel));
 }

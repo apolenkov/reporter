@@ -11,6 +11,7 @@ import type { PdfRecoveryJob } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import { logClientError } from "../../../shared/lib/errors/client-error-reporting";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
@@ -356,6 +357,41 @@ describe("PdfRecoverySection — DB-backed recovery list", () => {
         expect.objectContaining({ message: "DB down" }),
         expect.objectContaining({ procedure: "admin.jobs.listPdfRecovery" }),
       ),
+    );
+  });
+
+  it("renders Russian table headings and actions when the active locale is ru", async () => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const { proxy } = createMockTRPC([
+      {
+        path: ["admin", "jobs", "listPdfRecovery"],
+        query: () => Promise.resolve({ jobs: [RECOVERY_JOB], nextCursor: null }),
+      },
+      {
+        path: ["admin", "jobs", "retryPdfRecovery"],
+        mutation: true,
+      },
+    ]);
+    render(
+      <I18nProvider initialLocale="ru">
+        <QueryClientProvider client={qc}>
+          <TRPCProxyContext.Provider value={proxy}>
+            <PdfRecoverySection />
+          </TRPCProxyContext.Provider>
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+
+    expect(await screen.findByText("Требуется восстановление")).toBeInTheDocument();
+    expect(screen.getByText("Неудачные выгрузки")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: `Повторить выгрузку PDF ${RECOVERY_JOB.jobId}` }),
+    ).toHaveTextContent("Повторить");
+    expect(screen.getByRole("link", { name: "Выгрузки создаются из отчёта" })).toHaveAttribute(
+      "href",
+      "/reports",
     );
   });
 });

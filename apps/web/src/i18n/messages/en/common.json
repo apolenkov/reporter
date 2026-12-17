@@ -1,0 +1,141 @@
+{
+  "actions": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close",
+    "delete": "Delete",
+    "edit": "Edit",
+    "retry": "Retry",
+    "back": "Back",
+    "confirm": "Confirm",
+    "clear": "Clear",
+    "add": "Add",
+    "remove": "Remove",
+    "open": "Open",
+    "continue": "Continue",
+    "undo": "Undo",
+    "viewOptions": "View options"
+  },
+  "statuses": {
+    "blocked": "Blocked",
+    "atRisk": "At risk",
+    "onTrack": "On track",
+    "noStatus": "No status",
+    "blockers": "Blockers"
+  },
+  "progress": {
+    "planned": "Planned",
+    "inProgress": "In progress",
+    "paused": "Paused",
+    "postponed": "Postponed",
+    "done": "Done",
+    "wontDo": "Won't do"
+  },
+  "roles": {
+    "lead": "Reporter",
+    "head": "Head",
+    "admin": "Admin",
+    "viewer": "Viewer"
+  },
+  "weeks": {
+    "last": "Last week",
+    "current": "This week",
+    "next": "Next week"
+  },
+  "language": {
+    "label": "Interface language",
+    "ru": "Русский",
+    "en": "English"
+  },
+  "metadata": {
+    "description": "Weekly status reporting for a software department."
+  },
+  "skipToContent": "Skip to content",
+  "notAvailable": "Unavailable",
+  "periodUnavailable": "Period unavailable",
+  "statusLabels": {
+    "blocked": {
+      "screen": "Blocked",
+      "print": "Blocked",
+      "worstPill": "Blockers"
+    },
+    "at-risk": {
+      "screen": "At risk",
+      "print": "At Risk",
+      "worstPill": "At risk"
+    },
+    "on-track": {
+      "screen": "On track",
+      "print": "On Track",
+      "worstPill": "On track"
+    },
+    "empty": {
+      "screen": "No status",
+      "print": "No status",
+      "worstPill": "No status"
+    }
+  },
+  "weekLabel": "Week {week}",
+  "relative": {
+    "justNow": "just now",
+    "minutesAgo": "{count} min ago",
+    "hoursAgoShort": "{count}h ago",
+    "hoursAgoLong": "{count, plural, one {# hour ago} other {# hours ago}}",
+    "daysAgo": "{count}d ago"
+  },
+  "relativePast": {
+    "justNow": "just now",
+    "secondsAgo": "{count}s ago",
+    "minutesAgo": "{count} min ago",
+    "hoursAgoCompact": "{hours}h ago",
+    "hoursAgoLong": "{hours, plural, one {# hour ago} other {# hours ago}}",
+    "daysAgo": "{days}d ago"
+  },
+  "stageLabels": {
+    "planning": "Planning",
+    "analysis": "Analysis",
+    "design": "Design",
+    "development": "Development",
+    "testing": "Testing",
+    "devops": "DevOps",
+    "support": "Support"
+  },
+  "clientErrors": {
+    "invalidLink": "This link is invalid or the report no longer exists.",
+    "reference": " Reference: {id}."
+  },
+  "errors": {
+    "invalidLink": "This link is invalid or the report no longer exists.",
+    "reference": " Reference: {id}."
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb",
+    "reports": "Reports"
+  },
+  "toolbar": {
+    "contextControls": "Context controls",
+    "documentActions": "Document actions"
+  },
+  "viewMode": {
+    "label": "View mode",
+    "overview": "Overview",
+    "edit": "Edit",
+    "report": "Report",
+    "slides": "Slides"
+  },
+  "previousPlan": {
+    "published": "published",
+    "submitted": "submitted"
+  },
+  "fallbacks": {
+    "unknown": "Unknown",
+    "group": "Group",
+    "activity": "Activity"
+  },
+  "scopeToggle": {
+    "own": "Summary",
+    "product": "Product",
+    "lead": "Reporters",
+    "defaultAria": "Slide scope"
+  }
+}

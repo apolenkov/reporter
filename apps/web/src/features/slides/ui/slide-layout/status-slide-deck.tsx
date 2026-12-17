@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
 import type { SectionSlideModel } from "../../model/section-slide-contracts";
 import { slideArticleKey } from "../../model/section-slide-model/section-slide-pagination";
@@ -105,17 +106,18 @@ function LeadCarouselControls({
   readonly total: number;
   readonly onSelect: (index: number) => void;
 }) {
+  const t = useTranslations("siteSlides");
   return (
     <div
       className="flex items-center justify-center gap-3"
       role="group"
-      aria-label="Slide carousel controls"
+      aria-label={t("carousel.controlsAria")}
     >
       <button
         type="button"
         onClick={() => onSelect(selectedIndex - 1)}
         disabled={selectedIndex <= 0}
-        aria-label="Previous slide"
+        aria-label={t("carousel.previousSlide")}
         className={CAROUSEL_BUTTON_CLASSNAME}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -130,7 +132,7 @@ function LeadCarouselControls({
         type="button"
         onClick={() => onSelect(selectedIndex + 1)}
         disabled={selectedIndex >= total - 1}
-        aria-label="Next slide"
+        aria-label={t("carousel.nextSlide")}
         className={CAROUSEL_BUTTON_CLASSNAME}
       >
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -179,6 +181,7 @@ function DeckArticle(props: DeckArticleProps) {
 
 // Toolbar + either the empty state or the navigable article.
 function DeckBody(props: DeckBodyProps) {
+  const t = useTranslations("siteSlides");
   const slide = selectedSlide(props.slides, props.selectedIndex);
   const isLead = props.mode === "lead";
 
@@ -187,10 +190,7 @@ function DeckBody(props: DeckBodyProps) {
       {props.toolbar ? <div>{props.toolbar}</div> : null}
 
       {!slide ? (
-        <SlideEmptyState
-          title="No slides available"
-          message="There is no report section in the current scope."
-        />
+        <SlideEmptyState title={t("empty.noSlidesTitle")} message={t("empty.noSlidesMessage")} />
       ) : (
         <>
           {isLead ? (
@@ -219,6 +219,7 @@ function DeckBody(props: DeckBodyProps) {
 }
 
 export function StatusSlideDeck(props: StatusSlideDeckProps): JSX.Element {
+  const t = useTranslations("siteSlides");
   // Hoisted to the persistent root (never remounted by `selectedIndex`
   // changes) so arrow-key/carousel navigation cannot tear down the actual
   // fullscreened element. Disabled on the lead branch, which owns its own
@@ -258,7 +259,7 @@ export function StatusSlideDeck(props: StatusSlideDeckProps): JSX.Element {
       data-testid={`${props.mode}-slides-deck`}
       data-layout-key="status-slide-deck"
       data-layout-stability="position-width"
-      aria-label="Status slide deck (use arrow keys to navigate slides)"
+      aria-label={t("carousel.deckAria")}
       role="group"
       tabIndex={0}
       onKeyDown={makeArrowKeyHandler(props.selectedIndex, props.slides.length, props.onSelect)}

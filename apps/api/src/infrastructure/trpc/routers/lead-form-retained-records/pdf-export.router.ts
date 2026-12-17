@@ -1,3 +1,4 @@
+import { appLocaleSchema, DEFAULT_LOCALE } from "@weeklyreport/shared";
 import { z } from "zod";
 
 import type { PdfExportService } from "../../../../modules/pdf-export/index.js";
@@ -15,7 +16,10 @@ interface PdfExportRouterDeps {
   pdfExportService: PdfExportService;
 }
 
-const pdfExportRequestInputSchema = z.object({ reportId: z.uuid() });
+const pdfExportRequestInputSchema = z.object({
+  reportId: z.uuid(),
+  locale: appLocaleSchema.default(DEFAULT_LOCALE),
+});
 const pdfExportStatusInputSchema = z.object({ jobId: z.uuid() });
 const pdfExportRenderInputSchema = z.object({ jobId: z.uuid(), reportId: z.uuid() });
 
@@ -50,7 +54,12 @@ export function createPdfExportRouter(deps: PdfExportRouterDeps): PdfExportRoute
       .use(captureMutationAuditInputMiddleware)
       .mutation(({ input, ctx }) =>
         withDomainErrorMapping(() =>
-          deps.pdfExportService.requestPdfExport(input.reportId, ctx.session, ctx.session.role),
+          deps.pdfExportService.requestPdfExport(
+            input.reportId,
+            ctx.session,
+            ctx.session.role,
+            input.locale,
+          ),
         ),
       ),
 

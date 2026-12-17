@@ -1,3 +1,5 @@
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { formatRelativePast } from "../../../../shared/lib/format/format-date";
 import type { LeadInfo } from "../../model/dashboard";
 
@@ -18,11 +20,15 @@ export const QUEUE_ACTIONS_CLASS = "flex gap-2 max-lg:col-span-2 lg:contents";
 export const QUEUE_ACTION_CELL_CLASS =
   "max-sm:w-auto max-sm:flex-1 w-[var(--dashboard-summary-action-w)]";
 
-export const STATUS_LABELS: Readonly<Record<LeadInfo["status"], string>> = {
-  submitted: "Submitted",
-  draft: "In progress",
-  pending: "Not started",
-};
+const STATUS_LABEL_KEYS = {
+  submitted: "queue.statusSubmitted",
+  draft: "queue.statusInProgress",
+  pending: "queue.statusNotStarted",
+} as const satisfies Record<LeadInfo["status"], string>;
+
+export function leadStatusLabel(status: LeadInfo["status"], locale: AppLocale = "en"): string {
+  return createTranslatorFor(locale, "headDashboard")(STATUS_LABEL_KEYS[status]);
+}
 
 export const STATUS_CLASSES: Readonly<Record<LeadInfo["status"], string>> = {
   submitted:
@@ -33,21 +39,27 @@ export const STATUS_CLASSES: Readonly<Record<LeadInfo["status"], string>> = {
     "border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-muted-foreground)]",
 };
 
-export function freshnessLabel(lead: LeadInfo): string {
+export function freshnessLabel(lead: LeadInfo, locale: AppLocale = "en"): string {
+  const t = createTranslatorFor(locale, "headDashboard");
   if (lead.status === "submitted") {
     return lead.submittedAt
-      ? `Submitted ${formatRelativePast(lead.submittedAt, new Date(), "activity")}`
-      : "Submitted";
+      ? t("queue.submittedAt", {
+          time: formatRelativePast(lead.submittedAt, new Date(), "activity", locale),
+        })
+      : t("queue.statusSubmitted");
   }
   if (lead.lastEditAt) {
-    return `Edited ${formatRelativePast(lead.lastEditAt, new Date(), "activity")}`;
+    return t("queue.editedAt", {
+      time: formatRelativePast(lead.lastEditAt, new Date(), "activity", locale),
+    });
   }
-  return lead.isStale ? "No recent edit" : "No edits yet";
+  return lead.isStale ? t("queue.noRecentEdit") : t("queue.noEditsYet");
 }
 
-export function contentSummary(lead: LeadInfo): string {
+export function contentSummary(lead: LeadInfo, locale: AppLocale = "en"): string {
+  const t = createTranslatorFor(locale, "headDashboard");
   const productRecords = lead.reportContentCount ?? 0;
   const activityRecords = lead.activityCount ?? 0;
   const total = productRecords + activityRecords;
-  return `${total} record${total === 1 ? "" : "s"} · ${lead.attentionLabel}`;
+  return t("queue.contentSummary", { count: total, attention: lead.attentionLabel });
 }

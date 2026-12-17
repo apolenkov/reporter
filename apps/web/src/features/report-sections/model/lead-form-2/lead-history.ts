@@ -8,6 +8,7 @@ import type {
   RetainedDraftCounts,
 } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import {
   formatDateTime,
   formatPeriodRangeWithYear,
@@ -50,8 +51,12 @@ export interface HistoryEntry {
   retainedDrafts?: RetainedDraftCounts | undefined;
 }
 
-function formatHistoryTimestamp(value: Date | null | undefined, now: Date): string | null {
-  return value == null ? null : formatRelativePast(value, now, "long");
+function formatHistoryTimestamp(
+  value: Date | null | undefined,
+  now: Date,
+  locale: AppLocale,
+): string | null {
+  return value == null ? null : formatRelativePast(value, now, "long", locale);
 }
 
 function historySubmissionState(
@@ -75,27 +80,28 @@ function compiledHistoryStatus(
 export function mapHistoryEntries(
   api: readonly MyHistoryEntry[],
   now: Date = new Date(),
+  locale: AppLocale = "en",
 ): readonly HistoryEntry[] {
   return api.map((e) => ({
     id: e.sectionId,
     // API has no separate periodId; report id routes the read-only history page.
     periodId: e.reportId,
-    weekLabel: formatWeekLabel(e.periodStart),
-    dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd),
+    weekLabel: formatWeekLabel(e.periodStart, locale),
+    dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd, locale),
     // A reopened period's draft section reads "Reopened", as in compiled history.
     status: e.reopened && e.sectionStatus === "draft" ? "reopened" : e.sectionStatus,
     archived: e.archived ?? false,
     reopened: e.reopened,
     submissionState: historySubmissionState(e.submittedAt !== null, e.sectionStatus),
-    submittedAt: formatHistoryTimestamp(e.submittedAt, now),
-    submittedAtTitle: e.submittedAt ? formatDateTime(e.submittedAt) : null,
-    publishedAt: formatHistoryTimestamp(e.publishedAt, now),
-    publishedAtTitle: e.publishedAt ? formatDateTime(e.publishedAt) : null,
-    createdAt: formatHistoryTimestamp(e.createdAt, now),
-    createdAtTitle: e.createdAt ? formatDateTime(e.createdAt) : null,
-    lastEditAt: formatHistoryTimestamp(e.lastEditAt ?? e.updatedAt, now),
+    submittedAt: formatHistoryTimestamp(e.submittedAt, now, locale),
+    submittedAtTitle: e.submittedAt ? formatDateTime(e.submittedAt, locale) : null,
+    publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale),
+    publishedAtTitle: e.publishedAt ? formatDateTime(e.publishedAt, locale) : null,
+    createdAt: formatHistoryTimestamp(e.createdAt, now, locale),
+    createdAtTitle: e.createdAt ? formatDateTime(e.createdAt, locale) : null,
+    lastEditAt: formatHistoryTimestamp(e.lastEditAt ?? e.updatedAt, now, locale),
     lastEditAtTitle:
-      (e.lastEditAt ?? e.updatedAt) ? formatDateTime(e.lastEditAt ?? e.updatedAt) : null,
+      (e.lastEditAt ?? e.updatedAt) ? formatDateTime(e.lastEditAt ?? e.updatedAt, locale) : null,
     trafficLights: e.trafficLights ?? { green: 0, yellow: 0, red: 0 },
     itemCount: e.itemCount ?? 0,
     riskCount: e.riskCount ?? 0,
@@ -110,21 +116,22 @@ export function mapHistoryEntries(
 export function mapCompiledHistoryEntries(
   api: readonly CompiledHistoryEntry[],
   now: Date = new Date(),
+  locale: AppLocale = "en",
 ): readonly HistoryEntry[] {
   return api.map((e) => ({
     id: e.reportId,
     periodId: e.reportId,
     href: `/reports/${encodeURIComponent(e.reportId)}`,
-    weekLabel: formatWeekLabel(e.periodStart),
-    dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd),
+    weekLabel: formatWeekLabel(e.periodStart, locale),
+    dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd, locale),
     status: compiledHistoryStatus(e.archived, e.reopened),
     archived: e.archived,
     reopened: e.reopened,
     submissionState: "unavailable",
     submittedAt: null,
     submittedAtTitle: null,
-    publishedAt: formatHistoryTimestamp(e.publishedAt, now),
-    publishedAtTitle: formatDateTime(e.publishedAt),
+    publishedAt: formatHistoryTimestamp(e.publishedAt, now, locale),
+    publishedAtTitle: formatDateTime(e.publishedAt, locale),
     createdAt: null,
     createdAtTitle: null,
     lastEditAt: null,

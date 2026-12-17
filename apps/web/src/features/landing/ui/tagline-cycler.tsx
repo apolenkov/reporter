@@ -2,7 +2,16 @@
 
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { LANDING_TAGLINES } from "./landing-page.constants";
+
+const TAGLINE_KEYS = [
+  "landing.taglines.pulse",
+  "landing.taglines.signal",
+  "landing.taglines.effortless",
+  "landing.taglines.oneView",
+  "landing.taglines.progress",
+] as const;
 
 // Timing policy for the tagline rotation — exported so tests drive the
 // cycler through the same constants the component uses.
@@ -27,6 +36,7 @@ const nextTaglineIndex = (i: number): number => (i + 1 === LANDING_TAGLINES.leng
 // setTimeout chain instead of setInterval: each tick re-arms itself, so at
 // any instant exactly one timer is live and cleanup is a single clearTimeout.
 function CyclingTagline() {
+  const t = useTranslations("site");
   const [index, setIndex] = useState<number>(randomIndex);
   const [visible, setVisible] = useState(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -48,6 +58,9 @@ function CyclingTagline() {
     };
   }, []);
 
+  const taglineKey = TAGLINE_KEYS[index];
+  const taglineText = taglineKey === undefined ? LANDING_TAGLINES[index] : t(taglineKey);
+
   return (
     <p
       className="pulse-tagline"
@@ -57,7 +70,7 @@ function CyclingTagline() {
       }}
       suppressHydrationWarning
     >
-      {LANDING_TAGLINES[index]}
+      {taglineText}
     </p>
   );
 }

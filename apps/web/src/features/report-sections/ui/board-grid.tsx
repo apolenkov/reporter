@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import type { CreateSeed } from "../../../shared/hooks/dialogs/editable-list-dialog.types";
 import { responsiveBoardGridClassName } from "../../../shared/ui/layout/responsive-board-grid";
 import type { ItemColumn } from "../model/lead-submit-readiness/next-week-columns";
@@ -20,6 +21,7 @@ export interface BoardGridProps {
 }
 
 export function BoardGrid(props: BoardGridProps): JSX.Element {
+  const t = useTranslations("leadBoard");
   return (
     <>
       <div className={responsiveBoardGridClassName(props.productColumns.length)}>
@@ -36,7 +38,7 @@ export function BoardGrid(props: BoardGridProps): JSX.Element {
                 className="flex items-center justify-center rounded-lg border border-dashed border-[var(--card-surface-border)] bg-[var(--color-surface-empty)] p-3 text-center text-xs text-[var(--color-muted-foreground)]"
                 style={{ minHeight: 150 }}
               >
-                No items yet
+                {t("board.noItemsYet")}
               </div>
             ) : (
               <div className="space-y-2">{col.items.map(props.renderItem)}</div>

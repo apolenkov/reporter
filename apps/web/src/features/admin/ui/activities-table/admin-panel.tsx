@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ADMIN_TAB_QUERY_DEPENDENCIES, type AdminTab } from "../../model/admin-tab-dependencies";
@@ -15,6 +16,8 @@ interface AdminPanelProps {
 }
 
 export function AdminPanel({ activeTab, productFilter }: AdminPanelProps): JSX.Element {
+  const t = useTranslations("adminCore");
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const dependencies = ADMIN_TAB_QUERY_DEPENDENCIES[activeTab];
   const snapshotQuery = useQuery({
@@ -36,7 +39,7 @@ export function AdminPanel({ activeTab, productFilter }: AdminPanelProps): JSX.E
       component: "AdminPanel",
       event: "admin.snapshot.load_failed",
       procedure: "admin.snapshot",
-      toastPrefix: "Failed to load admin data",
+      toastPrefix: t("shell.loadAdminToast"),
     },
   );
   useQueryErrorHandler(
@@ -49,11 +52,11 @@ export function AdminPanel({ activeTab, productFilter }: AdminPanelProps): JSX.E
       component: "AdminPanel",
       event: "admin.get_settings.load_failed",
       procedure: "admin.getSettings",
-      toastPrefix: "Failed to load settings",
+      toastPrefix: t("shell.loadSettingsToast"),
     },
   );
 
-  const data = snapshotQuery.data ? mapAdminSnapshot(snapshotQuery.data) : undefined;
+  const data = snapshotQuery.data ? mapAdminSnapshot(snapshotQuery.data, locale) : undefined;
   return (
     <div data-testid="admin-panel">
       <AdminPanelContent

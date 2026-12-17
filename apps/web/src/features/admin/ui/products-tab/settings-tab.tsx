@@ -9,20 +9,16 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
 import { TabHeader } from "../../../../shared/ui/tabs/tab-header";
 import { IdentitySubTab, NotificationsSubTab } from "../../../organization";
 import { PeriodsSubTab } from "../../../period";
 import { RemindersSubTab } from "../reminders/reminders-tab/settings-reminders-sub-tab";
 
-const SETTINGS_SECTIONS = [
-  { label: "Identity", value: "identity" },
-  { label: "Periods", value: "periods" },
-  { label: "Reminders", value: "reminders" },
-  { label: "Notifications", value: "notifications" },
-] as const;
+const SETTINGS_SECTION_VALUES = ["identity", "periods", "reminders", "notifications"] as const;
 
-type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["value"];
+type SettingsSection = (typeof SETTINGS_SECTION_VALUES)[number];
 
 interface SettingsSelection {
   readonly section: SettingsSection;
@@ -30,7 +26,7 @@ interface SettingsSelection {
 }
 
 function isSettingsSection(value: string): value is SettingsSection {
-  return SETTINGS_SECTIONS.some((section) => section.value === value);
+  return (SETTINGS_SECTION_VALUES as readonly string[]).includes(value);
 }
 
 function sectionFromSearch(source: string): SettingsSection {
@@ -48,17 +44,18 @@ interface SettingsNavigationProps {
 }
 
 function SettingsNavigation({ activeSection, onActivate }: SettingsNavigationProps) {
+  const t = useTranslations("adminCore");
   return (
     <>
       <select
-        aria-label="Settings section"
+        aria-label={t("settings.sectionAria")}
         className="block h-11 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 md:hidden"
         value={activeSection}
         onChange={(event) => onActivate(event.currentTarget.value)}
       >
-        {SETTINGS_SECTIONS.map((section) => (
-          <option key={section.value} value={section.value}>
-            {section.label}
+        {SETTINGS_SECTION_VALUES.map((section) => (
+          <option key={section} value={section}>
+            {t(`settings.sections.${section}`)}
           </option>
         ))}
       </select>
@@ -67,9 +64,9 @@ function SettingsNavigation({ activeSection, onActivate }: SettingsNavigationPro
           variant="line"
           className="min-w-max justify-start border-b border-[var(--color-border)]"
         >
-          {SETTINGS_SECTIONS.map((section) => (
-            <TabsTrigger key={section.value} value={section.value}>
-              {section.label}
+          {SETTINGS_SECTION_VALUES.map((section) => (
+            <TabsTrigger key={section} value={section}>
+              {t(`settings.sections.${section}`)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -79,6 +76,7 @@ function SettingsNavigation({ activeSection, onActivate }: SettingsNavigationPro
 }
 
 export function SettingsTab({ settings: serverSettings }: SettingsTabProps): JSX.Element {
+  const t = useTranslations("adminCore");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -103,10 +101,7 @@ export function SettingsTab({ settings: serverSettings }: SettingsTabProps): JSX
 
   return (
     <div className="space-y-6">
-      <TabHeader
-        title="Settings"
-        description="Organization identity, reporting defaults, reminders, and notifications."
-      />
+      <TabHeader title={t("settings.title")} description={t("settings.description")} />
 
       <Tabs value={activeSection} onValueChange={activateSection} className="w-full">
         <SettingsNavigation activeSection={activeSection} onActivate={activateSection} />

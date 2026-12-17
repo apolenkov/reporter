@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 
+import { LOCALES } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(
@@ -243,6 +244,33 @@ describe("pdf export recovery additive migration", () => {
     // PostgreSQL cannot reference a freshly added enum value inside the same
     // transaction — 'recovery_required' may appear only in its ADD VALUE clause.
     expect(upgrade.match(/recovery_required/g)).toHaveLength(1);
+    expect(upgrade).not.toMatch(/\b(?:UPDATE|DELETE|TRUNCATE|DROP)\b/u);
+  });
+});
+
+describe("pdf export locale additive migration", () => {
+  const upgradeUrl = new URL("./20261217180000_pdf_export_locale/migration.sql", import.meta.url);
+
+  it("keeps the canonical init schema free of the locale column", () => {
+    const pdfExportJob = /CREATE TABLE "PdfExportJob" \([\s\S]*?\n\);/u.exec(migration)?.[0];
+    expect(pdfExportJob).toBeDefined();
+    expect(pdfExportJob).not.toContain('"locale"');
+  });
+
+  it("adds a Russian-defaulted locale column and check constraint matching shared LOCALES", () => {
+    expect(existsSync(upgradeUrl)).toBe(true);
+    if (!existsSync(upgradeUrl)) return;
+    const upgrade = readFileSync(upgradeUrl, "utf8");
+
+    expect(upgrade).toMatch(/^BEGIN;[\s\S]*COMMIT;\s*$/u);
+    expect(upgrade).toContain(`ADD COLUMN IF NOT EXISTS "locale" TEXT NOT NULL DEFAULT 'ru'`);
+    const checkClause = /"PdfExportJob_locale_check"\s+CHECK \("locale" IN \(([^)]*)\)\)/u.exec(
+      upgrade,
+    );
+    const values = [...(checkClause?.[1] ?? "").matchAll(/'([^']*)'/gu)].map(
+      (match) => match[1] ?? "",
+    );
+    expect(values).toEqual([...LOCALES]);
     expect(upgrade).not.toMatch(/\b(?:UPDATE|DELETE|TRUNCATE|DROP)\b/u);
   });
 });

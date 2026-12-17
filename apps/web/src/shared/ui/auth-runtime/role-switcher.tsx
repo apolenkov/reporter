@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DbRole, ReseedVariant } from "@weeklyreport/shared";
-import { ROLE_LABEL } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   DropdownMenu,
@@ -17,6 +16,7 @@ import type { RefObject } from "react";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../hooks/query/use-query-error-handler";
 import { buildDevLoginHref } from "../../lib/navigation/dev-login-href";
 import { logoutThenRedirect } from "../../lib/navigation/logout-then-redirect";
@@ -28,7 +28,6 @@ type DataResetVariant = ReseedVariant;
 
 export const ROLE_ORDER = ["head", "admin", "lead", "viewer"] as const satisfies readonly DbRole[];
 // Intentionally differs from schema order; exported only for the completeness test.
-const LOGOUT_FAILED_MESSAGE = "Logout failed — still signed in. Check the API and try again.";
 const DEV_USERS_STALE_TIME_MS = 60_000;
 const MOBILE_MENU_ITEM_CLASS = "max-md:min-h-[var(--touch-target-min)]";
 
@@ -46,6 +45,8 @@ function RoleUserItems({
   readonly users: readonly RoleSwitcherUser[];
   readonly onSelect: (identity: { role: DbRole; email: string }) => void;
 }) {
+  const t = useTranslations("site");
+  const tCommon = useTranslations("common");
   return (
     <>
       {ROLE_ORDER.flatMap((role) => {
@@ -56,7 +57,7 @@ function RoleUserItems({
             key={`${role}-label`}
             className="text-xs uppercase tracking-wide text-muted-foreground"
           >
-            {ROLE_LABEL[role]} ({list.length})
+            {t("roleSwitcher.roleGroup", { role: tCommon(`roles.${role}`), count: list.length })}
           </DropdownMenuLabel>,
           ...list.map((u) => (
             <DropdownMenuItem
@@ -77,23 +78,24 @@ function RoleUserItems({
 }
 
 const DATA_RESET_ACTIONS = [
-  ["minimal", "Wipe + reseed (minimal)", "reseed-minimal"],
-  ["demo", "Wipe + reseed (demo)", "reseed-demo"],
-  ["full", "Wipe + reseed (full)", "reseed-full"],
-  ["stress", "Wipe + reseed (stress)", "reseed-stress"],
-] as const satisfies readonly [DataResetVariant, string, string][];
+  ["minimal", "reseed-minimal"],
+  ["demo", "reseed-demo"],
+  ["full", "reseed-full"],
+  ["stress", "reseed-stress"],
+] as const satisfies readonly [DataResetVariant, string][];
 
 function DataResetItems({ onReseed }: { readonly onReseed: (variant: DataResetVariant) => void }) {
+  const t = useTranslations("site");
   return (
     <>
-      {DATA_RESET_ACTIONS.map(([variant, label, testId]) => (
+      {DATA_RESET_ACTIONS.map(([variant, testId]) => (
         <DropdownMenuItem
           key={variant}
           onSelect={() => onReseed(variant)}
           data-testid={`dev-role-switcher-${testId}`}
           className={MOBILE_MENU_ITEM_CLASS}
         >
-          {label}
+          {t(`roleSwitcher.resetActions.${variant}`)}
         </DropdownMenuItem>
       ))}
     </>
@@ -107,6 +109,8 @@ function RoleSwitcherTrigger({
   readonly pending: boolean;
   readonly triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const t = useTranslations("site");
+  const triggerLabel = t("roleSwitcher.triggerLabel");
   return (
     <DropdownMenuTrigger asChild>
       <Button
@@ -115,8 +119,8 @@ function RoleSwitcherTrigger({
         size="sm"
         disabled={pending}
         aria-busy={pending}
-        aria-label="Switch development role"
-        title="Switch development role"
+        aria-label={triggerLabel}
+        title={triggerLabel}
         className="inline-flex h-8 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-[12px] font-semibold text-[var(--color-muted-foreground)] shadow-none transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-foreground)] data-[state=open]:border-[var(--color-status-at-risk-border)] data-[state=open]:bg-[var(--color-status-at-risk-bg)] data-[state=open]:text-[var(--color-status-at-risk-fg)]"
         data-testid="dev-role-switcher-trigger"
       >
@@ -127,6 +131,7 @@ function RoleSwitcherTrigger({
 }
 
 function useDevRoleSwitcher() {
+  const t = useTranslations("site");
   const [pending, setPending] = useState(false);
   const [resetVariant, setResetVariant] = useState<DataResetVariant | null>(null);
   const [focusRecoveryToken, setFocusRecoveryToken] = useState(0);
@@ -153,7 +158,7 @@ function useDevRoleSwitcher() {
   };
   const stayLoggedIn = () => {
     recoverFromFailure();
-    toast.error(LOGOUT_FAILED_MESSAGE);
+    toast.error(t("roleSwitcher.logoutFailed"));
   };
   const logoutThen = (href: string) => {
     const started = logoutThenRedirect(queryClient, href, stayLoggedIn);
@@ -172,7 +177,7 @@ function useDevRoleSwitcher() {
       onError: (error) => {
         setResetVariant(null);
         recoverFromFailure();
-        toast.error(`Reseed failed: ${error.message}`);
+        toast.error(t("roleSwitcher.reseedFailed", { message: error.message }));
       },
     }),
   );
@@ -208,6 +213,7 @@ function useDevRoleSwitcher() {
 }
 
 export function DevRoleSwitcher(): JSX.Element | null {
+  const t = useTranslations("site");
   const triggerRef = useRef<HTMLButtonElement>(null);
   const {
     enabled,
@@ -239,19 +245,21 @@ export function DevRoleSwitcher(): JSX.Element | null {
           side="bottom"
           className="max-h-[80vh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto"
         >
-          <DropdownMenuLabel>Login as…</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("roleSwitcher.loginAs")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {usersQ.isLoading && <DropdownMenuItem disabled>Loading…</DropdownMenuItem>}
+          {usersQ.isLoading && (
+            <DropdownMenuItem disabled>{t("roleSwitcher.loading")}</DropdownMenuItem>
+          )}
           {usersQ.error && (
             <DropdownMenuItem
               onSelect={() => retryUsers()}
               className="text-[var(--color-destructive)]"
             >
-              Retry loading users
+              {t("roleSwitcher.retryLoading")}
             </DropdownMenuItem>
           )}
           <RoleUserItems users={users} onSelect={switchTo} />
-          <DropdownMenuLabel>Data</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("roleSwitcher.dataLabel")}</DropdownMenuLabel>
           <DataResetItems onReseed={requestReseed} />
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -259,7 +267,7 @@ export function DevRoleSwitcher(): JSX.Element | null {
             data-testid="dev-role-switcher-logout"
             className={MOBILE_MENU_ITEM_CLASS}
           >
-            Logout
+            {t("roleSwitcher.logout")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -267,9 +275,11 @@ export function DevRoleSwitcher(): JSX.Element | null {
         open={resetVariant !== null}
         onClose={cancelReseed}
         onConfirm={confirmReseed}
-        title="Reset development data?"
-        description={`Wipe and reseed the ${resetVariant ?? "selected"} dataset. Current development data will be deleted.`}
-        confirmLabel="Wipe + reseed"
+        title={t("roleSwitcher.resetTitle")}
+        description={t("roleSwitcher.resetDescription", {
+          variant: resetVariant ?? t("roleSwitcher.selectedDataset"),
+        })}
+        confirmLabel={t("roleSwitcher.resetConfirm")}
         variant="destructive"
         isPending={pending}
         testId="dev-role-switcher-reset-confirm"

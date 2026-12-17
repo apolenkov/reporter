@@ -27,6 +27,10 @@ allowBuilds:
   # Agentation MCP-only delegates persistence to the product HTTP API, so its
   # optional local SQLite backend must not run a native install script here.
   better-sqlite3: false
+  # Declined: next-intl's watcher dependency is not used by our build/runtime;
+  # its postinstall only builds an optional native watcher, while the
+  # platform-specific optional package already supplies what is needed.
+  "@parcel/watcher": false
   # Declined: the lefthook postinstall installs git hooks, which the root
   # `prepare` script already does.
   lefthook: false

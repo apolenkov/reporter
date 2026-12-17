@@ -1,5 +1,7 @@
 import { DAYS_PER_WEEK } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { toIsoDateString } from "../../../../shared/lib/format/format-date";
 
 const ISO_DATETIME_LOCAL_LENGTH = 16;
@@ -34,20 +36,22 @@ export function computeDeadlineError(args: {
   readonly deadline: string;
   readonly periodStart: string;
   readonly periodEnd: string;
+  readonly locale?: AppLocale;
 }): string | null {
-  const { deadline, periodStart, periodEnd } = args;
+  const { deadline, periodStart, periodEnd, locale = "en" } = args;
   if (!deadline) return null;
+  const t = createTranslatorFor(locale, "adminPeriod");
   const dl = new Date(`${deadline}:00.000Z`);
   // An unparseable value otherwise turns every bound comparison into a NaN
   // comparison (all false) and sails through to the server as garbage input.
-  if (Number.isNaN(dl.getTime())) return "Enter a valid deadline.";
+  if (Number.isNaN(dl.getTime())) return t("dialog.deadlineInvalid");
   if (periodStart) {
     const start = new Date(`${periodStart}T00:00:00.000Z`);
-    if (dl < start) return "Deadline cannot be before period start.";
+    if (dl < start) return t("dialog.deadlineBeforeStart");
   }
   if (periodEnd) {
     const end = new Date(`${periodEnd}T23:59:59.999Z`);
-    if (dl > end) return "Deadline cannot be after period end.";
+    if (dl > end) return t("dialog.deadlineAfterEnd");
   }
   return null;
 }

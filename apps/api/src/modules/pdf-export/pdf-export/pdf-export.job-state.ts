@@ -1,5 +1,10 @@
 import type { Prisma } from "@prisma/client";
-import { type PdfExportJob, pdfExportJobSchema } from "@weeklyreport/shared";
+import {
+  type AppLocale,
+  appLocaleSchema,
+  type PdfExportJob,
+  pdfExportJobSchema,
+} from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import type { PdfExportJobRecord } from "./pdf-export.ports.js";
@@ -44,6 +49,13 @@ export class UnsupportedPdfExportStatusError extends Error {
   }
 }
 
+export class UnsupportedPdfExportLocaleError extends Error {
+  constructor(locale: string) {
+    super(`Unsupported PDF export database locale: ${locale}`);
+    this.name = "UnsupportedPdfExportLocaleError";
+  }
+}
+
 export class PdfExportStateConflictError extends Error {
   constructor(jobId: string, status: string) {
     super(
@@ -58,6 +70,7 @@ export interface PdfExportJobRow {
   reportId: string;
   status: string;
   generation: number;
+  locale: string;
   templateVersion: string;
   filePath: string | null;
   checksum: string | null;
@@ -77,6 +90,7 @@ export interface LockedPdfExportJobRow {
   reportId: string;
   status: string;
   generation: number;
+  locale: string;
   templateVersion: string;
   filePath: string | null;
   checksum: string | null;
@@ -102,6 +116,14 @@ export function toDomainStatus(status: string): PdfExportJob["status"] {
   return domainStatus;
 }
 
+function toDomainLocale(locale: string): AppLocale {
+  const parsed = appLocaleSchema.safeParse(locale);
+  if (!parsed.success) {
+    throw new UnsupportedPdfExportLocaleError(locale);
+  }
+  return parsed.data;
+}
+
 export function toExportJob(row: LockedPdfExportJobRow): PdfExportJobRecord {
   return {
     ...pdfExportJobSchema.parse({
@@ -118,6 +140,7 @@ export function toExportJob(row: LockedPdfExportJobRow): PdfExportJobRecord {
       artifactUrl: row.filePath,
     }),
     requestedBy: row.requestedBy,
+    locale: toDomainLocale(row.locale),
   };
 }
 

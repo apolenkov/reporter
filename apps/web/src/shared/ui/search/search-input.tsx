@@ -2,6 +2,7 @@
 
 import { type JSX, type RefObject, useId, useRef } from "react";
 
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { type SearchController, useSearchController } from "./search-input-controller";
 import { searchOptionId, type SearchScope, searchScopeLabel } from "./search-input-utils";
 import { SearchResultsDropdown } from "./search-results-dropdown";
@@ -159,6 +160,8 @@ function SearchResults({
 }
 
 export function SearchInput({ scope, placeholder, className }: SearchInputProps): JSX.Element {
+  const t = useTranslations("site");
+  const locale = useAppLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const { inputId, resultsId } = useSearchFieldIds();
   const { containerRef, ...search } = useSearchController(scope);
@@ -176,8 +179,8 @@ export function SearchInput({ scope, placeholder, className }: SearchInputProps)
         inputId={inputId}
         resultsId={resultsId}
         expanded={showResults}
-        placeholder={placeholder ?? "Search…"}
-        label={searchScopeLabel(scope)}
+        placeholder={placeholder ?? t("search.placeholder")}
+        label={searchScopeLabel(scope, locale)}
         search={search}
       />
       {showResults && <SearchResults resultsId={resultsId} search={search} onRetry={handleRetry} />}

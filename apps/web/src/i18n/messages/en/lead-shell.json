@@ -1,0 +1,94 @@
+{
+  "queries": {
+    "failedActive": "Failed to load active report",
+    "failedForm": "Failed to load form",
+    "failedHistory": "Failed to load history",
+    "failedSettings": "Failed to load form settings",
+    "failedCrossAuthors": "Failed to load cross-author data",
+    "failedCoOwnerContent": "Failed to load co-owner content"
+  },
+  "grid": {
+    "blockedVerdict": "Save or cancel your changes first."
+  },
+  "assistant": {
+    "eyebrow": "Reporter workspace",
+    "title": "Report chat",
+    "description": "Ask one question about the reports you can access.",
+    "checking": "Checking report chat availability",
+    "unavailable": "Report chat unavailable",
+    "unavailableFailed": "Report chat availability could not be confirmed. Retry the check or ask an administrator to configure AI.",
+    "open": "Open report chat",
+    "notConfigured": "Report chat is unavailable until an administrator configures AI",
+    "retryCheck": "Retry report chat availability check",
+    "yourQuestion": "Your question",
+    "placeholder": "Ask about your weekly reports…",
+    "searching": "Searching reports",
+    "ask": "Ask report chat",
+    "memoryNote": "This exchange stays in memory while you use the app. Reloading, signing out, or switching accounts clears it.",
+    "hint": "Try “What changed this week?” or ask for a count, comparison, risk, or decision.",
+    "reviewing": "Reviewing your report context…",
+    "errorTitle": "The assistant could not complete that search.",
+    "errorDescription": "Check your connection and try the same question again.",
+    "tryAgain": "Try again",
+    "editQuestion": "Edit question",
+    "askAnother": "Ask another question",
+    "narrowQuestion": "Narrow question",
+    "checkAgain": "Check again",
+    "guidance": {
+      "invalidPlan": "Edit the question and submit it again.",
+      "noResults": "Ask another question below.",
+      "tooLarge": "Narrow the question below.",
+      "checkAgain": "Check again below.",
+      "tryAgain": "Try again below.",
+      "incomplete": "Try again below. If it keeps happening, tell an administrator the AI provider cuts answers short.",
+      "resourceLimited": "Try again shortly below.",
+      "notConfigured": "An administrator must configure AI before the assistant can work."
+    },
+    "messages": {
+      "invalidPlan": "I could not turn that into a safe report search. Try rephrasing the question.",
+      "noResults": "No matching report records were found in the content you can access.",
+      "tooLarge": "That question matches too many records. Add a period, person, product, or record type.",
+      "rateLimit": "The AI provider reached its rate limit. Try again in about {duration}.",
+      "providerUnavailable": "The AI service is temporarily unavailable. Try the same question again in a moment.",
+      "incomplete": "The AI service stopped before it finished the answer.",
+      "notConfigured": "The report assistant is not configured yet. Ask an administrator to configure an AI provider.",
+      "resourceLimited": "The report assistant is busy. Try again in about {duration}.",
+      "indexPending": "The semantic index is still catching up. Try again in a moment."
+    },
+    "seconds": "{count, plural, one {# second} other {# seconds}}",
+    "omissionAria": "Records the assistant leaves out",
+    "clarification": "I found more than one matching entity. Which one should I use?",
+    "clarificationTruncated": "Showing {shown} of {total} matches. Refine your question to narrow them down.",
+    "sources": "Sources",
+    "insufficientTitle": "Some evidence is insufficient",
+    "boundedTitle": "Showing a bounded result",
+    "insufficientDescription": "The answer only uses the records that could be verified.",
+    "boundedDescription": "The answer is based on a limited set of matching records."
+  },
+  "omissions": {
+    "unfinishedRisk": "{count, plural, one {# unfinished risk} other {# unfinished risks}}",
+    "unfinishedDecision": "{count, plural, one {# unfinished decision} other {# unfinished decisions}}",
+    "and": "and",
+    "record": "Not shown: {kinds}, still being written. This report may be incomplete.",
+    "publish": "{kinds} will be left out of the published report.",
+    "search": "Search leaves out {kinds}, still being written.",
+    "assistant": "The assistant does not read {kinds}, still being written."
+  },
+  "completion": {
+    "submitting": "Submitting report…"
+  },
+  "outcomes": {
+    "waitForOutcome": "Wait for the current outcome update to finish.",
+    "commandIdReused": "This command id is already used by another action.",
+    "sectionUnavailable": "This report section is unavailable.",
+    "sectionReadOnly": "This report section is read-only.",
+    "sectionSubmitted": "This report section has already been submitted.",
+    "waitForSubmit": "Wait for submission to finish before changing an outcome.",
+    "retryAutosave": "Retry the failed autosave before changing an outcome.",
+    "waitForAutosave": "Wait for autosave to finish before changing an outcome.",
+    "waitForUpdate": "Wait for the current report update to finish.",
+    "itemChangedOnServer": "This item changed on the server. Reload the report and try again.",
+    "itemNoStableId": "The current item has no stable identity. Reload and try again.",
+    "writeFailed": "Write failed"
+  }
+}

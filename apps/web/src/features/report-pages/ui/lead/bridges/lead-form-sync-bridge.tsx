@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import type { CrossAuthorEntry } from "../../../../period";
 import { SdlcPipeline } from "../../../../period";
 import {
@@ -29,13 +30,9 @@ import {
 // A chip whose displayed severity is floored by a covering risk cannot author
 // or lower that status. The lead changes an at-risk or blocked stage by editing
 // its risk in the Risks section.
-const COVERED_STAGE_HINT_MESSAGE =
-  "This stage's status comes from a covering risk. Resolve it in Risks & Blockers to change the stage.";
 // A foreign risk only colors the chip; the lead's own status change still
 // applies and autosave persists it, so the hint explains why the chip does not
 // visibly change. It claims no save: autosave owns that status.
-const FOREIGN_COVERED_STAGE_HINT_MESSAGE =
-  "Another reporter's risk keeps this stage colored until that risk is resolved.";
 
 // Provider + Pipeline/Risks consumers: pipeline and risks live in separate
 // accordion bodies, so one component cannot emit both inline.
@@ -91,6 +88,7 @@ function useExternalRiskPrefill(
 type BridgeHandlers = Pick<BridgeContextValue, "handleStageStatusChange" | "handleRisksChange">;
 
 function useBridgeHandlers(props: LeadFormSyncBridgeProviderProps): BridgeHandlers {
+  const t = useTranslations("leadOverview");
   const { risks, displayRisks, readOnly = false, onProductsChange, onRisksChange } = props;
 
   const sync = useStatusRiskSync({
@@ -103,16 +101,16 @@ function useBridgeHandlers(props: LeadFormSyncBridgeProviderProps): BridgeHandle
       // Floored chips point at Risks; only own covering risks block the toggle.
       const coveringOwn = coveringRisksForStage(risks, productId, stageName);
       if (coveringOwn.length > 0) {
-        toast.info(COVERED_STAGE_HINT_MESSAGE);
+        toast.info(t("br.ch"));
         return;
       }
       const foreignRisks = (displayRisks ?? []).filter((r) => r.foreign);
       if (coveringRisksForStage(foreignRisks, productId, stageName).length > 0) {
-        toast.info(FOREIGN_COVERED_STAGE_HINT_MESSAGE);
+        toast.info(t("br.fh"));
       }
       sync.handleStageStatusChange(productId, stageName, newStatus);
     },
-    [readOnly, sync, risks, displayRisks],
+    [readOnly, sync, risks, displayRisks, t],
   );
 
   const handleRisksChange = useCallback(

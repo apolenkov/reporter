@@ -2,6 +2,7 @@
 
 import { type JSX, useId } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
 import { RecordDialogFooter } from "../../../../shared/ui/forms/record-dialog-footer";
@@ -69,6 +70,8 @@ function ItemEditDialogHeading({
 }
 
 function ItemEditDialogContent(props: ItemEditDialogContentProps) {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   const { activities = EMPTY_ACTIVITIES, products, week, onDelete } = props;
   const headingId = useId();
   const {
@@ -102,12 +105,12 @@ function ItemEditDialogContent(props: ItemEditDialogContentProps) {
           week={week}
           products={products}
           activities={activities}
-          choices={choicesForWeek(week)}
+          choices={choicesForWeek(week, locale)}
         />
 
         <RecordDialogFooter
           sticky
-          saveLabel="Save item"
+          saveLabel={t("ed.si")}
           onCancel={requestClose}
           onSave={handleSave}
           onSaveAndAddAnother={fields.handleSaveAndAddAnother}

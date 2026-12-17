@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createEditableListHandlers } from "../../../../shared/hooks/dialogs/create-editable-list-handlers";
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { buildItemDialogProps } from "../../model/item-dialog-props";
@@ -23,6 +24,7 @@ function AddItemButton({
   readonly defaultProduct: Product | undefined;
   readonly onAdd: (seed: { productId: string }) => void;
 }) {
+  const t = useTranslations("leadBoard");
   return (
     <div className="flex justify-end">
       <button
@@ -32,11 +34,11 @@ function AddItemButton({
         disabled={!defaultProduct}
         title={
           defaultProduct
-            ? `Add item to ${defaultProduct.name}`
-            : "No products assigned — contact admin"
+            ? t("board.addItemTo", { name: defaultProduct.name })
+            : t("board.noProducts")
         }
       >
-        + Add item
+        {t("board.addItem")}
       </button>
     </div>
   );
@@ -65,6 +67,7 @@ function createItemRenderer({
 }
 
 export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
+  const t = useTranslations("leadBoard");
   const { items, products, activities } = props;
   const { readOnly = false, addSignal = 0 } = props;
   const defaultProduct = products[0];
@@ -82,12 +85,13 @@ export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
 
   const handlers = createEditableListHandlers(props, dialog);
 
+  const locale = useAppLocale();
   if (isBoardEmpty(items, products, activities)) {
     return (
       <BoardEmptyState
         readOnly={readOnly}
-        readOnlyLabel="No next-week items."
-        editableLabel="No next-week items yet."
+        readOnlyLabel={t("board.noNextReadOnly")}
+        editableLabel={t("board.noNextEditable")}
         addButton={<AddItemButton defaultProduct={defaultProduct} onAdd={dialog.openCreate} />}
       />
     );
@@ -95,13 +99,13 @@ export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
 
   // Activity lanes render in their own lighter block BELOW the grid — never
   // as peer product columns.
-  const board = splitItemBoard(products, items, activities);
+  const board = splitItemBoard(products, items, activities, locale);
 
   return (
     <div
       tabIndex={0}
       role="group"
-      aria-label="Next week items"
+      aria-label={t("board.nextWeekItems")}
       className="max-md:max-h-none max-md:overflow-visible md:max-h-[420px] md:overflow-y-auto"
       style={{ scrollbarWidth: "thin" }}
     >

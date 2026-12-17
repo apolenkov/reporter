@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import type { DraftPatch } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewAcknowledgedItem } from "../overview-active-record/overview-editor-recovery";
@@ -19,6 +20,8 @@ export function useEntryUndo(
   dialog: OverviewItemDialogState | null,
   announce: (offer: Offer) => void,
 ): void {
+  const t = useTranslations("leadErrors");
+  const locale = useAppLocale();
   const previous = useRef<string | null>(null);
   useEffect(() => {
     if (
@@ -28,7 +31,7 @@ export function useEntryUndo(
       previous.current === dialog.submission.token
     )
       return;
-    const created = overviewAcknowledgedItem(editor, dialog);
+    const created = overviewAcknowledgedItem(editor, dialog, locale);
     if (!created) return;
     previous.current = dialog.submission.token;
     const target = { kind: "item" as const, stableId: created.stableId };
@@ -36,7 +39,7 @@ export function useEntryUndo(
       target,
       scope: editor.draft.receiptScope,
       signature: workSignature(editor.draft.section, target),
-      message: "Entry saved.",
+      message: t("overview.entrySaved"),
       reverse: (ready) => {
         const items =
           created.week === "current"
@@ -50,5 +53,5 @@ export function useEntryUndo(
         };
       },
     });
-  }, [editor, dialog, announce]);
+  }, [editor, dialog, announce, locale, t]);
 }

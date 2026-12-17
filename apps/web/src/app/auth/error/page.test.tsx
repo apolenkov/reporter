@@ -5,6 +5,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import AuthErrorPage from "./page";
 
 async function renderPage(reason?: string | string[]) {
@@ -32,5 +33,18 @@ describe("AuthErrorPage — query parameters", () => {
     await renderPage();
     expect(screen.getByText("Weekly Report")).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveClass("bg-[var(--color-card)]");
+  });
+
+  it("renders Russian authentication error copy when the active locale is ru", async () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        {await AuthErrorPage({ searchParams: Promise.resolve({ reason: "session_expired" }) })}
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Ошибка входа" })).toBeInTheDocument();
+    expect(screen.getByText("Срок действия сессии истёк. Войдите снова.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Вернуться на страницу входа" })).toHaveTextContent(
+      "Вернуться ко входу",
+    );
   });
 });

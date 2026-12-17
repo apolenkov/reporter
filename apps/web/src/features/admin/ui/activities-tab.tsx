@@ -3,6 +3,7 @@
 import type { ProjectActivity } from "@weeklyreport/shared";
 import { type JSX, useMemo } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../shared/ui/dialogs/confirm-delete-dialog";
 import { PlusIcon } from "../../../shared/ui/icons/action-icons";
 import { TabHeader, TabSearch } from "../../../shared/ui/tabs/tab-header";
@@ -50,6 +51,7 @@ function useActivityPickerData(
 }
 
 export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps): JSX.Element {
+  const t = useTranslations("adminCore");
   const state = useActivitiesTabState();
   const { groupOptions, activeProducts, groupNameById } = useActivityPickerData(
     groups,
@@ -58,12 +60,7 @@ export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps): 
   );
 
   if (state.isError) {
-    return (
-      <AdminQueryIssue
-        description="Project activities could not be loaded."
-        onRetry={state.retry}
-      />
-    );
+    return <AdminQueryIssue description={t("shell.loadActivitiesError")} onRetry={state.retry} />;
   }
 
   return (
@@ -132,6 +129,7 @@ function ActivitiesTabDialogs({
   setPendingArchive,
   confirmArchive,
 }: ActivitiesTabDialogsProps) {
+  const t = useTranslations("adminCore");
   return (
     <>
       {showDialog && (
@@ -150,11 +148,11 @@ function ActivitiesTabDialogs({
 
       <ConfirmDeleteDialog
         open={pendingArchive !== null}
-        title="Archive activity?"
+        title={t("activities.archiveTitle")}
         preview={pendingArchive?.name ?? ""}
-        subtitle="Reporter attachments and reported statuses are preserved."
-        consequence="The activity will disappear from reporter forms until restored."
-        confirmLabel="Archive"
+        subtitle={t("activities.archiveSubtitle")}
+        consequence={t("activities.archiveConsequence")}
+        confirmLabel={t("activities.archive")}
         reversible
         onConfirm={confirmArchive}
         onCancel={() => setPendingArchive(null)}
@@ -178,18 +176,19 @@ function ActivitiesTabHeader({
   onLocalSearchChange,
   onAdd,
 }: ActivitiesTabHeaderProps) {
+  const t = useTranslations("adminCore");
   return (
     <TabHeader
-      title="Activities"
-      description="Stage-less reporting units beside products. Attach the reporters who report on each one."
-      count={`${activeCount} active · ${archivedCount} archived`}
+      title={t("activities.title")}
+      description={t("activities.description")}
+      count={t("activities.count", { activeCount, archivedCount })}
       search={
         <TabSearch
           value={localSearch}
           onChange={onLocalSearchChange}
-          placeholder="Filter activities…"
+          placeholder={t("activities.filterPlaceholder")}
           testId="activities-local-search"
-          ariaLabel="Filter activities by name"
+          ariaLabel={t("activities.filterAria")}
         />
       }
       actions={
@@ -197,10 +196,10 @@ function ActivitiesTabHeader({
           type="button"
           onClick={onAdd}
           className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
-          aria-label="Add new activity"
+          aria-label={t("activities.addAria")}
         >
           <PlusIcon />
-          Add activity
+          {t("activities.add")}
         </button>
       }
     />

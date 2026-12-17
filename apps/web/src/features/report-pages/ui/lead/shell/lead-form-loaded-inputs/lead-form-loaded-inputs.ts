@@ -5,6 +5,7 @@ import type {
   ReportSectionReadModel,
 } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../../i18n/config";
 import type {
   CrossAuthorContentRow,
   CrossAuthorRow,
@@ -85,6 +86,7 @@ export function leadFormViewModelInput(
   data: LeadFormViewModelData,
   loaded: LeadFormLoadedBundle,
   presentation: LeadFormPresentationState,
+  locale: AppLocale = "en",
 ): LeadFormLoadedInput {
   return {
     active: loaded.active,
@@ -102,6 +104,7 @@ export function leadFormViewModelInput(
     isSubmitted: presentation.isSubmitted,
     selectedPeriodId: presentation.selectedPeriodId,
     showArchivePeriods: presentation.showArchivePeriods,
+    locale,
   };
 }
 

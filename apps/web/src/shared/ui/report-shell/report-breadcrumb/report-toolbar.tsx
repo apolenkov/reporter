@@ -1,5 +1,8 @@
+"use client";
+
 import { type JSX, type ReactNode, useEffect, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import {
   REPORT_TOOLBAR_FRAME_BASE_CLASS,
   REPORT_TOOLBAR_FRAME_STICKY_CLASS,
@@ -71,6 +74,7 @@ export function ReportToolbar({
   sticky = false,
   layoutKey,
 }: ReportToolbarProps): JSX.Element | null {
+  const t = useTranslations("common");
   const ref = useStickyScrollOffset(sticky && contextControls !== undefined);
   if (contextControls === undefined) return null;
   const frameClass = sticky ? REPORT_TOOLBAR_FRAME_STICKY_CLASS : REPORT_TOOLBAR_FRAME_CLASS;
@@ -81,7 +85,7 @@ export function ReportToolbar({
       data-layout-key={layoutKey}
       data-layout-stability={layoutKey ? "position-size" : undefined}
       role="group"
-      aria-label="Context controls"
+      aria-label={t("toolbar.contextControls")}
       className={`${frameClass} ${REPORT_TOOLBAR_ROW_CLASS} justify-start`}
     >
       {contextControls}
@@ -92,10 +96,11 @@ export function ReportToolbar({
 // Page-header document-action group (Save, Submit, …). Renders before the
 // context bar in the DOM so keyboard focus hits document actions first.
 export function DocumentActionGroup({ children }: { children: ReactNode }): JSX.Element {
+  const t = useTranslations("common");
   return (
     <div
       role="group"
-      aria-label="Document actions"
+      aria-label={t("toolbar.documentActions")}
       className="flex min-w-0 flex-wrap items-center justify-start gap-1.5 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:justify-end"
     >
       {children}

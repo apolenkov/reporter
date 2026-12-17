@@ -4,6 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { type ComponentProps, type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
 import {
   invalidateLeadForm,
@@ -22,6 +23,7 @@ type DashboardReopenRequest = ComponentProps<typeof ReopenRequestRow>["request"]
 type ReopenDecision = "approved" | "rejected";
 
 function useRespondReopenRequest(onResolved: () => void) {
+  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
@@ -30,17 +32,15 @@ function useRespondReopenRequest(onResolved: () => void) {
       onSuccess: (result) => {
         onResolved();
         if (result.staleAutoClosed) {
-          toast.info("This section was already reopened; the request was closed.");
+          toast.info(t("reopen.staleAutoClosed"));
         } else {
           toast.success(
-            result.decision === "approved"
-              ? "Request approved; section reopened."
-              : "Request rejected.",
+            result.decision === "approved" ? t("reopen.approvedToast") : t("reopen.rejectedToast"),
           );
         }
       },
       onError: (err) => {
-        toast.error(`Failed to process request: ${err.message}`);
+        toast.error(t("reopen.processFailed", { message: err.message }));
       },
       // Invalidate on settled so stale/race outcomes refresh both the request
       // queue and the report projections that may have changed server-side.
@@ -109,15 +109,14 @@ function ReopenRequestsIssue({
   readonly error: unknown;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("headDashboard");
   return (
     <div>
       <DashboardPanelIssue
         kind="leads"
         testId="reopen-requests-error"
-        title="Reopen requests unavailable"
-        description={
-          error instanceof Error ? error.message : "The reopen queue could not be loaded."
-        }
+        title={t("reopen.unavailableTitle")}
+        description={error instanceof Error ? error.message : t("reopen.unavailableFallback")}
         onRetry={onRetry}
       />
     </div>
@@ -125,10 +124,11 @@ function ReopenRequestsIssue({
 }
 
 function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
+  const t = useTranslations("headDashboard");
   return (
     <header className="mb-3 flex items-center justify-between">
       <h2 className="font-[family-name:var(--font-sans)] text-base font-semibold text-[var(--color-foreground)]">
-        Reopen Requests
+        {t("reopen.title")}
       </h2>
       <span className="rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-2 py-0.5 text-xs font-bold text-[var(--color-status-at-risk-fg)]">
         {countLabel}
@@ -138,6 +138,8 @@ function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
 }
 
 export function ReopenRequestsCard(): JSX.Element | null {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -187,9 +189,9 @@ export function ReopenRequestsCard(): JSX.Element | null {
       ref={queueRef}
       tabIndex={-1}
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-      aria-label="Pending reopen requests"
+      aria-label={t("reopen.regionAria")}
     >
-      <ReopenRequestsHeader countLabel={pendingCountLabel(countQuery, requests.length)} />
+      <ReopenRequestsHeader countLabel={pendingCountLabel(countQuery, requests.length, locale)} />
 
       <ReopenRequestList
         requests={requests}

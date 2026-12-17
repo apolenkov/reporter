@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const UNSAVED_EDIT_CONFIRMATION = "You have an unsaved update. Do you want to leave this page?";
+import { useTranslations } from "../../../../i18n/provider";
 
 function isSameDocumentHashLink(anchor: HTMLAnchorElement): boolean {
   const href = anchor.getAttribute("href");
@@ -39,13 +39,14 @@ function shouldConfirmNavigation(event: MouseEvent): boolean {
 
 // An open composer owns values that are not yet part of the autosaved draft.
 export function useInlineEditUnloadGuard(enabled = true): void {
+  const t = useTranslations("leadOverview");
   useEffect(() => {
     if (!enabled) return;
     const preventUnload = (event: BeforeUnloadEvent): void => {
       event.preventDefault();
     };
     const preventNavigation = (event: MouseEvent): void => {
-      if (shouldConfirmNavigation(event) && !window.confirm(UNSAVED_EDIT_CONFIRMATION)) {
+      if (shouldConfirmNavigation(event) && !window.confirm(t("uc"))) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -57,5 +58,5 @@ export function useInlineEditUnloadGuard(enabled = true): void {
       window.removeEventListener("beforeunload", preventUnload);
       document.removeEventListener("click", preventNavigation, true);
     };
-  }, [enabled]);
+  }, [enabled, t]);
 }

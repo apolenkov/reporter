@@ -10,6 +10,7 @@ import type { ReopenRequestStatusFilter } from "@weeklyreport/shared";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import {
@@ -87,19 +88,18 @@ function refreshReopenRequests(queryClient: QueryClient, trpc: TRPCProxy): void 
 }
 
 function useRespondReopenMutation(onResponded: () => void) {
+  const t = useTranslations("leadErrors");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
   return useMutation(
     trpc.admin.respondReopenRequest.mutationOptions({
       onSuccess: ({ decision }) => {
-        toast.success(
-          decision === "approved" ? "Request approved; section reopened." : "Request rejected.",
-        );
+        toast.success(decision === "approved" ? t("reopen.approved") : t("reopen.rejected"));
         onResponded();
       },
       onError: (err: unknown) => {
-        toast.error(mutationErrorMessage(err, "Failed to process request"));
+        toast.error(mutationErrorMessage(err, t("reopen.failed")));
       },
       onSettled: () => {
         refreshReopenRequests(queryClient, trpc);

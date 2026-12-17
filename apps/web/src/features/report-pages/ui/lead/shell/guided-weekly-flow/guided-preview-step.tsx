@@ -3,6 +3,7 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useId } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import {
   buildStatusOverviewLineage,
   type LeadSubmitReadiness,
@@ -24,11 +25,6 @@ interface GuidedPreviewStepProps {
 }
 
 const noop = () => undefined;
-
-function submitButtonLabel(blockers: number): string {
-  if (blockers <= 0) return "Confirm and submit";
-  return `Finish ${String(blockers)} ${blockers === 1 ? "issue" : "issues"} first`;
-}
 
 function PreviewReadinessPanel({
   hasUnansweredPlans,
@@ -74,22 +70,20 @@ function PreviewCardHeader({
   readonly periodHeading: string;
   readonly onBackToEdit: () => void;
 }) {
+  const t = useTranslations("guided");
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-3">
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]">
-          Preview · Head view (read-only)
+          {t("preview.eyebrow")}
         </p>
         <h2 className="mt-0.5 text-lg font-semibold text-[var(--color-primary)]">
           {periodHeading}
         </h2>
-        <p className="mt-0.5 text-sm text-[var(--color-muted-foreground)]">
-          This is how your section will appear to leadership. Your draft stays editable until you
-          confirm submission.
-        </p>
+        <p className="mt-0.5 text-sm text-[var(--color-muted-foreground)]">{t("preview.hint")}</p>
       </div>
       <Button type="button" variant="outline" onClick={onBackToEdit}>
-        Back to edit draft
+        {t("preview.backToEdit")}
       </Button>
     </div>
   );
@@ -104,6 +98,7 @@ export function GuidedPreviewStep({
   onBackToEdit,
   onRequestSubmit,
 }: GuidedPreviewStepProps): JSX.Element {
+  const t = useTranslations("guided");
   const idPrefix = useId();
   const activeUnits = model.units.filter((unit) => !unit.historical);
   const lineage = buildStatusOverviewLineage(activeUnits);
@@ -111,11 +106,11 @@ export function GuidedPreviewStep({
   const periodHeading =
     model.periods.currentWeek.trim().length > 0
       ? model.periods.currentWeek
-      : "Current reporting period";
+      : t("preview.periodFallback");
 
   return (
     <section
-      aria-label="Report preview before submission"
+      aria-label={t("preview.sectionLabel")}
       data-testid="guided-preview-step"
       className="space-y-4"
     >
@@ -124,9 +119,7 @@ export function GuidedPreviewStep({
         <StatusOverviewColumnHeadings periods={model.periods} />
 
         {activeUnits.length === 0 ? (
-          <p className="text-sm text-[var(--color-muted-foreground)]">
-            No reporting units are available for this period.
-          </p>
+          <p className="text-sm text-[var(--color-muted-foreground)]">{t("preview.empty")}</p>
         ) : (
           <div className="space-y-4">
             {activeUnits.map((unit, index) => (
@@ -157,10 +150,12 @@ export function GuidedPreviewStep({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="button" variant="outline" onClick={onBackToEdit}>
-          Back to edit draft
+          {t("preview.backToEdit")}
         </Button>
         <Button type="button" disabled={blockers > 0 || submitDisabled} onClick={onRequestSubmit}>
-          {submitButtonLabel(blockers)}
+          {blockers > 0
+            ? t("preview.finishIssues", { count: blockers })
+            : t("preview.confirmAndSubmit")}
         </Button>
       </div>
     </section>

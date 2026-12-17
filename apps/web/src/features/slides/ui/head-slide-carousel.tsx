@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, Gauge } from "lucide-react";
 import { type JSX, type Ref, useEffect, useRef } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import type { SectionSlideModel } from "../model/section-slide-contracts";
 
 const CAROUSEL_BUTTON_CLASSNAME =
@@ -19,13 +20,14 @@ function CarouselArrow({
   readonly disabled: boolean;
   readonly onClick: () => void;
 }) {
+  const t = useTranslations("siteSlides");
   const Icon = direction === "previous" ? ArrowLeft : ArrowRight;
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={`${direction === "previous" ? "Previous" : "Next"} slide`}
+      aria-label={direction === "previous" ? t("carousel.previousSlide") : t("carousel.nextSlide")}
       className={CAROUSEL_BUTTON_CLASSNAME}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
@@ -46,6 +48,7 @@ function SlideCard({
   readonly selectedCardRef: Ref<HTMLButtonElement>;
   readonly onSelect: (index: number) => void;
 }) {
+  const t = useTranslations("siteSlides");
   return (
     <button
       ref={selected ? selectedCardRef : undefined}
@@ -65,11 +68,11 @@ function SlideCard({
       </span>
       <span className="truncate text-xs text-[var(--color-muted-foreground)]">
         {item.pageLabel ??
-          (item.products.length > 0 ? item.products.join(" / ") : "No product scope")}
+          (item.products.length > 0 ? item.products.join(" / ") : t("carousel.noProductScope"))}
       </span>
       <span className="flex items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">
         <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
-        {item.score}% ready
+        {t("carousel.readyPercent", { score: item.score })}
       </span>
     </button>
   );
@@ -107,6 +110,7 @@ export function HeadSlideCarousel({
   readonly selectedIndex: number;
   readonly onSelect: (index: number) => void;
 }): JSX.Element {
+  const t = useTranslations("siteSlides");
   const selectedCardRef = useRef<HTMLButtonElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
 
@@ -122,7 +126,7 @@ export function HeadSlideCarousel({
       className="flex min-w-0 items-center gap-2"
       data-testid="head-slide-carousel"
       role="group"
-      aria-label="Slides"
+      aria-label={t("carousel.groupAria")}
     >
       <CarouselArrow
         direction="previous"

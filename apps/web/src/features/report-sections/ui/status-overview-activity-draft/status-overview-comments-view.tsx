@@ -2,6 +2,8 @@
 
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { createFormatterFor } from "../../../../i18n/translate";
 import type { CommentsViewProps } from "../../model/contextual-entry-contract";
 
 /** The reply composer of a live discussion, by delivery state. */
@@ -38,23 +40,24 @@ export function StatusOverviewCommentsView({
   notice,
   onRefresh,
 }: CommentsViewProps & LiveProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
-    <section id={id} aria-label={`Comments for ${itemLabel}`} className="flex flex-col gap-1.5">
+    <section id={id} aria-label={t("cm.fi", { itemLabel })} className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
-          Comments
+          {t("cm.t")}
         </span>
         <button
           type="button"
           onClick={onClose}
           className="min-h-11 px-2 text-xs text-[var(--color-foreground)]"
         >
-          Close comments
+          {t("cm.c")}
         </button>
       </div>
       {notice === "unavailable" ? (
         <p role="status" className="text-xs">
-          This discussion is no longer available.
+          {t("cm.u")}
         </p>
       ) : (
         <Messages comments={comments} />
@@ -68,10 +71,13 @@ export function StatusOverviewCommentsView({
 }
 
 function Messages({ comments }: { readonly comments: CommentsViewProps["comments"] }) {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  const formatter = createFormatterFor(locale);
   return comments.length === 0 ? (
-    <p className="text-xs text-[var(--color-muted-foreground)]">No comments yet.</p>
+    <p className="text-xs text-[var(--color-muted-foreground)]">{t("cm.n")}</p>
   ) : (
-    <ul aria-label="Discussion messages" className="flex flex-col gap-1.5">
+    <ul aria-label={t("cm.m")} className="flex flex-col gap-1.5">
       {comments.map((comment) => (
         <li
           key={comment.id}
@@ -79,10 +85,10 @@ function Messages({ comments }: { readonly comments: CommentsViewProps["comments
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
             <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
-              {comment.reviewerName ?? "Unknown author"}
+              {comment.reviewerName ?? t("cm.ua")}
             </span>
             <time dateTime={comment.createdAt.toISOString()}>
-              {comment.createdAt.toLocaleString()}
+              {formatter.dateTime(comment.createdAt, { dateStyle: "medium", timeStyle: "short" })}
             </time>
           </div>
           <p className="mt-0.5 whitespace-pre-wrap text-xs [overflow-wrap:anywhere]">
@@ -95,14 +101,15 @@ function Messages({ comments }: { readonly comments: CommentsViewProps["comments
 }
 
 function StaleNotice({ onRefresh }: { readonly onRefresh?: () => void }) {
+  const t = useTranslations("leadOverview");
   return (
     <>
       <p role="alert" className="text-xs">
-        Could not refresh the discussion. These messages may be out of date.
+        {t("cm.s")}
       </p>
       {onRefresh && (
         <button type="button" className={LINK_BUTTON_CLASS} onClick={onRefresh}>
-          Refresh discussion
+          {t("cm.r")}
         </button>
       )}
     </>
@@ -126,6 +133,7 @@ function ReplyComposer({
   readonly itemLabel: string;
   readonly composer: ItemReplyComposer;
 }) {
+  const t = useTranslations("leadOverview");
   return (
     <form
       className="flex min-w-0 flex-col gap-2"
@@ -135,7 +143,7 @@ function ReplyComposer({
       }}
     >
       <label className="text-xs font-semibold" htmlFor={`${id}-reply`}>
-        Reply to {itemLabel}
+        {t("cm.rt", { itemLabel })}
       </label>
       <textarea
         id={`${id}-reply`}
@@ -149,23 +157,12 @@ function ReplyComposer({
         value={composer.value}
         onChange={(event) => composer.onChange(event.target.value)}
       />
-      {composer.state === "error" && (
-        <p role="alert">Could not send. Check your reply and try again.</p>
-      )}
-      {composer.state === "uncertain" && (
-        <p role="alert">
-          The result is uncertain. Refresh and check the discussion before resending; resending may
-          duplicate the message.
-        </p>
-      )}
-      {composer.state === "refresh-failed" && (
-        <p role="alert">
-          Sent, but refresh failed. Refresh the discussion to see the latest messages.
-        </p>
-      )}
+      {composer.state === "error" && <p role="alert">{t("cm.se")}</p>}
+      {composer.state === "uncertain" && <p role="alert">{t("cm.su")}</p>}
+      {composer.state === "refresh-failed" && <p role="alert">{t("cm.rf")}</p>}
       {"onRefresh" in composer && (
         <button type="button" className={LINK_BUTTON_CLASS} onClick={composer.onRefresh}>
-          Refresh discussion
+          {t("cm.r")}
         </button>
       )}
       {composer.state === "uncertain" && composer.onResend && (
@@ -175,7 +172,7 @@ function ReplyComposer({
           className={LINK_BUTTON_CLASS}
           onClick={composer.onResend}
         >
-          Send again (may duplicate)
+          {t("cm.sa")}
         </button>
       )}
       <button
@@ -183,7 +180,7 @@ function ReplyComposer({
         disabled={!canSend(composer)}
         className="min-h-11 min-w-11 self-start rounded bg-[var(--color-foreground)] px-4 text-sm text-[var(--color-background)] disabled:opacity-50"
       >
-        {composer.state === "pending" ? "Sending…" : "Send"}
+        {composer.state === "pending" ? t("cm.sn") : t("cm.sd")}
       </button>
     </form>
   );

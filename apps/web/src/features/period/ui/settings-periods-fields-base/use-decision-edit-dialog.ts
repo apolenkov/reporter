@@ -1,6 +1,7 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useRef, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
 import type { RecordParent } from "../../../report-sections";
@@ -49,6 +50,8 @@ export function useDecisionEditDialog(
   args: UseDecisionEditDialogArgs,
 ): UseDecisionEditDialogResult {
   const { decision, onCancel } = args;
+  const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
 
   const dialogSurfaceRef = useRef<HTMLDivElement>(null);
   // Validation-focus targets: on a failed save, focus moves to the first
@@ -92,6 +95,7 @@ export function useDecisionEditDialog(
       fields,
       model,
       focusTargets: { textRef, impactRef, dialogSurfaceRef },
+      locale,
     });
   }
 
@@ -104,7 +108,7 @@ export function useDecisionEditDialog(
 
   return {
     dialogSurfaceRef,
-    headerVerb: decision === null ? "Add decision" : "Edit decision",
+    headerVerb: decision === null ? t("decision.headerAdd") : t("decision.headerEdit"),
     textRef,
     impactRef,
     ...decisionFieldsView(fields),

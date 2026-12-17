@@ -233,11 +233,15 @@ const folderTree: FolderTree = {
           },
           "login-page-roles": {},
           monitoring: {},
+          "not-found-content": {},
           print: {
             "[reportId]": {
               "print-report-sections": {},
             },
           },
+        },
+        i18n: {
+          tests: {},
         },
         features: {
           admin: {
@@ -247,7 +251,9 @@ const folderTree: FolderTree = {
             },
             ui: {
               "activities-table": {},
-              "admin-tabs-mobile-select": {},
+              "admin-tabs-mobile-select": {
+                "page-chrome": {},
+              },
               groups: {},
               jobs: {},
               "jobs-tab": {},
@@ -257,7 +263,9 @@ const folderTree: FolderTree = {
               },
               "stage-assignments": {},
               tests: {},
-              "use-products-tab-state": {},
+              "use-products-tab-state": {
+                tests: {},
+              },
               "users-tab": {},
             },
           },
@@ -272,6 +280,7 @@ const folderTree: FolderTree = {
             ui: {
               "dashboard-source-slot": {},
               "reopen-requests-card": {},
+              tests: {},
             },
           },
           landing: {
@@ -303,7 +312,9 @@ const folderTree: FolderTree = {
               "lead-history-skeleton": {},
               navigation: {},
               "periods-action-icon-row": {},
-              "periods-tab": {},
+              "periods-tab": {
+                tests: {},
+              },
               "report-history-toolbar": {},
               "settings-periods-fields-base": {},
               tests: {},
@@ -313,6 +324,7 @@ const folderTree: FolderTree = {
             model: {},
             ui: {
               "product-feedback-widget": {},
+              tests: {},
             },
           },
           "report-pages": {
@@ -441,7 +453,9 @@ const folderTree: FolderTree = {
             ui: {},
           },
           viewer: {
-            ui: {},
+            ui: {
+              tests: {},
+            },
           },
         },
         shared: {

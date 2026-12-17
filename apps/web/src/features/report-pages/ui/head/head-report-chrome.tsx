@@ -4,6 +4,7 @@ import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { type JSX, type ReactNode, useCallback, useContext } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { ArchiveToggle } from "../../../../shared/ui/report-shell/archive-toggle";
@@ -22,11 +23,12 @@ const FALLBACK_DEPARTMENT_LABEL = "WeeklyReport";
 export type HeadReportMode = "form" | "slides";
 
 function HeadDepartmentLabel() {
+  const t = useTranslations("headReports");
   const sessionState = useContext(SessionContext);
   return (
     <ReportToolbarCenterLabel
       label={sessionState?.organization?.fullName ?? FALLBACK_DEPARTMENT_LABEL}
-      detail="Portfolio report"
+      detail={t("shell.portfolioReport")}
     />
   );
 }
@@ -44,6 +46,7 @@ function HeadContextTrailing({
   readonly mode: HeadReportMode;
   readonly fullscreenControl?: ReactNode;
 }) {
+  const t = useTranslations("headReports");
   const { buildQuery, scope, setScope } = urlState;
   return (
     <div
@@ -54,7 +57,7 @@ function HeadContextTrailing({
         value={scope}
         onChange={setScope}
         allowedScopes={["product", "lead"]}
-        ariaLabel="Record scope"
+        ariaLabel={t("viewer.recordScopeAria")}
       />
       {fullscreenControl}
       <ViewModeToggle
@@ -79,6 +82,7 @@ function HeadHistoryNavigation({
   readonly periods: readonly ReportPeriod[];
   readonly urlBuilder: (periodId: string) => string;
 }): JSX.Element | null {
+  const t = useTranslations("headReports");
   if (historyError) {
     return (
       <span
@@ -86,7 +90,7 @@ function HeadHistoryNavigation({
         role="alert"
         data-testid="head-history-error"
       >
-        Period history unavailable
+        {t("viewer.historyUnavailable")}
       </span>
     );
   }
@@ -118,6 +122,7 @@ export function HeadContextControls({
   readonly historyTruncated: boolean;
   readonly fullscreenControl?: ReactNode;
 }): JSX.Element {
+  const t = useTranslations("headReports");
   const { buildQuery, includeArchive, setIncludeArchive } = urlState;
   const urlBuilder = useCallback(
     (periodId: string) =>
@@ -136,7 +141,7 @@ export function HeadContextControls({
         />
         {historyTruncated && (
           <span role="status" className="min-w-0 text-xs text-[var(--color-muted-foreground)]">
-            Showing the latest {COMPILED_HISTORY_LIMIT} periods.
+            {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
           </span>
         )}
         <span className="shrink-0">
@@ -165,6 +170,7 @@ export function SlidesModeHeader({
   readonly exportPdf: React.ReactNode;
   readonly isLoading: boolean;
 }): JSX.Element {
+  const t = useTranslations("headReports");
   return (
     <header
       data-layout-key="weekly-report-header"
@@ -173,7 +179,7 @@ export function SlidesModeHeader({
     >
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-          Status Report
+          {t("shell.statusReport")}
         </h1>
         {headerContextLabel}
       </div>

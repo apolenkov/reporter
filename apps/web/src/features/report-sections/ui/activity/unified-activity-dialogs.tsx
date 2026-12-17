@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import type { UnifiedActivityEntry } from "../../model/activity/unified-activity-entry";
 import type { UnifiedActivityEditState } from "../../model/activity/use-unified-activity-editing";
@@ -37,6 +38,7 @@ export function UnifiedActivityDialogs({
   onConfirmDelete,
   onCancelDelete,
 }: UnifiedActivityDialogsProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
     <>
       {/* `week` follows the record's physical type so the status controls
@@ -58,9 +60,9 @@ export function UnifiedActivityDialogs({
 
       <ConfirmDeleteDialog
         open={pendingDelete !== null}
-        title="Delete item?"
+        title={t("ed.di")}
         preview={pendingDelete?.item.text ?? ""}
-        subtitle={pendingDelete ? `From ${pendingDelete.item.productName}` : undefined}
+        subtitle={pendingDelete ? t("ed.fp", { name: pendingDelete.item.productName }) : undefined}
         onConfirm={onConfirmDelete}
         onCancel={onCancelDelete}
       />

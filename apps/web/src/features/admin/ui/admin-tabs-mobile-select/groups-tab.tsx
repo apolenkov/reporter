@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Dispatch, type JSX, type SetStateAction, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
@@ -102,6 +103,7 @@ function useGroupDialogState(): GroupDialogState {
 }
 
 function useGroupCommands(dialog: GroupDialogState) {
+  const t = useTranslations("adminCore");
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -109,7 +111,7 @@ function useGroupCommands(dialog: GroupDialogState) {
     trpc.admin.saveReportingGroup.mutationOptions({
       onSuccess: () => {
         invalidateAdmin(qc, trpc);
-        toast.success("Group saved");
+        toast.success(t("groups.toastSaved"));
         dialog.closeDialog();
       },
       onError: (err) => {
@@ -122,7 +124,7 @@ function useGroupCommands(dialog: GroupDialogState) {
     trpc.admin.archiveReportingGroup.mutationOptions({
       onSuccess: () => {
         invalidateAdmin(qc, trpc);
-        toast.success("Group archived");
+        toast.success(t("groups.toastArchived"));
         dialog.setArchiveTarget(null);
       },
       onError: (err) => {
@@ -171,6 +173,7 @@ function useGroupsTab(groups: AdminGroupView[], users: AdminUserView[]) {
 }
 
 export function GroupsTab({ groups, users, products }: GroupsTabProps): JSX.Element {
+  const t = useTranslations("adminCore");
   const tab = useGroupsTab(groups, users);
   const { dialog, commands, filters } = tab;
   const currentEditingGroup = groups.find((group) => group.id === dialog.editingGroup?.id);
@@ -198,7 +201,7 @@ export function GroupsTab({ groups, users, products }: GroupsTabProps): JSX.Elem
 
         {filters.filteredGroups.length === 0 && (
           <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-            {groups.length > 0 ? "No groups match the search." : "No groups yet."}
+            {groups.length > 0 ? t("groups.emptySearch") : t("groups.empty")}
           </div>
         )}
       </div>
@@ -220,11 +223,11 @@ export function GroupsTab({ groups, users, products }: GroupsTabProps): JSX.Elem
 
       <ConfirmDeleteDialog
         open={dialog.archiveTarget !== null}
-        title="Archive group?"
+        title={t("groups.archiveTitle")}
         preview={dialog.archiveTarget ? dialog.archiveTarget.name : ""}
-        subtitle="Existing users keep the group, but new users cannot select it."
+        subtitle={t("groups.archiveSubtitle")}
         reversible
-        confirmLabel="Archive"
+        confirmLabel={t("groups.archive")}
         onConfirm={commands.archive}
         onCancel={() => dialog.setArchiveTarget(null)}
       />

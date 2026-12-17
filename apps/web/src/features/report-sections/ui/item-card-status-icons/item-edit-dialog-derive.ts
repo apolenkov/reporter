@@ -1,3 +1,5 @@
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type {
   ParentActivityOption,
   RecordParent,
@@ -31,6 +33,7 @@ interface DeriveItemEditFieldsArgs {
   readonly ownPeriodRanks?: readonly number[] | undefined;
   readonly status: ItemStatus;
   readonly risks?: readonly RiskEntry[] | undefined;
+  readonly locale?: AppLocale | undefined;
 }
 
 interface ItemEditDerivedFields {
@@ -115,11 +118,12 @@ export function deriveItemEditFields(args: DeriveItemEditFieldsArgs): ItemEditDe
   // Offer the standard ranks and retain an existing higher rank for editing.
   const rankOptions = buildRankOptions(args.item?.priorityRank ?? null);
 
+  const t = createTranslatorFor(args.locale ?? "en", "leadOverview");
   return {
     isActivityParent: parent.isActivityParent,
     selectedActivity: parent.selectedActivity,
     parentName: parent.parentName,
-    headerVerb: args.isCreate ? "Add item" : "Edit item",
+    headerVerb: args.isCreate ? t("ed.ai") : t("ed.ei"),
     ...stage,
     takenRanks,
     rankOptions,

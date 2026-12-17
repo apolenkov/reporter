@@ -1,6 +1,7 @@
 import type { ItemWorkflowStatus, LeadStatusOverviewOutput } from "@weeklyreport/shared";
 import type { SetStateAction } from "react";
 
+import { useAppLocale } from "../../../../../../i18n/provider";
 import {
   defaultCreateStatus,
   type ItemStatusInput,
@@ -178,6 +179,7 @@ export function useOverviewEditOpeners({
   focusMoved,
   resetAttempt,
 }: OpenersArgs): UseOverviewEditOpenersResult {
+  const locale = useAppLocale();
   const { whenIdle } = useEditorSettle(editor);
   const setItemStatus = useSetItemStatus(editor, isReadOnly, dialog);
   const setItemStages = useSetItemStages(editor, isReadOnly, dialog);
@@ -216,7 +218,7 @@ export function useOverviewEditOpeners({
     const { editTarget } = item;
     if (!editor || isReadOnly || dialog || !editTarget) return;
     const section = editor.draft.section;
-    if (moveWithoutEditor({ whenIdle, focusMoved, section, item, target })) return;
+    if (moveWithoutEditor({ whenIdle, focusMoved, section, item, target, locale })) return;
     const move = { text: item.text, editTarget };
     openEditItem(editTarget, target, moveEditorOptions(editor, move, target, focusKey));
   };
@@ -251,6 +253,7 @@ export function useOverviewCreateOpeners({
   rememberFocus,
   resetAttempt,
 }: OpenersArgs): UseOverviewCreateOpenersResult {
+  const locale = useAppLocale();
   const addItem = (target: StatusOverviewCreateTarget, text: string): void => {
     if (!editor || isReadOnly || dialog) return;
     const unit = model.units.find(
@@ -270,7 +273,13 @@ export function useOverviewCreateOpeners({
   };
   const planItem = (item: StatusOverviewItem): void => {
     if (!editor || isReadOnly || dialog || !item.canResolve || item.source !== "previous") return;
-    const planned = buildPriorPlanSeed(output, editor.draft.section, model, item);
+    const planned = buildPriorPlanSeed({
+      output,
+      currentSection: editor.draft.section,
+      model,
+      item,
+      locale,
+    });
     if (!planned) return;
     rememberFocus();
     resetAttempt();

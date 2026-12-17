@@ -1,7 +1,10 @@
+"use client";
+
 import type { Role } from "@weeklyreport/shared";
 import Link from "next/link";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { isActiveLink } from "./nav-active";
 import { NavIcon } from "./nav-icon";
 import type { NavLink } from "./nav-links/nav-links";
@@ -17,8 +20,9 @@ export function MobileNavLinks({
   readonly role: Role | null;
   readonly onNavigate: () => void;
 }): JSX.Element {
+  const t = useTranslations("nav");
   return (
-    <nav aria-label="Mobile navigation" className="flex flex-col p-2">
+    <nav aria-label={t("menu.mobileNavigation")} className="flex flex-col p-2">
       {links.map((link) => {
         const active = isActiveLink(pathname, link.href, role);
         return (
@@ -35,7 +39,7 @@ export function MobileNavLinks({
             aria-current={active ? "page" : undefined}
           >
             <NavIcon href={link.href} />
-            {link.label}
+            {t(link.labelKey)}
           </Link>
         );
       })}

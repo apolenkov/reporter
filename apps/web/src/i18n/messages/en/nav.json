@@ -1,0 +1,32 @@
+{
+  "links": {
+    "report": "Report",
+    "history": "History",
+    "status": "Status",
+    "dashboard": "Dashboard",
+    "trends": "Trends",
+    "admin": "Admin",
+    "pdfExports": "PDF exports",
+    "feedback": "Feedback"
+  },
+  "titles": {
+    "history": "Past weeks and closed reports",
+    "status": "Open the current status report",
+    "trends": "Status and risk changes over recent periods",
+    "pdfExports": "Failed PDF exports and how to retry them"
+  },
+  "menu": {
+    "mobileNavigation": "Mobile navigation",
+    "mainNavigation": "Main navigation",
+    "open": "Open navigation menu",
+    "title": "Menu"
+  },
+  "brand": {
+    "home": "{name} home",
+    "profileLoading": "Profile loading"
+  },
+  "logout": {
+    "label": "Sign out",
+    "failed": "Sign out failed. You are still signed in."
+  }
+}

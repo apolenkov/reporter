@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
+
+import { useTranslations } from "../../../i18n/provider";
 
 export interface TabHeaderProps {
   readonly title: string;
@@ -69,15 +70,16 @@ export function TabSearch({
   label,
   disabled = false,
 }: TabSearchProps): JSX.Element {
+  const t = useTranslations("site");
   const field = (
     <input
       type="search"
       disabled={disabled}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder ?? "Search…"}
+      placeholder={placeholder ?? t("tabs.searchPlaceholder")}
       data-testid={testId}
-      aria-label={label ? undefined : (ariaLabel ?? placeholder ?? "Search")}
+      aria-label={label ? undefined : (ariaLabel ?? placeholder ?? t("tabs.searchAria"))}
       className="min-h-[var(--touch-target-min)] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-1.5 text-sm text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-64"
     />
   );
@@ -117,12 +119,13 @@ export function TabFilter({
   testId,
   ariaLabel,
 }: TabFilterProps): JSX.Element {
+  const t = useTranslations("site");
   return (
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
       data-testid={testId}
-      aria-label={ariaLabel ?? "Filter"}
+      aria-label={ariaLabel ?? t("tabs.filterAria")}
       className="select-chevron min-h-[var(--touch-target-min)] max-sm:w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] py-1.5 pl-3 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
     >
       {options.map((opt) => (

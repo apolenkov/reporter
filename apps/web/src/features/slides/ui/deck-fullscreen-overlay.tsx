@@ -2,6 +2,7 @@
 
 import { type JSX, type Ref, useEffect, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { SlideFullscreenButton } from "./slide-article-grid/slide-fullscreen-button";
 
 // Keep the transient fullscreen hint visible long enough to be noticed.
@@ -10,6 +11,7 @@ const ESC_HINT_MS = 3000;
 // Must render inside the fullscreened element (else invisible); top-center
 // avoids the floating exit control at top-right.
 function SlideEscHint({ isFullscreen }: { readonly isFullscreen: boolean }) {
+  const t = useTranslations("siteSlides");
   const [autoHidden, setAutoHidden] = useState(false);
   const [prevFullscreen, setPrevFullscreen] = useState(isFullscreen);
 
@@ -42,7 +44,7 @@ function SlideEscHint({ isFullscreen }: { readonly isFullscreen: boolean }) {
           : "sr-only"
       }
     >
-      {show ? "Press Esc to exit fullscreen" : ""}
+      {show ? t("fullscreen.escHint") : ""}
     </div>
   );
 }

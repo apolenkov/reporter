@@ -1,56 +1,57 @@
 import type { CSSProperties } from "react";
 
+import { createTranslatorFor } from "../../../i18n/translate";
+
 export interface StatusBadge {
   bg: string;
   text: string;
   label: string;
 }
 
+const commonEn = createTranslatorFor("en", "common");
+
 // The quiet not-in-flight states (planned / paused / postponed) share one
 // muted pill treatment — only their label differs.
 const MUTED_BADGE_BG = "var(--color-muted)";
 const MUTED_BADGE_TEXT = "var(--color-muted-foreground)";
 
-// Current-week wording for a planned item that was never begun.
-export const NOT_STARTED_LABEL = "Not started";
-
 export const STATUS_BADGE = {
   "in-progress": {
     bg: "var(--color-success)",
     text: "var(--color-primary)",
-    label: "In progress",
+    label: commonEn("progress.inProgress"),
   },
   completed: {
     bg: "var(--color-primary)",
     text: "var(--color-primary-foreground)",
-    label: "Done",
+    label: commonEn("progress.done"),
   },
   blocked: {
     bg: "var(--color-status-blocked-bg)",
     text: "var(--color-destructive)",
-    label: "Blocked",
+    label: commonEn("statuses.blocked"),
   },
   // A DERIVED-only amber alarm (there is no stored at-risk item status) —
   // token-derived, not hardcoded hex.
   "at-risk": {
     bg: "var(--color-status-at-risk-bg)",
     text: "var(--color-status-at-risk-fg)",
-    label: "At risk",
+    label: commonEn("statuses.atRisk"),
   },
   planned: {
     bg: MUTED_BADGE_BG,
     text: MUTED_BADGE_TEXT,
-    label: "Planned",
+    label: commonEn("progress.planned"),
   },
   paused: {
     bg: MUTED_BADGE_BG,
     text: MUTED_BADGE_TEXT,
-    label: "Paused",
+    label: commonEn("progress.paused"),
   },
   postponed: {
     bg: MUTED_BADGE_BG,
     text: MUTED_BADGE_TEXT,
-    label: "Postponed",
+    label: commonEn("progress.postponed"),
   },
 } as const satisfies Record<string, StatusBadge>;
 

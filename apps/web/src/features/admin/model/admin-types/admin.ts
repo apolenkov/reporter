@@ -10,6 +10,8 @@ import type {
 } from "@weeklyreport/shared";
 import { STAGE_NAMES } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { mapReminder } from "../admin-reminder-mapper";
 import type {
   AdminGroupView,
@@ -37,7 +39,7 @@ function emptyStageGrid(): StageAssignment[] {
   return STAGE_NAMES.map((stage) => ({ stage, assigneeId: null }));
 }
 
-function mapUser(api: AdminUser): AdminUserView {
+function mapUser(api: AdminUser, noOwningGroup: string): AdminUserView {
   return {
     id: api.id,
     name: api.name,
@@ -48,7 +50,7 @@ function mapUser(api: AdminUser): AdminUserView {
     email: api.email,
     role: api.role,
     groupId: api.reportingGroupId ?? null,
-    department: api.reportingGroupName ?? "No owning group",
+    department: api.reportingGroupName ?? noOwningGroup,
     isActive: api.isActive,
   };
 }
@@ -107,10 +109,14 @@ function mapReminderExecution(
 // ---- Public mappers ----
 
 // Reminder status collapses to the tab's active boolean.
-export function mapAdminSnapshot(api: AdminSnapshot): MappedAdminSnapshot {
+export function mapAdminSnapshot(
+  api: AdminSnapshot,
+  locale: AppLocale = "en",
+): MappedAdminSnapshot {
+  const noOwningGroup = createTranslatorFor(locale, "adminCore")("users.noOwningGroup");
   return {
     groups: api.groups.map(mapGroup),
-    users: api.users.map(mapUser),
+    users: api.users.map((user) => mapUser(user, noOwningGroup)),
     products: api.projects.map(mapProject),
     reminders: api.reminderRules.map(mapReminder),
     // Policies are emitted by `admin.snapshot`.

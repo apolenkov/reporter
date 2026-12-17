@@ -4,20 +4,25 @@ import type { TrafficLightStatus } from "@weeklyreport/shared";
 import { CANONICAL_STATUS_PRECEDENCE, trafficLightToCanonical } from "@weeklyreport/shared";
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import type { LeadActivityCard } from "../../report-sections";
+
+const STATUS_LABEL_KEYS = {
+  green: "activity.onTrack",
+  yellow: "activity.atRisk",
+  red: "activity.blocked",
+} as const;
 
 const STATUS_OPTIONS: readonly {
   readonly value: TrafficLightStatus;
-  readonly label: string;
   readonly dotClass: string;
 }[] = [
-  { value: "green", label: "On track", dotClass: "bg-[var(--color-primary)]" },
+  { value: "green", dotClass: "bg-[var(--color-primary)]" },
   {
     value: "yellow",
-    label: "At risk",
     dotClass: "bg-[var(--color-status-dot-at-risk)]",
   },
-  { value: "red", label: "Blocked", dotClass: "bg-[var(--color-destructive)]" },
+  { value: "red", dotClass: "bg-[var(--color-destructive)]" },
 ];
 
 // green < yellow < red — the risk/blocker floor forbids a manual lower below
@@ -96,6 +101,8 @@ function StatusPill({
   readonly disabled: boolean;
   readonly onSelect: () => void;
 }) {
+  const t = useTranslations("leadPeriod");
+  const label = t(STATUS_LABEL_KEYS[option.value]);
   return (
     <button
       type="button"
@@ -113,7 +120,7 @@ function StatusPill({
         aria-hidden="true"
         className={["inline-block h-2 w-2 shrink-0 rounded-full", option.dotClass].join(" ")}
       />
-      {option.label}
+      {label}
     </button>
   );
 }
@@ -135,6 +142,7 @@ export function ActivityStatusPills({
   // observed floor beside it lets an observed floor change invalidate the
   // stored explanation — a stale "resolve the risk" hint must not outlive the
   // risk it referred to, nor return when a floor reappears without a new pick.
+  const t = useTranslations("leadPeriod");
   const [refusal, setRefusal] = useState<{
     readonly floor: TrafficLightStatus | null;
     readonly refused: boolean;
@@ -166,7 +174,7 @@ export function ActivityStatusPills({
     <div>
       <div
         role="group"
-        aria-label={`Status for ${card.activityName}`}
+        aria-label={t("activity.statusFor", { name: card.activityName })}
         className="inline-flex items-center gap-1.5"
       >
         {STATUS_OPTIONS.map((option) => (
@@ -187,7 +195,7 @@ export function ActivityStatusPills({
           // never widen this flex cell and shove the pills leftward.
           className="mt-1 w-0 min-w-full text-right text-xs text-[var(--color-destructive)]"
         >
-          Resolve the covering risk/blocker first to lower this status.
+          {t("activity.refusal")}
         </p>
       )}
     </div>
@@ -204,6 +212,7 @@ function ActivityCard({
   onTitleChange,
   onDescriptionChange,
 }: ActivityCardProps) {
+  const t = useTranslations("leadPeriod");
   const linkedNames = card.linkedProducts.map((p) => p.productName).join(", ");
   return (
     <li className="rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[color-mix(in_srgb,var(--color-card)_80%,transparent)] px-4 py-3">
@@ -214,11 +223,11 @@ function ActivityCard({
           </span>
           {/* Catalogue identity stays visible beside the weekly override. */}
           <span className="block truncate text-xs text-[var(--color-muted-foreground)]">
-            Catalogue activity: {card.activityName}
+            {t("activity.catalogue", { name: card.activityName })}
           </span>
           {linkedNames ? (
             <span className="block truncate text-xs text-[var(--color-muted-foreground)]">
-              Products: {linkedNames}
+              {t("activity.products", { names: linkedNames })}
             </span>
           ) : null}
         </div>
@@ -231,7 +240,7 @@ function ActivityCard({
       </div>
       <div className="mt-3 grid gap-2 md:grid-cols-2">
         <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
-          Weekly title
+          {t("activity.weeklyTitle")}
           <input
             type="text"
             value={card.titleOverride ?? ""}
@@ -243,7 +252,7 @@ function ActivityCard({
           />
         </label>
         <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
-          Description
+          {t("activity.description")}
           <textarea
             value={card.note ?? ""}
             rows={2}
@@ -261,7 +270,7 @@ function ActivityCard({
             data-testid={`activity-title-reset-${card.activityId}`}
             className="justify-self-start rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] px-3 py-1 text-xs font-semibold text-[var(--color-muted-foreground)] hover:border-[var(--color-border)] hover:bg-[var(--color-card)] disabled:opacity-60"
           >
-            Reset to catalogue name
+            {t("activity.resetTitle")}
           </button>
         ) : null}
       </div>

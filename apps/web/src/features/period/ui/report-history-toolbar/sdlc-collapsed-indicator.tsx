@@ -7,18 +7,13 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { StageStatus } from "../../../report-sections";
 import { STAGE_CHIP_BOX_HEIGHT, STATUS_CONFIG } from "../../../report-sections";
 
 // Mine-mode summary for collapsed foreign stages. It never un-hides chips or
 // touches health/completeness, but is focusable so the Radix tooltip also works
 // on touch and keyboard rather than relying on hover alone.
-const HIDDEN_STAGES_ARIA_PREFIX = "Hidden stages —";
-
-function collapsedStagesIndicatorLabel(count: number): string {
-  return `+${count} more`;
-}
-
 interface CollapsedStagesIndicatorProps {
   readonly reveal: readonly string[];
   // Align statuses with reveal so blocked/at-risk rows stand out; missing rows
@@ -34,13 +29,14 @@ export function CollapsedStagesIndicator({
   colors,
   count,
 }: CollapsedStagesIndicatorProps): JSX.Element {
+  const t = useTranslations("leadBoard");
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
           data-testid="collapsed-stages-indicator"
-          aria-label={`${HIDDEN_STAGES_ARIA_PREFIX} ${reveal.join(", ")}`}
+          aria-label={t("collapsedStages.aria", { stages: reveal.join(", ") })}
           className="col-span-full inline-flex min-h-[var(--touch-target-min)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-dashed px-3 text-[12px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1 lg:col-auto lg:min-h-0 lg:w-auto"
           style={{
             height: STAGE_CHIP_BOX_HEIGHT,
@@ -48,7 +44,7 @@ export function CollapsedStagesIndicator({
             color: colors.text,
           }}
         >
-          {collapsedStagesIndicatorLabel(count)}
+          {t("collapsedStages.more", { count })}
         </button>
       </TooltipTrigger>
       {/* Light popover surface (scoped override); hideArrow avoids the dark default arrow. */}

@@ -6,6 +6,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type JSX, useState } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import { useSession } from "../../../../../../shared/lib/auth/session-provider";
 import { formatPeriodRangeWithYear } from "../../../../../../shared/lib/format/format-date";
@@ -25,6 +26,9 @@ import {
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import { readRetainedRecordCopy, type RetainedRecordCopy } from "./retained-record-copy";
 import { RetainedRecordCopyForm } from "./retained-record-copy-form";
+
+const LEAD_RECORDS_NAMESPACE = "leadRecords" as const;
+const RETAINED_DISMISS = "overview.retained.dismiss" as const;
 
 interface RequestProps {
   readonly editor: ReadyEditor | null;
@@ -47,18 +51,21 @@ function copyTargets(editor: ReadyEditor | null, model: StatusOverviewModel): re
     .map(({ kind, id, name }) => ({ kind, id, name }));
 }
 
-function copyBlockedReason({
-  checking,
-  readOnly,
-  pendingInput,
-}: {
-  readonly checking: boolean;
-  readonly readOnly: boolean;
-  readonly pendingInput: boolean;
-}): string | null {
-  if (checking) return "Checking the retained draft…";
-  if (readOnly) return "The current report is not editable.";
-  if (pendingInput) return "Finish or close the open input first.";
+function copyBlockedReason(
+  {
+    checking,
+    readOnly,
+    pendingInput,
+  }: {
+    readonly checking: boolean;
+    readonly readOnly: boolean;
+    readonly pendingInput: boolean;
+  },
+  t: AppTranslator<"leadRecords">,
+): string | null {
+  if (checking) return t("overview.retained.checking");
+  if (readOnly) return t("overview.retained.notEditable");
+  if (pendingInput) return t("overview.retained.finishInput");
   return null;
 }
 
@@ -69,13 +76,14 @@ function CopySourceLoading({
   readonly paused: boolean;
   readonly onDismiss: () => void;
 }) {
+  const t = useTranslations(LEAD_RECORDS_NAMESPACE);
   return (
     <div className="space-y-2 text-sm">
       <p role="status">
-        {paused ? "Reconnect to load the retained draft." : "Loading the retained draft…"}
+        {paused ? t("overview.retained.reconnect") : t("overview.retained.loading")}
       </p>
       <Button type="button" variant="outline" onClick={onDismiss}>
-        Dismiss copy
+        {t(RETAINED_DISMISS)}
       </Button>
     </div>
   );
@@ -89,6 +97,8 @@ function CopySourceRequest({
   readonly source: RetainedDraftCopySource;
   readonly onDismiss: () => void;
 }) {
+  const t = useTranslations(LEAD_RECORDS_NAMESPACE);
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const query = useQuery({
     ...trpc.leadForm.retainedIncompleteRecords.queryOptions({
@@ -108,17 +118,17 @@ function CopySourceRequest({
   if (query.isError)
     return (
       <div role="alert" className="space-y-2 text-sm">
-        <p>The source draft could not be loaded.</p>
+        <p>{t("overview.retained.loadFailed")}</p>
         <Button
           type="button"
           onClick={() => {
             void query.refetch().catch(() => undefined);
           }}
         >
-          Retry source
+          {t("overview.retained.retrySource")}
         </Button>
         <Button type="button" variant="outline" onClick={onDismiss}>
-          Dismiss copy
+          {t(RETAINED_DISMISS)}
         </Button>
       </div>
     );
@@ -126,22 +136,25 @@ function CopySourceRequest({
   if (!copy || query.data.status !== "available")
     return (
       <div className="space-y-2 text-sm">
-        <p role="status">This retained draft is no longer available.</p>
+        <p role="status">{t("overview.retained.unavailable")}</p>
         <Button type="button" variant="outline" onClick={onDismiss}>
-          Dismiss copy
+          {t(RETAINED_DISMISS)}
         </Button>
       </div>
     );
-  const blockedReason = copyBlockedReason({
-    checking: query.fetchStatus !== "idle",
-    readOnly: !props.editor || props.editor.view.viewModel.isReadOnly,
-    pendingInput: props.pendingInput,
-  });
+  const blockedReason = copyBlockedReason(
+    {
+      checking: query.fetchStatus !== "idle",
+      readOnly: !props.editor || props.editor.view.viewModel.isReadOnly,
+      pendingInput: props.pendingInput,
+    },
+    t,
+  );
   return (
     <RetainedRecordCopyForm
       copy={copy}
-      sourceLabel={formatPeriodRangeWithYear(query.data.periodStart, query.data.periodEnd)}
-      sourceReason={retainedDraftSourceReason(query.data.readOnlyReason)}
+      sourceLabel={formatPeriodRangeWithYear(query.data.periodStart, query.data.periodEnd, locale)}
+      sourceReason={retainedDraftSourceReason(query.data.readOnlyReason, locale)}
       targets={copyTargets(props.editor, props.model)}
       blockedReason={blockedReason}
       onOpen={props.onOpen}

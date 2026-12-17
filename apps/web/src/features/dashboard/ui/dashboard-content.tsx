@@ -7,6 +7,9 @@ import type {
 } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import type { AppLocale } from "../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
+import { formatWeekLabel } from "../../../shared/lib/format/format-date";
 import { mapReviewDashboardData, mapWeeklyDashboardData } from "../model/dashboard";
 import { AlertBar } from "./alert-bar";
 import { BlockedAtRiskTable } from "./blocked-at-risk-table";
@@ -41,14 +44,17 @@ function DashboardHeader({
   readonly weekLabel: string | null | undefined;
   readonly organizationName: string;
 }) {
+  const t = useTranslations("headDashboard");
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-          Dashboard
+          {t("header.title")}
         </h1>
         <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-          {weekLabel ? `${weekLabel} · ${organizationName}` : "Loading current period…"}
+          {weekLabel
+            ? t("header.periodOrg", { weekLabel, organizationName })
+            : t("header.loadingPeriod")}
         </p>
       </div>
     </header>
@@ -69,12 +75,13 @@ interface DashboardPanelsProps {
 }
 
 function DashboardKpiPanel(props: DashboardPanelsProps) {
+  const t = useTranslations("headDashboard");
   return (
     <DashboardSourceSlot
       kind="kpi"
       ready={props.weekly !== undefined}
       source={props.weeklySource}
-      title="KPI data"
+      title={t("panels.kpi")}
     >
       {props.weekly ? <KpiCards data={props.weekly.kpi} /> : null}
     </DashboardSourceSlot>
@@ -82,13 +89,14 @@ function DashboardKpiPanel(props: DashboardPanelsProps) {
 }
 
 function DashboardQueuePanel(props: DashboardPanelsProps) {
+  const t = useTranslations("headDashboard");
   const reportId = props.weeklyReport?.reportId;
   return (
     <DashboardSourceSlot
       kind="leads"
       ready={props.queue !== undefined}
       source={props.queueSource}
-      title="Period summary"
+      title={t("panels.summary")}
     >
       {props.queue && reportId ? (
         <div className="space-y-3">
@@ -107,13 +115,14 @@ function DashboardQueuePanel(props: DashboardPanelsProps) {
 }
 
 function DashboardAlertPanel(props: DashboardPanelsProps) {
+  const t = useTranslations("headDashboard");
   const reportId = props.weeklyReport?.reportId;
   return (
     <DashboardSourceSlot
       kind="alert"
       ready={props.queue !== undefined}
       source={props.queueSource}
-      title="Pending reporters"
+      title={t("panels.pending")}
     >
       {props.queue && reportId ? (
         <AlertBar
@@ -127,12 +136,13 @@ function DashboardAlertPanel(props: DashboardPanelsProps) {
 }
 
 function DashboardEscalationPanel(props: DashboardPanelsProps) {
+  const t = useTranslations("headDashboard");
   return (
     <DashboardSourceSlot
       kind="blocked"
       ready={props.weekly !== undefined}
       source={props.weeklySource}
-      title="Escalations"
+      title={t("panels.escalations")}
     >
       {props.weekly ? <BlockedAtRiskTable items={props.weekly.blockedAtRisk} /> : null}
     </DashboardSourceSlot>
@@ -167,16 +177,20 @@ function dashboardIsLoading(panelModel: DashboardPanelsProps): boolean {
   return kpiOrBlockedLoading || leadsLoading;
 }
 
-function dashboardPanelModel(props: DashboardContentProps): DashboardPanelsProps {
+function dashboardPanelModel(
+  props: DashboardContentProps,
+  locale: AppLocale,
+): DashboardPanelsProps {
   const { activity, review, weeklyReport, weeklyState } = props;
   const queue = weeklyReport
     ? mapReviewDashboardData({
         weeklyReport,
+        locale,
         ...(review ? { review } : {}),
         ...(activity ? { activity } : {}),
       })
     : undefined;
-  const weekly = weeklyReport ? mapWeeklyDashboardData({ weeklyReport }) : undefined;
+  const weekly = weeklyReport ? mapWeeklyDashboardData({ weeklyReport, locale }) : undefined;
   return {
     queue,
     activitySource: props.activityState,
@@ -196,17 +210,25 @@ function dashboardPanelModel(props: DashboardContentProps): DashboardPanelsProps
   };
 }
 
+function resolveDashboardWeekLabel(
+  weeklyReport: WeeklyReportReadModel | undefined,
+  locale: AppLocale,
+): string | null | undefined {
+  if (weeklyReport === undefined) return undefined;
+  if (locale === "ru") return formatWeekLabel(weeklyReport.periodStart, locale);
+  return weeklyReport.weekLabel;
+}
+
 export function DashboardContent(props: DashboardContentProps): JSX.Element {
-  const panelModel = dashboardPanelModel(props);
+  const locale = useAppLocale();
+  const panelModel = dashboardPanelModel(props, locale);
   const submittedCount = props.weeklyReport?.submissionCount ?? 0;
   const isLoading = dashboardIsLoading(panelModel);
+  const resolvedWeekLabel = resolveDashboardWeekLabel(props.weeklyReport, locale);
 
   return (
     <div className="space-y-6" data-dashboard-loading={isLoading} aria-busy={isLoading}>
-      <DashboardHeader
-        weekLabel={props.weeklyReport?.weekLabel}
-        organizationName={props.organizationName}
-      />
+      <DashboardHeader weekLabel={resolvedWeekLabel} organizationName={props.organizationName} />
       <DashboardPanels {...panelModel} />
       <DashboardRevokeAllControl
         pending={props.revokeAllPending}

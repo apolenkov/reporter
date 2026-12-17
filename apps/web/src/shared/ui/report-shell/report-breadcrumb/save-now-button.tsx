@@ -2,6 +2,7 @@
 
 import { type JSX, type ReactNode, useCallback, useEffect, useReducer, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { CheckIcon as SharedCheckIcon } from "../../icons/action-icons";
 
 const SAVED_REVERT_MS = 1500;
@@ -23,29 +24,33 @@ interface SaveNowButtonProps {
   readonly onFocusedRetryHidden?: () => void;
 }
 
+interface SaveViewKeys {
+  readonly ariaLabelKey:
+    "saveNow.savingAria" | "saveNow.retryAria" | "saveNow.savedAria" | "saveNow.saveAria";
+  readonly labelKey: "saveNow.saving" | "saveNow.retry" | "saveNow.saved" | "saveNow.save";
+  readonly icon: ReactNode;
+}
+
 // In-flight presentation takes precedence, then error, then the saved flash,
 // then the idle/pending Save presentation. The flash is cleared in a passive
 // effect, so the commit that carries a failed save still has showSaved set;
 // ranking error first keeps that commit from presenting a green check.
-function deriveSaveView(
-  state: SaveState,
-  isSaving: boolean,
-  showSaved: boolean,
-): { ariaLabel: string; label: string; icon: ReactNode } {
+function deriveSaveView(state: SaveState, isSaving: boolean, showSaved: boolean): SaveViewKeys {
   if (isSaving)
     return {
-      ariaLabel: "Saving draft",
-      label: "Saving",
+      ariaLabelKey: "saveNow.savingAria",
+      labelKey: "saveNow.saving",
       icon: <SpinnerIcon />,
     };
   if (state === "error")
     return {
-      ariaLabel: "Retry saving draft",
-      label: "Retry",
+      ariaLabelKey: "saveNow.retryAria",
+      labelKey: "saveNow.retry",
       icon: <AlertIcon />,
     };
-  if (showSaved) return { ariaLabel: "Draft saved", label: "Saved", icon: <CheckIcon /> };
-  return { ariaLabel: "Save draft now", label: "Save", icon: <DiscIcon /> };
+  if (showSaved)
+    return { ariaLabelKey: "saveNow.savedAria", labelKey: "saveNow.saved", icon: <CheckIcon /> };
+  return { ariaLabelKey: "saveNow.saveAria", labelKey: "saveNow.save", icon: <DiscIcon /> };
 }
 
 // NOT green: brand green stays the single forward-commit (Submit). The busy
@@ -99,6 +104,7 @@ export function SaveNowButton({
   disabled = false,
   onFocusedRetryHidden,
 }: SaveNowButtonProps): JSX.Element | null {
+  const t = useTranslations("leadHeader");
   const { state, isInFlight, forceSave } = autosave;
   const [retryActive, setRetryActive] = useReducer(
     (_current: boolean, next: boolean) => next,
@@ -136,7 +142,9 @@ export function SaveNowButton({
     void forceSave();
   }
 
-  const { ariaLabel, label, icon } = deriveSaveView(state, isSaving, showSaved);
+  const { ariaLabelKey, labelKey, icon } = deriveSaveView(state, isSaving, showSaved);
+  const ariaLabel = t(ariaLabelKey);
+  const label = t(labelKey);
 
   if (retryOnly && state !== "error" && !retryActive) return null;
 
@@ -232,7 +240,7 @@ function AlertIcon() {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 1 1.71 3h16.94a2 2 0 0 1 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
       <line x1="12" y1="9" x2="12" y2="13" />
       <line x1="12" y1="17" x2="12.01" y2="17" />
     </svg>

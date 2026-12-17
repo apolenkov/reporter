@@ -3,6 +3,7 @@
 import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
 import { useEffect, useRef, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import type { StatusOverviewItem, StatusOverviewModel } from "../../../../../report-sections";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
 import { useRetainedOverviewState } from "../overview-input-provider/overview-input-provider";
@@ -13,7 +14,6 @@ import {
   overviewPlanRecoveryReason,
   type OverviewPlanState,
   type PlanOutcome,
-  STAGE_REQUIRED_ERROR,
 } from "../overview-placement-confirmation/overview-plan-command";
 import {
   executePlan,
@@ -78,6 +78,7 @@ function usePlanDialogControls({
   readonly running: PlanRunContext["running"];
   readonly execute: (state: OverviewPlanState) => Promise<void>;
 }) {
+  const errorsT = useTranslations("leadErrors");
   return {
     change: (patch: Partial<OverviewPlanFields>) => {
       if (running.current) return;
@@ -85,7 +86,7 @@ function usePlanDialogControls({
         current ? { ...current, fields: { ...current.fields, ...patch } } : current,
       );
       // A new parent brings its own stage set, so the old stage error is stale.
-      if (patch.parent && error === STAGE_REQUIRED_ERROR) setError(null);
+      if (patch.parent && error === errorsT("validation.stageRequired")) setError(null);
     },
     choose: (outcome: PlanOutcome) => {
       if (!dialog || running.current) return;
@@ -128,6 +129,8 @@ export function useOverviewPlanActions(
   model: StatusOverviewModel,
   otherInputOpen: boolean,
 ): OverviewPlanActionsResult {
+  const locale = useAppLocale();
+  const errorsT = useTranslations("leadErrors");
   const [dialog, setDialog] = useRetainedOverviewState("plan", output.current.reportId);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -135,7 +138,7 @@ export function useOverviewPlanActions(
   const active = useMountedFlag();
   const [owner] = useState(() => Symbol("overview-plan-actions"));
   const rememberFocus = useOverviewFocusReturn(dialog !== null);
-  const recoveryReason = overviewPlanRecoveryReason(editor, dialog, owner);
+  const recoveryReason = overviewPlanRecoveryReason(editor, dialog, owner, locale);
 
   const ctx: PlanRunContext = {
     editor,
@@ -146,7 +149,7 @@ export function useOverviewPlanActions(
     setPending,
     setDialog,
   };
-  const execute = (state: OverviewPlanState): Promise<void> => executePlan(ctx, state);
+  const execute = (state: OverviewPlanState): Promise<void> => executePlan(ctx, state, locale);
 
   const open = (item: StatusOverviewItem, mode: "resolve" | "restore", focusKey?: string) => {
     if (!editor || planOpenBlocked(editor, otherInputOpen, dialog, running)) return;
@@ -179,11 +182,11 @@ export function useOverviewPlanActions(
     pending,
     error,
     recoveryReason,
-    blockedReason: editor ? editor.outcomes.blockedReason : "Editing is unavailable.",
+    blockedReason: editor ? editor.outcomes.blockedReason : errorsT("overview.editingUnavailable"),
     resolve: (item: StatusOverviewItem, focusKey?: string) => open(item, "resolve", focusKey),
     restore: (item: StatusOverviewItem, focusKey?: string) => open(item, "restore", focusKey),
     promote: (item: StatusOverviewItem): void => {
-      void promotePlanItem(ctx, item, otherInputOpen);
+      void promotePlanItem(ctx, item, otherInputOpen, locale);
     },
     openWork,
     ...controls,

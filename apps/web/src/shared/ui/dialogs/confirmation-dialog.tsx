@@ -9,6 +9,7 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { type JSX, useRef } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
 
 type ConfirmationDialogVariant = "default" | "destructive";
@@ -126,15 +127,18 @@ export function ConfirmationDialog({
   onConfirm,
   title,
   description,
-  confirmLabel = "Confirm",
+  confirmLabel,
   pendingLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   variant = "default",
   isPending = false,
   testId,
   restoreFocusRef,
   children,
 }: ConfirmationDialogProps): JSX.Element {
+  const t = useTranslations("common");
+  const resolvedConfirmLabel = confirmLabel ?? t("actions.confirm");
+  const resolvedCancelLabel = cancelLabel ?? t("actions.cancel");
   const cancelRef = useRef<HTMLButtonElement>(null);
   const panelRef = usePendingFocusPark(isPending);
 
@@ -174,9 +178,9 @@ export function ConfirmationDialog({
           description={description}
           onClose={guardedClose}
           onConfirm={guardedConfirm}
-          confirmLabel={confirmLabel}
+          confirmLabel={resolvedConfirmLabel}
           pendingLabel={pendingLabel}
-          cancelLabel={cancelLabel}
+          cancelLabel={resolvedCancelLabel}
           isDestructive={variant === "destructive"}
           isPending={isPending}
           cancelRef={cancelRef}

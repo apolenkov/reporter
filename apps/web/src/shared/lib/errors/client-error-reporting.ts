@@ -2,6 +2,9 @@
 
 import { TRPCClientError } from "@trpc/client";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
+
 export type ClientErrorContext = Readonly<Record<string, unknown>>;
 
 export type ClientErrorDetails = Readonly<{
@@ -116,15 +119,18 @@ export function getClientErrorDetails(error: unknown): ClientErrorDetails {
   };
 }
 
-const INVALID_LINK_MESSAGE = "This link is invalid or the report no longer exists.";
-
 function sentence(text: string): string {
   return /[.!?]$/u.test(text) ? text : `${text}.`;
 }
 
-export function formatClientErrorMessage(prefix: string, error: unknown): string {
+export function formatClientErrorMessage(
+  prefix: string,
+  error: unknown,
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "common");
   const details = getClientErrorDetails(error);
-  const ref = details.requestId ? ` Reference: ${details.requestId}.` : "";
+  const ref = details.requestId ? t("clientErrors.reference", { id: details.requestId }) : "";
 
   if (details.isInternal) {
     return `${prefix}.${ref}`;
@@ -134,7 +140,7 @@ export function formatClientErrorMessage(prefix: string, error: unknown): string
   // `pattern` regex) in `error.message`; never echo it. Show a clean message.
   // Other 4xx (401/403/429) keep their own message and fall through.
   if (details.isInvalidLink) {
-    return `${prefix}: ${INVALID_LINK_MESSAGE}${ref}`;
+    return `${prefix}: ${t("clientErrors.invalidLink")}${ref}`;
   }
 
   if (error instanceof Error && error.message) {

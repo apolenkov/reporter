@@ -25,6 +25,7 @@ const redirect = vi.fn((url: string) => {
 });
 // ViewerReportShell uses navigation hooks for URL-backed controls; stable
 // stubs let the real shell mount in jsdom.
+vi.mock("next-intl/server", () => ({ getLocale: () => Promise.resolve("en") }));
 vi.mock("next/navigation", () => ({
   permanentRedirect: (url: string) => permanentRedirect(url),
   redirect: (url: string) => redirect(url),

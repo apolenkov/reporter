@@ -1,5 +1,5 @@
 @theme {
-  --font-display: var(--font-fraunces), "Times New Roman", serif;
+  --font-display: var(--font-literata), "Times New Roman", serif;
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --color-background: #eef1ec;

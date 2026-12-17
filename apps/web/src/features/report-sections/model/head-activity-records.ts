@@ -5,6 +5,8 @@ import type {
 } from "@weeklyreport/shared";
 import { trafficLightToCanonical } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { activityDisplayTitle } from "../../../shared/lib/activity/activity-display";
 
 export type ActivitySectionSlice = Pick<
@@ -38,6 +40,7 @@ export interface HeadActivityRecords {
 function activityRecords(
   section: ActivitySectionSlice,
   activity: SectionActivity | null,
+  t: ReturnType<typeof createTranslatorFor<"headReports">>,
 ): HeadActivityRecords {
   const knownIds = new Set(section.activities.map((row) => row.activityId));
   const owns = (id: string | null | undefined) =>
@@ -49,11 +52,11 @@ function activityRecords(
     authorId: section.authorId,
     authorName: section.authorName,
     canReview: section.canReview ?? false,
-    activityName: activity ? activityDisplayTitle(activity) : "Activity details unavailable",
+    activityName: activity
+      ? activityDisplayTitle(activity)
+      : t("activityRecords.detailsUnavailable"),
     tone: activity ? trafficLightToCanonical(activity.derivedStatus ?? activity.status) : null,
-    note: activity
-      ? (activity.note ?? null)
-      : "These saved records no longer have activity details in this section.",
+    note: activity ? (activity.note ?? null) : t("activityRecords.detailsUnavailableNote"),
     linkedProducts: activity?.linkedProducts.map((product) => product.productName) ?? [],
     currentItems: items.filter((item) => item.type === "current"),
     nextItems: items.filter((item) => item.type === "next"),
@@ -64,11 +67,13 @@ function activityRecords(
 
 export function buildHeadActivityRecords(
   sections: readonly ActivitySectionSlice[],
+  locale: AppLocale = "en",
 ): HeadActivityRecords[] {
+  const t = createTranslatorFor(locale, "headReports");
   return sections
     .flatMap((section) => {
-      const available = section.activities.map((activity) => activityRecords(section, activity));
-      const unavailable = activityRecords(section, null);
+      const available = section.activities.map((activity) => activityRecords(section, activity, t));
+      const unavailable = activityRecords(section, null, t);
       return unavailable.currentItems.length +
         unavailable.nextItems.length +
         unavailable.risks.length +
@@ -79,7 +84,7 @@ export function buildHeadActivityRecords(
     })
     .toSorted(
       (left, right) =>
-        left.activityName.localeCompare(right.activityName, "ru") ||
-        left.authorName.localeCompare(right.authorName, "ru"),
+        left.activityName.localeCompare(right.activityName, locale) ||
+        left.authorName.localeCompare(right.authorName, locale),
     );
 }

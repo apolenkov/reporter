@@ -2,6 +2,7 @@
 
 import { type JSX, type KeyboardEventHandler, type ReactNode, type RefObject, useId } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
 import { RecordDialogFooter } from "../../../../shared/ui/forms/record-dialog-footer";
@@ -86,6 +87,7 @@ function DecisionEditDialogContent({
   unfinishedAllowed,
   publishedLocked,
 }: DecisionEditDialogProps) {
+  const t = useTranslations("leadPeriod");
   const dialog = useDecisionEditDialog({
     decision,
     defaultOwner,
@@ -106,7 +108,7 @@ function DecisionEditDialogContent({
       <DecisionDialogShell
         isPending={isPending}
         surfaceRef={dialog.dialogSurfaceRef}
-        headerVerb={dialog.headerVerb}
+        headerVerb={decision === null ? t("decision.headerAdd") : t("decision.headerEdit")}
         onCancel={dialog.requestClose}
         onKeyDown={dialog.handleKeyDown}
       >
@@ -116,7 +118,7 @@ function DecisionEditDialogContent({
 
         <RecordDialogFooter
           sticky
-          saveLabel="Save decision"
+          saveLabel={t("decision.saveDecision")}
           onCancel={dialog.requestClose}
           onSave={dialog.handleSave}
           onDelete={onDelete}

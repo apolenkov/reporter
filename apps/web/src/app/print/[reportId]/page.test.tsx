@@ -18,16 +18,23 @@ const getPdfExportRenderMock = vi.hoisted(() =>
   vi.fn<(jobId: string, reportId: string) => Promise<unknown>>(),
 );
 
+const getLocaleMock = vi.hoisted(() => vi.fn<() => Promise<string>>(() => Promise.resolve("en")));
+
 vi.mock("next/navigation", () => ({
   redirect: redirectMock,
+}));
+vi.mock("next-intl/server", () => ({
+  getLocale: getLocaleMock,
 }));
 vi.mock("../../../features/pdf-export/server", () => ({
   getPrintRouteContext: getPrintRouteContextMock,
   getPdfExportRender: getPdfExportRenderMock,
 }));
 vi.mock("./print-report-sections/print-report-template", () => ({
-  PrintReportTemplate: ({ data }: { readonly data: unknown }) => (
-    <div data-testid="print-report-template">{JSON.stringify(data)}</div>
+  PrintReportTemplate: ({ data, locale }: { readonly data: unknown; readonly locale?: string }) => (
+    <div data-testid="print-report-template" data-locale={locale}>
+      {JSON.stringify(data)}
+    </div>
   ),
 }));
 
@@ -165,5 +172,24 @@ describe("PrintReportPage server gate", () => {
 
     const returnPath = encodeURIComponent(`/print/${REPORT_ID}`);
     await expect(renderPage()).rejects.toThrow(`NEXT_REDIRECT:/?next=${returnPath}`);
+  });
+
+  it("renders Russian error copy and forwards ru locale to the print template", async () => {
+    getLocaleMock.mockResolvedValue("ru");
+    getPrintRouteContextMock.mockResolvedValue({
+      session: session("head"),
+      isPdfExport: true,
+      pdfReportId: REPORT_ID,
+      pdfJobId: "job-123",
+    });
+    getPdfExportRenderMock.mockResolvedValue(null);
+
+    const { rerender } = render(await renderPage());
+    expect(screen.getByText("Не удалось сформировать отчёт")).toBeInTheDocument();
+
+    getPdfExportRenderMock.mockResolvedValue({ reportId: REPORT_ID });
+    rerender(await renderPage());
+    expect(screen.getByTestId("print-report-template")).toHaveAttribute("data-locale", "ru");
+    getLocaleMock.mockResolvedValue("en");
   });
 });

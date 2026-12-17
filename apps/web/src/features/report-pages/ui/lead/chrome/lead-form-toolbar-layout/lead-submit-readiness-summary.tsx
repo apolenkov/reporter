@@ -2,6 +2,9 @@
 
 import { type JSX, useId, useState } from "react";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { useIsOnline } from "../../../../../../shared/lib/query/use-is-online";
 import { isModifiedNavigation } from "../../../../../../shared/ui/feedback/modified-navigation";
 import { type LeadSubmitReadiness, pendingReviewLabel } from "../../../../../report-sections";
@@ -19,21 +22,18 @@ interface LeadSubmitReadinessSummaryProps {
 
 type Promotion = LeadSubmitReadiness["willAutoPromote"][number];
 
-const PROMOTION_GROUPS = [
-  { kind: "product", title: "Products" },
-  { kind: "activity", title: "Activities" },
-  { kind: "stage", title: "Stages" },
-] as const;
+const PROMOTION_GROUPS = [{ kind: "product" }, { kind: "activity" }, { kind: "stage" }] as const;
 
-function readinessStatusCopy(readiness: LeadSubmitReadiness): string {
-  if (readiness.submitPending) return "Submitting report…";
+function readinessStatusCopy(readiness: LeadSubmitReadiness, locale: AppLocale): string {
+  const translate = createTranslatorFor(locale, "leadHeader");
+  if (readiness.submitPending) return translate("readiness.submitting");
   if (readiness.blockingIssues.length > 0) {
-    const guidance = "Complete the items below before submitting.";
+    const guidance = translate("readiness.guidance");
     return readiness.pendingReviewCount > 0
-      ? `${pendingReviewLabel(readiness.pendingReviewCount)}. ${guidance}`
+      ? `${pendingReviewLabel(readiness.pendingReviewCount, locale)}. ${guidance}`
       : guidance;
   }
-  return "This report is ready to submit.";
+  return translate("readiness.ready");
 }
 
 function ReadinessHeader({
@@ -42,12 +42,14 @@ function ReadinessHeader({
   showSubmitAction,
   showAutosaveStatus = true,
 }: LeadSubmitReadinessSummaryProps) {
+  const t = useTranslations("leadHeader");
+  const locale = useAppLocale();
   // The same onlineManager signal useSaveStatus uses, so the paragraph cannot
   // claim a save is in flight while the status line reports it paused.
   const online = useIsOnline();
   const reasonId = useId();
   const reason = readiness.submitPending
-    ? "Submitting report…"
+    ? t("readiness.submitting")
     : readiness.blockingIssues[0]?.label;
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
@@ -56,14 +58,14 @@ function ReadinessHeader({
           id="lead-submit-readiness-title"
           className="font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]"
         >
-          Before you submit
+          {t("readiness.title")}
         </h2>
         <p className="mt-1 text-sm font-semibold" role="status">
-          {readinessStatusCopy(readiness)}
+          {readinessStatusCopy(readiness, locale)}
         </p>
         {showAutosaveStatus ? (
           <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-            {autosaveReadinessCopy(readiness.autosaveState, online)}
+            {autosaveReadinessCopy(readiness.autosaveState, online, locale)}
           </p>
         ) : null}
       </div>
@@ -71,13 +73,13 @@ function ReadinessHeader({
         <div className="min-w-0 max-w-full sm:max-w-sm">
           <button
             type="button"
-            aria-label="Submit report"
+            aria-label={t("readiness.submitReport")}
             className="btn-press inline-flex min-h-10 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-5 py-2 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={onSubmit}
             disabled={!readiness.canOpenConfirmation}
             aria-describedby={!readiness.canOpenConfirmation && reason ? reasonId : undefined}
           >
-            Submit
+            {t("readiness.submit")}
           </button>
           {!readiness.canOpenConfirmation && reason ? (
             <p
@@ -121,9 +123,14 @@ function AutomaticStatusChanges({
 }: {
   readonly items: LeadSubmitReadiness["willAutoPromote"];
 }) {
+  const t = useTranslations("leadHeader");
   const [open, setOpen] = useState(false);
   if (items.length === 0) return null;
-  const statusLabel = items.length === 1 ? "status" : "statuses";
+  const groupTitle = {
+    product: t("readiness.products"),
+    activity: t("readiness.activities"),
+    stage: t("readiness.stages"),
+  } as const;
   return (
     <details
       open={open}
@@ -132,16 +139,18 @@ function AutomaticStatusChanges({
       data-testid="lead-submit-automatic-statuses"
     >
       <summary className="min-h-[var(--touch-target-min)] cursor-pointer px-4 py-2 text-sm marker:text-[var(--color-muted-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)]">
-        <span className="font-semibold text-[var(--color-foreground)]">When you submit:</span>{" "}
+        <span className="font-semibold text-[var(--color-foreground)]">
+          {t("readiness.whenSubmit")}
+        </span>{" "}
         <span className="text-[var(--color-muted-foreground)]">
-          {items.length} unset {statusLabel} will be marked On Track when submitted.
+          {t("readiness.autoPromote", { count: items.length })}
         </span>
       </summary>
       <div className="grid max-h-64 gap-4 overflow-y-auto border-t border-[var(--color-border-subtle)] px-4 py-3 md:grid-cols-3">
         {PROMOTION_GROUPS.map((group) => (
           <PromotionGroup
             key={group.kind}
-            title={group.title}
+            title={groupTitle[group.kind]}
             items={items.filter((item) => item.kind === group.kind)}
           />
         ))}
@@ -157,13 +166,14 @@ function BlockingIssues({
   readonly items: LeadSubmitReadiness["blockingIssues"];
   readonly pendingInput: boolean;
 }) {
+  const t = useTranslations("leadHeader");
   if (items.length === 0) return null;
   return (
     <div className="mt-2 rounded-[var(--radius)] border border-[var(--color-destructive)]/35 bg-[var(--color-destructive-surface-subtle)] p-3">
       <h3 className="text-sm font-semibold text-[var(--color-destructive)]">
-        Fix before submitting
+        {t("readiness.fixBefore")}
       </h3>
-      {pendingInput && <p>Save or cancel the open input to edit another item.</p>}
+      {pendingInput && <p>{t("readiness.saveOrCancelOpen")}</p>}
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--color-foreground)]">
         {items.map((item) => {
           const focus =
@@ -205,6 +215,7 @@ export function LeadSubmitReadinessSummary({
   showSubmitAction,
   showAutosaveStatus = true,
 }: LeadSubmitReadinessSummaryProps): JSX.Element {
+  const t = useTranslations("leadHeader");
   return (
     <section
       aria-labelledby="lead-submit-readiness-title"
@@ -218,10 +229,7 @@ export function LeadSubmitReadinessSummary({
         showAutosaveStatus={showAutosaveStatus}
       />
       {hasUnansweredPlans && (
-        <p className="text-sm text-muted-foreground">
-          Unanswered plans without a continuation are submitted as Not answered. Carried items need
-          a status before submission.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("readiness.unansweredPlans")}</p>
       )}
       <AutomaticStatusChanges items={readiness.willAutoPromote} />
       <BlockingIssues items={readiness.blockingIssues} pendingInput={pendingInput} />

@@ -1,6 +1,7 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { Chevron } from "./periods-tab-icons";
 import { PeriodTable, type PeriodTableProps } from "./periods-tab-table";
 
@@ -31,6 +32,7 @@ export function PeriodsArchiveSection({
   readonly paging?: ArchivePaging;
   readonly rows: readonly PeriodListItem[];
 } & Omit<PeriodTableProps, "rows" | "testIdPrefix">): JSX.Element {
+  const t = useTranslations("adminPeriod");
   return (
     <section aria-labelledby="periods-archive-heading" className="space-y-3">
       <header className="flex items-center justify-between">
@@ -43,9 +45,11 @@ export function PeriodsArchiveSection({
           data-testid="periods-archive-toggle"
         >
           <Chevron expanded={expanded} />
-          <span id="periods-archive-heading">Archive</span>
+          <span id="periods-archive-heading">{t("archive.heading")}</span>
         </button>
-        <span className="text-xs text-[var(--color-muted-foreground)]">archived</span>
+        <span className="text-xs text-[var(--color-muted-foreground)]">
+          {t("archive.stateLabel")}
+        </span>
       </header>
 
       {expanded && (
@@ -58,7 +62,7 @@ export function PeriodsArchiveSection({
           />
           {paging?.isFetchNextPageError && paging.hasLoadedRows && (
             <p role="alert" className="mt-3 text-sm text-[var(--color-destructive)]">
-              Failed to load more archived periods.
+              {t("archive.loadMoreError")}
             </p>
           )}
           {paging?.hasNextPage && (
@@ -69,7 +73,7 @@ export function PeriodsArchiveSection({
                 disabled={paging.isFetchingNextPage}
                 className="min-h-[var(--touch-target-min)] rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
               >
-                {paging.isFetchingNextPage ? "Loading…" : "Load more"}
+                {paging.isFetchingNextPage ? t("archive.loading") : t("archive.loadMore")}
               </button>
             </div>
           )}
@@ -92,16 +96,17 @@ function ArchiveBody({
   readonly isError: boolean;
   readonly rows: readonly PeriodListItem[];
 } & Omit<PeriodTableProps, "rows" | "testIdPrefix">) {
+  const t = useTranslations("adminPeriod");
   if (isLoading) {
     return (
       <div
         className={PLACEHOLDER_CLASS}
         role="status"
         aria-busy="true"
-        aria-label="Loading archived periods"
+        aria-label={t("archive.loadingAria")}
         data-testid="periods-archive-loading"
       >
-        Loading archive…
+        {t("archive.loadingArchive")}
       </div>
     );
   }
@@ -112,14 +117,14 @@ function ArchiveBody({
         role="alert"
         data-testid="periods-archive-error"
       >
-        Archive could not be loaded.
+        {t("archive.error")}
       </div>
     );
   }
   if (rows.length === 0) {
     return (
       <div className={PLACEHOLDER_CLASS} data-testid="periods-archive-empty">
-        No archived periods.
+        {t("archive.empty")}
       </div>
     );
   }

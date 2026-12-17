@@ -3,6 +3,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { type ComponentProps, type JSX, useEffect, useReducer, useRef } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { useEditableListDialog } from "../../../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { ConfirmDeleteDialog } from "../../../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
@@ -230,6 +231,7 @@ export function LeadFormDialogs({
   draftSection,
   isSlidesMode,
 }: LeadFormDialogsProps): JSX.Element {
+  const t = useTranslations("leadHeader");
   return (
     <>
       <SubmitConfirmDialogHost
@@ -259,11 +261,11 @@ export function LeadFormDialogs({
 
       <ConfirmDeleteDialog
         open={writeActions.showRevokeDialog}
-        title="Revoke this submission?"
+        title={t("dialogs.revokeTitle")}
         preview={viewModel.currentUser.name}
-        subtitle="Their form returns to Draft and they can edit again."
-        consequence="The reporter will be notified that their submission was revoked."
-        confirmLabel="Revoke"
+        subtitle={t("dialogs.revokeSubtitle")}
+        consequence={t("dialogs.revokeConsequence")}
+        confirmLabel={t("dialogs.revokeLabel")}
         reversible
         onConfirm={writeActions.confirmRevoke}
         onCancel={writeActions.cancelRevoke}
@@ -271,9 +273,9 @@ export function LeadFormDialogs({
 
       <ConfirmationDialog
         open={writeActions.pendingFillFrom}
-        title="Overwrite unsaved changes?"
-        description="Fill from previous replaces the whole draft, including unsaved local edits."
-        confirmLabel="Overwrite & fill"
+        title={t("dialogs.overwriteTitle")}
+        description={t("dialogs.overwriteDescription")}
+        confirmLabel={t("dialogs.overwriteConfirm")}
         variant="destructive"
         isPending={writeActions.fillFromPending}
         onConfirm={writeActions.confirmPendingFillFrom}

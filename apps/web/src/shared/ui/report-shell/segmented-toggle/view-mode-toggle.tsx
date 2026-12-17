@@ -4,6 +4,7 @@ import { FileText, LayoutGrid, ListTree, Pencil } from "lucide-react";
 import Link from "next/link";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { segmentClassName, SegmentedToggle } from "./segmented-toggle";
 
 interface ViewModeToggleProps {
@@ -24,16 +25,17 @@ export function ViewModeToggle({
   readOnly = false,
   desktopLabels = false,
 }: ViewModeToggleProps): JSX.Element {
+  const t = useTranslations("common");
   // <Link> segments keep middle-click / open-in-new-tab; slides is its own route.
-  const reportLabel = readOnly ? "Report" : "Edit";
+  const reportLabel = readOnly ? t("viewMode.report") : t("viewMode.edit");
   const labelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";
   return (
-    <SegmentedToggle ariaLabel="View mode">
+    <SegmentedToggle ariaLabel={t("viewMode.label")}>
       {overviewHref ? (
         <Link
           href={overviewHref}
           scroll={false}
-          title="Overview"
+          title={t("viewMode.overview")}
           aria-current={mode === "overview" ? "page" : undefined}
           className={segmentClassName(mode === "overview", {
             iconOnly: true,
@@ -41,7 +43,7 @@ export function ViewModeToggle({
           })}
         >
           <ListTree className="h-4 w-4" aria-hidden="true" />
-          <span className={labelClassName}>Overview</span>
+          <span className={labelClassName}>{t("viewMode.overview")}</span>
         </Link>
       ) : null}
       <Link
@@ -64,7 +66,7 @@ export function ViewModeToggle({
       <Link
         href={slidesHref}
         scroll={false}
-        title="Slides"
+        title={t("viewMode.slides")}
         aria-current={mode === "slides" ? "page" : undefined}
         className={segmentClassName(mode === "slides", {
           iconOnly: true,
@@ -72,7 +74,7 @@ export function ViewModeToggle({
         })}
       >
         <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-        <span className={labelClassName}>Slides</span>
+        <span className={labelClassName}>{t("viewMode.slides")}</span>
       </Link>
     </SegmentedToggle>
   );

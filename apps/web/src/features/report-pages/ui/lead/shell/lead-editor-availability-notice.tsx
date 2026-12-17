@@ -1,18 +1,21 @@
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import type { LeadFormEditorHandle } from "./use-lead-form-data/use-lead-form-editor";
 
-function availabilityNoticeMessage(status: LeadFormEditorHandle["status"]): string {
-  if (status === "error") {
-    return "Editing is temporarily unavailable. Overview remains read-only.";
-  }
-  if (status === "loading") {
-    return "Loading editing controls… Overview is temporarily read-only.";
-  }
-  if (status === "no-active") {
-    return "No active reporting period is available. Overview is read-only.";
-  }
-  return "This report section is not editable. Overview is read-only.";
+type UnavailableStatus = Exclude<LeadFormEditorHandle["status"], "ready">;
+
+function availabilityNoticeKey(
+  status: UnavailableStatus,
+):
+  | "availability.error"
+  | "availability.loading"
+  | "availability.noActive"
+  | "availability.notEditable" {
+  if (status === "error") return "availability.error";
+  if (status === "loading") return "availability.loading";
+  if (status === "no-active") return "availability.noActive";
+  return "availability.notEditable";
 }
 
 export function EditorAvailabilityNotice({
@@ -20,6 +23,7 @@ export function EditorAvailabilityNotice({
 }: {
   readonly editor: LeadFormEditorHandle;
 }): JSX.Element | null {
+  const t = useTranslations("leadHeader");
   if (editor.status === "ready") return null;
   const failed = editor.status === "error";
   return (
@@ -27,7 +31,7 @@ export function EditorAvailabilityNotice({
       role={failed ? "alert" : "status"}
       className="border-l-2 border-[var(--color-status-at-risk-border)] pl-3 text-sm text-[var(--color-muted-foreground)]"
     >
-      <p>{availabilityNoticeMessage(editor.status)}</p>
+      <p>{t(availabilityNoticeKey(editor.status))}</p>
       {editor.status === "error" && (
         <button
           type="button"
@@ -35,7 +39,7 @@ export function EditorAvailabilityNotice({
           disabled={editor.isRetrying}
           className="mt-2 min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-[var(--color-primary)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
         >
-          {editor.isRetrying ? "Retrying editing…" : "Retry editing"}
+          {editor.isRetrying ? t("availability.retryingEditing") : t("availability.retryEditing")}
         </button>
       )}
     </div>

@@ -1,5 +1,7 @@
 import type { MyHistoryEntry } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { formatPeriodRangeWithYear, isoWeekNumber } from "../../../shared/lib/format/format-date";
 
 export interface LeadSlidePeriodOption {
@@ -14,29 +16,49 @@ export interface LeadSlidePeriodOption {
   readonly submitted: boolean;
 }
 
-function periodSuffix(current: boolean, archived: boolean): string {
-  if (current) return " (Current)";
-  if (archived) return " (Archived)";
-  return "";
+function formatPeriodOptionLabel({
+  period,
+  range,
+  current,
+  archived,
+  locale,
+}: {
+  readonly period: string;
+  readonly range: string;
+  readonly current: boolean;
+  readonly archived: boolean;
+  readonly locale: AppLocale;
+}): string {
+  const t = createTranslatorFor(locale, "siteSlides");
+  if (current) return t("periods.optionCurrent", { period, range });
+  if (archived) return t("periods.optionArchived", { period, range });
+  return t("periods.optionLabel", { period, range });
 }
 
 export function buildLeadSlidePeriodOptions(
   history: readonly MyHistoryEntry[],
   activeReportId: string | null,
+  locale: AppLocale = "en",
 ): LeadSlidePeriodOption[] {
+  const t = createTranslatorFor(locale, "siteSlides");
   return [...history]
     .sort((a, b) => b.periodStart.getTime() - a.periodStart.getTime())
     .map((entry) => {
-      const periodLabel = `Period ${isoWeekNumber(entry.periodStart)}`;
-      const dateRange = formatPeriodRangeWithYear(entry.periodStart, entry.periodEnd);
+      const periodLabel = t("periods.periodLabel", { week: isoWeekNumber(entry.periodStart) });
+      const dateRange = formatPeriodRangeWithYear(entry.periodStart, entry.periodEnd, locale);
       const current = activeReportId !== null && entry.reportId === activeReportId;
       const archived = entry.archived ?? false;
-      const suffix = periodSuffix(current, archived);
 
       return {
         reportId: entry.reportId,
         sectionId: entry.sectionId,
-        label: `${periodLabel} - ${dateRange}${suffix}`,
+        label: formatPeriodOptionLabel({
+          period: periodLabel,
+          range: dateRange,
+          current,
+          archived,
+          locale,
+        }),
         weekLabel: periodLabel,
         dateRange,
         periodStart: entry.periodStart,

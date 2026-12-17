@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../test-utils/expect-defined.js";
-import { renderEmail } from "./render-template";
+import { type EmailRenderInput, type RenderedEmail, renderEmail } from "./render-template";
+
+const renderEnglish = (input: EmailRenderInput): Promise<RenderedEmail> => renderEmail(input, "en");
 
 // A brand snapshot travels with every email payload. The renderer reads
 // it; the BullMQ enqueue path snapshots it from `OrganizationService.getPublic()`.
@@ -22,7 +24,7 @@ const formattedDeadline = "April 20, 2026 at 3:00 PM UTC";
 
 describe('renderEmail — kind="deadline"', () => {
   it("renders non-empty html containing the lead name and section link", async () => {
-    const out = await renderEmail({ kind: "deadline", props: baseProps });
+    const out = await renderEnglish({ kind: "deadline", props: baseProps });
 
     expect(out.html).toBeTruthy();
     expect(out.html).toContain("Lead Alpha");
@@ -31,7 +33,7 @@ describe('renderEmail — kind="deadline"', () => {
   });
 
   it("renders non-empty plaintext mirroring the html body", async () => {
-    const out = await renderEmail({ kind: "deadline", props: baseProps });
+    const out = await renderEnglish({ kind: "deadline", props: baseProps });
 
     expect(out.text).toBeTruthy();
     expect(out.text).toContain("Hi Lead Alpha");
@@ -41,7 +43,7 @@ describe('renderEmail — kind="deadline"', () => {
   });
 
   it("states the exact deadline without assuming a policy offset", async () => {
-    const out = await renderEmail({ kind: "deadline", props: baseProps });
+    const out = await renderEnglish({ kind: "deadline", props: baseProps });
 
     expect(out.subject).toMatch(/^\[Demo\]/);
     expect(out.subject).toContain("2026-04-13");
@@ -51,7 +53,7 @@ describe('renderEmail — kind="deadline"', () => {
   });
 
   it("html and text are non-empty for minimal-length names", async () => {
-    const out = await renderEmail({
+    const out = await renderEnglish({
       kind: "deadline",
       props: { ...baseProps, leadName: "A", reportPeriod: "X" },
     });
@@ -89,7 +91,7 @@ describe('renderEmail — kind="escalation"', () => {
   };
 
   it("html aggregates ALL late leads into one body (digest, not per-lead)", async () => {
-    const out = await renderEmail({
+    const out = await renderEnglish({
       kind: "escalation",
       props: escalationProps,
     });
@@ -102,7 +104,7 @@ describe('renderEmail — kind="escalation"', () => {
   });
 
   it("plaintext mirrors the html digest with all lead names", async () => {
-    const out = await renderEmail({
+    const out = await renderEnglish({
       kind: "escalation",
       props: escalationProps,
     });
@@ -114,7 +116,7 @@ describe('renderEmail — kind="escalation"', () => {
   });
 
   it("subject reports the late-lead count and cycle date", async () => {
-    const out = await renderEmail({
+    const out = await renderEnglish({
       kind: "escalation",
       props: escalationProps,
     });
@@ -125,7 +127,7 @@ describe('renderEmail — kind="escalation"', () => {
   });
 
   it('subject pluralisation: 1 lead drops the trailing "s"', async () => {
-    const out = await renderEmail({
+    const out = await renderEnglish({
       kind: "escalation",
       props: {
         ...escalationProps,
@@ -139,7 +141,7 @@ describe('renderEmail — kind="escalation"', () => {
 
   it("keeps late leads in input order and uses the singular phrasing for one", async () => {
     const [alpha, beta] = escalationProps.lateLeads;
-    const out = await renderEmail({
+    const out = await renderEnglish({
       kind: "escalation",
       props: {
         ...escalationProps,
@@ -148,11 +150,11 @@ describe('renderEmail — kind="escalation"', () => {
     });
     expect(out.html.indexOf("Lead Beta")).toBeLessThan(out.html.indexOf("Lead Alpha"));
 
-    const single = await renderEmail({
+    const single = await renderEnglish({
       kind: "escalation",
       props: { ...escalationProps, lateLeads: [expectDefined(alpha)] },
     });
-    expect(single.html).toContain("the following lead has not submitted");
+    expect(single.html).toContain("The following lead has not submitted");
     expect(single.text).toContain("The following lead has not submitted");
   });
 });
@@ -171,7 +173,7 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
   };
 
   it("escapes every deadline field", async () => {
-    const out = await renderEmail({
+    const out = await renderEnglish({
       kind: "deadline",
       props: {
         leadName: hostile,
@@ -188,7 +190,7 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
   });
 
   it("escapes every escalation field", async () => {
-    const out = await renderEmail({
+    const out = await renderEnglish({
       kind: "escalation",
       props: {
         headName: hostile,
@@ -205,7 +207,7 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
   });
 
   it("leaves the plaintext part unescaped", async () => {
-    const out = await renderEmail({
+    const out = await renderEnglish({
       kind: "escalation",
       props: {
         headName: "A & B",
@@ -223,7 +225,7 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
 
 describe("renderEmail — section link scheme", () => {
   const deadline = (sectionUrl: string) =>
-    renderEmail({ kind: "deadline", props: { ...baseProps, sectionUrl } });
+    renderEnglish({ kind: "deadline", props: { ...baseProps, sectionUrl } });
 
   it("rejects a non-http(s) section URL", async () => {
     await expect(deadline("javascript:alert(1)//x")).rejects.toThrow(/http/);
@@ -232,5 +234,49 @@ describe("renderEmail — section link scheme", () => {
   it("accepts an https section URL", async () => {
     const out = await deadline("https://example.com/lead/report");
     expect(out.html).toContain('href="https://example.com/lead/report"');
+  });
+});
+
+describe("renderEmail — Russian by default", () => {
+  const lead = {
+    leadName: "Анна",
+    sectionTitle: "Платформа",
+    deadlineIso: "2026-04-19T15:00:00.000Z",
+  };
+  const digest = (count: number) =>
+    renderEmail({
+      kind: "escalation",
+      props: {
+        headName: "Ирина",
+        cycleDate: "2026-04-19",
+        reportPeriod: "2026-04-13 → 2026-04-19",
+        lateLeads: Array.from({ length: count }, () => lead),
+        organization,
+      },
+    });
+
+  it("writes the reminder in Russian with the exact deadline", async () => {
+    const out = await renderEmail({ kind: "deadline", props: baseProps });
+
+    expect(out.subject).toBe(
+      "[Demo] Напоминание: срок сдачи раздела отчёта за 2026-04-13 → 2026-04-19",
+    );
+    expect(out.html).toContain('<html lang="ru">');
+    expect(out.html).toContain("Открыть мой раздел");
+    expect(out.text).toContain("Здравствуйте, Lead Alpha!");
+    expect(out.text).toContain("20 апреля 2026");
+    expect(out.text).toContain("UTC");
+    expect(`${out.subject}${out.text}`).not.toMatch(/reminder|deadline|section\b(?!=)/iu);
+  });
+
+  it.each([
+    [1, "1 несданный раздел"],
+    [3, "3 несданных раздела"],
+    [5, "5 несданных разделов"],
+    [21, "21 несданный раздел"],
+  ])("agrees the number %i with the noun", async (count, phrase) => {
+    const out = await digest(count);
+    expect(out.subject).toContain(phrase);
+    expect(out.text).toContain(count === 1 ? "Этот лид ещё не сдал" : "Эти лиды ещё не сдали");
   });
 });
