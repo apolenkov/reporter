@@ -15,6 +15,10 @@ import {
   requirePrimaryTargetSection,
 } from "../carry-over-row-writes";
 import { CarryOverConflictError, type CarryOverResult } from "./carry-over.service";
+import {
+  areCarryOverRecordsCoveredBySections,
+  recordedTargetRows,
+} from "./carry-over-participants";
 
 export function mapPrismaToExecution(row: {
   id: string;
@@ -95,7 +99,10 @@ export async function writeCarryOver(
     reportId: execution.targetReportId,
   });
   if (targetGate.kind !== "editable") {
-    throw new CarryOverConflictError("Carry-over target period is no longer editable.");
+    throw new CarryOverConflictError(
+      "Carry-over target period is no longer editable.",
+      targetGate.kind === "not-editable" ? "target-not-editable" : "other",
+    );
   }
 
   const currentTargetSections = await lockAndReadTargetSections(
@@ -103,7 +110,7 @@ export async function writeCarryOver(
     execution.targetReportId,
     targetSections.map((section) => section.reportSectionId),
   );
-  const primaryCurrentTargetSection = requirePrimaryTargetSection(currentTargetSections);
+  requirePrimaryTargetSection(currentTargetSections);
 
   if (currentTargetSections.some((section) => section.status === "submitted")) {
     throw new CarryOverConflictError("Carry-over cannot overwrite a submitted target section.");
@@ -119,7 +126,7 @@ export async function writeCarryOver(
   // A committed winner already persisted its rows; replaying it must stay a
   // read-only resolution, never re-execute the carried-row writes.
   if (existing) {
-    return resolveExistingExecution(tx, existing, primaryCurrentTargetSection);
+    return resolveExistingExecution(tx, existing, execution, currentTargetSections);
   }
 
   const writableTargetSections = currentTargetSections.map((current) =>
@@ -242,16 +249,54 @@ async function readTargetSections(
 async function resolveExistingExecution(
   tx: Prisma.TransactionClient,
   existing: PrismaCarryOverExecutionRow,
-  targetSection: ReportSectionReadModel,
+  requestedExecution: CarryOverExecution,
+  currentTargetSections: readonly ReportSectionReadModel[],
 ): Promise<CarryOverResult> {
   const records = await tx.carryOverRecord.findMany({
     where: { executionId: existing.id },
   });
   const mapped = mapPrismaToExecution({ ...existing, records });
+  const rows = recordedTargetRows(mapped.records);
+  if (
+    existing.id !== requestedExecution.id &&
+    !areCarryOverRecordsCoveredBySections(mapped.records, currentTargetSections)
+  ) {
+    // Only read additional owners of rows persisted by the winner. A submitted
+    // bystander in the same report is not a participant in this replay.
+    const others = await tx.reportSection.findMany({
+      where: {
+        reportId: existing.targetReportId,
+        id: { notIn: currentTargetSections.map((section) => section.reportSectionId) },
+        OR: rows.filter,
+      },
+      include: reportSectionFullInclude,
+      relationLoadStrategy: "join",
+    });
+    const sections = [...currentTargetSections, ...others.map(mapPrismaToReportSection)];
+    if (
+      sections.some((section) => section.status === "submitted" && rows.belongsTo(section)) ||
+      (!areCarryOverRecordsCoveredBySections(mapped.records, sections) &&
+        (await tx.reportSection.count({
+          where: { reportId: existing.targetReportId, status: "submitted" },
+        })) > 0)
+    ) {
+      throw new CarryOverConflictError(
+        "Cannot verify the editable sections of the winning carry-over.",
+      );
+    }
+    return {
+      ...mapped,
+      // A recorded ID may have been deleted since the winning execution.
+      // In a draft-only report the locked draft remains a valid replay anchor.
+      targetSection:
+        sections.find(rows.belongsTo) ?? requirePrimaryTargetSection(currentTargetSections),
+    };
+  }
   return {
-    execution: mapped.execution,
-    records: mapped.records,
-    targetSection,
+    ...mapped,
+    targetSection:
+      currentTargetSections.find(rows.belongsTo) ??
+      requirePrimaryTargetSection(currentTargetSections),
   };
 }
 

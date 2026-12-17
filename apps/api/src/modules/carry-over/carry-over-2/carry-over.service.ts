@@ -10,9 +10,11 @@ import {
   buildCarryOverExecution,
   carriedCounts,
   collectCarryOverRecords,
+  matchCarryOverSections,
   mergeCarriedIntoTargets,
   planCarriedEntries,
 } from "../carry-over-plan";
+import { selectParticipantAuthorIds } from "./carry-over-participants";
 
 export class CarryOverDomainError extends Error {
   constructor(message: string) {
@@ -21,11 +23,18 @@ export class CarryOverDomainError extends Error {
   }
 }
 
+// Only a valid, read-only period is expected. Missing or inconsistent
+// reports must still trigger the retry and the warning.
+export type CarryOverConflictReason = "target-not-editable" | "other";
+
 // Mapped to CONFLICT; CarryOverDomainError is BAD_REQUEST class-wide.
 export class CarryOverConflictError extends Error {
-  constructor(message: string) {
+  readonly reason: CarryOverConflictReason;
+
+  constructor(message: string, reason: CarryOverConflictReason = "other") {
     super(message);
     this.name = "CarryOverConflictError";
+    this.reason = reason;
   }
 }
 
@@ -49,8 +58,16 @@ export type TargetReportState = Pick<
   | "reopenedAt"
 >;
 
+export interface ExistingCarryOverExecution {
+  readonly execution: CarryOverExecution;
+  readonly records: readonly CarryOverRecord[];
+}
+
 export interface CarryOverRepository {
   findExecutionByDedupeKey(dedupeKey: string): Promise<CarryOverExecution | null>;
+  findExecutionWithRecordsByDedupeKey?(
+    dedupeKey: string,
+  ): Promise<ExistingCarryOverExecution | null>;
   getSourceSections(sourceReportId: string): Promise<ReportSectionReadModel[]>;
   getTargetSections(targetReportId: string): Promise<ReportSectionReadModel[]>;
   findPreviousReportId(targetReportId: string): Promise<string | null>;
@@ -62,24 +79,29 @@ export interface CarryOverRepository {
   ): Promise<CarryOverResult>;
 }
 
-function assertNoSubmittedTarget(
-  sourceSections: readonly ReportSectionReadModel[],
-  targetSections: readonly ReportSectionReadModel[],
-): void {
-  const matchedTargetSections = targetSections.filter((target) =>
-    sourceSections.some((source) => source.authorId === target.authorId),
-  );
-  if (matchedTargetSections.some((target) => target.status === "submitted")) {
+function assertNoSubmittedTarget(plannedTargetSections: readonly ReportSectionReadModel[]): void {
+  if (plannedTargetSections.some((target) => target.status === "submitted")) {
     throw new CarryOverDomainError("Carry-over cannot overwrite a submitted target section.");
   }
 }
 
 function selectPlannedTargetSections(
   targetSections: readonly ReportSectionReadModel[],
-  carriedByAuthor: readonly { authorId: string }[],
+  matchedPairs: readonly { readonly authorId: string }[],
+  participantAuthorIds: ReadonlySet<string>,
 ): ReportSectionReadModel[] {
-  const plannedAuthors = new Set(carriedByAuthor.map((entry) => entry.authorId));
-  return targetSections.filter((target) => plannedAuthors.has(target.authorId));
+  if (participantAuthorIds.size > 0) {
+    return targetSections.filter((target) => participantAuthorIds.has(target.authorId));
+  }
+  if (matchedPairs.length === 0) return [];
+  const matchedAuthorIds = new Set(matchedPairs.map((pair) => pair.authorId));
+  const draftAnchors = targetSections.filter(
+    (target) => matchedAuthorIds.has(target.authorId) && target.status === "draft",
+  );
+  if (draftAnchors.length === 0) {
+    throw new CarryOverDomainError("Carry-over cannot overwrite a submitted target section.");
+  }
+  return draftAnchors;
 }
 
 function assertUniqueCarriedAuthors(entries: readonly { authorId: string }[]): void {
@@ -113,11 +135,18 @@ export class CarryOverService {
     targetReportId: string,
     dedupeKey: string,
   ): Promise<{
-    existingExecution: CarryOverExecution | null;
+    existingExecution: {
+      readonly execution: CarryOverExecution;
+      readonly records: readonly CarryOverRecord[] | null;
+    } | null;
     sourceSections: ReportSectionReadModel[];
     targetSections: ReportSectionReadModel[];
   }> {
-    const existingExecution = await this.repository.findExecutionByDedupeKey(dedupeKey);
+    const existingExecution = this.repository.findExecutionWithRecordsByDedupeKey
+      ? await this.repository.findExecutionWithRecordsByDedupeKey(dedupeKey)
+      : await this.repository
+          .findExecutionByDedupeKey(dedupeKey)
+          .then((execution) => (execution ? { execution, records: null } : null));
     const sourceSections = await this.repository.getSourceSections(sourceReportId);
     const targetSections = await this.repository.getTargetSections(targetReportId);
 
@@ -147,20 +176,31 @@ export class CarryOverService {
       targetReportId,
       dedupeKey,
     );
-    assertNoSubmittedTarget(sourceSections, targetSections);
+    const matchedPairs = matchCarryOverSections(sourceSections, targetSections);
+    assertUniqueCarriedAuthors(matchedPairs);
+    const participantAuthorIds = selectParticipantAuthorIds({
+      matchedPairs,
+      sourceSections,
+      targetSections,
+      existingExecution,
+    });
+    const plannedTargetSections = selectPlannedTargetSections(
+      targetSections,
+      matchedPairs,
+      participantAuthorIds,
+    );
+    assertNoSubmittedTarget(plannedTargetSections);
 
     // ONE lifecycle instant for the whole run, minted at the domain boundary:
     // the plan clones and the execution builder consume it and never invent
     // their own timestamps.
     const now = new Date();
-    const carriedByAuthor = planCarriedEntries(sourceSections, targetSections, {
+    const carriedByAuthor = planCarriedEntries(sourceSections, plannedTargetSections, {
       sourceReportId,
       targetReportId,
       carriedAt: now,
     });
-    assertUniqueCarriedAuthors(carriedByAuthor);
     const counts = carriedCounts(carriedByAuthor);
-    const plannedTargetSections = selectPlannedTargetSections(targetSections, carriedByAuthor);
 
     // Replaying a completed carry-over must stay a no-op write: reuse the
     // stored execution and leave every target section as it stands.
@@ -168,7 +208,7 @@ export class CarryOverService {
       ? plannedTargetSections
       : mergeCarriedIntoTargets(plannedTargetSections, carriedByAuthor);
     const execution =
-      existingExecution ??
+      existingExecution?.execution ??
       buildCarryOverExecution({
         sourceReportId,
         targetReportId,

@@ -8,7 +8,8 @@ import {
   carryOverIntoOpenedPeriod,
   runAutoCarryOverWithRetry,
 } from "./auto-carry-over";
-import { CarryOverDomainError } from "./carry-over-2/carry-over.service";
+import { CarryOverConflictError, CarryOverDomainError } from "./carry-over-2/carry-over.service";
+import { writeCarryOver } from "./carry-over-2/carry-over.write-transaction";
 
 const PUBLISHED_REPORT_ID = "11111111-1111-4111-8111-111111111111";
 const ACTIVE_AUTHOR_ID = "22222222-2222-4222-8222-222222222222";
@@ -327,5 +328,103 @@ describe("runAutoCarryOverWithRetry", () => {
 
     await expect(runAutoCarryOverWithRetry(autoCarryOver, "target-1")).resolves.toEqual(failed);
     expect(autoCarryOver).toHaveBeenCalledTimes(1);
+  });
+
+  async function writeConflict(rows: unknown[]): Promise<unknown> {
+    const tx = { $queryRaw: vi.fn().mockResolvedValueOnce(rows) };
+    return writeCarryOver(tx as never, { targetReportId: "target-1" } as never, [], []).catch(
+      (error: unknown) => error,
+    );
+  }
+
+  it.each([
+    { kind: "missing", rows: [] },
+    { kind: "inconsistent", rows: [{ id: "target-1", status: "draft", periodState: "invalid" }] },
+  ])("reports a conflict for $kind data as unexpected", async ({ rows }) => {
+    const error = await writeConflict(rows);
+    expect(error).toBeInstanceOf(CarryOverConflictError);
+    expect(error).toMatchObject({ reason: "other" });
+  });
+
+  // The error comes from the real write transaction, so dropping the typed
+  // reason there fails this test instead of silently restoring the retry and
+  // warn. The classification never reads the error text.
+  it("does not retry or warn when the target is published during the write", async () => {
+    const publishedTarget = {
+      id: "target-1",
+      status: "published",
+      periodState: "published",
+      periodStatus: "published",
+      archived: false,
+      autoPublished: false,
+      autoArchived: false,
+      publishedAt: new Date("2026-12-17T20:00:00.000Z"),
+      publishedById: ACTIVE_AUTHOR_ID,
+      reopenedAt: null,
+    };
+    const raceError = await writeConflict([publishedTarget]);
+    expect(raceError).toBeInstanceOf(CarryOverConflictError);
+    expect(raceError).toMatchObject({ reason: "target-not-editable" });
+    const { deps, spies } = makeDeps();
+    spies.executeCarryOver.mockRejectedValue(raceError);
+
+    const outcome = await runAutoCarryOverWithRetry(
+      (targetReportId) => carryOverIntoOpenedPeriod(deps, targetReportId),
+      "target-1",
+    );
+
+    expect(spies.executeCarryOver).toHaveBeenCalledTimes(1);
+    expect(spies.warn).not.toHaveBeenCalled();
+    expect(spies.info).toHaveBeenCalledTimes(1);
+    expect(outcome).toMatchObject({ status: "failed", expected: true });
+  });
+
+  it("keeps the retry and warn for any other carry conflict", async () => {
+    const { deps, spies } = makeDeps();
+    spies.executeCarryOver.mockRejectedValue(
+      new CarryOverConflictError(
+        "Carry-over is already in progress for this source and target report.",
+      ),
+    );
+
+    const outcome = await runAutoCarryOverWithRetry(
+      (targetReportId) => carryOverIntoOpenedPeriod(deps, targetReportId),
+      "target-1",
+    );
+
+    expect(spies.executeCarryOver).toHaveBeenCalledTimes(2);
+    expect(spies.warn).toHaveBeenCalledTimes(2);
+    expect(outcome).toMatchObject({ status: "failed", expected: false });
+  });
+
+  it("retries and warns for the same message without the typed reason", async () => {
+    const untagged = new CarryOverConflictError("Carry-over target period is no longer editable.");
+    expect(untagged.reason).toBe("other");
+    const { deps, spies } = makeDeps();
+    spies.executeCarryOver.mockRejectedValue(untagged);
+
+    const outcome = await runAutoCarryOverWithRetry(
+      (targetReportId) => carryOverIntoOpenedPeriod(deps, targetReportId),
+      "target-1",
+    );
+
+    expect(spies.executeCarryOver).toHaveBeenCalledTimes(2);
+    expect(spies.warn).toHaveBeenCalledTimes(2);
+    expect(outcome).toMatchObject({ status: "failed", expected: false });
+  });
+
+  it("retries and warns once more for an unexpected error from the write", async () => {
+    const { deps, spies } = makeDeps();
+    spies.executeCarryOver.mockRejectedValue(new Error("connection reset"));
+
+    const outcome = await runAutoCarryOverWithRetry(
+      (targetReportId) => carryOverIntoOpenedPeriod(deps, targetReportId),
+      "target-1",
+    );
+
+    expect(spies.executeCarryOver).toHaveBeenCalledTimes(2);
+    expect(spies.warn).toHaveBeenCalledTimes(2);
+    expect(spies.info).not.toHaveBeenCalled();
+    expect(outcome).toMatchObject({ status: "failed", expected: false });
   });
 });

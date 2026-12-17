@@ -16,9 +16,14 @@ import {
   CarryOverConflictError,
   type CarryOverRepository,
   type CarryOverResult,
+  type ExistingCarryOverExecution,
   type TargetReportState,
 } from "../carry-over-2/carry-over.service";
 import { mapPrismaToExecution, writeCarryOver } from "../carry-over-2/carry-over.write-transaction";
+import {
+  areCarryOverRecordsCoveredBySections,
+  recordedTargetRows,
+} from "../carry-over-2/carry-over-participants";
 import { requirePrimaryTargetSection } from "../carry-over-row-writes";
 
 // Multi-section clone can exceed Prisma's default 5s under load.
@@ -34,6 +39,12 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
   async findExecutionByDedupeKey(dedupeKey: string): Promise<CarryOverExecution | null> {
     const result = await this.readExecutionByDedupeKey(dedupeKey);
     return result?.execution ?? null;
+  }
+
+  async findExecutionWithRecordsByDedupeKey(
+    dedupeKey: string,
+  ): Promise<ExistingCarryOverExecution | null> {
+    return this.readExecutionByDedupeKey(dedupeKey);
   }
 
   private async readExecutionByDedupeKey(dedupeKey: string): Promise<{
@@ -131,20 +142,48 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
           columns: ["dedupeKey"],
         })
       ) {
-        return this.resolveDedupeRace(execution);
+        return this.resolveDedupeRace(execution, targetSections);
       }
       throw error;
     }
   }
 
-  private async resolveDedupeRace(execution: CarryOverExecution): Promise<CarryOverResult> {
+  private async resolveDedupeRace(
+    execution: CarryOverExecution,
+    plannedTargetSections: readonly ReportSectionReadModel[],
+  ): Promise<CarryOverResult> {
     const recorded = await this.readExecutionByDedupeKey(execution.dedupeKey);
     if (recorded) {
-      const winnerSections = await this.readSectionsByReport(recorded.execution.targetReportId);
+      const rows = recordedTargetRows(recorded.records);
+      const plannedIds = new Set(
+        plannedTargetSections
+          .filter((section) => section.reportId === recorded.execution.targetReportId)
+          .map((section) => section.reportSectionId),
+      );
+      // A losing plan may refer to a different report and a recorded row
+      // may have been deleted. Resolve both the draft anchor and submission
+      // guard from the winning report in one read.
+      const winnerSections = await this.getTargetSections(recorded.execution.targetReportId);
+      const draftSections = winnerSections.filter((section) => section.status !== "submitted");
+      const planned = (section: ReportSectionReadModel) => plannedIds.has(section.reportSectionId);
+      if (
+        winnerSections.some(
+          (section) =>
+            section.status === "submitted" && (planned(section) || rows.belongsTo(section)),
+        ) ||
+        (!areCarryOverRecordsCoveredBySections(recorded.records, draftSections) &&
+          winnerSections.some((section) => section.status === "submitted"))
+      ) {
+        throw new CarryOverConflictError(
+          "Cannot verify the editable sections of the winning carry-over.",
+        );
+      }
       return {
-        execution: recorded.execution,
-        records: recorded.records,
-        targetSection: requirePrimaryTargetSection(winnerSections),
+        ...recorded,
+        targetSection:
+          draftSections.find(rows.belongsTo) ??
+          draftSections.find(planned) ??
+          requirePrimaryTargetSection(draftSections),
       };
     }
     throw new CarryOverConflictError(
