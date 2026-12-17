@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ADMIN_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
-import { ADMIN_TAB_LABELS, ADMIN_TABS, type AdminTab } from "../../model/admin-tab-dependencies";
+import { ADMIN_TABS, type AdminTab } from "../../model/admin-tab-dependencies";
 
 const DLQ_COUNT_POLL_MS = 30_000;
 
@@ -35,54 +36,26 @@ function MobileAlertLink({ accessibleCount, href, testId }: MobileAlertLinkProps
 
 interface MobileAlertProps extends Omit<MobileAlertLinkProps, "accessibleCount"> {
   readonly count: number;
-  readonly singularCount: string;
-  readonly pluralCount: string;
+  readonly countLabel: string;
   readonly unavailable: boolean;
   readonly unavailableCount: string;
-}
-
-function accessibleAlertCount({
-  unavailable,
-  count,
-  unavailableCount,
-  singularCount,
-  pluralCount,
-}: {
-  readonly unavailable: boolean;
-  readonly count: number;
-  readonly unavailableCount: string;
-  readonly singularCount: string;
-  readonly pluralCount: string;
-}): string {
-  if (unavailable) return unavailableCount;
-  if (count === 1) return singularCount;
-  return `${count} ${pluralCount}`;
 }
 
 function MobileAlert({
   count,
-  singularCount,
-  pluralCount,
+  countLabel,
   unavailable,
   unavailableCount,
   ...linkProps
 }: MobileAlertProps) {
   if (!unavailable && count <= 0) return null;
   return (
-    <MobileAlertLink
-      {...linkProps}
-      accessibleCount={accessibleAlertCount({
-        unavailable,
-        count,
-        unavailableCount,
-        singularCount,
-        pluralCount,
-      })}
-    />
+    <MobileAlertLink {...linkProps} accessibleCount={unavailable ? unavailableCount : countLabel} />
   );
 }
 
 function AdminTabsMobileAlerts() {
+  const t = useTranslations("adminCore");
   const trpc = useTRPC();
   const reopenCountQuery = useQuery(
     trpc.admin.pendingReopenCount.queryOptions(undefined, {
@@ -115,24 +88,22 @@ function AdminTabsMobileAlerts() {
   }
 
   return (
-    <nav aria-label="Admin alerts" className="flex flex-wrap gap-3 lg:hidden">
+    <nav aria-label={t("shell.alertsAria")} className="flex flex-wrap gap-3 lg:hidden">
       <MobileAlert
-        singularCount="1 pending reopen request"
-        pluralCount="pending reopen requests"
+        countLabel={t("shell.reopenPendingCount", { count: reopenCount })}
         count={reopenCount}
         href={`${ADMIN_ROUTE}?tab=reopen`}
         testId="mobile-reopen-tab-count"
         unavailable={reopenUnavailable}
-        unavailableCount="Pending reopen count unavailable"
+        unavailableCount={t("shell.reopenUnavailable")}
       />
       <MobileAlert
-        singularCount="1 failed job in DLQ"
-        pluralCount="failed jobs in DLQ"
+        countLabel={t("shell.dlqFailedCount", { count: dlqCount })}
         count={dlqCount}
         href={`${ADMIN_ROUTE}?tab=jobs`}
         testId="mobile-jobs-tab-count"
         unavailable={dlqUnavailable}
-        unavailableCount="Failed job count unavailable"
+        unavailableCount={t("shell.dlqUnavailable")}
       />
     </nav>
   );
@@ -140,6 +111,7 @@ function AdminTabsMobileAlerts() {
 
 // Native select triggers the OS picker — better at 375px than a 5-button row.
 export function AdminTabsMobileSelect({ activeTab }: Props): JSX.Element {
+  const t = useTranslations("adminCore");
   const router = useRouter();
 
   return (
@@ -148,7 +120,7 @@ export function AdminTabsMobileSelect({ activeTab }: Props): JSX.Element {
         htmlFor="admin-tab-select"
         className="block text-xs font-medium text-[var(--color-muted-foreground)] lg:hidden"
       >
-        Admin tab
+        {t("shell.mobileTabLabel")}
       </label>
       <select
         id="admin-tab-select"
@@ -158,7 +130,7 @@ export function AdminTabsMobileSelect({ activeTab }: Props): JSX.Element {
       >
         {ADMIN_TABS.map((tab) => (
           <option key={tab} value={tab}>
-            {ADMIN_TAB_LABELS[tab]}
+            {t(`tabs.${tab}`)}
           </option>
         ))}
       </select>

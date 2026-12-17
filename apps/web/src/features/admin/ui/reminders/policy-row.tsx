@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type {
   AdminReminderPolicyView,
   AdminReminderView,
@@ -42,6 +43,7 @@ function PolicyToggle({
   readonly isBusy: boolean;
   readonly onToggleActive: () => void;
 }) {
+  const t = useTranslations("adminOps");
   return (
     <button
       type="button"
@@ -49,7 +51,7 @@ function PolicyToggle({
       aria-checked={policy.active}
       // Stable per-reminder name — on/off state is carried by aria-checked,
       // and the timing phrase disambiguates this row from the others.
-      aria-label={`Reminder active: ${timing}`}
+      aria-label={t("reminders.row.toggleAria", { timing })}
       data-testid={`toggle-${policy.id}`}
       disabled={isBusy}
       onClick={onToggleActive}
@@ -80,6 +82,7 @@ function PolicySummary({
   readonly headingId: string;
   readonly nextSendLine: string;
 }) {
+  const locale = useAppLocale();
   return (
     <div className="min-w-0">
       <h3
@@ -89,7 +92,7 @@ function PolicySummary({
         {timing}
       </h3>
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        {describeRecipient(policy.audience)}
+        {describeRecipient(policy.audience, locale)}
       </p>
       <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">{nextSendLine}</p>
     </div>
@@ -109,27 +112,29 @@ function PolicyActions({
   readonly onEdit: () => void;
   readonly onRemove: () => void;
 }) {
+  const t = useTranslations("adminOps");
+  const common = useTranslations("common");
   return (
     <div className="flex flex-wrap items-center gap-2 lg:justify-end">
       <button
         type="button"
         onClick={onEdit}
         disabled={isBusy}
-        aria-label={`Edit reminder: ${timing}`}
+        aria-label={t("reminders.row.editAria", { timing })}
         data-testid={`edit-${policyId}`}
         className={EDIT_ACTION_CLASS}
       >
-        Edit
+        {common("actions.edit")}
       </button>
       <button
         type="button"
         onClick={onRemove}
         disabled={isBusy}
-        aria-label={`Remove reminder: ${timing}`}
+        aria-label={t("reminders.row.removeAria", { timing })}
         data-testid={`remove-${policyId}`}
         className={REMOVE_ACTION_CLASS}
       >
-        Remove
+        {common("actions.remove")}
       </button>
     </div>
   );
@@ -144,9 +149,13 @@ export function PolicyRow({
   onEdit,
   onRemove,
 }: PolicyRowProps): JSX.Element {
-  const timing = formatPolicyTiming(policy);
-  const next = policy.active ? nextSendDate(derivedRules, now) : null;
-  const nextSendLine = next ? `Next send: ${next}, then every period` : "No upcoming sends";
+  const t = useTranslations("adminOps");
+  const locale = useAppLocale();
+  const timing = formatPolicyTiming(policy, locale);
+  const next = policy.active ? nextSendDate(derivedRules, now, locale) : null;
+  const nextSendLine = next
+    ? t("reminders.row.nextSend", { date: next })
+    : t("reminders.row.noUpcoming");
 
   return (
     <div

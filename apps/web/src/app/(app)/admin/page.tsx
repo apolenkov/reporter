@@ -4,8 +4,11 @@ import type { JSX } from "react";
 import {
   ADMIN_TAB_LABELS,
   ADMIN_TABS,
+  AdminPageHeading,
   AdminPanel,
+  AdminTabLabel,
   AdminTabsMobileSelect,
+  AdminTabsNavLabel,
   isAdminTab,
   JobsTabLabel,
 } from "../../../features/admin";
@@ -30,14 +33,13 @@ export default async function AdminPage({ searchParams }: Props): Promise<JSX.El
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-brand-green)]">
-              Admin Panel
-            </h1>
+            <AdminPageHeading />
           </div>
 
           <AdminTabsMobileSelect activeTab={activeTab} />
 
-          <nav aria-label="Admin tabs" className="hidden lg:block">
+          <AdminTabsNavLabel id="admin-tabs-nav-label" />
+          <nav aria-labelledby="admin-tabs-nav-label" className="hidden lg:block">
             <div className="flex gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] p-1 shadow-[var(--shadow-card-resting)]">
               {ADMIN_TABS.map((t) => (
                 <Link
@@ -53,7 +55,9 @@ export default async function AdminPage({ searchParams }: Props): Promise<JSX.El
                 >
                   {t === "reopen" && <ReopenTabLabel />}
                   {t === "jobs" && <JobsTabLabel />}
-                  {t !== "reopen" && t !== "jobs" && ADMIN_TAB_LABELS[t]}
+                  {t !== "reopen" && t !== "jobs" && (
+                    <AdminTabLabel tab={t} canonicalLabel={ADMIN_TAB_LABELS[t]} />
+                  )}
                 </Link>
               ))}
             </div>

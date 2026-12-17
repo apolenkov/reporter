@@ -1,8 +1,9 @@
 "use client";
 
-import { type DbRole, ROLE_LABEL } from "@weeklyreport/shared";
+import type { DbRole } from "@weeklyreport/shared";
 import { type FocusEventHandler, type JSX, type SyntheticEvent, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { AdminGroupView } from "../../model/admin-types/admin-types";
 import type { UserFormData } from "../../model/timezone-options/user-form";
 
@@ -70,23 +71,27 @@ function TextField({
   );
 }
 
-function emailValidityMessage(validity: ValidityState): string | undefined {
+function emailValidityMessage(
+  validity: ValidityState,
+  t: AppTranslator<"adminCore">,
+): string | undefined {
   if (validity.valid) return undefined;
-  if (validity.valueMissing) return "Email is required.";
-  return "Enter a valid email address.";
+  if (validity.valueMissing) return t("users.emailRequired");
+  return t("users.emailInvalid");
 }
 
 function IdentityFields({ form, onFormChange }: FormBinding) {
+  const t = useTranslations("adminCore");
   const [emailError, setEmailError] = useState<string | undefined>(undefined);
   const validateEmail = (event: { currentTarget: HTMLInputElement }) => {
-    setEmailError(emailValidityMessage(event.currentTarget.validity));
+    setEmailError(emailValidityMessage(event.currentTarget.validity, t));
   };
 
   return (
     <>
       <TextField
         id="user-last-name"
-        label="Last name"
+        label={t("users.fieldLastName")}
         name="lastName"
         autoComplete="family-name"
         required
@@ -95,7 +100,7 @@ function IdentityFields({ form, onFormChange }: FormBinding) {
       />
       <TextField
         id="user-first-name"
-        label="First name"
+        label={t("users.fieldFirstName")}
         name="firstName"
         autoComplete="given-name"
         required
@@ -104,7 +109,7 @@ function IdentityFields({ form, onFormChange }: FormBinding) {
       />
       <TextField
         id="user-middle-name"
-        label="Middle name"
+        label={t("users.fieldMiddleName")}
         name="middleName"
         autoComplete="additional-name"
         value={form.middleName}
@@ -112,7 +117,7 @@ function IdentityFields({ form, onFormChange }: FormBinding) {
       />
       <TextField
         id="user-position"
-        label="Position"
+        label={t("users.fieldPosition")}
         name="position"
         autoComplete="organization-title"
         value={form.position}
@@ -120,7 +125,7 @@ function IdentityFields({ form, onFormChange }: FormBinding) {
       />
       <TextField
         id="user-email"
-        label="Email"
+        label={t("users.fieldEmail")}
         type="email"
         name="email"
         autoComplete="email"
@@ -158,10 +163,12 @@ function RoleField({
   readonly activeGroups: readonly AdminGroupView[];
   readonly roleLocked: boolean;
 }) {
+  const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   return (
     <div>
       <label htmlFor="user-role" className={LABEL_CLASS}>
-        Role
+        {t("users.fieldRole")}
       </label>
       <select
         id="user-role"
@@ -173,14 +180,14 @@ function RoleField({
         onChange={(e) => onFormChange(withRole(form, e.target.value as DbRole, activeGroups))}
         className={CONTROL_CLASS}
       >
-        <option value="lead">{ROLE_LABEL.lead}</option>
-        <option value="head">{ROLE_LABEL.head}</option>
-        <option value="admin">{ROLE_LABEL.admin}</option>
-        <option value="viewer">{ROLE_LABEL.viewer}</option>
+        <option value="lead">{common("roles.lead")}</option>
+        <option value="head">{common("roles.head")}</option>
+        <option value="admin">{common("roles.admin")}</option>
+        <option value="viewer">{common("roles.viewer")}</option>
       </select>
       {roleLocked && (
         <p id="user-role-hint" className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-          You cannot remove the admin role from your own account. Ask another administrator.
+          {t("users.selfRoleHint")}
         </p>
       )}
     </div>
@@ -192,10 +199,11 @@ function GroupField({
   onFormChange,
   groupOptions,
 }: FormBinding & { readonly groupOptions: readonly AdminGroupView[] }) {
+  const t = useTranslations("adminCore");
   return (
     <div>
       <label htmlFor="user-group" className={LABEL_CLASS}>
-        Owning group
+        {t("users.fieldOwningGroup")}
       </label>
       <select
         id="user-group"
@@ -207,16 +215,16 @@ function GroupField({
         className={CONTROL_CLASS}
         disabled={form.role === "viewer" || groupOptions.length <= 1}
       >
-        {form.role === "viewer" && <option value="">No owning group</option>}
+        {form.role === "viewer" && <option value="">{t("users.noOwningGroup")}</option>}
         {form.groupId === null && form.role !== "viewer" && (
           <option value="" disabled>
-            Select group…
+            {t("users.selectGroup")}
           </option>
         )}
-        {groupOptions.length === 0 && <option value="">No active groups configured</option>}
+        {groupOptions.length === 0 && <option value="">{t("users.noActiveGroups")}</option>}
         {groupOptions.map((group) => (
           <option key={group.id} value={group.id}>
-            {group.archived ? `${group.name} (archived)` : group.name}
+            {group.archived ? t("users.groupArchivedOption", { name: group.name }) : group.name}
           </option>
         ))}
       </select>

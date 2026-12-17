@@ -1,5 +1,6 @@
 import { type JSX, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 
 type PromptActionsProps = Readonly<{
@@ -21,32 +22,38 @@ type PromptActionsProps = Readonly<{
 
 type Confirmation = "activate" | "restore" | "discard";
 
-const confirmationCopy: Record<
-  Confirmation,
-  Readonly<{ title: string; description: string; label: string }>
-> = {
-  activate: {
-    title: "Activate prompt version?",
-    description: "Make this validated prompt version active for the assistant.",
-    label: "Activate",
-  },
-  restore: {
-    title: "Restore prompt version?",
-    description: "Restore this prompt version as the editable draft.",
-    label: "Restore",
-  },
-  discard: {
-    title: "Discard prompt attempt?",
-    description: "Discard this prompt attempt.",
-    label: "Discard",
-  },
-};
+function getConfirmationCopy(
+  confirmation: Confirmation,
+  t: AppTranslator<"adminOrg">,
+): Readonly<{ title: string; description: string; label: string }> {
+  switch (confirmation) {
+    case "activate":
+      return {
+        title: t("prompts.confirmActivateTitle"),
+        description: t("prompts.confirmActivateDescription"),
+        label: t("prompts.activate"),
+      };
+    case "restore":
+      return {
+        title: t("prompts.confirmRestoreTitle"),
+        description: t("prompts.confirmRestoreDescription"),
+        label: t("prompts.restore"),
+      };
+    case "discard":
+      return {
+        title: t("prompts.confirmDiscardTitle"),
+        description: t("prompts.confirmDiscardDescription"),
+        label: t("prompts.discard"),
+      };
+  }
+}
 
 function DiscardButton({
   busy,
   pending,
   onClick,
 }: Readonly<{ busy: boolean; pending: boolean; onClick: () => void }>) {
+  const t = useTranslations("adminOrg");
   return (
     <button
       type="button"
@@ -54,7 +61,7 @@ function DiscardButton({
       disabled={busy}
       onClick={onClick}
     >
-      {pending ? "Discarding…" : "Discard"}
+      {pending ? t("prompts.discarding") : t("prompts.discard")}
     </button>
   );
 }
@@ -75,6 +82,8 @@ export function PromptActions({
   onRestore,
   onDiscard,
 }: PromptActionsProps): JSX.Element {
+  const t = useTranslations("adminOrg");
+  const tCommon = useTranslations("common");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const confirmAction = () => {
     if (confirmation === null) return;
@@ -86,7 +95,7 @@ export function PromptActions({
     callbacks[confirmation]();
     setConfirmation(null);
   };
-  const copy = confirmation === null ? null : confirmationCopy[confirmation];
+  const copy = confirmation === null ? null : getConfirmationCopy(confirmation, t);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <button
@@ -95,7 +104,7 @@ export function PromptActions({
         disabled={!canDraft || busy}
         onClick={onDraft}
       >
-        {draftPending ? "Saving…" : "Save Draft"}
+        {draftPending ? t("prompts.saving") : t("prompts.saveDraft")}
       </button>
       <button
         type="button"
@@ -103,7 +112,7 @@ export function PromptActions({
         disabled={!canActivate || busy}
         onClick={() => setConfirmation("activate")}
       >
-        {activatePending ? "Activating…" : "Activate"}
+        {activatePending ? t("prompts.activating") : t("prompts.activate")}
       </button>
       <button
         type="button"
@@ -111,7 +120,7 @@ export function PromptActions({
         disabled={!canRestore || busy}
         onClick={() => setConfirmation("restore")}
       >
-        {restorePending ? "Restoring…" : "Restore"}
+        {restorePending ? t("prompts.restoring") : t("prompts.restore")}
       </button>
       {canDiscard && (
         <DiscardButton
@@ -122,16 +131,16 @@ export function PromptActions({
       )}
       {dirty && (
         <span className="text-xs text-[var(--color-muted-foreground)]">
-          Unsaved edits — save the draft before activating or restoring.
+          {t("prompts.unsavedHint")}
         </span>
       )}
       <ConfirmationDialog
         open={confirmation !== null}
         onClose={() => setConfirmation(null)}
         onConfirm={confirmAction}
-        title={copy?.title ?? "Confirm prompt action"}
-        description={copy?.description ?? "Confirm this prompt action."}
-        confirmLabel={copy?.label ?? "Confirm"}
+        title={copy?.title ?? t("prompts.confirmFallbackTitle")}
+        description={copy?.description ?? t("prompts.confirmFallbackDescription")}
+        confirmLabel={copy?.label ?? tCommon("actions.confirm")}
         variant={confirmation === "discard" ? "destructive" : "default"}
       />
     </div>

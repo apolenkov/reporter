@@ -4,6 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { AdminActionLogEvent } from "@weeklyreport/shared";
 import { type JSX, useId, useMemo, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { TabHeader, TabSearch } from "../../../shared/ui/tabs/tab-header";
@@ -14,7 +15,14 @@ import { ActionLogSkeleton } from "./action-log-skeleton";
 
 const PAGE_SIZE = 20;
 
-const COLUMN_HEADERS = ["Time", "User", "Procedure", "Status", "Reference", "Details"] as const;
+const COLUMN_SPECS = [
+  { key: "colTime", hiddenOnMobile: true },
+  { key: "colUser", hiddenOnMobile: false },
+  { key: "colProcedure", hiddenOnMobile: false },
+  { key: "colStatus", hiddenOnMobile: false },
+  { key: "colReference", hiddenOnMobile: true },
+  { key: "colDetails", hiddenOnMobile: false },
+] as const;
 
 function ActionLogTable({
   rows,
@@ -23,15 +31,16 @@ function ActionLogTable({
   readonly rows: readonly AdminActionLogEvent[];
   readonly userNames: ReadonlyMap<string, string>;
 }) {
+  const t = useTranslations("adminOps");
   const scrollHintId = useId();
   return (
     <div className="space-y-2">
       <p id={scrollHintId} className="text-xs text-[var(--color-muted-foreground)] sm:hidden">
-        Scroll horizontally to see status and details.
+        {t("actionLog.scrollHint")}
       </p>
       <div
         role="region"
-        aria-label="Action log table"
+        aria-label={t("actionLog.tableAria")}
         aria-describedby={scrollHintId}
         tabIndex={0}
         className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)] shadow-[var(--shadow-card-resting)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
@@ -39,12 +48,12 @@ function ActionLogTable({
         <table className="w-full min-w-[32rem] text-left text-sm sm:min-w-0">
           <thead>
             <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-              {COLUMN_HEADERS.map((header) => (
+              {COLUMN_SPECS.map((col) => (
                 <th
-                  key={header}
-                  className={`px-4 py-3 font-semibold text-[var(--color-foreground)]${header === "Time" || header === "Reference" ? " hidden sm:table-cell" : ""}`}
+                  key={col.key}
+                  className={`px-4 py-3 font-semibold text-[var(--color-foreground)]${col.hiddenOnMobile ? " hidden sm:table-cell" : ""}`}
                 >
-                  {header}
+                  {t(`actionLog.${col.key}`)}
                 </th>
               ))}
             </tr>
@@ -61,21 +70,25 @@ function ActionLogTable({
 }
 
 function ActionLogLoadFailed({ error }: { readonly error: unknown }) {
+  const t = useTranslations("adminOps");
   return (
     <div
       role="alert"
       className="rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-destructive)] p-4 text-sm text-[var(--color-destructive-foreground)]"
     >
-      Failed to load action log: {error instanceof Error ? error.message : "Unknown error"}
+      {t("actionLog.loadFailed", {
+        message: error instanceof Error ? error.message : t("actionLog.unknownError"),
+      })}
     </div>
   );
 }
 
 // An empty log and a search that matched nothing read differently to the admin.
 function ActionLogEmpty({ hasLoadedRows }: { readonly hasLoadedRows: boolean }) {
+  const t = useTranslations("adminOps");
   return (
     <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-      {hasLoadedRows ? "No loaded actions match the search." : "No actions recorded yet."}
+      {hasLoadedRows ? t("actionLog.emptySearch") : t("actionLog.empty")}
     </div>
   );
 }
@@ -87,6 +100,7 @@ function LoadMoreButton({
   readonly onClick: () => void;
   readonly isFetching: boolean;
 }) {
+  const t = useTranslations("adminOps");
   return (
     <div className="flex justify-center">
       <button
@@ -95,7 +109,7 @@ function LoadMoreButton({
         disabled={isFetching}
         className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
       >
-        {isFetching ? "Loading…" : "Load more"}
+        {isFetching ? t("actionLog.loading") : t("actionLog.loadMore")}
       </button>
     </div>
   );
@@ -138,15 +152,16 @@ function useActionLogRows(
   search: string,
   userNames: ReadonlyMap<string, string>,
 ) {
+  const locale = useAppLocale();
   return useMemo(() => {
     const needle = search.trim().toLowerCase();
     if (!needle) return rows;
     return rows.filter(
       (row) =>
-        matchesActionLogSearch(row, search) ||
+        matchesActionLogSearch(row, search, locale) ||
         (userNames.get(row.userId)?.toLowerCase().includes(needle) ?? false),
     );
-  }, [rows, search, userNames]);
+  }, [rows, search, userNames, locale]);
 }
 
 export function ActionLogTab({
@@ -154,26 +169,31 @@ export function ActionLogTab({
 }: {
   readonly users?: readonly Pick<AdminUserView, "id" | "name">[] | undefined;
 }): JSX.Element {
+  const t = useTranslations("adminOps");
   const [search, setSearch] = useState("");
   const userNames = useMemo(() => new Map(users?.map((user) => [user.id, user.name])), [users]);
   const pagination = useActionLogPagination();
   const visibleRows = useActionLogRows(pagination.items, search, userNames);
-  const loadedCount = `${pagination.items.length} loaded${pagination.hasNextPage ? " · more available" : ""}`;
-  const count = search.trim() ? `${visibleRows.length} matches · ${loadedCount}` : loadedCount;
+  const loadedCount = pagination.hasNextPage
+    ? t("actionLog.loadedCountMore", { count: pagination.items.length })
+    : t("actionLog.loadedCount", { count: pagination.items.length });
+  const count = search.trim()
+    ? t("actionLog.matchesCount", { matches: visibleRows.length, loaded: loadedCount })
+    : loadedCount;
 
   return (
     <div className="space-y-4" data-testid="action-log-tab">
       <TabHeader
-        title="Action Log"
-        description="Latest product actions with support reference ids. Search covers loaded rows only."
-        count={pagination.isLoading ? "Loading…" : count}
+        title={t("actionLog.title")}
+        description={t("actionLog.description")}
+        count={pagination.isLoading ? t("actionLog.loading") : count}
         search={
           <TabSearch
             value={search}
             onChange={setSearch}
-            placeholder="Search loaded actions…"
+            placeholder={t("actionLog.searchPlaceholder")}
             testId="action-log-search"
-            ariaLabel="Search loaded actions"
+            ariaLabel={t("actionLog.searchAria")}
           />
         }
       />

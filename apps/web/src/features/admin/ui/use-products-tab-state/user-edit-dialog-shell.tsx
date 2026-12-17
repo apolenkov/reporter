@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 
 interface UserEditDialogShellProps {
@@ -21,6 +22,7 @@ export function UserEditDialogShell({
   onClose,
   children,
 }: UserEditDialogShellProps): JSX.Element {
+  const common = useTranslations("common");
   return (
     <DialogSurface
       surfaceRef={surfaceRef}
@@ -37,7 +39,7 @@ export function UserEditDialogShell({
           order so initial focus still lands on the first field. */}
       <button
         type="button"
-        aria-label="Close"
+        aria-label={common("actions.close")}
         onClick={onClose}
         className="absolute right-3 top-3 inline-flex size-11 items-center justify-center rounded-full text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >

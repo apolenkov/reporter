@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveProductRow } from "../active-product-row";
 import { useProductOwnership } from "./use-group-products";
@@ -39,6 +40,7 @@ export function ProductsTable({
   isArchiving,
   isSaving,
 }: ProductsTableProps): JSX.Element {
+  const t = useTranslations("adminCore");
   const { owningGroupByProductId, ownershipLoading, ownershipError } =
     useProductOwnership(activeProducts);
   return (
@@ -46,7 +48,7 @@ export function ProductsTable({
       <div className="space-y-3" data-testid="products-table">
         {countsError && (
           <p className="text-xs text-[var(--color-destructive)]" role="alert">
-            Could not load stage assignment counts
+            {t("products.countsError")}
           </p>
         )}
         {activeProducts.map((product) => (
@@ -71,7 +73,7 @@ export function ProductsTable({
         ))}
         {activeProducts.length === 0 && (
           <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-            {isFiltering ? "No products match the search." : "No active products yet."}
+            {isFiltering ? t("products.emptySearch") : t("products.empty")}
           </div>
         )}
       </div>
@@ -94,11 +96,12 @@ function ArchivedProductList({
   readonly onRestore: (product: AdminProductView) => void;
   readonly isSaving: boolean;
 }) {
+  const t = useTranslations("adminCore");
   if (archivedProducts.length === 0) return null;
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-[var(--color-muted-foreground)]">
-        Archived ({archivedProducts.length})
+        {t("products.archivedHeading", { count: archivedProducts.length })}
       </h3>
       {archivedProducts.map((product) => (
         <div
@@ -111,9 +114,9 @@ function ArchivedProductList({
             onClick={() => onRestore(product)}
             disabled={isSaving}
             className="btn-press inline-flex min-h-[34px] max-md:min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label={`Restore ${product.name}`}
+            aria-label={t("products.restoreAria", { name: product.name })}
           >
-            Restore
+            {t("products.restore")}
           </button>
         </div>
       ))}

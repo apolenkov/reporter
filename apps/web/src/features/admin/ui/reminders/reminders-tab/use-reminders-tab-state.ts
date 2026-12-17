@@ -3,6 +3,8 @@ import type { Dispatch, SetStateAction } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import { toReminderPolicyInput } from "../../../model/admin-types/admin";
 import type { AdminReminderPolicyView } from "../../../model/admin-types/admin-types";
 import {
@@ -29,10 +31,16 @@ export type RemindersEditor =
 function filterPolicies(
   policies: readonly AdminReminderPolicyView[],
   normalizedSearch: string,
+  locale: AppLocale,
+  t: AppTranslator<"adminOps">,
 ): readonly AdminReminderPolicyView[] {
   if (!normalizedSearch) return policies;
   return policies.filter((p) =>
-    [formatPolicyTiming(p), describeRecipient(p.audience), p.active ? "active on" : "disabled off"]
+    [
+      formatPolicyTiming(p, locale),
+      describeRecipient(p.audience, locale),
+      p.active ? t("reminders.searchTokens.active") : t("reminders.searchTokens.disabled"),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(normalizedSearch),
@@ -55,6 +63,7 @@ function policyPayload(form: PolicyFormState, editor: RemindersEditor) {
 }
 
 function useReminderEditor(policies: readonly AdminReminderPolicyView[], defaultTimezone: string) {
+  const t = useTranslations("adminOps");
   const [editor, setEditor] = useState<RemindersEditor>(() =>
     policies.length === 0 ? { mode: "add" } : { mode: "closed" },
   );
@@ -65,17 +74,15 @@ function useReminderEditor(policies: readonly AdminReminderPolicyView[], default
   // One reason explains why Save is blocked; null means the draft is valid.
   // The same copy feeds the footer hint and the defensive handleSave toast.
   const validityReason = useMemo((): string | null => {
-    if (!offsetValid) return "Enter a valid reminder offset";
+    if (!offsetValid) return t("reminders.form.errorOffset");
     // A clearable date input yields an empty string; it must block Save even
     // when the forever checkbox or an absent end date would otherwise pass.
-    if (form.validFromIso === "") return "Start date is required";
+    if (form.validFromIso === "") return t("reminders.form.errorStartRequired");
     if (form.foreverChecked || form.validUntilIso === null) return null;
-    if (form.validUntilIso === "") return "End date is required";
+    if (form.validUntilIso === "") return t("reminders.form.errorEndRequired");
     // ISO date strings compare lexicographically; the window is inclusive.
-    return form.validUntilIso < form.validFromIso
-      ? "End date must be on or after start date"
-      : null;
-  }, [form.foreverChecked, form.validFromIso, form.validUntilIso, offsetValid]);
+    return form.validUntilIso < form.validFromIso ? t("reminders.form.errorEndBeforeStart") : null;
+  }, [form.foreverChecked, form.validFromIso, form.validUntilIso, offsetValid, t]);
   const validityValid = validityReason === null;
 
   return {
@@ -105,6 +112,8 @@ function useReminderEditor(policies: readonly AdminReminderPolicyView[], default
 }
 
 function useRemindersListState(policies: readonly AdminReminderPolicyView[]) {
+  const t = useTranslations("adminOps");
+  const locale = useAppLocale();
   const [search, setSearch] = useState("");
   const [pendingDelete, setPendingDelete] = useState<AdminReminderPolicyView | null>(null);
   // Ids of reminders whose own save/remove is in flight — so each mutation
@@ -118,8 +127,8 @@ function useRemindersListState(policies: readonly AdminReminderPolicyView[]) {
 
   const normalizedSearch = search.trim().toLowerCase();
   const filteredPolicies = useMemo(
-    () => filterPolicies(policies, normalizedSearch),
-    [normalizedSearch, policies],
+    () => filterPolicies(policies, normalizedSearch, locale, t),
+    [normalizedSearch, policies, locale, t],
   );
 
   return {
@@ -162,6 +171,7 @@ export function useRemindersTabState(
   policies: readonly AdminReminderPolicyView[],
   defaultTimezone: string,
 ): RemindersTabState {
+  const t = useTranslations("adminOps");
   const editorState = useReminderEditor(policies, defaultTimezone);
   const listState = useRemindersListState(policies);
   const { editorSaveMut, toggleMut, removeMut } = useReminderPolicyMutations((policyId) =>
@@ -195,7 +205,7 @@ export function useRemindersTabState(
       const wasEditing = editorState.editor.mode === "edit";
       editorSaveMut.mutate(policyPayload(editorState.form, editorState.editor), {
         onSuccess: () => {
-          toast.success(wasEditing ? "Reminder updated" : "Reminder created");
+          toast.success(wasEditing ? t("reminders.toasts.updated") : t("reminders.toasts.created"));
           editorState.closeEditor();
         },
       });
@@ -203,7 +213,7 @@ export function useRemindersTabState(
     handleToggleActive: (policy: AdminReminderPolicyView) => {
       listState.setBusyIds((previous) => new Set(previous).add(policy.id));
       toggleMut.mutate(toggledPayload(policy), {
-        onSuccess: () => toast.success("Reminder updated"),
+        onSuccess: () => toast.success(t("reminders.toasts.updated")),
       });
     },
     handleConfirmRemove: () => {

@@ -1,6 +1,7 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { PeriodTable, type PeriodTableProps } from "./periods-tab-table";
 
 function PeriodsActiveContent({
@@ -14,16 +15,17 @@ function PeriodsActiveContent({
   readonly rows: readonly PeriodListItem[];
   readonly rowActions: Omit<PeriodTableProps, "rows" | "testIdPrefix">;
 }): JSX.Element {
+  const t = useTranslations("adminPeriod");
   if (isLoading) {
     return (
       <div
         className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted-foreground)]"
         role="status"
         aria-busy="true"
-        aria-label="Loading active periods"
+        aria-label={t("active.loadingAria")}
         data-testid="periods-active-loading"
       >
-        Loading…
+        {t("active.loading")}
       </div>
     );
   }
@@ -34,7 +36,7 @@ function PeriodsActiveContent({
         role="alert"
         data-testid="periods-active-error"
       >
-        Active periods could not be loaded.
+        {t("active.error")}
       </div>
     );
   }
@@ -44,7 +46,7 @@ function PeriodsActiveContent({
         className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-muted-foreground)]"
         data-testid="periods-active-empty"
       >
-        No active periods.
+        {t("active.empty")}
       </div>
     );
   }
@@ -62,6 +64,7 @@ export function PeriodsActiveSection({
   readonly isError: boolean;
   readonly rows: readonly PeriodListItem[];
 } & Omit<PeriodTableProps, "rows" | "testIdPrefix">): JSX.Element {
+  const t = useTranslations("adminPeriod");
   return (
     <section aria-labelledby="periods-active-heading" className="space-y-3">
       <header className="flex items-baseline justify-between">
@@ -69,10 +72,10 @@ export function PeriodsActiveSection({
           id="periods-active-heading"
           className="font-[family-name:var(--font-sans)] text-base font-semibold text-[var(--color-foreground)]"
         >
-          Active
+          {t("active.heading")}
         </h3>
         <span className="text-xs text-[var(--color-muted-foreground)]">
-          scheduled · open · published
+          {t("active.statesSummary")}
         </span>
       </header>
 

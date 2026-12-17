@@ -4,6 +4,7 @@ import type { AppSettings } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { type JSX, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { type IntegerBounds, parseIntegerInBounds } from "./settings-periods-fields-base-helpers";
 
 const NUMBER_INPUT_CLASS =
@@ -24,6 +25,7 @@ interface NumberFieldStateArgs {
 }
 
 function useNumberFieldState(args: NumberFieldStateArgs) {
+  const t = useTranslations("adminPeriod");
   const [raw, setRaw] = useState(() => String(args.value));
   const [error, setError] = useState<string | null>(null);
   const [committedValue, setCommittedValue] = useState(args.value);
@@ -37,7 +39,7 @@ function useNumberFieldState(args: NumberFieldStateArgs) {
     setRaw(text);
     const parsed = parseIntegerInBounds(text, args.bounds);
     if (parsed === null) {
-      setError(`Whole number between ${args.bounds.min} and ${args.bounds.max} required`);
+      setError(t("settings.wholeNumberError", { min: args.bounds.min, max: args.bounds.max }));
       args.onValidityChange?.(args.id, false);
       return;
     }
@@ -137,11 +139,21 @@ export function ToggleField({
   );
 }
 
-const WORKING_DAY_OPTIONS = [
-  { value: "mon-fri", label: "Mon-Fri (5-day week)" },
-  { value: "mon-sat", label: "Mon-Sat (6-day week)" },
-  { value: "mon-sun", label: "Mon-Sun (7-day week)" },
-] as const;
+const WORKING_DAY_VALUES = ["mon-fri", "mon-sat", "mon-sun"] as const;
+
+function workingDayLabel(
+  value: AppSettings["workingDays"],
+  t: AppTranslator<"adminPeriod">,
+): string {
+  switch (value) {
+    case "mon-fri":
+      return t("settings.workingDaysMonFri");
+    case "mon-sat":
+      return t("settings.workingDaysMonSat");
+    case "mon-sun":
+      return t("settings.workingDaysMonSun");
+  }
+}
 
 export function WorkingDaysField({
   value,
@@ -150,30 +162,29 @@ export function WorkingDaysField({
   readonly value: AppSettings["workingDays"];
   readonly onChange: (value: AppSettings["workingDays"]) => void;
 }): JSX.Element {
+  const t = useTranslations("adminPeriod");
   return (
     <fieldset>
-      <legend className={FIELD_LABEL_CLASS}>Working days</legend>
+      <legend className={FIELD_LABEL_CLASS}>{t("settings.workingDaysLegend")}</legend>
       <div className="flex flex-col gap-2">
-        {WORKING_DAY_OPTIONS.map((opt) => (
+        {WORKING_DAY_VALUES.map((option) => (
           <label
-            key={opt.value}
+            key={option}
             className="flex items-center gap-2 text-sm text-[var(--color-foreground)]"
           >
             <input
               type="radio"
               name="working-days"
-              value={opt.value}
-              checked={value === opt.value}
-              onChange={() => onChange(opt.value)}
+              value={option}
+              checked={value === option}
+              onChange={() => onChange(option)}
               className="h-4 w-4 accent-[var(--color-brand-accent)]"
             />
-            <span>{opt.label}</span>
+            <span>{workingDayLabel(option, t)}</span>
           </label>
         ))}
       </div>
-      <p className={FIELD_HINT_CLASS}>
-        Feeds the deadline (business-day) calculation used when periods are created.
-      </p>
+      <p className={FIELD_HINT_CLASS}>{t("settings.workingDaysHint")}</p>
     </fieldset>
   );
 }

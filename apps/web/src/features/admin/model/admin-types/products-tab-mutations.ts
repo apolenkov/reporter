@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
 import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
@@ -14,6 +15,7 @@ interface ProductMutations {
 }
 
 export function useProductMutations(onSaved: () => void): ProductMutations {
+  const t = useTranslations("adminCore");
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -21,10 +23,10 @@ export function useProductMutations(onSaved: () => void): ProductMutations {
     trpc.admin.saveProject.mutationOptions({
       onSuccess: () => {
         invalidateAdmin(qc, trpc);
-        toast.success("Product saved");
+        toast.success(t("products.toastSaved"));
         onSaved();
       },
-      onError: toastMutationError("Failed to save product"),
+      onError: toastMutationError(t("products.toastSaveFailed")),
     }),
   );
 
@@ -32,9 +34,9 @@ export function useProductMutations(onSaved: () => void): ProductMutations {
     trpc.admin.deleteProject.mutationOptions({
       onSuccess: () => {
         invalidateAdmin(qc, trpc);
-        toast.success("Product archived");
+        toast.success(t("products.toastArchived"));
       },
-      onError: toastMutationError("Failed to archive product"),
+      onError: toastMutationError(t("products.toastArchiveFailed")),
     }),
   );
 

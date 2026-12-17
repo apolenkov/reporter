@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 
 import type { StageRow } from "../../../../../../api/src/modules/admin/admin-reopen-request-lifecycle/admin-shared-types";
+import { useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { AdminUserView } from "../admin-types/admin-types";
 
@@ -39,6 +40,7 @@ export function useStageAssignmentMutations(): {
     undefined
   >;
 } {
+  const t = useTranslations("adminCore");
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -53,7 +55,7 @@ export function useStageAssignmentMutations(): {
     trpc.admin.saveStageAssignment.mutationOptions({
       onSuccess: () => {
         invalidateAssignments();
-        toast.success("Stage assignment saved");
+        toast.success(t("products.stages.toastSaved"));
       },
       onError: (err) => {
         toast.error(err.message);
@@ -65,7 +67,7 @@ export function useStageAssignmentMutations(): {
     trpc.admin.deleteStageAssignment.mutationOptions({
       onSuccess: () => {
         invalidateAssignments();
-        toast.success("Stage assignment removed");
+        toast.success(t("products.stages.toastRemoved"));
       },
       onError: (err) => {
         toast.error(err.message);

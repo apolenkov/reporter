@@ -4,6 +4,7 @@ import type { Role } from "@weeklyreport/shared";
 import { Archive } from "lucide-react";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { SearchInput } from "../../../../shared/ui/search/search-input";
 import { historySearchPlaceholder, historySearchScope } from "../../model/report-history-role";
 
@@ -16,11 +17,12 @@ function HistoryArchiveToggle({
   readonly archiveCount: number;
   readonly onChange: (nextValue: boolean) => void;
 }) {
+  const t = useTranslations("adminPeriod");
   return (
     <div className="flex min-h-10 shrink-0 items-center">
       <label
         className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-card)] px-3 text-sm font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] hover:text-[var(--color-brand-accent)] focus-within:ring-2 focus-within:ring-[var(--color-ring)]"
-        title="Past weeks and closed reports"
+        title={t("history.archiveTitle")}
       >
         <input
           type="checkbox"
@@ -28,11 +30,17 @@ function HistoryArchiveToggle({
           onChange={(event) => onChange(event.target.checked)}
           className="h-4 w-4 accent-[var(--color-brand-accent)]"
           aria-label={
-            archiveCount > 0 ? `Show archived reports (${archiveCount})` : "Show archived reports"
+            archiveCount > 0
+              ? t("history.showArchivedCountAria", { count: archiveCount })
+              : t("history.showArchivedAria")
           }
         />
         <Archive className="h-4 w-4" aria-hidden="true" />
-        <span>Show archived{archiveCount > 0 ? ` (${archiveCount})` : ""}</span>
+        <span>
+          {archiveCount > 0
+            ? t("history.showArchivedCount", { count: archiveCount })
+            : t("history.showArchived")}
+        </span>
       </label>
     </div>
   );
@@ -51,6 +59,7 @@ export function HistoryToolbar({
   readonly archiveCount: number;
   readonly onArchiveChange: (nextValue: boolean) => void;
 }): JSX.Element {
+  const locale = useAppLocale();
   const searchScope = historySearchScope(role);
   return (
     <div
@@ -60,7 +69,7 @@ export function HistoryToolbar({
     >
       <div className="min-h-[var(--touch-target-min)] min-w-[220px] flex-1">
         {searchScope ? (
-          <SearchInput scope={searchScope} placeholder={historySearchPlaceholder(role)} />
+          <SearchInput scope={searchScope} placeholder={historySearchPlaceholder(role, locale)} />
         ) : null}
       </div>
       <HistoryArchiveToggle

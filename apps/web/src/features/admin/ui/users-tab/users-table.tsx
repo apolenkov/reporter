@@ -1,10 +1,11 @@
 "use client";
 
 import type { DbRole } from "@weeklyreport/shared";
-import { ROLE_LABEL, shortName } from "@weeklyreport/shared";
+import { shortName } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { UserRowActions } from "../use-products-tab-state/user-row-actions";
 
@@ -18,17 +19,14 @@ interface UsersTableProps {
   readonly onDelete: (user: AdminUserView, trigger: HTMLButtonElement) => void;
 }
 
-const COLUMNS: readonly {
-  readonly label: string;
-  readonly alignRight: boolean;
-}[] = [
-  { label: "Name", alignRight: false },
-  { label: "Email", alignRight: false },
-  { label: "Role", alignRight: false },
-  { label: "Group", alignRight: false },
-  { label: "Position", alignRight: false },
-  { label: "Actions", alignRight: true },
-];
+const COLUMN_SPECS = [
+  { key: "colName", alignRight: false },
+  { key: "colEmail", alignRight: false },
+  { key: "colRole", alignRight: false },
+  { key: "colGroup", alignRight: false },
+  { key: "colPosition", alignRight: false },
+  { key: "colActions", alignRight: true },
+] as const;
 
 const ROLE_STYLES: Readonly<Record<DbRole, { readonly bg: string; readonly text: string }>> = {
   lead: {
@@ -57,6 +55,7 @@ export function UsersTable({
   onActivate,
   onDelete,
 }: UsersTableProps): JSX.Element {
+  const t = useTranslations("adminCore");
   return (
     <div className="relative overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]">
       <table
@@ -65,12 +64,12 @@ export function UsersTable({
       >
         <thead className="sr-only sm:not-sr-only">
           <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-            {COLUMNS.map(({ label, alignRight }) => (
+            {COLUMN_SPECS.map(({ key, alignRight }) => (
               <th
-                key={label}
+                key={key}
                 className={`px-4 py-3${alignRight ? " text-right" : ""} font-semibold text-[var(--color-foreground)]`}
               >
-                {label}
+                {t(`users.${key}`)}
               </th>
             ))}
           </tr>
@@ -126,6 +125,7 @@ function UserRow({
   onActivate,
   onDelete,
 }: UserRowProps) {
+  const t = useTranslations("adminCore");
   return (
     <tr className="grid grid-cols-2 gap-x-3 border-b border-[var(--color-border)] py-3 last:border-0 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
       <td className={`${USER_CELL_CLASS} col-span-2 font-medium text-[var(--color-foreground)]`}>
@@ -133,19 +133,19 @@ function UserRow({
           {shortName(user)}
           {!user.isActive && (
             <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
-              inactive
+              {t("users.inactiveBadge")}
             </span>
           )}
         </span>
       </td>
-      <UserMetadataCell label="Email" fullWidth>
+      <UserMetadataCell label={t("users.colEmail")} fullWidth>
         {user.email}
       </UserMetadataCell>
-      <UserMetadataCell label="Role">
+      <UserMetadataCell label={t("users.colRole")}>
         <RoleBadge role={user.role} />
       </UserMetadataCell>
-      <UserMetadataCell label="Group">{user.department}</UserMetadataCell>
-      <UserMetadataCell label="Position" fullWidth>
+      <UserMetadataCell label={t("users.colGroup")}>{user.department}</UserMetadataCell>
+      <UserMetadataCell label={t("users.colPosition")} fullWidth>
         {user.position ?? "—"}
       </UserMetadataCell>
       <td className={`${USER_CELL_CLASS} col-span-2 pt-3 text-right sm:pt-3`}>
@@ -164,6 +164,7 @@ function UserRow({
 }
 
 function RoleBadge({ role }: { readonly role: DbRole }) {
+  const common = useTranslations("common");
   const s = ROLE_STYLES[role];
 
   return (
@@ -171,7 +172,7 @@ function RoleBadge({ role }: { readonly role: DbRole }) {
       className="inline-flex items-center rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
       style={{ backgroundColor: s.bg, color: s.text }}
     >
-      {ROLE_LABEL[role]}
+      {common(`roles.${role}`)}
     </span>
   );
 }

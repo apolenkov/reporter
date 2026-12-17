@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReminderPolicy } from "@weeklyreport/shared";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
 import type { TRPCMutationResult, TRPCProxy } from "../../../../shared/lib/trpc/trpc";
@@ -30,12 +31,13 @@ interface ReminderPolicyMutations {
 export function useReminderPolicyMutations(
   onRowSettled: (policyId: string) => void,
 ): ReminderPolicyMutations {
+  const t = useTranslations("adminOps");
   const trpc = useTRPC();
   const qc = useQueryClient();
 
   const savePolicyMutationOptions = trpc.admin.savePolicy.mutationOptions({
     onSuccess: () => invalidateAdmin(qc, trpc),
-    onError: toastMutationError("Failed to save reminder"),
+    onError: toastMutationError(t("reminders.toasts.saveFailed")),
   });
   // Editor saves and row toggles share transport behavior but keep independent
   // pending state and per-call completion ownership.
@@ -51,9 +53,9 @@ export function useReminderPolicyMutations(
     trpc.admin.removePolicy.mutationOptions({
       onSuccess: () => {
         invalidateAdmin(qc, trpc);
-        toast.success("Reminder removed");
+        toast.success(t("reminders.toasts.removed"));
       },
-      onError: toastMutationError("Failed to remove reminder"),
+      onError: toastMutationError(t("reminders.toasts.removeFailed")),
       onSettled: (_data, _error, policy) => onRowSettled(policy.id),
     }),
   );

@@ -7,6 +7,7 @@ import type {
 } from "@weeklyreport/shared";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { SettingsAiPromptLifecycle } from "./settings-ai-prompt-lifecycle";
 import { PromptEditor, PromptHistory } from "./settings-ai-prompt-sections";
@@ -16,8 +17,23 @@ type FeatureDetailProps = Readonly<{
   onRefresh: () => Promise<unknown>;
 }>;
 
-const lifecycleLabel = (lifecycle: AiPromptBundleRead["lifecycle"]): string =>
-  lifecycle.charAt(0).toUpperCase() + lifecycle.slice(1);
+function lifecycleLabel(
+  lifecycle: AiPromptBundleRead["lifecycle"],
+  t: AppTranslator<"adminOrg">,
+): string {
+  switch (lifecycle) {
+    case "draft":
+      return t("prompts.lifecycle.draft");
+    case "validated":
+      return t("prompts.lifecycle.validated");
+    case "active":
+      return t("prompts.lifecycle.active");
+    case "superseded":
+      return t("prompts.lifecycle.superseded");
+    case "failed":
+      return t("prompts.lifecycle.failed");
+  }
+}
 
 function useFeaturePromptState(feature: AiPromptFeatureRead) {
   const source = feature.control.latestRevision ?? feature.control.activeBundle;
@@ -96,6 +112,7 @@ function FeatureDetailHeader({
   feature: AiPromptFeatureRead;
   selected: AiPromptBundleRead;
 }>) {
+  const t = useTranslations("adminOrg");
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
@@ -103,22 +120,23 @@ function FeatureDetailHeader({
           {feature.displayName}
         </h3>
         <p className="mt-1 max-w-2xl text-sm text-[var(--color-muted-foreground)]">
-          {feature.description} The active editor version serves Report Assistant directly after
-          structural validation. Runtime protocols, retrieval controls, and authorization remain
-          owned by the application.
+          {t("prompts.descriptionSuffix", { description: feature.description })}
         </p>
       </div>
       <div className="flex flex-col items-end gap-1">
         <span className="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-1 text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {lifecycleLabel(selected.lifecycle)} · v{selected.revision}
+          {t("prompts.revisionBadge", {
+            lifecycle: lifecycleLabel(selected.lifecycle, t),
+            revision: selected.revision,
+          })}
         </span>
         <span
           className="text-xs font-semibold text-[var(--color-muted-foreground)]"
           data-testid="ai-prompt-serving-status"
         >
           {selected.servingStatus === "current"
-            ? "Current serving contract"
-            : "Incompatible serving snapshot"}
+            ? t("prompts.servingCurrent")
+            : t("prompts.servingIncompatible")}
         </span>
       </div>
     </div>
@@ -126,6 +144,7 @@ function FeatureDetailHeader({
 }
 
 export function SettingsAiFeatureDetail({ feature, onRefresh }: FeatureDetailProps): JSX.Element {
+  const t = useTranslations("adminOrg");
   const {
     dirty,
     setDirty,
@@ -143,9 +162,7 @@ export function SettingsAiFeatureDetail({ feature, onRefresh }: FeatureDetailPro
 
   if (!selectedInstructions || !selected) {
     return (
-      <p className="text-sm text-[var(--color-muted-foreground)]">
-        This registered feature has no active prompt baseline yet.
-      </p>
+      <p className="text-sm text-[var(--color-muted-foreground)]">{t("prompts.noBaseline")}</p>
     );
   }
 
@@ -189,9 +206,9 @@ export function SettingsAiFeatureDetail({ feature, onRefresh }: FeatureDetailPro
           if (pendingSelection) selectVersionImmediately(pendingSelection);
           setPendingSelection(null);
         }}
-        title="Discard unsaved prompt edits?"
-        description="Switching versions will discard the edits in the current prompt draft."
-        confirmLabel="Discard edits"
+        title={t("prompts.discardUnsavedTitle")}
+        description={t("prompts.discardUnsavedDescription")}
+        confirmLabel={t("prompts.discardUnsavedConfirm")}
         variant="destructive"
       />
     </div>

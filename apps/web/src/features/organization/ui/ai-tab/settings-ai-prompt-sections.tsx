@@ -5,6 +5,8 @@ import type {
 } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+
 type PromptEditorProps = Readonly<{
   feature: AiPromptFeatureRead;
   instructions: AiPromptContents;
@@ -18,13 +20,15 @@ export function PromptEditor({
   busy,
   onChange,
 }: PromptEditorProps): JSX.Element {
+  const t = useTranslations("adminOrg");
   return (
     <section className="space-y-3 rounded-[var(--radius)] border border-[var(--color-border)] p-4">
       <div>
-        <h4 className="text-sm font-semibold text-[var(--color-foreground)]">Prompts</h4>
+        <h4 className="text-sm font-semibold text-[var(--color-foreground)]">
+          {t("prompts.sectionTitle")}
+        </h4>
         <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-          Each full prompt is versioned with the candidate. Expand a prompt to edit it; saving
-          creates a new immutable version.
+          {t("prompts.sectionDescription")}
         </p>
       </div>
       {feature.slots.map(({ slot, displayName }) => (
@@ -33,7 +37,7 @@ export function PromptEditor({
             {displayName}
           </summary>
           <textarea
-            aria-label={`${displayName} prompt`}
+            aria-label={t("prompts.textareaAria", { displayName })}
             className="mt-3 min-h-64 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 py-2 text-sm font-normal focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
             value={instructions[slot]}
             onChange={(event) => onChange(slot, event.target.value)}
@@ -53,8 +57,24 @@ type PromptHistoryProps = Readonly<{
   onSelect: (bundle: AiPromptBundleRead) => void;
 }>;
 
-const lifecycleLabel = (lifecycle: AiPromptBundleRead["lifecycle"]): string =>
-  lifecycle.charAt(0).toUpperCase() + lifecycle.slice(1);
+function lifecycleLabel(
+  lifecycle: AiPromptBundleRead["lifecycle"],
+  t: AppTranslator<"adminOrg">,
+): string {
+  switch (lifecycle) {
+    case "draft":
+      return t("prompts.lifecycle.draft");
+    case "validated":
+      return t("prompts.lifecycle.validated");
+    case "active":
+      return t("prompts.lifecycle.active");
+    case "superseded":
+      return t("prompts.lifecycle.superseded");
+    case "failed":
+      return t("prompts.lifecycle.failed");
+  }
+}
+
 const HASH_PREVIEW_LENGTH = 8;
 
 export function PromptHistory({
@@ -64,13 +84,15 @@ export function PromptHistory({
   dirty,
   onSelect,
 }: PromptHistoryProps): JSX.Element {
+  const t = useTranslations("adminOrg");
   return (
     <section className="space-y-3 rounded-[var(--radius)] border border-[var(--color-border)] p-4">
       <div>
-        <h4 className="text-sm font-semibold text-[var(--color-foreground)]">Version history</h4>
+        <h4 className="text-sm font-semibold text-[var(--color-foreground)]">
+          {t("prompts.historyTitle")}
+        </h4>
         <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-          Select a retained version to inspect its immutable preview or compare its full prompt text
-          with the active version.
+          {t("prompts.historyDescription")}
         </p>
       </div>
       <div className="space-y-2">
@@ -83,14 +105,19 @@ export function PromptHistory({
             onClick={() => onSelect(bundle)}
           >
             <span>
-              Version {bundle.revision} · {lifecycleLabel(bundle.lifecycle)}
+              {t("prompts.versionItem", {
+                revision: bundle.revision,
+                lifecycle: lifecycleLabel(bundle.lifecycle, t),
+              })}
             </span>
             {bundle.servingStatus !== "current" && (
-              <span className="ml-2 text-xs font-semibold text-amber-700">Incompatible</span>
+              <span className="ml-2 text-xs font-semibold text-amber-700">
+                {t("prompts.incompatible")}
+              </span>
             )}
             <span className="text-xs text-[var(--color-muted-foreground)]">
               {bundle.id === active?.id
-                ? "Active"
+                ? t("prompts.activeBadge")
                 : bundle.effectiveContentHash.slice(0, HASH_PREVIEW_LENGTH)}
             </span>
           </button>
@@ -112,6 +139,7 @@ function PromptDiff({
   selected: AiPromptBundleRead;
   dirty: boolean;
 }>) {
+  const t = useTranslations("adminOrg");
   const changedSlots = selected.slots
     .filter(({ slot }) => active.promptContents[slot] !== selected.promptContents[slot])
     .map(({ slot }) => slot);
@@ -122,9 +150,9 @@ function PromptDiff({
       className="rounded bg-[var(--color-surface-hover)] p-3 text-xs text-[var(--color-muted-foreground)]"
       data-testid="ai-prompt-diff"
     >
-      {dirty && "Unsaved edits are not included in this comparison. "}
-      Changed slots: {changedSlots.join(", ") || "none"}.
-      {sameBehavior && " The prompt text matches the active version."}
+      {dirty && t("prompts.diffUnsavedPrefix")}
+      {t("prompts.diffChangedSlots", { slots: changedSlots.join(", ") || t("prompts.diffNone") })}
+      {sameBehavior && t("prompts.diffSameBehavior")}
     </div>
   );
 }

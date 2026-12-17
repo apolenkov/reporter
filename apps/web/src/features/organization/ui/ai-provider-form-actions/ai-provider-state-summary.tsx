@@ -1,83 +1,53 @@
+"use client";
+
 import type { AiProviderAvailability, AiProviderConfigurationRead } from "@weeklyreport/shared";
 import { Pencil } from "lucide-react";
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { hasPendingExecution } from "../ai-provider-configuration-fields.types";
 import { profileLabel } from "./ai-provider-form";
 
-const lifecycleCopy: Record<
-  AiProviderConfigurationRead["lifecycle"] | "none",
-  { label: string; detail: string; next: string }
-> = {
-  none: {
-    label: "Not configured",
-    detail: "No provider is connected yet.",
-    next: "Configure a provider to begin.",
-  },
-  draft: {
-    label: "Draft",
-    detail: "A saved configuration is waiting for a capability test.",
-    next: "Test capabilities before activation.",
-  },
-  validated: {
-    label: "Ready to activate",
-    detail: "Both required capability checks passed.",
-    next: "Activate this tested configuration.",
-  },
-  preparing: {
-    label: "Preparing",
-    detail: "Embedding preparation is in progress.",
-    next: "Resume activation when preparation is ready.",
-  },
-  active: {
-    label: "Active",
-    detail: "This provider is available to report AI.",
-    next: "Edit configuration to create a new draft.",
-  },
-  failed: {
-    label: "Failed",
-    detail: "The last capability test did not pass.",
-    next: "Review the error and save a corrected draft.",
-  },
-  superseded: {
-    label: "Retained",
-    detail: "A retained configuration is available.",
-    next: "Restore it or configure a new draft.",
-  },
-};
-
-const disabledActiveCopy = {
-  label: "Disabled",
-  detail: "This retained provider configuration is not available to report AI.",
-  next: "Edit the retained configuration to create a new draft.",
-};
+type ProviderLifecycle = AiProviderConfigurationRead["lifecycle"] | "none";
+type ProviderStateKey = ProviderLifecycle | "disabled";
 
 const providerStateCopy = (
-  lifecycle: AiProviderConfigurationRead["lifecycle"] | "none",
+  lifecycle: ProviderLifecycle,
   providerAvailable: boolean,
-) => (lifecycle === "active" && !providerAvailable ? disabledActiveCopy : lifecycleCopy[lifecycle]);
-
-const activationStepDetail = (
-  lifecycle: AiProviderConfigurationRead["lifecycle"] | "none",
-  providerAvailable: boolean,
-  executionPending: boolean,
-): string => {
-  if (executionPending) return "Waiting for capability test";
-  if (lifecycle === "validated" || lifecycle === "preparing") {
-    return "Available";
-  }
-  if (lifecycle === "active") {
-    return providerAvailable ? "Already active" : "Unavailable while disabled";
-  }
-  return "Locked until testing passes";
+  t: AppTranslator<"adminAi">,
+) => {
+  const key: ProviderStateKey =
+    lifecycle === "active" && !providerAvailable ? "disabled" : lifecycle;
+  return {
+    label: t(`status.lifecycle.${key}.label`),
+    detail: t(`status.lifecycle.${key}.detail`),
+    next: t(`status.lifecycle.${key}.next`),
+  };
 };
 
-type ProviderLifecycle = AiProviderConfigurationRead["lifecycle"] | "none";
+const activationStepDetail = (
+  lifecycle: ProviderLifecycle,
+  providerAvailable: boolean,
+  executionPending: boolean,
+  t: AppTranslator<"adminAi">,
+): string => {
+  if (executionPending) return t("status.stepActivateWaiting");
+  if (lifecycle === "validated" || lifecycle === "preparing") {
+    return t("status.stepActivateAvailable");
+  }
+  if (lifecycle === "active") {
+    return providerAvailable ? t("status.stepActivateAlready") : t("status.stepActivateDisabled");
+  }
+  return t("status.stepActivateLocked");
+};
 
-function capabilityTestStepDetail(lifecycle: ProviderLifecycle): string {
-  if (lifecycle === "draft" || lifecycle === "failed") return "Required before activation";
-  if (lifecycle === "none") return "Save a draft first";
-  return "Completed or in progress";
+function capabilityTestStepDetail(
+  lifecycle: ProviderLifecycle,
+  t: AppTranslator<"adminAi">,
+): string {
+  if (lifecycle === "draft" || lifecycle === "failed") return t("status.stepTestRequired");
+  if (lifecycle === "none") return t("status.stepTestSaveFirst");
+  return t("status.stepTestCompleted");
 }
 
 function SetupWorkflow({
@@ -89,24 +59,31 @@ function SetupWorkflow({
   providerAvailable: boolean;
   executionPending: boolean;
 }>) {
+  const t = useTranslations("adminAi");
   return (
-    <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-3" aria-label="AI provider setup workflow">
+    <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-3" aria-label={t("status.workflowAria")}>
       {[
         {
-          label: "Configure",
-          detail: lifecycle === "none" ? "Required" : "Saved",
+          id: "configure",
+          label: t("status.stepConfigure"),
+          detail:
+            lifecycle === "none"
+              ? t("status.stepConfigureRequired")
+              : t("status.stepConfigureSaved"),
         },
         {
-          label: "Test capabilities",
-          detail: capabilityTestStepDetail(lifecycle),
+          id: "test",
+          label: t("status.stepTest"),
+          detail: capabilityTestStepDetail(lifecycle, t),
         },
         {
-          label: "Activate",
-          detail: activationStepDetail(lifecycle, providerAvailable, executionPending),
+          id: "activate",
+          label: t("status.stepActivate"),
+          detail: activationStepDetail(lifecycle, providerAvailable, executionPending, t),
         },
-      ].map(({ label, detail }, index) => (
+      ].map(({ id, label, detail }, index) => (
         <li
-          key={label}
+          key={id}
           className="flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-[var(--color-muted-foreground)]"
         >
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-hover)] text-xs font-semibold text-[var(--color-foreground)]">
@@ -137,6 +114,8 @@ function ActiveProviderSummary({
   onEdit: () => void;
   onDisable: () => void;
 }>) {
+  const t = useTranslations("adminAi");
+  const locale = useAppLocale();
   return (
     <div
       className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-sm)] bg-[var(--color-surface-hover)]/60 p-4"
@@ -144,12 +123,15 @@ function ActiveProviderSummary({
     >
       <div className="min-w-0 text-sm text-[var(--color-muted-foreground)]">
         <p className="font-semibold text-[var(--color-foreground)]">
-          {profileLabel(revision.generation.profile)}
+          {profileLabel(revision.generation.profile, locale)}
         </p>
         <p className="mt-1 break-words">
-          Generation: {revision.generation.answerModel} · Embeddings: {revision.embeddings.model}
+          {t("status.activeSummaryModels", {
+            answerModel: revision.generation.answerModel,
+            embeddingModel: revision.embeddings.model,
+          })}
         </p>
-        <p className="mt-1">Credentials are saved securely and remain masked.</p>
+        <p className="mt-1">{t("status.credentialsMasked")}</p>
       </div>
       {showActiveActions && (
         <div className="flex flex-wrap gap-2">
@@ -159,7 +141,7 @@ function ActiveProviderSummary({
             onClick={onEdit}
           >
             <Pencil aria-hidden="true" className="size-4" />
-            Edit configuration
+            {t("status.editConfig")}
           </button>
           {providerAvailable && (
             <button
@@ -168,7 +150,7 @@ function ActiveProviderSummary({
               onClick={onDisable}
               disabled={disablePending}
             >
-              Disable
+              {t("status.disable")}
             </button>
           )}
         </div>
@@ -194,8 +176,9 @@ export function AiProviderStateSummary({
   disablePending: boolean;
   showActiveActions: boolean;
 }>): JSX.Element {
+  const t = useTranslations("adminAi");
   const providerAvailable = availability === "available";
-  const state = providerStateCopy(lifecycle, providerAvailable);
+  const state = providerStateCopy(lifecycle, providerAvailable, t);
   const executionPending = hasPendingExecution(revision);
   const active = lifecycle === "active" && revision;
   return (
@@ -211,7 +194,7 @@ export function AiProviderStateSummary({
               id="ai-provider-state-heading"
               className="text-base font-semibold text-[var(--color-foreground)]"
             >
-              Current provider status
+              {t("status.heading")}
             </h3>
             <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{state.detail}</p>
           </div>
@@ -220,7 +203,9 @@ export function AiProviderStateSummary({
           </span>
         </div>
         <p className="mt-3 text-sm font-medium text-[var(--color-foreground)]">
-          Next: {executionPending ? "Wait for capability test completion." : state.next}
+          {t("status.nextPrefix", {
+            text: executionPending ? t("status.nextWaitTest") : state.next,
+          })}
         </p>
         <SetupWorkflow
           lifecycle={lifecycle}

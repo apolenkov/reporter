@@ -4,6 +4,8 @@ import { type AppSettings, appSettingsUpdateSchema } from "@weeklyreport/shared"
 import type { Dispatch, SetStateAction } from "react";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
+
 // Same 0..168 (one week) bound used for grace-period hours.
 const REOPEN_WINDOW_HOURS_MIN = 0;
 const REOPEN_WINDOW_HOURS_MAX = 168;
@@ -43,6 +45,7 @@ function useReopenWindowState({
   acceptedServerSeed,
   saveAcknowledgement,
 }: DraftFieldProps & AcceptedServerSeedProps) {
+  const t = useTranslations("adminPeriod");
   const [raw, setRaw] = useState(() => String(draft.reopenWindowHours));
   const [error, setError] = useState<string | null>(null);
   const [committedValue, setCommittedValue] = useState(draft.reopenWindowHours);
@@ -82,7 +85,10 @@ function useReopenWindowState({
       // Invalid raw text is still an unsaved edit; keep server reseeds suspended.
       setDraft((current) => current);
       setError(
-        `Whole number between ${REOPEN_WINDOW_HOURS_MIN} and ${REOPEN_WINDOW_HOURS_MAX} required`,
+        t("settings.wholeNumberError", {
+          min: REOPEN_WINDOW_HOURS_MIN,
+          max: REOPEN_WINDOW_HOURS_MAX,
+        }),
       );
       onValidityChange?.(REOPEN_WINDOW_FIELD_ID, false);
       return;
@@ -96,6 +102,7 @@ function useReopenWindowState({
 }
 
 function DeadlineTimeField({ draft, setDraft, onValidityChange }: DraftFieldProps) {
+  const t = useTranslations("adminPeriod");
   const [raw, setRaw] = useState(draft.deadlineTime);
   const [committedValue, setCommittedValue] = useState(draft.deadlineTime);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +119,7 @@ function DeadlineTimeField({ draft, setDraft, onValidityChange }: DraftFieldProp
     onValidityChange?.("deadline-time", valid);
     if (!valid) {
       setDraft((current) => current);
-      setError("Enter a valid time in HH:MM format.");
+      setError(t("settings.deadlineTimeInvalid"));
       return;
     }
     setError(null);
@@ -121,7 +128,7 @@ function DeadlineTimeField({ draft, setDraft, onValidityChange }: DraftFieldProp
   return (
     <div>
       <label htmlFor="deadline-time" className={FIELD_LABEL_CLASS}>
-        Deadline time
+        {t("settings.deadlineTimeLabel")}
       </label>
       <input
         id="deadline-time"
@@ -136,8 +143,7 @@ function DeadlineTimeField({ draft, setDraft, onValidityChange }: DraftFieldProp
         className={FIELD_INPUT_CLASS}
       />
       <p id="deadline-time-hint" className={FIELD_HINT_CLASS}>
-        Used for manually created and scheduled auto-created periods, with HH:MM minute precision in
-        the default timezone (Reminders tab).
+        {t("settings.deadlineTimeHint")}
       </p>
       {error && (
         <p id="deadline-time-error" role="alert" className={FIELD_ERROR_CLASS}>
@@ -154,6 +160,7 @@ function AllowReopenField({
   onValidityChange,
   reopenWindowValid,
 }: DraftFieldProps & { readonly reopenWindowValid: boolean }) {
+  const t = useTranslations("adminPeriod");
   return (
     <label className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]">
       <input
@@ -171,10 +178,9 @@ function AllowReopenField({
         className="mt-1 h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-accent)]"
       />
       <span>
-        <span className="block font-medium">Allow reopen after publish</span>
+        <span className="block font-medium">{t("settings.allowReopenTitle")}</span>
         <span className="block text-xs text-[var(--color-muted-foreground)]">
-          Lets the head reopen a published period for late corrections. When off, the reopen request
-          is rejected.
+          {t("settings.allowReopenDescription")}
         </span>
       </span>
     </label>
@@ -190,12 +196,13 @@ function ReopenWindowField({
   readonly draft: AppSettings;
   readonly state: ReturnType<typeof useReopenWindowState>;
 }) {
+  const t = useTranslations("adminPeriod");
   const { raw, error, handleChange } = state;
   const showError = draft.allowReopenAfterPublish && error !== null;
   return (
     <div className={draft.allowReopenAfterPublish ? "" : "pointer-events-none opacity-60"}>
       <label htmlFor="reopen-window-hours" className={FIELD_LABEL_CLASS}>
-        Reopen window (hours)
+        {t("settings.reopenWindowLabel")}
       </label>
       <input
         id={REOPEN_WINDOW_FIELD_ID}
@@ -214,8 +221,7 @@ function ReopenWindowField({
         className={`${FIELD_INPUT_CLASS} disabled:cursor-not-allowed`}
       />
       <p id={`${REOPEN_WINDOW_FIELD_ID}-hint`} className={FIELD_HINT_CLASS}>
-        How long after publish a period can still be reopened. 0..168 (one week). Greyed out when
-        «allow reopen» is off.
+        {t("settings.reopenWindowHint")}
       </p>
       {showError && (
         <p id={`${REOPEN_WINDOW_FIELD_ID}-error`} className={FIELD_ERROR_CLASS} role="alert">

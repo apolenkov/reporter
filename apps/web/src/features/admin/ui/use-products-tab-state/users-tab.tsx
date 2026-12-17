@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
@@ -17,6 +18,9 @@ interface UsersTabProps {
 }
 
 export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
+  const t = useTranslations("adminCore");
+  const common = useTranslations("common");
+  const locale = useAppLocale();
   const state = useUsersTabState(users, groups);
 
   return (
@@ -25,7 +29,7 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
         <UsersTabHeader
           userCount={state.filters.filteredUsers.length}
           filters={state.filters}
-          groupFilterOptions={userGroupFilterOptions(groups)}
+          groupFilterOptions={userGroupFilterOptions(groups, locale)}
           onAdd={state.openAdd}
         />
 
@@ -57,10 +61,10 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
 
       <ConfirmDeleteDialog
         open={state.deleteTarget !== null}
-        title="Delete user?"
+        title={t("users.deleteTitle")}
         preview={state.deleteTarget ? state.deleteTarget.name : ""}
         reversible={false}
-        confirmLabel="Delete"
+        confirmLabel={common("actions.delete")}
         isPending={state.deletePending}
         onConfirm={state.handleDelete}
         onCancel={state.cancelDelete}
@@ -73,12 +77,13 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
 }
 
 function GroupChangeDialog({ state }: { readonly state: ReturnType<typeof useUsersTabState> }) {
+  const t = useTranslations("adminCore");
   return (
     <ConfirmationDialog
       open={state.showGroupChangeConfirm}
-      title="Change this user's group?"
-      description="The change applies to future work only; archived report snapshots stay unchanged."
-      confirmLabel="Change group"
+      title={t("users.groupChangeTitle")}
+      description={t("users.groupChangeDescription")}
+      confirmLabel={t("users.groupChangeConfirm")}
       isPending={state.isSaving}
       onConfirm={state.confirmGroupChange}
       onClose={state.cancelGroupChange}
@@ -87,9 +92,10 @@ function GroupChangeDialog({ state }: { readonly state: ReturnType<typeof useUse
 }
 
 function UsersEmptyState({ hasData }: { readonly hasData: boolean }) {
+  const t = useTranslations("adminCore");
   return (
     <div className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]">
-      {hasData ? "No users match the search." : "No users yet."}
+      {hasData ? t("users.emptySearch") : t("users.empty")}
     </div>
   );
 }

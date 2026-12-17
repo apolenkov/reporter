@@ -2,11 +2,12 @@
 
 import { type JSX, useEffect, useRef } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type { PolicyFormState } from "../../model/admin-types/reminders-form-state";
 import {
   presetPairing,
-  REMINDER_PRESETS,
   type ReminderPreset,
+  reminderPresets,
 } from "../../model/admin-types/reminders-tab-format";
 import { PolicyFormAdvancedFields } from "./policy-form-advanced-fields";
 import { PolicyFormFooter } from "./policy-form-footer";
@@ -32,6 +33,8 @@ interface PolicyFormProps {
 type PolicyFieldProps = Pick<PolicyFormProps, "form" | "onChange">;
 
 function ReminderTypeField({ form, onChange }: PolicyFieldProps) {
+  const t = useTranslations("adminOps");
+  const locale = useAppLocale();
   function selectPreset(preset: ReminderPreset) {
     const { kind, audience } = presetPairing(preset);
     onChange((prev) => ({ ...prev, preset, kind, audience }));
@@ -40,7 +43,7 @@ function ReminderTypeField({ form, onChange }: PolicyFieldProps) {
   return (
     <div className="md:col-span-2">
       <label htmlFor="policy-type" className={POLICY_FORM_LABEL_CLASS}>
-        Reminder type
+        {t("reminders.form.typeLabel")}
       </label>
       <select
         id="policy-type"
@@ -50,7 +53,7 @@ function ReminderTypeField({ form, onChange }: PolicyFieldProps) {
         onChange={(e) => selectPreset(e.target.value as ReminderPreset)}
         className={POLICY_FORM_INPUT_CLASS}
       >
-        {REMINDER_PRESETS.map((preset) => (
+        {reminderPresets(locale).map((preset) => (
           <option key={preset.value} value={preset.value}>
             {preset.label}
           </option>
@@ -71,6 +74,7 @@ export function PolicyForm({
   onCancel,
   onSave,
 }: PolicyFormProps): JSX.Element {
+  const t = useTranslations("adminOps");
   // Move focus into the editor when it opens inline so keyboard/screen-reader
   // users are taken to it instead of silently losing their place (the row's
   // Edit button unmounts). The labelled group announces what just appeared.
@@ -84,7 +88,7 @@ export function PolicyForm({
       ref={regionRef}
       tabIndex={-1}
       role="group"
-      aria-label={editing ? "Edit reminder" : "New reminder"}
+      aria-label={editing ? t("reminders.form.editAria") : t("reminders.form.newAria")}
       data-testid="policy-form"
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >

@@ -2,10 +2,12 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { AdminProductView } from "../../model/admin-types/admin-types";
 import { type OwningGroup, useGroupProducts } from "../products-tab/use-group-products";
 
 const HINT_CLASS = "block text-xs text-[var(--color-muted-foreground)]";
+const PRODUCTS_LOAD_ERROR_KEY = "groups.productsLoadError" as const;
 
 // Product name plus the reason its checkbox is disabled, if any. The hints
 // carry the id the checkbox points at through aria-describedby.
@@ -24,6 +26,7 @@ function ProductRowLabel({
   readonly ownershipLoading: boolean;
   readonly ownershipError: boolean;
 }) {
+  const t = useTranslations("adminCore");
   return (
     <span className="min-w-0">
       <span>{name}</span>
@@ -33,15 +36,15 @@ function ProductRowLabel({
           {lockedHint && (attachedError || ownershipLoading || ownershipError) && " "}
           {attachedError && (
             <span className="block text-xs text-[var(--color-destructive)]">
-              Could not load attached products
+              {t(PRODUCTS_LOAD_ERROR_KEY)}
             </span>
           )}
           {attachedError && (ownershipLoading || ownershipError) && " "}
-          {ownershipLoading && <span className="block">Checking group assignment…</span>}
+          {ownershipLoading && <span className="block">{t("groups.productsChecking")}</span>}
           {ownershipLoading && ownershipError && " "}
           {ownershipError && (
             <span className="block text-xs text-[var(--color-destructive)]">
-              Could not load group assignment
+              {t("groups.productsOwnershipError")}
             </span>
           )}
         </span>
@@ -70,13 +73,6 @@ function isLockedByOtherGroup(
   return Boolean(owningGroup && owningGroup.id !== groupId && !checked);
 }
 
-function lockedProductHint(
-  owningGroup: OwningGroup | undefined,
-  locked: boolean,
-): string | undefined {
-  return locked && owningGroup ? `Already attached to ${owningGroup.name}` : undefined;
-}
-
 function describedByHint(hintId: string, hasHint: boolean): string | undefined {
   return hasHint ? hintId : undefined;
 }
@@ -93,8 +89,12 @@ function ProductToggleRow({
   ownershipError,
   onToggle,
 }: ProductToggleRowProps) {
+  const t = useTranslations("adminCore");
   const lockedByOtherGroup = isLockedByOtherGroup(owningGroup, groupId, checked);
-  const lockedHint = lockedProductHint(owningGroup, lockedByOtherGroup);
+  const lockedHint =
+    lockedByOtherGroup && owningGroup
+      ? t("groups.productsAlreadyAttached", { name: owningGroup.name })
+      : undefined;
   const hintId = `group-product-hint-${product.id}`;
   // Failed reads must not present products as free-to-attach.
   const disabled =
@@ -114,7 +114,7 @@ function ProductToggleRow({
           checked={checked}
           disabled={disabled}
           onChange={(e) => onToggle(product.id, e.target.checked)}
-          aria-label={`Toggle ${product.name}`}
+          aria-label={t("groups.productsToggleAria", { name: product.name })}
           aria-describedby={describedByHint(
             hintId,
             lockedByOtherGroup || attachedError || ownershipLoading || ownershipError,
@@ -182,6 +182,7 @@ function GroupProductsContent({
   readonly groupId: string;
   readonly state: ReturnType<typeof useGroupProducts>;
 }): JSX.Element {
+  const t = useTranslations("adminCore");
   if (state.attachedLoading) {
     return (
       <div
@@ -189,9 +190,9 @@ function GroupProductsContent({
         data-testid="group-products-loading"
         role="status"
         aria-busy="true"
-        aria-label="Loading attached products"
+        aria-label={t("groups.productsLoadingAria")}
       >
-        Loading…
+        {t("groups.productsLoading")}
       </div>
     );
   }
@@ -200,16 +201,16 @@ function GroupProductsContent({
       <div
         className="py-1 text-xs text-[var(--color-destructive)]"
         role="alert"
-        aria-label="Could not load attached products"
+        aria-label={t(PRODUCTS_LOAD_ERROR_KEY)}
       >
-        Could not load attached products
+        {t(PRODUCTS_LOAD_ERROR_KEY)}
       </div>
     );
   }
   if (state.visibleProducts.length === 0) {
     return (
       <div className="py-1 text-xs text-[var(--color-muted-foreground)]">
-        No active products yet. Create one in the Products tab first.
+        {t("groups.productsEmpty")}
       </div>
     );
   }
@@ -235,6 +236,7 @@ export function GroupProductsEditor({
   readonly groupId: string;
   readonly products: readonly AdminProductView[];
 }): JSX.Element {
+  const t = useTranslations("adminCore");
   const state = useGroupProducts({ groupId, products });
 
   return (
@@ -243,11 +245,10 @@ export function GroupProductsEditor({
       data-testid="group-products-editor"
     >
       <legend className="px-1 text-sm font-medium text-[var(--color-foreground)]">
-        Products attached
+        {t("groups.productsLegend")}
       </legend>
       <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">
-        Choose which available products belong to this group. Products owned by another group are
-        locked here.
+        {t("groups.productsDescription")}
       </p>
       <GroupProductsContent groupId={groupId} state={state} />
     </fieldset>

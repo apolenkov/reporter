@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
 
 interface RemindersEmptyStateProps {
@@ -32,6 +33,7 @@ export function RemindersEmptyState({
   hasNoPolicies,
   onCreate,
 }: RemindersEmptyStateProps): JSX.Element {
+  const t = useTranslations("adminOps");
   return (
     <div
       data-testid="reminders-empty-state"
@@ -42,10 +44,11 @@ export function RemindersEmptyState({
           <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-border)]">
             <BellIcon />
           </div>
-          <p className="text-sm font-medium text-[var(--color-foreground)]">No reminders yet</p>
+          <p className="text-sm font-medium text-[var(--color-foreground)]">
+            {t("reminders.empty.title")}
+          </p>
           <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-            Reminders fire automatically before each deadline — for every period inside the validity
-            window.
+            {t("reminders.empty.description")}
           </p>
           <button
             type="button"
@@ -53,12 +56,12 @@ export function RemindersEmptyState({
             className="btn-press mt-4 inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-border-accent-hover)] bg-[color-mix(in_srgb,var(--color-brand-accent)_8%,transparent)] px-4 py-2 text-sm font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-success)]"
           >
             <PlusIcon />
-            Create first reminder
+            {t("reminders.empty.createFirst")}
           </button>
         </>
       ) : (
         <p className="text-sm text-[var(--color-muted-foreground)]">
-          No reminders match the search.
+          {t("reminders.empty.noMatch")}
         </p>
       )}
     </div>

@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { type ActivityFormData, toggleLinkedProduct } from "../../model/activity-form";
 import type { AdminGroupView, AdminProductView } from "../../model/admin-types/admin-types";
 
@@ -17,10 +18,11 @@ function ActivityNameField({
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
+  const t = useTranslations("adminCore");
   return (
     <div>
       <label htmlFor="activity-name" className={FIELD_LABEL_CLASS}>
-        Activity Name
+        {t("activities.fieldName")}
       </label>
       <input
         id="activity-name"
@@ -49,10 +51,11 @@ function ReportingGroupField({
   readonly groups: readonly AdminGroupView[];
   readonly lockedByLeads: boolean;
 }) {
+  const t = useTranslations("adminCore");
   return (
     <div>
       <label htmlFor="activity-group" className={FIELD_LABEL_CLASS}>
-        Reporting Group
+        {t("activities.fieldGroup")}
       </label>
       <select
         id="activity-group"
@@ -67,18 +70,20 @@ function ReportingGroupField({
       >
         {value === null && (
           <option value="" disabled>
-            Select group…
+            {t("activities.selectGroup")}
           </option>
         )}
         {groups.map((group) => (
           <option key={group.id} value={group.id} disabled={group.archived}>
-            {group.archived ? `${group.name} (archived)` : group.name}
+            {group.archived
+              ? t("activities.groupArchivedOption", { name: group.name })
+              : group.name}
           </option>
         ))}
       </select>
       {lockedByLeads ? (
         <p id="activity-group-locked" role="note" className={HINT_CLASS}>
-          Detach all reporters before moving the activity to another group.
+          {t("activities.groupLockedNote")}
         </p>
       ) : null}
     </div>
@@ -94,16 +99,17 @@ function LinkedProductsField({
   readonly onFormChange: (form: ActivityFormData) => void;
   readonly products: readonly AdminProductView[];
 }) {
+  const t = useTranslations("adminCore");
   const linkedProductIds: ReadonlySet<string> = new Set(form.linkedProductIds);
 
   return (
     <fieldset>
-      <legend className={FIELD_LABEL_CLASS}>Linked Products</legend>
-      <p className={`mb-1 ${HINT_CLASS}`}>
-        Label-only links. They never feed a product&apos;s health.
-      </p>
+      <legend className={FIELD_LABEL_CLASS}>{t("activities.fieldLinkedProducts")}</legend>
+      <p className={`mb-1 ${HINT_CLASS}`}>{t("activities.linkedProductsHint")}</p>
       {products.length === 0 ? (
-        <p className="text-xs text-[var(--color-muted-foreground)]">No active products to link.</p>
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          {t("activities.noActiveProducts")}
+        </p>
       ) : (
         <ul
           className="max-h-32 space-y-1 overflow-y-auto pr-1"
@@ -119,7 +125,7 @@ function LinkedProductsField({
                   onChange={(e) =>
                     onFormChange(toggleLinkedProduct(form, product.id, e.target.checked))
                   }
-                  aria-label={`Link ${product.name}`}
+                  aria-label={t("activities.linkProductAria", { name: product.name })}
                   className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
                 />
                 {product.name}
@@ -139,10 +145,11 @@ function JiraAccountsField({
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
+  const t = useTranslations("adminCore");
   return (
     <div>
       <label htmlFor="activity-jira" className={FIELD_LABEL_CLASS}>
-        Jira Accounts
+        {t("activities.fieldJira")}
       </label>
       <input
         id="activity-jira"
@@ -151,10 +158,10 @@ function JiraAccountsField({
         autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="ACME, PLATFORM"
+        placeholder={t("activities.jiraPlaceholder")}
         className={FIELD_CONTROL_CLASS}
       />
-      <p className={HINT_CLASS}>Comma-separated.</p>
+      <p className={HINT_CLASS}>{t("activities.jiraHint")}</p>
     </div>
   );
 }

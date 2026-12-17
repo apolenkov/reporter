@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import type { AdminReminderPolicyView } from "../../model/admin-types/admin-types";
 import {
@@ -21,16 +22,21 @@ export function RemindersDeleteDialog({
   onConfirm,
   onCancel,
 }: RemindersDeleteDialogProps): JSX.Element {
+  const t = useTranslations("adminOps");
+  const common = useTranslations("common");
+  const locale = useAppLocale();
   return (
     <ConfirmDeleteDialog
       open={policy !== null}
-      title="Delete reminder?"
+      title={t("reminders.delete.title")}
       preview={
-        policy ? `${formatPolicyTiming(policy)} · ${describeRecipient(policy.audience)}` : ""
+        policy
+          ? `${formatPolicyTiming(policy, locale)} · ${describeRecipient(policy.audience, locale)}`
+          : ""
       }
-      subtitle={policy ? formatValidityWindow(policy) : undefined}
-      consequence="This permanently deletes the reminder and its schedule. This cannot be undone."
-      confirmLabel="Delete"
+      subtitle={policy ? formatValidityWindow(policy, locale) : undefined}
+      consequence={t("reminders.delete.consequence")}
+      confirmLabel={common("actions.delete")}
       reversible={false}
       onConfirm={onConfirm}
       onCancel={onCancel}

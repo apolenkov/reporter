@@ -1,6 +1,7 @@
 import type { AppSettings } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { AiTab } from "../../../organization";
 import { PeriodsTab } from "../../../period";
 import { ReopenTab } from "../../../review";
@@ -30,9 +31,10 @@ interface AdminPanelContentProps {
 }
 
 function SettingsContent(props: AdminPanelContentProps) {
+  const t = useTranslations("adminCore");
   if (props.settingsError) {
     return (
-      <AdminQueryIssue description="Settings could not be loaded." onRetry={props.retrySettings} />
+      <AdminQueryIssue description={t("shell.loadSettingsError")} onRetry={props.retrySettings} />
     );
   }
   return props.settings ? (
@@ -49,17 +51,13 @@ function groupRulesByPolicyId(
 }
 
 function RemindersContent(props: AdminPanelContentProps) {
+  const t = useTranslations("adminCore");
   if (props.snapshotError || props.settingsError) {
     const retry = () => {
       if (props.snapshotError) props.retrySnapshot();
       if (props.settingsError) props.retrySettings();
     };
-    return (
-      <AdminQueryIssue
-        description="Reminder policies and their timezone settings must both be available."
-        onRetry={retry}
-      />
-    );
+    return <AdminQueryIssue description={t("shell.loadRemindersError")} onRetry={retry} />;
   }
   if (!props.data || !props.settings) {
     return <AdminTabSkeleton variant="table" />;
@@ -76,12 +74,10 @@ function RemindersContent(props: AdminPanelContentProps) {
 }
 
 function SnapshotContent(props: AdminPanelContentProps) {
+  const t = useTranslations("adminCore");
   if (props.snapshotError) {
     return (
-      <AdminQueryIssue
-        description="Admin data could not be loaded."
-        onRetry={props.retrySnapshot}
-      />
+      <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
     );
   }
   if (!props.data) return <AdminTabSkeleton variant="table" />;

@@ -1,39 +1,55 @@
 import { HOURS_PER_DAY, MINUTES_PER_DAY, MINUTES_PER_HOUR } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { formatDateWithYear, toIsoDateString } from "../../../../shared/lib/format/format-date";
-import { pluralize } from "../../../../shared/lib/format/pluralize";
 import type { AdminReminderPolicyView, AdminReminderView } from "./admin-types";
 
 const MAX_HOUR_OFFSET_DAYS = 2;
 const MAX_HOUR_OFFSET_MINUTES = MAX_HOUR_OFFSET_DAYS * HOURS_PER_DAY * MINUTES_PER_HOUR;
 
-// The current product supports two concrete reminder workflows.
-export const REMINDER_PRESETS = [
+const REMINDER_PRESET_SPECS = [
   {
     value: "deadline-leads",
-    label: "Deadline reminder to reporters",
+    labelKey: "reminders.presets.deadlineLeads",
     kind: "deadline",
     audience: "lead-with-draft",
   },
   {
     value: "escalation-head",
-    label: "Escalation digest to head",
+    labelKey: "reminders.presets.escalationHead",
     kind: "escalation",
     audience: "head-of-late",
   },
-] as const satisfies readonly {
-  value: string;
-  label: string;
-  kind: AdminReminderPolicyView["kind"];
-  audience: AdminReminderPolicyView["audience"];
-}[];
+] as const;
 
-export type ReminderPreset = (typeof REMINDER_PRESETS)[number]["value"];
+export type ReminderPreset = (typeof REMINDER_PRESET_SPECS)[number]["value"];
+
+export interface ReminderPresetOption {
+  readonly value: ReminderPreset;
+  readonly label: string;
+  readonly kind: AdminReminderPolicyView["kind"];
+  readonly audience: AdminReminderPolicyView["audience"];
+}
+
+// The current product supports two concrete reminder workflows.
+export function reminderPresets(locale: AppLocale = "en"): readonly ReminderPresetOption[] {
+  const t = createTranslatorFor(locale, "adminOps");
+  return REMINDER_PRESET_SPECS.map((spec) => ({
+    value: spec.value,
+    label: t(spec.labelKey),
+    kind: spec.kind,
+    audience: spec.audience,
+  }));
+}
+
+export const REMINDER_PRESETS: readonly ReminderPresetOption[] = reminderPresets("en");
+
 export function presetForPolicy(
   kind: AdminReminderPolicyView["kind"],
   audience: AdminReminderPolicyView["audience"],
 ): ReminderPreset {
-  const match = REMINDER_PRESETS.find(
+  const match = REMINDER_PRESET_SPECS.find(
     (preset) => preset.kind === kind && preset.audience === audience,
   );
   if (!match) {
@@ -46,19 +62,23 @@ export function presetPairing(preset: ReminderPreset): {
   kind: AdminReminderPolicyView["kind"];
   audience: AdminReminderPolicyView["audience"];
 } {
-  const found = REMINDER_PRESETS.find((p) => p.value === preset);
+  const found = REMINDER_PRESET_SPECS.find((p) => p.value === preset);
   if (!found) {
     throw new Error(`Unknown reminder preset: ${preset}`);
   }
   return { kind: found.kind, audience: found.audience };
 }
 
-export function describeRecipient(audience: AdminReminderPolicyView["audience"]): string {
+export function describeRecipient(
+  audience: AdminReminderPolicyView["audience"],
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "adminOps");
   switch (audience) {
     case "lead-with-draft":
-      return "Notifies reporters who still owe a report";
+      return t("reminders.recipients.leadWithDraft");
     case "head-of-late":
-      return "Sends the department head a digest of late reporters";
+      return t("reminders.recipients.headOfLate");
   }
 }
 
@@ -88,41 +108,59 @@ export function getOffsetAmount(minutes: number, unit: OffsetUnit): number {
   return Math.abs(minutes) / offsetUnitFactor(unit);
 }
 
-export function formatPolicyTiming(policy: AdminReminderPolicyView): string {
+export function formatPolicyTiming(
+  policy: AdminReminderPolicyView,
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "adminOps");
   const minutes = policy.offsetMinutes;
-  if (minutes === 0) return "At deadline";
+  if (minutes === 0) return t("reminders.timing.atDeadline");
 
   const abs = Math.abs(minutes);
-  const direction = minutes < 0 ? "before" : "after";
+  const before = minutes < 0;
 
   if (abs % MINUTES_PER_HOUR === 0 && abs <= MAX_HOUR_OFFSET_MINUTES) {
-    const hours = abs / MINUTES_PER_HOUR;
-    return `${hours} ${pluralize(hours, "hour", "hours")} ${direction} deadline`;
+    const count = abs / MINUTES_PER_HOUR;
+    return before
+      ? t("reminders.timing.hoursBefore", { count })
+      : t("reminders.timing.hoursAfter", { count });
   }
 
   if (abs % MINUTES_PER_DAY === 0) {
-    const days = abs / MINUTES_PER_DAY;
-    return `${days} ${pluralize(days, "day", "days")} ${direction} deadline`;
+    const count = abs / MINUTES_PER_DAY;
+    return before
+      ? t("reminders.timing.daysBefore", { count })
+      : t("reminders.timing.daysAfter", { count });
   }
 
-  return `${abs} ${pluralize(abs, "minute", "minutes")} ${direction} deadline`;
+  return before
+    ? t("reminders.timing.minutesBefore", { count: abs })
+    : t("reminders.timing.minutesAfter", { count: abs });
 }
 
-export function formatValidityWindow(policy: AdminReminderPolicyView): string {
+export function formatValidityWindow(
+  policy: AdminReminderPolicyView,
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "adminOps");
   const from = toIsoDateString(policy.validFrom);
   if (policy.validUntil === null) {
-    return `Valid since ${from} · no end date`;
+    return t("reminders.validity.noEndDate", { from });
   }
   const until = toIsoDateString(policy.validUntil);
-  return `${from} → ${until}`;
+  return t("reminders.validity.range", { from, until });
 }
 
 // Earliest future active fire; pure (caller passes `now`). null → no upcoming.
-export function nextSendDate(rules: readonly AdminReminderView[], now: Date): string | null {
+export function nextSendDate(
+  rules: readonly AdminReminderView[],
+  now: Date,
+  locale: AppLocale = "en",
+): string | null {
   const upcoming = rules
     .filter((rule) => rule.active && rule.fireAt.getTime() > now.getTime())
     .sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime());
   const next = upcoming.at(0);
   if (!next) return null;
-  return formatDateWithYear(next.fireAt);
+  return formatDateWithYear(next.fireAt, locale);
 }

@@ -10,6 +10,7 @@ import {
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { invalidateAdmin } from "../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { revalidateOrgLandingPage } from "../../../../shared/ui/settings/settings-tab";
@@ -24,6 +25,7 @@ interface SubmittedIdentity {
 const EMPTY_IDENTITY: IdentityDraft = { shortName: "", fullName: "" };
 
 function useSaveOrgIdentity(onSaved: () => void) {
+  const t = useTranslations("adminOrg");
   const trpc = useTRPC();
   const qc = useQueryClient();
   return useMutation(
@@ -31,7 +33,7 @@ function useSaveOrgIdentity(onSaved: () => void) {
       onSuccess: async () => {
         onSaved();
         invalidateAdmin(qc, trpc);
-        toast.success("Organization identity saved");
+        toast.success(t("identity.savedToast"));
         await revalidateOrgLandingPage();
       },
       onError: (error) => toast.error(error.message),

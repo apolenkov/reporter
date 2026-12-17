@@ -4,6 +4,8 @@ import { shortName, shortNameFromName } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import type { AdminUserView, StageName } from "../../model/admin-types/admin-types";
 import {
   useStageAssignmentData,
@@ -68,7 +70,10 @@ function StageCell({
   onAssign,
   onClear,
 }: StageCellProps) {
+  const t = useTranslations("adminCore");
+  const locale = useAppLocale();
   const stageName = stage.name as StageName;
+  const stageLabel = stageDisplayName(stageName, locale);
   const currentAssignee = assignment?.userId ?? "";
   // A stored assignee outside the eligible lead list (regrouped,
   // deactivated) still holds the slot: surface it as a disabled option so
@@ -97,7 +102,7 @@ function StageCell({
           className="h-1.5 w-1.5 rounded-full"
           style={{ backgroundColor: stageColorOf(stageName) }}
         />
-        {stageName}
+        {stageLabel}
       </label>
       <select
         id={selectId}
@@ -108,9 +113,9 @@ function StageCell({
         onChange={(e) => handleChange(e.target.value)}
         disabled={disabled}
         className={STAGE_SELECT_CLASS[currentAssignee ? "assigned" : "unassigned"]}
-        aria-label={`Assign ${stageName} stage for ${projectName}`}
+        aria-label={t("products.stages.assignAria", { stage: stageLabel, project: projectName })}
       >
-        <option value="">Unassigned</option>
+        <option value="">{t("products.stages.unassigned")}</option>
         {isRetainedAssignee ? (
           <option value={currentAssignee} disabled>
             {shortNameFromName(assignment.userName ?? "") || currentAssignee}
@@ -163,6 +168,7 @@ export function StageAssignmentEditor({
   projectName,
   leads,
 }: StageAssignmentEditorProps): JSX.Element {
+  const t = useTranslations("adminCore");
   const { stages, assignments, filteredLeads, isLoading, isError } = useStageAssignmentData(
     projectId,
     leads,
@@ -171,22 +177,21 @@ export function StageAssignmentEditor({
 
   if (isLoading) {
     return (
-      <StageEditorNotice tone="muted" loadingLabel={`Loading stage assignments for ${projectName}`}>
-        Loading stages for {projectName}…
+      <StageEditorNotice
+        tone="muted"
+        loadingLabel={t("products.stages.loadingAria", { project: projectName })}
+      >
+        {t("products.stages.loading", { project: projectName })}
       </StageEditorNotice>
     );
   }
 
   if (isError) {
-    return <StageEditorNotice tone="error">Failed to load stage data.</StageEditorNotice>;
+    return <StageEditorNotice tone="error">{t("products.stages.loadError")}</StageEditorNotice>;
   }
 
   if (stages.length === 0) {
-    return (
-      <StageEditorNotice tone="muted">
-        No stages defined yet. Seed the SDLC stages catalogue first.
-      </StageEditorNotice>
-    );
+    return <StageEditorNotice tone="muted">{t("products.stages.empty")}</StageEditorNotice>;
   }
 
   const assignmentByStage = new Map(assignments.map((a) => [a.stageId, a]));

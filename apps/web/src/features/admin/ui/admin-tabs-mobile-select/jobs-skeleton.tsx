@@ -1,11 +1,17 @@
+"use client";
+
 import type { JSX } from "react";
+
+import { useTranslations } from "../../../../i18n/provider";
+
 export function JobsSkeleton(): JSX.Element {
+  const t = useTranslations("adminOps");
   return (
     <div
       className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]"
       data-testid="jobs-loading-state"
       role="status"
-      aria-label="Loading failed jobs"
+      aria-label={t("jobs.loadingAria")}
       aria-live="polite"
     >
       <div className="min-w-[37rem]">
