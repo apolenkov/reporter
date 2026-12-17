@@ -8,6 +8,7 @@ import type {
 } from "@weeklyreport/shared";
 import { MS_PER_DAY } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
 import type { LeadStatus } from "../../report-sections";
 import { deriveLeadStatus, trafficToStageStatus } from "../../report-sections";
 import { countActivityLiveContent, countSectionContent } from "./dashboard-counts";
@@ -30,6 +31,7 @@ export interface LeadBuildContext {
   readonly activityByLead: ReadonlyMap<string, ActivityLiveRow>;
   readonly now: Date;
   readonly currentUserId?: string | undefined;
+  readonly locale?: AppLocale | undefined;
 }
 
 export interface LeadQueueState {
@@ -111,7 +113,7 @@ export function deriveLeadQueueState(
   const contentCount = leadContentCount(section, activity);
   const status = leadStatus(row, section, activity, contentCount);
   const reviews = section?.reviews ?? [];
-  const review = reviewPresentation(reviews);
+  const review = reviewPresentation(reviews, context.locale);
   const editable = ["open", "reopened"].includes(context.weeklyReport.periodStatus);
   const lastEditAt = activity?.lastEditAt ?? null;
   const reviewer = Boolean(section?.canReview);

@@ -2,6 +2,7 @@ import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import {
   QUEUE_ACTION_CELL_CLASS,
   QUEUE_ACTIONS_CLASS,
@@ -52,16 +53,24 @@ function LeadsQueueSkeleton() {
   );
 }
 
+const LOADING_ARIA_KEY = {
+  kpi: "panels.loadingAria.kpi",
+  alert: "panels.loadingAria.alert",
+  blocked: "panels.loadingAria.blocked",
+  leads: "panels.loadingAria.leads",
+} as const satisfies Record<DashboardPanelKind, string>;
+
 export function DashboardPanelLoading({
   kind,
 }: {
   readonly kind: DashboardPanelKind;
 }): JSX.Element {
+  const t = useTranslations("headDashboard");
   return (
     <div
       data-testid={`dashboard-${kind}-loading`}
       role="status"
-      aria-label={`Loading ${kind === "leads" ? "reporters" : kind} data`}
+      aria-label={t(LOADING_ARIA_KEY[kind])}
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4"
     >
       {kind === "leads" ? (
@@ -88,6 +97,7 @@ export function DashboardPanelIssue({
   description,
   onRetry,
 }: DashboardPanelIssueProps): JSX.Element {
+  const tc = useTranslations("common");
   return (
     <section
       data-testid={testId ?? `dashboard-${kind}-error`}
@@ -107,7 +117,7 @@ export function DashboardPanelIssue({
         className="btn-press inline-flex min-h-[var(--touch-target-min)] w-fit items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
       >
         <RefreshCw aria-hidden="true" className="h-4 w-4" />
-        Retry
+        {tc("actions.retry")}
       </button>
     </section>
   );

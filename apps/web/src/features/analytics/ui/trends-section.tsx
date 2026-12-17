@@ -4,10 +4,13 @@ import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
+
 function TableSkeleton() {
+  const t = useTranslations("headDashboard");
   return (
     <div
-      aria-label="Loading data"
+      aria-label={t("trends.loadingDataAria")}
       className="h-64 w-full animate-pulse motion-reduce:animate-none rounded-md bg-muted/50"
       role="status"
     />
@@ -21,13 +24,15 @@ function TrendsQueryIssue({
   readonly isRetrying: boolean;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
   return (
     <div
       aria-busy={isRetrying}
       className="flex min-h-32 flex-col items-start justify-center gap-3 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-6"
       role="alert"
     >
-      <p className="text-sm text-[var(--color-muted-foreground)]">Could not load this trend.</p>
+      <p className="text-sm text-[var(--color-muted-foreground)]">{t("trends.loadTrendError")}</p>
       <button
         type="button"
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)] disabled:cursor-wait disabled:opacity-60"
@@ -35,7 +40,7 @@ function TrendsQueryIssue({
         onClick={onRetry}
       >
         <RefreshCw aria-hidden="true" className="h-4 w-4" />
-        {isRetrying ? "Retrying…" : "Retry"}
+        {isRetrying ? t("trends.retrying") : tc("actions.retry")}
       </button>
     </div>
   );

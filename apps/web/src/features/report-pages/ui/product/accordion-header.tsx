@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { RotatingChevron } from "../../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { WeeklyProductReport } from "../../../report-sections";
 import {
@@ -76,8 +77,9 @@ export function AccordionHeader({
   readonly toggleId: string;
   readonly panelId: string;
 }): JSX.Element {
+  const t = useTranslations("headReports");
   const config = hasContent ? STATUS_CONFIG[report.status] : EMPTY_CONFIG;
-  const statusLabel = hasContent ? report.statusLabel : "No updates";
+  const statusLabel = hasContent ? report.statusLabel : t("portfolio.noUpdates");
   const statusTone = hasContent ? HEADER_STATUS_TONE[report.status] : CSS.mutedForeground;
   const statusDot = hasContent ? HEADER_STATUS_DOT[report.status] : CSS.mutedForeground;
   return (

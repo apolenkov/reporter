@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import {
   isLeadFormWriteConflict,
@@ -64,7 +66,7 @@ export function reportSaveFailure(
     return;
   }
   if (options.retry) options.sinks.rearmRetry();
-  toast.error(autosaveFailureMessage(error));
+  toast.error(autosaveFailureMessage(error, options.args.locale));
 }
 
 // The frozen original request is reconciled against a fresh authoritative
@@ -86,11 +88,10 @@ export function armSaveTimer(
   return { timer, cancel: () => clearTimeout(timer) };
 }
 
-const AUTOSAVE_FAILURE_MESSAGE = "Autosave failed. Check your connection and use Save to retry.";
-
 // A bare browser transport message ("Failed to fetch") is not actionable.
-function autosaveFailureMessage(error: unknown): string {
-  return mutationErrorMessage(error, AUTOSAVE_FAILURE_MESSAGE) || AUTOSAVE_FAILURE_MESSAGE;
+function autosaveFailureMessage(error: unknown, locale: AppLocale = "en"): string {
+  const fallback = createTranslatorFor(locale, "headReports")("autosave.failure");
+  return mutationErrorMessage(error, fallback) || fallback;
 }
 
 // A pending announcement whose edit is no longer dirty is stale (first render

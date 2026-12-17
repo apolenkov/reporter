@@ -1,5 +1,6 @@
 import type { CompiledHistoryEntry, WeeklyReportGetResponse } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
 import type { ReportPeriod } from "../../report-sections";
 import { toNavigationPeriod } from "../../report-sections";
 
@@ -10,6 +11,7 @@ export function deriveViewerPeriods(
   historyEntries: readonly CompiledHistoryEntry[] | undefined,
   displayed: WeeklyReportGetResponse | undefined,
   reportId: string,
+  locale: AppLocale = "en",
 ): readonly ReportPeriod[] {
   const entries = historyEntries ?? [];
   const historyPeriods: readonly ReportPeriod[] = entries.map((entry) =>
@@ -19,6 +21,7 @@ export function deriveViewerPeriods(
       periodEnd: entry.periodEnd,
       archived: entry.archived,
       isCurrent: false,
+      locale,
     }),
   );
 
@@ -32,6 +35,7 @@ export function deriveViewerPeriods(
           archived: displayed.archived,
           isCurrent: false,
           periodState: displayed.periodState,
+          locale,
         })
       : undefined;
 

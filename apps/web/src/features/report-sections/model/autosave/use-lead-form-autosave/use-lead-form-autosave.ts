@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useAppLocale } from "../../../../../i18n/provider";
 import { autosaveDraftView, useBeforeUnloadGuard } from "../autosave-effects";
 import { createAutosaveEngine } from "../autosave-live-state";
 import { useSaveDraftMutation } from "../autosave-mutation";
@@ -28,6 +29,8 @@ export function useLeadFormAutosave(args: UseLeadFormAutosaveArgs): AutosaveCont
   retrySameAttempt: (token: string) => boolean;
   isRecoveryBlocked: () => boolean;
 } {
+  const locale = useAppLocale();
+  const resolvedArgs = args.locale === undefined ? { ...args, locale } : args;
   const [recovery, setRecovery] = useState<AutosaveRecovery | null>(null);
   const [autosaveState, setAutosaveState] = useState<AutosaveState>("idle");
   const [lastFailureKind, setFailureKind] = useState<"rejected" | "uncertain">();
@@ -37,7 +40,7 @@ export function useLeadFormAutosave(args: UseLeadFormAutosaveArgs): AutosaveCont
   // state, never by reading the engine during render.
   const [lastSavedKey, setLastSavedKey] = useState("");
   const [engine] = useState(() =>
-    createAutosaveEngine(args, {
+    createAutosaveEngine(resolvedArgs, {
       setState: setAutosaveState,
       setRecovery,
       setFailureKind,
@@ -55,7 +58,7 @@ export function useLeadFormAutosave(args: UseLeadFormAutosaveArgs): AutosaveCont
 
   // No dep array on purpose: every commit must re-stamp the live values.
   useEffect(() => {
-    engine.stamp(args, saveDraft);
+    engine.stamp(resolvedArgs, saveDraft);
   });
   useEffect(() => engine.dispose, [engine]);
 

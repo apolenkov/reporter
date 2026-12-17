@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
+import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { toastMutationError } from "../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { IfRole } from "../../../shared/ui/auth-runtime/if-role";
@@ -37,63 +38,69 @@ function AlertIcon() {
   );
 }
 
-function pluralSuffix(count: number): string {
-  return count === 1 ? "" : "s";
-}
-
-function formatDispatchExtras(alreadyRequested: number, skipped: number): string {
+function formatDispatchExtras(
+  alreadyRequested: number,
+  skipped: number,
+  t: AppTranslator<"headDashboard">,
+): string {
   const extras = [
-    alreadyRequested > 0 ? `${alreadyRequested} already requested this cycle` : null,
-    skipped > 0 ? `${skipped} skipped` : null,
-  ].filter((extra) => extra !== null);
-  return extras.length > 0 ? ` (${extras.join(", ")})` : "";
+    alreadyRequested > 0 ? t("alert.extraAlready", { count: alreadyRequested }) : null,
+    skipped > 0 ? t("alert.extraSkipped", { count: skipped }) : null,
+  ].filter((extra): extra is string => extra !== null);
+  return extras.length > 0 ? t("alert.extrasWrap", { items: extras.join(", ") }) : "";
 }
 
-function toastDispatchOutcome({
-  queued,
-  alreadyRequested,
-  failed,
-  skipped,
-  reason,
-}: ReminderDispatchResult): void {
+function toastDispatchOutcome(
+  { queued, alreadyRequested, failed, skipped, reason }: ReminderDispatchResult,
+  t: AppTranslator<"headDashboard">,
+): void {
   if (reason === "no-active-rule") {
-    toast.info(
-      "Reminder rule is not configured for this period. Configure it in Admin → Reminders.",
-    );
+    toast.info(t("alert.noActiveRule"));
     return;
   }
   if (failed > 0) {
     toast.error(
-      `Reminders queued for ${queued} reporter${pluralSuffix(queued)}; failed for ${failed}${formatDispatchExtras(alreadyRequested, skipped)}. Retry to request the failed reminders.`,
+      t("alert.dispatchFailed", {
+        queued,
+        failed,
+        extras: formatDispatchExtras(alreadyRequested, skipped, t),
+      }),
     );
     return;
   }
   if (queued === 0 && alreadyRequested === 0 && skipped === 0) {
-    toast.info("No pending reporters to remind.");
+    toast.info(t("alert.noPending"));
     return;
   }
   if (queued === 0 && alreadyRequested > 0) {
     toast.info(
-      `Reminders already requested for ${alreadyRequested} reporter${pluralSuffix(alreadyRequested)} this cycle${formatDispatchExtras(0, skipped)}.`,
+      t("alert.dispatchAlready", {
+        count: alreadyRequested,
+        extras: formatDispatchExtras(0, skipped, t),
+      }),
     );
     return;
   }
   if (queued === 0) {
-    toast.info(`${skipped} reporter${pluralSuffix(skipped)} skipped; no reminders queued.`);
+    toast.info(t("alert.dispatchSkipped", { count: skipped }));
     return;
   }
   toast.success(
-    `Reminder queued for ${queued} reporter${pluralSuffix(queued)}${formatDispatchExtras(alreadyRequested, skipped)}.`,
+    t("alert.dispatchQueued", {
+      count: queued,
+      extras: formatDispatchExtras(alreadyRequested, skipped, t),
+    }),
   );
 }
 
 function ConfigureRemindersLink() {
+  const t = useTranslations("headDashboard");
   return (
     <IfRole
       forRole="admin"
       loadingFallback={
         <span role="status" className="text-xs text-[var(--color-muted-foreground)]">
-          Checking reminder settings…
+          {t("alert.checkingSettings")}
         </span>
       }
     >
@@ -101,18 +108,19 @@ function ConfigureRemindersLink() {
         href={`${ADMIN_ROUTE}?tab=reminders`}
         className="text-xs font-semibold text-[var(--color-brand-accent)] underline-offset-4 hover:underline"
       >
-        Configure reminders
+        {t("alert.configureReminders")}
       </Link>
     </IfRole>
   );
 }
 
 export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX.Element | null {
+  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const dispatchMut = useMutation(
     trpc.reminders.dispatchPending.mutationOptions({
-      onSuccess: toastDispatchOutcome,
-      onError: toastMutationError("Failed to send reminder"),
+      onSuccess: (result) => toastDispatchOutcome(result, t),
+      onError: toastMutationError(t("alert.sendFailed")),
     }),
   );
 
@@ -130,7 +138,7 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
       <div className="flex flex-1 flex-col gap-1 text-sm">
         <span>
           <strong>{pendingLeads.length}</strong>{" "}
-          {pendingLeads.length === 1 ? "reporter hasn't started" : "reporters haven't started"}
+          {t("alert.notStarted", { count: pendingLeads.length })}
         </span>
       </div>
       <button
@@ -141,9 +149,9 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
         disabled={dispatchMut.isPending || ruleId === null}
         aria-busy={dispatchMut.isPending}
         className="btn-press ml-auto inline-flex min-h-[36px] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-3.5 py-1.5 font-[family-name:var(--font-sans)] text-[13px] font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        title={ruleId ? undefined : "Active deadline reminder required."}
+        title={ruleId ? undefined : t("alert.ruleRequired")}
       >
-        {dispatchMut.isPending ? "Requesting…" : "Send Reminder"}
+        {dispatchMut.isPending ? t("alert.requesting") : t("alert.sendReminder")}
       </button>
       {!ruleId && <ConfigureRemindersLink />}
     </div>

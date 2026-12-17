@@ -2,6 +2,7 @@
 
 import { type JSX, type MouseEvent, type ReactNode, useRef, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import type { FeedbackCardItem } from "./feedback-record-card";
 import {
   FeedbackDeleteForm,
@@ -32,6 +33,8 @@ export function FeedbackRecordWorkflows({
   onDismiss,
   onDelete,
 }: WorkflowProps): JSX.Element {
+  const t = useTranslations("headFeedback");
+  const tc = useTranslations("common");
   const [active, setActive] = useState<WorkflowKind | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const open = (kind: WorkflowKind, toggle: boolean, event: MouseEvent<HTMLButtonElement>) => {
@@ -50,7 +53,7 @@ export function FeedbackRecordWorkflows({
           controlsId={`feedback-edit-${item.id}`}
           onOpen={(event) => open("edit", true, event)}
         >
-          Edit
+          {tc("actions.edit")}
         </WorkflowToggleButton>
       ) : null}
       {onReply ? (
@@ -59,7 +62,7 @@ export function FeedbackRecordWorkflows({
           controlsId={`feedback-reply-${item.id}`}
           onOpen={(event) => open("reply", true, event)}
         >
-          Reply
+          {t("workflows.reply")}
         </WorkflowToggleButton>
       ) : null}
       {onDismiss ? (
@@ -69,7 +72,7 @@ export function FeedbackRecordWorkflows({
           danger
           onOpen={(event) => open("dismiss", false, event)}
         >
-          Dismiss
+          {t("workflows.dismiss")}
         </WorkflowToggleButton>
       ) : null}
       <DeleteWorkflow
@@ -131,11 +134,12 @@ function DeleteWorkflow({
   readonly onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
   readonly onCancel: () => void;
 }) {
+  const tc = useTranslations("common");
   if (!onDelete) return null;
   return (
     <>
       <button className={DANGER_BUTTON} onClick={onOpen} type="button" aria-expanded={active}>
-        Delete
+        {tc("actions.delete")}
       </button>
       {active ? <FeedbackDeleteForm item={item} onDelete={onDelete} onCancel={onCancel} /> : null}
     </>

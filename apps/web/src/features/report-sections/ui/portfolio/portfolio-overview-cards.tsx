@@ -4,6 +4,7 @@ import { shortNameFromName } from "@weeklyreport/shared";
 import type { CSSProperties } from "react";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type {
   LeadOverviewRow,
@@ -52,10 +53,6 @@ const PRODUCT_CHEVRON_REVEAL = "opacity-60 group-hover:opacity-100 group-focus-v
 const STATUS_BADGE_CLASS =
   "flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[9px] font-bold";
 
-function countLabel(current: number, next: number, risks: number): string {
-  return `${current} current · ${next} next · ${risks} risk${risks !== 1 ? "s" : ""}`;
-}
-
 function statusBadgeStyle(status: WeeklyProductStatus): CSSProperties {
   return {
     background: STATUS_BG[status],
@@ -80,12 +77,14 @@ export function LeadOverviewCard({
   readonly lead: LeadOverviewRow;
   readonly onNavigate: (leadId: string) => void;
 }): JSX.Element {
+  const locale = useAppLocale();
+  const t = useTranslations("headReports");
   return (
     <button
       type="button"
       className={`${PRODUCT_CARD_BASE} ${PRODUCT_CARD_INTERACTIVE}`}
       style={{ background: STATUS_BG[lead.worstStatus] }}
-      title={`Jump to ${lead.name}'s section`}
+      title={t("portfolio.jumpToLeadTitle", { name: lead.name })}
       onClick={() => onNavigate(lead.id)}
     >
       <span
@@ -98,10 +97,14 @@ export function LeadOverviewCard({
       <span className="block min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{shortNameFromName(lead.name)}</span>
         <span className="block text-xs text-[var(--color-muted-foreground)]">
-          {statusLabel(lead.worstStatus, "screen")}
+          {statusLabel(lead.worstStatus, "screen", locale)}
         </span>
         <span className="text-xs text-[var(--color-muted-foreground)]">
-          {countLabel(lead.currentCount, lead.nextCount, lead.riskCount)}
+          {t("portfolio.cardCounts", {
+            current: lead.currentCount,
+            next: lead.nextCount,
+            risks: lead.riskCount,
+          })}
         </span>
       </span>
       <span className={`${PRODUCT_CHEVRON_BASE} ${PRODUCT_CHEVRON_REVEAL}`} aria-hidden="true">
@@ -118,14 +121,19 @@ function ProductCardBody({
   readonly product: WeeklyPortfolioProduct;
   readonly isEmpty: boolean;
 }) {
+  const t = useTranslations("headReports");
   return (
     <span className="block min-w-0 flex-1">
       <span className="block truncate text-sm font-medium">{product.name}</span>
       <span className="block text-xs text-[var(--color-muted-foreground)]">
-        {isEmpty ? "No updates" : product.statusLabel}
+        {isEmpty ? t("portfolio.noUpdates") : product.statusLabel}
       </span>
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        {countLabel(product.currentWeekCount, product.nextWeekCount, product.riskCount)}
+        {t("portfolio.cardCounts", {
+          current: product.currentWeekCount,
+          next: product.nextWeekCount,
+          risks: product.riskCount,
+        })}
       </span>
     </span>
   );
@@ -140,6 +148,7 @@ export function ProductOverviewCard({
   readonly onNavigate: (productId: string) => void;
   readonly controlsDetails: boolean;
 }): JSX.Element {
+  const t = useTranslations("headReports");
   const isEmpty = !product.hasContent;
   return (
     <button
@@ -148,7 +157,7 @@ export function ProductOverviewCard({
       style={{
         background: isEmpty ? EMPTY_CARD_BG : STATUS_BG[product.status],
       }}
-      title={isEmpty ? undefined : `Open ${product.name} details`}
+      title={isEmpty ? undefined : t("portfolio.openProductTitle", { name: product.name })}
       aria-controls={isEmpty || !controlsDetails ? undefined : `report-product-${product.id}`}
       disabled={isEmpty}
       aria-disabled={isEmpty}

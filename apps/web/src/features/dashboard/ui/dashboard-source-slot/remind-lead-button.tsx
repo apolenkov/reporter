@@ -5,6 +5,7 @@ import type { ReminderDispatchResult } from "@weeklyreport/shared";
 import { Bell, BellRing, Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
 interface RemindLeadButtonProps {
@@ -31,28 +32,53 @@ const CONFIRM_HOLD_MS = 2400;
 
 // Confirmation feedback owns the label while it holds; `null` hands the label
 // back to the busy/idle pair.
-const CONFIRM_LABELS: Record<ConfirmState, string | null> = {
-  idle: null,
-  queued: "Queued",
-  already: "Already requested",
-  skipped: "Skipped",
-  [NO_SECTION_CONFIRM_STATE]: "No sections matched",
-  [NO_RULE_CONFIRM_STATE]: "No active rule",
-  error: "Retry",
-};
+function confirmLabel(
+  confirm: ConfirmState,
+  t: AppTranslator<"headDashboard">,
+  tc: AppTranslator<"common">,
+): string | null {
+  switch (confirm) {
+    case "idle":
+      return null;
+    case "queued":
+      return t("remind.queued");
+    case "already":
+      return t("remind.already");
+    case "skipped":
+      return t("remind.skipped");
+    case NO_SECTION_CONFIRM_STATE:
+      return t("remind.noSection");
+    case NO_RULE_CONFIRM_STATE:
+      return t("remind.noRule");
+    case "error":
+      return tc("actions.retry");
+  }
+}
 
 // aria-live surfaces request/error transitions to assistive tech without
 // duplicating the button label (sr-only sibling avoids visual noise).
-const CONFIRM_LIVE_MESSAGES: Record<ConfirmState, (leadName: string) => string> = {
-  idle: () => "",
-  queued: (leadName) => `Reminder queued for ${leadName}`,
-  already: (leadName) => `Reminder already requested for ${leadName} this cycle`,
-  skipped: (leadName) => `Reminder for ${leadName} was skipped`,
-  [NO_SECTION_CONFIRM_STATE]: (leadName) => `No sections matched this reporter for ${leadName}`,
-  [NO_RULE_CONFIRM_STATE]: (leadName) =>
-    `Reminder to ${leadName} not sent; no active reminder rule`,
-  error: (leadName) => `Reminder to ${leadName} failed; retry available`,
-};
+function confirmLiveMessage(
+  confirm: ConfirmState,
+  name: string,
+  t: AppTranslator<"headDashboard">,
+): string {
+  switch (confirm) {
+    case "idle":
+      return "";
+    case "queued":
+      return t("remind.liveQueued", { name });
+    case "already":
+      return t("remind.liveAlready", { name });
+    case "skipped":
+      return t("remind.liveSkipped", { name });
+    case NO_SECTION_CONFIRM_STATE:
+      return t("remind.liveNoSection", { name });
+    case NO_RULE_CONFIRM_STATE:
+      return t("remind.liveNoRule", { name });
+    case "error":
+      return t("remind.liveError", { name });
+  }
+}
 
 // States where re-sending is pointless or would duplicate: the button locks.
 const SETTLED_CONFIRM_STATES: ReadonlySet<ConfirmState> = new Set<ConfirmState>([
@@ -166,14 +192,18 @@ export function RemindLeadButton({
   leadName,
   onMutated,
 }: RemindLeadButtonProps): React.JSX.Element {
+  const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
   const { confirm, busy, send } = useRemindLead({
     reportId,
     ruleId,
     leadId,
     onMutated,
   });
-  const label = CONFIRM_LABELS[confirm] ?? (busy ? "Requesting" : "Remind");
-  const liveMessage = CONFIRM_LIVE_MESSAGES[confirm](leadName);
+  const label =
+    confirmLabel(confirm, t, tc) ?? (busy ? t("remind.requesting") : t("remind.remind"));
+  const liveMessage = confirmLiveMessage(confirm, leadName, t);
+  const fullLabel = t("remind.labelFor", { label, name: leadName });
 
   return (
     <>
@@ -183,8 +213,8 @@ export function RemindLeadButton({
         disabled={busy || SETTLED_CONFIRM_STATES.has(confirm)}
         aria-busy={busy}
         // WCAG 2.5.3: the accessible name must start with the visible label.
-        aria-label={`${label} ${leadName}`}
-        title={`${label} ${leadName}`}
+        aria-label={fullLabel}
+        title={fullLabel}
         data-testid="remind-lead-button"
         className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-2 py-1 text-[12px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] hover:text-[var(--color-brand-accent)] disabled:cursor-default disabled:opacity-60 max-md:min-h-[var(--touch-target-min)]"
       >

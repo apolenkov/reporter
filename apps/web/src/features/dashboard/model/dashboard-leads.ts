@@ -7,6 +7,7 @@ import type {
 } from "@weeklyreport/shared";
 import { shortNameFromName } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
 import { toIsoDateString } from "../../../shared/lib/format/format-date";
 import { initialsFromName } from "../../../shared/lib/format/user-initials";
 import { countActivityRecords, countProductRecords, productColumnCounts } from "./dashboard-counts";
@@ -25,6 +26,7 @@ interface BuildLeadInfosArgs {
   readonly activity?: ActivityLiveResponse | undefined;
   readonly now: Date;
   readonly currentUserId?: string | undefined;
+  readonly locale?: AppLocale | undefined;
 }
 
 function sectionIdentity(
@@ -71,7 +73,7 @@ function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): 
     ...sectionIdentity(state.section, state.activity),
     reviews: state.reviews,
     ...state.review,
-    attentionLabel: attentionLabel(state.trafficLights),
+    attentionLabel: attentionLabel(state.trafficLights, context.locale),
     reminderRuleId: context.weeklyReport.activeDeadlineReminderRuleId,
     actions: leadActions(state),
     priority: queuePriority(state.review.reviewState, state.canReview, state.isStale, state.status),
@@ -84,6 +86,7 @@ export function buildLeadInfos({
   activity,
   now,
   currentUserId,
+  locale,
 }: BuildLeadInfosArgs): readonly LeadInfo[] {
   const context: LeadBuildContext = {
     weeklyReport,
@@ -93,6 +96,7 @@ export function buildLeadInfos({
     activityByLead: new Map((activity?.rows ?? []).map((row) => [row.leadId, row])),
     now,
     ...(currentUserId ? { currentUserId } : {}),
+    ...(locale ? { locale } : {}),
   };
   const leads = buildDashboardLeadRows({
     review,

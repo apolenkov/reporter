@@ -302,7 +302,7 @@ describe("ProductCard — admitted repeated risks and canonical avatars", () => 
     const group = groupByProduct(
       buildEscalationsFromReadSections([section])
         .filter((row) => row.type === "blocked")
-        .map(escalationToBlockedItem),
+        .map((row) => escalationToBlockedItem(row)),
     )[0];
     if (!group) throw new Error("Expected admitted product group");
     return group;

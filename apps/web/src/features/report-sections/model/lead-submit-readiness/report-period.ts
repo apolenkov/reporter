@@ -1,5 +1,6 @@
 import type { PeriodState } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import {
   formatPeriodRangeWithYear,
   formatWeekLabel,
@@ -17,12 +18,14 @@ export function toNavigationPeriod(args: {
   readonly archived: boolean;
   readonly isCurrent: boolean;
   readonly periodState?: PeriodState | undefined;
+  readonly locale?: AppLocale | undefined;
 }): ReportPeriod {
+  const locale = args.locale ?? "en";
   return {
     id: args.id,
     periodStart: args.periodStart instanceof Date ? args.periodStart : new Date(args.periodStart),
-    weekLabel: formatWeekLabel(args.periodStart),
-    dateRange: formatPeriodRangeWithYear(args.periodStart, args.periodEnd),
+    weekLabel: formatWeekLabel(args.periodStart, locale),
+    dateRange: formatPeriodRangeWithYear(args.periodStart, args.periodEnd, locale),
     archived: args.archived,
     isCurrent: args.isCurrent,
     ...(args.periodState === undefined ? {} : { periodState: args.periodState }),

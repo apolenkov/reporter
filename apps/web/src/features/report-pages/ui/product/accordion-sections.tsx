@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { pluralize } from "../../../../shared/lib/format/pluralize";
+import { useTranslations } from "../../../../i18n/provider";
 import type {
   WeeklyProductReport,
   WeeklyReportDecision,
@@ -22,12 +22,10 @@ function ItemsSection({
   readonly items: readonly WeeklyReportItem[];
   readonly review: AccordionReviewContext | undefined;
 }) {
+  const t = useTranslations("headReports");
   return (
     <div className={SECTION_DIVIDER}>
-      <SectionHeader
-        title={title}
-        count={`${items.length} ${pluralize(items.length, "item", "items")}`}
-      />
+      <SectionHeader title={title} count={t("accordion.itemCount", { count: items.length })} />
       <div className="space-y-px">
         {items.map((item, index) => (
           <ReviewedRow
@@ -58,10 +56,11 @@ function RisksSection({
   readonly showNeedsAttention: boolean;
   readonly review: AccordionReviewContext | undefined;
 }) {
+  const t = useTranslations("headReports");
   return (
     <div className={SECTION_DIVIDER}>
       <SectionHeader
-        title="Risks & Blockers"
+        title={t("accordion.risksAndBlockers")}
         count={`${risks.length + (showNeedsAttention ? 1 : 0)}`}
       />
       <div className="space-y-1">
@@ -94,9 +93,10 @@ function DecisionsSection({
   readonly decisions: readonly WeeklyReportDecision[];
   readonly review: AccordionReviewContext | undefined;
 }) {
+  const t = useTranslations("headReports");
   return (
     <div className={SECTION_DIVIDER}>
-      <SectionHeader title="Decisions" count={`${decisions.length}`} />
+      <SectionHeader title={t("accordion.decisions")} count={`${decisions.length}`} />
       <div className="space-y-px">
         {decisions.map((decision) => (
           <ReviewedRow
@@ -123,18 +123,19 @@ export function AccordionSections({
   readonly review: AccordionReviewContext | undefined;
   readonly showNeedsAttention: boolean;
 }): JSX.Element {
+  const t = useTranslations("headReports");
   return (
     <div className="space-y-5 border-t border-[var(--color-border-subtle)] px-5 pb-5 pt-4">
       {report.currentWeek.length > 0 && (
         <ItemsSection
-          title="Current Week"
+          title={t("accordion.currentWeek")}
           items={sortByPriorityRank(report.currentWeek)}
           review={review}
         />
       )}
       {report.nextWeek.length > 0 && (
         <ItemsSection
-          title="Next Week"
+          title={t("accordion.nextWeek")}
           items={sortByPriorityRank(report.nextWeek)}
           review={review}
         />

@@ -6,6 +6,8 @@ import {
   type WeeklyReportReadModel,
 } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../i18n/translate";
 import { getClientErrorDetails } from "../../../../../shared/lib/errors/client-error-reporting";
 import {
   mapWeeklyReport,
@@ -22,27 +24,31 @@ export interface TerminalNotice {
 // Terminal display after loading: invalid-link (400/404), transient failure
 // (5xx/network), or no active period — each is its own notice, so a failed
 // fetch is never rendered as "no active period".
-export function resolveTerminalNotice(query: {
-  readonly isError: boolean;
-  readonly error: unknown;
-  readonly data: { readonly status: string } | undefined;
-}): TerminalNotice | null {
+export function resolveTerminalNotice(
+  query: {
+    readonly isError: boolean;
+    readonly error: unknown;
+    readonly data: { readonly status: string } | undefined;
+  },
+  locale: AppLocale = "en",
+): TerminalNotice | null {
+  const t = createTranslatorFor(locale, "headReports");
   if (query.isError && getClientErrorDetails(query.error).isInvalidLink) {
     return {
-      title: "Report not found",
-      body: "This link is invalid or the report no longer exists.",
+      title: t("notices.notFoundTitle"),
+      body: t("notices.notFoundBody"),
     };
   }
   if (query.isError) {
     return {
-      title: "Report could not be loaded",
-      body: "A temporary problem prevented loading this report. Refresh the page to try again.",
+      title: t("notices.loadFailedTitle"),
+      body: t("notices.loadFailedBody"),
     };
   }
   if (query.data?.status === "no-period") {
     return {
-      title: "No active reporting period",
-      body: "Ask an admin to open a new period to start collecting status reports.",
+      title: t("notices.noPeriodTitle"),
+      body: t("notices.noPeriodBody"),
     };
   }
   return null;
@@ -122,8 +128,9 @@ export function buildAccordionModel(params: {
   readonly submittedOnly: boolean;
   readonly fullProducts: WeeklyProductReport[];
   readonly fullLeadGroups: LeadGroup[];
+  readonly locale?: AppLocale | undefined;
 }): AccordionModel {
-  const { reportData, scope, submittedOnly, fullProducts, fullLeadGroups } = params;
+  const { reportData, scope, submittedOnly, fullProducts, fullLeadGroups, locale = "en" } = params;
   // Product content OR a touched activity (an all-activity period is real content).
   const hasAnyContent =
     fullProducts.some(reportHasContent) ||
@@ -150,10 +157,10 @@ export function buildAccordionModel(params: {
     portfolioOverview: buildPortfolioProductsFromSnapshotSections(submittedSections),
   };
   const draftSections = reportData.leadSections.filter((section) => !isSubmittedSection(section));
-  const products = mapWeeklyReport(submittedData).products.filter(reportHasContent);
+  const products = mapWeeklyReport(submittedData, locale).products.filter(reportHasContent);
   const leadGroups =
     scope === "lead"
-      ? withActivityLeadGroups(submittedSections, mapWeeklyReportLeadGroups(submittedData))
+      ? withActivityLeadGroups(submittedSections, mapWeeklyReportLeadGroups(submittedData, locale))
       : [];
   // Count product OR activity content so activity-only drafts stay visible.
   const draftCount = draftSections.filter(

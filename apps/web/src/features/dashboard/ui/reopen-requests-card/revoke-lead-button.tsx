@@ -5,6 +5,7 @@ import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import {
   invalidateLeadForm,
@@ -21,20 +22,21 @@ interface RevokeLeadButtonProps {
 }
 
 function useRevokeMutation(leadName: string, onMutated: () => void) {
+  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
   return useMutation(
     trpc.leadForm.revoke.mutationOptions({
       onSuccess: () => {
-        toast.success(`${leadName}'s submission revoked.`);
+        toast.success(t("actions.revokeSuccess", { name: leadName }));
         invalidateSubmissionDashboard(queryClient, trpc);
         invalidateLeadForm(queryClient, trpc);
         invalidateLeadHistory(queryClient, trpc);
         onMutated();
       },
       onError: (err) => {
-        toast.error(mutationErrorMessage(err, `Failed to revoke ${leadName}'s submission`));
+        toast.error(mutationErrorMessage(err, t("actions.revokeFailed", { name: leadName })));
       },
     }),
   );
@@ -45,6 +47,7 @@ export function RevokeLeadButton({
   leadName,
   onMutated,
 }: RevokeLeadButtonProps): React.JSX.Element {
+  const t = useTranslations("headDashboard");
   const [open, setOpen] = useState(false);
   const mutation = useRevokeMutation(leadName, onMutated);
 
@@ -53,6 +56,8 @@ export function RevokeLeadButton({
     mutation.mutate({ reportSectionId });
   };
 
+  const revokeAria = t("actions.revokeAria", { name: leadName });
+
   return (
     <>
       <button
@@ -60,22 +65,22 @@ export function RevokeLeadButton({
         onClick={() => setOpen(true)}
         disabled={mutation.isPending}
         aria-busy={mutation.isPending}
-        aria-label={`Revoke ${leadName}'s submission`}
-        title={`Revoke ${leadName}'s submission`}
+        aria-label={revokeAria}
+        title={revokeAria}
         data-testid="revoke-lead-button"
         className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[color-mix(in_srgb,var(--color-destructive)_60%,transparent)] bg-[var(--color-card)] px-2 py-1 text-[12px] font-semibold text-[var(--color-destructive)] transition-colors hover:bg-[var(--color-status-blocked-bg)] disabled:cursor-default disabled:opacity-60 max-md:min-h-[var(--touch-target-min)]"
       >
         <RotateCcw size={12} strokeWidth={2} aria-hidden="true" />
-        <span>{mutation.isPending ? "Revoking…" : "Revoke"}</span>
+        <span>{mutation.isPending ? t("actions.revoking") : t("actions.revoke")}</span>
       </button>
 
       <ConfirmationDialog
         open={open}
         onClose={() => setOpen(false)}
         onConfirm={handleConfirm}
-        title="Revoke submission?"
-        description={`Revoke ${leadName}'s submission? Their form returns to Draft status.`}
-        confirmLabel="Revoke"
+        title={t("actions.revokeDialogTitle")}
+        description={t("actions.revokeDialogDescription", { name: leadName })}
+        confirmLabel={t("actions.revoke")}
         variant="destructive"
       />
     </>

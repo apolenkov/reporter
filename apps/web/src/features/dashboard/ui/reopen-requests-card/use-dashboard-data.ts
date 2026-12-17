@@ -4,6 +4,7 @@ import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { logClientError } from "../../../../shared/lib/errors/client-error-reporting";
 import {
@@ -55,6 +56,7 @@ function useQueryRecovery(
 }
 
 function useReviewDashboardQuery() {
+  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const options = useMemo(() => trpc.review.dashboard.queryOptions(), [trpc]);
   const query = useQuery({
@@ -65,13 +67,14 @@ function useReviewDashboardQuery() {
     event: "dashboard.review.load_failed",
     component: "DashboardPage",
     procedure: "review.dashboard",
-    toastPrefix: "Failed to load dashboard",
+    toastPrefix: t("actions.loadDashboardFailed"),
   });
   const recovery = useQueryRecovery("review", query, options.queryKey);
   return { query, recovery };
 }
 
 function useWeeklyDashboardQuery() {
+  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const options = useMemo(() => trpc.weeklyReport.get.queryOptions({}), [trpc]);
   const query = useQuery({
@@ -83,13 +86,14 @@ function useWeeklyDashboardQuery() {
     component: "DashboardPage",
     procedure: "weeklyReport.get",
     context: { reportId: null },
-    toastPrefix: "Failed to load status report",
+    toastPrefix: t("actions.loadStatusReportFailed"),
   });
   const recovery = useQueryRecovery("weeklyReport", query, options.queryKey);
   return { query, recovery };
 }
 
 function useActivityDashboardQuery() {
+  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const options = useMemo(() => trpc.activity.live.queryOptions(), [trpc]);
   const query = useQuery({
@@ -101,7 +105,7 @@ function useActivityDashboardQuery() {
     event: "dashboard.activity.load_failed",
     component: "DashboardPage",
     procedure: "activity.live",
-    toastPrefix: "Failed to load dashboard freshness",
+    toastPrefix: t("actions.loadFreshnessFailed"),
   });
   const recovery = useQueryRecovery("activity", query, options.queryKey);
   return { query, recovery };
@@ -139,21 +143,20 @@ function useDashboardQueries() {
 }
 
 function useRevokeAllSubmitted() {
+  const t = useTranslations("headDashboard");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   return useMutation(
     trpc.leadForm.revokeAllSubmitted.mutationOptions({
       onSuccess: (result) => {
-        toast.success(
-          `${result.revokedCount} submission${result.revokedCount === 1 ? "" : "s"} revoked.`,
-        );
+        toast.success(t("actions.revokeAllSuccess", { count: result.revokedCount }));
         invalidateSubmissionDashboard(queryClient, trpc);
         // Bulk revoke changes the same lead-form and history projections as the
         // per-lead revoke, so refresh those caches too.
         invalidateLeadForm(queryClient, trpc);
         invalidateLeadHistory(queryClient, trpc);
       },
-      onError: (error) => toast.error(`Revoke all failed: ${error.message}`),
+      onError: (error) => toast.error(t("actions.revokeAllFailed", { message: error.message })),
     }),
   );
 }

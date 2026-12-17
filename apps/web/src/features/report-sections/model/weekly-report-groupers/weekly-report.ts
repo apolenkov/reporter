@@ -7,6 +7,8 @@ import {
   worstCanonicalStatus,
 } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import {
   formatPeriodRangeWithYear,
   formatWeekLabel,
@@ -40,7 +42,10 @@ import type {
 
 export type * from "./weekly-report-types";
 
-function buildWeeklyReportPeriod(api: WeeklyReportReadModel): WeeklyReportPeriod {
+function buildWeeklyReportPeriod(
+  api: WeeklyReportReadModel,
+  locale: AppLocale,
+): WeeklyReportPeriod {
   return {
     id: api.reportId,
     periodStart: api.periodStart,
@@ -48,8 +53,11 @@ function buildWeeklyReportPeriod(api: WeeklyReportReadModel): WeeklyReportPeriod
     periodState: api.periodState,
     periodStatus: api.periodStatus,
     archived: api.archived,
-    weekLabel: api.weekLabel ?? formatWeekLabel(api.periodStart),
-    dateRange: formatPeriodRangeWithYear(api.periodStart, api.periodEnd),
+    weekLabel:
+      locale === "ru"
+        ? formatWeekLabel(api.periodStart, locale)
+        : (api.weekLabel ?? formatWeekLabel(api.periodStart, locale)),
+    dateRange: formatPeriodRangeWithYear(api.periodStart, api.periodEnd, locale),
     // This projection has no actual-active identity, so it cannot claim Current.
     isCurrent: false,
   };
@@ -59,25 +67,33 @@ function assembleWeeklyReport(
   api: WeeklyReportReadModel,
   period: WeeklyReportPeriod,
   projections: readonly ProjectedWeeklyProduct[],
+  locale: AppLocale,
 ): MapWeeklyReportResult {
+  const t = createTranslatorFor(locale, "headReports");
   return {
     period,
     portfolio: projections.map(({ portfolio }) => portfolio),
     products: projections.map(({ product }) => product),
-    submissionLabel: `${api.submissionCount}/${api.totalLeads} submitted`,
+    submissionLabel: t("portfolio.submissionSummary", {
+      submitted: api.submissionCount,
+      total: api.totalLeads,
+    }),
     periodStatus: api.periodStatus,
     submissionCount: api.submissionCount,
     totalLeads: api.totalLeads,
   };
 }
 
-export function mapWeeklyReport(api: WeeklyReportReadModel): MapWeeklyReportResult {
-  const context = buildWeeklyReportProjectionContext(api);
+export function mapWeeklyReport(
+  api: WeeklyReportReadModel,
+  locale: AppLocale = "en",
+): MapWeeklyReportResult {
+  const context = buildWeeklyReportProjectionContext(api, locale);
   // Overview tiles and the section list share this one severity order.
   const projections = api.portfolioOverview
     .map((overview) => projectWeeklyProduct(overview, context))
     .toSorted((a, b) => compareBySeverityThenName(a.product, b.product));
-  return assembleWeeklyReport(api, buildWeeklyReportPeriod(api), projections);
+  return assembleWeeklyReport(api, buildWeeklyReportPeriod(api, locale), projections, locale);
 }
 
 type LeadSection = WeeklyReportReadModel["leadSections"][number];
@@ -87,6 +103,7 @@ type LeadProductCandidate = Pick<LeadProject, "projectId" | "projectName" | "tra
 function leadProductCandidates(
   section: LeadSection,
   projectNames: ReadonlyMap<string, string>,
+  unknownLabel: string,
 ): LeadProductCandidate[] {
   const candidates = new Map<string, LeadProductCandidate>(
     section.projects.map((project) => [project.projectId, project]),
@@ -95,7 +112,7 @@ function leadProductCandidates(
     if (candidates.has(projectId)) return;
     candidates.set(projectId, {
       projectId,
-      projectName: projectNames.get(projectId) ?? projectName ?? "Unknown",
+      projectName: projectNames.get(projectId) ?? projectName ?? unknownLabel,
       trafficLight: null,
     });
   };
@@ -127,15 +144,22 @@ interface LeadProductRecords {
   readonly priorities: WeeklyProductReport["priorities"];
 }
 
-function buildLeadProductReport(
-  section: LeadSection,
-  proj: LeadProductCandidate,
-  records: LeadProductRecords,
-  signals: {
+function buildLeadProductReport({
+  section,
+  proj,
+  records,
+  signals,
+  locale,
+}: {
+  readonly section: LeadSection;
+  readonly proj: LeadProductCandidate;
+  readonly records: LeadProductRecords;
+  readonly signals: {
     readonly escalations: WeeklyReportReadModel["escalations"];
     readonly hasOwnRedProductSignal: boolean;
-  },
-): WeeklyProductReport {
+  };
+  readonly locale: AppLocale;
+}): WeeklyProductReport {
   const status = trafficToProductStatus(proj.trafficLight);
   const attention = signals.escalations.find(
     (escalation) =>
@@ -149,7 +173,7 @@ function buildLeadProductReport(
     initials: initialsFromName(proj.projectName),
     name: proj.projectName,
     status,
-    statusLabel: statusLabel(status, "screen"),
+    statusLabel: statusLabel(status, "screen", locale),
     leads: shortNameFromName(section.authorName),
     ...(attention
       ? {
@@ -170,8 +194,10 @@ function buildLeadProductReport(
 // repeated under every lead; by-product scope uses mapWeeklyReport aggregates.
 export function mapWeeklyReportLeadGroups(
   api: WeeklyReportReadModel,
+  locale: AppLocale = "en",
 ): { id: string; name: string; products: WeeklyProductReport[] }[] {
   const projectNames = buildProjectNameMap(api.leadSections, api.portfolioOverview);
+  const unknownLabel = createTranslatorFor(locale, "headReports")("portfolio.unknown");
 
   return api.leadSections
     .map((section) => {
@@ -181,17 +207,21 @@ export function mapWeeklyReportLeadGroups(
           .filter((row) => row.type === "at_risk")
           .map((row) => row.productId),
       );
-      const itemsByProject = groupItemsByProject(single);
-      const risksByProject = groupRisksByProject(single, projectNames);
-      const decisionsByProject = groupDecisionsByProject(single, projectNames);
+      const itemsByProject = groupItemsByProject(single, locale);
+      const risksByProject = groupRisksByProject(single, projectNames, locale);
+      const decisionsByProject = groupDecisionsByProject(single, projectNames, locale);
       const prioritiesByProject = groupPrioritiesByProject(single);
 
-      const products: WeeklyProductReport[] = leadProductCandidates(section, projectNames)
+      const products: WeeklyProductReport[] = leadProductCandidates(
+        section,
+        projectNames,
+        unknownLabel,
+      )
         .map((proj) =>
-          buildLeadProductReport(
+          buildLeadProductReport({
             section,
             proj,
-            {
+            records: {
               items: itemsByProject.get(proj.projectId) ?? {
                 current: [],
                 next: [],
@@ -200,11 +230,12 @@ export function mapWeeklyReportLeadGroups(
               decisions: decisionsByProject.get(proj.projectId) ?? [],
               priorities: prioritiesByProject.get(proj.projectId) ?? [],
             },
-            {
+            signals: {
               escalations: api.escalations,
               hasOwnRedProductSignal: ownRedProducts.has(proj.projectId),
             },
-          ),
+            locale,
+          }),
         )
         .filter(reportHasContent);
 

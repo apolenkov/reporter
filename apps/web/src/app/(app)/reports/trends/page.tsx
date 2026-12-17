@@ -9,6 +9,7 @@ import { LeadSubmissionsTable } from "../../../../features/analytics/ui/lead-sub
 import { PeriodComparisonTable } from "../../../../features/analytics/ui/period-comparison.table";
 import { TrafficLightHistoryTable } from "../../../../features/analytics/ui/traffic-light-history.table";
 import { TrendsSection } from "../../../../features/analytics/ui/trends-section";
+import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import type {
   TRPCProcedureOutput,
@@ -75,10 +76,11 @@ function TrafficLightTrendsSection({
   history,
   historyData,
 }: Pick<TrendsQueries, "history" | "historyData">) {
+  const t = useTranslations("headDashboard");
   return (
     <TrendsSection
       headingId="trends-history-heading"
-      title="Traffic-light history"
+      title={t("trends.trafficLightTitle")}
       isError={history.isError}
       isLoading={history.isLoading}
       isRetrying={history.isFetching}
@@ -94,10 +96,11 @@ function TrafficLightTrendsSection({
 }
 
 function LeadSubmissionsTrendsSection({ velocity }: Pick<TrendsQueries, "velocity">) {
+  const t = useTranslations("headDashboard");
   return (
     <TrendsSection
       headingId="trends-submissions-heading"
-      title="Reporter submissions"
+      title={t("trends.submissionsTitle")}
       isError={velocity.isError}
       isLoading={velocity.isLoading}
       isRetrying={velocity.isFetching}
@@ -117,6 +120,7 @@ function PeriodComparisonTrendsSection({
   history,
   periodPair,
 }: Pick<TrendsQueries, "comparison" | "history" | "periodPair">) {
+  const t = useTranslations("headDashboard");
   const retry = () => {
     if (history.isError) void history.refetch().catch(() => undefined);
     if (comparison.isError) void comparison.refetch().catch(() => undefined);
@@ -125,10 +129,10 @@ function PeriodComparisonTrendsSection({
   return (
     <TrendsSection
       headingId="trends-comparison-heading"
-      title="Period comparison"
+      title={t("trends.comparisonTitle")}
       emptyMessage={
         !history.isLoading && !history.isError && periodPair === null
-          ? "At least two published periods are required for comparison."
+          ? t("trends.comparisonNeedTwo")
           : undefined
       }
       isError={history.isError || comparison.isError}
@@ -144,6 +148,7 @@ function PeriodComparisonTrendsSection({
 }
 
 export default function TrendsPage(): JSX.Element {
+  const t = useTranslations("headDashboard");
   const queries = useTrendsQueries();
 
   return (
@@ -154,11 +159,9 @@ export default function TrendsPage(): JSX.Element {
     >
       <header>
         <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-          Trends
+          {t("trends.title")}
         </h1>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          How project statuses and risks changed over recent periods.
-        </p>
+        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{t("trends.subtitle")}</p>
       </header>
       <TrafficLightTrendsSection {...queries} />
       <LeadSubmissionsTrendsSection velocity={queries.velocity} />

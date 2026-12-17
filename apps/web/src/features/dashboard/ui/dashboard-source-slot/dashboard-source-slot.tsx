@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
 import {
   DashboardPanelIssue,
@@ -25,12 +26,10 @@ interface DashboardSourceSlotProps {
 
 function sourceIssueDescription(
   source: DashboardSourceState,
-  requestTitle: string,
-  stalledTitle: string = requestTitle,
+  failedPrefix: string,
+  stalledMessage: string,
 ): string {
-  return source.isError
-    ? formatClientErrorMessage(`${requestTitle} request failed`, source.error)
-    : `${stalledTitle} is taking longer than expected.`;
+  return source.isError ? formatClientErrorMessage(failedPrefix, source.error) : stalledMessage;
 }
 
 export function DashboardSourceSlot({
@@ -40,12 +39,17 @@ export function DashboardSourceSlot({
   source,
   title,
 }: DashboardSourceSlotProps): JSX.Element | null {
+  const t = useTranslations("headDashboard");
   if (source.isError || source.stalled) {
     return (
       <DashboardPanelIssue
         kind={kind}
-        title={`${title} unavailable`}
-        description={sourceIssueDescription(source, title)}
+        title={t("panels.unavailable", { title })}
+        description={sourceIssueDescription(
+          source,
+          t("panels.requestFailed", { title }),
+          t("panels.stalled", { title }),
+        )}
         onRetry={source.retry}
       />
     );
@@ -58,13 +62,18 @@ export function DashboardActivityIssue({
 }: {
   readonly source: DashboardSourceState;
 }): JSX.Element | null {
+  const t = useTranslations("headDashboard");
   if (!source.isError && !source.stalled) return null;
   return (
     <DashboardPanelIssue
       kind="leads"
       testId="dashboard-activity-error"
-      title="Activity freshness unavailable"
-      description={sourceIssueDescription(source, "Activity", "Activity freshness")}
+      title={t("panels.activityUnavailable")}
+      description={sourceIssueDescription(
+        source,
+        t("panels.activityRequestFailed"),
+        t("panels.activityStalled"),
+      )}
       onRetry={source.retry}
     />
   );
@@ -77,10 +86,11 @@ export function DashboardReviewIssue({
   readonly ready: boolean;
   readonly source: DashboardSourceState;
 }): JSX.Element | null {
+  const t = useTranslations("headDashboard");
   if (!source.isError && !source.stalled) {
     return ready ? null : (
       <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
-        Loading review data…
+        {t("panels.reviewLoading")}
       </p>
     );
   }
@@ -88,8 +98,12 @@ export function DashboardReviewIssue({
     <DashboardPanelIssue
       kind="leads"
       testId="dashboard-review-error"
-      title="Review data unavailable"
-      description={sourceIssueDescription(source, "Review", "Review data")}
+      title={t("panels.reviewUnavailable")}
+      description={sourceIssueDescription(
+        source,
+        t("panels.reviewRequestFailed"),
+        t("panels.reviewStalled"),
+      )}
       onRetry={source.retry}
     />
   );

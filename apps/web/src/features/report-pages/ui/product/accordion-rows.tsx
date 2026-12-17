@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type {
   WeeklyReportDecision,
   WeeklyReportItem,
@@ -69,13 +70,15 @@ export function EscalationRow({
   readonly description: string;
   readonly severity: "blocked" | "at-risk";
 }): JSX.Element {
+  const t = useTranslations("headReports");
+  const tc = useTranslations("common");
   const isBlocked = severity === "blocked";
   const tone = severityRailTone(severity);
   return (
     <div className={ROW_GRID} data-accordion-row="escalation">
       <span className="min-h-[18px]" aria-hidden="true" />
       <Rail tone={tone} />
-      <Gutter stage="Flagged" owner="" />
+      <Gutter stage={t("accordion.flagged")} owner="" />
       <span className="pt-px text-[14.5px] leading-snug text-[var(--color-foreground)]">
         {description}
       </span>
@@ -94,7 +97,7 @@ export function EscalationRow({
                 }
           }
         >
-          {isBlocked ? "Blocked" : "At risk"}
+          {isBlocked ? tc("statuses.blocked") : tc("statuses.atRisk")}
         </span>
       </span>
     </div>
@@ -106,11 +109,12 @@ export function DecisionRow({
 }: {
   readonly decision: WeeklyReportDecision;
 }): JSX.Element {
+  const t = useTranslations("headReports");
   return (
     <div className={ROW_GRID} data-accordion-row="decision">
       <span className="min-h-[18px]" aria-hidden="true" />
       <Rail tone="var(--color-decisions-accent)" />
-      <Gutter stage="Decision" owner={decision.owner} />
+      <Gutter stage={t("accordion.decision")} owner={decision.owner} />
       <DecisionRecordContent decision={decision} />
       <span aria-hidden="true" />
     </div>

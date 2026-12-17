@@ -10,6 +10,7 @@ import {
 } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
 import { compareBySeverityThenName } from "../../../shared/lib/status/status-order";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
@@ -30,19 +31,15 @@ function StatusChange({
   readonly previous: CanonicalStatus;
   readonly current: CanonicalStatus;
 }) {
+  const t = useTranslations("headDashboard");
   if (previous === "empty" || current === "empty" || previous === current) return null;
   const recovered = CANONICAL_STATUS_PRECEDENCE[current] < CANONICAL_STATUS_PRECEDENCE[previous];
   return (
     <span className="ml-2 text-xs text-muted-foreground">
-      <span aria-hidden="true">{recovered ? "↑" : "↓"}</span> {recovered ? "Recovered" : "Slipped"}
+      <span aria-hidden="true">{recovered ? "↑" : "↓"}</span>{" "}
+      {recovered ? t("trends.recovered") : t("trends.slipped")}
     </span>
   );
-}
-
-function countNounPrefix(count: number, index: number): string {
-  if (index !== 0) return "";
-  if (count === 1) return "project ";
-  return "projects ";
 }
 
 function LatestPeriodSummary({
@@ -54,21 +51,28 @@ function LatestPeriodSummary({
   readonly rows: TrafficLightHistoryOutput["rows"];
   readonly index: number;
 }) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
   const counts = canonicalStatusSchema.options
     .map((status) => ({
       status,
       count: rows.filter((row) => trafficLightToCanonical(row.statuses[index]) === status).length,
     }))
     .filter(({ count }) => count > 0);
+  const formattedCounts = counts
+    .map(({ status, count }, i) => {
+      const label = statusLabel(status, "screen", locale).toLowerCase();
+      return i === 0
+        ? t("trends.summaryFirstItem", { count, status: label })
+        : t("trends.summaryOtherItem", { count, status: label });
+    })
+    .join(", ");
   return (
     <p className="mb-3 text-sm text-muted-foreground">
-      Period {formatPeriodRangeWithYear(period.periodStart, period.periodEnd)}:{" "}
-      {counts
-        .map(
-          ({ status, count }, i) =>
-            `${String(count)} ${countNounPrefix(count, i)}${statusLabel(status, "screen").toLowerCase()}`,
-        )
-        .join(", ")}
+      {t("trends.periodSummary", {
+        range: formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale),
+        counts: formattedCounts,
+      })}
     </p>
   );
 }
@@ -103,11 +107,13 @@ export function TrafficLightHistoryTable({
   rows,
   headingId,
 }: TrafficLightHistoryOutput & { readonly headingId: string }): JSX.Element {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
   const latestPeriod = periods.at(-1);
   if (latestPeriod === undefined || rows.length === 0) {
     return (
       <>
-        <p className="text-sm text-muted-foreground">No published periods in range.</p>
+        <p className="text-sm text-muted-foreground">{t("trends.noPublishedPeriods")}</p>
         <AnalyticsOmissionNotes periods={periods} />
       </>
     );
@@ -129,19 +135,19 @@ export function TrafficLightHistoryTable({
       <LatestPeriodSummary period={latestPeriod} rows={rows} index={latestIndex} />
       <AnalyticsTable
         headingId={headingId}
-        caption="Traffic-light history data"
+        caption={t("trends.historyCaption")}
         dataColumns={periods.length}
         showScrollHint={periods.length > 1}
       >
         <thead>
           <tr>
-            <StickyColumnHeader>Project</StickyColumnHeader>
+            <StickyColumnHeader>{t("trends.colProject")}</StickyColumnHeader>
             {displayPeriods.map(({ period, index }) => (
               <ColumnHeader
                 key={period.periodEnd}
                 className={index === latestIndex ? "bg-[var(--color-surface-muted)]" : ""}
               >
-                {formatPeriodRangeWithYear(period.periodStart, period.periodEnd)}
+                {formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale)}
               </ColumnHeader>
             ))}
           </tr>
