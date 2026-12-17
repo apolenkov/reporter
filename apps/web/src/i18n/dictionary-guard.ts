@@ -1,10 +1,7 @@
 // Repeatable dictionary integrity checks shared by the test suite. They are
 // deliberately pure so the same check can be exercised against corrupted input.
 
-const BYTES_PER_KIBIBYTE = 1024;
-const DICTIONARY_MAX_KIBIBYTES = 20;
-
-export const DICTIONARY_MAX_BYTES = DICTIONARY_MAX_KIBIBYTES * BYTES_PER_KIBIBYTE;
+export const DICTIONARY_MAX_BYTES = 20_000;
 
 export function flattenMessages(messages: unknown, prefix = ""): ReadonlyMap<string, string> {
   const entries = new Map<string, string>();
@@ -24,37 +21,134 @@ export function flattenMessages(messages: unknown, prefix = ""): ReadonlyMap<str
   return entries;
 }
 
-interface IcuScanState {
-  readonly depth: number;
-  readonly names: ReadonlySet<string>;
+const ICU_ARGUMENT_NAME = /^[A-Za-z_][\w.-]*/u;
+const ICU_BRANCH_TYPES = new Set(["plural", "select", "selectordinal"]);
+const ICU_SELECTOR_STOP = /[\s{},]/u;
+
+interface IcuArgumentHeader {
+  readonly name: string;
+  readonly type: string | undefined;
+  readonly styleStart: number | undefined;
+  readonly end: number;
 }
 
-function scanIcuChar(
-  state: IcuScanState,
-  char: string,
-  index: number,
-  message: string,
-): IcuScanState {
-  if (char === "{") {
-    const match = /^(\w+)/u.exec(message.slice(index + 1));
-    const names =
-      state.depth === 0 && match?.[1] !== undefined
-        ? new Set([...state.names, match[1]])
-        : state.names;
-    return { depth: state.depth + 1, names };
+// Apostrophes quote ICU syntax only before `{`, `}` or `#`; a prose apostrophe
+// such as "Won't" stays ordinary text.
+function findQuoteEnd(message: string, cursor: number): number {
+  const quote = message.indexOf("'", cursor);
+  if (quote === -1) return message.length;
+  if (message.charAt(quote + 1) === "'") return findQuoteEnd(message, quote + 2);
+  return quote + 1;
+}
+
+function skipIcuQuote(message: string, index: number): number {
+  const next = message.charAt(index + 1);
+  if (next === "'") return index + 2;
+  if (next !== "{" && next !== "}" && next !== "#") return index + 1;
+  return findQuoteEnd(message, index + 1);
+}
+
+function findBraceFrom(message: string, index: number, depth: number): number {
+  if (index >= message.length) return message.length;
+  const char = message.charAt(index);
+  if (char === "'") return findBraceFrom(message, skipIcuQuote(message, index), depth);
+  if (char === "{") return findBraceFrom(message, index + 1, depth + 1);
+  if (char === "}") return depth === 1 ? index : findBraceFrom(message, index + 1, depth - 1);
+  return findBraceFrom(message, index + 1, depth);
+}
+
+function findMatchingBrace(message: string, open: number): number {
+  return findBraceFrom(message, open, 0);
+}
+
+function skipWhitespace(message: string, start: number): number {
+  const match = /^\s*/u.exec(message.slice(start));
+  return start + (match?.[0].length ?? 0);
+}
+
+function readTypeAndStyle(message: string, name: string, cursor: number): IcuArgumentHeader | null {
+  const index = skipWhitespace(message, cursor);
+  const typeEnd = message.slice(index).search(/[,}]/u);
+  if (typeEnd === -1) return null;
+  const type = message.slice(index, index + typeEnd).trim();
+  const delimiter = index + typeEnd;
+  if (message.charAt(delimiter) === "}") {
+    return { name, type, styleStart: undefined, end: delimiter + 1 };
   }
-  if (char === "}") return { depth: Math.max(0, state.depth - 1), names: state.names };
-  return state;
+  return { name, type, styleStart: delimiter + 1, end: delimiter + 1 };
 }
 
-// Extracts only top-level ICU argument names; nested plural/select branch bodies
-// are ignored because they are value forms, not additional arguments.
+function readArgumentHeader(message: string, open: number): IcuArgumentHeader | null {
+  const cursor = skipWhitespace(message, open + 1);
+  const match = ICU_ARGUMENT_NAME.exec(message.slice(cursor));
+  if (match?.[0] === undefined) return null;
+  const name = match[0];
+  const afterName = skipWhitespace(message, cursor + name.length);
+  const delimiter = message.charAt(afterName);
+  if (delimiter === "}")
+    return { name, type: undefined, styleStart: undefined, end: afterName + 1 };
+  if (delimiter !== ",") return null;
+  return readTypeAndStyle(message, name, afterName + 1);
+}
+
+function skipBranchSeparators(message: string, start: number): number {
+  const index = skipWhitespace(message, start);
+  if (message.charAt(index) !== ",") return index;
+  return skipBranchSeparators(message, skipWhitespace(message, index + 1));
+}
+
+function selectorEnd(message: string, start: number): number {
+  const offset = message.slice(start).search(ICU_SELECTOR_STOP);
+  return offset === -1 ? message.length : start + offset;
+}
+
+function collectBranchBodies(message: string, start: number, names: Set<string>): number {
+  const index = skipBranchSeparators(message, start);
+  if (index >= message.length) return message.length;
+  if (message.charAt(index) === "}") return index + 1;
+  const tokenEnd = selectorEnd(message, index);
+  const selector = message.slice(index, tokenEnd);
+  if (selector.length === 0) return collectBranchBodies(message, index + 1, names);
+  if (selector.startsWith("offset:")) return collectBranchBodies(message, tokenEnd, names);
+  const open = skipWhitespace(message, tokenEnd);
+  if (message.charAt(open) !== "{") return open;
+  const close = findMatchingBrace(message, open);
+  collectIcuNames(message.slice(open + 1, close), names);
+  return collectBranchBodies(message, close + 1, names);
+}
+
+function collectArgumentsFromOpen(message: string, open: number, names: Set<string>): number {
+  const header = readArgumentHeader(message, open);
+  if (header === null) return open + 1;
+  names.add(header.name);
+  if (header.styleStart === undefined || header.type === undefined) return header.end;
+  if (ICU_BRANCH_TYPES.has(header.type)) {
+    return collectBranchBodies(message, header.styleStart, names);
+  }
+  return findMatchingBrace(message, open) + 1;
+}
+
+function collectFrom(message: string, start: number, names: Set<string>): void {
+  const open = message.indexOf("{", start);
+  if (open === -1) return;
+  const quote = message.indexOf("'", start);
+  if (quote !== -1 && quote < open) {
+    collectFrom(message, skipIcuQuote(message, quote), names);
+    return;
+  }
+  collectFrom(message, collectArgumentsFromOpen(message, open, names), names);
+}
+
+function collectIcuNames(message: string, names: Set<string>): void {
+  collectFrom(message, 0, names);
+}
+
+// Extracts every ICU argument, including variables nested inside plural,
+// selectordinal and select branch bodies.
 export function icuArguments(message: string): ReadonlySet<string> {
-  const indexes = Array.from({ length: message.length }, (_, index) => index);
-  return indexes.reduce<IcuScanState>(
-    (state, index) => scanIcuChar(state, message.charAt(index), index, message),
-    { depth: 0, names: new Set<string>() },
-  ).names;
+  const names = new Set<string>();
+  collectIcuNames(message, names);
+  return names;
 }
 
 function sameSet(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
@@ -76,10 +170,10 @@ export interface DictionaryArea {
 function sizeErrors(area: DictionaryArea): readonly string[] {
   const errors: string[] = [];
   if (area.ruBytes >= DICTIONARY_MAX_BYTES) {
-    errors.push(`ru/${area.area}.json is ${String(area.ruBytes)} bytes (must be < 20 KB)`);
+    errors.push(`ru/${area.area}.json is ${String(area.ruBytes)} bytes (must be < 20,000 bytes)`);
   }
   if (area.enBytes >= DICTIONARY_MAX_BYTES) {
-    errors.push(`en/${area.area}.json is ${String(area.enBytes)} bytes (must be < 20 KB)`);
+    errors.push(`en/${area.area}.json is ${String(area.enBytes)} bytes (must be < 20,000 bytes)`);
   }
   return errors;
 }

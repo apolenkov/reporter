@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import type { CreateSeed } from "../../../shared/hooks/dialogs/editable-list-dialog.types";
 import type { ItemColumn } from "../model/lead-submit-readiness/next-week-columns";
 
@@ -20,6 +21,7 @@ export function BoardColumnHeader({
   showProductAdd,
   onAdd,
 }: BoardColumnHeaderProps): JSX.Element {
+  const t = useTranslations("leadBoard");
   const showAdd = !readOnly && (col.parent.kind === "activity" || showProductAdd);
   return (
     <div className="mb-3 flex min-w-0 items-center gap-2">
@@ -40,9 +42,9 @@ export function BoardColumnHeader({
                 : { productId: col.parent.id },
             )
           }
-          aria-label={`Add item to ${col.productName}`}
+          aria-label={t("board.addItemTo", { name: col.productName })}
         >
-          + Add
+          {t("board.addShort")}
         </button>
       )}
     </div>

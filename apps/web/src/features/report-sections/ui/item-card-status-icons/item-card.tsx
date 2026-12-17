@@ -7,7 +7,11 @@ import { deriveCardStatus } from "../../model/item-card-status";
 import type { StatusBadge } from "../../model/item-card-style";
 import { cardContainerStyle, STATUS_BADGE } from "../../model/item-card-style";
 import { deriveItemCardStageTags } from "../../model/stage-ownership/stage-tags";
-import type { KanbanItem, RiskEntry } from "../../model/status-overview-next-step/types";
+import type {
+  ItemStatus,
+  KanbanItem,
+  RiskEntry,
+} from "../../model/status-overview-next-step/types";
 import { ItemCardActions } from "../item-card-actions";
 import { ItemCardBadges } from "../item-card-badges";
 import { ItemCardStageTagsRow } from "../item-card-stage-tags";
@@ -49,6 +53,7 @@ export function ItemCard(props: ItemCardProps): JSX.Element {
       <ItemCardHeaderRow
         {...props}
         badge={badge}
+        displayStatus={displayStatus}
         alarmLocked={alarmLocked}
         lockAuthorName={lockAuthorName}
         locked={locked}
@@ -67,6 +72,7 @@ export function ItemCard(props: ItemCardProps): JSX.Element {
 // The status/action row opts out of flex shrink; the body region below flexes.
 interface ItemCardHeaderRowProps extends ItemCardProps {
   readonly badge: StatusBadge;
+  readonly displayStatus: ItemStatus;
   readonly alarmLocked: boolean;
   readonly lockAuthorName: string | undefined;
   readonly locked: boolean;
@@ -74,11 +80,12 @@ interface ItemCardHeaderRowProps extends ItemCardProps {
 }
 
 function ItemCardHeaderRow(props: ItemCardHeaderRowProps) {
-  const { item, badge, alarmLocked, lockAuthorName, publishedLocked } = props;
+  const { item, badge, displayStatus, alarmLocked, lockAuthorName, publishedLocked } = props;
   return (
     <div className="mb-2 flex min-w-0 shrink-0 flex-wrap items-start justify-between gap-2 md:flex-nowrap">
       <ItemCardBadges
         badge={badge}
+        displayStatus={displayStatus}
         alarmLocked={alarmLocked}
         lockAuthorName={lockAuthorName}
         priorityRank={item.priorityRank}

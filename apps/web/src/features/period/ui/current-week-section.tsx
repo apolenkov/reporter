@@ -2,6 +2,7 @@
 
 import { type JSX, useRef } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { createEditableListHandlers } from "../../../shared/hooks/dialogs/create-editable-list-handlers";
 import { useEditableListDialog } from "../../../shared/hooks/dialogs/use-editable-list-dialog";
 import type { KanbanItem, Product } from "../../report-sections";
@@ -59,11 +60,12 @@ function CurrentWeekEmptyState({
   readonly defaultProduct: Product | undefined;
   readonly onCreate: (seed: { productId: string }) => void;
 }) {
+  const t = useTranslations("leadBoard");
   return (
     <BoardEmptyState
       readOnly={readOnly}
-      readOnlyLabel="No current-week items."
-      editableLabel="No current-week items yet."
+      readOnlyLabel={t("board.noCurrentReadOnly")}
+      editableLabel={t("board.noCurrentEditable")}
       addButton={
         !readOnly && (
           <AddItemButton
@@ -90,6 +92,7 @@ function ScrollFadeOverlay() {
 }
 
 export function CurrentWeekSection(props: CurrentWeekSectionProps): JSX.Element {
+  const t = useTranslations("leadBoard");
   const { items, products, activities } = props;
   const { readOnly = false, addSignal = 0 } = props;
 
@@ -137,7 +140,7 @@ export function CurrentWeekSection(props: CurrentWeekSectionProps): JSX.Element 
         ref={scrollRef}
         tabIndex={0}
         role="group"
-        aria-label="Current week items"
+        aria-label={t("board.currentWeekItems")}
         className="max-md:max-h-none max-md:overflow-visible md:max-h-[420px] md:overflow-y-auto"
         style={{ scrollbarWidth: "thin" }}
       >

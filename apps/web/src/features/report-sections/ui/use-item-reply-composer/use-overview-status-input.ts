@@ -3,6 +3,7 @@
 import type { ItemWorkflowStatus } from "@weeklyreport/shared";
 import { useEffect, useRef, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { statusInputKind } from "../../model/item-status/item-status";
 import type { ItemStatusInput } from "../../model/lead-actions/lead-item-status-patch";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
@@ -36,9 +37,40 @@ function useStatusFocusReturn() {
   };
   return { mounted, returnFocus };
 }
-function statusFailure(error: unknown): string {
-  return error instanceof Error ? error.message : "The status could not be saved. Try again.";
+
+// A fallback failure keeps its dictionary key so a language switch retranslates
+// the visible error along with the open form; server text stays verbatim.
+type StatusError =
+  { readonly kind: "fallback" } | { readonly kind: "message"; readonly text: string };
+
+function errorFromThrown(error: unknown): StatusError {
+  return error instanceof Error && error.message.trim().length > 0
+    ? { kind: "message", text: error.message }
+    : { kind: "fallback" };
 }
+
+function errorFromResult(result: string): StatusError {
+  return result.trim().length > 0 ? { kind: "message", text: result } : { kind: "fallback" };
+}
+
+function statusLockReason(
+  asking: StatusLockAsking,
+  busy: boolean,
+  t: AppTranslator<"leadBoard">,
+): string | null {
+  if (asking !== null) return t("status.lockOpenInput");
+  return busy ? t("status.saving") : null;
+}
+
+function statusErrorText(
+  errorState: StatusError | null,
+  t: AppTranslator<"leadBoard">,
+): string | null {
+  if (errorState === null) return null;
+  if (errorState.kind === "fallback") return t("status.saveFailed");
+  return errorState.text;
+}
+
 async function sendStatus(
   handler: NonNullable<ActionProps["onSetStatus"]>,
   item: StatusOverviewItem,
@@ -54,12 +86,6 @@ async function sendStatus(
 }
 
 type StatusLockAsking = "paused" | "done" | null;
-
-function statusLockReason(asking: StatusLockAsking, busy: boolean): string | null {
-  if (asking !== null)
-    return "Save or cancel the open status input before choosing another status.";
-  return busy ? "Saving the status…" : null;
-}
 
 interface OverviewStatusInput {
   readonly asking: StatusLockAsking;
@@ -80,9 +106,10 @@ export function useOverviewStatusInput(
   item: StatusOverviewItem,
   onSetStatus: ActionProps["onSetStatus"],
 ): OverviewStatusInput {
+  const t = useTranslations("leadBoard");
   const [asking, setAsking] = useState<StatusLockAsking>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<StatusError | null>(null);
   const running = useRef(false);
   const origin = useRef<string | undefined>(undefined);
   const { mounted, returnFocus } = useStatusFocusReturn();
@@ -90,7 +117,7 @@ export function useOverviewStatusInput(
     if (!onSetStatus || running.current) return;
     running.current = true;
     setBusy(true);
-    setError(null);
+    setErrorState(null);
     const focusKey = origin.current;
     try {
       const result = await sendStatus(onSetStatus, item, status, {
@@ -98,14 +125,14 @@ export function useOverviewStatusInput(
         input,
       });
       if (mounted.current) {
-        if (typeof result === "string") setError(result);
+        if (typeof result === "string") setErrorState(errorFromResult(result));
         else {
           setAsking(null);
           returnFocus(focusKey);
         }
       }
     } catch (error_) {
-      if (mounted.current) setError(statusFailure(error_));
+      if (mounted.current) setErrorState(errorFromThrown(error_));
     } finally {
       running.current = false;
       if (mounted.current) setBusy(false);
@@ -113,7 +140,8 @@ export function useOverviewStatusInput(
   };
   // The status menu stays closed to new choices while an input is open or a
   // write is running; the reason is shown where the choices are.
-  const lockReason = statusLockReason(asking, busy);
+  const lockReason = statusLockReason(asking, busy, t);
+  const error = statusErrorText(errorState, t);
   return {
     asking,
     busy,
@@ -122,7 +150,7 @@ export function useOverviewStatusInput(
     choose: (_item: StatusOverviewItem, status: ItemWorkflowStatus, focusKey?: string) => {
       if (running.current || item.statusRiskText || asking !== null) return;
       origin.current = focusKey;
-      setError(null);
+      setErrorState(null);
       const input = statusInputKind(item, status);
       if (input === null) void record(status);
       else setAsking(input);
@@ -132,7 +160,7 @@ export function useOverviewStatusInput(
     cancel: () => {
       if (running.current) return;
       setAsking(null);
-      setError(null);
+      setErrorState(null);
       returnFocus(origin.current);
     },
   };

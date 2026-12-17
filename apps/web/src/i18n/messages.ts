@@ -1,6 +1,7 @@
 import type { AppLocale } from "./config";
 import enCommon from "./messages/en/common.json";
 import enGuided from "./messages/en/guided.json";
+import enLeadBoard from "./messages/en/lead-board.json";
 import enLeadErrors from "./messages/en/lead-errors.json";
 import enLeadHeader from "./messages/en/lead-header.json";
 import enLeadOverview from "./messages/en/lead-overview.json";
@@ -10,6 +11,7 @@ import enLeadShell from "./messages/en/lead-shell.json";
 import enNav from "./messages/en/nav.json";
 import ruCommon from "./messages/ru/common.json";
 import ruGuided from "./messages/ru/guided.json";
+import ruLeadBoard from "./messages/ru/lead-board.json";
 import ruLeadErrors from "./messages/ru/lead-errors.json";
 import ruLeadHeader from "./messages/ru/lead-header.json";
 import ruLeadOverview from "./messages/ru/lead-overview.json";
@@ -21,6 +23,7 @@ import ruNav from "./messages/ru/nav.json";
 const ruMessages = {
   common: ruCommon,
   guided: ruGuided,
+  leadBoard: ruLeadBoard,
   nav: ruNav,
   leadHeader: ruLeadHeader,
   leadOverview: ruLeadOverview,
@@ -39,6 +42,7 @@ type MessageShape<T> = {
 const enMessages: MessageShape<Messages> = {
   common: enCommon,
   guided: enGuided,
+  leadBoard: enLeadBoard,
   nav: enNav,
   leadHeader: enLeadHeader,
   leadOverview: enLeadOverview,

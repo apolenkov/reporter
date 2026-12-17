@@ -10,6 +10,7 @@ import { WebVitalsReporter } from "../features/telemetry/ui/web-vitals-reporter"
 import { resolveLocale } from "../i18n/config";
 import { messagesForLocale } from "../i18n/messages";
 import { I18nProvider } from "../i18n/provider";
+import { SkipToContentLink } from "../i18n/skip-to-content-link";
 import { TRPCProvider } from "../shared/lib/trpc/trpc-provider";
 import { getOrgPublic } from "../shared/server/organization/get-org-public";
 import { QueryErrorBoundary } from "../shared/ui/auth-runtime/error-boundary";
@@ -53,13 +54,8 @@ export default async function RootLayout({ children }: RootLayoutProps): Promise
       className={`${literata.variable} ${onest.variable}`}
     >
       <body className="min-h-svh bg-background font-sans antialiased tracking-[-0.01em]">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-[var(--radius-pill)] focus:bg-[var(--color-primary)] focus:px-4 focus:py-2 focus:text-[var(--color-primary-foreground)] focus:outline-none"
-        >
-          {messagesForLocale(locale).common.skipToContent}
-        </a>
         <I18nProvider initialLocale={locale}>
+          <SkipToContentLink />
           <TRPCProvider>
             <QueryErrorBoundary>{children}</QueryErrorBoundary>
           </TRPCProvider>

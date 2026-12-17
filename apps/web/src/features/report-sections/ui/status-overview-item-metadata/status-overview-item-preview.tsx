@@ -57,6 +57,7 @@ interface RecordLineState {
 
 function useRecordLine(props: ActionProps): RecordLineState {
   const { item, onEditItem, onEditItemText } = props;
+  const locale = useAppLocale();
   const { active, submitted } = useContext(OverviewRecordContext);
   const editor = active?.source === item.source && active.id === item.recordId ? active : null;
   const dirty = useSyncExternalStore(
@@ -94,7 +95,7 @@ function useRecordLine(props: ActionProps): RecordLineState {
     editable,
     openRecord,
     openDiscussion,
-    moveReason: overviewMoveReason(item, props.occupied ?? false),
+    moveReason: overviewMoveReason(item, props.occupied ?? false, locale),
   };
 }
 type LineProps = ActionProps & { line: RecordLineState };
