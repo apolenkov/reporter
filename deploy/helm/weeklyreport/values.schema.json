@@ -378,6 +378,9 @@
               "type": "string",
               "minLength": 1
             },
+            "EMAIL_LOCALE": {
+              "enum": ["ru", "en"]
+            },
             "KEYCLOAK_SAML_CALLBACK_URL": {
               "type": "string",
               "minLength": 1

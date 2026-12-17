@@ -1,5 +1,7 @@
-// Letters go out in Russian; the English copy stays available to the caller.
-export type EmailLocale = "ru" | "en";
+import type { AppLocale } from "@weeklyreport/shared";
+
+// Letters go out in Russian by default; EMAIL_LOCALE selects ru or en.
+export type EmailLocale = AppLocale;
 
 interface DeadlineCopyProps {
   readonly leadName: string;

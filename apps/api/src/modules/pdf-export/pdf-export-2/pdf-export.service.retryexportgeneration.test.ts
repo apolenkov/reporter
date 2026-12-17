@@ -51,6 +51,7 @@ describe("retryExportGeneration", () => {
         jobId: job.jobId,
         generation: 2,
         requestedBy: requesterSession.userId,
+        locale: "ru",
       },
       {},
     );
@@ -362,5 +363,53 @@ describe("retryExportGeneration", () => {
       status: "recovery_required",
       generation: 2,
     });
+  });
+
+  it("preserves English locale from the durable row on retry even with no queue job", async () => {
+    const repository = createRepository(publishedReport);
+    const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
+    const service = createPdfExportService(repository, undefined, queue);
+    const job = await service.requestPdfExport(reportId, requesterSession, "head", "en");
+    await service.markExportFailed(job.jobId, job.generation, "render crashed");
+    queue.enqueue.mockClear();
+
+    const outcome = await service.retryExportGeneration({
+      jobId: job.jobId,
+      expectedGeneration: 1,
+    });
+
+    expect(outcome).toBe("retried");
+    expect(queue.enqueue).toHaveBeenCalledExactlyOnceWith(
+      {
+        reportId,
+        jobId: job.jobId,
+        generation: 2,
+        requestedBy: requesterSession.userId,
+        locale: "en",
+      },
+      {},
+    );
+  });
+
+  it("preserves English locale when retrying a quarantined recovery_required row", async () => {
+    const repository = createRepository(publishedReport);
+    const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
+    const service = createPdfExportService(repository, undefined, queue);
+    const job = await seedExportJob(repository, { status: "recovery_required" }, "en");
+
+    const outcome = await service.retryExportGeneration({
+      jobId: job.jobId,
+      expectedGeneration: 1,
+    });
+
+    expect(outcome).toBe("retried");
+    expect(queue.enqueue).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        jobId: job.jobId,
+        generation: 2,
+        locale: "en",
+      }),
+      {},
+    );
   });
 });

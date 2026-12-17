@@ -11,7 +11,7 @@ import { type PdfExportJob, pdfExportJobSchema } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { I18nProvider } from "../../../i18n/provider";
+import { I18nProvider, useSetAppLocale } from "../../../i18n/provider";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
@@ -417,5 +417,70 @@ describe("ExportPdfButton", () => {
     expect(screen.getByTestId("export-pdf-disabled-caption")).toHaveTextContent(
       "Доступно после публикации",
     );
+  });
+
+  it("sends the active UI locale and clears the fallback link on locale switch", async () => {
+    const qc = makeQueryClient();
+    const { proxy, captured } = createMockTRPC([
+      { path: ["pdfExport", "request"], mutation: true },
+      { path: ["pdfExport", "status"], query: COMPLETED_STATUS },
+    ]);
+    const statusProcedure = proxy.pdfExport.status;
+    const baseQueryOptions = statusProcedure.queryOptions;
+    Object.defineProperty(statusProcedure, "queryOptions", {
+      configurable: true,
+      value: (
+        input: Parameters<typeof baseQueryOptions>[0],
+        queryOptions?: Parameters<typeof baseQueryOptions>[1],
+      ) => ({
+        ...baseQueryOptions(input),
+        ...queryOptions,
+      }),
+    });
+    expectDefined(captured["pdfExport.request"]).mutationFn.mockResolvedValue({
+      jobId: JOB_ID,
+    });
+
+    function LocaleToggle() {
+      const setLocale = useSetAppLocale();
+      return (
+        <button type="button" onClick={() => setLocale("en")}>
+          Switch to EN
+        </button>
+      );
+    }
+
+    render(
+      <I18nProvider initialLocale="ru">
+        <QueryClientProvider client={qc}>
+          <TRPCProxyContext.Provider value={proxy}>
+            <LocaleToggle />
+            <ExportPdfButton reportId={REPORT_ID} periodStatus="published" />
+          </TRPCProxyContext.Provider>
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Выгрузить PDF" }));
+    expect(expectDefined(captured["pdfExport.request"]).calls).toEqual([
+      { reportId: REPORT_ID, locale: "ru" },
+    ]);
+    expect(await screen.findByRole("link", { name: "Скачать PDF" })).toHaveAttribute(
+      "href",
+      ARTIFACT_URL,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Switch to EN" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: "Download PDF" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Скачать PDF" })).toBeNull();
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Export PDF" }));
+    expect(expectDefined(captured["pdfExport.request"]).calls).toEqual([
+      { reportId: REPORT_ID, locale: "ru" },
+      { reportId: REPORT_ID, locale: "en" },
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 import type { PdfExportJob } from "@weeklyreport/shared";
-import { AUTH_COOKIE_NAME } from "@weeklyreport/shared";
+import { AUTH_COOKIE_NAME, LOCALE_COOKIE } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { expectDefined } from "../../test-utils/expect-defined.js";
@@ -106,6 +106,7 @@ describe("PdfExportService — contract tests", () => {
             jobId: job.jobId,
             generation: 1,
             requestedBy: requesterSession.userId,
+            locale: "ru",
           },
           {},
         );
@@ -321,6 +322,14 @@ describe("PdfExportService — contract tests", () => {
             httpOnly: true,
             sameSite: "Lax",
           },
+          {
+            name: LOCALE_COOKIE,
+            value: "ru",
+            domain: "reports.example.com",
+            path: "/",
+            httpOnly: false,
+            sameSite: "Lax",
+          },
         ]);
       } finally {
         if (originalBaseUrl === undefined) {
@@ -382,6 +391,7 @@ describe("pdf-export job-state mapping", () => {
       reportId,
       status: "pending",
       generation: 1,
+      locale: "ru",
       templateVersion: "phase-2-pdf-v1",
       filePath: null,
       checksum: null,

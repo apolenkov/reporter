@@ -138,16 +138,19 @@ describe("EmailReminderProcessor.processJob", () => {
 
     await (processor as unknown as ProcessorTestSeam).processJob(createMockJob(staleJobA));
 
-    expect(renderEmail).toHaveBeenCalledWith({
-      kind: "deadline",
-      props: {
-        leadName: durablePayloadB.leadName,
-        reportPeriod: durablePayloadB.reportPeriod,
-        deadlineIso: durablePayloadB.deadlineIso,
-        sectionUrl: durablePayloadB.sectionUrl,
-        organization: durablePayloadB.organization,
+    expect(renderEmail).toHaveBeenCalledWith(
+      {
+        kind: "deadline",
+        props: {
+          leadName: durablePayloadB.leadName,
+          reportPeriod: durablePayloadB.reportPeriod,
+          deadlineIso: durablePayloadB.deadlineIso,
+          sectionUrl: durablePayloadB.sectionUrl,
+          organization: durablePayloadB.organization,
+        },
       },
-    });
+      "ru",
+    );
     expect(mockEmail.sendMailMultipart).toHaveBeenCalledWith(
       durablePayloadB.recipientEmail,
       {

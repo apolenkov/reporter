@@ -363,6 +363,19 @@ describe("envSchema — no defaults, every product var required", () => {
     expect(envSchema.safeParse(COMPLETE).success).toBe(true);
   });
 
+  it("treats EMAIL_LOCALE as optional and accepts only ru or en", () => {
+    expect(envSchema.parse(COMPLETE).EMAIL_LOCALE).toBeUndefined();
+    expect(envSchema.parse({ ...COMPLETE, EMAIL_LOCALE: "ru" }).EMAIL_LOCALE).toBe("ru");
+    expect(envSchema.parse({ ...COMPLETE, EMAIL_LOCALE: "en" }).EMAIL_LOCALE).toBe("en");
+  });
+
+  it.each(["de", "EN", "ru-RU", "", " "] as const)(
+    "rejects an invalid EMAIL_LOCALE (%j)",
+    (EMAIL_LOCALE) => {
+      expect(envSchema.safeParse({ ...COMPLETE, EMAIL_LOCALE }).success).toBe(false);
+    },
+  );
+
   it.each(["0", "-1", "1.5", "not-a-number"] as const)(
     "rejects a malformed DLQ_ALERT_THRESHOLD (%s)",
     (value) => {

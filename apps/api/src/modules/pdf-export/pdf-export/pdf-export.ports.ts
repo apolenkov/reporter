@@ -1,4 +1,5 @@
 import type {
+  AppLocale,
   AssembledReport,
   PdfExportJob,
   PublishedReportSnapshot,
@@ -18,6 +19,9 @@ export interface PdfExportEnqueueInput {
   // Non-credential requester identity; the worker mints a short-lived render
   // token from it at execution time, never from a persisted credential.
   readonly requestedBy: string;
+  // Render locale frozen at request time; recovery retries source it from the
+  // durable export row rather than from Redis.
+  readonly locale: AppLocale;
 }
 
 export interface PdfExportEnqueuer {
@@ -53,7 +57,7 @@ export interface PdfRenderer {
   readonly render: (input: PdfRenderRequest) => Promise<Buffer>;
 }
 
-export type PdfExportJobRecord = PdfExportJob & { requestedBy: string };
+export type PdfExportJobRecord = PdfExportJob & { requestedBy: string; locale: AppLocale };
 
 /** The non-credential identity every durable mutation binds against. */
 export interface PdfExportJobIdentity {
@@ -118,6 +122,7 @@ export interface PdfExportRepository {
     job: PdfExportJob,
     requestedBy: string,
     publicationSnapshot: AssembledReport,
+    locale?: AppLocale,
   ) => Promise<PdfExportJob>;
   readonly getPublishedReportForJob: (jobId: string) => Promise<PublishedReportSnapshot | null>;
   readonly getExportJob: (jobId: string) => Promise<PdfExportJobRecord | null>;

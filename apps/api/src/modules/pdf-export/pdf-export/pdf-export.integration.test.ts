@@ -246,6 +246,7 @@ describe("PdfExportPrismaRepository (integration)", () => {
           reportId: testData.report.id,
           generation: 2,
           requestedBy: testData.head.id,
+          locale: "ru",
         },
         {},
       );
@@ -262,9 +263,10 @@ describe("PdfExportPrismaRepository (integration)", () => {
         checksum: null,
         error: null,
       });
-      // Publication, requester, and template provenance are immutable.
+      // Publication, requester, locale, and template provenance are immutable.
       expect(advanced.reportId).toBe(testData.report.id);
       expect(advanced.requestedBy).toBe(testData.head.id);
+      expect(advanced.locale).toBe("ru");
       expect(advanced.templateVersion).toBe("phase-2-pdf-v1");
       expect(advanced.publicationAt.getTime()).toBe(before.publicationAt.getTime());
       expect(advanced.publicationSnapshot).toEqual(before.publicationSnapshot);
@@ -368,6 +370,7 @@ describe("PDF enqueue — service against real Prisma repo", () => {
       jobId: string;
       generation: number;
       requestedBy: string;
+      locale: string;
     }
     const enqueued: EnqueuedJob[] = [];
     const fakeQueue = {
@@ -406,6 +409,7 @@ describe("PDF enqueue — service against real Prisma repo", () => {
     // The durable payload must not carry a bearer credential — the worker
     // mints the short-lived render token from this identity at execution time.
     expect(expectDefined(enqueued[0]).requestedBy).toBe(testData.head.id);
+    expect(expectDefined(enqueued[0]).locale).toBe("ru");
     const serialized = JSON.stringify(enqueued[0]);
     expect(serialized).not.toContain("authToken");
     expect(serialized).not.toMatch(/eyJ/);

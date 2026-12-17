@@ -58,6 +58,7 @@ api:
     SMTP_HOST: smtp.example.com
     SMTP_PORT: "587"
     SMTP_FROM: weeklyreport@example.com
+    EMAIL_LOCALE: ru
     KEYCLOAK_SAML_CALLBACK_URL: https://reports.example.com/auth/saml/callback
     KEYCLOAK_SAML_ENTRY_POINT: https://sso.example.com/realms/example/protocol/saml
     KEYCLOAK_SAML_ISSUER: weeklyreport

@@ -43,6 +43,7 @@ export interface PdfExportRow {
   reportId: string;
   status: string;
   generation: number;
+  locale: string;
   templateVersion: string;
   filePath: string | null;
   checksum: string | null;
@@ -58,6 +59,7 @@ export function exportRow(overrides: Partial<PdfExportRow> = {}): PdfExportRow {
     reportId: REPORT_ID,
     status: "pending",
     generation: 1,
+    locale: "ru",
     templateVersion: "phase-2-pdf-v1",
     filePath: null,
     checksum: null,

@@ -89,6 +89,7 @@ export const retryExportGeneration = async (
         outcome: "retried" as const,
         reportId: job.reportId,
         requestedBy: job.requestedBy,
+        locale: job.locale,
       };
     }
     return {
@@ -109,6 +110,7 @@ export const retryExportGeneration = async (
     reportId: transition.reportId,
     generation: expectedGeneration + 1,
     requestedBy: transition.requestedBy,
+    locale: transition.locale,
   });
   deps.logger.info(
     dispatched

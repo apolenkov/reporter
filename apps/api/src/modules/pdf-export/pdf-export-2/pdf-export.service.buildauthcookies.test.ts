@@ -1,4 +1,4 @@
-import { AUTH_COOKIE_NAME } from "@weeklyreport/shared";
+import { AUTH_COOKIE_NAME, LOCALE_COOKIE } from "@weeklyreport/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type PdfExportEnqueueInput } from "../pdf-export/pdf-export.ports.js";
@@ -23,13 +23,36 @@ afterEach(() => {
 });
 
 describe("buildAuthCookies", () => {
-  it("uses the canonical session cookie name", () => {
+  it("uses the canonical session and Russian default locale cookies", () => {
     const service = createPdfExportService(createRepository(publishedReport));
     const cookies = service.buildAuthCookies("test-jwt-token");
 
-    expect(cookies).toHaveLength(1);
+    expect(cookies).toHaveLength(2);
     expect(cookies[0]?.name).toBe(AUTH_COOKIE_NAME);
     expect(cookies[0]?.value).toBe("test-jwt-token");
+    expect(cookies[1]).toEqual({
+      name: LOCALE_COOKIE,
+      value: "ru",
+      domain: "localhost",
+      path: "/",
+      httpOnly: false,
+      sameSite: "Lax",
+    });
+  });
+
+  it("sets the locale cookie to en when English render locale is requested", () => {
+    const service = createPdfExportService(createRepository(publishedReport));
+    const cookies = service.buildAuthCookies("test-jwt-token", "en");
+
+    expect(cookies).toHaveLength(2);
+    expect(cookies[1]).toEqual({
+      name: LOCALE_COOKIE,
+      value: "en",
+      domain: "localhost",
+      path: "/",
+      httpOnly: false,
+      sameSite: "Lax",
+    });
   });
 
   it("sets httpOnly to true for security", () => {
@@ -311,6 +334,7 @@ describe("requestPdfExport initial dispatch", () => {
         jobId: job.jobId,
         generation: 1,
         requestedBy: requesterSession.userId,
+        locale: "ru",
       },
       {},
     );
@@ -391,5 +415,23 @@ describe("requestPdfExport initial dispatch", () => {
     await expect(
       service.getPdfExportStatus(job.jobId, requesterSession.userId),
     ).resolves.toMatchObject({ status: "queued", generation: 1 });
+  });
+
+  it("enqueues the explicit English locale when requested", async () => {
+    const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
+    const service = createPdfExportService(createRepository(publishedReport), undefined, queue);
+
+    const job = await service.requestPdfExport(reportId, requesterSession, "head", "en");
+
+    expect(queue.enqueue).toHaveBeenCalledExactlyOnceWith(
+      {
+        reportId,
+        jobId: job.jobId,
+        generation: 1,
+        requestedBy: requesterSession.userId,
+        locale: "en",
+      },
+      {},
+    );
   });
 });

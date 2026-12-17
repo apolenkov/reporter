@@ -9,6 +9,7 @@ import { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import {
   PdfExportDomainError,
   PdfExportStateConflictError,
+  UnsupportedPdfExportLocaleError,
   UnsupportedPdfExportStatusError,
 } from "./pdf-export.job-state.js";
 import { PdfExportPrismaRepository } from "./pdf-export.prisma-repository";
@@ -117,6 +118,7 @@ describe("PdfExportPrismaRepository", () => {
       reportId: REPORT_ID,
       status: "paused",
       generation: 1,
+      locale: "ru",
       templateVersion: "phase-2-pdf-v1",
       filePath: null,
       checksum: null,
@@ -152,7 +154,23 @@ describe("PdfExportPrismaRepository", () => {
       status: "recovery_required",
       generation: 3,
       requestedBy: AUTHOR_ID,
+      locale: "ru",
     });
+  });
+
+  it("fails loud when the database returns an unsupported export locale", async () => {
+    const findUnique = vi.fn().mockResolvedValue(exportRow({ locale: "de" }));
+    const prisma = {
+      pdfExportJob: { findUnique },
+    } as unknown as PrismaService;
+    const repo = new PdfExportPrismaRepository(prisma);
+
+    await expect(repo.getExportJob(EXPORT_JOB_ID)).rejects.toEqual(
+      expect.objectContaining({
+        name: UnsupportedPdfExportLocaleError.name,
+        message: "Unsupported PDF export database locale: de",
+      }),
+    );
   });
 });
 
@@ -178,6 +196,7 @@ describe("PdfExportPrismaRepository template provenance", () => {
       reportId: REPORT_ID,
       status: "pending",
       generation: 1,
+      locale: "ru",
       templateVersion: "phase-2-pdf-v1",
       filePath: null,
       checksum: null,
@@ -215,6 +234,7 @@ describe("PdfExportPrismaRepository template provenance", () => {
           reportId: REPORT_ID,
           status: "pending",
           generation: 1,
+          locale: "ru",
           requestedBy: AUTHOR_ID,
           templateVersion: "phase-2-pdf-v1",
           filePath: null,
@@ -253,6 +273,38 @@ describe("PdfExportPrismaRepository template provenance", () => {
       ),
     ).rejects.toBeInstanceOf(PdfExportDomainError);
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("persists an explicit English locale on job creation", async () => {
+    const create = vi.fn().mockResolvedValue(exportRow({ locale: "en" }));
+    const prisma = {
+      pdfExportJob: { create },
+    } as unknown as PrismaService;
+    const repo = new PdfExportPrismaRepository(prisma);
+    const parsedSnapshot = publishedReportSnapshotSchema.parse(publishedSnapshot);
+
+    await repo.createExportJob(
+      {
+        jobId: EXPORT_JOB_ID,
+        reportId: REPORT_ID,
+        status: "queued",
+        generation: 1,
+        requestedAt: new Date("2026-06-09T00:00:00Z"),
+        completedAt: null,
+        checksum: null,
+        templateVersion: "phase-2-pdf-v1",
+        artifactUrl: null,
+      },
+      AUTHOR_ID,
+      parsedSnapshot,
+      "en",
+    );
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ locale: "en" }) as unknown,
+      }),
+    );
   });
 });
 

@@ -1,8 +1,10 @@
-import type {
-  AssembledReport,
-  PdfExportJob,
-  PublishedReportSnapshot,
-  UserSession,
+import {
+  type AppLocale,
+  type AssembledReport,
+  DEFAULT_LOCALE,
+  type PdfExportJob,
+  type PublishedReportSnapshot,
+  type UserSession,
 } from "@weeklyreport/shared";
 
 import { type AppLogger, createNullLogger } from "../../lib/logger/logger.js";
@@ -178,10 +180,16 @@ export function createRepository(
     getPublishedReportForJob() {
       return Promise.resolve(null as PublishedReportSnapshot | null);
     },
-    createExportJob(job: PdfExportJob, requestedBy: string) {
+    createExportJob(
+      job: PdfExportJob,
+      requestedBy: string,
+      _snapshot: AssembledReport,
+      locale: AppLocale = DEFAULT_LOCALE,
+    ) {
       jobs.set(job.jobId, {
         ...structuredClone(job),
         requestedBy,
+        locale,
       });
       return Promise.resolve(structuredClone(job));
     },
@@ -198,6 +206,7 @@ export function createRepository(
         const completed: PdfExportJobRecord = {
           ...structuredClone(job),
           requestedBy: current.requestedBy,
+          locale: current.locale,
         };
         jobs.set(job.jobId, completed);
         return Promise.resolve(structuredClone(completed));

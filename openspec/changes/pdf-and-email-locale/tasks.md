@@ -1,0 +1,6 @@
+- [x] Move shared locale constants and validator to `packages/shared` and re-export in `apps/web/src/i18n/config.ts`.
+- [x] Add additive `PdfExportJob.locale` column (`NOT NULL DEFAULT 'ru'`) and `CHECK` migration.
+- [x] Thread `locale` through `pdfExport.request`, `PdfExportService`, `PdfExportPrismaRepository`, `retryExportGeneration`, `PdfExportProcessor`, and `buildAuthCookies`.
+- [x] Send active UI `locale` from `usePdfExportJob` and clear the fallback download link on locale switch.
+- [x] Add `EMAIL_LOCALE` env validation, pass it to both `renderEmail` calls in `EmailReminderProcessor`, and document in `docs/environment.md` and Helm chart files.
+- [x] Add synthetic unit tests and update database-backed integration test fixtures.

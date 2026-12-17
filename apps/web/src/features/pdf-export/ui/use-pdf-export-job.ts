@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MS_PER_SECOND, type PeriodStatus } from "@weeklyreport/shared";
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef } from "react";
 import { toast } from "sonner";
 
 import type { AppLocale } from "../../../i18n/config";
@@ -19,6 +19,7 @@ const ACTIVE_JOB_STORAGE_PREFIX = "weeklyreport:pdf-export:active";
 interface ActivePdfExportJob {
   readonly reportId: string;
   readonly jobId: string;
+  readonly locale?: AppLocale;
 }
 
 function activeJobStorageKey(reportId: string): string {
@@ -62,7 +63,21 @@ const replaceState = <T>(_current: T | null, next: T | null): T | null => next;
 
 interface FallbackLink {
   readonly reportId: string;
+  readonly locale: AppLocale;
   readonly url: string;
+}
+
+// Held so the fallback link stays visible after jobId is cleared; keyed by
+// reportId and locale so switching reports or UI language never offers an
+// artifact rendered for another report or language.
+function useLocaleScopedFallback(reportId: string, locale: AppLocale) {
+  const [fallback, setFallback] = useReducer(replaceState<FallbackLink>, null);
+  useEffect(() => {
+    setFallback(null);
+  }, [locale]);
+  const fallbackUrl =
+    fallback?.reportId === reportId && fallback.locale === locale ? fallback.url : null;
+  return { fallbackUrl, setFallback };
 }
 
 interface UsePdfExportJobArgs {
@@ -88,10 +103,8 @@ export function usePdfExportJob({
   const trpc = useTRPC();
   const [activeJob, setActiveJob] = useReducer(replaceState<ActivePdfExportJob>, null);
   const jobId = activeJob?.reportId === reportId ? activeJob.jobId : null;
-  // Held so the fallback link stays visible after jobId is cleared; keyed by
-  // reportId so a report switch never offers the previous report's artifact.
-  const [fallback, setFallback] = useState<FallbackLink | null>(null);
-  const fallbackUrl = fallback?.reportId === reportId ? fallback.url : null;
+  const activeJobLocale = activeJob?.reportId === reportId ? (activeJob.locale ?? locale) : locale;
+  const { fallbackUrl, setFallback } = useLocaleScopedFallback(reportId, locale);
   // Same reportId keying as the fallback link: a report switch hides the
   // quarantine notice instead of leaking it onto another report.
   const [recoveryNotice, setRecoveryNotice] = useReducer(
@@ -144,10 +157,14 @@ export function usePdfExportJob({
 
     if (lastDownloadedJobIdRef.current === outcome.jobId) return;
     lastDownloadedJobIdRef.current = outcome.jobId;
-    deliverArtifact(outcome.artifactUrl, (url) => setFallback({ reportId, url }), t("pdf.ready"));
+    deliverArtifact(
+      outcome.artifactUrl,
+      (url) => setFallback({ reportId, locale: activeJobLocale, url }),
+      t("pdf.ready"),
+    );
     removeStoredActiveJob(reportId);
     setActiveJob(null);
-  }, [statusQ.data, statusQ.error, jobId, reportId, t, locale]);
+  }, [statusQ.data, statusQ.error, jobId, activeJobLocale, reportId, setFallback, t, locale]);
 
   const isExportable = periodStatus === "published";
   const isGenerating = requestMut.isPending || jobId !== null;
@@ -155,13 +172,14 @@ export function usePdfExportJob({
 
   function handleExport() {
     if (disabled) return;
+    const requestedLocale = locale;
     requestMut.mutate(
-      { reportId },
+      { reportId, locale: requestedLocale },
       exportRequestHandlers((nextJobId) => {
         setRecoveryNotice(null);
         setFallback(null);
         storeActiveJob(reportId, nextJobId);
-        setActiveJob({ reportId, jobId: nextJobId });
+        setActiveJob({ reportId, jobId: nextJobId, locale: requestedLocale });
       }, t("pdf.startFailed")),
     );
   }

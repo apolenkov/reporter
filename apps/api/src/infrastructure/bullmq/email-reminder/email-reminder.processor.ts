@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { EMAIL_REMINDER_QUEUE_NAME } from "@weeklyreport/shared";
+import { type AppLocale, DEFAULT_LOCALE, EMAIL_REMINDER_QUEUE_NAME } from "@weeklyreport/shared";
 import { type Job, type WorkerOptions } from "bullmq";
 import { ClsService } from "nestjs-cls";
 
@@ -140,20 +140,27 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
     }
   }
 
+  private emailLocale(): AppLocale {
+    return this.env.EMAIL_LOCALE ?? DEFAULT_LOCALE;
+  }
+
   private async sendDeadlineReminder(
     data: DeadlineQueueData,
     fromOverride: FromOverride,
   ): Promise<void> {
-    const rendered = await renderEmail({
-      kind: "deadline",
-      props: {
-        leadName: data.leadName,
-        reportPeriod: data.reportPeriod,
-        deadlineIso: data.deadlineIso,
-        sectionUrl: data.sectionUrl,
-        organization: data.organization,
+    const rendered = await renderEmail(
+      {
+        kind: "deadline",
+        props: {
+          leadName: data.leadName,
+          reportPeriod: data.reportPeriod,
+          deadlineIso: data.deadlineIso,
+          sectionUrl: data.sectionUrl,
+          organization: data.organization,
+        },
       },
-    });
+      this.emailLocale(),
+    );
     await this.emailService.sendMailMultipart(data.recipientEmail, rendered, fromOverride);
   }
 
@@ -161,16 +168,19 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
     data: EscalationQueueData,
     fromOverride: FromOverride,
   ): Promise<void> {
-    const rendered = await renderEmail({
-      kind: "escalation",
-      props: {
-        headName: data.headName,
-        cycleDate: data.cycleDate,
-        reportPeriod: data.reportPeriod,
-        lateLeads: data.lateLeads,
-        organization: data.organization,
+    const rendered = await renderEmail(
+      {
+        kind: "escalation",
+        props: {
+          headName: data.headName,
+          cycleDate: data.cycleDate,
+          reportPeriod: data.reportPeriod,
+          lateLeads: data.lateLeads,
+          organization: data.organization,
+        },
       },
-    });
+      this.emailLocale(),
+    );
     await this.emailService.sendMailMultipart(data.recipientEmail, rendered, fromOverride);
   }
 }

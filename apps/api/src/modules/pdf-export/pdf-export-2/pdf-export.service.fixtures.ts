@@ -1,5 +1,7 @@
 import {
+  type AppLocale,
   type AssembledReport,
+  DEFAULT_LOCALE,
   type PdfExportJob,
   pdfExportJobSchema,
   type PublishedReportSnapshot,
@@ -195,7 +197,12 @@ export function createRepository(
     getPublishedReportForJob() {
       return Promise.resolve(null as PublishedReportSnapshot | null);
     },
-    createExportJob(job: PdfExportJob, requestedBy: string) {
+    createExportJob(
+      job: PdfExportJob,
+      requestedBy: string,
+      _snapshot: AssembledReport,
+      locale: AppLocale = DEFAULT_LOCALE,
+    ) {
       if (capture) {
         capture.lastRequestedBy = requestedBy;
         capture.lastCreatedJobId = job.jobId;
@@ -203,6 +210,7 @@ export function createRepository(
       jobs.set(job.jobId, {
         ...structuredClone(job),
         requestedBy,
+        locale,
       });
       return Promise.resolve(structuredClone(job));
     },
@@ -219,6 +227,7 @@ export function createRepository(
         const completed: PdfExportJobRecord = {
           ...structuredClone(job),
           requestedBy: current.requestedBy,
+          locale: current.locale,
         };
         jobs.set(job.jobId, completed);
         return Promise.resolve(structuredClone(completed));
@@ -305,6 +314,7 @@ const AGED_REQUESTED_AT = new Date("2026-04-01T00:00:00.000Z");
 export function seedExportJob(
   repository: PdfExportRepository,
   overrides: Partial<PdfExportJob> = {},
+  locale: AppLocale = DEFAULT_LOCALE,
 ): Promise<PdfExportJob> {
   return repository.createExportJob(
     pdfExportJobSchema.parse({
@@ -321,5 +331,6 @@ export function seedExportJob(
     }),
     requesterSession.userId,
     publishedReport,
+    locale,
   );
 }
