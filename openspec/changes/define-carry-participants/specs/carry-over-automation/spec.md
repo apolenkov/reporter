@@ -76,6 +76,13 @@ When no matched author in non-empty `source ∩ target` is a participant, `Carry
 - **THEN** it rejects with `CarryOverConflictError` ahead of replay lookup
 - **AND** no execution, record, item, decision, or `ReportSection.version` update is written
 
+#### Scenario: Concurrent winner with a submitted affected participant aborts with conflict
+
+- **GIVEN** a caller planned from `existingExecution = null`, a concurrent winner committed a `CarryOverExecution` carrying Alpha and Beta, Alpha's source work became ineligible and Alpha confirmed and submitted their target section while Beta remained `draft`, and the loser enters `writeCarryOver` or dedupe-race resolution locking only Beta
+- **WHEN** the concurrent winner's execution is discovered with records not proven to reside in `draft` sections while another target section is `submitted`
+- **THEN** resolution MUST reject with `CarryOverConflictError` and zero writes instead of returning success
+- **AND** a normal replay that already loaded the existing execution (or a concurrent winner whose records all live in `draft` sections, including drafts outside the original lock set) MUST still resolve to the canonical execution without conflict
+
 #### Scenario: Only sections with actual carried inserts increment version
 
 - **GIVEN** `writeCarryOver` executes on selected target sections where Beta receives carried items or unresolved decisions and another section receives zero inserts

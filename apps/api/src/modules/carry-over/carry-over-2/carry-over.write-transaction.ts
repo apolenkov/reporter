@@ -15,6 +15,7 @@ import {
   requirePrimaryTargetSection,
 } from "../carry-over-row-writes";
 import { CarryOverConflictError, type CarryOverResult } from "./carry-over.service";
+import { areCarryOverRecordsCoveredBySections } from "./carry-over-participants";
 
 export function mapPrismaToExecution(row: {
   id: string;
@@ -106,7 +107,7 @@ export async function writeCarryOver(
     execution.targetReportId,
     targetSections.map((section) => section.reportSectionId),
   );
-  const primaryCurrentTargetSection = requirePrimaryTargetSection(currentTargetSections);
+  requirePrimaryTargetSection(currentTargetSections);
 
   if (currentTargetSections.some((section) => section.status === "submitted")) {
     throw new CarryOverConflictError("Carry-over cannot overwrite a submitted target section.");
@@ -122,7 +123,7 @@ export async function writeCarryOver(
   // A committed winner already persisted its rows; replaying it must stay a
   // read-only resolution, never re-execute the carried-row writes.
   if (existing) {
-    return resolveExistingExecution(tx, existing, primaryCurrentTargetSection);
+    return resolveExistingExecution(tx, existing, execution, currentTargetSections);
   }
 
   const writableTargetSections = currentTargetSections.map((current) =>
@@ -245,16 +246,46 @@ async function readTargetSections(
 async function resolveExistingExecution(
   tx: Prisma.TransactionClient,
   existing: PrismaCarryOverExecutionRow,
-  targetSection: ReportSectionReadModel,
+  requestedExecution: CarryOverExecution,
+  currentTargetSections: readonly ReportSectionReadModel[],
 ): Promise<CarryOverResult> {
   const records = await tx.carryOverRecord.findMany({
     where: { executionId: existing.id },
   });
+  // A concurrent loser planned its locked set before the winner committed, so
+  // an affected participant that later submitted may sit outside
+  // currentTargetSections. Normal replays (same execution id) already locked
+  // prior record owners above.
+  if (
+    existing.id !== requestedExecution.id &&
+    !areCarryOverRecordsCoveredBySections(records, currentTargetSections)
+  ) {
+    // The winner may also have carried work into a different draft. A
+    // submitted section unrelated to that work must not block replay.
+    const others = await tx.reportSection.findMany({
+      where: {
+        reportId: existing.targetReportId,
+        id: { notIn: currentTargetSections.map((section) => section.reportSectionId) },
+      },
+      select: {
+        status: true,
+        items: { select: { id: true } },
+        decisions: { select: { id: true } },
+      },
+    });
+    const drafts = others.filter((section) => section.status !== "submitted");
+    if (
+      drafts.length < others.length &&
+      !areCarryOverRecordsCoveredBySections(records, [...currentTargetSections, ...drafts])
+    ) {
+      throw new CarryOverConflictError("Carry-over cannot overwrite a submitted target section.");
+    }
+  }
   const mapped = mapPrismaToExecution({ ...existing, records });
   return {
     execution: mapped.execution,
     records: mapped.records,
-    targetSection,
+    targetSection: requirePrimaryTargetSection(currentTargetSections),
   };
 }
 

@@ -134,3 +134,31 @@ export function selectParticipantAuthorIds(input: {
 
   return participants;
 }
+
+export function areCarryOverRecordsCoveredBySections(
+  records: readonly {
+    readonly targetItemId: string | null;
+    readonly targetDecisionId: string | null;
+  }[],
+  sections: readonly {
+    items: readonly { id?: string | undefined }[];
+    decisions: readonly { id?: string | undefined }[];
+  }[],
+): boolean {
+  if (records.length === 0) return true;
+  const itemIds = new Set(
+    sections.flatMap((section) =>
+      section.items.flatMap((item) => (item.id === undefined ? [] : [item.id])),
+    ),
+  );
+  const decisionIds = new Set(
+    sections.flatMap((section) =>
+      section.decisions.flatMap((decision) => (decision.id === undefined ? [] : [decision.id])),
+    ),
+  );
+  return records.every((record) =>
+    record.targetItemId !== null
+      ? itemIds.has(record.targetItemId)
+      : record.targetDecisionId !== null && decisionIds.has(record.targetDecisionId),
+  );
+}

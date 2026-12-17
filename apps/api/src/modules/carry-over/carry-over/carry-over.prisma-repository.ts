@@ -20,6 +20,7 @@ import {
   type TargetReportState,
 } from "../carry-over-2/carry-over.service";
 import { mapPrismaToExecution, writeCarryOver } from "../carry-over-2/carry-over.write-transaction";
+import { areCarryOverRecordsCoveredBySections } from "../carry-over-2/carry-over-participants";
 import { requirePrimaryTargetSection } from "../carry-over-row-writes";
 
 // Multi-section clone can exceed Prisma's default 5s under load.
@@ -138,20 +139,42 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
           columns: ["dedupeKey"],
         })
       ) {
-        return this.resolveDedupeRace(execution);
+        return this.resolveDedupeRace(execution, targetSections);
       }
       throw error;
     }
   }
 
-  private async resolveDedupeRace(execution: CarryOverExecution): Promise<CarryOverResult> {
+  private async resolveDedupeRace(
+    execution: CarryOverExecution,
+    plannedTargetSections: readonly ReportSectionReadModel[],
+  ): Promise<CarryOverResult> {
     const recorded = await this.readExecutionByDedupeKey(execution.dedupeKey);
     if (recorded) {
       const winnerSections = await this.readSectionsByReport(recorded.execution.targetReportId);
+      const draftSections = winnerSections.filter((section) => section.status !== "submitted");
+      const hasSubmittedSection = draftSections.length < winnerSections.length;
+      const plannedSectionIds = new Set(
+        plannedTargetSections.map((section) => section.reportSectionId),
+      );
+      const plannedSectionSubmitted = winnerSections.some(
+        (section) =>
+          plannedSectionIds.has(section.reportSectionId) && section.status === "submitted",
+      );
+      if (
+        plannedSectionSubmitted ||
+        (hasSubmittedSection &&
+          (draftSections.length === 0 ||
+            !areCarryOverRecordsCoveredBySections(recorded.records, draftSections)))
+      ) {
+        throw new CarryOverConflictError("Carry-over cannot overwrite a submitted target section.");
+      }
       return {
         execution: recorded.execution,
         records: recorded.records,
-        targetSection: requirePrimaryTargetSection(winnerSections),
+        targetSection: requirePrimaryTargetSection(
+          draftSections.length > 0 ? draftSections : winnerSections,
+        ),
       };
     }
     throw new CarryOverConflictError(

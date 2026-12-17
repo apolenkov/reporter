@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { publishedSnapshotFixture } from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { baseRow } from "../../report-sections/test-seams/index.js";
+import { CarryOverConflictError } from "../carry-over-2/carry-over.service";
 import { CarryOverPrismaRepository } from "./carry-over.prisma-repository";
 
 const sourceReportId = "22222222-2222-4222-8222-222222222222";
@@ -101,6 +102,142 @@ describe("CarryOverPrismaRepository.saveCarryOver — P2002 classification", () 
     expect(prisma.carryOverExecution.findUnique).toHaveBeenCalledWith({
       where: { dedupeKey: execution.dedupeKey },
       include: { records: true },
+    });
+  });
+
+  it("rejects a dedupeKey P2002 race when a winner record belongs to a submitted section", async () => {
+    const dedupeP2002 = pgAdapterP2002(
+      'duplicate key value violates unique constraint "CarryOverExecution_dedupeKey_key"',
+      "Unique constraint failed on the fields: (`dedupeKey`)",
+    );
+    const createdAt = new Date("2026-05-04T09:30:00.000Z");
+    const alphaTargetItemId = "dddd0000-dddd-4ddd-8ddd-dddddddddddd";
+    const winnerRow = {
+      id: "bbbb0000-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      sourceReportId,
+      targetReportId,
+      dedupeKey: execution.dedupeKey,
+      status: "completed",
+      createdAt,
+      updatedAt: createdAt,
+      records: [
+        {
+          id: "eeee0000-eeee-4eee-8eee-eeeeeeeeeeee",
+          executionId: "bbbb0000-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          sourceItemId: "ffff0000-ffff-4fff-8fff-ffffffffffff",
+          sourceDecisionId: null,
+          targetItemId: alphaTargetItemId,
+          targetDecisionId: null,
+          recordType: "item",
+          createdAt,
+        },
+      ],
+    };
+    const prisma = {
+      $transaction: vi.fn().mockRejectedValue(dedupeP2002),
+      carryOverExecution: {
+        findUnique: vi.fn().mockResolvedValue(winnerRow),
+      },
+      reportSection: {
+        findMany: vi.fn().mockResolvedValue([
+          baseRow({
+            id: "11110000-1111-4111-8111-111111111111",
+            reportId: targetReportId,
+            status: "submitted",
+          }),
+          baseRow({
+            id: "cccc0000-cccc-4ccc-8ccc-cccccccccccc",
+            reportId: targetReportId,
+            status: "draft",
+          }),
+        ]),
+      },
+    };
+    const repo = new CarryOverPrismaRepository(prisma as never);
+
+    await expect(repo.saveCarryOver(execution, [], [])).rejects.toBeInstanceOf(
+      CarryOverConflictError,
+    );
+  });
+
+  it("resolves a dedupeKey P2002 race when submitted Alpha is untouched and winner records live in draft Beta", async () => {
+    const dedupeP2002 = pgAdapterP2002(
+      'duplicate key value violates unique constraint "CarryOverExecution_dedupeKey_key"',
+      "Unique constraint failed on the fields: (`dedupeKey`)",
+    );
+    const createdAt = new Date("2026-05-04T09:30:00.000Z");
+    const betaSectionId = "cccc0000-cccc-4ccc-8ccc-cccccccccccc";
+    const betaTargetItemId = "dddd0000-dddd-4ddd-8ddd-dddddddddddd";
+    const winnerRow = {
+      id: "bbbb0000-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      sourceReportId,
+      targetReportId,
+      dedupeKey: execution.dedupeKey,
+      status: "completed",
+      createdAt,
+      updatedAt: createdAt,
+      records: [
+        {
+          id: "eeee0000-eeee-4eee-8eee-eeeeeeeeeeee",
+          executionId: "bbbb0000-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          sourceItemId: "ffff0000-ffff-4fff-8fff-ffffffffffff",
+          sourceDecisionId: null,
+          targetItemId: betaTargetItemId,
+          targetDecisionId: null,
+          recordType: "item",
+          createdAt,
+        },
+      ],
+    };
+    const prisma = {
+      $transaction: vi.fn().mockRejectedValue(dedupeP2002),
+      carryOverExecution: {
+        findUnique: vi.fn().mockResolvedValue(winnerRow),
+      },
+      reportSection: {
+        findMany: vi.fn().mockResolvedValue([
+          baseRow({
+            id: "11110000-1111-4111-8111-111111111111",
+            reportId: targetReportId,
+            status: "submitted",
+          }),
+          baseRow({
+            id: betaSectionId,
+            reportId: targetReportId,
+            status: "draft",
+            items: [
+              {
+                id: betaTargetItemId,
+                stableId: "12120000-1212-4212-8212-121212121212",
+                reportSectionId: betaSectionId,
+                projectId: "44444444-4444-4444-8444-444444444444",
+                activityId: null,
+                type: "current",
+                text: "Beta carried item",
+                tag: "feature",
+                workflowStatus: "in_progress",
+                carriedOver: true,
+                priorityRank: null,
+                pausedReason: null,
+                nextStepText: null,
+                resolution: null,
+                stageNames: ["Development"],
+                createdAt,
+                updatedAt: createdAt,
+                project: { name: "Product" },
+                recordComments: [],
+              },
+            ],
+          }),
+        ]),
+      },
+    };
+    const repo = new CarryOverPrismaRepository(prisma as never);
+
+    await expect(repo.saveCarryOver(execution, [], [])).resolves.toMatchObject({
+      execution: { id: winnerRow.id },
+      records: [{ id: "eeee0000-eeee-4eee-8eee-eeeeeeeeeeee" }],
+      targetSection: { reportSectionId: betaSectionId, status: "draft" },
     });
   });
 });
