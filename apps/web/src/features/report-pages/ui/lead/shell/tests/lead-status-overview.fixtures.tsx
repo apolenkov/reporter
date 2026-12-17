@@ -45,6 +45,7 @@ export function Wrapper({
   reportId = REPORT_ID,
   client,
   failOverview,
+  failOpenWork,
   resolvePlan,
   promotePlan,
   saveDraft,
@@ -69,6 +70,7 @@ export function Wrapper({
   readonly reportId?: string;
   readonly client?: QueryClient;
   readonly failOverview?: () => boolean;
+  readonly failOpenWork?: () => boolean;
   readonly resolvePlan?: (input: unknown, section: ReportSectionReadModel) => Promise<unknown>;
   readonly promotePlan?: (
     input: unknown,
@@ -296,7 +298,10 @@ export function Wrapper({
     },
     {
       path: ["leadForm", "openWork"],
-      query: { occurrences: openWork, nextCursor: null },
+      query: () => {
+        if (failOpenWork?.()) throw new Error("Open work read failed");
+        return { occurrences: openWork, nextCursor: null };
+      },
     },
     {
       path: ["leadForm", "byPeriod"],

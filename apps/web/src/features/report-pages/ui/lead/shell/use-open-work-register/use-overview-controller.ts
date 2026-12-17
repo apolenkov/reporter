@@ -85,6 +85,8 @@ export interface OverviewEditingResult {
   readonly itemSlot: StatusOverviewEditorSlot | undefined;
   readonly itemEditor: JSX.Element | undefined;
   readonly pendingInput: boolean;
+  // True while a form that only the Write step renders is open.
+  readonly writeFormOpen: boolean;
 }
 
 export interface OverviewControllerResult extends OverviewEditingResult {
@@ -171,7 +173,7 @@ export function useOverviewController({
     readyEditor,
     model,
     output,
-    pendingInput,
+    editing,
     undo,
   });
   const bindings = buildOverviewActionBindings({
@@ -249,6 +251,7 @@ function useOverviewEditing({
     itemSlot,
     itemEditor,
     pendingInput,
+    writeFormOpen: [itemSlot, planPresentation.slot, recordPresentation.slot].some(Boolean),
   };
 }
 

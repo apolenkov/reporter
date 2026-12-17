@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
@@ -250,4 +251,60 @@ it("exposes Next week plan entry on narrow Step 2 viewports and saves a new plan
   const planInput = screen.getByRole("textbox", { name: "Plan something — Payments, Next week" });
   await user.type(planInput, "Ship idempotency audit{Enter}");
   expect(await screen.findByText("Ship idempotency audit")).toBeVisible();
+});
+
+function FormOrSlides() {
+  const [slides, setSlides] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setSlides(!slides)}>
+        Switch view
+      </button>
+      <LeadForm reportId={REPORT_ID} mode={slides ? "slides" : "overview"} />
+    </>
+  );
+}
+
+it("returns to the Write step when an unfinished item is still open after Slides", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper inputProvider predecessorItem={PRIOR_ITEM}>
+      <FormOrSlides />
+    </Wrapper>,
+  );
+  await screen.findByTestId("guided-carry-step");
+  await user.click(screen.getByRole("button", { name: /2\. Write & plan/ }));
+  const form = { name: "Add item for Payments, current week" };
+  await user.type(
+    await screen.findByRole("textbox", { name: "Add what happened — Payments, This week" }),
+    "Vendor access granted",
+  );
+  expect(await screen.findByRole("form", form)).toBeVisible();
+
+  // fireEvent keeps focus in the entry, so the switch does not save it on blur.
+  fireEvent.click(screen.getByRole("button", { name: "Switch view" }));
+  await waitFor(() => expect(screen.queryByRole("form", form)).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Switch view" }));
+
+  expect(await screen.findByRole("form", form)).toBeVisible();
+  expect(screen.getByDisplayValue("Vendor access granted")).toBeVisible();
+  expect(screen.queryByTestId("guided-carry-step")).toBeNull();
+});
+
+it("shows a failed open-work read on Step 1 and clears it after a retry", async () => {
+  const user = userEvent.setup();
+  let failing = true;
+  render(
+    <Wrapper predecessorItem={PRIOR_ITEM} failOpenWork={() => failing}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findByTestId("guided-carry-step");
+  const retry = await screen.findByRole("button", { name: "Retry open work" });
+  expect(retry).toBeVisible();
+
+  failing = false;
+  await user.click(retry);
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Retry open work" })).toBeNull());
+  expect(screen.getByTestId("guided-carry-step")).toBeVisible();
 });
