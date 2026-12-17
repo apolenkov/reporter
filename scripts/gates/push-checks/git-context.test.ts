@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { readChangedFiles, resolveCommit, runGit } from "./git-context.ts";
+import { readChangedFiles, readFileReadingTests, resolveCommit, runGit } from "./git-context.ts";
 import { decidePushRefs, parsePushRefs } from "./push-refs.ts";
 import { selectPushPlan, type WorkspacePackage } from "./selection.ts";
 
@@ -19,30 +19,35 @@ const packages: readonly WorkspacePackage[] = [
     dir: "apps/api",
     dependencies: ["@weeklyreport/report-persistence", "@weeklyreport/shared"],
     hasTestScript: true,
+    fileReadingTests: [],
   },
   {
     name: "@weeklyreport/web",
     dir: "apps/web",
     dependencies: ["@weeklyreport/api", "@weeklyreport/shared", "@weeklyreport/ui"],
     hasTestScript: true,
+    fileReadingTests: [],
   },
   {
     name: "@weeklyreport/report-persistence",
     dir: "packages/report-persistence",
     dependencies: ["@weeklyreport/shared"],
     hasTestScript: true,
+    fileReadingTests: [],
   },
   {
     name: "@weeklyreport/shared",
     dir: "packages/shared",
     dependencies: [],
     hasTestScript: true,
+    fileReadingTests: [],
   },
   {
     name: "@weeklyreport/ui",
     dir: "packages/ui",
     dependencies: ["react"],
     hasTestScript: false,
+    fileReadingTests: [],
   },
 ];
 
@@ -108,6 +113,27 @@ describe("real Git changed files and selection", () => {
         "@weeklyreport/shared",
       ]);
       expect(plan.directPackages).toEqual(["@weeklyreport/web", "@weeklyreport/shared"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("tests and helpers that open files are found, production modules are not", () => {
+    const { root } = createRepo();
+    try {
+      const reader = 'import { readFileSync } from "node:fs";\nexport const read = readFileSync;\n';
+      writeFile(root, "apps/web/src/styles/app.css", "html { scroll-padding: 5rem; }\n");
+      writeFile(root, "apps/web/src/styles/app.scroll-padding.test.ts", reader);
+      writeFile(root, "apps/web/src/test-utils/style source.ts", reader.replaceAll('"', "'"));
+      writeFile(root, "apps/web/src/lib/logger.ts", reader);
+      writeFile(root, "apps/web/src/lib/plain.test.ts", "export const plain = true;\n");
+      git(root, ["add", "-A"]);
+      expect([...readFileReadingTests(root, "apps/web")].toSorted()).toEqual([
+        "src/styles/app.scroll-padding.test.ts",
+        "src/test-utils/style source.ts",
+      ]);
+      expect(readFileReadingTests(root, "packages/shared")).toEqual([]);
+      expect(() => readFileReadingTests(join(root, "missing"), "apps/web")).toThrow();
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

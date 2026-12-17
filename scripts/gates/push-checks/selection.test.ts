@@ -22,36 +22,42 @@ const packages: readonly WorkspacePackage[] = [
       "@weeklyreport/shared",
     ],
     hasTestScript: true,
+    fileReadingTests: [],
   },
   {
     name: "@weeklyreport/web",
     dir: "apps/web",
     dependencies: ["@weeklyreport/api", "@weeklyreport/shared", "@weeklyreport/ui"],
     hasTestScript: true,
+    fileReadingTests: [],
   },
   {
     name: "@weeklyreport/migrator-runtime",
     dir: "packages/migrator-runtime",
     dependencies: [],
     hasTestScript: false,
+    fileReadingTests: [],
   },
   {
     name: "@weeklyreport/report-persistence",
     dir: "packages/report-persistence",
     dependencies: ["@weeklyreport/shared"],
     hasTestScript: true,
+    fileReadingTests: [],
   },
   {
     name: "@weeklyreport/shared",
     dir: "packages/shared",
     dependencies: ["@trpc/server", "zod"],
     hasTestScript: true,
+    fileReadingTests: [],
   },
   {
     name: "@weeklyreport/ui",
     dir: "packages/ui",
     dependencies: ["react"],
     hasTestScript: false,
+    fileReadingTests: [],
   },
 ];
 
@@ -175,13 +181,7 @@ describe("allowlisted fast branch push selection", () => {
   });
 
   test("ordinary root documents stay fast without package tests", () => {
-    const changedFiles = [
-      "README.ru.md",
-      "CHANGELOG.md",
-      "CONTRIBUTING.md",
-      "docs/sdlc.md",
-      "docs/quick-start.md",
-    ];
+    const changedFiles = ["CHANGELOG.md", "CONTRIBUTING.md", "docs/sdlc.md", "docs/quick-start.md"];
     const plan = fastPlan(selectPushPlan(changedInput(changedFiles)));
     expect(plan.affectedPackages).toEqual([]);
     expect(plan.directPackages).toEqual([]);
@@ -193,6 +193,40 @@ describe("allowlisted fast branch push selection", () => {
       "no dependent packages",
     );
     expect(plan.steps.find((step) => step.id === "format:changed")?.skipReason).toBeUndefined();
+  });
+
+  test("tests that open files run for any change of their package", () => {
+    const withReaders = packages.map((pkg) =>
+      pkg.name === "@weeklyreport/web"
+        ? { ...pkg, fileReadingTests: ["src/styles/app.scroll-padding.test.ts"] }
+        : pkg,
+    );
+    const stepsFor = (changedFiles: readonly string[]) =>
+      fastPlan(selectPushPlan({ ...changedInput(changedFiles), packages: withReaders })).steps;
+    for (const path of ["apps/web/src/styles/app.css", "apps/web/src/app/page.tsx"]) {
+      expect(stepsFor([path]).find((step) => step.id === "test:files:@weeklyreport/web")).toEqual({
+        id: "test:files:@weeklyreport/web",
+        command: "pnpm",
+        args: [
+          "--dir",
+          "apps/web",
+          "exec",
+          "vitest",
+          "related",
+          "src/styles/app.scroll-padding.test.ts",
+          "--run",
+        ],
+        phase: 3,
+      });
+    }
+    expect(
+      stepsFor(["apps/api/src/index.ts"]).some((step) => step.id.startsWith("test:files:")),
+    ).toBe(false);
+  });
+
+  test("a package README stays fast and marks its package", () => {
+    const plan = fastPlan(selectPushPlan(changedInput(["apps/web/README.md"])));
+    expect(plan.directPackages).toEqual(["@weeklyreport/web"]);
   });
 
   test("a direct package without tests reports the skipped test step", () => {
@@ -239,6 +273,9 @@ describe("full fallback reasons", () => {
     "REVIEW.md",
     "docs/operations.md",
     "README.md",
+    "README.ru.md",
+    "deploy/helm/weeklyreport/README.md",
+    "openspec/specs/README.md",
   ])("%s forces full checks with a printed path", (path) => {
     expect(fullReason(changedInput([path]))).toContain(path);
   });

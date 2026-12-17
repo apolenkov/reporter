@@ -3,7 +3,13 @@ import { join } from "node:path";
 
 import { parse } from "yaml";
 
-import { findRoot, readChangedFiles, resolveCommit, runGit } from "./git-context.ts";
+import {
+  findRoot,
+  readChangedFiles,
+  readFileReadingTests,
+  resolveCommit,
+  runGit,
+} from "./git-context.ts";
 import { decidePushRefs, parsePushRefs } from "./push-refs.ts";
 import { runSteps } from "./runner.ts";
 import { type PushPlan, selectPushPlan, type WorkspacePackage } from "./selection.ts";
@@ -72,7 +78,13 @@ const readPackage = (root: string, dir: string): WorkspacePackage => {
   }
   const scripts = raw.scripts;
   const hasTestScript = isRecord(scripts) && typeof scripts.test === "string";
-  return { name: raw.name, dir, dependencies: [...dependencies], hasTestScript };
+  return {
+    name: raw.name,
+    dir,
+    dependencies: [...dependencies],
+    hasTestScript,
+    fileReadingTests: hasTestScript ? readFileReadingTests(root, dir) : [],
+  };
 };
 
 const listPackages = (root: string): readonly WorkspacePackage[] => {

@@ -5,6 +5,8 @@ export interface WorkspacePackage {
   readonly dir: string;
   readonly dependencies: readonly string[];
   readonly hasTestScript: boolean;
+  /** Tests and test helpers, relative to the package, that read files the import graph cannot see. */
+  readonly fileReadingTests: readonly string[];
 }
 
 export interface SelectionInput {
@@ -54,10 +56,9 @@ const FAST_DEPENDENT_TESTS_ID = "test:dependents";
 
 const isProtectedDocument = (path: string): boolean => PROTECTED_DOCUMENTS.includes(path);
 
-const isOrdinaryDocument = (path: string): boolean => {
+const isOrdinaryDocument = (path: string, packages: readonly WorkspacePackage[]): boolean => {
   if (isProtectedDocument(path)) return false;
-  const base = path.split("/").at(-1) ?? path;
-  if (/^README.*\.md$/u.test(base)) return true;
+  if (packages.some((pkg) => path === `${pkg.dir}/README.md`)) return true;
   if (path === "CHANGELOG.md" || path === "CONTRIBUTING.md") return true;
   return path.startsWith("docs/") && path.endsWith(".md");
 };
@@ -66,7 +67,7 @@ const isInsidePackageSource = (path: string, packages: readonly WorkspacePackage
   packages.some((pkg) => path.startsWith(`${pkg.dir}/src/`));
 
 const isAllowedFastPath = (path: string, packages: readonly WorkspacePackage[]): boolean =>
-  isInsidePackageSource(path, packages) || isOrdinaryDocument(path);
+  isInsidePackageSource(path, packages) || isOrdinaryDocument(path, packages);
 
 const fallbackReasonForFiles = (
   changedFiles: readonly string[],
@@ -135,6 +136,17 @@ const directTestSteps = (directPackages: readonly WorkspacePackage[]): readonly 
       pkg.hasTestScript ? undefined : "package has no test script",
     ),
   );
+
+// `--changed` follows imports only, so tests that open files themselves always run.
+const fileReadingTestSteps = (directPackages: readonly WorkspacePackage[]): readonly CheckStep[] =>
+  directPackages
+    .filter((pkg) => pkg.hasTestScript && pkg.fileReadingTests.length > 0)
+    .map((pkg) => ({
+      id: `test:files:${pkg.name}`,
+      command: "pnpm",
+      args: ["--dir", pkg.dir, "exec", "vitest", "related", ...pkg.fileReadingTests, "--run"],
+      phase: 3,
+    }));
 
 const dependentTestStep = (dependentPackages: readonly string[]): CheckStep =>
   withSkip(
@@ -228,6 +240,7 @@ const buildFastSteps = (
     },
     // Tests create temporary source probes, so they run after the read-only checks.
     ...directTestSteps(input.directPackages),
+    ...fileReadingTestSteps(input.directPackages),
     dependentTestStep(input.dependentPackages),
   ];
 };

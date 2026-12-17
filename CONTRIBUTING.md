@@ -47,11 +47,12 @@ Subject ≤ 100 chars. Body is free-form (multi-line line length unrestricted).
   stylesheets, typecheck for affected packages and their dependents, secret
   scanning of commits new since `origin/main`, and dependency boundaries.
   Directly edited packages run related tests only with
-  `vitest run --changed origin/main` from the package directory; dependent
-  packages keep the complete test suite. Independent steps run in parallel, at
+  `vitest run --changed origin/main` from the package directory, plus every test
+  of that package that opens files itself, because imports do not show such a
+  dependency; dependent packages keep the complete test suite. Independent steps run in parallel, at
   most four at a time. The fast set applies only when every changed path is
   inside a workspace package's `src/**` or is an ordinary document
-  (`README*.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/**/*.md` not read by
+  (a package's own `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/**/*.md` not read by
   checks); everything else, a missing `origin/main`, a push to `main`, or a
   pushed commit different from the checked `HEAD` uses the full set with a
   printed reason. A deletion-only push needs no checks. Skipped when `CI` is set
