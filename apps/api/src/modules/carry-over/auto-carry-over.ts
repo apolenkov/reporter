@@ -8,6 +8,7 @@ import {
   requirePublishedSnapshot,
 } from "../report-sections/index.js";
 import {
+  CarryOverConflictError,
   CarryOverDomainError,
   type CarryOverRepository,
   type CarryOverService,
@@ -51,6 +52,19 @@ export type AutoCarryOverOutcome =
 
 export type AutoCarryOver = (targetReportId: string) => Promise<AutoCarryOverOutcome>;
 
+// The editability re-check in writeCarryOver tags its conflict with the
+// typed reason "target-not-editable": the target was published or archived
+// while carry-over ran. That race is terminal, so a retry cannot succeed.
+// The error text is not compared. Other carry conflicts (a submitted planned
+// section, an unresolved dedupe race) carry the default reason, stay
+// unexpected and keep their one retry.
+function isExpectedRejection(error: unknown): boolean {
+  return (
+    error instanceof CarryOverDomainError ||
+    (error instanceof CarryOverConflictError && error.reason === "target-not-editable")
+  );
+}
+
 export async function runAutoCarryOverWithRetry(
   autoCarryOver: AutoCarryOver,
   targetReportId: string,
@@ -69,10 +83,10 @@ export async function carryOverIntoOpenedPeriod(
   try {
     return await attemptCarryOver(deps, targetReportId);
   } catch (error) {
-    // Benign domain rejections (e.g. the target got published/submitted in a
-    // race) are expected states, not faults; anything else is logged loudly
-    // but still swallowed — no caller may be aborted by carry-over.
-    const expected = error instanceof CarryOverDomainError;
+    // Benign domain rejections and the publish race inside the write
+    // transaction are expected states, not faults; anything else is logged
+    // loudly but still swallowed — no caller may be aborted by carry-over.
+    const expected = isExpectedRejection(error);
     deps.logger[expected ? "info" : "warn"]("auto carry-over skipped", {
       targetReportId,
       reason: error instanceof Error ? error.message : String(error),

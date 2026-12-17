@@ -95,7 +95,10 @@ export async function writeCarryOver(
     reportId: execution.targetReportId,
   });
   if (targetGate.kind !== "editable") {
-    throw new CarryOverConflictError("Carry-over target period is no longer editable.");
+    throw new CarryOverConflictError(
+      "Carry-over target period is no longer editable.",
+      "target-not-editable",
+    );
   }
 
   const currentTargetSections = await lockAndReadTargetSections(

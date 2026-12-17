@@ -21,11 +21,19 @@ export class CarryOverDomainError extends Error {
   }
 }
 
+// "target-not-editable": the write transaction found the target period
+// published or archived. "other" is the safe default: callers treat it as
+// an unclassified conflict.
+export type CarryOverConflictReason = "target-not-editable" | "other";
+
 // Mapped to CONFLICT; CarryOverDomainError is BAD_REQUEST class-wide.
 export class CarryOverConflictError extends Error {
-  constructor(message: string) {
+  readonly reason: CarryOverConflictReason;
+
+  constructor(message: string, reason: CarryOverConflictReason = "other") {
     super(message);
     this.name = "CarryOverConflictError";
+    this.reason = reason;
   }
 }
 
