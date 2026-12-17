@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 import { assertWebEnv } from "./src/shared/lib/runtime/web-env";
 import { requireApiUrl } from "./src/shared/server/transport/api-url";
@@ -74,10 +75,12 @@ const nextConfig: NextConfig = {
     ]),
 };
 
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
 // Wrap with Sentry so the SDK's build-time instrumentation (client config
 // detection and server hooks) is applied. Source-map upload stays disabled;
 // `silent` outside CI keeps the dev build quiet.
-export default withSentryConfig(nextConfig, {
+export default withSentryConfig(withNextIntl(nextConfig), {
   silent: !process.env.CI,
   sourcemaps: { disable: true },
 });
