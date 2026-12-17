@@ -95,6 +95,7 @@ for (const width of [1280, 1728, 375]) {
           return {
             visible: getComputedStyle(detail).opacity === '1',
             titleUnobstructed: !overlaps(detail, title),
+            textKeepsLine: title.firstElementChild.getBoundingClientRect().width >= row.getBoundingClientRect().width * 0.6,
             discussionUnobstructed: !overlaps(detail, discussion),
             restoreOnThisEditableRow: Boolean(restore),
           };
@@ -103,6 +104,7 @@ for (const width of [1280, 1728, 375]) {
         assert.deepEqual(touchAction.result, {
           visible: true,
           titleUnobstructed: true,
+          textKeepsLine: true,
           discussionUnobstructed: true,
           restoreOnThisEditableRow: false,
         });

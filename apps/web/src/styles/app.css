@@ -427,6 +427,18 @@ body:has([data-slot="dialog-content"][data-state="open"])
     opacity: 1;
     pointer-events: auto;
   }
+
+  /* The label only appears on hover, so it must not take width from the text. */
+  .overview-edit-cue > span {
+    display: none;
+  }
+}
+
+/* On phones the text keeps the line beside the status; actions wrap below it. */
+@media (width < 48rem) and (pointer: coarse) {
+  .overview-record-trigger[data-editable="true"] {
+    flex: 1 1 calc(100% - 4rem);
+  }
 }
 
 @media (width < 48rem) {

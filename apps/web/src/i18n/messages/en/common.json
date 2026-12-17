@@ -42,6 +42,11 @@
     "current": "This week",
     "next": "Next week"
   },
+  "weekTabs": {
+    "last": "Last week",
+    "current": "This week",
+    "next": "Next week"
+  },
   "language": {
     "label": "Interface language",
     "ru": "Русский",

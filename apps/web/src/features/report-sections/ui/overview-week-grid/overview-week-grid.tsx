@@ -98,8 +98,8 @@ export function OverviewWeekGrid({
                 aria-controls={id}
                 className="min-h-11 min-w-0 flex-col gap-0 rounded-[var(--radius-sm)] data-[state=active]:bg-[var(--color-card)] data-[state=active]:shadow-xs"
               >
-                <span>
-                  {tc(column.labelKey)}
+                <span className="max-w-full whitespace-normal text-center leading-tight">
+                  {tc(column.tabKey)}
                   {tabColumnSuffix(
                     column.source,
                     plans,
