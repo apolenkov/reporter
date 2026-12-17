@@ -1,5 +1,6 @@
 /**
  * Blocking secret scan of the published commit tree and full Git history.
+ * `--commits <range>` scans only the new commits of a branch push instead.
  * Findings are redacted, so a leaked value never reaches job logs. A control
  * run on synthetic secrets proves the scanner can fail before the repository
  * is trusted: HEAD secret, history-only secret, merge-only secret and clean
@@ -16,6 +17,7 @@ const GIT = "git";
 const CONFIG_NAME = ".gitleaks.toml";
 const HEAD = "HEAD";
 const CONTROL_FAILED = 3;
+const DECIMAL_RADIX = 10;
 // Built from parts so the credential shape is never stored in Git.
 const CONTROL_PREFIX = ["gh", "p_"].join("");
 const CONTROL_SUFFIX = "R7kP2mXq9ZtL4vBn8WcD1sYh6JfA3gUe5NoE";
@@ -151,13 +153,50 @@ function scan(control: string): void {
   console.log("secret-scan: published tree and history clean; controls passed");
 }
 
-const control = mkdtempSync(join(tmpdir(), "secret-scan-"));
+interface ScanOptions {
+  readonly commits?: string;
+}
+
+function parseOptions(args: readonly string[]): ScanOptions {
+  const index = args.indexOf("--commits");
+  if (index === -1) {
+    if (args.length > 0) throw new ScanFailure(2, "secret-scan: unknown arguments");
+    return {};
+  }
+  const range = args.at(index + 1);
+  if (range === undefined || range.length === 0) {
+    throw new ScanFailure(2, "secret-scan: --commits needs a range");
+  }
+  return { commits: range };
+}
+
+function scanCommits(range: string): void {
+  const root = git(process.cwd(), "rev-parse", "--show-toplevel");
+  const count = Number.parseInt(git(root, "rev-list", "--count", range), DECIMAL_RADIX);
+  if (count === 0) {
+    console.log(`secret-scan: no new commits in ${range}`);
+    return;
+  }
+  if (run(BIN, historyArgs(root, range)) !== 0) {
+    throw new ScanFailure(1, `secret-scan: secrets found in new commits (${range})`);
+  }
+  console.log(`secret-scan: new commits clean (${range})`);
+}
+
 try {
-  scan(control);
+  const options = parseOptions(process.argv.slice(2));
+  if (options.commits !== undefined) {
+    scanCommits(options.commits);
+  } else {
+    const control = mkdtempSync(join(tmpdir(), "secret-scan-"));
+    try {
+      scan(control);
+    } finally {
+      rmSync(control, { recursive: true, force: true });
+    }
+  }
 } catch (error) {
   if (!(error instanceof ScanFailure)) throw error;
   console.error(error.message);
   process.exitCode = error.status;
-} finally {
-  rmSync(control, { recursive: true, force: true });
 }

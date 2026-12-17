@@ -15,6 +15,7 @@ const config: KnipConfig = {
         "scripts/**/*.test.ts",
         "scripts/gates/operations/tester-kit-dogfood/tester-kit-env.fixtures.ts",
         "scripts/gates/*.ts",
+        "scripts/gates/push-checks/*.ts",
         "scripts/full-run/analyze.ts",
         "scripts/full-run/explain.ts",
         "scripts/ui-crawl/crawl/crawl.ts",

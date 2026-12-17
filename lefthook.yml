@@ -24,14 +24,25 @@ commit-msg:
 pre-push:
   jobs:
     # Local checks; GitHub Actions also has a separate coverage job (ADR 0026).
+    # Branch pushes run the changed-scope fast checks, main pushes the full set.
     # A skipped check is not evidence that it passed.
     # Explicit skip only via WR_SKIP_PUSH_CHECKS=1; agents run the same checks.
     # Git fixture subprocesses must resolve their own repositories.
     - name: check
+      # A constant list keeps the job enabled when lefthook sees no push files
+      # (empty commits, deletions, mismatched refs); the command ignores it.
+      files: "echo lefthook.yml"
+      use_stdin: true
       run: >-
         if [ -n "$CI" ] || [ "$WR_SKIP_PUSH_CHECKS" = "1" ]; then exit 0; fi;
         unset $(git rev-parse --local-env-vars);
-        pnpm check:push
+        : {files};
+        if [ -t 0 ]; then push_refs=""; else push_refs="$(cat)"; fi;
+        if [ -n "$push_refs" ]; then
+          pnpm check:push --push-refs "$push_refs";
+        else
+          pnpm check:push;
+        fi
     - name: build-images
       run: >-
         if [ "${WR_IMAGES_ON_PUSH:-0}" = "1" ]; then

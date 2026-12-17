@@ -612,6 +612,7 @@ const folderTree: FolderTree = {
     },
     gates: {
       environment: {},
+      "push-checks": {},
       operations: {
         "helm-chart": {},
         "tester-kit-dogfood": {},

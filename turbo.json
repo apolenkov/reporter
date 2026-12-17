@@ -21,7 +21,8 @@
       "outputs": [".next/**", "dist/**"]
     },
     "db:generate": {
-      "cache": false
+      "inputs": ["$TURBO_ROOT$/prisma/**", "$TURBO_ROOT$/prisma.config.ts"],
+      "outputs": ["$TURBO_ROOT$/node_modules/.pnpm/@prisma+client@*/node_modules/.prisma/client/**"]
     },
     "dev": {
       "cache": false,
