@@ -202,6 +202,11 @@ describe("CarryOverPrismaRepository.saveCarryOver — P2002 classification", () 
             status: "submitted",
           }),
           baseRow({
+            id: "88880000-8888-4888-8888-888888888888",
+            reportId: targetReportId,
+            status: "draft",
+          }),
+          baseRow({
             id: betaSectionId,
             reportId: targetReportId,
             status: "draft",

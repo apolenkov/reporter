@@ -186,11 +186,6 @@ function makeExecution(counts: { readonly items: number; readonly decisions: num
   };
 }
 
-// =============================================================================
-// Failing example for TASK-1423 D2 (openspec/changes/define-carry-participants)
-// Fails on current code because assertNoSubmittedTarget checks all source∩target
-// even when Alpha has zero eligible carry-over work.
-// =============================================================================
 describe("writeCarryOver — race protection and section version invariants", () => {
   it("aborts with CarryOverConflictError and zero writes when participant Beta submits before the FOR UPDATE lock", async () => {
     const betaPlanned = makeAuthorSection({
@@ -543,7 +538,21 @@ describe("writeCarryOver — race protection and section version invariants", ()
     const result = await writeCarryOver(tx as never, execution, [], [beta]);
     expect(result.execution.id).toBe(winnerId);
     expect(result.records.map((record) => record.id)).toEqual([winnerRecord.id]);
-    expect(result.targetSection.reportSectionId).toBe(betaSectionId);
+    expect(result.targetSection.reportSectionId).toBe(
+      known || locked ? betaSectionId : gamma.reportSectionId,
+    );
+    if (!known && !locked) {
+      expect(result.targetSection.items.map((row) => row.id)).toContain(winnerRecord.targetItemId);
+      expect(tx.reportSection.findMany.mock.lastCall?.[0]).toMatchObject({
+        where: {
+          reportId: targetReportId,
+          OR: [
+            { items: { some: { id: { in: [winnerRecord.targetItemId] } } } },
+            { decisions: { some: { id: { in: [] } } } },
+          ],
+        },
+      });
+    }
     expect(tx.reportSection.findMany).toHaveBeenCalledTimes(reads);
     expect(tx.reportSection.update).not.toHaveBeenCalled();
   });

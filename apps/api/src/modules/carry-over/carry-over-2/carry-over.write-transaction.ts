@@ -15,7 +15,10 @@ import {
   requirePrimaryTargetSection,
 } from "../carry-over-row-writes";
 import { CarryOverConflictError, type CarryOverResult } from "./carry-over.service";
-import { areCarryOverRecordsCoveredBySections } from "./carry-over-participants";
+import {
+  areCarryOverRecordsCoveredBySections,
+  recordedTargetRows,
+} from "./carry-over-participants";
 
 export function mapPrismaToExecution(row: {
   id: string;
@@ -252,40 +255,42 @@ async function resolveExistingExecution(
   const records = await tx.carryOverRecord.findMany({
     where: { executionId: existing.id },
   });
-  // A concurrent loser planned its locked set before the winner committed, so
-  // an affected participant that later submitted may sit outside
-  // currentTargetSections. Normal replays (same execution id) already locked
-  // prior record owners above.
+  const mapped = mapPrismaToExecution({ ...existing, records });
+  const rows = recordedTargetRows(mapped.records);
   if (
     existing.id !== requestedExecution.id &&
-    !areCarryOverRecordsCoveredBySections(records, currentTargetSections)
+    !areCarryOverRecordsCoveredBySections(mapped.records, currentTargetSections)
   ) {
-    // The winner may also have carried work into a different draft. A
-    // submitted section unrelated to that work must not block replay.
+    // Only read additional owners of rows persisted by the winner. A submitted
+    // bystander in the same report is not a participant in this replay.
     const others = await tx.reportSection.findMany({
       where: {
         reportId: existing.targetReportId,
         id: { notIn: currentTargetSections.map((section) => section.reportSectionId) },
+        OR: rows.filter,
       },
-      select: {
-        status: true,
-        items: { select: { id: true } },
-        decisions: { select: { id: true } },
-      },
+      include: reportSectionFullInclude,
+      relationLoadStrategy: "join",
     });
-    const drafts = others.filter((section) => section.status !== "submitted");
+    const sections = [...currentTargetSections, ...others.map(mapPrismaToReportSection)];
     if (
-      drafts.length < others.length &&
-      !areCarryOverRecordsCoveredBySections(records, [...currentTargetSections, ...drafts])
+      sections.some((section) => section.status === "submitted" && rows.belongsTo(section)) ||
+      !areCarryOverRecordsCoveredBySections(mapped.records, sections)
     ) {
-      throw new CarryOverConflictError("Carry-over cannot overwrite a submitted target section.");
+      throw new CarryOverConflictError(
+        "Cannot verify the editable sections of the winning carry-over.",
+      );
     }
+    return {
+      ...mapped,
+      targetSection: requirePrimaryTargetSection(sections.filter(rows.belongsTo)),
+    };
   }
-  const mapped = mapPrismaToExecution({ ...existing, records });
   return {
-    execution: mapped.execution,
-    records: mapped.records,
-    targetSection: requirePrimaryTargetSection(currentTargetSections),
+    ...mapped,
+    targetSection:
+      currentTargetSections.find(rows.belongsTo) ??
+      requirePrimaryTargetSection(currentTargetSections),
   };
 }
 

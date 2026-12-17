@@ -20,7 +20,10 @@ import {
   type TargetReportState,
 } from "../carry-over-2/carry-over.service";
 import { mapPrismaToExecution, writeCarryOver } from "../carry-over-2/carry-over.write-transaction";
-import { areCarryOverRecordsCoveredBySections } from "../carry-over-2/carry-over-participants";
+import {
+  areCarryOverRecordsCoveredBySections,
+  recordedTargetRows,
+} from "../carry-over-2/carry-over-participants";
 import { requirePrimaryTargetSection } from "../carry-over-row-writes";
 
 // Multi-section clone can exceed Prisma's default 5s under load.
@@ -151,30 +154,35 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
   ): Promise<CarryOverResult> {
     const recorded = await this.readExecutionByDedupeKey(execution.dedupeKey);
     if (recorded) {
-      const winnerSections = await this.readSectionsByReport(recorded.execution.targetReportId);
+      const rows = recordedTargetRows(recorded.records);
+      const plannedIds = plannedTargetSections.map((section) => section.reportSectionId);
+      const filter =
+        plannedIds.length > 0 || recorded.records.length > 0
+          ? { OR: [{ id: { in: plannedIds } }, ...rows.filter] }
+          : {};
+      const winnerSections = (
+        await this.prisma.reportSection.findMany({
+          where: { reportId: recorded.execution.targetReportId, ...filter },
+          include: reportSectionFullInclude,
+        })
+      ).map(mapPrismaToReportSection);
       const draftSections = winnerSections.filter((section) => section.status !== "submitted");
-      const hasSubmittedSection = draftSections.length < winnerSections.length;
-      const plannedSectionIds = new Set(
-        plannedTargetSections.map((section) => section.reportSectionId),
-      );
-      const plannedSectionSubmitted = winnerSections.some(
-        (section) =>
-          plannedSectionIds.has(section.reportSectionId) && section.status === "submitted",
-      );
+      const planned = (section: ReportSectionReadModel) =>
+        plannedIds.includes(section.reportSectionId);
       if (
-        plannedSectionSubmitted ||
-        (hasSubmittedSection &&
-          (draftSections.length === 0 ||
-            !areCarryOverRecordsCoveredBySections(recorded.records, draftSections)))
+        winnerSections.some((section) => planned(section) && section.status === "submitted") ||
+        !areCarryOverRecordsCoveredBySections(recorded.records, draftSections)
       ) {
-        throw new CarryOverConflictError("Carry-over cannot overwrite a submitted target section.");
+        throw new CarryOverConflictError(
+          "Cannot verify the editable sections of the winning carry-over.",
+        );
       }
       return {
-        execution: recorded.execution,
-        records: recorded.records,
-        targetSection: requirePrimaryTargetSection(
-          draftSections.length > 0 ? draftSections : winnerSections,
-        ),
+        ...recorded,
+        targetSection:
+          draftSections.find(rows.belongsTo) ??
+          draftSections.find(planned) ??
+          requirePrimaryTargetSection(draftSections),
       };
     }
     throw new CarryOverConflictError(

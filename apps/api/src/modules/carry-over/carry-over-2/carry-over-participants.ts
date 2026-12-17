@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import type {
   CarryOverExecution,
   CarryOverRecord,
@@ -135,15 +136,32 @@ export function selectParticipantAuthorIds(input: {
   return participants;
 }
 
+type TargetReference = Pick<CarryOverRecord, "targetItemId" | "targetDecisionId">;
+
+export function recordedTargetRows(records: readonly TargetReference[]): {
+  filter: Prisma.ReportSectionWhereInput[];
+  belongsTo: (section: ReportSectionReadModel) => boolean;
+} {
+  const items = new Set<string>();
+  const decisions = new Set<string>();
+  for (const record of records) {
+    if (record.targetItemId !== null) items.add(record.targetItemId);
+    if (record.targetDecisionId !== null) decisions.add(record.targetDecisionId);
+  }
+  return {
+    filter: [
+      { items: { some: { id: { in: [...items] } } } },
+      { decisions: { some: { id: { in: [...decisions] } } } },
+    ],
+    belongsTo: (section: ReportSectionReadModel) =>
+      section.items.some(({ id }) => id !== undefined && items.has(id)) ||
+      section.decisions.some(({ id }) => id !== undefined && decisions.has(id)),
+  };
+}
+
 export function areCarryOverRecordsCoveredBySections(
-  records: readonly {
-    readonly targetItemId: string | null;
-    readonly targetDecisionId: string | null;
-  }[],
-  sections: readonly {
-    items: readonly { id?: string | undefined }[];
-    decisions: readonly { id?: string | undefined }[];
-  }[],
+  records: readonly TargetReference[],
+  sections: readonly ReportSectionReadModel[],
 ): boolean {
   if (records.length === 0) return true;
   const itemIds = new Set(
