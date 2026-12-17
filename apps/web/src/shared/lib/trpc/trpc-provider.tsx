@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@weeklyreport/ui/components/ui/sheet/sonner";
 import { type JSX, type ReactNode, useEffect, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { makeQueryClient } from "../query/query-client";
 import { installClientLogger } from "../telemetry/client-logger";
 import { makeTRPCProxy, type TRPCProxy } from "./trpc";
@@ -15,6 +16,7 @@ type TRPCProviderProps = Readonly<{ children: ReactNode }>;
 const TOAST_DURATION_MS = 5000;
 
 export function TRPCProvider({ children }: TRPCProviderProps): JSX.Element {
+  const t = useTranslations("common");
   const [queryClient] = useState(() => makeQueryClient());
   const [trpc] = useState<TRPCProxy>(() => makeTRPCProxy(queryClient));
 
@@ -27,7 +29,12 @@ export function TRPCProvider({ children }: TRPCProviderProps): JSX.Element {
       <TRPCProxyContext.Provider value={trpc}>
         {children}
         {/* top-center anchor; no closeButton — richColors already shows a status icon. */}
-        <Toaster richColors position="top-center" duration={TOAST_DURATION_MS} />
+        <Toaster
+          containerAriaLabel={t("notifications")}
+          richColors
+          position="top-center"
+          duration={TOAST_DURATION_MS}
+        />
       </TRPCProxyContext.Provider>
     </QueryClientProvider>
   );
