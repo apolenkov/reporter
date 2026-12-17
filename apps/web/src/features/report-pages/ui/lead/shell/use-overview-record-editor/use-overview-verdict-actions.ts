@@ -2,7 +2,7 @@
 import type { LeadStatusOverviewOutput, ReportSectionReadModel } from "@weeklyreport/shared";
 import { useRef } from "react";
 
-import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import {
   buildConfirmAllCarriedPatch,
   type PlanVerdict,
@@ -161,6 +161,7 @@ export function useOverviewVerdictActions(
   pendingReviewCount: number;
 } {
   const t = useTranslations("leadErrors");
+  const locale = useAppLocale();
   const placement = usePlacementConfirmation(editor?.draft.receiptScope ?? null);
   const { latest } = useEditorSettle(editor);
   const running = useRef(false);
@@ -189,6 +190,7 @@ export function useOverviewVerdictActions(
         prior,
         linked: linkedItem(siblings),
         siblings,
+        locale,
       });
       switch (write.kind) {
         case "blocked":

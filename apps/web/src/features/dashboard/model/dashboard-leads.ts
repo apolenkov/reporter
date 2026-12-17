@@ -86,7 +86,7 @@ export function buildLeadInfos({
   activity,
   now,
   currentUserId,
-  locale,
+  locale = "en",
 }: BuildLeadInfosArgs): readonly LeadInfo[] {
   const context: LeadBuildContext = {
     weeklyReport,
@@ -96,7 +96,7 @@ export function buildLeadInfos({
     activityByLead: new Map((activity?.rows ?? []).map((row) => [row.leadId, row])),
     now,
     ...(currentUserId ? { currentUserId } : {}),
-    ...(locale ? { locale } : {}),
+    locale,
   };
   const leads = buildDashboardLeadRows({
     review,

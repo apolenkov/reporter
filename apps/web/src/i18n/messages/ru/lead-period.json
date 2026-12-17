@@ -133,7 +133,11 @@
     "pending": "— ожидает",
     "headerAdd": "Добавить решение",
     "headerEdit": "Изменить решение",
-    "noDescription": "(без описания)"
+    "noDescription": "(без описания)",
+    "errorPublishedImpact": "Это решение уже опубликовано. Восстановите влияние или укажите новое.",
+    "fieldImpact": "Влияние",
+    "fieldText": "Текст решения",
+    "errorStageRequired": "Выберите хотя бы один этап."
   },
   "activity": {
     "onTrack": "В графике",

@@ -125,6 +125,7 @@ export function prepareContextualDecision(
       impactOptional: true,
       availableStages: args.eligibleStages,
       effectiveStageNames: args.input.stageNames,
+      locale,
     }),
   );
   const authorError = getRequiredProseError(

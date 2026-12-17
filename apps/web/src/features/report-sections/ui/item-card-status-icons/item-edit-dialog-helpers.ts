@@ -61,9 +61,10 @@ export function collectItemStatusErrors(args: {
   readonly trimmedPausedReason: string;
   readonly locale?: AppLocale | undefined;
 }): { nextStepText?: string; pausedReason?: string } {
-  const t = createTranslatorFor(args.locale ?? "en", "leadOverview");
+  const locale = args.locale ?? "en";
+  const t = createTranslatorFor(locale, "leadOverview");
   const pausedReasonError =
-    args.status === "paused" ? getPauseReasonError(args.trimmedPausedReason) : undefined;
+    args.status === "paused" ? getPauseReasonError(args.trimmedPausedReason, locale) : undefined;
   return {
     ...(Array.from(args.trimmedNextStepText).length > SAFE_TEXT_MAX_LENGTH
       ? {

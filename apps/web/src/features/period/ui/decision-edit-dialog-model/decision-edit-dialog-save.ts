@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
 import type { DecisionEntry, ParentActivityOption, Product } from "../../../report-sections";
 import {
   buildActivityDecisionSave,
@@ -92,6 +93,7 @@ export function runDecisionSave(args: {
   readonly fields: DecisionFormState;
   readonly model: DecisionDialogModel;
   readonly focusTargets: DecisionFocusTargets;
+  readonly locale?: AppLocale | undefined;
 }): void {
   // Dead-end no-op: never call onSave with an empty stageNames array, and never
   // surface the unsatisfiable "Select at least one stage." error. The
@@ -104,6 +106,7 @@ export function runDecisionSave(args: {
     effectiveStageNames: args.model.effectiveStageNames,
     impactOptional: isDecisionImpactOptional(args.input),
     publishedLocked: args.input.publishedLocked,
+    locale: args.locale ?? "en",
   });
   if (Object.keys(errors).length > 0) {
     args.fields.setErrors(errors);

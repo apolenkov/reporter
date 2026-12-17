@@ -2,6 +2,7 @@
 
 import { type JSX, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { segmentClassName, SegmentedToggle } from "../segmented-toggle/segmented-toggle";
 
 export type ScopeValue = "own" | "product" | "lead";
@@ -19,20 +20,28 @@ interface ScopeToggleProps<T extends ScopeValue> {
 
 // Slide layout "own" is labeled "Summary" so it is not confused with the
 // toolbar's Mine/Everyone record-visibility scope. Value stays "own".
-const LABELS: Record<ScopeValue, string> = {
-  own: "Summary",
-  product: "Product",
-  lead: "Reporters",
-};
+const SCOPE_LABEL_KEYS = {
+  own: "scopeToggle.own",
+  product: "scopeToggle.product",
+  lead: "scopeToggle.lead",
+} as const;
+
+type ScopeLabelKey = (typeof SCOPE_LABEL_KEYS)[ScopeValue];
+
+function scopeLabelKey(scope: ScopeValue): ScopeLabelKey {
+  return SCOPE_LABEL_KEYS[scope];
+}
 
 export function ScopeToggle<T extends ScopeValue>({
   value,
   onChange,
   allowedScopes,
   size = "sm",
-  ariaLabel = "Slide scope",
+  ariaLabel,
 }: ScopeToggleProps<T>): JSX.Element {
+  const t = useTranslations("common");
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const resolvedAriaLabel = ariaLabel ?? t("scopeToggle.defaultAria");
 
   // WAI-ARIA radiogroup keyboard model: arrow keys move focus to the adjacent
   // radio AND select it (wrapping at the ends). Roving tabindex keeps only the
@@ -53,7 +62,7 @@ export function ScopeToggle<T extends ScopeValue>({
 
   const activeIndex = allowedScopes.indexOf(value);
   return (
-    <SegmentedToggle role="radiogroup" ariaLabel={ariaLabel} size={size}>
+    <SegmentedToggle role="radiogroup" ariaLabel={resolvedAriaLabel} size={size}>
       {allowedScopes.map((s, index) => (
         <button
           key={s}
@@ -68,7 +77,7 @@ export function ScopeToggle<T extends ScopeValue>({
           onKeyDown={(event) => handleKeyDown(event, index)}
           className={segmentClassName(value === s)}
         >
-          {LABELS[s]}
+          {t(scopeLabelKey(s))}
         </button>
       ))}
     </SegmentedToggle>

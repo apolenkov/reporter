@@ -189,7 +189,7 @@ export function RiskCard({
           className="mt-2 text-xs font-semibold text-[var(--color-status-at-risk-fg)]"
         >
           {t("review.riskCard.unfinishedNote", {
-            label: unfinishedRecordLabel(risk.draftSaveState),
+            label: unfinishedRecordLabel(risk.draftSaveState, locale),
           })}
         </p>
       )}

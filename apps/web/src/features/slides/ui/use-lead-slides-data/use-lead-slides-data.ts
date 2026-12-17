@@ -3,6 +3,7 @@
 import type { RecordOmissionSummary, ReportSectionReadModel } from "@weeklyreport/shared";
 import { useMemo } from "react";
 
+import { useAppLocale } from "../../../../i18n/provider";
 import {
   type CrossAuthorContentRow,
   mapLeadFormData,
@@ -54,14 +55,16 @@ function useMappedLeadForm(
   byPeriod: Parameters<typeof mapLeadFormData>[0]["byPeriod"] | undefined,
   history: Parameters<typeof mapLeadFormData>[0]["history"] | undefined,
 ): MappedLeadForm | null {
+  const locale = useAppLocale();
   return useMemo(() => {
     if (!byPeriod?.section) return null;
     return mapLeadFormData({
       active: byPeriod.section,
       byPeriod,
       history: history ?? [],
+      locale,
     });
-  }, [byPeriod, history]);
+  }, [byPeriod, history, locale]);
 }
 
 export function useLeadSlidesData({

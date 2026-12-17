@@ -114,7 +114,7 @@ export function DecisionCard(props: DecisionCardProps): JSX.Element {
           className="mt-2 text-xs font-semibold text-[var(--color-status-at-risk-fg)]"
         >
           {t("decision.unfinishedNote", {
-            label: unfinishedRecordLabel(decision.draftSaveState),
+            label: unfinishedRecordLabel(decision.draftSaveState, locale),
           })}
         </p>
       )}

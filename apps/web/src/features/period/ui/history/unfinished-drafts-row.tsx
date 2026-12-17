@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import type { HistoryEntry } from "../../../report-sections";
 import { RetainedDraftsDialog, type RetainedDraftsSource } from "./retained-drafts-dialog";
@@ -18,7 +18,8 @@ export function UnfinishedDraftsRow({
   readonly onView: (source: RetainedDraftsSource) => void;
 }): JSX.Element | null {
   const t = useTranslations("leadPeriod");
-  const periodLabel = joinPeriodLabel(entry.weekLabel, entry.dateRange);
+  const locale = useAppLocale();
+  const periodLabel = joinPeriodLabel(entry.weekLabel, entry.dateRange, locale);
   if (entry.retainedDrafts) {
     const kept = entry.retainedDrafts.risks + entry.retainedDrafts.decisions;
     return (

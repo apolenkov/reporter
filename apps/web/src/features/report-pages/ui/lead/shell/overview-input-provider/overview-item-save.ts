@@ -213,7 +213,7 @@ function submitDraftUpdate(
       : submission.item;
   const retrying =
     dialog.submission !== null &&
-    overviewSubmittedItemIsCurrent(editor, dialog) &&
+    overviewSubmittedItemIsCurrent(editor, dialog, context.locale ?? "en") &&
     overviewItemFieldsUnchanged(dialog.submission.item, updatedItem);
   const submittedItem =
     dialog.mode === "create" && dialog.submission

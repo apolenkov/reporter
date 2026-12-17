@@ -200,9 +200,9 @@ function withSourceComments(
 
 function overviewCurrentSection(
   output: LeadStatusOverviewOutput,
-  options: StatusOverviewProjectionOptions,
+  options: StatusOverviewProjectionOptions | undefined,
 ): StatusOverviewSection {
-  const draft = options.currentSection;
+  const draft = options?.currentSection;
   if (!draft) return output.current.section;
   return options.currentItemsEditable === true
     ? draft
@@ -211,14 +211,14 @@ function overviewCurrentSection(
 
 function normalizeOverviewInput(
   output: LeadStatusOverviewOutput,
-  options: StatusOverviewProjectionOptions,
+  options: StatusOverviewProjectionOptions | undefined,
   locale: AppLocale,
 ): StatusOverviewProjectionSource {
   const predecessor = output.predecessor;
   const t = createTranslatorFor(locale, "leadOverview");
   return {
     currentSection: overviewCurrentSection(output, options),
-    currentItemsEditable: options.currentItemsEditable === true,
+    currentItemsEditable: options?.currentItemsEditable === true,
     locale,
     previousPlan:
       predecessor.availability === "available"
@@ -253,9 +253,9 @@ function normalizeOverviewInput(
 /** Projects the validated wire response into the route-independent Overview UI model. */
 export function projectStatusOverview(
   output: LeadStatusOverviewOutput,
-  options: StatusOverviewProjectionOptions = {},
+  options?: StatusOverviewProjectionOptions,
 ): StatusOverviewModel {
-  const input = normalizeOverviewInput(output, options, options.locale ?? "en");
+  const input = normalizeOverviewInput(output, options, options?.locale ?? "en");
   const previousSection =
     input.previousPlan.availability === "available" ? input.previousPlan.section : null;
   const units = (["product", "activity"] as const).flatMap((kind) =>

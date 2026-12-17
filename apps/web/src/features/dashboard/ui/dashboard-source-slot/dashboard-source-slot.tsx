@@ -1,7 +1,8 @@
 import type { ReactElement } from "react";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import type { AppLocale } from "../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
 import {
   DashboardPanelIssue,
@@ -28,8 +29,11 @@ function sourceIssueDescription(
   source: DashboardSourceState,
   failedPrefix: string,
   stalledMessage: string,
+  locale: AppLocale,
 ): string {
-  return source.isError ? formatClientErrorMessage(failedPrefix, source.error) : stalledMessage;
+  return source.isError
+    ? formatClientErrorMessage(failedPrefix, source.error, locale)
+    : stalledMessage;
 }
 
 export function DashboardSourceSlot({
@@ -40,6 +44,7 @@ export function DashboardSourceSlot({
   title,
 }: DashboardSourceSlotProps): JSX.Element | null {
   const t = useTranslations("headDashboard");
+  const locale = useAppLocale();
   if (source.isError || source.stalled) {
     return (
       <DashboardPanelIssue
@@ -49,6 +54,7 @@ export function DashboardSourceSlot({
           source,
           t("panels.requestFailed", { title }),
           t("panels.stalled", { title }),
+          locale,
         )}
         onRetry={source.retry}
       />
@@ -63,6 +69,7 @@ export function DashboardActivityIssue({
   readonly source: DashboardSourceState;
 }): JSX.Element | null {
   const t = useTranslations("headDashboard");
+  const locale = useAppLocale();
   if (!source.isError && !source.stalled) return null;
   return (
     <DashboardPanelIssue
@@ -73,6 +80,7 @@ export function DashboardActivityIssue({
         source,
         t("panels.activityRequestFailed"),
         t("panels.activityStalled"),
+        locale,
       )}
       onRetry={source.retry}
     />
@@ -87,6 +95,7 @@ export function DashboardReviewIssue({
   readonly source: DashboardSourceState;
 }): JSX.Element | null {
   const t = useTranslations("headDashboard");
+  const locale = useAppLocale();
   if (!source.isError && !source.stalled) {
     return ready ? null : (
       <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
@@ -103,6 +112,7 @@ export function DashboardReviewIssue({
         source,
         t("panels.reviewRequestFailed"),
         t("panels.reviewStalled"),
+        locale,
       )}
       onRetry={source.retry}
     />

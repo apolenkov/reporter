@@ -148,6 +148,7 @@ export function RisksSection({
   addSignal = 0,
   unfinishedAllowed,
 }: RisksSectionProps): JSX.Element {
+  const locale = useAppLocale();
   const editing = useRiskListEditing({
     risks,
     readOnly,
@@ -162,7 +163,7 @@ export function RisksSection({
       {summaryOnly && (
         <RecordSummary
           records={risks.filter((record) => !record.foreign)}
-          incompleteLabel={(record) => unfinishedRecordLabel(record.draftSaveState)}
+          incompleteLabel={(record) => unfinishedRecordLabel(record.draftSaveState, locale)}
           kind="risk"
           onEdit={readOnly ? undefined : editing.openEdit}
         />

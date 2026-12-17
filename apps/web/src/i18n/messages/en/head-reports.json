@@ -99,5 +99,9 @@
   },
   "autosave": {
     "failure": "Autosave failed. Check your connection and use Save to retry."
+  },
+  "activityRecords": {
+    "detailsUnavailable": "Activity details unavailable",
+    "detailsUnavailableNote": "These saved records no longer have activity details in this section."
   }
 }

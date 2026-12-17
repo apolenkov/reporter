@@ -14,12 +14,19 @@ import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-e
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
-export function buildPriorPlanSeed(
-  output: LeadStatusOverviewOutput | undefined,
-  currentSection: ReportSectionReadModel,
-  model: StatusOverviewModel,
-  item: StatusOverviewItem,
-): { target: StatusOverviewCreateTarget; seed: KanbanItem } | null {
+export function buildPriorPlanSeed({
+  output,
+  currentSection,
+  model,
+  item,
+  locale = "en",
+}: {
+  readonly output: LeadStatusOverviewOutput | undefined;
+  readonly currentSection: ReportSectionReadModel;
+  readonly model: StatusOverviewModel;
+  readonly item: StatusOverviewItem;
+  readonly locale?: AppLocale | undefined;
+}): { target: StatusOverviewCreateTarget; seed: KanbanItem } | null {
   if (
     output?.predecessor.availability !== "available" ||
     item.source !== "previous" ||
@@ -41,7 +48,7 @@ export function buildPriorPlanSeed(
     (candidate) => candidate.id === recordId && candidate.stableId === stableId,
   );
   const mapped = predecessor
-    ? mapLeadItems(output.predecessor.section, predecessor.type).find(
+    ? mapLeadItems(output.predecessor.section, predecessor.type, locale).find(
         (candidate) => candidate.id === predecessor.id,
       )
     : undefined;
@@ -109,6 +116,7 @@ export interface AcknowledgedOverviewItem {
 function findAcknowledgedItem(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
+  locale: AppLocale,
 ): AcknowledgedOverviewItem | undefined {
   const submission = dialog.submission;
   const receipt = editor.draft.lastSaveReceipt;
@@ -137,6 +145,7 @@ function findAcknowledgedItem(
   const confirmed = mapLeadItems(
     { ...editor.draft.section, items: receipt.persistedItems },
     dialog.week,
+    locale,
   ).find((row) => row.id === identity.serverId);
   return confirmed && overviewItemFieldsUnchanged(submission.item, confirmed)
     ? { stableId, week: dialog.week }
@@ -146,6 +155,7 @@ function findAcknowledgedItem(
 export function overviewSubmittedItemIsCurrent(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
+  locale: AppLocale = "en",
 ): boolean {
   const submitted = dialog.submission?.item;
   if (!submitted) return false;
@@ -158,15 +168,18 @@ export function overviewSubmittedItemIsCurrent(
     const current = projectedItems(editor, dialog).find((row) => row.id === item.id);
     return current ? overviewItemFieldsUnchanged(submitted, current) : false;
   }
-  return dialog.mode === "create" ? findAcknowledgedItem(editor, dialog) !== undefined : false;
+  return dialog.mode === "create"
+    ? findAcknowledgedItem(editor, dialog, locale) !== undefined
+    : false;
 }
 
 export function overviewAcknowledgedItem(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
+  locale: AppLocale = "en",
 ): AcknowledgedOverviewItem | undefined {
-  const acknowledged = findAcknowledgedItem(editor, dialog);
-  return acknowledged !== undefined && overviewSubmittedItemIsCurrent(editor, dialog)
+  const acknowledged = findAcknowledgedItem(editor, dialog, locale);
+  return acknowledged !== undefined && overviewSubmittedItemIsCurrent(editor, dialog, locale)
     ? acknowledged
     : undefined;
 }
@@ -236,7 +249,7 @@ export function overviewEditorRecoveryReason(
   )
     return t("overview.recoveryUnitUnavailable");
   if (dialog.mode === "create")
-    return dialog.submission && !overviewSubmittedItemIsCurrent(editor, dialog)
+    return dialog.submission && !overviewSubmittedItemIsCurrent(editor, dialog, locale)
       ? t("overview.recoverySubmittedNotConfirmed")
       : null;
   return editedItemRecoveryReason(editor, dialog, parent, locale);

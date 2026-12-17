@@ -215,7 +215,7 @@ export function buildLeadFormLoadedViewModel(input: LeadFormLoadedInput): LeadFo
       hasPendingReopen: input.hasPendingReopen ?? false,
     },
     history: input.history,
-    ...(input.locale === undefined ? {} : { locale: input.locale }),
+    locale: input.locale ?? "en",
   });
 
   const data = withDraftRecordSaveStates(mapped, input.draftSection, input.draftPersistence);

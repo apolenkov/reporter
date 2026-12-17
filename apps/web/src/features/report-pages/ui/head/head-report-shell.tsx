@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
 import { type JSX, type RefObject, useMemo, useRef } from "react";
 
+import { useAppLocale } from "../../../../i18n/provider";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -39,6 +40,7 @@ interface HeadReportShellProps {
 // reportId), so RQ dedupes it. The active period is fetched separately without
 // a reportId so the navigator can always return to the active week.
 function useHeadPeriodData(reportId: string, includeArchive: boolean) {
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const historyQ = useQuery(trpc.reports.compiledHistory.queryOptions({ includeArchive }));
   const displayedQ = useQuery(trpc.weeklyReport.get.queryOptions({ reportId }));
@@ -58,8 +60,12 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
   });
 
   const periods: readonly ReportPeriod[] = useMemo(
-    () => deriveHeadPeriods(historyQ.data?.entries ?? [], activeQ.data, displayedQ.data, reportId),
-    [historyQ.data, activeQ.data, displayedQ.data, reportId],
+    () =>
+      deriveHeadPeriods(historyQ.data?.entries ?? [], activeQ.data, displayedQ.data, {
+        reportId,
+        locale,
+      }),
+    [historyQ.data, activeQ.data, displayedQ.data, reportId, locale],
   );
 
   return {

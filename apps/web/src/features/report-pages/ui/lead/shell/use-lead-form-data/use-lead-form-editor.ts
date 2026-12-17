@@ -202,7 +202,7 @@ function useLeadFormEditorWithData(
     data.readState.status === "ready" ? resolveLeadFormLoaded(data, editing.draft.draft) : null;
   const viewModel = loaded
     ? buildLeadFormLoadedViewModel({
-        ...leadFormViewModelInput(data, loaded, editing),
+        ...leadFormViewModelInput(data, loaded, editing, locale),
         draftPersistence: {
           autosave: editing.draft.autosave,
           recovery: editing.draft.saveRecovery,

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { type JSX, useContext } from "react";
 
-import { useTranslations } from "../../../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import { isHeadLike } from "../../../../../../shared/lib/auth/role-predicates";
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
@@ -109,6 +109,7 @@ export function LeadStatusOverview({
   redirectToCanonical,
 }: LeadStatusOverviewProps): JSX.Element {
   const t = useTranslations("leadHeader");
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const session = useContext(SessionContext);
   const editor = useLeadFormEditor({
@@ -151,7 +152,9 @@ export function LeadStatusOverview({
     return (
       <OverviewUnavailable
         message={
-          overviewQ.isError ? formatClientErrorMessage(t("page.loadFailed"), overviewQ.error) : null
+          overviewQ.isError
+            ? formatClientErrorMessage(t("page.loadFailed"), overviewQ.error, locale)
+            : null
         }
         onRetry={() => void overviewQ.refetch()}
       />

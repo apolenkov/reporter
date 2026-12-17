@@ -55,5 +55,9 @@
   },
   "activity": {
     "recordChanged": "This record changed — reopen it from the current list."
+  },
+  "collapsedStages": {
+    "aria": "Hidden stages — {stages}",
+    "more": "+{count} more"
   }
 }

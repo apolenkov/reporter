@@ -2,7 +2,7 @@
 
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createEditableListHandlers } from "../../../../shared/hooks/dialogs/create-editable-list-handlers";
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { buildItemDialogProps } from "../../model/item-dialog-props";
@@ -85,6 +85,7 @@ export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
 
   const handlers = createEditableListHandlers(props, dialog);
 
+  const locale = useAppLocale();
   if (isBoardEmpty(items, products, activities)) {
     return (
       <BoardEmptyState
@@ -98,7 +99,7 @@ export function NextWeekSection(props: NextWeekSectionProps): JSX.Element {
 
   // Activity lanes render in their own lighter block BELOW the grid — never
   // as peer product columns.
-  const board = splitItemBoard(products, items, activities);
+  const board = splitItemBoard(products, items, activities, locale);
 
   return (
     <div

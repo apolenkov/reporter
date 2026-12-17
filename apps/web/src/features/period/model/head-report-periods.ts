@@ -1,5 +1,6 @@
 import type { CompiledHistoryEntry, WeeklyReportGetResponse } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
 import type { ReportPeriod } from "../../report-sections";
 import { toNavigationPeriod } from "../../report-sections";
 
@@ -20,6 +21,7 @@ function historyEntryToPeriod(
   entry: CompiledHistoryEntry,
   activeReportId: string | null,
   lifecycleCandidate: PrependCandidate | undefined,
+  locale: AppLocale,
 ): ReportPeriod {
   // A live lifecycle candidate owns the current envelope for ITS report: a
   // reopened period may be re-dated while the compiled entry keeps the frozen
@@ -35,12 +37,14 @@ function historyEntryToPeriod(
     archived: live?.archived ?? entry.archived,
     isCurrent: entry.reportId === activeReportId,
     periodState: live?.periodState ?? entryPeriodState(entry),
+    locale,
   });
 }
 
 function candidateToPeriod(
   candidate: PrependCandidate,
   activeReportId: string | null,
+  locale: AppLocale,
 ): ReportPeriod {
   const { data } = candidate;
   return toNavigationPeriod({
@@ -50,6 +54,7 @@ function candidateToPeriod(
     archived: data.archived,
     isCurrent: candidate.id === activeReportId,
     periodState: data.periodState,
+    locale,
   });
 }
 
@@ -59,8 +64,10 @@ export function deriveHeadPeriods(
   historyEntries: readonly CompiledHistoryEntry[],
   active: WeeklyReportGetResponse | undefined,
   displayed: WeeklyReportGetResponse | undefined,
-  reportId: string,
+  target: string | { readonly reportId: string; readonly locale?: AppLocale | undefined },
 ): readonly ReportPeriod[] {
+  const reportId = typeof target === "string" ? target : target.reportId;
+  const locale = typeof target === "string" ? "en" : (target.locale ?? "en");
   const activeReportId = active && active.status !== "no-period" ? active.reportId : null;
 
   const activeCandidate: PrependCandidate | null =
@@ -75,6 +82,7 @@ export function deriveHeadPeriods(
       entry,
       activeReportId,
       candidates.find((candidate) => candidate.id === entry.reportId),
+      locale,
     ),
   );
 
@@ -86,7 +94,7 @@ export function deriveHeadPeriods(
       acc.seen.has(candidate.id)
         ? acc
         : {
-            list: [...acc.list, candidateToPeriod(candidate, activeReportId)],
+            list: [...acc.list, candidateToPeriod(candidate, activeReportId, locale)],
             seen: new Set([...acc.seen, candidate.id]),
           },
     { list: [], seen: new Set(historyPeriods.map((period) => period.id)) },

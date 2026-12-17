@@ -2,7 +2,7 @@
 
 import type { JSX } from "react";
 
-import { type AppTranslator, useTranslations } from "../../../i18n/provider";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../shared/hooks/browser/use-focus-after-row-removed";
 import { formatClientErrorMessage } from "../../../shared/lib/errors/client-error-reporting";
 import type { ReopenDecision } from "../../../shared/ui/forms/reopen-respond-form";
@@ -67,32 +67,22 @@ interface ReopenRequestListProps {
   readonly respond: (id: string, decision: ReopenDecision) => void;
 }
 
-function ReopenRequestList({
-  requests,
-  respondingId,
-  note,
-  onNoteChange,
-  isSaving,
-  pendingDecision,
-  startRespond,
-  cancelRespond,
-  respond,
-}: ReopenRequestListProps) {
+function ReopenRequestList(props: ReopenRequestListProps) {
   return (
     <ul className="space-y-3">
-      {requests.map((r) => (
+      {props.requests.map((r) => (
         <ReopenRequestCard
           key={r.id}
           request={r}
-          isResponding={respondingId === r.id}
-          note={note}
-          isSaving={isSaving}
-          pendingDecision={pendingDecision}
-          onStartRespond={() => startRespond(r.id)}
-          onCancelRespond={cancelRespond}
-          onNoteChange={onNoteChange}
-          onReject={() => respond(r.id, "rejected")}
-          onApprove={() => respond(r.id, "approved")}
+          isResponding={props.respondingId === r.id}
+          note={props.note}
+          isSaving={props.isSaving}
+          pendingDecision={props.pendingDecision}
+          onStartRespond={() => props.startRespond(r.id)}
+          onCancelRespond={props.cancelRespond}
+          onNoteChange={props.onNoteChange}
+          onReject={() => props.respond(r.id, "rejected")}
+          onApprove={() => props.respond(r.id, "approved")}
         />
       ))}
     </ul>
@@ -150,11 +140,16 @@ function ReopenPagination({
   readonly hasRequests: boolean;
 }) {
   const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   if (listQuery.isError && hasRequests) {
     return (
       <ReopenNextPageIssue
         focusOnMount={listQuery.isFetchNextPageError}
-        errorMessage={formatClientErrorMessage(t("review.reopen.someFailed"), listQuery.error)}
+        errorMessage={formatClientErrorMessage(
+          t("review.reopen.someFailed"),
+          listQuery.error,
+          locale,
+        )}
         isRetrying={listQuery.isFetching}
         onRetry={() => {
           if (listQuery.isFetchNextPageError) {
@@ -181,6 +176,7 @@ function ReopenPagination({
 
 export function ReopenTab(): JSX.Element {
   const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   const {
     filter,
     setFilter,
@@ -231,7 +227,7 @@ export function ReopenTab(): JSX.Element {
           isPending={listQuery.isPending}
           errorMessage={
             listQuery.isError && requests.length === 0
-              ? formatClientErrorMessage(t("review.reopen.loadFailed"), listQuery.error)
+              ? formatClientErrorMessage(t("review.reopen.loadFailed"), listQuery.error, locale)
               : null
           }
           isEmpty={requests.length === 0}

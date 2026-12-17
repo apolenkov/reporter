@@ -2,7 +2,7 @@
 
 import { type JSX, useRef } from "react";
 
-import { useTranslations } from "../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { createEditableListHandlers } from "../../../shared/hooks/dialogs/create-editable-list-handlers";
 import { useEditableListDialog } from "../../../shared/hooks/dialogs/use-editable-list-dialog";
 import type { KanbanItem, Product } from "../../report-sections";
@@ -124,9 +124,10 @@ export function CurrentWeekSection(props: CurrentWeekSectionProps): JSX.Element 
   // the hook's effect would never re-observe it on the empty→board switch.
   const empty = isBoardEmpty(items, products, activities);
 
+  const locale = useAppLocale();
   // One column per assigned product (including empty) so `+ Add` stays visible.
   // Activity lanes sit below the grid, never as peer product columns.
-  const board = splitItemBoard(products, items, activities);
+  const board = splitItemBoard(products, items, activities, locale);
   const dialogProps = buildItemDialogProps({
     section: props,
     dialog,

@@ -85,7 +85,7 @@ export function buildLeadSubmitReadiness({
         name: activity.activityName,
       })),
       stages: buildSubmitStages(draftPayload, draftSection),
-      ownRisks: draftSection ? mapLeadRisks(draftSection) : [],
+      ownRisks: draftSection ? mapLeadRisks(draftSection, locale) : [],
       autosaveState,
       submitPending,
     },

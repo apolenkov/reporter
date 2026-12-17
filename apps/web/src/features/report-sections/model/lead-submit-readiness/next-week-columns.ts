@@ -1,3 +1,5 @@
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type {
   ActivityKanbanItem,
   KanbanItem,
@@ -29,6 +31,7 @@ export interface LaneActivity {
 function activityLanes(
   items: readonly ActivityKanbanItem[],
   activities: readonly LaneActivity[],
+  fallbackName: string,
 ): ItemColumn[] {
   const nameById = new Map(activities.map((a) => [a.id, a.name]));
   const orphanIds = [
@@ -41,7 +44,7 @@ function activityLanes(
       nameById.get(activityId) ??
       laneItems.at(0)?.activityName ??
       laneItems.at(0)?.productName ??
-      "Activity";
+      fallbackName;
     return {
       key: `activity:${activityId}`,
       parent: { kind: "activity", id: activityId },
@@ -90,12 +93,14 @@ export function splitItemBoard(
   products: readonly Product[],
   items: readonly KanbanItem[],
   activities: readonly LaneActivity[] = [],
+  locale: AppLocale = "en",
 ): { productColumns: ItemColumn[]; activityLanes: ItemColumn[] } {
   const productRows = items.filter((it): it is ProductKanbanItem => it.parent.kind === "product");
   const activityRows = items.filter(
     (it): it is ActivityKanbanItem => it.parent.kind === "activity",
   );
-  const lanes = activityLanes(activityRows, activities);
+  const fallbackName = createTranslatorFor(locale, "common")("fallbacks.activity");
+  const lanes = activityLanes(activityRows, activities, fallbackName);
   return {
     productColumns: productColumnsFor(products, productRows),
     activityLanes: lanes,

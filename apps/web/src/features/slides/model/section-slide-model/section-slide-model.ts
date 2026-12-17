@@ -20,12 +20,12 @@ interface BuildSectionSlideOptions {
 
 export function buildSectionSlideModel(
   section: ReportSectionReadModel,
-  options: BuildSectionSlideOptions = {},
+  options?: BuildSectionSlideOptions,
 ): SectionSlideModel {
-  const locale = options.locale ?? "en";
+  const locale = options?.locale ?? "en";
   const projection = buildSectionProductProjection(section, locale);
   const productSlides =
-    options.foreignHealth === undefined || options.foreignHealth.length === 0
+    options?.foreignHealth === undefined || options.foreignHealth.length === 0
       ? projection.productSlides
       : applyForeignProductHealth(projection.productSlides, options.foreignHealth);
   const health = buildSectionSlideHealth(section, projection, locale);
@@ -55,11 +55,11 @@ export function buildSectionSlideModel(
     priorities: projection.priorities,
     grid: buildSlideGridModel({
       section,
-      recordAttribution: options.recordAttribution,
+      recordAttribution: options?.recordAttribution,
       productStatuses: new Map(productSlides.map((product) => [product.id, product.status])),
       locale,
-      ...(options.foreign === undefined ? {} : { foreign: options.foreign }),
-      ...(options.showOwnerBadges === undefined
+      ...(options?.foreign === undefined ? {} : { foreign: options.foreign }),
+      ...(options?.showOwnerBadges === undefined
         ? {}
         : { showOwnerBadges: options.showOwnerBadges }),
     }),

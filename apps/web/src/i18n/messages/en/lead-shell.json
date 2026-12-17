@@ -76,5 +76,19 @@
   },
   "completion": {
     "submitting": "Submitting report…"
+  },
+  "outcomes": {
+    "waitForOutcome": "Wait for the current outcome update to finish.",
+    "commandIdReused": "This command id is already used by another action.",
+    "sectionUnavailable": "This report section is unavailable.",
+    "sectionReadOnly": "This report section is read-only.",
+    "sectionSubmitted": "This report section has already been submitted.",
+    "waitForSubmit": "Wait for submission to finish before changing an outcome.",
+    "retryAutosave": "Retry the failed autosave before changing an outcome.",
+    "waitForAutosave": "Wait for autosave to finish before changing an outcome.",
+    "waitForUpdate": "Wait for the current report update to finish.",
+    "itemChangedOnServer": "This item changed on the server. Reload the report and try again.",
+    "itemNoStableId": "The current item has no stable identity. Reload and try again.",
+    "writeFailed": "Write failed"
   }
 }

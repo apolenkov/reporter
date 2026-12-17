@@ -74,7 +74,8 @@ export function ActivityStatusStrip({
   readonly Row?: ActivityReviewRow | undefined;
 }): JSX.Element | null {
   const t = useTranslations("leadOverview");
-  const cards = buildHeadActivityRecords(sections);
+  const locale = useAppLocale();
+  const cards = buildHeadActivityRecords(sections, locale);
   if (cards.length === 0) return null;
 
   return (

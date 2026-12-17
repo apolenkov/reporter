@@ -5,6 +5,7 @@ import { TRPCClientError } from "@trpc/client";
 import type { ItemOutcomeResult } from "@weeklyreport/shared";
 import { useCallback, useMemo, useState } from "react";
 
+import { useTranslations } from "../../../../../i18n/provider";
 import {
   invalidateDashboard,
   invalidateLeadForm,
@@ -22,9 +23,9 @@ import {
 } from "./lead-form-write-port";
 import { useStoredDraftLedger } from "./stored-draft-ledger";
 
-function normalizeWriteError(error: unknown): LeadFormWriteError {
+function normalizeWriteError(error: unknown, fallbackMessage: string): LeadFormWriteError {
   if (error instanceof LeadFormWriteError) return error;
-  const message = error instanceof Error && error.message ? error.message : "Write failed";
+  const message = error instanceof Error && error.message ? error.message : fallbackMessage;
   return new LeadFormWriteError(isConflictError(error) ? "conflict" : "error", message);
 }
 
@@ -34,8 +35,8 @@ const HTTP_SERVER_ERROR_MIN = 500;
 // A whole-section draft write may have been committed even when the caller
 // sees a failure, so only a definite 4xx rejection is settled; a transport
 // failure or server error is ambiguous and may be retried verbatim.
-function normalizeDraftWriteError(error: unknown): LeadFormWriteError {
-  const normalized = normalizeWriteError(error);
+function normalizeDraftWriteError(error: unknown, fallbackMessage: string): LeadFormWriteError {
+  const normalized = normalizeWriteError(error, fallbackMessage);
   if (normalized.kind === "conflict") return normalized;
   const status =
     error instanceof TRPCClientError
@@ -99,8 +100,9 @@ function useWrite<Input, Output>(
   mutation: { readonly mutateAsync: (input: Input) => Promise<Output> },
   invalidate: Invalidate,
   sectionOf: (input: Input) => string,
-  normalize: (error: unknown) => LeadFormWriteError = normalizeWriteError,
+  normalize: (error: unknown, fallbackMessage: string) => LeadFormWriteError = normalizeWriteError,
 ) {
+  const t = useTranslations("leadShell");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [requests, setRequests] = useState<
@@ -118,12 +120,12 @@ function useWrite<Input, Output>(
         invalidate(queryClient, trpc);
         return result;
       } catch (error: unknown) {
-        throw normalize(error);
+        throw normalize(error, t("outcomes.writeFailed"));
       } finally {
         setRequests((current) => current.filter((request) => request.token !== attempt.token));
       }
     },
-    [invalidate, mutation, normalize, queryClient, sectionOf, trpc],
+    [invalidate, mutation, normalize, queryClient, sectionOf, t, trpc],
   );
   const pendingIn = (sectionId: string | null): boolean =>
     requests.some(

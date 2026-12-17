@@ -253,6 +253,7 @@ export function useOverviewCreateOpeners({
   rememberFocus,
   resetAttempt,
 }: OpenersArgs): UseOverviewCreateOpenersResult {
+  const locale = useAppLocale();
   const addItem = (target: StatusOverviewCreateTarget, text: string): void => {
     if (!editor || isReadOnly || dialog) return;
     const unit = model.units.find(
@@ -272,7 +273,13 @@ export function useOverviewCreateOpeners({
   };
   const planItem = (item: StatusOverviewItem): void => {
     if (!editor || isReadOnly || dialog || !item.canResolve || item.source !== "previous") return;
-    const planned = buildPriorPlanSeed(output, editor.draft.section, model, item);
+    const planned = buildPriorPlanSeed({
+      output,
+      currentSection: editor.draft.section,
+      model,
+      item,
+      locale,
+    });
     if (!planned) return;
     rememberFocus();
     resetAttempt();

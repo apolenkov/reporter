@@ -3,6 +3,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useRef, useState } from "react";
 
+import { useAppLocale } from "../../../../../i18n/provider";
 import type { DraftStageMemory } from "../../draft-stage-memory";
 import {
   type LeadFormGeneration,
@@ -175,6 +176,7 @@ export function useDraftServerSync({
   setDraftSection,
   handleConflict,
 }: DraftServerSyncArgs): UseDraftServerSyncResult {
+  const locale = useAppLocale();
   const stageMemory = useLeadFormStageMemory(generation); // reset per generation
   const ledger = useSaveEchoLedger();
   const [lastSaveReceipt, setLastSaveReceipt] = useState<AutosaveSaveReceipt | null>(null);
@@ -190,6 +192,7 @@ export function useDraftServerSync({
       enabled,
       localOnlyRows,
       version,
+      locale,
       onVersionChange: setVersionSafe,
       onSaved: useSaveEchoRecorder({
         ledger,

@@ -115,8 +115,9 @@ function withActivityLeadGroups(
 function sectionHasProductContent(
   section: ReportSectionReadModel,
   reportData: WeeklyReportReadModel,
+  locale: AppLocale,
 ): boolean {
-  return mapWeeklyReportLeadGroups({ ...reportData, leadSections: [section] }).length > 0;
+  return mapWeeklyReportLeadGroups({ ...reportData, leadSections: [section] }, locale).length > 0;
 }
 
 // Shape the accordion BODY for submitted/all. fullProducts/fullLeadGroups stay
@@ -165,7 +166,7 @@ export function buildAccordionModel(params: {
   // Count product OR activity content so activity-only drafts stay visible.
   const draftCount = draftSections.filter(
     (section) =>
-      sectionHasProductContent(section, reportData) || sectionHasActivityContent(section),
+      sectionHasProductContent(section, reportData, locale) || sectionHasActivityContent(section),
   ).length;
   return {
     products,

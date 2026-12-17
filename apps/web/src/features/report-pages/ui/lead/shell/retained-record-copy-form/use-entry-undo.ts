@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { useTranslations } from "../../../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import type { DraftPatch } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewAcknowledgedItem } from "../overview-active-record/overview-editor-recovery";
@@ -21,6 +21,7 @@ export function useEntryUndo(
   announce: (offer: Offer) => void,
 ): void {
   const t = useTranslations("leadErrors");
+  const locale = useAppLocale();
   const previous = useRef<string | null>(null);
   useEffect(() => {
     if (
@@ -30,7 +31,7 @@ export function useEntryUndo(
       previous.current === dialog.submission.token
     )
       return;
-    const created = overviewAcknowledgedItem(editor, dialog);
+    const created = overviewAcknowledgedItem(editor, dialog, locale);
     if (!created) return;
     previous.current = dialog.submission.token;
     const target = { kind: "item" as const, stableId: created.stableId };
@@ -52,5 +53,5 @@ export function useEntryUndo(
         };
       },
     });
-  }, [editor, dialog, announce, t]);
+  }, [editor, dialog, announce, locale, t]);
 }

@@ -1,5 +1,7 @@
 import type { RecordCommentView, ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { buildActivityIndex, buildProjectIndex } from "./lead-form-shared";
 
 // One of the lead's own records with reviewer comments. `text` is the record's
@@ -36,18 +38,22 @@ function toFeedbackRecords<
 }
 
 // Collect item/risk/decision rows that carry ≥1 reviewer comment for the feedback panel.
-export function mapLeadReviewFeedback(section: ReportSectionReadModel): LeadReviewFeedbackRecord[] {
+export function mapLeadReviewFeedback(
+  section: ReportSectionReadModel,
+  locale: AppLocale = "en",
+): LeadReviewFeedbackRecord[] {
+  const unknownLabel = createTranslatorFor(locale, "common")("fallbacks.unknown");
   const projectIndex = buildProjectIndex(section);
   // Activity-parented records have null projectId — resolve label from activities.
-  // Product name wins when present (XOR parent), else activity name, else "Unknown".
+  // Product name wins when present (XOR parent), else activity name, else fallback.
   const activityIndex = buildActivityIndex(section);
   const labelFor = (
     projectId: string | null | undefined,
     activityId: string | null | undefined,
   ): string => {
-    if (projectId) return projectIndex.get(projectId)?.name ?? "Unknown";
-    if (activityId) return activityIndex.get(activityId) ?? "Unknown";
-    return "Unknown";
+    if (projectId) return projectIndex.get(projectId)?.name ?? unknownLabel;
+    if (activityId) return activityIndex.get(activityId) ?? unknownLabel;
+    return unknownLabel;
   };
 
   return [

@@ -39,8 +39,8 @@
     "published": "В опубликованном отчёте"
   },
   "board": {
-    "projectActivities": "Активности проекта",
-    "activityItems": "Позиции активностей",
+    "projectActivities": "Направления проекта",
+    "activityItems": "Позиции направлений",
     "noItemsYet": "Пока нет позиций",
     "addItemTo": "Добавить позицию в {name}",
     "addShort": "+ Добавить",
@@ -55,5 +55,9 @@
   },
   "activity": {
     "recordChanged": "Эта запись изменилась — откройте её заново из текущего списка."
+  },
+  "collapsedStages": {
+    "aria": "Скрытые этапы — {stages}",
+    "more": "+ ещё {count}"
   }
 }

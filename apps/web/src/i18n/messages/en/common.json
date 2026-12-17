@@ -126,5 +126,16 @@
   "previousPlan": {
     "published": "published",
     "submitted": "submitted"
+  },
+  "fallbacks": {
+    "unknown": "Unknown",
+    "group": "Group",
+    "activity": "Activity"
+  },
+  "scopeToggle": {
+    "own": "Summary",
+    "product": "Product",
+    "lead": "Reporters",
+    "defaultAria": "Slide scope"
   }
 }

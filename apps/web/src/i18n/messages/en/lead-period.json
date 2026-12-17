@@ -133,7 +133,11 @@
     "pending": "— pending",
     "headerAdd": "Add decision",
     "headerEdit": "Edit decision",
-    "noDescription": "(no description)"
+    "noDescription": "(no description)",
+    "errorPublishedImpact": "This decision has been published. Restore its Impact or enter a new one.",
+    "fieldImpact": "Impact",
+    "fieldText": "Decision text",
+    "errorStageRequired": "Select at least one stage."
   },
   "activity": {
     "onTrack": "On track",

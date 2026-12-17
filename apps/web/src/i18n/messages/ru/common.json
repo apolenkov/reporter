@@ -126,5 +126,16 @@
   "previousPlan": {
     "published": "опубликованный отчёт",
     "submitted": "отправленный раздел"
+  },
+  "fallbacks": {
+    "unknown": "Неизвестно",
+    "group": "Группа",
+    "activity": "Направление"
+  },
+  "scopeToggle": {
+    "own": "Сводка",
+    "product": "Продукт",
+    "lead": "Лиды",
+    "defaultAria": "Охват слайда"
   }
 }

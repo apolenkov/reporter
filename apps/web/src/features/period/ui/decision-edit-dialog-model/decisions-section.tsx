@@ -2,7 +2,7 @@
 
 import { Fragment, type JSX } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
@@ -166,6 +166,7 @@ function DecisionsList({
 
 export function DecisionsSection(props: DecisionsSectionProps): JSX.Element {
   const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
   const editing = useDecisionsEditing(props);
   const { dialogState, pendingDelete } = editing;
 
@@ -174,7 +175,7 @@ export function DecisionsSection(props: DecisionsSectionProps): JSX.Element {
       {props.summaryOnly && (
         <RecordSummary
           records={props.decisions.filter((record) => !record.foreign)}
-          incompleteLabel={(record) => unfinishedRecordLabel(record.draftSaveState)}
+          incompleteLabel={(record) => unfinishedRecordLabel(record.draftSaveState, locale)}
           kind="decision"
           onEdit={props.readOnly ? undefined : editing.openEdit}
         />

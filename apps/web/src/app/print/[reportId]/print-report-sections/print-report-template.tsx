@@ -50,7 +50,7 @@ export function PrintReportTemplate({
   locale = "en",
 }: PrintReportTemplateProps): JSX.Element {
   const t = createTranslatorFor(locale, "sitePrint");
-  const view = mapWeeklyReport(data);
+  const view = mapWeeklyReport(data, locale);
   const activityReports = buildPrintActivityReports(data.leadSections, locale);
   const summaryReports = [...view.products, ...activityReports];
   const blockedCount = summaryReports.filter((report) => report.status === "blocked").length;

@@ -90,14 +90,8 @@ export function useOverviewItemEditor(
     dialog !== null,
   );
   const focusMoved = useOverviewMovedFocus();
-  useOverviewSubmissionDriver({
-    editor,
-    dialog,
-    recoveryReason,
-    setDialog,
-    startedAttempt,
-    createdFocus,
-  });
+  const submissionCtx = { editor, dialog, recoveryReason, setDialog, locale };
+  useOverviewSubmissionDriver({ ...submissionCtx, startedAttempt, createdFocus });
   const shared = { editor, dialog, isReadOnly, setDialog };
   const openers = {
     ...shared,
@@ -125,7 +119,7 @@ export function useOverviewItemEditor(
           saveOverviewItem(saveContext, updatedItem, { addAnother: true })
       : undefined;
   const close = () => {
-    closeOverviewDialog({ editor, dialog, recoveryReason, setDialog });
+    closeOverviewDialog(submissionCtx);
     startedAttempt.current = null;
     promotionAttempt.current = null;
     setError(null);

@@ -5,7 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { type JSX, useContext } from "react";
 import { toast } from "sonner";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { isHeadLike } from "../../../../shared/lib/auth/role-predicates";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
@@ -80,6 +80,7 @@ export function HeadPublishLockAction({
   reportId,
 }: HeadPublishLockActionProps): JSX.Element | null {
   const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const qc = useQueryClient();
   const sessionState = useContext(SessionContext);
@@ -119,7 +120,7 @@ export function HeadPublishLockAction({
   }
   if (!weeklyQ.data || weeklyQ.data.status === "no-period") return null;
 
-  const view = mapWeeklyReport(weeklyQ.data);
+  const view = mapWeeklyReport(weeklyQ.data, locale);
   const submitted = view.submissionCount;
   const total = view.totalLeads;
   const pendingCount = Math.max(0, total - submitted);
@@ -136,7 +137,7 @@ export function HeadPublishLockAction({
       onReopen={(onSuccess) => reopenMut.mutate({ reportId: view.period.reportId }, { onSuccess })}
       isPending={publishMut.isPending || reopenMut.isPending}
       canPublish={canPublishReport}
-      omittedRecordsNote={publishOmissionNote(weeklyQ.data.publicationOmissions)}
+      omittedRecordsNote={publishOmissionNote(weeklyQ.data.publicationOmissions, locale)}
     />
   );
 }
