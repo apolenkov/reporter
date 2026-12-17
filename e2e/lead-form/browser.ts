@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
+import { type AppLocale, LOCALE_COOKIE } from "@weeklyreport/shared";
+
 import { E2E_BASE_URL } from "../setup/base-url.js";
 import { runtimeSignal, trackRuntimeOperation } from "../setup/running-app-target/shutdown.js";
 import { noteOverlays } from "./incomplete-record-drafts/overlays.js";
@@ -23,6 +25,7 @@ const sessions: {
   head: string;
   serial: number;
   used: Set<string>;
+  localized: Set<string>;
   configDir: string;
   signal?: AbortSignal;
   closing?: Promise<void>;
@@ -33,6 +36,7 @@ const sessions: {
   head: "",
   serial: 0,
   used: new Set<string>(),
+  localized: new Set<string>(),
   configDir: "",
 };
 
@@ -153,8 +157,26 @@ export async function command(
   return response.data;
 }
 
-export function open(pathOrUrl: string, session?: string): Promise<Record<string, unknown>> {
+/** Navigates without choosing a language, as a first-time visitor does. */
+export function openAsNewVisitor(
+  pathOrUrl: string,
+  session?: string,
+): Promise<Record<string, unknown>> {
   return command(["open", new URL(pathOrUrl, E2E_BASE_URL).href], session);
+}
+
+/**
+ * The journeys locate controls by their English names, so a session picks
+ * English before its first page. The Russian default has its own journey.
+ */
+export async function open(pathOrUrl: string, session?: string): Promise<Record<string, unknown>> {
+  const selected = ownedSession(session);
+  if (!sessions.localized.has(selected)) {
+    const locale: AppLocale = "en";
+    await command(["cookies", "set", LOCALE_COOKIE, locale, "--url", E2E_BASE_URL], session);
+    sessions.localized.add(selected);
+  }
+  return openAsNewVisitor(pathOrUrl, session);
 }
 
 type FindRoleOptions = Partial<Record<"text" | "session", string | undefined>>;
@@ -259,6 +281,7 @@ export async function close(session?: string): Promise<void> {
   const data = await command(["close"], selected);
   assert(data.closed === true, "agent-browser did not close the owned session");
   sessions.used.delete(selected);
+  sessions.localized.delete(selected);
 }
 
 export function closeOwnedSessions(): Promise<void> {

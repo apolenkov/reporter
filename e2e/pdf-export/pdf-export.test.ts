@@ -106,12 +106,15 @@ async function extractText(pdf: Uint8Array): Promise<string> {
   return stdout.replaceAll(/\s+/gu, " ");
 }
 
-void test("the exported PDF contains the published report's own lines", async (context) => {
-  await prepareE2eData("demo", runtimeSignal(context.signal));
+async function exportPublishedReport(
+  signal: AbortSignal,
+  locale: Readonly<Record<string, string>>,
+): Promise<string> {
+  await prepareE2eData("demo", runtimeSignal(signal));
   const cookie = await loginAsHead();
   const reportId = LEAD_FORM_FIXTURE.previousReportId;
 
-  const requested = await trpc(cookie, "pdfExport.request", { reportId }, "mutation");
+  const requested = await trpc(cookie, "pdfExport.request", { reportId, ...locale }, "mutation");
   assert.equal(requested.reportId, reportId);
   const finished = await waitForExport(cookie, requested.jobId);
   assert.ok(finished.artifactUrl, "a completed export must expose its file");
@@ -124,13 +127,22 @@ void test("the exported PDF contains the published report's own lines", async (c
   const pdf = new Uint8Array(await download.arrayBuffer());
   assert.equal(new TextDecoder().decode(pdf.subarray(0, 5)), "%PDF-", "the download must be a PDF");
 
-  const text = await extractText(pdf);
-  assert.ok(
-    text.includes(LEAD_FORM_FIXTURE.previousText),
-    `the PDF text must contain "${LEAD_FORM_FIXTURE.previousText}"`,
-  );
-  assert.ok(
-    text.includes(`Report ID: ${reportId}`),
-    "the PDF footer must name the exported report",
-  );
-});
+  return extractText(pdf);
+}
+
+for (const { name, locale, footer } of [
+  { name: "Russian by default", locale: {}, footer: "ID отчёта" },
+  { name: "English on request", locale: { locale: "en" }, footer: "Report ID" },
+]) {
+  void test(`the exported PDF contains the published report's own lines: ${name}`, async (context) => {
+    const text = await exportPublishedReport(context.signal, locale);
+    assert.ok(
+      text.includes(LEAD_FORM_FIXTURE.previousText),
+      `the PDF text must contain "${LEAD_FORM_FIXTURE.previousText}"`,
+    );
+    assert.ok(
+      text.includes(`${footer}: ${LEAD_FORM_FIXTURE.previousReportId}`),
+      "the PDF footer must name the exported report in the chosen language",
+    );
+  });
+}
