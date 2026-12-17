@@ -1,3 +1,5 @@
+"use client";
+
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";

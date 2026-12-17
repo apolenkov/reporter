@@ -1,3 +1,5 @@
+"use client";
+
 import type { RecordCommentView } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import type { JSX } from "react";

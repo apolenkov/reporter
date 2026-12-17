@@ -1,3 +1,5 @@
+"use client";
+
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
