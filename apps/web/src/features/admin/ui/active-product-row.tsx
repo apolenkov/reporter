@@ -3,6 +3,7 @@
 import { STAGE_NAMES } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { AdminProductView, AdminUserView } from "../model/admin-types/admin-types";
 import { ProductGroupChips, type ProductGroupsView } from "./jobs-tab/product-group-chips";
@@ -91,6 +92,7 @@ function ProductSummary({
   readonly toggleId: string;
   readonly panelId: string;
 }) {
+  const t = useTranslations("adminCore");
   return (
     <div className="flex min-w-0 items-center gap-3">
       <button
@@ -98,7 +100,11 @@ function ProductSummary({
         type="button"
         onClick={() => onToggleExpand(product.id)}
         className={`flex h-7 w-7 ${PRODUCT_ROW_TOUCH_TARGET_CLASS} items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]`}
-        aria-label={`${isExpanded ? "Collapse" : "Expand"} stage assignments for ${product.name}`}
+        aria-label={
+          isExpanded
+            ? t("products.collapseStagesAria", { name: product.name })
+            : t("products.expandStagesAria", { name: product.name })
+        }
         aria-expanded={isExpanded}
         aria-controls={panelId}
       >
@@ -110,7 +116,7 @@ function ProductSummary({
             {product.name}
           </span>
           <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
-            Owner: {owner?.name ?? "Unknown"}
+            {t("products.ownerLabel", { name: owner?.name ?? t("products.ownerUnknown") })}
           </span>
         </div>
         {/* read-only Groups chips showing which
@@ -137,27 +143,31 @@ function ProductRowActions({
   readonly onArchive: (product: AdminProductView) => void;
   readonly isArchiving: boolean;
 }) {
+  const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   return (
     <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
       <span className="text-xs text-[var(--color-muted-foreground)]">
-        {countsError ? "Stages unavailable" : `${assignedCount}/${STAGE_NAMES.length} stages`}
+        {countsError
+          ? t("products.stagesUnavailable")
+          : t("products.stagesCount", { assigned: assignedCount, total: STAGE_NAMES.length })}
       </span>
       <button
         type="button"
         onClick={() => onEdit(product)}
         className={`btn-press inline-flex min-h-[34px] ${PRODUCT_ROW_TOUCH_TARGET_CLASS} items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)]`}
-        aria-label={`Edit ${product.name}`}
+        aria-label={t("products.editAria", { name: product.name })}
       >
-        Edit
+        {common("actions.edit")}
       </button>
       <button
         type="button"
         onClick={() => onArchive(product)}
         disabled={isArchiving}
         className={`btn-press inline-flex min-h-[34px] ${PRODUCT_ROW_TOUCH_TARGET_CLASS} items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-muted)] disabled:cursor-not-allowed disabled:opacity-50`}
-        aria-label={`Archive ${product.name}`}
+        aria-label={t("products.archiveAria", { name: product.name })}
       >
-        Archive
+        {t("products.archive")}
       </button>
     </div>
   );

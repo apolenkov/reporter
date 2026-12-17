@@ -8,6 +8,8 @@ import type {
 } from "@weeklyreport/shared";
 import { type JSX, useEffect, useState } from "react";
 
+import type { AppLocale } from "../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
 import { AiProviderCardFeedback } from "./ai-provider-card-feedback";
@@ -76,9 +78,11 @@ function useRevisionEditing(revision: AiProviderConfigurationRead | null) {
 function observeMessage(
   revision: AiProviderConfigurationRead | null,
   message: string | null,
+  queuedMessage: string,
+  locale: AppLocale,
 ): string | null {
-  const executionMessage = revision ? providerTestExecutionMessage(revision) : null;
-  return message === AI_PROVIDER_TEST_QUEUED_MESSAGE
+  const executionMessage = revision ? providerTestExecutionMessage(revision, locale) : null;
+  return message === queuedMessage || message === AI_PROVIDER_TEST_QUEUED_MESSAGE
     ? (executionMessage ?? message)
     : (message ?? executionMessage);
 }
@@ -91,9 +95,11 @@ export function AiProviderCardContent({
   mutations,
   onSave,
 }: AiProviderCardContentProps): JSX.Element {
+  const t = useTranslations("adminAi");
+  const locale = useAppLocale();
   const revision = selectObservedRevision(data, savedRevision);
   const revisionId = revision?.id ?? null;
-  const observedMessage = observeMessage(revision, message);
+  const observedMessage = observeMessage(revision, message, t("messages.testQueued"), locale);
   const allBusy = mutationsAreBusy(mutations);
   const { editing, startEditing, stopEditing, disableRequested, setDisableRequested } =
     useRevisionEditing(revision);
@@ -138,9 +144,9 @@ export function AiProviderCardContent({
           mutations.disable.mutate();
           setDisableRequested(false);
         }}
-        title="Disable AI for all users?"
-        description="Turn off AI provider access for all users."
-        confirmLabel="Disable"
+        title={t("disableTitle")}
+        description={t("disableDescription")}
+        confirmLabel={t("disableConfirm")}
         variant="destructive"
       />
 
@@ -166,6 +172,7 @@ export function AiProviderCard({
 }: Readonly<{
   onRefreshDependents?: (() => Promise<unknown>) | (() => void);
 }> = {}): JSX.Element {
+  const t = useTranslations("adminAi");
   const pollIntervalMs = 1500;
   const [activationPending, setActivationPending] = useState({
     activate: false,
@@ -210,9 +217,7 @@ export function AiProviderCard({
   });
 
   if (aiQ.isLoading) {
-    return (
-      <p className="text-sm text-[var(--color-muted-foreground)]">Loading AI configuration…</p>
-    );
+    return <p className="text-sm text-[var(--color-muted-foreground)]">{t("loading")}</p>;
   }
   if (aiQ.isError || !aiQ.data) {
     return <AiProviderLoadError isFetching={aiQ.isFetching} onRetry={() => void aiQ.refetch()} />;

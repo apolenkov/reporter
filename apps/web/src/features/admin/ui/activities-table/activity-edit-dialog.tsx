@@ -3,6 +3,7 @@
 import type { ProjectActivity } from "@weeklyreport/shared";
 import { type JSX, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import type { ActivityFormData } from "../../model/activity-form";
@@ -33,6 +34,7 @@ export function ActivityEditDialog({
   onSave,
   onClose,
 }: ActivityEditDialogProps): JSX.Element {
+  const t = useTranslations("adminCore");
   const surfaceRef = useRef<HTMLDivElement>(null);
   const closeIfIdle = () => {
     if (!isSaving) onClose();
@@ -47,7 +49,7 @@ export function ActivityEditDialog({
     containerRef: surfaceRef,
   });
 
-  const dialogTitle = editingActivity ? "Edit activity" : "Add activity";
+  const dialogTitle = editingActivity ? t("activities.editTitle") : t("activities.addTitle");
   return (
     <DialogSurface
       surfaceRef={surfaceRef}
@@ -74,7 +76,7 @@ export function ActivityEditDialog({
           />
         </fieldset>
         <AdminEntityDialogActions
-          saveLabel={editingActivity !== null ? "Save changes" : "Add activity"}
+          saveLabel={editingActivity !== null ? t("activities.saveChanges") : t("activities.add")}
           canSave={canSave}
           isSaving={isSaving}
           onClose={closeIfIdle}

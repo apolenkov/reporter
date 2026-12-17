@@ -4,18 +4,22 @@ import type {
   AiProviderReasoningMode,
 } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
+
 export const CUSTOM_PROVIDER_PROFILE = "custom-openai-compatible" as const;
 
-const PROFILE_LABELS: Readonly<Record<AiProviderProfile, string>> = {
-  mistral: "Mistral",
-  openrouter: "OpenRouter",
-  openai: "OpenAI",
-  groq: "Groq",
-  jina: "Jina",
-  [CUSTOM_PROVIDER_PROFILE]: "Custom OpenAI-compatible",
-};
+const PROFILE_KEYS = {
+  mistral: "profiles.mistral",
+  openrouter: "profiles.openrouter",
+  openai: "profiles.openai",
+  groq: "profiles.groq",
+  jina: "profiles.jina",
+  [CUSTOM_PROVIDER_PROFILE]: "profiles.customOpenaiCompatible",
+} as const satisfies Readonly<Record<AiProviderProfile, string>>;
 
-export const profileLabel = (profile: AiProviderProfile): string => PROFILE_LABELS[profile];
+export const profileLabel = (profile: AiProviderProfile, locale: AppLocale = "en"): string =>
+  createTranslatorFor(locale, "adminAi")(PROFILE_KEYS[profile]);
 
 export interface AiProviderFormState {
   generation: {
@@ -41,5 +45,8 @@ export const hasPendingExecution = (revision: AiProviderConfigurationRead | null
   return state === "queued" || state === "running";
 };
 
-export const embeddingDimensionsLabel = (dimensions: number | null): string =>
-  dimensions === null ? "not measured" : String(dimensions);
+export const embeddingDimensionsLabel = (
+  dimensions: number | null,
+  locale: AppLocale = "en",
+): string =>
+  dimensions === null ? createTranslatorFor(locale, "adminAi")("notMeasured") : String(dimensions);

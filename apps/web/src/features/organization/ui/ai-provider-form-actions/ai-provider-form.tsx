@@ -9,6 +9,7 @@ import type {
 import { aiProviderGenerationDraftSchema } from "@weeklyreport/shared";
 import { type JSX, useId, useRef, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import {
   AiProviderConfigurationFields,
   type AiProviderFormState,
@@ -174,6 +175,7 @@ export function AiProviderForm({
   onCancelEdit,
   ...props
 }: AiProviderFormProps): JSX.Element {
+  const t = useTranslations("adminAi");
   const [form, setForm] = useState<AiProviderFormState>(initial);
   const [reasoningError, setReasoningError] = useState<string | null>(null);
   const reasoningErrorId = useId();
@@ -190,7 +192,7 @@ export function AiProviderForm({
           form.generation.reasoningMode === "custom" &&
           form.generation.reasoningCustomValue.trim().length === 0
         ) {
-          setReasoningError("Enter a custom reasoning value.");
+          setReasoningError(t("fields.customReasoningError"));
           reasoningRef.current?.focus();
           return;
         }

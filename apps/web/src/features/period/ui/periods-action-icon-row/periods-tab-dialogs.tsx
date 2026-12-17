@@ -3,6 +3,7 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import {
   formatPeriodRangeWithYear,
   formatWeekLabel,
@@ -64,14 +65,24 @@ function PeriodConfirmDialogs({
   onCloseDelete,
   onConfirmDelete,
 }: PeriodConfirmDialogsProps) {
+  const t = useTranslations("adminPeriod");
+  const tCommon = useTranslations("common");
+  const locale = useAppLocale();
   return (
     <>
       {publishConfirm && (
         <ConfirmationDialog
           open={true}
-          title="Publish this period?"
-          description={`${publishConfirm.weekLabel ?? formatWeekLabel(publishConfirm.periodStart)} (${formatPeriodRangeWithYear(publishConfirm.periodStart, publishConfirm.periodEnd)}) will be published immediately, without waiting for the deadline. Reporters can no longer edit this period.`}
-          confirmLabel={publishIsPending ? "Publishing…" : "Publish"}
+          title={t("confirm.publishTitle")}
+          description={t("confirm.publishDescription", {
+            label: publishConfirm.weekLabel ?? formatWeekLabel(publishConfirm.periodStart, locale),
+            range: formatPeriodRangeWithYear(
+              publishConfirm.periodStart,
+              publishConfirm.periodEnd,
+              locale,
+            ),
+          })}
+          confirmLabel={publishIsPending ? t("confirm.publishPending") : t("confirm.publishLabel")}
           testId="periods-publish-dialog"
           isPending={publishIsPending}
           onClose={onClosePublish}
@@ -82,9 +93,9 @@ function PeriodConfirmDialogs({
       {reopenConfirm && (
         <ConfirmationDialog
           open={true}
-          title="Reopen this period?"
-          description="The published report will be unlocked. Reporters will be able to edit their sections again. Sections they already submitted return to draft and must be submitted again. The current published version will be replaced when you publish again."
-          confirmLabel={reopenIsPending ? "Reopening…" : "Reopen"}
+          title={t("confirm.reopenTitle")}
+          description={t("confirm.reopenDescription")}
+          confirmLabel={reopenIsPending ? t("confirm.reopenPending") : t("confirm.reopenLabel")}
           testId="periods-reopen-dialog"
           isPending={reopenIsPending}
           onClose={onCloseReopen}
@@ -95,9 +106,16 @@ function PeriodConfirmDialogs({
       {deleteConfirm && (
         <ConfirmationDialog
           open={true}
-          title="Delete period?"
-          description={`${deleteConfirm.weekLabel ?? formatWeekLabel(deleteConfirm.periodStart)} (${formatPeriodRangeWithYear(deleteConfirm.periodStart, deleteConfirm.periodEnd)}) will be permanently deleted with all its draft sections. This action cannot be undone.`}
-          confirmLabel={deleteIsPending ? "Deleting…" : "Delete"}
+          title={t("confirm.deleteTitle")}
+          description={t("confirm.deleteDescription", {
+            label: deleteConfirm.weekLabel ?? formatWeekLabel(deleteConfirm.periodStart, locale),
+            range: formatPeriodRangeWithYear(
+              deleteConfirm.periodStart,
+              deleteConfirm.periodEnd,
+              locale,
+            ),
+          })}
+          confirmLabel={deleteIsPending ? t("confirm.deletePending") : tCommon("actions.delete")}
           variant="destructive"
           testId="periods-delete-dialog"
           isPending={deleteIsPending}

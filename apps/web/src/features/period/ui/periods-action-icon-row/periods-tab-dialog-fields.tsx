@@ -4,6 +4,8 @@ import { MAX_WEEK_LABEL_LENGTH } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
+
 interface CreatePeriodFieldsProps {
   readonly envelopeFrozen: boolean;
   readonly periodStart: string;
@@ -29,8 +31,11 @@ const FIELD_CLASS = `${FIELD_BASE_CLASS} border-[var(--color-border)] bg-[var(--
 const INVALID_FIELD_CLASS = `${FIELD_BASE_CLASS} border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] focus-visible:border-[var(--color-destructive)]`;
 
 function OptionalHint() {
+  const t = useTranslations("adminPeriod");
   return (
-    <span className="text-xs font-normal text-[var(--color-muted-foreground)]">(optional)</span>
+    <span className="text-xs font-normal text-[var(--color-muted-foreground)]">
+      {t("dialog.optional")}
+    </span>
   );
 }
 
@@ -102,10 +107,11 @@ function PeriodStartField({
   CreatePeriodFieldsProps,
   "envelopeFrozen" | "periodStart" | "periodStartError" | "onPeriodStartChange"
 >) {
+  const t = useTranslations("adminPeriod");
   return (
     <div>
       <FieldLabel htmlFor="period-start">
-        Period start
+        {t("dialog.periodStart")}
         <span className="text-[var(--color-destructive-emphasis)]">*</span>
       </FieldLabel>
       <input
@@ -143,10 +149,11 @@ function PeriodEndField({
   CreatePeriodFieldsProps,
   "envelopeFrozen" | "periodEnd" | "onPeriodEndChange" | "isEdit" | "periodEndError"
 >) {
+  const t = useTranslations("adminPeriod");
   return (
     <div>
       <FieldLabel htmlFor="period-end">
-        Period end
+        {t("dialog.periodEnd")}
         {isEdit ? (
           <span className="text-[var(--color-destructive-emphasis)]">*</span>
         ) : (
@@ -185,10 +192,11 @@ function DeadlineField({
   CreatePeriodFieldsProps,
   "envelopeFrozen" | "deadline" | "onDeadlineChange" | "deadlineError" | "deadlineClearHint"
 >) {
+  const t = useTranslations("adminPeriod");
   return (
     <div>
       <FieldLabel htmlFor="period-deadline">
-        Deadline (UTC) <OptionalHint />
+        {t("dialog.deadlineUtc")} <OptionalHint />
       </FieldLabel>
       <input
         id="period-deadline"
@@ -207,7 +215,7 @@ function DeadlineField({
         id="period-deadline-timeframe-hint"
         className="mt-1 text-xs text-[var(--color-muted-foreground)]"
       >
-        Enter the deadline date and time in UTC.
+        {t("dialog.deadlineUtcHint")}
       </p>
       {deadlineError && (
         <FieldError
@@ -233,10 +241,11 @@ function WeekLabelField({
   weekLabel,
   onWeekLabelChange,
 }: Pick<CreatePeriodFieldsProps, "weekLabel" | "onWeekLabelChange">) {
+  const t = useTranslations("adminPeriod");
   return (
     <div>
       <FieldLabel htmlFor="period-label">
-        Period label <OptionalHint />
+        {t("dialog.periodLabel")} <OptionalHint />
       </FieldLabel>
       <input
         id="period-label"
@@ -246,7 +255,7 @@ function WeekLabelField({
         value={weekLabel}
         onChange={(e) => onWeekLabelChange(e.target.value)}
         maxLength={MAX_WEEK_LABEL_LENGTH}
-        placeholder="e.g. Sprint 12 catch-up"
+        placeholder={t("dialog.periodLabelPlaceholder")}
         data-testid="periods-create-label"
         className={FIELD_CLASS}
       />
@@ -255,11 +264,12 @@ function WeekLabelField({
 }
 
 export function CreatePeriodFields(props: CreatePeriodFieldsProps): JSX.Element {
+  const t = useTranslations("adminPeriod");
   return (
     <div className="mt-4 space-y-4">
       {props.envelopeFrozen && (
         <p id={FROZEN_ENVELOPE_ID} className="text-sm text-[var(--color-muted-foreground)]">
-          Dates and deadline are frozen for published or archived periods. You can edit the label.
+          {t("dialog.frozenNote")}
         </p>
       )}
       <PeriodStartField {...props} />

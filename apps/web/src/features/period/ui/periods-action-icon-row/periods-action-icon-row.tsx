@@ -1,6 +1,8 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatPeriodRangeWithYear } from "../../../../shared/lib/format/format-date";
 import {
   ArchiveIcon,
@@ -21,13 +23,18 @@ export interface PeriodActionHandlers {
   readonly onEdit: (row: PeriodListItem) => void;
 }
 
-function periodRange(row: PeriodListItem): string {
-  return formatPeriodRangeWithYear(row.periodStart, row.periodEnd);
+function periodRange(row: PeriodListItem, locale: AppLocale): string {
+  return formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale);
 }
 
 // Names the period so identical icon buttons stay distinct across rows.
-function actionLabel(label: string, row: PeriodListItem): string {
-  return `${label}: ${periodRange(row)}`;
+function actionLabel(
+  label: string,
+  row: PeriodListItem,
+  locale: AppLocale,
+  t: AppTranslator<"adminPeriod">,
+): string {
+  return t("actions.itemAria", { label, range: periodRange(row, locale) });
 }
 
 // Publish/reopen/archive/unarchive — the lifecycle transitions, each shown
@@ -41,12 +48,14 @@ function PeriodStateActions({
 }: {
   readonly row: PeriodListItem;
 } & Pick<PeriodActionHandlers, "onPublish" | "onReopen" | "onArchive" | "onUnarchive">) {
+  const t = useTranslations("adminPeriod");
+  const locale = useAppLocale();
   return (
     <>
       {row.periodState === "open" && (
         <IconButton
           testId={`action-publish-${row.id}`}
-          label={actionLabel("Publish now", row)}
+          label={actionLabel(t("actions.publishNow"), row, locale, t)}
           onClick={() => onPublish(row)}
           icon={<PublishIcon />}
         />
@@ -54,7 +63,7 @@ function PeriodStateActions({
       {row.periodState === "published" && row.canReopen && (
         <IconButton
           testId={`action-reopen-${row.id}`}
-          label={actionLabel("Reopen period", row)}
+          label={actionLabel(t("actions.reopenPeriod"), row, locale, t)}
           onClick={() => onReopen(row)}
           icon={<ReopenIcon />}
         />
@@ -62,7 +71,7 @@ function PeriodStateActions({
       {row.canArchive && (
         <IconButton
           testId={`action-archive-${row.id}`}
-          label={actionLabel("Archive period", row)}
+          label={actionLabel(t("actions.archivePeriod"), row, locale, t)}
           onClick={() => onArchive(row)}
           tone="danger"
           icon={<ArchiveIcon />}
@@ -71,7 +80,7 @@ function PeriodStateActions({
       {row.periodState === "archived" && (
         <IconButton
           testId={`action-unarchive-${row.id}`}
-          label={actionLabel("Unarchive period", row)}
+          label={actionLabel(t("actions.unarchivePeriod"), row, locale, t)}
           onClick={() => onUnarchive(row)}
           icon={<UnarchiveIcon />}
         />
@@ -86,6 +95,8 @@ function DeleteAction({
 }: {
   readonly row: PeriodListItem;
 } & Pick<PeriodActionHandlers, "onDelete">) {
+  const t = useTranslations("adminPeriod");
+  const locale = useAppLocale();
   // Mirrors the delete service: only an open, unarchived draft period can
   // be deleted — published, reopened, and every archived row stay disabled.
   const deleteDisabled =
@@ -97,7 +108,7 @@ function DeleteAction({
     return (
       <IconButton
         testId={`action-delete-${row.id}`}
-        label={actionLabel("Cannot delete a published, archived, or reopened period", row)}
+        label={actionLabel(t("actions.cannotDelete"), row, locale, t)}
         onClick={() => {
           /* disabled buttons suppress clicks */
         }}
@@ -110,7 +121,7 @@ function DeleteAction({
   return (
     <IconButton
       testId={`action-delete-${row.id}`}
-      label={actionLabel("Delete period", row)}
+      label={actionLabel(t("actions.deletePeriod"), row, locale, t)}
       onClick={() => onDelete(row)}
       icon={<DeleteIcon />}
       tone="danger"
@@ -129,16 +140,18 @@ export function ActionIconRow({
 }: {
   readonly row: PeriodListItem;
 } & PeriodActionHandlers): JSX.Element {
+  const t = useTranslations("adminPeriod");
+  const locale = useAppLocale();
   return (
     <div
       className="inline-flex items-center gap-1"
       role="group"
-      aria-label={`Actions for ${periodRange(row)}`}
+      aria-label={t("actions.groupAria", { range: periodRange(row, locale) })}
       data-testid={`action-icons-${row.id}`}
     >
       <IconButton
         testId={`action-edit-${row.id}`}
-        label={actionLabel("Edit period", row)}
+        label={actionLabel(t("actions.editPeriod"), row, locale, t)}
         onClick={() => onEdit(row)}
         icon={<EditIcon />}
       />

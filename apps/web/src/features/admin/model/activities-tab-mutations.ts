@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../i18n/provider";
 import { toastMutationError } from "../../../shared/lib/errors/mutation-error-message";
 import type { TRPCMutationResult, TRPCProxy } from "../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
@@ -16,6 +17,7 @@ interface ActivityMutations {
 }
 
 export function useActivityMutations(onSaved: () => void): ActivityMutations {
+  const t = useTranslations("adminCore");
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -25,10 +27,10 @@ export function useActivityMutations(onSaved: () => void): ActivityMutations {
     trpc.projectActivity.create.mutationOptions({
       onSuccess: async () => {
         await invalidateList();
-        toast.success("Activity saved");
+        toast.success(t("activities.toastSaved"));
         onSaved();
       },
-      onError: toastMutationError("Failed to save activity"),
+      onError: toastMutationError(t("activities.toastSaveFailed")),
     }),
   );
 
@@ -36,10 +38,10 @@ export function useActivityMutations(onSaved: () => void): ActivityMutations {
     trpc.projectActivity.update.mutationOptions({
       onSuccess: async () => {
         await invalidateList();
-        toast.success("Activity saved");
+        toast.success(t("activities.toastSaved"));
         onSaved();
       },
-      onError: toastMutationError("Failed to save activity"),
+      onError: toastMutationError(t("activities.toastSaveFailed")),
     }),
   );
 
@@ -47,9 +49,11 @@ export function useActivityMutations(onSaved: () => void): ActivityMutations {
     trpc.projectActivity.archive.mutationOptions({
       onSuccess: async (_data, variables) => {
         await invalidateList();
-        toast.success(variables.archived ? "Activity archived" : "Activity restored");
+        toast.success(
+          variables.archived ? t("activities.toastArchived") : t("activities.toastRestored"),
+        );
       },
-      onError: toastMutationError("Failed to update activity"),
+      onError: toastMutationError(t("activities.toastUpdateFailed")),
     }),
   );
 

@@ -3,6 +3,7 @@
 import type { AppSettings } from "@weeklyreport/shared";
 import { type JSX, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import { useServerSeededDraft } from "../../../../../shared/hooks/drafts/use-server-seeded-draft";
 import { CheckIcon, useUpdateSettingsMut } from "../../../../../shared/ui/settings/settings-tab";
 import { timezoneOptionsWith } from "../../../model/timezone-options/timezone-options";
@@ -14,13 +15,15 @@ function DefaultTimezoneField({
   readonly value: string;
   readonly onChange: (next: string) => void;
 }) {
+  const t = useTranslations("adminOps");
+  const locale = useAppLocale();
   return (
     <div>
       <label
         htmlFor="default-timezone"
         className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
       >
-        Default timezone
+        {t("reminders.settings.timezoneLabel")}
       </label>
       <select
         id="default-timezone"
@@ -29,7 +32,7 @@ function DefaultTimezoneField({
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
       >
-        {timezoneOptionsWith(value).map((group) => (
+        {timezoneOptionsWith(value, locale).map((group) => (
           <optgroup key={group.group} label={group.group}>
             {group.zones.map((z) => (
               <option key={z.value} value={z.value}>
@@ -40,7 +43,7 @@ function DefaultTimezoneField({
         ))}
       </select>
       <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-        IANA zone used as the default when an admin creates a new reminder.
+        {t("reminders.settings.timezoneHint")}
       </p>
     </div>
   );
@@ -51,8 +54,9 @@ export function RemindersSubTab({
 }: {
   readonly serverSettings: AppSettings;
 }): JSX.Element {
+  const t = useTranslations("adminOps");
   const { draft, setDraft, markClean } = useServerSeededDraft<AppSettings>(serverSettings);
-  const updateSettingsMut = useUpdateSettingsMut("Reminder defaults");
+  const updateSettingsMut = useUpdateSettingsMut(t("reminders.settings.toastLabel"));
   const [showSaved, setShowSaved] = useState(false);
 
   function handleSave() {
@@ -71,8 +75,7 @@ export function RemindersSubTab({
   return (
     <fieldset disabled={isSaving} className="min-w-0 max-w-lg space-y-5">
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        Default timezone applied when an admin creates a new reminder. Existing reminders keep their
-        own timezone.
+        {t("reminders.settings.intro")}
       </p>
 
       <DefaultTimezoneField
@@ -89,9 +92,9 @@ export function RemindersSubTab({
           onClick={handleSave}
           disabled={isSaving}
           className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-          aria-label="Save reminder defaults"
+          aria-label={t("reminders.settings.saveAria")}
         >
-          {isSaving ? "Saving…" : "Save Reminder Defaults"}
+          {isSaving ? t("reminders.settings.saving") : t("reminders.settings.saveLabel")}
         </button>
         {showSaved && (
           <span
@@ -100,7 +103,7 @@ export function RemindersSubTab({
             aria-live="polite"
           >
             <CheckIcon />
-            Reminder defaults saved
+            {t("reminders.settings.saved")}
           </span>
         )}
       </div>

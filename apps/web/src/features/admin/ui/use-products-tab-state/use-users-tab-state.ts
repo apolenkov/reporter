@@ -4,6 +4,7 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type { AdminUserFormInput } from "../../model/admin-form-inputs";
 import { MissingUserGroupError } from "../../model/admin-form-inputs";
 import { toAdminUserInput } from "../../model/admin-types/admin";
@@ -86,19 +87,24 @@ export interface UsersFilterState {
 }
 
 function useUsersFilterState(users: AdminUserView[]): UsersFilterState {
+  const locale = useAppLocale();
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<UserRoleFilter>("all");
   const [groupFilter, setGroupFilter] = useState<UserGroupFilter>(null);
   const [statusFilter, setStatusFilter] = useState<UserStatusFilter>("active");
   const filteredUsers = useMemo(
     () =>
-      filterAdminUsers(users, {
-        search,
-        role: roleFilter,
-        groupId: groupFilter,
-        status: statusFilter,
-      }),
-    [search, roleFilter, groupFilter, statusFilter, users],
+      filterAdminUsers(
+        users,
+        {
+          search,
+          role: roleFilter,
+          groupId: groupFilter,
+          status: statusFilter,
+        },
+        locale,
+      ),
+    [search, roleFilter, groupFilter, statusFilter, users, locale],
   );
   return {
     search,
@@ -167,6 +173,7 @@ export function useUsersTabState(
   users: AdminUserView[],
   groups: AdminGroupView[],
 ): UseUsersTabStateResult {
+  const t = useTranslations("adminCore");
   const dialog = useUserEditDialog(groups);
   const filters = useUsersFilterState(users);
   const { saveUserMut, deleteUserMut, deactivateUserMut, activateUserMut } = useUserMutations(
@@ -204,7 +211,7 @@ export function useUsersTabState(
         saveUserMut.mutate(input);
       } catch (error) {
         if (!(error instanceof MissingUserGroupError)) throw error;
-        toast.error(error.message);
+        toast.error(t("users.missingGroupError"));
       }
     },
     confirmGroupChange: () => {

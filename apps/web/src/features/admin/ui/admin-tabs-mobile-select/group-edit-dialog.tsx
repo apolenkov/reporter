@@ -3,6 +3,7 @@
 import { shortName } from "@weeklyreport/shared";
 import { type JSX, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import type {
@@ -35,10 +36,11 @@ const FIELD_CONTROL_CLASS =
 type GroupFieldProps = Pick<GroupEditDialogProps, "form" | "onFormChange">;
 
 function GroupNameField({ form, onFormChange }: GroupFieldProps) {
+  const t = useTranslations("adminCore");
   return (
     <div>
       <label htmlFor="group-name" className={FIELD_LABEL_CLASS}>
-        Name
+        {t("groups.fieldName")}
       </label>
       <input
         id="group-name"
@@ -55,10 +57,11 @@ function GroupNameField({ form, onFormChange }: GroupFieldProps) {
 }
 
 function GroupDescriptionField({ form, onFormChange }: GroupFieldProps) {
+  const t = useTranslations("adminCore");
   return (
     <div>
       <label htmlFor="group-description" className={FIELD_LABEL_CLASS}>
-        Description
+        {t("groups.fieldDescription")}
       </label>
       <textarea
         id="group-description"
@@ -78,10 +81,11 @@ function GroupLeaderField({
   onFormChange,
   headCandidates,
 }: GroupFieldProps & Pick<GroupEditDialogProps, "headCandidates">) {
+  const t = useTranslations("adminCore");
   return (
     <div>
       <label htmlFor="group-leader" className={FIELD_LABEL_CLASS}>
-        Leader
+        {t("groups.fieldLeader")}
       </label>
       <select
         id="group-leader"
@@ -91,7 +95,7 @@ function GroupLeaderField({
         onChange={(e) => onFormChange({ ...form, headUserId: e.target.value })}
         className={FIELD_CONTROL_CLASS}
       >
-        <option value="">— No leader —</option>
+        <option value="">{t("groups.noLeaderOption")}</option>
         {headCandidates.map((u) => (
           <option key={u.id} value={u.id}>
             {shortName(u)} ({u.email})
@@ -100,7 +104,7 @@ function GroupLeaderField({
       </select>
       {headCandidates.length === 0 && (
         <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-          No users with role &lsquo;head&rsquo; or &lsquo;admin&rsquo; available.
+          {t("groups.noHeadCandidates")}
         </p>
       )}
     </div>
@@ -113,6 +117,7 @@ function GroupArchivedField({
   onFormChange,
   canArchive,
 }: GroupFieldProps & Pick<GroupEditDialogProps, "canArchive">) {
+  const t = useTranslations("adminCore");
   const blocked = !canArchive && !form.archived;
   return (
     <div>
@@ -126,11 +131,11 @@ function GroupArchivedField({
           className="mt-0.5 h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
         />
         <span className="block text-sm">
-          <span className="font-medium text-[var(--color-foreground)]">Archived</span>
+          <span className="font-medium text-[var(--color-foreground)]">
+            {t("groups.fieldArchived")}
+          </span>
           <span className="mt-0.5 block text-xs text-[var(--color-muted-foreground)]">
-            {canArchive
-              ? "Hidden from new user/group pickers; existing references keep working."
-              : "The last active group cannot be archived."}
+            {canArchive ? t("groups.archivedHintCan") : t("groups.archivedHintLast")}
           </span>
         </span>
       </label>
@@ -156,6 +161,7 @@ function GroupFormFields({
   | "canArchive"
   | "isSaving"
 >) {
+  const t = useTranslations("adminCore");
   return (
     // A <fieldset> does not clip overflow in Chromium, so the scroll box is a
     // div and the fieldset only carries disabled/label semantics.
@@ -165,7 +171,7 @@ function GroupFormFields({
     >
       <fieldset
         disabled={isSaving}
-        aria-label="Group fields"
+        aria-label={t("groups.fieldsAria")}
         className="m-0 min-w-0 space-y-4 border-0 p-0"
       >
         <GroupNameField form={form} onFormChange={onFormChange} />
@@ -181,6 +187,7 @@ function GroupFormFields({
 }
 
 export function GroupEditDialog(props: GroupEditDialogProps): JSX.Element {
+  const t = useTranslations("adminCore");
   const { editingGroup, isSaving, onClose } = props;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const closeIfIdle = () => {
@@ -196,12 +203,13 @@ export function GroupEditDialog(props: GroupEditDialogProps): JSX.Element {
     containerRef: surfaceRef,
   });
 
+  const dialogTitle = editingGroup ? t("groups.editTitle") : t("groups.addTitle");
   return (
     <DialogSurface
       surfaceRef={surfaceRef}
       onDismiss={closeIfIdle}
       surfaceClassName="animate-scale-in mx-4 flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-xl"
-      ariaLabel={editingGroup ? "Edit group" : "Add group"}
+      ariaLabel={dialogTitle}
       testId="crud-sheet"
     >
       <form
@@ -212,7 +220,7 @@ export function GroupEditDialog(props: GroupEditDialogProps): JSX.Element {
         }}
       >
         <h3 className="shrink-0 font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]">
-          {editingGroup ? "Edit group" : "Add group"}
+          {dialogTitle}
         </h3>
         <GroupFormFields
           form={props.form}
@@ -224,7 +232,7 @@ export function GroupEditDialog(props: GroupEditDialogProps): JSX.Element {
           isSaving={isSaving}
         />
         <AdminEntityDialogActions
-          saveLabel={editingGroup ? "Save changes" : "Add group"}
+          saveLabel={editingGroup ? t("groups.saveChanges") : t("groups.addTitle")}
           canSave={props.canSave}
           isSaving={isSaving}
           onClose={closeIfIdle}

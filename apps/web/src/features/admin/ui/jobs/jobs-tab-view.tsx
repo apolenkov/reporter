@@ -1,13 +1,9 @@
-import {
-  AI_PROVIDER_TEST_QUEUE_NAME,
-  EMAIL_REMINDER_QUEUE_NAME,
-  type FailedJob,
-  PDF_EXPORT_QUEUE_NAME,
-  type QueueName,
-  SEMANTIC_INDEX_QUEUE_NAME,
-} from "@weeklyreport/shared";
+"use client";
+
+import type { FailedJob, QueueName } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 import { JobsSkeleton } from "../admin-tabs-mobile-select/jobs-skeleton";
 import { JobsTableRow } from "../jobs-tab/jobs-table-row";
@@ -35,36 +31,17 @@ interface JobsTabViewProps {
 }
 
 function JobsErrorState({ message }: { readonly message: string }) {
+  const t = useTranslations("adminOps");
   return (
     <div
       role="alert"
       data-testid="jobs-error-state"
       className="rounded-[var(--radius)] border border-[var(--color-destructive)] bg-[var(--color-status-blocked-bg)] p-4 text-sm text-[var(--color-destructive)]"
     >
-      Failed to load list: {message}
+      {t("jobs.loadError", { message })}
     </div>
   );
 }
-
-const QUEUE_COPY = {
-  [EMAIL_REMINDER_QUEUE_NAME]: {
-    description:
-      "Failed email reminder deliveries after all retries. Rules are configured in Reminders; this tab is only for delivery failures.",
-    empty: "No failed email reminder jobs. Queue is clean.",
-  },
-  [PDF_EXPORT_QUEUE_NAME]: {
-    description: "Failed PDF export jobs after all retries.",
-    empty: "No failed PDF export jobs. Queue is clean.",
-  },
-  [AI_PROVIDER_TEST_QUEUE_NAME]: {
-    description: "Failed AI provider test jobs after all retries.",
-    empty: "No failed AI provider test jobs. Queue is clean.",
-  },
-  [SEMANTIC_INDEX_QUEUE_NAME]: {
-    description: "Failed semantic indexing jobs after all retries.",
-    empty: "No failed semantic indexing jobs. Queue is clean.",
-  },
-} satisfies Record<QueueName, { description: string; empty: string }>;
 
 function JobsEmptyState({
   queue,
@@ -73,12 +50,13 @@ function JobsEmptyState({
   readonly queue: QueueName;
   readonly queueIsClean: boolean;
 }) {
+  const t = useTranslations("adminOps");
   return (
     <div
       data-testid="jobs-empty-state"
       className="rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-empty)] p-8 text-center text-sm text-[var(--color-muted-foreground)]"
     >
-      {queueIsClean ? QUEUE_COPY[queue].empty : "No failed jobs match the search."}
+      {queueIsClean ? t(`jobs.queues.${queue}.empty`) : t("jobs.emptySearch")}
     </div>
   );
 }
@@ -91,9 +69,10 @@ function JobsListState({
   filteredJobs,
   queue,
 }: Pick<JobsTabViewProps, "isLoading" | "isError" | "error" | "jobs" | "filteredJobs" | "queue">) {
+  const t = useTranslations("adminOps");
   if (isLoading) return <JobsSkeleton />;
   if (isError) {
-    return <JobsErrorState message={error?.message ?? "Unknown error"} />;
+    return <JobsErrorState message={error?.message ?? t("jobs.unknownError")} />;
   }
   if (filteredJobs.length === 0) {
     return <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} />;
@@ -125,17 +104,18 @@ function JobsTable({
   | "onRetry"
   | "onRemove"
 >) {
+  const t = useTranslations("adminOps");
   return (
     <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)] shadow-[var(--shadow-card-resting)]">
       <table className="w-full text-left text-sm" data-testid="jobs-table">
         <thead>
           <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]">
-            <th className={HEAD_CELL_CLASSNAME}>ID</th>
-            <th className={HEAD_CELL_CLASSNAME}>Name</th>
-            <th className={HEAD_CELL_CLASSNAME}>Attempts</th>
-            <th className={HEAD_CELL_CLASSNAME}>Error</th>
-            <th className={HEAD_CELL_CLASSNAME}>Time</th>
-            <th className={`${HEAD_CELL_CLASSNAME} text-right`}>Actions</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colId")}</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colName")}</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colAttempts")}</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colError")}</th>
+            <th className={HEAD_CELL_CLASSNAME}>{t("jobs.colTime")}</th>
+            <th className={`${HEAD_CELL_CLASSNAME} text-right`}>{t("jobs.colActions")}</th>
           </tr>
         </thead>
         <tbody>
@@ -164,6 +144,7 @@ function JobsLoadMore({
   isFetchingNextPage,
   fetchNextPage,
 }: Pick<JobsTabViewProps, "hasNextPage" | "isFetchingNextPage" | "fetchNextPage">) {
+  const t = useTranslations("adminOps");
   if (!hasNextPage) return null;
   return (
     <div className="flex justify-center">
@@ -173,39 +154,41 @@ function JobsLoadMore({
         disabled={isFetchingNextPage}
         className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2 text-sm text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
       >
-        {isFetchingNextPage ? "Loading…" : "Load more"}
+        {isFetchingNextPage ? t("jobs.loading") : t("jobs.loadMore")}
       </button>
     </div>
   );
 }
 
-function loadedCount(jobs: readonly FailedJob[], hasNextPage: boolean): string {
-  return `${jobs.length} loaded${hasNextPage ? "+" : ""}`;
-}
-
 function jobsCount(
   props: Pick<JobsTabViewProps, "isLoading" | "search" | "filteredJobs" | "jobs" | "hasNextPage">,
+  t: AppTranslator<"adminOps">,
 ): string {
-  if (props.isLoading) return "Loading…";
-  const loaded = loadedCount(props.jobs, props.hasNextPage);
-  if (props.search.trim() !== "") return `${props.filteredJobs.length} matches · ${loaded}`;
+  if (props.isLoading) return t("jobs.loading");
+  const loaded = props.hasNextPage
+    ? t("jobs.loadedCountMore", { count: props.jobs.length })
+    : t("jobs.loadedCount", { count: props.jobs.length });
+  if (props.search.trim() !== "") {
+    return t("jobs.matchesCount", { matches: props.filteredJobs.length, loaded });
+  }
   return loaded;
 }
 
 export function JobsTabView(props: JobsTabViewProps): JSX.Element {
+  const t = useTranslations("adminOps");
   return (
     <div className="space-y-4" data-testid="jobs-tab">
       <TabHeader
-        title="Failed Jobs"
-        description={QUEUE_COPY[props.queue].description}
-        count={jobsCount(props)}
+        title={t("jobs.title")}
+        description={t(`jobs.queues.${props.queue}.description`)}
+        count={jobsCount(props, t)}
         search={
           <TabSearch
             value={props.search}
             onChange={props.onSearchChange}
-            placeholder="Search failed jobs…"
+            placeholder={t("jobs.searchPlaceholder")}
             testId="jobs-search"
-            ariaLabel="Search failed jobs"
+            ariaLabel={t("jobs.searchAria")}
             // R54: nothing to search in an empty queue.
             disabled={
               !props.isLoading && !props.isError && props.jobs.length === 0 && props.search === ""

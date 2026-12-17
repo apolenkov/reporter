@@ -16,6 +16,7 @@ import {
 import { type JSX, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -79,6 +80,7 @@ function refreshFailedJobs(qc: QueryClient, trpc: TRPCProxy, queue: QueueName): 
 // Retry of a single failed job plus the id currently in flight, so the row
 // that was clicked is the only one showing a spinner.
 function useRetryFailedJob(queue: QueueName) {
+  const t = useTranslations("adminOps");
   const trpc = useTRPC();
   const qc = useQueryClient();
   const [retryingId, setRetryingId] = useState<string | null>(null);
@@ -87,19 +89,19 @@ function useRetryFailedJob(queue: QueueName) {
     trpc.admin.jobs.retryFailed.mutationOptions({
       onSuccess: (result, variables) => {
         if (result.removed) {
-          toast.info(result.reason ?? `Job ${result.jobId} removed from failed jobs.`);
+          toast.info(result.reason ?? t("jobs.toastRemoved", { id: result.jobId }));
         } else if (result.retried) {
-          toast.success(`Job ${result.jobId} queued for retry.`);
+          toast.success(t("jobs.toastQueued", { id: result.jobId }));
         } else {
           // The job no longer exists (e.g. pruned by removeOnFail or already
           // retried elsewhere). Surface as a soft warning, not an error.
-          toast.info(`Job ${result.jobId} no longer exists; list refreshed.`);
+          toast.info(t("jobs.toastMissing", { id: result.jobId }));
         }
         refreshFailedJobs(qc, trpc, variables.queue);
         setRetryingId(null);
       },
       onError: (err) => {
-        toast.error(`Retry failed: ${err.message}`);
+        toast.error(t("jobs.toastRetryFailed", { message: err.message }));
         setRetryingId(null);
       },
     }),
@@ -116,6 +118,7 @@ function useRetryFailedJob(queue: QueueName) {
 }
 
 function useRemoveFailedJob(onSuccess: () => void) {
+  const t = useTranslations("adminOps");
   const trpc = useTRPC();
   const qc = useQueryClient();
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -124,16 +127,16 @@ function useRemoveFailedJob(onSuccess: () => void) {
     trpc.admin.jobs.removeFailed.mutationOptions({
       onSuccess: (result, variables) => {
         if (result.removed) {
-          toast.success(`Job ${result.jobId} removed from failed jobs.`);
+          toast.success(t("jobs.toastRemoved", { id: result.jobId }));
         } else {
-          toast.info(`Job ${result.jobId} no longer exists; list refreshed.`);
+          toast.info(t("jobs.toastMissing", { id: result.jobId }));
         }
         refreshFailedJobs(qc, trpc, variables.queue);
         setRemovingId(null);
         onSuccess();
       },
       onError: (err) => {
-        toast.error(`Remove failed: ${err.message}`);
+        toast.error(t("jobs.toastRemoveFailed", { message: err.message }));
         setRemovingId(null);
       },
     }),
@@ -194,6 +197,8 @@ function useSelectedQueue() {
 }
 
 export function JobsTab(): JSX.Element {
+  const t = useTranslations("adminOps");
+  const common = useTranslations("common");
   const [queue, setQueue, queueSettled] = useSelectedQueue();
   const [pendingRemoval, setPendingRemoval] = useState<{
     readonly queue: QueueName;
@@ -214,7 +219,7 @@ export function JobsTab(): JSX.Element {
   return (
     <div className="space-y-4">
       <label className="flex items-center gap-2 text-sm font-semibold">
-        Queue
+        {t("jobs.queueLabel")}
         <select
           name="queue"
           autoComplete="off"
@@ -223,7 +228,7 @@ export function JobsTab(): JSX.Element {
             setQueue(event.target.value as QueueName);
             rows.clear();
           }}
-          aria-label="Failed job queue"
+          aria-label={t("jobs.queueAria")}
           className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-normal"
         >
           {QUEUE_NAMES.map((name) => (
@@ -250,10 +255,10 @@ export function JobsTab(): JSX.Element {
       />
       <ConfirmDeleteDialog
         open={pendingRemoval !== null}
-        title="Remove failed job?"
+        title={t("jobs.removeTitle")}
         preview={pendingRemoval?.jobId ?? ""}
-        consequence="This permanently removes the failed job from the queue."
-        confirmLabel="Remove"
+        consequence={t("jobs.removeConsequence")}
+        confirmLabel={common("actions.remove")}
         reversible={false}
         isPending={remove.isPending}
         onConfirm={() => {

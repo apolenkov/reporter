@@ -4,6 +4,8 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { PeriodListItem } from "@weeklyreport/shared";
 import { type JSX, useMemo, useState } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatPeriodLabel, formatPeriodRange } from "../../../../shared/lib/format/format-date";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
@@ -20,14 +22,15 @@ import { PlusIcon } from "../periods-action-icon-row/periods-tab-icons";
 function filterPeriodRows(
   rows: readonly PeriodListItem[],
   search: string,
+  locale: AppLocale,
 ): readonly PeriodListItem[] {
   const needle = search.trim().toLowerCase();
   if (!needle) return rows;
   return rows.filter((row) =>
     [
       row.weekLabel,
-      formatPeriodLabel(row.periodStart, row.periodEnd),
-      formatPeriodRange(row.periodStart, row.periodEnd),
+      formatPeriodLabel(row.periodStart, row.periodEnd, locale),
+      formatPeriodRange(row.periodStart, row.periodEnd, locale),
     ]
       .join(" ")
       .toLowerCase()
@@ -37,6 +40,7 @@ function filterPeriodRows(
 
 function usePeriodRows(showArchive: boolean, search: string) {
   const trpc = useTRPC();
+  const locale = useAppLocale();
 
   const activeQuery = useQuery(trpc.admin.listPeriodsByState.queryOptions({ bucket: "active" }));
   // Archive section is collapsed by default. The query stays disabled until
@@ -56,12 +60,12 @@ function usePeriodRows(showArchive: boolean, search: string) {
     [archiveQuery.data],
   );
   const activeRows = useMemo(
-    () => filterPeriodRows(allActiveRows, search),
-    [allActiveRows, search],
+    () => filterPeriodRows(allActiveRows, search, locale),
+    [allActiveRows, search, locale],
   );
   const filteredArchiveRows = useMemo(
-    () => filterPeriodRows(archiveRows, search),
-    [archiveRows, search],
+    () => filterPeriodRows(archiveRows, search, locale),
+    [archiveRows, search, locale],
   );
 
   return {
@@ -95,18 +99,19 @@ function PeriodsTabHeader({
   readonly onSearchChange: (next: string) => void;
   readonly onNewPeriod: () => void;
 }) {
+  const t = useTranslations("adminPeriod");
   return (
     <TabHeader
-      title="Periods"
-      description="Reporting periods grouped by lifecycle state."
-      count={`${activeCount} active`}
+      title={t("tab.title")}
+      description={t("tab.description")}
+      count={t("tab.activeCount", { count: activeCount })}
       search={
         <TabSearch
           value={search}
           onChange={onSearchChange}
-          placeholder="Search periods…"
+          placeholder={t("tab.searchPlaceholder")}
           testId="periods-search"
-          ariaLabel="Search periods"
+          ariaLabel={t("tab.searchAria")}
         />
       }
       actions={
@@ -114,11 +119,11 @@ function PeriodsTabHeader({
           type="button"
           onClick={onNewPeriod}
           className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
-          aria-label="New period"
+          aria-label={t("tab.newPeriod")}
           data-testid="periods-new-button"
         >
           <PlusIcon />
-          New period
+          {t("tab.newPeriod")}
         </button>
       }
     />

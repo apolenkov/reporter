@@ -1,26 +1,33 @@
-import { type AdminActionLogEvent, ROLE_LABEL } from "@weeklyreport/shared";
+import type { AdminActionLogEvent } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { formatTimestamp, humanizeProcedure, statusLabel } from "./action-log-format";
 
 /** Matches one already-loaded event across raw and displayed table values. */
-export function matchesActionLogSearch(event: AdminActionLogEvent, search: string): boolean {
+export function matchesActionLogSearch(
+  event: AdminActionLogEvent,
+  search: string,
+  locale: AppLocale = "en",
+): boolean {
   const needle = search.trim().toLowerCase();
   if (!needle) return true;
+  const common = createTranslatorFor(locale, "common");
 
   return (
     [
       event.userId,
       event.role ?? "",
-      event.role === null ? "" : ROLE_LABEL[event.role],
+      event.role === null ? "" : common(`roles.${event.role}`),
       event.procedure,
       humanizeProcedure(event.procedure),
       event.targetId ?? "",
       event.status,
-      statusLabel(event.status),
+      statusLabel(event.status, locale),
       event.reason ?? "",
       event.correlationId,
       event.createdAt,
-      formatTimestamp(event.createdAt),
+      formatTimestamp(event.createdAt, locale),
     ]
       .join(" ")
       // ICU puts a narrow no-break space before AM/PM; a typed needle has a plain one.

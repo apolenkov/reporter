@@ -3,6 +3,7 @@
 import { type AppSettings, appSettingsUpdateSchema } from "@weeklyreport/shared";
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useServerSeededDraft } from "../../../../shared/hooks/drafts/use-server-seeded-draft";
 import { CheckIcon, useUpdateSettingsMut } from "../../../../shared/ui/settings/settings-tab";
 
@@ -15,20 +16,21 @@ function NotificationFromEmailField({
   readonly isValid: boolean;
   readonly onChange: (next: string | null) => void;
 }) {
+  const t = useTranslations("adminOrg");
   return (
     <div>
       <label
         htmlFor="notification-from-email"
         className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
       >
-        Notification from-email
+        {t("notifications.fromEmailLabel")}
       </label>
       <input
         id="notification-from-email"
         name="notification-from-email"
         type="email"
         autoComplete="email"
-        placeholder="reports@example.com"
+        placeholder={t("notifications.fromEmailPlaceholder")}
         value={value}
         aria-invalid={!isValid}
         aria-describedby={!isValid ? "notification-from-email-error" : undefined}
@@ -41,7 +43,7 @@ function NotificationFromEmailField({
           className="mt-1 text-xs text-[var(--color-destructive)]"
           role="alert"
         >
-          Enter a valid email or leave the field empty.
+          {t("notifications.fromEmailInvalid")}
         </p>
       )}
     </div>
@@ -59,6 +61,7 @@ function NotificationSaveRow({
   readonly disabled: boolean;
   readonly showSaved: boolean;
 }) {
+  const t = useTranslations("adminOrg");
   return (
     <div className="flex items-center gap-3 pt-2">
       <button
@@ -66,9 +69,9 @@ function NotificationSaveRow({
         onClick={onSave}
         disabled={disabled}
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        aria-label="Save notification settings"
+        aria-label={t("notifications.saveAria")}
       >
-        {isSaving ? "Saving…" : "Save Notification Settings"}
+        {isSaving ? t("notifications.saving") : t("notifications.saveLabel")}
       </button>
       {showSaved && (
         <span
@@ -77,7 +80,7 @@ function NotificationSaveRow({
           aria-live="polite"
         >
           <CheckIcon />
-          Notification settings saved
+          {t("notifications.saved")}
         </span>
       )}
     </div>
@@ -89,10 +92,11 @@ export function NotificationsSubTab({
 }: {
   readonly serverSettings: AppSettings;
 }): JSX.Element {
+  const t = useTranslations("adminOrg");
   const { draft, setDraft, markClean } = useServerSeededDraft<AppSettings>(serverSettings);
   const [showSaved, setShowSaved] = useState(false);
 
-  const updateSettingsMut = useUpdateSettingsMut("Notification settings", () => {
+  const updateSettingsMut = useUpdateSettingsMut(t("notifications.toastLabel"), () => {
     markClean();
     setShowSaved(true);
   });
@@ -108,10 +112,7 @@ export function NotificationsSubTab({
 
   return (
     <fieldset disabled={isSaving} className="min-w-0 max-w-lg space-y-5">
-      <p className="text-sm text-[var(--color-muted-foreground)]">
-        Used as the From: address on outgoing reminder + escalation emails. Leave blank to fall back
-        to the per-mailer default.
-      </p>
+      <p className="text-sm text-[var(--color-muted-foreground)]">{t("notifications.intro")}</p>
 
       <NotificationFromEmailField
         value={draft.notificationFromEmail ?? ""}

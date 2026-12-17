@@ -4,6 +4,8 @@ import type { PeriodListItem } from "@weeklyreport/shared";
 import type { RefObject } from "react";
 import { type JSX, useRef, useState } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { toIsoDateString } from "../../../../shared/lib/format/format-date";
 import { PeriodDialogActions, PeriodDialogSurface } from "./periods-tab-dialog-chrome";
@@ -20,23 +22,24 @@ export interface CreatePeriodValues {
   weekLabel?: string | null | undefined;
 }
 
-const DEADLINE_CLEARED_HINT =
-  "No deadline: reminders and auto-publish will not run for this period.";
-const PERIOD_END_REQUIRED_ERROR = "End date is required when editing a period.";
-
-const DIALOG_COPY = {
-  create: {
-    title: "New period",
-    description:
-      "Mints a reporting period without waiting for the daily auto-creator. Any start date is allowed; end date and deadline default from AppSettings when left blank.",
-    submit: { idle: "Create", pending: "Creating…" },
-  },
-  edit: {
-    title: "Edit period",
-    description: "Adjust the date envelope or label for this reporting period.",
-    submit: { idle: "Save", pending: "Saving…" },
-  },
-} as const;
+function getDialogCopy(
+  isEdit: boolean,
+  t: AppTranslator<"adminPeriod">,
+  tCommon: AppTranslator<"common">,
+) {
+  if (isEdit) {
+    return {
+      title: t("dialog.editTitle"),
+      description: t("dialog.editDescription"),
+      submit: { idle: tCommon("actions.save"), pending: t("dialog.editPending") },
+    };
+  }
+  return {
+    title: t("dialog.createTitle"),
+    description: t("dialog.createDescription"),
+    submit: { idle: t("dialog.createSubmit"), pending: t("dialog.createPending") },
+  };
+}
 
 interface PeriodFieldValues {
   readonly periodStart: string;
@@ -111,17 +114,18 @@ function buildCreatePeriodValues(values: PeriodFieldValues, isEdit: boolean): Cr
 function computePeriodEndError(
   { periodStart, periodEnd }: Pick<PeriodFieldValues, "periodStart" | "periodEnd">,
   isEdit: boolean,
+  t: AppTranslator<"adminPeriod">,
 ): string | null {
-  if (isEdit && periodEnd === "") return PERIOD_END_REQUIRED_ERROR;
+  if (isEdit && periodEnd === "") return t("dialog.periodEndRequired");
   if (periodEnd && Number.isNaN(new Date(`${periodEnd}T23:59:59.999Z`).getTime())) {
-    return "Enter a valid period end.";
+    return t("dialog.periodEndInvalid");
   }
   if (
     periodStart &&
     periodEnd &&
     new Date(`${periodEnd}T23:59:59.999Z`) < new Date(`${periodStart}T00:00:00.000Z`)
   ) {
-    return "End date cannot be before period start.";
+    return t("dialog.periodEndBeforeStart");
   }
   return null;
 }
@@ -129,11 +133,19 @@ function computePeriodEndError(
 // An empty deadline in edit-mode is a legal explicit clear, so it earns a
 // consequence hint rather than an error. An end date cannot be cleared — a
 // period must end — so emptying it in edit-mode is a loud error.
-function derivePeriodDialogValidation(
-  values: PeriodFieldValues,
-  isEdit: boolean,
-  isPending: boolean,
-): {
+function derivePeriodDialogValidation({
+  values,
+  isEdit,
+  isPending,
+  locale,
+  t,
+}: {
+  readonly values: PeriodFieldValues;
+  readonly isEdit: boolean;
+  readonly isPending: boolean;
+  readonly locale: AppLocale;
+  readonly t: AppTranslator<"adminPeriod">;
+}): {
   readonly periodStartError: string | null;
   readonly deadlineError: string | null;
   readonly deadlineClearHint: string | null;
@@ -143,19 +155,20 @@ function derivePeriodDialogValidation(
   const periodStartError =
     values.periodStart !== "" &&
     Number.isNaN(new Date(`${values.periodStart}T00:00:00.000Z`).getTime())
-      ? "Enter a valid period start."
+      ? t("dialog.periodStartInvalid")
       : null;
   const deadlineError = computeDeadlineError({
     deadline: values.deadline,
     periodStart: values.periodStart,
     periodEnd: values.periodEnd,
+    locale,
   });
-  const periodEndError = computePeriodEndError(values, isEdit);
+  const periodEndError = computePeriodEndError(values, isEdit, t);
 
   return {
     periodStartError,
     deadlineError,
-    deadlineClearHint: isEdit && values.deadline === "" ? DEADLINE_CLEARED_HINT : null,
+    deadlineClearHint: isEdit && values.deadline === "" ? t("dialog.deadlineClearedHint") : null,
     periodEndError,
     canSubmit:
       values.periodStart !== "" &&
@@ -183,6 +196,9 @@ export function CreatePeriodDialog({
   onSubmit,
   isPending,
 }: CreatePeriodDialogProps): JSX.Element {
+  const t = useTranslations("adminPeriod");
+  const tCommon = useTranslations("common");
+  const locale = useAppLocale();
   // Edit semantics need the row itself; without it the dialog stays in create mode.
   const editedPeriod = mode === "edit" ? initialValues : undefined;
   const isEdit = editedPeriod !== undefined;
@@ -193,8 +209,14 @@ export function CreatePeriodDialog({
   // abandoned mid-flight.
   const guardedCancel = isPending ? () => undefined : onCancel;
   const { values, setters, surfaceRef } = usePeriodDialogForm(editedPeriod, guardedCancel);
-  const validation = derivePeriodDialogValidation(values, isEdit, isPending);
-  const copy = DIALOG_COPY[isEdit ? "edit" : "create"];
+  const validation = derivePeriodDialogValidation({
+    values,
+    isEdit,
+    isPending,
+    locale,
+    t,
+  });
+  const copy = getDialogCopy(isEdit, t, tCommon);
 
   function handleSubmit() {
     if (!validation.canSubmit) return;

@@ -3,6 +3,7 @@
 import { type ProjectActivity, shortName } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { useActivityLeads } from "../products-tab/use-activity-leads";
 
@@ -27,6 +28,7 @@ function LeadToggleRow({
   mutating,
   onToggle,
 }: LeadToggleRowProps) {
+  const t = useTranslations("adminCore");
   const hintId = `activity-lead-hint-${lead.id}`;
   const disabled = mutating || locked;
 
@@ -44,7 +46,10 @@ function LeadToggleRow({
           checked={checked}
           disabled={disabled}
           onChange={(e) => onToggle(lead.id, e.target.checked)}
-          aria-label={`Toggle ${shortName(lead)} on ${activityName}`}
+          aria-label={t("activities.leadToggleAria", {
+            lead: shortName(lead),
+            activity: activityName,
+          })}
           aria-describedby={hint ? hintId : undefined}
           className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-brand-accent)] focus:ring-2 focus:ring-[var(--color-ring)]"
         />
@@ -61,9 +66,13 @@ function LeadToggleRow({
   );
 }
 
-function leadHint(locked: boolean, lead: AdminUserView): string | undefined {
-  if (locked) return `Belongs to ${lead.department}`;
-  if (!lead.isActive) return "Inactive";
+function leadHint(
+  locked: boolean,
+  lead: AdminUserView,
+  t: AppTranslator<"adminCore">,
+): string | undefined {
+  if (locked) return t("activities.leadBelongsTo", { department: lead.department });
+  if (!lead.isActive) return t("activities.leadInactive");
   return undefined;
 }
 
@@ -74,6 +83,7 @@ export function ActivityLeadsEditor({
   readonly activity: ProjectActivity;
   readonly users: readonly AdminUserView[];
 }): JSX.Element {
+  const t = useTranslations("adminCore");
   const state = useActivityLeads({ activity, users });
 
   return (
@@ -82,16 +92,14 @@ export function ActivityLeadsEditor({
       data-testid="activity-leads-editor"
     >
       <legend className="px-1 text-sm font-medium text-[var(--color-foreground)]">
-        Reporters attached
+        {t("activities.leadsLegend")}
       </legend>
       <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">
-        Every attached reporter reports their own weekly status on this activity. Detaching also
-        clears that reporter&apos;s status on open periods. Reporters outside the activity&apos;s
-        reporting group are locked here.
+        {t("activities.leadsDescription")}
       </p>
       {state.visibleLeads.length === 0 ? (
         <div className="py-1 text-xs text-[var(--color-muted-foreground)]">
-          No active reporters yet. Create one in the Users tab first.
+          {t("activities.leadsEmpty")}
         </div>
       ) : (
         <ul className="max-h-40 space-y-1 overflow-y-auto pr-1" data-testid="activity-leads-list">
@@ -100,7 +108,7 @@ export function ActivityLeadsEditor({
             // A hint explains state but does not lock the row by itself: an
             // attached lead must stay detachable even when deactivated.
             const locked = !attached && state.isOutOfGroup(lead);
-            const hint = leadHint(locked, lead);
+            const hint = leadHint(locked, lead, t);
             return (
               <LeadToggleRow
                 key={lead.id}

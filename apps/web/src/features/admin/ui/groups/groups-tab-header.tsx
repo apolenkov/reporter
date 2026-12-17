@@ -1,15 +1,12 @@
+"use client";
+
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { PlusIcon } from "../../../../shared/ui/icons/action-icons";
 import { TabFilter, TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
 
-const ARCHIVE_OPTIONS = [
-  { value: "active", label: "Active" },
-  { value: "archived", label: "Archived" },
-  { value: "all", label: "All" },
-] as const;
-
-export type ArchiveFilterValue = (typeof ARCHIVE_OPTIONS)[number]["value"];
+export type ArchiveFilterValue = "active" | "archived" | "all";
 
 interface GroupsTabHeaderProps {
   readonly activeCount: number;
@@ -32,26 +29,33 @@ export function GroupsTabHeader({
   onSearchChange,
   onAdd,
 }: GroupsTabHeaderProps): JSX.Element {
+  const t = useTranslations("adminCore");
+  const archiveOptions = [
+    { value: "active", label: t("groups.filterActive") },
+    { value: "archived", label: t("groups.filterArchived") },
+    { value: "all", label: t("groups.filterAll") },
+  ] as const;
+
   return (
     <TabHeader
-      title="Groups"
-      description={`Reporting groups (organisational units). ${activeCount} active.`}
-      count={`${totalCount} groups`}
+      title={t("groups.title")}
+      description={t("groups.description", { activeCount })}
+      count={t("groups.count", { totalCount })}
       search={
         <>
           <TabFilter
             value={archiveFilter}
             onChange={(value) => onArchiveFilterChange(value as ArchiveFilterValue)}
-            options={ARCHIVE_OPTIONS}
+            options={archiveOptions}
             testId="groups-archive-filter"
-            ariaLabel="Filter by archive status"
+            ariaLabel={t("groups.filterAria")}
           />
           <TabSearch
             value={search}
             onChange={onSearchChange}
-            placeholder="Search groups…"
+            placeholder={t("groups.searchPlaceholder")}
             testId="groups-search"
-            ariaLabel="Search groups"
+            ariaLabel={t("groups.searchAria")}
           />
         </>
       }
@@ -60,10 +64,10 @@ export function GroupsTabHeader({
           type="button"
           onClick={onAdd}
           className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
-          aria-label="Add new group"
+          aria-label={t("groups.addAria")}
         >
           <PlusIcon />
-          Add group
+          {t("groups.add")}
         </button>
       }
     />

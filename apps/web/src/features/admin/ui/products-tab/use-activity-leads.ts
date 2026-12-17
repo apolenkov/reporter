@@ -5,6 +5,7 @@ import type { ProjectActivity } from "@weeklyreport/shared";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 
@@ -55,6 +56,7 @@ export function useActivityLeads({ activity, users }: ActivityLeadsArgs): {
   mutating: boolean;
   toggle: (leadId: string, nextChecked: boolean) => void;
 } {
+  const t = useTranslations("adminCore");
   const attachedIds = useMemo(() => new Set(activity.leadIds), [activity.leadIds]);
 
   // An attached lead stays listed after deactivation so the edge can still be
@@ -81,7 +83,7 @@ export function useActivityLeads({ activity, users }: ActivityLeadsArgs): {
     const lead = visibleLeads.find((candidate) => candidate.id === leadId && candidate.isActive);
     if (!lead) return;
     if (isOutOfGroup(lead)) {
-      toast.error(`${lead.name} belongs to another reporting group.`);
+      toast.error(t("activities.leadOtherGroupToast", { name: lead.name }));
       return;
     }
     attach({ activityId: activity.id, leadId });

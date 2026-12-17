@@ -3,6 +3,7 @@ import type { AiFeatureKey, AiPromptBundleRead, AiPromptContents } from "@weekly
 import { type JSX, type ReactNode, useCallback } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { PromptActions } from "./settings-ai-prompt-actions";
 
@@ -58,6 +59,7 @@ function usePromptLifecycleMutations({
   onDirtyChange: (dirty: boolean) => void;
   onRefresh: () => Promise<unknown>;
 }>) {
+  const t = useTranslations("adminOrg");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const refreshQueries = useCallback(async () => {
@@ -70,9 +72,9 @@ function usePromptLifecycleMutations({
         onSelectionChange(bundle);
         onDirtyChange(false);
         void refreshQueries();
-        toast.success("AI prompt draft saved");
+        toast.success(t("prompts.toastDraftSaved"));
       },
-      onError: () => toast.error("AI prompt draft could not be saved."),
+      onError: () => toast.error(t("prompts.toastDraftFailed")),
     }),
   );
   const activate = useMutation(
@@ -80,9 +82,9 @@ function usePromptLifecycleMutations({
       onSuccess: () => {
         onDirtyChange(false);
         void refreshQueries();
-        toast.success("AI prompt version activated");
+        toast.success(t("prompts.toastActivated"));
       },
-      onError: () => toast.error("AI prompt activation is stale or unavailable."),
+      onError: () => toast.error(t("prompts.toastActivateFailed")),
     }),
   );
   const restore = useMutation(
@@ -90,9 +92,9 @@ function usePromptLifecycleMutations({
       onSuccess: () => {
         onDirtyChange(false);
         void refreshQueries();
-        toast.success("AI prompt version restored");
+        toast.success(t("prompts.toastRestored"));
       },
-      onError: () => toast.error("AI prompt restore is stale or unavailable."),
+      onError: () => toast.error(t("prompts.toastRestoreFailed")),
     }),
   );
   const discard = useMutation(
@@ -101,9 +103,9 @@ function usePromptLifecycleMutations({
         onSelectionChange(active);
         onDirtyChange(false);
         void refreshQueries();
-        toast.success("AI prompt attempt discarded");
+        toast.success(t("prompts.toastDiscarded"));
       },
-      onError: () => toast.error("AI prompt attempt could not be discarded."),
+      onError: () => toast.error(t("prompts.toastDiscardFailed")),
     }),
   );
   return { draft, activate, restore, discard };

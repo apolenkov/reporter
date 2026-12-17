@@ -3,6 +3,7 @@
 import { MAX_FULL_NAME_LENGTH, MAX_SHORT_NAME_LENGTH } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { CheckIcon } from "../../../../shared/ui/settings/settings-tab";
 import { useOrgIdentityForm } from "./use-org-identity-form";
 
@@ -66,6 +67,7 @@ function SaveIdentityRow({
   readonly isSaved: boolean;
   readonly onSave: () => void;
 }) {
+  const t = useTranslations("adminOrg");
   return (
     <div className="flex items-center gap-3 pt-2">
       <button
@@ -73,9 +75,9 @@ function SaveIdentityRow({
         onClick={onSave}
         disabled={!canSave}
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
-        aria-label="Save organization identity"
+        aria-label={t("identity.saveAria")}
       >
-        {isSaving ? "Saving…" : "Save Identity"}
+        {isSaving ? t("identity.saving") : t("identity.saveLabel")}
       </button>
       {isSaved && (
         <span
@@ -84,7 +86,7 @@ function SaveIdentityRow({
           aria-live="polite"
         >
           <CheckIcon />
-          Identity saved
+          {t("identity.saved")}
         </span>
       )}
     </div>
@@ -94,6 +96,7 @@ function SaveIdentityRow({
 type OrgIdentityFormModel = ReturnType<typeof useOrgIdentityForm>;
 
 function IdentityLoadError() {
+  const t = useTranslations("adminOrg");
   return (
     <div className="max-w-lg space-y-5">
       <p
@@ -101,40 +104,41 @@ function IdentityLoadError() {
         role="alert"
         data-testid="org-identity-load-error"
       >
-        Organization identity could not be loaded. Refresh the page and try again.
+        {t("identity.loadError")}
       </p>
     </div>
   );
 }
 
 function IdentityLoading() {
+  const t = useTranslations("adminOrg");
   return (
     <div className="max-w-lg space-y-5">
       <p
         className="text-sm text-[var(--color-muted-foreground)]"
         role="status"
         aria-busy="true"
-        aria-label="Loading organization identity"
+        aria-label={t("identity.loading")}
       >
-        Loading organization identity
+        {t("identity.loading")}
       </p>
     </div>
   );
 }
 
 function IdentityFields({ form }: { readonly form: OrgIdentityFormModel }) {
+  const t = useTranslations("adminOrg");
   return (
     <fieldset disabled={form.isSaving} className="min-w-0 max-w-4xl space-y-5">
       <p className="max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">
-        These values brand the application chrome: the nav-bar shows the short name, the landing
-        page hero shows both, and PDF report headers use the full name.
+        {t("identity.intro")}
       </p>
 
       <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <OrgIdentityField
           id="org-short-name"
-          label="Short name"
-          hint={`Shown in the nav-bar brand pill (max ${MAX_SHORT_NAME_LENGTH} chars).`}
+          label={t("identity.shortNameLabel")}
+          hint={t("identity.shortNameHint", { max: MAX_SHORT_NAME_LENGTH })}
           maxLength={MAX_SHORT_NAME_LENGTH}
           value={form.shortName}
           isOver={form.shortNameOver}
@@ -143,8 +147,8 @@ function IdentityFields({ form }: { readonly form: OrgIdentityFormModel }) {
 
         <OrgIdentityField
           id="org-full-name"
-          label="Full name"
-          hint={`Shown on the landing hero and in PDF report headers (max ${MAX_FULL_NAME_LENGTH} chars).`}
+          label={t("identity.fullNameLabel")}
+          hint={t("identity.fullNameHint", { max: MAX_FULL_NAME_LENGTH })}
           maxLength={MAX_FULL_NAME_LENGTH}
           value={form.fullName}
           isOver={form.fullNameOver}
