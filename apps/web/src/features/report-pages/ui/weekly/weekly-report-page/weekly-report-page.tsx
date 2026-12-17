@@ -2,6 +2,7 @@
 
 import { type JSX, type ReactNode, useState } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import { publishOmissionNote } from "../../../../../shared/lib/format/record-omission-text";
 import { RecordOmissionNotice } from "../../../../../shared/ui/feedback/record-omission-notice";
 import { ReportBreadcrumb } from "../../../../../shared/ui/report-shell/report-breadcrumb/report-breadcrumb";
@@ -9,7 +10,7 @@ import {
   DocumentActionGroup,
   ReportToolbar,
 } from "../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
-import { PeriodNavigator, PUBLISH_REQUIREMENT_HINT, PublishLockButton } from "../../../../period";
+import { PeriodNavigator, PublishLockButton } from "../../../../period";
 import { ArchiveRestoreActions } from "../archive-restore-actions";
 import { useWeeklyReportPage } from "../use-weekly-report-page";
 import { ReportContent } from "../weekly-report-content/weekly-report-content";
@@ -22,6 +23,7 @@ import { WeeklyReportSkeleton } from "../weekly-report-query-transition/weekly-r
 import type { ReadyWeeklyReportPage, WeeklyReportPageProps } from "./weekly-report-page.types";
 
 function PeriodLifecycleActions({ page }: { readonly page: ReadyWeeklyReportPage }) {
+  const locale = useAppLocale();
   return (
     <>
       {/* Archive/restore of this report, distinct from the archive filter. */}
@@ -51,17 +53,20 @@ function PeriodLifecycleActions({ page }: { readonly page: ReadyWeeklyReportPage
           onReopen={page.handlers.reopen}
           isPending={page.mutationState.isLifecyclePending}
           canPublish={page.canPublishReport}
-          omittedRecordsNote={publishOmissionNote(page.publicationOmissions)}
+          omittedRecordsNote={publishOmissionNote(page.publicationOmissions, locale)}
         />
       )}
     </>
   );
 }
 
-function reportLifecycleLabel(page: ReadyWeeklyReportPage): string {
-  if (page.archived) return "Archived";
-  if (page.periodStatus === "published") return "Published";
-  return "Live";
+function reportLifecycleLabel(
+  page: ReadyWeeklyReportPage,
+  t: AppTranslator<"headReports">,
+): string {
+  if (page.archived) return t("shell.lifecycleArchived");
+  if (page.periodStatus === "published") return t("shell.lifecyclePublished");
+  return t("shell.lifecycleLive");
 }
 
 function WeeklyReportHeader({
@@ -73,6 +78,7 @@ function WeeklyReportHeader({
   readonly documentActionsLeading?: ReactNode;
   readonly headerContextLabel?: ReactNode;
 }) {
+  const t = useTranslations("headReports");
   return (
     <header
       data-layout-key="weekly-report-header"
@@ -83,14 +89,18 @@ function WeeklyReportHeader({
         <ReportBreadcrumb label={page.periodLabel} />
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-            Status Report
+            {t("shell.statusReport")}
           </h1>
           <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-success)] px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]">
-            {reportLifecycleLabel(page)} &middot; {page.submitted}/{page.total} Submitted
+            {t("shell.submittedBadge", {
+              lifecycle: reportLifecycleLabel(page, t),
+              submitted: page.submitted,
+              total: page.total,
+            })}
           </span>
           {page.showPublishHint && (
             <span className="text-xs text-[var(--color-muted-foreground)]">
-              {PUBLISH_REQUIREMENT_HINT}
+              {t("shell.publishRequirementHint")}
             </span>
           )}
           {headerContextLabel}

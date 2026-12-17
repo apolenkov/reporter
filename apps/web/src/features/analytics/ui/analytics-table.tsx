@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
+
 // Every Trends table shares one fixed grid: a sticky name column and equal
 // data columns. Below `sm` the table keeps its minimum width and scrolls.
 const TABLE_CLASS = [
@@ -36,6 +38,7 @@ export function AnalyticsTable({
   readonly children: ReactNode;
   readonly showScrollHint: boolean;
 }): JSX.Element {
+  const t = useTranslations("headDashboard");
   return (
     <>
       <div
@@ -66,7 +69,7 @@ export function AnalyticsTable({
           id={`${headingId}-scroll-hint`}
           className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(dataColumns)}`}
         >
-          <span aria-hidden="true">↔</span> Scroll horizontally to see all columns.
+          <span aria-hidden="true">↔</span> {t("trends.scrollHint")}
         </p>
       ) : null}
     </>

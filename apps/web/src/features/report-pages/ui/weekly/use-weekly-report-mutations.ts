@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidatePeriodLifecycle } from "../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -19,6 +20,7 @@ export interface WeeklyReportMutations {
 // Archive and its inverse belong to the page adapter: they move a report
 // between the live dashboard and the archive list.
 function useArchiveMutations() {
+  const t = useTranslations("headReports");
   const trpc = useTRPC();
   const qc = useQueryClient();
 
@@ -30,14 +32,14 @@ function useArchiveMutations() {
   return {
     archiveMut: useMutation(
       trpc.archive.archiveReport.mutationOptions({
-        onSuccess: onArchivalSuccess("Report archived"),
-        onError: toastMutationError("Failed to archive report"),
+        onSuccess: onArchivalSuccess(t("shell.archivedToast")),
+        onError: toastMutationError(t("shell.archiveFailedToast")),
       }),
     ),
     restoreMut: useMutation(
       trpc.archive.unarchiveReport.mutationOptions({
-        onSuccess: onArchivalSuccess("Report restored"),
-        onError: toastMutationError("Failed to restore report"),
+        onSuccess: onArchivalSuccess(t("shell.restoredToast")),
+        onError: toastMutationError(t("shell.restoreFailedToast")),
       }),
     ),
   };

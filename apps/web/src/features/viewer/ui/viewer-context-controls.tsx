@@ -1,6 +1,7 @@
 import { COMPILED_HISTORY_LIMIT } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { ArchiveToggle } from "../../../shared/ui/report-shell/archive-toggle";
 import { ScopeToggle } from "../../../shared/ui/report-shell/report-breadcrumb/scope-toggle";
 import type { ReportShellScopeValue } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
@@ -34,6 +35,7 @@ function ViewerPeriodHistory({
   ViewerContextControlsProps,
   "historyError" | "historyLoading" | "periods" | "reportId" | "urlBuilder"
 >): JSX.Element | null {
+  const t = useTranslations("headReports");
   if (historyError) {
     return (
       <span
@@ -41,7 +43,7 @@ function ViewerPeriodHistory({
         role="alert"
         data-testid="viewer-history-error"
       >
-        Period history unavailable
+        {t("viewer.historyUnavailable")}
       </span>
     );
   }
@@ -68,6 +70,7 @@ export function ViewerContextControls({
   historyLoading,
   historyTruncated,
 }: ViewerContextControlsProps): JSX.Element {
+  const t = useTranslations("headReports");
   return (
     <>
       <ViewerPeriodHistory
@@ -79,7 +82,7 @@ export function ViewerContextControls({
       />
       {historyTruncated && (
         <span role="status" className="min-w-0 text-xs text-[var(--color-muted-foreground)]">
-          Showing the latest {COMPILED_HISTORY_LIMIT} periods.
+          {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
         </span>
       )}
       <ArchiveToggle checked={includeArchive} onChange={setIncludeArchive} />
@@ -88,7 +91,7 @@ export function ViewerContextControls({
         value={scope}
         onChange={setScope}
         allowedScopes={["product", "lead"]}
-        ariaLabel="Record scope"
+        ariaLabel={t("viewer.recordScopeAria")}
       />
       <ViewModeToggle
         editHref={editHref}

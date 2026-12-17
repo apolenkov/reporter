@@ -1,5 +1,7 @@
 import type { DbRole, SectionReviewView } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import type { LeadStatus } from "../../report-sections";
 
 export type ProductStatus = "on-track" | "at-risk" | "blocked";
@@ -13,8 +15,6 @@ export interface ReviewPresentation {
   readonly reviewState: "changes-requested" | "approved" | "awaiting" | "none";
   readonly reviewLabel: string;
 }
-
-export type AttentionLabel = "Blocked" | "At risk" | "On track" | "No signal";
 
 export type LeadPriority = "action-needed" | "stale" | "active" | "complete";
 
@@ -42,7 +42,7 @@ export interface LeadInfo extends ReviewPresentation {
   readonly reportSectionId?: string;
   readonly version?: number;
   readonly reviews: readonly SectionReviewView[];
-  readonly attentionLabel: AttentionLabel;
+  readonly attentionLabel: string;
   readonly reminderRuleId: string | null;
   readonly actions: {
     readonly canOpen: boolean;
@@ -54,25 +54,33 @@ export interface LeadInfo extends ReviewPresentation {
   readonly priority: LeadPriority;
 }
 
-export function reviewPresentation(reviews: readonly SectionReviewView[]): ReviewPresentation {
+export function reviewPresentation(
+  reviews: readonly SectionReviewView[],
+  locale: AppLocale = "en",
+): ReviewPresentation {
+  const t = createTranslatorFor(locale, "headDashboard");
   const current = reviews.filter((review) => review.isCurrent);
   if (current.some((review) => review.verdict === "changes_requested")) {
     return {
       reviewState: "changes-requested",
-      reviewLabel: "Changes requested",
+      reviewLabel: t("queue.reviewChangesRequested"),
     };
   }
   if (current.some((review) => review.verdict === "approved")) {
-    return { reviewState: "approved", reviewLabel: "Approved" };
+    return { reviewState: "approved", reviewLabel: t("queue.reviewApproved") };
   }
   return reviews.length > 0
-    ? { reviewState: "awaiting", reviewLabel: "Awaiting review" }
-    : { reviewState: "none", reviewLabel: "Not reviewed" };
+    ? { reviewState: "awaiting", reviewLabel: t("queue.reviewAwaiting") }
+    : { reviewState: "none", reviewLabel: t("queue.reviewNone") };
 }
 
-export function attentionLabel(trafficLights: readonly TrafficLight[]): AttentionLabel {
-  if (trafficLights.some((light) => light.status === "blocked")) return "Blocked";
-  if (trafficLights.some((light) => light.status === "at-risk")) return "At risk";
-  if (trafficLights.some((light) => light.status === "on-track")) return "On track";
-  return "No signal";
+export function attentionLabel(
+  trafficLights: readonly TrafficLight[],
+  locale: AppLocale = "en",
+): string {
+  const tc = createTranslatorFor(locale, "common");
+  if (trafficLights.some((light) => light.status === "blocked")) return tc("statuses.blocked");
+  if (trafficLights.some((light) => light.status === "at-risk")) return tc("statuses.atRisk");
+  if (trafficLights.some((light) => light.status === "on-track")) return tc("statuses.onTrack");
+  return createTranslatorFor(locale, "headDashboard")("queue.attentionNoSignal");
 }

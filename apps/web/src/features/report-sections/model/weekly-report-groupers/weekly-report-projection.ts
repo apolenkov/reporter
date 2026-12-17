@@ -1,6 +1,8 @@
 import type { PortfolioProductOverview, WeeklyReportReadModel } from "@weeklyreport/shared";
 import { shortNameFromName } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { reportHasContent } from "../lead-submit-readiness/report-content";
 import {
@@ -34,6 +36,7 @@ interface WeeklyItemSlices {
 
 export interface WeeklyReportProjectionContext {
   readonly report: WeeklyReportReadModel;
+  readonly locale: AppLocale;
   readonly itemsByProject: ReadonlyMap<string, WeeklyItemSlices>;
   readonly risksByProject: ReadonlyMap<string, WeeklyReportRisk[]>;
   readonly decisionsByProject: ReadonlyMap<string, WeeklyReportDecision[]>;
@@ -48,13 +51,15 @@ export interface ProjectedWeeklyProduct {
 
 export function buildWeeklyReportProjectionContext(
   report: WeeklyReportReadModel,
+  locale: AppLocale = "en",
 ): WeeklyReportProjectionContext {
   const projectNames = buildProjectNameMap(report.leadSections, report.portfolioOverview);
   return {
     report,
-    itemsByProject: groupItemsByProject(report.leadSections),
-    risksByProject: groupRisksByProject(report.leadSections, projectNames),
-    decisionsByProject: groupDecisionsByProject(report.leadSections, projectNames),
+    locale,
+    itemsByProject: groupItemsByProject(report.leadSections, locale),
+    risksByProject: groupRisksByProject(report.leadSections, projectNames, locale),
+    decisionsByProject: groupDecisionsByProject(report.leadSections, projectNames, locale),
     prioritiesByProject: groupPrioritiesByProject(report.leadSections),
     authorsByProject: buildProductToAuthorMap(report.leadSections),
   };
@@ -83,10 +88,11 @@ export function projectWeeklyProduct(
   const risks = context.risksByProject.get(overview.productId) ?? [];
   const decisions = context.decisionsByProject.get(overview.productId) ?? [];
   const priorities = context.prioritiesByProject.get(overview.productId) ?? [];
+  const t = createTranslatorFor(context.locale, "headReports");
   const leads =
     overview.leadNames.length > 0
       ? overview.leadNames.map(shortNameFromName).join(" · ")
-      : "Unassigned";
+      : t("portfolio.unassigned");
   const identity = {
     id: overview.productId,
     initials: initialsFromName(overview.productName),
@@ -98,7 +104,7 @@ export function projectWeeklyProduct(
   const productBase = {
     ...identity,
     authorIds: context.authorsByProject.get(overview.productId) ?? [],
-    statusLabel: statusLabel(status, "screen"),
+    statusLabel: statusLabel(status, "screen", context.locale),
     currentWeek: items.current,
     nextWeek: items.next,
     risks,
@@ -119,7 +125,7 @@ export function projectWeeklyProduct(
     portfolio: {
       ...identity,
       hasContent: reportHasContent(product),
-      statusLabel: statusLabelFor(status, overview.leadNames),
+      statusLabel: statusLabelFor(status, overview.leadNames, context.locale),
       currentWeekCount: items.current.length,
       nextWeekCount: items.next.length,
       riskCount: risks.length,

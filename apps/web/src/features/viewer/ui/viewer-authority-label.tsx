@@ -1,30 +1,35 @@
 import type { PeriodStatus } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
-const WORKING_REPORT_BANNER = "Working report — includes drafts";
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 
 export interface ViewerAuthority {
-  readonly stateLabel: "Draft" | "Reopened" | "Published";
-  readonly workingBanner: typeof WORKING_REPORT_BANNER | null;
+  readonly stateLabel: string;
+  readonly workingBanner: string | null;
 }
 
-const VIEWER_AUTHORITY_BY_STATUS = {
-  open: {
-    stateLabel: "Draft",
-    workingBanner: WORKING_REPORT_BANNER,
-  },
-  reopened: {
-    stateLabel: "Reopened",
-    workingBanner: WORKING_REPORT_BANNER,
-  },
-  published: {
-    stateLabel: "Published",
+export function deriveViewerAuthority(
+  periodStatus: PeriodStatus,
+  locale: AppLocale = "en",
+): ViewerAuthority {
+  const t = createTranslatorFor(locale, "headReports");
+  if (periodStatus === "open") {
+    return {
+      stateLabel: t("viewer.stateDraft"),
+      workingBanner: t("viewer.workingBanner"),
+    };
+  }
+  if (periodStatus === "reopened") {
+    return {
+      stateLabel: t("viewer.stateReopened"),
+      workingBanner: t("viewer.workingBanner"),
+    };
+  }
+  return {
+    stateLabel: t("viewer.statePublished"),
     workingBanner: null,
-  },
-} as const satisfies Readonly<Record<PeriodStatus, ViewerAuthority>>;
-
-export function deriveViewerAuthority(periodStatus: PeriodStatus): ViewerAuthority {
-  return VIEWER_AUTHORITY_BY_STATUS[periodStatus];
+  };
 }
 
 export function ViewerAuthorityLabel({

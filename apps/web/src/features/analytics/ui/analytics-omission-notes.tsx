@@ -1,6 +1,7 @@
 import type { AnalyticsPeriod } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
 import { periodOmissionNote } from "../../../shared/lib/format/record-omission-text";
 
@@ -14,13 +15,15 @@ export function AnalyticsOmissionNotes({
 }: {
   readonly periods: readonly (AnalyticsPeriod | null)[];
 }): JSX.Element | null {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
   const lines = new Map<string, string>();
   for (const period of periods) {
-    const note = period === null ? null : periodOmissionNote(period.omissions);
+    const note = period === null ? null : periodOmissionNote(period.omissions, locale);
     if (period !== null && note !== null) {
       lines.set(
         period.periodEnd,
-        `${formatPeriodRangeWithYear(period.periodStart, period.periodEnd)}: ${note}`,
+        `${formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale)}: ${note}`,
       );
     }
   }
@@ -28,10 +31,10 @@ export function AnalyticsOmissionNotes({
   return (
     <div
       role="note"
-      aria-label="Records these figures leave out"
+      aria-label={t("trends.omissionsAria")}
       className="mt-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-sm text-[var(--color-foreground)]"
     >
-      <p>Statuses and risk counts leave out risks and decisions still being written:</p>
+      <p>{t("trends.omissionsHeading")}</p>
       <ul className="mt-1 list-disc pl-5">
         {[...lines].map(([key, line]) => (
           <li key={key}>{line}</li>

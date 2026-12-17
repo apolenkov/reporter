@@ -1,6 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
 import type { LeadFormGeneration } from "../lead-form/lead-form-generation";
 import type { LeadFormWritePort } from "../lead-form/lead-form-write-port/lead-form-write-port";
 import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
@@ -121,6 +122,7 @@ export interface UseLeadFormAutosaveArgs {
   // guard without scheduling a save, because that save would send the same
   // payload and mint a new version for nothing.
   readonly localOnlyRows?: number;
+  readonly locale?: AppLocale | undefined;
 }
 
 interface SavedDraftReconciliation {

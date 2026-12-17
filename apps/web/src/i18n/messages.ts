@@ -1,6 +1,9 @@
 import type { AppLocale } from "./config";
 import enCommon from "./messages/en/common.json";
 import enGuided from "./messages/en/guided.json";
+import enHeadDashboard from "./messages/en/head-dashboard.json";
+import enHeadFeedback from "./messages/en/head-feedback.json";
+import enHeadReports from "./messages/en/head-reports.json";
 import enLeadBoard from "./messages/en/lead-board.json";
 import enLeadErrors from "./messages/en/lead-errors.json";
 import enLeadHeader from "./messages/en/lead-header.json";
@@ -11,6 +14,9 @@ import enLeadShell from "./messages/en/lead-shell.json";
 import enNav from "./messages/en/nav.json";
 import ruCommon from "./messages/ru/common.json";
 import ruGuided from "./messages/ru/guided.json";
+import ruHeadDashboard from "./messages/ru/head-dashboard.json";
+import ruHeadFeedback from "./messages/ru/head-feedback.json";
+import ruHeadReports from "./messages/ru/head-reports.json";
 import ruLeadBoard from "./messages/ru/lead-board.json";
 import ruLeadErrors from "./messages/ru/lead-errors.json";
 import ruLeadHeader from "./messages/ru/lead-header.json";
@@ -31,6 +37,9 @@ const ruMessages = {
   leadErrors: ruLeadErrors,
   leadPeriod: ruLeadPeriod,
   leadShell: ruLeadShell,
+  headDashboard: ruHeadDashboard,
+  headReports: ruHeadReports,
+  headFeedback: ruHeadFeedback,
 } as const;
 
 export type Messages = typeof ruMessages;
@@ -50,6 +59,9 @@ const enMessages: MessageShape<Messages> = {
   leadErrors: enLeadErrors,
   leadPeriod: enLeadPeriod,
   leadShell: enLeadShell,
+  headDashboard: enHeadDashboard,
+  headReports: enHeadReports,
+  headFeedback: enHeadFeedback,
 };
 
 export const messagesByLocale: Readonly<Record<AppLocale, Messages>> = {

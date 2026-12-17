@@ -3,6 +3,7 @@
 import type { LeadVelocityOutput } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
 import {
   AnalyticsTable,
@@ -20,8 +21,10 @@ export function LeadSubmissionsTable({
   readonly rows: LeadVelocityOutput;
   readonly headingId: string;
 }): JSX.Element {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
   if (rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">No submissions data in range.</p>;
+    return <p className="text-sm text-muted-foreground">{t("trends.noSubmissions")}</p>;
   }
 
   const { data, series } = buildLeadSubmissionsTableData(rows);
@@ -30,16 +33,16 @@ export function LeadSubmissionsTable({
   return (
     <AnalyticsTable
       headingId={headingId}
-      caption="Reporter submissions"
+      caption={t("trends.submissionsTitle")}
       dataColumns={displayData.length}
       showScrollHint={rows.length > 1}
     >
       <thead>
         <tr>
-          <StickyColumnHeader>Reporter</StickyColumnHeader>
+          <StickyColumnHeader>{t("trends.reporter")}</StickyColumnHeader>
           {displayData.map((point) => (
             <ColumnHeader key={point.periodEnd}>
-              {formatPeriodRangeWithYear(point.periodStart, point.periodEnd)}
+              {formatPeriodRangeWithYear(point.periodStart, point.periodEnd, locale)}
             </ColumnHeader>
           ))}
         </tr>
@@ -57,10 +60,10 @@ export function LeadSubmissionsTable({
                 >
                   {submitted ? (
                     <>
-                      <span aria-hidden="true">✓</span> Submitted
+                      <span aria-hidden="true">✓</span> {t("trends.submitted")}
                     </>
                   ) : (
-                    "Missing"
+                    t("trends.missing")
                   )}
                 </DataCell>
               );

@@ -1,5 +1,6 @@
 import type { PeriodStatus, WeeklyReportReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../i18n/config";
 import { isHeadLike, isLead } from "../../../../../shared/lib/auth/role-predicates";
 import { joinPeriodLabel } from "../../../../../shared/lib/format/format-date";
 import {
@@ -68,6 +69,7 @@ interface ReviewSurfaceParams {
   readonly currentUserId: string | null;
   readonly submissionFilter: "submitted" | "all";
   readonly onReviewMutated: () => void;
+  readonly locale: AppLocale;
 }
 
 // Reviewer surface + accordion. The submission filter is effective only when
@@ -89,7 +91,8 @@ function deriveReviewSurface(
   });
   // By-lead groups only in "lead" scope; overview rows always from FULL groups
   // so the band shows every section while the filter narrows the accordion.
-  const fullLeadGroups: LeadGroup[] = scope === "lead" ? mapWeeklyReportLeadGroups(reportData) : [];
+  const fullLeadGroups: LeadGroup[] =
+    scope === "lead" ? mapWeeklyReportLeadGroups(reportData, params.locale) : [];
   const reviewEnabled = isReviewEnabled(currentRole, view.period.periodStatus);
   const submittedOnly = reviewEnabled && params.submissionFilter === "submitted";
 
@@ -106,6 +109,7 @@ function deriveReviewSurface(
       submittedOnly,
       fullProducts: view.products,
       fullLeadGroups,
+      locale: params.locale,
     }),
   };
 }
@@ -137,13 +141,13 @@ function buildFallbackPeriodNav(period: MappedWeeklyReport["period"]): ReportPer
   ];
 }
 
-function derivePeriodFacet(period: MappedWeeklyReport["period"]) {
+function derivePeriodFacet(period: MappedWeeklyReport["period"], locale: AppLocale) {
   return {
     periodId: period.id,
     reportId: period.reportId,
     periodStatus: period.periodStatus,
     archived: period.archived,
-    periodLabel: joinPeriodLabel(period.weekLabel, period.dateRange),
+    periodLabel: joinPeriodLabel(period.weekLabel, period.dateRange, locale),
     periods: buildFallbackPeriodNav(period),
   };
 }
@@ -181,10 +185,12 @@ export function buildWeeklyReportPageView(
     readonly focusedAuthorId: string | null;
     readonly submissionFilter: "submitted" | "all";
     readonly onReviewMutated: () => void;
+    readonly locale?: AppLocale | undefined;
   },
 ): WeeklyReportPageView {
-  const view = mapWeeklyReport(reportData);
-  const reviewSurface = deriveReviewSurface(reportData, view, params);
+  const locale = params.locale ?? "en";
+  const view = mapWeeklyReport(reportData, locale);
+  const reviewSurface = deriveReviewSurface(reportData, view, { ...params, locale });
   const progress = deriveProgressFacet(view);
   // Empty-state uses full content; submission alone is the publish precondition.
   const hasAnyContent = reviewSurface.accordion.hasAnyContent;
@@ -197,7 +203,7 @@ export function buildWeeklyReportPageView(
 
   return {
     ...deriveRoleFacet(params.currentRole, view.period.periodStatus, progress.submitted > 0),
-    ...derivePeriodFacet(view.period),
+    ...derivePeriodFacet(view.period, locale),
     ...progress,
     ...reviewSurface,
     portfolio: view.portfolio,

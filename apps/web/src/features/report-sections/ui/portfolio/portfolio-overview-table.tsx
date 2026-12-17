@@ -2,7 +2,7 @@
 
 import type { JSX } from "react";
 
-import { pluralize } from "../../../../shared/lib/format/pluralize";
+import { useTranslations } from "../../../../i18n/provider";
 import type {
   LeadOverviewRow,
   WeeklyPortfolioProduct,
@@ -72,19 +72,18 @@ function PortfolioOverviewGrid({
 }
 
 export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.Element {
+  const t = useTranslations("headReports");
   const isLead = props.scope === "lead";
   // Both row kinds arrive in display order from the mapper.
   const products = isLead ? [] : props.products;
   const leads = isLead ? props.leads : [];
 
   const count = isLead ? leads.length : products.length;
-  const heading = isLead ? "Reporters Overview" : "Portfolio Overview";
-  const countSuffix = isLead
-    ? pluralize(count, "reporter", "reporters")
-    : pluralize(count, "product", "products");
-  const subtitle = isLead
-    ? "Each reporter's contribution — open their section below."
-    : "Status across all authors, whatever the Sections filter shows. Products with content open detailed sections.";
+  const heading = isLead ? t("portfolio.reportersOverview") : t("portfolio.portfolioOverview");
+  const countBadge = isLead
+    ? t("portfolio.countReporters", { count })
+    : t("portfolio.countProducts", { count });
+  const subtitle = isLead ? t("portfolio.subtitleLead") : t("portfolio.subtitleProduct");
 
   return (
     <div
@@ -100,7 +99,7 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
               {heading}
             </span>
             <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 font-[family-name:var(--font-sans)] text-[13px] font-semibold tabular-nums text-[var(--color-muted-foreground)]">
-              {count} {countSuffix}
+              {countBadge}
             </span>
           </div>
           <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">

@@ -10,9 +10,10 @@ import { LoaderCircle, MessageSquareText } from "lucide-react";
 import { type JSX, useMemo } from "react";
 import { toast } from "sonner";
 
+import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { useSession } from "../../../shared/lib/auth/session-provider";
 import { useProductFeedbackInbox } from "../model/use-product-feedback-inbox";
-import { FeedbackRecordCard, STATUS_LABELS, TYPE_LABELS } from "./feedback-record-card";
+import { FeedbackRecordCard, feedbackStatusLabel, feedbackTypeLabel } from "./feedback-record-card";
 import {
   adjacentRecordId,
   FEEDBACK_LIST_HEADING_ID,
@@ -36,48 +37,49 @@ async function runAction(
 type Inbox = ReturnType<typeof useProductFeedbackInbox>;
 
 function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
+  const t = useTranslations("headFeedback");
   return (
-    <section aria-label="Feedback filters" className="mb-5 grid gap-3 md:grid-cols-3">
+    <section aria-label={t("page.filtersAria")} className="mb-5 grid gap-3 md:grid-cols-3">
       <label className="grid gap-1 text-sm font-medium">
-        Search
+        {t("page.search")}
         <input
           autoComplete="off"
           className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal placeholder:text-[var(--color-muted-foreground)]"
           name="feedbackSearch"
           onChange={(event) => inbox.setSearch(event.target.value)}
-          placeholder="Message or author"
+          placeholder={t("page.searchPlaceholder")}
           type="search"
           value={inbox.search}
         />
       </label>
       <label className="grid gap-1 text-sm font-medium">
-        Status
+        {t("page.status")}
         <select
           className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
           name="feedbackStatus"
           onChange={(event) => inbox.setStatus(event.target.value as FeedbackStatus | "all")}
           value={inbox.status}
         >
-          <option value="all">All statuses</option>
+          <option value="all">{t("page.allStatuses")}</option>
           {FEEDBACK_STATUSES.map((status) => (
             <option key={status} value={status}>
-              {STATUS_LABELS[status]}
+              {feedbackStatusLabel(status, t)}
             </option>
           ))}
         </select>
       </label>
       <label className="grid gap-1 text-sm font-medium">
-        Type
+        {t("page.type")}
         <select
           className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-2 font-normal"
           name="feedbackType"
           onChange={(event) => inbox.setType(event.target.value as FeedbackType | "all")}
           value={inbox.type}
         >
-          <option value="all">All types</option>
+          <option value="all">{t("page.allTypes")}</option>
           {FEEDBACK_TYPES.map((type) => (
             <option key={type} value={type}>
-              {TYPE_LABELS[type]}
+              {feedbackTypeLabel(type, t)}
             </option>
           ))}
         </select>
@@ -87,33 +89,33 @@ function FeedbackFilters({ inbox }: { readonly inbox: Inbox }) {
 }
 
 function FeedbackScopeNote({ inbox }: { readonly inbox: Inbox }) {
+  const t = useTranslations("headFeedback");
   if (!inbox.hasMore || (inbox.view !== "ready" && inbox.view !== "empty")) {
     return null;
   }
   return (
     <p className="mb-3 text-xs text-[var(--color-muted-foreground)]">
-      Showing the newest {inbox.loadedCount} of {inbox.total} feedback items. Search and filters
-      apply to these loaded items.
+      {t("page.scopeNote", { loaded: inbox.loadedCount, total: inbox.total })}
     </p>
   );
 }
 
-function recordWorkflowActions(inbox: Inbox) {
+function recordWorkflowActions(inbox: Inbox, t: AppTranslator<"headFeedback">) {
   return {
     onEdit: (id: string, comment: string) =>
       runAction(
         () => inbox.editOriginal(id, comment),
-        "Feedback updated.",
-        "Feedback could not be updated.",
+        t("toasts.editSuccess"),
+        t("toasts.editFailure"),
       ),
     onReply: (id: string, content: string) =>
-      runAction(() => inbox.reply(id, content), "Reply added.", "Reply could not be added."),
+      runAction(() => inbox.reply(id, content), t("toasts.replySuccess"), t("toasts.replyFailure")),
     onDismiss: async (id: string, reason: string) => {
       const adjacent = adjacentRecordId(inbox.items, id);
       await runAction(
         () => inbox.dismiss(id, reason),
-        "Feedback dismissed.",
-        "Feedback could not be dismissed.",
+        t("toasts.dismissSuccess"),
+        t("toasts.dismissFailure"),
       );
       focusAfterRemoval([id, adjacent]);
     },
@@ -121,8 +123,8 @@ function recordWorkflowActions(inbox: Inbox) {
       const adjacent = adjacentRecordId(inbox.items, id);
       await runAction(
         () => inbox.deleteFeedback(id),
-        "Feedback deleted.",
-        "Feedback could not be deleted.",
+        t("toasts.deleteSuccess"),
+        t("toasts.deleteFailure"),
       );
       focusAfterRemoval([adjacent]);
     },
@@ -130,13 +132,15 @@ function recordWorkflowActions(inbox: Inbox) {
 }
 
 function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
-  const recordActions = recordWorkflowActions(inbox);
+  const t = useTranslations("headFeedback");
+  const tc = useTranslations("common");
+  const recordActions = recordWorkflowActions(inbox, t);
   const changeStatus = async (id: string, status: FeedbackStatus) => {
     try {
       await inbox.changeStatus(id, status);
-      toast.success("Feedback status updated.");
+      toast.success(t("toasts.statusSuccess"));
     } catch {
-      toast.error("Feedback status could not be updated.");
+      toast.error(t("toasts.statusFailure"));
     }
   };
 
@@ -146,7 +150,7 @@ function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
       {inbox.view === "loading" && (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-[var(--color-muted-foreground)]">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-          Loading feedback…
+          {t("page.loading")}
         </div>
       )}
       {inbox.view === "error" && (
@@ -154,15 +158,15 @@ function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-800"
         >
-          Feedback is unavailable. Please try again.
+          {t("page.unavailable")}
           <button className="ml-2 underline" onClick={() => void inbox.refresh()} type="button">
-            Retry
+            {tc("actions.retry")}
           </button>
         </div>
       )}
       {inbox.view === "empty" && (
         <div className="rounded-xl border border-dashed border-[var(--color-border)] p-12 text-center text-sm text-[var(--color-muted-foreground)]">
-          No loaded feedback matches these filters.
+          {t("page.empty")}
         </div>
       )}
       {inbox.view === "ready" && (
@@ -182,13 +186,14 @@ function FeedbackInboxBody({ inbox }: { readonly inbox: Inbox }) {
 }
 
 export function ProductFeedbackPage(): JSX.Element {
+  const t = useTranslations("headFeedback");
   const { user } = useSession();
-  const inbox = useProductFeedbackInbox(() => toast.error("Feedback could not be loaded."));
+  const inbox = useProductFeedbackInbox(() => toast.error(t("page.loadFailed")));
   const scopeLabel = useMemo(() => {
-    if (user?.role === "admin") return "All Weekly Report feedback";
-    if (user?.role === "head") return "Your reporting group and your feedback";
-    return "Your feedback";
-  }, [user?.role]);
+    if (user?.role === "admin") return t("page.scopeAdmin");
+    if (user?.role === "head") return t("page.scopeHead");
+    return t("page.scopeDefault");
+  }, [user?.role, t]);
 
   return (
     <main
@@ -206,11 +211,10 @@ export function ProductFeedbackPage(): JSX.Element {
             tabIndex={-1}
             className="text-2xl font-semibold tracking-tight text-[var(--color-primary)]"
           >
-            Feedback
+            {t("page.title")}
           </h1>
           <p className="mt-1 max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">
-            {scopeLabel}. Use Agentation to mark elements, text, page areas, or proposed layout
-            changes and send structured context to an agent.
+            {t("page.subtitle", { scope: scopeLabel })}
           </p>
         </div>
       </div>

@@ -3,6 +3,9 @@
 import type { PortfolioProductOverview, ReportSectionReadModel } from "@weeklyreport/shared";
 import { shortNameFromName } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import { initialsFromName } from "../../../../shared/lib/format/user-initials";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { AlarmRisk } from "../alarms/item-alarm";
@@ -36,9 +39,15 @@ export function trafficToProductStatus(
   return "empty";
 }
 
-export function statusLabelFor(status: WeeklyProductStatus, leadNames: readonly string[]): string {
-  const leads = leadNames.length > 0 ? leadNames.map(shortNameFromName).join(", ") : "Unassigned";
-  return `${statusLabel(status, "screen")} · ${leads}`;
+export function statusLabelFor(
+  status: WeeklyProductStatus,
+  leadNames: readonly string[],
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "headReports");
+  const leads =
+    leadNames.length > 0 ? leadNames.map(shortNameFromName).join(", ") : t("portfolio.unassigned");
+  return `${statusLabel(status, "screen", locale)} · ${leads}`;
 }
 
 // Report-wide projectId→name: section projects first, portfolio overview wins
@@ -62,13 +71,20 @@ export function buildProjectNameMap(
   ]);
 }
 
-function deriveWeeklyReportItem(
-  item: SectionItem & { projectId: string },
-  section: ReportSectionReadModel,
-  initials: string,
-  alarmRisks: readonly AlarmRisk[],
-): WeeklyReportItem {
-  const stagePart = item.stageNames.join("+");
+function deriveWeeklyReportItem({
+  item,
+  section,
+  initials,
+  alarmRisks,
+  locale,
+}: {
+  readonly item: SectionItem & { projectId: string };
+  readonly section: ReportSectionReadModel;
+  readonly initials: string;
+  readonly alarmRisks: readonly AlarmRisk[];
+  readonly locale: AppLocale;
+}): WeeklyReportItem {
+  const stagePart = item.stageNames.map((name) => stageDisplayName(name, locale)).join("+");
   const stageLead = stagePart ? `${stagePart} · ${initials}` : initials;
   return {
     id: requireId(item),
@@ -98,6 +114,7 @@ function deriveWeeklyReportItem(
 // Group items by projectId into { current, next }. Activity-parented rows skipped.
 export function groupItemsByProject(
   sections: readonly ReportSectionReadModel[],
+  locale: AppLocale = "en",
 ): Map<string, { current: WeeklyReportItem[]; next: WeeklyReportItem[] }> {
   const entries = sections.flatMap((section) => {
     const initials = initialsFromName(section.authorName);
@@ -121,7 +138,13 @@ export function groupItemsByProject(
           group.filter((entry) => entry.item.type === type),
           (entry) => entry.item,
         ).map((entry) =>
-          deriveWeeklyReportItem(entry.item, entry.section, entry.initials, entry.alarmRisks),
+          deriveWeeklyReportItem({
+            item: entry.item,
+            section: entry.section,
+            initials: entry.initials,
+            alarmRisks: entry.alarmRisks,
+            locale,
+          }),
         );
       return [projectId, { current: rows("current"), next: rows("next") }];
     }),
@@ -132,10 +155,16 @@ function deriveWeeklyReportRisk(
   section: ReportSectionReadModel,
   projectNames: ReadonlyMap<string, string>,
   risk: SectionRisk & { projectId: string },
+  locale: AppLocale,
 ): WeeklyReportRisk {
-  const productName = projectNames.get(risk.projectId) ?? "Unknown";
-  const text = `${risk.risk} — Impact: ${risk.impact} — Mitigation: ${risk.mitigation}`;
-  const riskStages = risk.stageNames.join("+");
+  const t = createTranslatorFor(locale, "headReports");
+  const productName = projectNames.get(risk.projectId) ?? t("portfolio.unknown");
+  const text = t("portfolio.riskSummaryText", {
+    risk: risk.risk,
+    impact: risk.impact,
+    mitigation: risk.mitigation,
+  });
+  const riskStages = risk.stageNames.map((name) => stageDisplayName(name, locale)).join("+");
   return {
     id: requireId(risk),
     badge: riskStages ? `${productName} · ${riskStages}` : productName,
@@ -156,6 +185,7 @@ function deriveWeeklyReportRisk(
 export function groupRisksByProject(
   sections: readonly ReportSectionReadModel[],
   projectNames: ReadonlyMap<string, string>,
+  locale: AppLocale = "en",
 ): Map<string, WeeklyReportRisk[]> {
   const entries = sections.flatMap((section) =>
     section.risks
@@ -166,7 +196,7 @@ export function groupRisksByProject(
   return new Map(
     [...Map.groupBy(entries, (entry) => entry.risk.projectId)].map(([projectId, group]) => [
       projectId,
-      group.map((entry) => deriveWeeklyReportRisk(entry.section, projectNames, entry.risk)),
+      group.map((entry) => deriveWeeklyReportRisk(entry.section, projectNames, entry.risk, locale)),
     ]),
   );
 }

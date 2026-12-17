@@ -3,24 +3,26 @@
 import { DEFAULT_ORGANIZATION_IDENTITY } from "@weeklyreport/shared";
 import { type JSX, useContext } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { SessionContext } from "../../../shared/lib/auth/session-provider";
 import { DashboardContent } from "./dashboard-content";
 import { useDashboardData } from "./reopen-requests-card/use-dashboard-data";
 
 function DashboardNoPeriod() {
+  const t = useTranslations("headDashboard");
   return (
     <div className="space-y-6">
       <header>
         <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-          Dashboard
+          {t("header.title")}
         </h1>
       </header>
       <div className="flex flex-col items-center justify-center rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] py-24 text-center">
         <p className="text-lg font-semibold text-[var(--color-foreground)]">
-          No active reporting period
+          {t("header.noPeriodTitle")}
         </p>
         <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-          Ask an admin to open a new period to start collecting status reports.
+          {t("header.noPeriodBody")}
         </p>
       </div>
     </div>

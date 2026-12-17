@@ -3,6 +3,8 @@
 import Image from "next/image";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
+
 export interface FeedbackCaptureItem {
   readonly viewport: string;
   readonly screenshotUrl?: string | null | undefined;
@@ -61,12 +63,13 @@ function captureDimensions(viewport: string): {
 }
 
 function CaptureScreenshot({ item }: { readonly item: FeedbackCaptureItem }) {
+  const t = useTranslations("headFeedback");
   const region = item.screenshotRegion;
   const dimensions = captureDimensions(item.viewport);
   return (
     <div className="relative overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
       <Image
-        alt="Page screenshot captured with this annotation"
+        alt={t("evidence.screenshotAlt")}
         className="block h-auto w-full"
         height={dimensions.height}
         src={item.screenshotUrl ?? ""}
@@ -75,7 +78,7 @@ function CaptureScreenshot({ item }: { readonly item: FeedbackCaptureItem }) {
       />
       {region ? (
         <span
-          aria-label="Annotated region"
+          aria-label={t("evidence.annotatedRegionAria")}
           className="pointer-events-none absolute border-2 border-amber-400 bg-amber-300/15 shadow-[0_0_0_1px_rgba(255,255,255,0.9)]"
           role="img"
           style={{
@@ -103,6 +106,7 @@ function diagnosticKey(seen: Map<string, number>, parts: readonly (string | numb
 }
 
 function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
+  const t = useTranslations("headFeedback");
   const consoleEntries = item.diagnostics?.console ?? [];
   const networkEntries = item.diagnostics?.network ?? [];
   const consoleSeen = new Map<string, number>();
@@ -110,12 +114,14 @@ function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
   return (
     <div className="space-y-3 text-xs text-[var(--color-muted-foreground)]">
       <div className="grid grid-cols-3 gap-2">
-        {[
-          ["Viewport", item.viewport],
-          ["Console", consoleEntries.length],
-          ["Network", networkEntries.length],
-        ].map(([label, value]) => (
-          <span className="rounded-lg border border-[var(--color-border)] px-2 py-2" key={label}>
+        {(
+          [
+            ["viewport", t("evidence.viewport"), item.viewport],
+            ["console", t("evidence.console"), consoleEntries.length],
+            ["network", t("evidence.network"), networkEntries.length],
+          ] as const
+        ).map(([key, label, value]) => (
+          <span className="rounded-lg border border-[var(--color-border)] px-2 py-2" key={key}>
             {label}
             <br />
             <strong className="text-[var(--color-foreground)]">{value}</strong>
@@ -125,7 +131,7 @@ function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
       {consoleEntries.length > 0 ? (
         <details className="rounded-lg border border-[var(--color-border)] p-3">
           <summary className="font-medium text-[var(--color-foreground)]">
-            Console diagnostics
+            {t("evidence.consoleDiagnostics")}
           </summary>
           <ul className="mt-2 space-y-2">
             {consoleEntries.map((entry) => (
@@ -142,7 +148,7 @@ function CaptureDiagnostics({ item }: { readonly item: FeedbackCaptureItem }) {
       {networkEntries.length > 0 ? (
         <details className="rounded-lg border border-[var(--color-border)] p-3">
           <summary className="font-medium text-[var(--color-foreground)]">
-            Failed network requests
+            {t("evidence.failedNetwork")}
           </summary>
           <ul className="mt-2 space-y-2">
             {networkEntries.map((entry) => (
@@ -170,9 +176,10 @@ export function FeedbackCaptureEvidence({
 }: {
   readonly item: FeedbackCaptureItem;
 }): JSX.Element {
+  const t = useTranslations("headFeedback");
   return (
     <section
-      aria-label="Captured annotation evidence"
+      aria-label={t("evidence.sectionAria")}
       className="mt-4 grid gap-4 border-t border-[var(--color-border)] pt-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]"
     >
       <CaptureScreenshot item={item} />

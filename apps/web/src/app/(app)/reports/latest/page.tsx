@@ -5,6 +5,7 @@ import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type JSX, type ReactNode, Suspense, useEffect } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -21,14 +22,15 @@ function ReportsLatestShell({ children }: { readonly children: ReactNode }) {
 }
 
 function ResolvingStatus() {
+  const t = useTranslations("headReports");
   return (
     <div
       className="space-y-4 py-4"
       role="status"
       aria-live="polite"
-      aria-label="Opening the status report"
+      aria-label={t("latest.openingAria")}
     >
-      <span className="sr-only">Opening the status report…</span>
+      <span className="sr-only">{t("latest.openingText")}</span>
       <div aria-hidden="true" className="space-y-4">
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-40 w-full" />
@@ -47,6 +49,7 @@ function ReportsLatestBody({
   readonly isError: boolean;
   readonly onRetry: () => void;
 }): JSX.Element {
+  const t = useTranslations("headReports");
   if (isResolving) {
     return <ResolvingStatus />;
   }
@@ -61,17 +64,17 @@ function ReportsLatestBody({
           id="reports-latest-error-title"
           className="text-base font-semibold text-[var(--color-foreground)]"
         >
-          Status report unavailable
+          {t("latest.unavailableTitle")}
         </h1>
         <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-          Could not load the status report.
+          {t("latest.unavailableBody")}
         </p>
         <button
           type="button"
           onClick={onRetry}
           className="btn-press mt-4 inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)]"
         >
-          Try again
+          {t("latest.tryAgain")}
         </button>
       </section>
     );
@@ -85,11 +88,9 @@ function ReportsLatestBody({
         id="reports-latest-empty-title"
         className="text-base font-semibold text-[var(--color-foreground)]"
       >
-        No status report yet
+        {t("latest.emptyTitle")}
       </h1>
-      <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-        There is no report to show yet.
-      </p>
+      <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">{t("latest.emptyBody")}</p>
     </section>
   );
 }

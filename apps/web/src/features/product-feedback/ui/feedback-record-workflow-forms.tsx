@@ -6,8 +6,11 @@ import {
 } from "@weeklyreport/shared";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
 import type { FeedbackCardItem } from "./feedback-record-card";
+
+const CANCEL_ACTION_KEY = "actions.cancel" as const;
 
 function FormActions({
   pending,
@@ -22,6 +25,7 @@ function FormActions({
   readonly pendingLabel: string;
   readonly onCancel: () => void;
 }) {
+  const tc = useTranslations("common");
   return (
     <div className="flex flex-wrap gap-2">
       <button
@@ -29,7 +33,7 @@ function FormActions({
         onClick={onCancel}
         type="button"
       >
-        Cancel
+        {tc(CANCEL_ACTION_KEY)}
       </button>
       <button
         className="min-h-11 rounded-lg bg-[var(--color-brand-accent)] px-3 py-2 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50"
@@ -51,6 +55,7 @@ export function FeedbackEditForm({
   readonly onEdit: (id: string, value: string) => Promise<void>;
   readonly onCancel: () => void;
 }): JSX.Element {
+  const t = useTranslations("headFeedback");
   const [value, setValue] = useState(item.message);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -73,7 +78,7 @@ export function FeedbackEditForm({
             await onEdit(item.id, value.trim());
             onCancel();
           } catch {
-            setError("Could not update feedback. Try again.");
+            setError(t("workflows.editError"));
             busyRef.current = false;
             setPending(false);
           }
@@ -81,7 +86,7 @@ export function FeedbackEditForm({
       }}
     >
       <label className="grid gap-1 text-sm font-medium">
-        Original feedback
+        {t("workflows.originalFeedback")}
         <textarea
           className="min-h-24 rounded-lg border border-[var(--color-border)] bg-transparent p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
           maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
@@ -93,8 +98,8 @@ export function FeedbackEditForm({
       <FormActions
         pending={pending}
         disabled={!value.trim()}
-        submitLabel="Save changes"
-        pendingLabel="Saving…"
+        submitLabel={t("workflows.saveChanges")}
+        pendingLabel={t("workflows.saving")}
         onCancel={onCancel}
       />
       {error ? (
@@ -115,6 +120,7 @@ export function FeedbackReplyForm({
   readonly onReply: (id: string, value: string) => Promise<void>;
   readonly onCancel: () => void;
 }): JSX.Element {
+  const t = useTranslations("headFeedback");
   const [value, setValue] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -135,7 +141,7 @@ export function FeedbackReplyForm({
             await onReply(item.id, value.trim());
             onCancel();
           } catch {
-            setError("Could not send reply. Try again.");
+            setError(t("workflows.replyError"));
             busyRef.current = false;
             setPending(false);
           }
@@ -143,11 +149,11 @@ export function FeedbackReplyForm({
       }}
     >
       <label className="grid gap-1 text-sm font-medium">
-        Reply
+        {t("workflows.reply")}
         <textarea
           className="min-h-20 rounded-lg border border-[var(--color-border)] bg-transparent p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
           maxLength={MAX_FEEDBACK_MESSAGE_LENGTH}
-          placeholder="Add context for the author…"
+          placeholder={t("workflows.replyPlaceholder")}
           required
           value={value}
           onChange={(event) => setValue(event.target.value)}
@@ -156,8 +162,8 @@ export function FeedbackReplyForm({
       <FormActions
         pending={pending}
         disabled={!value.trim()}
-        submitLabel="Send reply"
-        pendingLabel="Sending…"
+        submitLabel={t("workflows.sendReply")}
+        pendingLabel={t("workflows.sending")}
         onCancel={onCancel}
       />
       {error ? (
@@ -178,6 +184,8 @@ export function FeedbackDismissForm({
   readonly onDismiss: (id: string, reason: string) => Promise<void>;
   readonly onCancel: () => void;
 }): JSX.Element {
+  const t = useTranslations("headFeedback");
+  const tc = useTranslations("common");
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -190,12 +198,12 @@ export function FeedbackDismissForm({
   return (
     <section
       id={`feedback-dismiss-${item.id}`}
-      aria-label="Confirm dismissal"
+      aria-label={t("workflows.confirmDismissAria")}
       className="mt-4 w-full rounded-lg border border-red-200 bg-red-50 p-4"
     >
-      <p className="text-sm font-medium text-red-900">Dismiss this feedback?</p>
+      <p className="text-sm font-medium text-red-900">{t("workflows.dismissQuestion")}</p>
       <label className="mt-2 grid gap-1 text-sm text-red-900">
-        Reason (required)
+        {t("workflows.reasonRequired")}
         <textarea
           ref={reasonRef}
           className="min-h-20 rounded-lg border border-red-300 bg-white p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
@@ -211,7 +219,7 @@ export function FeedbackDismissForm({
           onClick={onCancel}
           type="button"
         >
-          Cancel
+          {tc(CANCEL_ACTION_KEY)}
         </button>
         <button
           className="min-h-11 rounded-lg bg-red-700 px-3 py-2 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -226,7 +234,7 @@ export function FeedbackDismissForm({
                 await onDismiss(item.id, reason.trim());
                 onCancel();
               } catch {
-                setError("Could not dismiss feedback. Try again.");
+                setError(t("workflows.dismissError"));
                 busyRef.current = false;
                 setPending(false);
               }
@@ -234,7 +242,7 @@ export function FeedbackDismissForm({
           }}
           type="button"
         >
-          {pending ? "Dismissing…" : "Confirm dismiss"}
+          {pending ? t("workflows.dismissing") : t("workflows.confirmDismiss")}
         </button>
       </div>
       {error ? (
@@ -255,6 +263,8 @@ export function FeedbackDeleteForm({
   readonly onDelete: (id: string) => Promise<void>;
   readonly onCancel: () => void;
 }): JSX.Element {
+  const t = useTranslations("headFeedback");
+  const tc = useTranslations("common");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   // Same-tick double-submit guard; see FeedbackEditForm.
@@ -273,16 +283,16 @@ export function FeedbackDeleteForm({
             await onDelete(item.id);
             onCancel();
           } catch {
-            setError("Could not delete feedback. Try again.");
+            setError(t("workflows.deleteError"));
             busyRef.current = false;
             setPending(false);
           }
         })();
       }}
-      title="Delete this feedback permanently?"
-      description="This removes the feedback, conversation, and captured evidence for everyone. This cannot be undone."
-      confirmLabel={pending ? "Deleting…" : "Delete permanently"}
-      cancelLabel="Cancel"
+      title={t("workflows.deleteTitle")}
+      description={t("workflows.deleteDescription")}
+      confirmLabel={pending ? t("workflows.deleting") : t("workflows.deletePermanently")}
+      cancelLabel={tc(CANCEL_ACTION_KEY)}
       variant="destructive"
       isPending={pending}
     >
