@@ -155,31 +155,24 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
     const recorded = await this.readExecutionByDedupeKey(execution.dedupeKey);
     if (recorded) {
       const rows = recordedTargetRows(recorded.records);
-      const plannedIds = plannedTargetSections
-        .filter((section) => section.reportId === recorded.execution.targetReportId)
-        .map((section) => section.reportSectionId);
-      const filter =
-        plannedIds.length > 0 || recorded.records.length > 0
-          ? { OR: [{ id: { in: plannedIds } }, ...rows.filter] }
-          : {};
-      const winnerSections = (
-        await this.prisma.reportSection.findMany({
-          where: { reportId: recorded.execution.targetReportId, ...filter },
-          include: reportSectionFullInclude,
-        })
-      ).map(mapPrismaToReportSection);
+      const plannedIds = new Set(
+        plannedTargetSections
+          .filter((section) => section.reportId === recorded.execution.targetReportId)
+          .map((section) => section.reportSectionId),
+      );
+      // A losing plan may refer to a different report and a recorded row
+      // may have been deleted. Resolve both the draft anchor and submission
+      // guard from the winning report in one read.
+      const winnerSections = await this.getTargetSections(recorded.execution.targetReportId);
       const draftSections = winnerSections.filter((section) => section.status !== "submitted");
-      const planned = (section: ReportSectionReadModel) =>
-        plannedIds.includes(section.reportSectionId);
+      const planned = (section: ReportSectionReadModel) => plannedIds.has(section.reportSectionId);
       if (
         winnerSections.some(
           (section) =>
             section.status === "submitted" && (planned(section) || rows.belongsTo(section)),
         ) ||
         (!areCarryOverRecordsCoveredBySections(recorded.records, draftSections) &&
-          (await this.prisma.reportSection.count({
-            where: { reportId: recorded.execution.targetReportId, status: "submitted" },
-          })) > 0)
+          winnerSections.some((section) => section.status === "submitted"))
       ) {
         throw new CarryOverConflictError(
           "Cannot verify the editable sections of the winning carry-over.",

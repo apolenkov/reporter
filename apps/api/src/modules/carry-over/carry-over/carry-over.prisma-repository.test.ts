@@ -144,6 +144,71 @@ describe("CarryOverPrismaRepository.saveCarryOver — P2002 classification", () 
     });
   });
 
+  it.each(["draft", "submitted"] as const)(
+    "resolves an untraceable P2002 winner only for an all-draft report (%s)",
+    async (status) => {
+      const createdAt = new Date("2026-05-04T09:30:00.000Z");
+      const id = "bbbb0000-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+      const draft = baseRow({
+        id: "cccc0000-cccc-4ccc-8ccc-cccccccccccc",
+        reportId: targetReportId,
+        status: "draft",
+      });
+      const sections =
+        status === "submitted" ? [draft, baseRow({ reportId: targetReportId, status })] : [draft];
+      const prisma = {
+        $transaction: vi
+          .fn()
+          .mockRejectedValue(
+            pgAdapterP2002(
+              'duplicate key value violates unique constraint "CarryOverExecution_dedupeKey_key"',
+              "Unique constraint failed on the fields: (`dedupeKey`)",
+            ),
+          ),
+        carryOverExecution: {
+          findUnique: vi.fn().mockResolvedValue({
+            id,
+            sourceReportId,
+            targetReportId,
+            dedupeKey: execution.dedupeKey,
+            status: "completed",
+            createdAt,
+            updatedAt: createdAt,
+            records: [
+              {
+                id: "eeee0000-eeee-4eee-8eee-eeeeeeeeeeee",
+                executionId: id,
+                sourceItemId: "ffff0000-ffff-4fff-8fff-ffffffffffff",
+                sourceDecisionId: null,
+                targetItemId: "dddd0000-dddd-4ddd-8ddd-dddddddddddd",
+                targetDecisionId: null,
+                recordType: "item",
+                createdAt,
+              },
+            ],
+          }),
+        },
+        reportSection: {
+          // The winning item has since been deleted. No row matches the narrow OR filter.
+          findMany: vi.fn(({ where }: { where: { reportId: string; OR?: unknown } }) =>
+            Promise.resolve(where.reportId === targetReportId && !where.OR ? sections : []),
+          ),
+          count: vi.fn().mockResolvedValue(status === "submitted" ? 1 : 0),
+        },
+      };
+      const repo = new CarryOverPrismaRepository(prisma as never);
+      const result = repo.saveCarryOver(execution, [], []);
+      if (status === "submitted") {
+        await expect(result).rejects.toBeInstanceOf(CarryOverConflictError);
+      } else {
+        await expect(result).resolves.toMatchObject({
+          execution: { id },
+          targetSection: { reportSectionId: draft.id },
+        });
+      }
+    },
+  );
+
   it("rejects a dedupeKey P2002 race when a winner record belongs to a submitted section", async () => {
     const dedupeP2002 = pgAdapterP2002(
       'duplicate key value violates unique constraint "CarryOverExecution_dedupeKey_key"',
