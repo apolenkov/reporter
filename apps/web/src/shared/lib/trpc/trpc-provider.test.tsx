@@ -1,8 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import superjson from "superjson";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LocaleSwitcher } from "../../../i18n/locale-switcher";
+import { I18nProvider } from "../../../i18n/provider";
 import { installClientLogger } from "../telemetry/client-logger";
 import { useTRPC } from "./trpc-context";
 import { TRPCProvider } from "./trpc-provider";
@@ -94,6 +97,24 @@ describe("superjson Date roundtrip (smoke)", () => {
 });
 
 describe("TRPCProvider", () => {
+  it("updates the notification region label when the interface language changes", async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nProvider initialLocale="ru">
+        <TRPCProvider>
+          <LocaleSwitcher />
+        </TRPCProvider>
+      </I18nProvider>,
+    );
+    expect(providerMocks.toasterProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ containerAriaLabel: "Уведомления" }),
+    );
+    await user.click(screen.getByRole("button", { name: "English" }));
+    expect(providerMocks.toasterProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ containerAriaLabel: "Notifications" }),
+    );
+  });
+
   it("installs logging and provides query, tRPC, and toaster wiring", async () => {
     render(
       <TRPCProvider>
@@ -105,6 +126,7 @@ describe("TRPCProvider", () => {
     expect(screen.getByTestId("provider-context")).toHaveTextContent("true");
     expect(screen.getByTestId("toaster")).toBeInTheDocument();
     expect(providerMocks.toasterProps).toHaveBeenCalledWith({
+      containerAriaLabel: "Notifications",
       duration: 5000,
       position: "top-center",
       richColors: true,

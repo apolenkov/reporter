@@ -16,6 +16,7 @@
     "undo": "Undo",
     "viewOptions": "View options"
   },
+  "notifications": "Notifications",
   "statuses": {
     "blocked": "Blocked",
     "atRisk": "At risk",
