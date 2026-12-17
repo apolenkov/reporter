@@ -9,7 +9,9 @@ import type {
   StatusOverviewModel,
   VerdictHandler,
 } from "../../../../../report-sections";
+import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-work-register";
 import { GuidedCarryStep } from "./guided-carry-step";
 import { GuidedPreviewStep } from "./guided-preview-step";
 import type { GuidedWeeklyStep } from "./guided-weekly-model";
@@ -27,6 +29,8 @@ interface GuidedWeeklyShellProps {
   readonly onVerdict: VerdictHandler;
   readonly onOpenWork: (target: OpenWorkRegisterItem) => void;
   readonly onRequestSubmit: () => void;
+  // Step 1 lists older open work, so a failed read must be visible there too.
+  readonly openWork: OpenWorkRegisterQuery;
   readonly writeBody: JSX.Element;
 }
 
@@ -65,6 +69,7 @@ export function GuidedWeeklyShell({
   onVerdict,
   onOpenWork,
   onRequestSubmit,
+  openWork,
   writeBody,
 }: GuidedWeeklyShellProps): JSX.Element {
   if (!active) return writeBody;
@@ -85,6 +90,14 @@ export function GuidedWeeklyShell({
         disabled={pendingInput}
         onSelectStep={guided.setStep}
       />
+      {guided.step === "carry" && (
+        <OpenWorkRegister
+          query={{ ...openWork, openItems: [], terminalItems: [] }}
+          actionsDisabled={false}
+          disabledReason={null}
+          onOpen={onOpenWork}
+        />
+      )}
       {guided.step === "carry" && (
         <GuidedCarryStep
           key={guided.reportId}

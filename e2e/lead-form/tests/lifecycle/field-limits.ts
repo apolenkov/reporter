@@ -4,15 +4,25 @@ import test from "node:test";
 import { MAX_ACTIVITY_NAME_LENGTH, SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 
 import { openLeadReport } from "../../access.js";
-import { command, findRole, getAttr, reload, snapshot, waitText } from "../../browser.js";
 import {
+  command,
+  findRole,
+  getAttr,
+  refsByRole,
+  reload,
+  snapshot,
+  waitText,
+} from "../../browser.js";
+import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
-  oneRef,
   saveDraft,
   scopedRef,
+  scopeSnapshots,
   waitButton,
   waitClosed,
   waitScope,
+  waitSnapshot,
 } from "../../helpers.js";
 import {
   ACTIVITY_ARTICLE,
@@ -29,22 +39,15 @@ export function registerFieldLimitsCases(): void {
   for (const kind of ["risk", "decision"] as const) {
     void test(`${kind} text limits reject oversized fields and persist corrected boundaries`, async () => {
       await openLeadReport();
+      await continueToWriteStep();
       const activity = { role: "article", name: ACTIVITY_ARTICLE };
-      await clickIn(activity, "+ Risk or decision");
-      if (kind === "decision") {
-        await command(["click", await scopedRef(activity, "radio", "Decision")]);
-      }
+      await clickIn(activity, kind === "risk" ? "+ Risk" : "+ Decision");
       const dialog = {
         role: "form",
         name: `Add ${kind} to ${LEAD_FORM_FIXTURE.activityName}`,
       };
       await waitScope(dialog);
-      // The quick form asks for the primary text; impact and mitigation (or
-      // deadline) are optional details behind one expander.
-      await clickIn(
-        dialog,
-        kind === "risk" ? "+ Add impact and mitigation" : "+ Add impact and deadline",
-      );
+      // Impact and mitigation (or deadline) are expanded inline by default.
       const fields = kind === "risk" ? ["Risk", "Impact", "Mitigation"] : ["Decision", "Impact"];
       for (const label of fields) await fillIn(dialog, label, `E2E ${kind} ${label}`);
       const boundaries = fields.map((label) =>
@@ -64,6 +67,7 @@ export function registerFieldLimitsCases(): void {
       await waitClosed(dialog);
       await saveDraft();
       await reload();
+      await continueToWriteStep();
       const text = boundaries.at(0);
       assert(text);
       // The overview renders before the saved record hydrates; wait for it.
@@ -75,10 +79,18 @@ export function registerFieldLimitsCases(): void {
       // Saved records are edited from their section list.
       const heading = kind === "risk" ? "Risks & Blockers" : "Decisions";
       const count = kind === "risk" ? 2 : 3;
+      const section = { role: "region", name: heading };
+      const editName = `Edit ${kind}: ${text}`;
       await waitButton(`${heading} ( ${count} )`);
       await findRole("button", `${heading} ( ${count} )`, "click");
-      await waitButton(`Edit ${kind}: ${text}`);
-      const editRef = oneRef(await snapshot(), "button", `Edit ${kind}: ${text}`);
+      await waitSnapshot(
+        (data) =>
+          scopeSnapshots(data, section.role, section.name).some(
+            (region) => refsByRole(region, "button", editName).length === 1,
+          ),
+        `Expected ${editName} in ${heading}`,
+      );
+      const editRef = await scopedRef(section, "button", editName);
       await command(["scrollintoview", editRef]);
       await command(["click", editRef]);
       const edited = {
@@ -98,6 +110,7 @@ export function registerFieldLimitsCases(): void {
   }
   void test("weekly title and description limits disable invalid saves and persist boundaries", async () => {
     await openLeadReport();
+    await continueToWriteStep();
     await findRole("button", WEEKLY_EDIT, "click");
     for (const [label, limit] of [
       ["Weekly title", MAX_ACTIVITY_NAME_LENGTH],
@@ -133,6 +146,7 @@ export function registerFieldLimitsCases(): void {
     await waitClosed(WEEKLY_FORM);
     await saveDraft();
     await reload();
+    await continueToWriteStep();
     // The saved title now names the Activity and its edit control; the
     // description shows read-only in its header before the form is reopened.
     const savedTitle = "x".repeat(MAX_ACTIVITY_NAME_LENGTH);

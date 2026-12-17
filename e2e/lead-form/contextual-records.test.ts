@@ -6,6 +6,7 @@ import { command, fill, findRole, getAttr, reload, snapshot, waitText } from "./
 import { registerE2eHooks } from "./fixtures.js";
 import { assertFocused } from "./focus.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   oneRef,
   scopeCount,
@@ -30,18 +31,14 @@ for (const kind of ["risk", "decision"] as const) {
     void test(`inline ${kind} for ${context.parent} saves a private unfinished draft at ${context.width}px`, async () => {
       await command(["set", "viewport", String(context.width), "900"]);
       await openLeadReport();
+      await continueToWriteStep();
       const name = `Add ${kind} to ${context.parent}`;
       const unit = {
         role: "article",
         name: `${context.unit} ${context.parent}`,
       };
-      const start = "+ Risk or decision";
+      const start = kind === "risk" ? "+ Risk" : "+ Decision";
       await command(["click", await scopedRef(unit, "button", start)]);
-      const risk = await scopedRef(unit, "radio", "Risk");
-      assert.equal((await command(["is", "checked", risk])).checked, true);
-      if (kind === "decision") {
-        await command(["click", await scopedRef(unit, "radio", "Decision")]);
-      }
       const form = { role: "form", name };
       await waitScope(form);
       await command([
@@ -62,19 +59,19 @@ for (const kind of ["risk", "decision"] as const) {
       await assertFocused(start);
       assert.equal(await getAttr("article:has(:focus)", "aria-label"), unit.name);
       await reload();
-      const counts = await scopedRef(unit, "button", /^\d+ risks? · \d+ decisions?$/u);
-      await command(["click", counts]);
-      await scopedRef(unit, "button", text);
+      await continueToWriteStep();
+      await scopedRef(unit, "button", `Edit ${kind}: ${text}`);
       const page = await snapshot();
       const article = scopeSnapshot(page, unit.role, unit.name);
       const matches = scopeSnapshots(article, "listitem").filter(
-        (row) => scopeCount(row, "button", text) === 1,
+        (row) => scopeCount(row, "button", `Edit ${kind}: ${text}`) === 1,
       );
       assert.equal(matches.length, 1, "Expected one persisted record in its unit");
       const [record] = matches;
       assert.ok(record);
       assert.match(record.snapshot, /Incomplete/u);
-      await command(["click", oneRef(page, "button", /^Submit · \d+ to fix$/u)]);
+      await findRole("button", "Continue to Step 3: Preview & submit", "click");
+      await waitScope({ role: "region", name: "Report preview before submission" });
       const blocker = oneRef(
         await snapshot(),
         "link",
@@ -87,12 +84,22 @@ for (const kind of ["risk", "decision"] as const) {
         "document.activeElement?.matches('[role=dialog] textarea[id$=impact]')",
       ]);
       await findRole("button", "Cancel", "click");
-      const submit = oneRef(await snapshot(), "button", /^Submit · \d+ to fix$/u);
-      assert.equal(
-        await getAttr(submit, "aria-disabled"),
-        "true",
+      await findRole("button", "Continue to Step 3: Preview & submit", "click");
+      await waitScope({ role: "region", name: "Report preview before submission" });
+      const previewSubmit = oneRef(await snapshot(), "button", /^Finish \d+ issues? first$/u);
+      assert.notEqual(
+        await getAttr(previewSubmit, "disabled"),
+        null,
         "Unfinished details must block section submission",
       );
+      if (context.width >= 768) {
+        const submit = oneRef(await snapshot(), "button", /^Submit · \d+ to fix$/u);
+        assert.equal(
+          await getAttr(submit, "aria-disabled"),
+          "true",
+          "Unfinished details must block section submission",
+        );
+      }
     });
   }
 }

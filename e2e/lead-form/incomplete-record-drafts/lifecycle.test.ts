@@ -5,6 +5,7 @@ import { openLeadReport } from "../access.js";
 import { close, command, headSession, refsByRole, snapshot } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   scopeCount,
   scopeSnapshot,
@@ -56,6 +57,7 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
   const serverText = "E2E authoritative second-session update";
   const peerSession = headSession();
   await openLeadReport();
+  await continueToWriteStep();
   const initialPrevious = previousMarketingPlan(await snapshot());
   const previous = previousPlanData(initialPrevious);
   assertPreviousControls(initialPrevious, true);

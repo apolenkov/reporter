@@ -5,6 +5,7 @@ import { openLeadReport } from "../../access.js";
 import { command, getAttr, snapshot, waitText } from "../../browser.js";
 import { assertFocused } from "../../focus.js";
 import {
+  continueToWriteStep,
   saveDraft,
   scopeCount,
   scopedRef,
@@ -16,7 +17,7 @@ import {
   ACTIVITY,
   clearTextbox,
   click,
-  persistedReload,
+  persistedOverviewReload,
   PRODUCT,
   scopedClick,
   WEEKLY_FORM,
@@ -74,6 +75,7 @@ export function registerWeeklyFieldsCases(): void {
     const title = "E2E weekly activity";
     const description = "E2E weekly activity description";
     await openLeadReport();
+    await continueToWriteStep();
     await waitText(ACTIVITY.name);
     // No weekly input at rest; only Activities carry the edit control.
     await assertWeeklyClosed();
@@ -95,7 +97,7 @@ export function registerWeeklyFieldsCases(): void {
     await weeklyFill("Weekly title", title);
     await weeklyFill("Description", description);
     await saveWeeklyFields(title);
-    await persistedReload(title);
+    await persistedOverviewReload(title);
     await assertWeeklyClosed();
     // The saved values show as read-only text in the Activity header.
     const header = await activityHeader(title);
@@ -108,7 +110,7 @@ export function registerWeeklyFieldsCases(): void {
     assert.equal(await weeklyValue("Weekly title"), "");
     assert.equal(await weeklyValue("Description"), description);
     await saveWeeklyFields(ACTIVITY.name);
-    await persistedReload(ACTIVITY.name);
+    await persistedOverviewReload(ACTIVITY.name);
     assert.ok((await activityHeader(ACTIVITY.name)).includes(description));
     await openWeeklyFields(ACTIVITY.name);
     assert.equal(await weeklyValue("Weekly title"), "");
@@ -116,7 +118,7 @@ export function registerWeeklyFieldsCases(): void {
     await weeklyFill("Description", "");
     assert.equal(await weeklyValue("Description"), "");
     await saveWeeklyFields(ACTIVITY.name);
-    await persistedReload(ACTIVITY.name);
+    await persistedOverviewReload(ACTIVITY.name);
     assert.equal((await activityHeader(ACTIVITY.name)).includes(description), false);
     await openWeeklyFields(ACTIVITY.name);
     assert.equal(await weeklyValue("Description"), "");
@@ -125,6 +127,7 @@ export function registerWeeklyFieldsCases(): void {
   void test("activity weekly fields enforce title and description limits", async () => {
     const longTitle = "T".repeat(200);
     await openLeadReport();
+    await continueToWriteStep();
     await waitText(ACTIVITY.name);
     await openWeeklyFields(ACTIVITY.name);
     await weeklyFill("Weekly title", "T".repeat(201));
@@ -152,7 +155,7 @@ export function registerWeeklyFieldsCases(): void {
     );
     await weeklyFill("Description", "D".repeat(500));
     await saveWeeklyFields(longTitle);
-    await persistedReload(longTitle);
+    await persistedOverviewReload(longTitle);
     await openWeeklyFields(longTitle);
     assert.equal(await weeklyValue("Weekly title"), longTitle);
     assert.equal(await weeklyValue("Description"), "D".repeat(500));

@@ -12,6 +12,7 @@ import {
   waitText,
 } from "../../browser.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   scopeCount,
   scopedRef,
@@ -42,6 +43,7 @@ export function registerPendingNavigationCases(): void {
   void test("pending edits guard navigation and competing write actions", async () => {
     const text = "E2E pending input";
     await openLeadReport();
+    await continueToWriteStep();
     const originalUrl = await getUrl();
     await startActivityUpdate(text);
     await waitText("Save or cancel the open update before using report actions.");
@@ -76,6 +78,7 @@ export function registerPendingNavigationCases(): void {
       name: "Status slide deck (use arrow keys to navigate slides)",
     };
     await openLeadReport();
+    await continueToWriteStep();
     await startActivityUpdate(text);
     await command(["network", "requests"]);
     await command(["network", "requests", "--clear"]);
@@ -101,6 +104,7 @@ export function registerPendingNavigationCases(): void {
     await command(["wait", "--url", `**${path}`]);
     assert.equal(new URL(await getUrl()).pathname, path);
     assert.equal(new URL(await getUrl()).search, "");
+    await continueToWriteStep();
     await waitScope(ADD_FORM);
     await waitClosed({ role: "region", name: "Unsaved update recovery" });
     assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
@@ -109,6 +113,7 @@ export function registerPendingNavigationCases(): void {
     await command(["press", "Escape"]);
     await waitClosed(ADD_FORM);
     await reload();
+    await continueToWriteStep();
     await waitButton(WEEKLY_EDIT);
     const persisted = await snapshot();
     assert(persisted.snapshot.includes(LEAD_FORM_FIXTURE.currentText));

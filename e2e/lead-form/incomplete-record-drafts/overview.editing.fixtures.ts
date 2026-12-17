@@ -13,6 +13,7 @@ import {
   waitText,
 } from "../browser.js";
 import {
+  continueToWriteStep,
   entryLabel,
   OPEN_WORK_FIXTURE,
   openEntry,
@@ -166,8 +167,7 @@ export async function historyText(reportId: string): Promise<string> {
 
 export async function reloadOverview(): Promise<void> {
   await reload();
-  await waitText("My Report");
-  await waitText(STATUS_OVERVIEW);
+  await continueToWriteStep();
 }
 
 interface DisclosureState {

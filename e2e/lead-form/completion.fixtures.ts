@@ -21,6 +21,7 @@ import {
 } from "./browser.js";
 import { assertFocused } from "./focus.js";
 import {
+  continueToWriteStep,
   entryLabel,
   LEAD_FORM_FIXTURE,
   oneRef,
@@ -252,8 +253,7 @@ export async function availabilityFailed(): Promise<void> {
   // Reload the settled report once with the read faults installed. Its login
   // redirect can otherwise replace the document while the recovery UI is open.
   await reload();
-  await waitScope({ role: "heading", name: "My Report" });
-  await waitScope({ role: "region", name: "Status overview" });
+  await continueToWriteStep();
   await revealAndWaitButton(RETRY_REPORT_CHAT_AVAILABILITY_CHECK);
   await waitButton(RETRY_OPEN_WORK);
   await findRole("button", RETRY_REPORT_CHAT_AVAILABILITY_CHECK, "text");

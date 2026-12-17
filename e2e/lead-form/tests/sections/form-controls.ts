@@ -11,6 +11,7 @@ import {
   waitText,
 } from "../../browser.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   modalScopeScript,
   roleText,
@@ -195,6 +196,14 @@ export async function waitForOverviewParent(parent: ParentCase): Promise<void> {
     name: `${parent.kind === "product" ? "Product" : "Activity"} ${parent.name}`,
   };
   await waitScope(scope);
+}
+
+export async function persistedOverviewReload(text: string, parent?: ParentCase): Promise<void> {
+  await reload();
+  await continueToWriteStep();
+  if (parent) await waitForOverviewParent(parent);
+  await waitText(text);
+  assert.ok((await snapshot()).snapshot.includes(text));
 }
 
 export async function persistedReload(text: string, parent?: ParentCase): Promise<void> {

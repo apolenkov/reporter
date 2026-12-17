@@ -15,6 +15,7 @@ import {
 } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   OPEN_WORK_FIXTURE,
   roleText,
@@ -52,6 +53,8 @@ void test("open-work read failure recovers through Retry open work", async () =>
   await command(["network", "route", route, "--abort"]);
   try {
     await clickViewMode("Report");
+    // OpenWorkRegister (including "Retry open work") renders on Step 2.
+    await continueToWriteStep();
     await waitText("Retry open work");
     await assertScope("region", "Status overview");
     assert.ok((await snapshot()).snapshot.includes(LEAD_FORM_FIXTURE.currentText));

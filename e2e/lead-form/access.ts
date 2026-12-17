@@ -5,7 +5,7 @@ import { DEV_LOGIN_EMAIL_BY_ROLE, ROLE_HOME_PATH, ROLE_LABEL } from "@weeklyrepo
 import { E2E_BASE_URL } from "../setup/base-url.js";
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
 import { command, findRole, getAttr, getUrl, headSession, open, refsByRole } from "./browser.js";
-import { waitScope, waitSnapshot } from "./helpers.js";
+import { scopeCount, waitScope, waitSnapshot } from "./helpers.js";
 
 const authenticatedLeadSessions = new Set<string | undefined>();
 
@@ -54,16 +54,23 @@ export async function openLeadReport(
   }
   await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=${mode}`, session);
   await waitScope({ role: "heading", name: "My Report" }, session);
+  if (mode === "overview") {
+    await waitSnapshot(
+      (data) =>
+        scopeCount(data, "region", "Status overview") === 1 ||
+        scopeCount(data, "region", "Carry from last week") === 1,
+      "Expected Status overview or Carry from last week",
+      session,
+    );
+    await openReadiness(session);
+    return;
+  }
   const scope = {
-    role: mode === "overview" ? "region" : "group",
-    name:
-      mode === "overview"
-        ? "Status overview"
-        : "Status slide deck (use arrow keys to navigate slides)",
+    role: "group",
+    name: "Status slide deck (use arrow keys to navigate slides)",
   };
   await waitScope(scope, session);
   await findRole(scope.role, scope.name, "text", { session });
-  if (mode === "overview") await openReadiness(session);
 }
 
 /** "Before you submit" is a collapsed disclosure; its blockers are read open. */

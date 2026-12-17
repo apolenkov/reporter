@@ -6,6 +6,7 @@ import { command, fill, findRole, getAttr, refsByRole, snapshot, waitText } from
 import { registerE2eHooks } from "../fixtures.js";
 import { centerControl } from "../focus.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   OPEN_WORK_FIXTURE,
   saveDraft,
@@ -70,6 +71,7 @@ for (const week of ["This week"] as const) {
   for (const status of ["Not started", ...STATUS_CHOICES]) {
     void test(`status persists ${week} ${status}`, async () => {
       await openLeadReport();
+      await continueToWriteStep();
       const text = `E2E ${week} ${status} status`;
       await addActivity(text, week);
       await openEditor(week, text);
@@ -97,6 +99,7 @@ for (const week of ["This week"] as const) {
 
 void test("the status icon menu changes status in place and Paused asks for a reason", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const text = "E2E status icon menu";
   await addActivity(text);
   await assertStatus("This week", text, "Done");
@@ -118,6 +121,7 @@ void test("the status icon menu changes status in place and Paused asks for a re
 
 void test("leaving Paused clears the saved reason", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const text = "E2E pause reason is cleared";
   await addActivity(text);
   await openEditor("This week", text);
@@ -138,6 +142,7 @@ void test("leaving Paused clears the saved reason", async () => {
 
 void test("covering risk locks canonical item status", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const before = await writeCount();
   // A covering risk disables status choices and explains how to unlock them.
   await clickRef(
@@ -178,6 +183,7 @@ void test("Resolve plan records Done immediately with retained audit", async () 
   await openLeadReport();
   const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
   await openLeadReport();
+  await continueToWriteStep();
   const text = "E2E terminal completed result";
   await addInProgress(text);
   await itemAction("This week", text, "Resolve plan");
@@ -199,6 +205,7 @@ for (const week of ["This week"] as const) {
     await openLeadReport();
     const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
     await openLeadReport();
+    await continueToWriteStep();
     const text = `E2E terminal ${week} cancelled plan`;
     await addInProgress(text, week);
     await itemAction(week, text, "Resolve plan");
@@ -319,6 +326,7 @@ void test("open work Done records the changed result and readable prior text", a
   await openLeadReport();
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
+  await continueToWriteStep();
   await openWorkOutcome(OPEN_WORK_FIXTURE.continue, "Continue work");
   await fill("This period's update", "E2E finished recovered historical work");
   await clickRef(await namedRef("button", "Done", RESOLVE_PLAN_FORM));
@@ -337,6 +345,7 @@ for (const [text, action, outcome] of RECOVERY_CASES) {
     await openLeadReport();
     const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
     await openLeadReport();
+    await continueToWriteStep();
     await waitOpenWork();
     assert.ok((await openWorkRow(text)).snapshot.includes(action));
     await recoverWork(text, action, outcome);
@@ -349,6 +358,7 @@ for (const text of [OPEN_WORK_FIXTURE.completed, OPEN_WORK_FIXTURE.cancelled]) {
     await openLeadReport();
     const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
     await openLeadReport();
+    await continueToWriteStep();
     await expandOpenWork();
     const observed = await snapshot();
     assert.equal(
@@ -363,6 +373,7 @@ for (const text of [OPEN_WORK_FIXTURE.completed, OPEN_WORK_FIXTURE.cancelled]) {
 
 void test("Previous remains read-only", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const before = await writeCount();
   const previous = await weekBlock("Planned last week", PREVIOUS_TEXT, PRODUCT);
   assert.ok(previous.includes(PREVIOUS_TEXT));
@@ -379,7 +390,9 @@ void test("Previous remains read-only", async () => {
     0,
     `Previous buttons: ${buttonNames(previous).join(" | ")}`,
   );
-  // The Last week column is a read-only record of how the week went.
+  // Step 2 hides Last week; Step 3 preview shows the read-only Last week section.
+  await findRole("button", "Continue to Step 3: Preview & submit", "click");
+  await waitScope({ role: "region", name: "Report preview before submission" });
   const lastWeek = columnBlocks(await namedBlock("article", `Product ${PRODUCT}`), "Last week");
   assert.ok(lastWeek.length > 0);
   for (const cell of lastWeek) assert.equal(buttonNames(cell).length, 0, cell);
@@ -390,6 +403,7 @@ void test("Previous remains read-only", async () => {
 
 void test("Previously planned offers five individual verdicts on the row", async () => {
   await openLeadReport();
+  await continueToWriteStep();
   const previous = await weekGroup("Planned last week", PREVIOUS_TEXT, PRODUCT);
   const rail = scopeSnapshot(previous, "group", `How did it go? ${PREVIOUS_TEXT}`);
   for (const verdict of ["Done", "In progress", "Next week", "Paused…", "Won’t do…"])
@@ -405,6 +419,7 @@ for (const [verdict, column, status] of [
     await openLeadReport();
     const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
     await openLeadReport();
+    await continueToWriteStep();
     await clickRef(
       await verdictControl("button", verdict === "Continue" ? "In progress" : verdict),
     );

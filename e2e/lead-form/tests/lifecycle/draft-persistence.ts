@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { command, refsByRole, reload, snapshot } from "../../browser.js";
-import { waitClosed, waitDraftSaved } from "../../helpers.js";
+import { continueToWriteStep, waitClosed, waitDraftSaved } from "../../helpers.js";
 import { ADD_FORM, clickIn, RETRY_SAVE, statusName } from "./entry-controls.js";
 
 /** The live status stays in the DOM behind a modal editor, out of the accessibility tree. */
@@ -71,6 +71,7 @@ export async function saveActivityUpdate(text: string): Promise<void> {
 export async function assertPersistedItem(text: string, session?: string): Promise<void> {
   const prefix = `Choose outcome: ${text}. Status: `;
   await reload(session);
+  await continueToWriteStep(session);
   await command(
     [
       "wait",

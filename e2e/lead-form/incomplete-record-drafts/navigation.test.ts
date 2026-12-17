@@ -16,6 +16,7 @@ import {
 } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
+  continueToWriteStep,
   LEAD_FORM_FIXTURE,
   openEntry,
   roleText,
@@ -70,6 +71,7 @@ void test("dev login opens the current lead report", async () => {
   await loginAsLead();
   assert.equal(new URL(await getUrl()).pathname, `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`);
   assert.equal(await roleText("heading", "My Report"), "My Report");
+  await continueToWriteStep();
   await assertScope("region", "Status overview");
   await open("/reporter/report");
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}`]);
@@ -77,6 +79,7 @@ void test("dev login opens the current lead report", async () => {
   await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=edit`);
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}`]);
   assert.equal(new URL(await getUrl()).searchParams.has("mode"), false);
+  await continueToWriteStep();
   await waitScope({ role: "region", name: "Status overview" });
   await waitCompletionActions();
   await waitDraftSaved();
@@ -106,6 +109,7 @@ void test("Report and Slides preserve the selected period and record visibility"
   await assertVisibility("Mine only");
   assert.equal((await snapshot()).snapshot.includes(LEAD_FORM_FIXTURE.foreignText), false);
   await clickViewMode("Report");
+  await continueToWriteStep();
   await waitText("Status overview");
   await assertVisibility("Mine only");
   await findRole("button", "Previous period", "click");
@@ -329,6 +333,7 @@ void test("Everyone saves only the Lead records and preserves foreign content", 
   await clickViewMode("Slides");
   await assertForeignSlides();
   await clickViewMode("Report");
+  await continueToWriteStep();
   await waitText(LEAD_FORM_FIXTURE.currentText);
   await waitScope({ role: "region", name: "Status overview" });
   await waitCompletionActions();
@@ -348,6 +353,7 @@ void test("Everyone saves only the Lead records and preserves foreign content", 
   await saveDraft();
   await assertOwnSavePayload(marker);
   await reload();
+  await continueToWriteStep();
   await waitText(marker);
   await assertVisibility("Everyone");
   await openSupportingSections();
@@ -372,6 +378,7 @@ void test("Status overview initial read failure recovers through Try again", asy
     await command(["network", "unroute", route]);
   }
   await findRole("button", "Try again", "click");
+  await continueToWriteStep();
   await waitText(LEAD_FORM_FIXTURE.currentText);
   await assertScope("region", "Status overview");
   assert.ok(await isVisible(await roleRef("textbox", ACTIVITY_ENTRY)));
@@ -428,11 +435,13 @@ void test("Overview editing read failure preserves data and recovers through Ret
   } finally {
     await setOffline(false);
   }
-  await waitButton("+ Risk or decision");
+  await continueToWriteStep();
+  await waitButton("+ Risk");
   await assertScope("region", "Status overview");
   assert.ok(await isVisible(await roleRef("textbox", ACTIVITY_ENTRY)));
   assert.equal(scopeCount(await snapshot(), "button", /^Retry(?:ing)? editing/), 0);
   await reload();
+  await continueToWriteStep();
   await waitText(LEAD_FORM_FIXTURE.currentText);
   await clickViewMode("Slides");
   await waitText(risk);

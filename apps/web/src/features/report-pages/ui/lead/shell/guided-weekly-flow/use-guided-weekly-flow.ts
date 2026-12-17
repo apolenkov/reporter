@@ -98,6 +98,8 @@ interface UseGuidedWeeklyFlowArgs {
   readonly openWorkItems: readonly OpenWorkRegisterItem[];
   readonly priorOpenStableIds?: ReadonlySet<string> | undefined;
   readonly pendingInput: boolean;
+  // An open form that only Step 2 can show.
+  readonly writeFormOpen: boolean;
   readonly writeWithUndo: (change: OverviewUndoWrite) => Promise<boolean>;
   readonly commitBatch: (change: OverviewCommitChange) => Promise<boolean>;
 }
@@ -118,6 +120,8 @@ export function useGuidedWeeklyFlow(args: UseGuidedWeeklyFlowArgs): GuidedWeekly
   );
   const carriedItems = collectCarriedItems(model, active.sessionCarriedIds, priorOpenStableIds);
   const step: GuidedWeeklyStep = active.chosenStep ?? (predecessorCount > 0 ? "carry" : "write");
+  // Pending input locks the stepper, so a form hidden on another step would trap the Lead.
+  if (args.writeFormOpen && step !== "write") update(reportId, () => ({ chosenStep: "write" }));
 
   const markKeptNext = (item: StatusOverviewItem) => keepNext(reportId, update, item);
 

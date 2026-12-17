@@ -3,7 +3,12 @@ import test from "node:test";
 
 import { openLeadReport } from "../../access.js";
 import { command, getAttr, refsByRole, snapshot, waitText } from "../../browser.js";
-import { LEAD_FORM_FIXTURE, scopeCount, scopeSnapshot } from "../../helpers.js";
+import {
+  continueToWriteStep,
+  LEAD_FORM_FIXTURE,
+  scopeCount,
+  scopeSnapshot,
+} from "../../helpers.js";
 import {
   ACTIVITY,
   assertModal,
@@ -13,6 +18,7 @@ import {
   ITEM_DIALOG,
   openSlides,
   PARENTS,
+  persistedOverviewReload,
   persistedReload,
   PRIORITY_LABEL,
   PRODUCT,
@@ -99,8 +105,9 @@ export function registerItemEditingCases(): void {
       void test(`${parent.kind} ${week} items support create, edit and delete`, async () => {
         const text = `E2E ${parent.kind} ${week.toLowerCase()} item`;
         await openLeadReport();
+        await continueToWriteStep();
         await createItem(parent, week, text);
-        await persistedReload(text, parent);
+        await persistedOverviewReload(text, parent);
         await openSlides();
         await openSlideRecord({ kind: "Item", parent, text });
         const edited = `${text} edited`;
@@ -120,6 +127,7 @@ export function registerItemEditingCases(): void {
   void test("canonical item parent and stage choices preserve valid ownership", async () => {
     const text = "E2E parent choice item";
     await openLeadReport();
+    await continueToWriteStep();
     await createItem(ACTIVITY, "Current", text);
     await openSlides();
     await openSlideRecord({ kind: "Item", parent: ACTIVITY, text });
@@ -160,6 +168,7 @@ export function registerItemEditingCases(): void {
       text: "E2E priority item",
     };
     await openLeadReport();
+    await continueToWriteStep();
     await createItem(ACTIVITY, "Current", record.text);
     await openSlides();
     await openSlideRecord(record);

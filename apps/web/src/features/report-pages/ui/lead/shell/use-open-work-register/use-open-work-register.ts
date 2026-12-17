@@ -162,14 +162,14 @@ export function useOverviewFlow({
   readyEditor,
   model,
   output,
-  pendingInput,
+  editing,
   undo,
 }: {
   readonly targetReportId: string;
   readonly readyEditor: ReadyEditor | null;
   readonly model: StatusOverviewModel;
   readonly output: LeadStatusOverviewOutput;
-  readonly pendingInput: boolean;
+  readonly editing: { readonly pendingInput: boolean; readonly writeFormOpen: boolean };
   readonly undo: {
     readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
     readonly commit: (change: OverviewCommitChange) => Promise<boolean>;
@@ -185,7 +185,8 @@ export function useOverviewFlow({
     model,
     openWorkItems: openWork.openItems,
     priorOpenStableIds: openWork.priorOpenStableIds,
-    pendingInput,
+    pendingInput: editing.pendingInput,
+    writeFormOpen: editing.writeFormOpen,
     writeWithUndo: undo.write,
     commitBatch: undo.commit,
   });

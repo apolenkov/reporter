@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { openLeadReport } from "../access.js";
 import { command, findRole, reload, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
-import { LEAD_FORM_FIXTURE, saveDraft } from "../helpers.js";
+import { continueToWriteStep, LEAD_FORM_FIXTURE, saveDraft } from "../helpers.js";
 import { emulateTouchProfile } from "../overview/touch-profile.js";
 
 registerE2eHooks();
@@ -31,6 +31,7 @@ for (const width of [1280, 1728, 375]) {
   void test(`Overview tracks, record anchor and touch targets at ${width}px`, async () => {
     if (width === 375) await command(["set", "device", "iPhone 15"]);
     await openLeadReport();
+    await continueToWriteStep();
     await command(["set", "viewport", String(width), "900"]);
     const closeTouchProfile = width === 375 ? await emulateTouchProfile(width, 900) : undefined;
     try {
@@ -45,12 +46,18 @@ for (const width of [1280, 1728, 375]) {
       const table = document.querySelector('.overview-table');
       if (document.documentElement.scrollWidth > innerWidth) return 'overflow';
       if (table.clientWidth < 1087) return table.querySelector('[role=tab][aria-selected=true]')?.dataset.overviewWeekTab === 'current' ? 'tabs' : 'wrong tab';
-      const headers = [...table.querySelector('.overview-column-headings').children].map(cell=>cell.getBoundingClientRect());
-      const rows = [...table.querySelectorAll('[data-testid=overview-lineage-row]')].filter(row=>row.getClientRects().length);
-      return headers.length === 3 && rows.length > 0 && rows.every(row=>[...row.querySelectorAll('[data-overview-lineage-lane]')].every((cell,index)=>{
-        const rect = cell.getBoundingClientRect();
-        return Math.abs(rect.left-headers[index].left)<=2 && Math.abs(rect.width-headers[index].width)<=2;
-      })) ? 'columns' : 'misaligned';
+      const articles = [...table.querySelectorAll('article')].filter(article => article.getClientRects().length);
+      const rows = [...table.querySelectorAll('[data-testid=overview-lineage-row]')].filter(row => row.getClientRects().length);
+      const stacked = articles.length > 0 && articles.every(article => {
+        const current = article.querySelector('[data-overview-lineage-lane="current"]');
+        const next = article.querySelector('[data-overview-lineage-lane="next"]');
+        if (!current || !next) return false;
+        const a = article.getBoundingClientRect();
+        const c = current.getBoundingClientRect();
+        const n = next.getBoundingClientRect();
+        return Math.abs(c.left - n.left) <= 2 && Math.abs(c.width - n.width) <= 2 && c.left >= a.left - 1 && c.right <= a.right + 1 && n.top >= c.bottom - 1;
+      });
+      return stacked && rows.length > 0 ? 'columns' : 'misaligned';
     })()`,
       ]);
       assert.ok(layout.result === "tabs" || layout.result === "columns", String(layout.result));
@@ -88,6 +95,7 @@ for (const width of [1280, 1728, 375]) {
           return {
             visible: getComputedStyle(detail).opacity === '1',
             titleUnobstructed: !overlaps(detail, title),
+            textKeepsLine: title.firstElementChild.getBoundingClientRect().width >= row.getBoundingClientRect().width * 0.6,
             discussionUnobstructed: !overlaps(detail, discussion),
             restoreOnThisEditableRow: Boolean(restore),
           };
@@ -96,6 +104,7 @@ for (const width of [1280, 1728, 375]) {
         assert.deepEqual(touchAction.result, {
           visible: true,
           titleUnobstructed: true,
+          textKeepsLine: true,
           discussionUnobstructed: true,
           restoreOnThisEditableRow: false,
         });
@@ -146,12 +155,14 @@ for (const width of [1280, 1728, 375]) {
         "eval",
         `(() => {
         const editor = document.querySelector('[data-overview-inline-editor]');
-        const lane = editor.closest('[data-overview-lineage-lane]');
-        const style = getComputedStyle(lane);
-        const laneRect = lane.getBoundingClientRect();
-        const contentRight = laneRect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+        const row = editor.closest('[data-testid="overview-lineage-row"]');
+        const preview = editor.closest('[data-overview-item-preview]');
+        const rowStyle = getComputedStyle(row);
+        const rowRect = row.getBoundingClientRect();
+        const contentRight = rowRect.right - parseFloat(rowStyle.borderRightWidth) - parseFloat(rowStyle.paddingRight);
+        const previewRect = preview.getBoundingClientRect();
         const rect = editor.getBoundingClientRect();
-        return { reachesCellEdge: Math.abs(rect.right - contentRight) <= 2, wide: rect.width >= (contentRight - laneRect.left) * 0.75, unclipped: editor.scrollHeight <= editor.clientHeight + 1 };
+        return { reachesCellEdge: Math.abs(rect.right - contentRight) <= 2, wide: rect.width >= previewRect.width * 0.75, unclipped: editor.scrollHeight <= editor.clientHeight + 1 };
       })()`,
       ]);
       assert.deepEqual(fit.result, {
@@ -183,6 +194,7 @@ for (const width of [1280, 1728, 375]) {
       await waitText(updatedText);
       await saveDraft();
       await reload();
+      await continueToWriteStep();
       await waitText(updatedText);
     } finally {
       closeTouchProfile?.();

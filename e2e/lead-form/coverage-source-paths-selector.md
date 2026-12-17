@@ -58,8 +58,12 @@ and reload persistence remain independent evidence of actual writes.
 `waitDraftSaved` waits for the same settled status without activating Retry.
 
 Completion actions are located by the single Header completion group
-and its persistent `Submit` button, not by a Save button. The `n to review`
-control is a button. Fill confirmation scrolls `lead-completion-scrollport` to
+and its persistent `Submit` button (which advances to Step 3 on Steps 1–2 and opens
+`Confirm submission` on Step 3 alongside `Confirm and submit`), not by a Save button.
+Editable drafts with prior open work open on Step 1 (`Carry from last week`); tests
+that edit the form call `continueToWriteStep` explicitly after opening or reloading
+to click `Continue to Step 2: Write & plan` and wait for `Status overview`.
+Fill confirmation scrolls `lead-completion-scrollport` to
 the top before clicking the Fill trigger;
 window scroll does not move this internal content area.
 
@@ -80,7 +84,7 @@ dev-login role/email, observe the `getUrl` pathname and wait for the named repor
 surface. `waitNotification(text, session)` reuses the same 25-second snapshot
 wait for exact StaticText inside `Notifications alt+T`. Pending Fill and reopen
 use it; three pending Slides saves observe their success notification before
-the retained modal-close checks. Navigation waits for `+ Add risk`; concurrent
+the retained modal-close checks. Navigation waits for `+ Risk`; concurrent
 conflict recovery waits for its exact recovery-region text and error notification.
 All persistence, request-count and dialog assertions remain. These ten
 offline-return cases use AX waits; native text waits remain elsewhere.
