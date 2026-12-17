@@ -16,6 +16,7 @@
     "undo": "Отменить",
     "viewOptions": "Параметры просмотра"
   },
+  "notifications": "Уведомления",
   "statuses": {
     "blocked": "Заблокировано",
     "atRisk": "Под риском",

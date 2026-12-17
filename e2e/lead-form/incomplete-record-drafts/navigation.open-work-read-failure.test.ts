@@ -7,6 +7,7 @@ import {
   findRole,
   getAttr,
   getUrl,
+  isVisible,
   open,
   refsByRole,
   reload,
@@ -17,6 +18,7 @@ import { registerE2eHooks } from "../fixtures.js";
 import {
   continueToWriteStep,
   LEAD_FORM_FIXTURE,
+  oneRef,
   OPEN_WORK_FIXTURE,
   roleText,
   scopeCount,
@@ -43,26 +45,100 @@ import {
   openReadOnlyReport,
   roleRef,
   rowName,
+  trackedRequests,
 } from "./navigation.fixtures.js";
 
 registerE2eHooks();
 
-void test("open-work read failure recovers through Retry open work", async () => {
+const OPEN_WORK_ROUTE = "**/trpc/*leadForm.openWork*";
+const RETRY_OPEN_WORK = "Retry open work";
+const GUIDED_NAV = { role: "navigation", name: "Weekly report steps" } as const;
+const CARRY_STEP = { role: "region", name: "Carry from last week" } as const;
+const OPEN_WORK_REGION = { role: "region", name: "Open work from earlier periods" } as const;
+
+async function assertStepOneActive(data: Awaited<ReturnType<typeof snapshot>>): Promise<void> {
+  assert.equal(scopeCount(data, "region", "Status overview"), 0);
+  const nav = scopeSnapshot(data, GUIDED_NAV.role, GUIDED_NAV.name);
+  assert.equal(
+    await getAttr(oneRef(nav, "button", /^1\. Carry from last week/u), "aria-current"),
+    "step",
+  );
+}
+
+void test("open-work read failure on Step 1 recovers through Retry open work", async () => {
   await openReadOnlyReport("slides");
-  const route = "**/trpc/*leadForm.openWork*";
-  await command(["network", "route", route, "--abort"]);
+  await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
   try {
     await clickViewMode("Report");
-    // OpenWorkRegister (including "Retry open work") renders on Step 2.
+    await waitScope(CARRY_STEP);
+    await waitScope(OPEN_WORK_REGION);
+    await waitText(RETRY_OPEN_WORK);
+    const failed = await snapshot();
+    await assertStepOneActive(failed);
+    const failedRegister = scopeSnapshot(failed, OPEN_WORK_REGION.role, OPEN_WORK_REGION.name);
+    const retryRef = oneRef(scopeSnapshot(failedRegister, "alert"), "button", RETRY_OPEN_WORK);
+    assert.equal(await isVisible(retryRef), true);
+    const alertText = (await roleText(OPEN_WORK_REGION.role, OPEN_WORK_REGION.name))
+      .replace(RETRY_OPEN_WORK, "")
+      .trim();
+    assert.ok(alertText.length > 0, "Expected open-work failure message before retry");
+    const carryBeforeRetry = scopeSnapshot(failed, CARRY_STEP.role, CARRY_STEP.name);
+    assert.ok(carryBeforeRetry.snapshot.includes(LEAD_FORM_FIXTURE.previousText));
+    assert.equal(carryBeforeRetry.snapshot.includes(OPEN_WORK_FIXTURE.paused), false);
+    const beforeRetryReads = (await trackedRequests()).filter(
+      ({ url, method }) => method === "GET" && url.includes("leadForm.openWork"),
+    );
+    assert.ok(
+      beforeRetryReads.length > 0,
+      "Expected an aborted leadForm.openWork request before retry",
+    );
+    assert.ok(
+      beforeRetryReads.every(({ status }) => !status),
+      "leadForm.openWork must fail before retry",
+    );
+  } finally {
+    await command(["network", "unroute", OPEN_WORK_ROUTE]);
+  }
+  await findRole("button", RETRY_OPEN_WORK, "click");
+  const recovered = await waitSnapshot(
+    (data) =>
+      refsByRole(data, "button", RETRY_OPEN_WORK).length === 0 &&
+      scopeCount(data, OPEN_WORK_REGION.role, OPEN_WORK_REGION.name) === 0 &&
+      scopeCount(data, CARRY_STEP.role, CARRY_STEP.name) === 1 &&
+      scopeSnapshot(data, CARRY_STEP.role, CARRY_STEP.name).snapshot.includes(
+        OPEN_WORK_FIXTURE.paused,
+      ),
+    "Expected Step 1 to recover earlier open work after Retry open work",
+  );
+  await assertStepOneActive(recovered);
+  const carryAfterRetry = scopeSnapshot(recovered, CARRY_STEP.role, CARRY_STEP.name);
+  assert.ok(carryAfterRetry.snapshot.includes(LEAD_FORM_FIXTURE.previousText));
+  assert.ok(carryAfterRetry.snapshot.includes(OPEN_WORK_FIXTURE.paused));
+  assert.ok(
+    (await trackedRequests()).some(
+      ({ url, method, status }) =>
+        method === "GET" && status === 200 && url.includes("leadForm.openWork"),
+    ),
+    "Expected a successful leadForm.openWork read after retry",
+  );
+  await assertNoReportWrites();
+});
+
+void test("open-work read failure recovers through Retry open work", async () => {
+  await openReadOnlyReport("slides");
+  await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
+  try {
+    await clickViewMode("Report");
+    // Step 1 also shows Retry open work; advance to Step 2 to cover disclosure recovery there.
     await continueToWriteStep();
-    await waitText("Retry open work");
+    await waitText(RETRY_OPEN_WORK);
     await assertScope("region", "Status overview");
     assert.ok((await snapshot()).snapshot.includes(LEAD_FORM_FIXTURE.currentText));
   } finally {
-    await command(["network", "unroute", route]);
+    await command(["network", "unroute", OPEN_WORK_ROUTE]);
   }
-  await findRole("button", "Retry open work", "click");
-  await waitScope({ role: "region", name: "Open work from earlier periods" });
+  await findRole("button", RETRY_OPEN_WORK, "click");
+  await waitScope(OPEN_WORK_REGION);
   // Earlier open work rests as one collapsed disclosure line with its count.
   // <summary> exposes no snapshot ref, so it is found by role and name.
   const register = scopeSnapshot(
@@ -80,7 +156,7 @@ void test("open-work read failure recovers through Retry open work", async () =>
   assert.ok(!register.snapshot.includes(OPEN_WORK_FIXTURE.paused));
   await findRole("DisclosureTriangle", summaryName, "click");
   await waitText(OPEN_WORK_FIXTURE.paused);
-  assert.equal(refsByRole(await snapshot(), "button", "Retry open work").length, 0);
+  assert.equal(refsByRole(await snapshot(), "button", RETRY_OPEN_WORK).length, 0);
   await assertNoReportWrites();
 });
 
