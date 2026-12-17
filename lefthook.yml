@@ -29,10 +29,14 @@ pre-push:
     # Explicit skip only via WR_SKIP_PUSH_CHECKS=1; agents run the same checks.
     # Git fixture subprocesses must resolve their own repositories.
     - name: check
+      # A constant list keeps the job enabled when lefthook sees no push files
+      # (empty commits, deletions, mismatched refs); the command ignores it.
+      files: "echo lefthook.yml"
       use_stdin: true
       run: >-
         if [ -n "$CI" ] || [ "$WR_SKIP_PUSH_CHECKS" = "1" ]; then exit 0; fi;
         unset $(git rev-parse --local-env-vars);
+        : {files};
         if [ -t 0 ]; then push_refs=""; else push_refs="$(cat)"; fi;
         if [ -n "$push_refs" ]; then
           pnpm check:push --push-refs "$push_refs";

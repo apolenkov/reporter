@@ -280,6 +280,7 @@ test("local checks retain the former CI verification routes", () => {
   assert.match(read("lefthook.yml"), /unset \$\(git rev-parse --local-env-vars\);/u);
   assert.match(read("lefthook.yml"), /pnpm check:push/u);
   assert.match(read("lefthook.yml"), /use_stdin: true/u);
+  assert.match(read("lefthook.yml"), /files: "echo lefthook\.yml"/u);
   assert.doesNotMatch(
     gitlabContent,
     /\n(?:quality|coverage|api-integration|migrate-reset|production-build|secret-scan|dependency-scan|renovate|node-toolchain):/u,
