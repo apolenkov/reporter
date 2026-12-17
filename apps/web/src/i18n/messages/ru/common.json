@@ -1,0 +1,130 @@
+{
+  "actions": {
+    "cancel": "Отмена",
+    "save": "Сохранить",
+    "close": "Закрыть",
+    "delete": "Удалить",
+    "edit": "Изменить",
+    "retry": "Повторить",
+    "back": "Назад",
+    "confirm": "Подтвердить",
+    "clear": "Очистить",
+    "add": "Добавить",
+    "remove": "Убрать",
+    "open": "Открыть",
+    "continue": "Продолжить",
+    "undo": "Отменить",
+    "viewOptions": "Параметры просмотра"
+  },
+  "statuses": {
+    "blocked": "Заблокировано",
+    "atRisk": "Под риском",
+    "onTrack": "В графике",
+    "noStatus": "Нет статуса",
+    "blockers": "Блокеры"
+  },
+  "progress": {
+    "planned": "Запланировано",
+    "inProgress": "В работе",
+    "paused": "На паузе",
+    "postponed": "Отложено",
+    "done": "Готово",
+    "wontDo": "Не будем делать"
+  },
+  "roles": {
+    "lead": "Лид",
+    "head": "Руководитель",
+    "admin": "Администратор",
+    "viewer": "Наблюдатель"
+  },
+  "weeks": {
+    "last": "На прошлой неделе",
+    "current": "На этой неделе",
+    "next": "На следующей неделе"
+  },
+  "language": {
+    "label": "Язык интерфейса",
+    "ru": "Русский",
+    "en": "English"
+  },
+  "metadata": {
+    "description": "Еженедельные статус-отчёты программного отдела."
+  },
+  "skipToContent": "Перейти к содержимому",
+  "notAvailable": "Нет данных",
+  "periodUnavailable": "Период недоступен",
+  "statusLabels": {
+    "blocked": {
+      "screen": "Заблокировано",
+      "print": "Заблокировано",
+      "worstPill": "Блокеры"
+    },
+    "at-risk": {
+      "screen": "Под риском",
+      "print": "Под риском",
+      "worstPill": "Под риском"
+    },
+    "on-track": {
+      "screen": "В графике",
+      "print": "В графике",
+      "worstPill": "В графике"
+    },
+    "empty": {
+      "screen": "Нет статуса",
+      "print": "Нет статуса",
+      "worstPill": "Нет статуса"
+    }
+  },
+  "weekLabel": "Неделя {week}",
+  "relative": {
+    "justNow": "только что",
+    "minutesAgo": "{count} мин назад",
+    "hoursAgoShort": "{count} ч назад",
+    "hoursAgoLong": "{count, plural, one {# час назад} few {# часа назад} many {# часов назад} other {# часов назад}}",
+    "daysAgo": "{count} дн. назад"
+  },
+  "relativePast": {
+    "justNow": "только что",
+    "secondsAgo": "{count} с назад",
+    "minutesAgo": "{count} мин назад",
+    "hoursAgoCompact": "{hours} ч назад",
+    "hoursAgoLong": "{hours, plural, one {# час назад} few {# часа назад} many {# часов назад} other {# часов назад}}",
+    "daysAgo": "{days, plural, one {# день назад} few {# дня назад} many {# дней назад} other {# дней назад}}"
+  },
+  "stageLabels": {
+    "planning": "Планирование",
+    "analysis": "Анализ",
+    "design": "Дизайн",
+    "development": "Разработка",
+    "testing": "Тестирование",
+    "devops": "Эксплуатация",
+    "support": "Поддержка"
+  },
+  "clientErrors": {
+    "invalidLink": "Эта ссылка недействительна или отчёт больше не существует.",
+    "reference": " Ссылка: {id}."
+  },
+  "errors": {
+    "invalidLink": "Ссылка недействительна или отчёт больше не существует.",
+    "reference": " Код запроса: {id}."
+  },
+  "breadcrumb": {
+    "label": "Навигационная цепочка",
+    "reports": "Отчёты"
+  },
+  "toolbar": {
+    "contextControls": "Элементы управления контекстом",
+    "documentActions": "Действия с отчётом"
+  },
+  "viewMode": {
+    "label": "Режим просмотра",
+    "overview": "Обзор",
+    "edit": "Редактировать",
+    "report": "Отчёт",
+    "slides": "Слайды"
+  },
+  "previousPlan": {
+    "published": "опубликованный отчёт",
+    "submitted": "отправленный раздел"
+  }
+}

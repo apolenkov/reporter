@@ -11,6 +11,9 @@ import {
   SECONDS_PER_MINUTE,
 } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createFormatterFor, createTranslatorFor } from "../../../i18n/translate";
+
 type DateInput = Date | string | null | undefined;
 export type RelativePastVariant = "compact" | "long" | "activity";
 
@@ -21,13 +24,32 @@ const ISO_PIVOT_WEEKDAY_OFFSET = 3;
 const ISO_PIVOT_JANUARY_DAY = 4;
 const ACTIVITY_JUST_NOW_THRESHOLD_SECONDS = 30;
 
-export function formatDateTime(date: DateInput): string {
+function formatterFor(locale: AppLocale) {
+  return createFormatterFor(locale);
+}
+
+function monthShortLabel(date: Date, locale: AppLocale): string {
+  return formatterFor(locale).dateTime(date, { month: "short", timeZone: "UTC" });
+}
+
+function dayLabel(date: Date, locale: AppLocale): string {
+  return formatterFor(locale).dateTime(date, { day: "numeric", timeZone: "UTC" });
+}
+
+function shortDateLabel(date: Date, locale: AppLocale): string {
+  return formatterFor(locale).dateTime(date, { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+export function formatDateTime(date: DateInput, locale: AppLocale = "en"): string {
   if (!date) return "\u2014";
   const d = date instanceof Date ? date : new Date(date);
-  return d.toLocaleString("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  if (Number.isNaN(d.getTime())) {
+    return d.toLocaleString(locale === "en" ? "en-US" : "ru-RU", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  }
+  return formatterFor(locale).dateTime(d, { dateStyle: "medium", timeStyle: "short" });
 }
 
 // `YYYY-MM-DD` prefix of an ISO-8601 timestamp.
@@ -39,68 +61,58 @@ export function toIsoDateString(date: Date): string {
   return date.toISOString().slice(0, ISO_DATE_LENGTH);
 }
 
-const MONTHS_SHORT: readonly string[] = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-// Throw on out-of-range rather than a silent "" that would blank the month label.
-function monthShortLabel(date: Date): string {
-  const label = MONTHS_SHORT[date.getUTCMonth()];
-  if (label === undefined) throw new Error("month index out of range");
-  return label;
-}
-
 // Compact day label ("Jul 26"); UTC so a date-only value never shifts a day.
-export function formatTimestampShort(date: Date): string {
-  return `${monthShortLabel(date)} ${date.getUTCDate()}`;
+export function formatTimestampShort(date: Date, locale: AppLocale = "en"): string {
+  return shortDateLabel(date, locale);
 }
 
 // Single-date label with year ("Jul 5, 2026"); UTC so the day never shifts in UTC+N.
-export function formatDateWithYear(date: Date): string {
-  return `${formatTimestampShort(date)}, ${date.getUTCFullYear()}`;
+export function formatDateWithYear(date: Date, locale: AppLocale = "en"): string {
+  return formatterFor(locale).dateTime(date, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 }
 
-function formatRelativeHours(hours: number, variant: RelativePastVariant): string {
+function formatRelativeHours(
+  hours: number,
+  variant: RelativePastVariant,
+  locale: AppLocale,
+): string {
+  const t = createTranslatorFor(locale, "common");
   if (variant === "long") {
-    return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+    return t("relativePast.hoursAgoLong", { hours });
   }
-  return hours === 1 ? "1h ago" : `${hours}h ago`;
+  return t("relativePast.hoursAgoCompact", { hours });
 }
 
 export function formatRelativePast(
   date: Date,
   now: Date,
   variant: RelativePastVariant = "compact",
+  locale: AppLocale = "en",
 ): string {
+  const t = createTranslatorFor(locale, "common");
   const diffSeconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / MS_PER_SECOND));
   if (
     variant === "activity" &&
     diffSeconds >= ACTIVITY_JUST_NOW_THRESHOLD_SECONDS &&
     diffSeconds < SECONDS_PER_MINUTE
   ) {
-    return `${diffSeconds}s ago`;
+    return t("relativePast.secondsAgo", { count: diffSeconds });
   }
-  if (diffSeconds < SECONDS_PER_MINUTE) return "just now";
+  if (diffSeconds < SECONDS_PER_MINUTE) return t("relativePast.justNow");
   const minutes = Math.floor(diffSeconds / SECONDS_PER_MINUTE);
-  if (minutes < MINUTES_PER_HOUR) return `${minutes} min ago`;
+  if (minutes < MINUTES_PER_HOUR) return t("relativePast.minutesAgo", { count: minutes });
   const hours = Math.floor(minutes / MINUTES_PER_HOUR);
-  if (hours < HOURS_PER_DAY) return formatRelativeHours(hours, variant);
-  if (variant !== "activity") return formatTimestampShort(date);
+  if (hours < HOURS_PER_DAY) return formatRelativeHours(hours, variant, locale);
+  if (variant !== "activity") return shortDateLabel(date, locale);
   const days = Math.floor(hours / HOURS_PER_DAY);
   return days < DAYS_PER_WEEK
-    ? `${days}d ago`
-    : date.toLocaleDateString("en-US", { timeZone: "UTC" });
+    ? t("relativePast.daysAgo", { days })
+    : formatterFor(locale).dateTime(date, { timeZone: "UTC" });
 }
 
 function toDate(date: Date | string): Date {
@@ -128,55 +140,66 @@ export function isoWeekNumber(date: Date | string): number {
   return 1 + Math.round(diffMs / MS_PER_WEEK);
 }
 
-export function formatWeekLabel(date: Date | string): string {
-  return `Week ${isoWeekNumber(date)}`;
+export function formatWeekLabel(date: Date | string, locale: AppLocale = "en"): string {
+  return createTranslatorFor(locale, "common")("weekLabel", { week: isoWeekNumber(date) });
 }
 
 // UTC getUTC* accessors prevent off-by-one day shifts in UTC+N timezones.
-export function formatPeriodRange(start: DateInput, end: DateInput): string {
+export function formatPeriodRange(
+  start: DateInput,
+  end: DateInput,
+  locale: AppLocale = "en",
+): string {
   if (!start || !end) return "\u2014";
   const s = toDate(start);
   const e = toDate(end);
-  const sMonth = monthShortLabel(s);
-  const sDay = s.getUTCDate();
-  const eMonth = monthShortLabel(e);
-  const eDay = e.getUTCDate();
-  if (s.getUTCMonth() === e.getUTCMonth()) {
-    return `${sMonth} ${sDay}\u2013${eDay}`;
+  const sameMonth =
+    s.getUTCMonth() === e.getUTCMonth() && s.getUTCFullYear() === e.getUTCFullYear();
+  if (sameMonth && s.getUTCDate() === e.getUTCDate()) return shortDateLabel(s, locale);
+  if (locale === "ru") {
+    return sameMonth
+      ? `${dayLabel(s, locale)}–${dayLabel(e, locale)} ${monthShortLabel(s, locale)}`
+      : `${shortDateLabel(s, locale)} — ${shortDateLabel(e, locale)}`;
   }
-  return `${sMonth} ${sDay}\u2013${eMonth} ${eDay}`;
+  const sFull = shortDateLabel(s, locale);
+  if (sameMonth) return `${sFull}–${dayLabel(e, locale)}`;
+  return `${sFull}–${shortDateLabel(e, locale)}`;
 }
 
-export function formatPeriodRangeWithYear(start: DateInput, end: DateInput): string {
+export function formatPeriodRangeWithYear(
+  start: DateInput,
+  end: DateInput,
+  locale: AppLocale = "en",
+): string {
   if (!start || !end) return "\u2014";
   const s = toDate(start);
   const e = toDate(end);
-  const sMonth = monthShortLabel(s);
-  const eMonth = monthShortLabel(e);
-  const sDay = s.getUTCDate();
-  const eDay = e.getUTCDate();
+  const sYear = s.getUTCFullYear();
   const eYear = e.getUTCFullYear();
-  if (s.getUTCMonth() === e.getUTCMonth() && s.getUTCFullYear() === e.getUTCFullYear()) {
-    if (sDay === eDay) return `${sMonth} ${sDay}, ${eYear}`;
-    return `${sMonth} ${sDay}–${eDay}, ${eYear}`;
+  const range = formatPeriodRange(s, e, locale);
+  if (sYear === eYear) return `${range}, ${String(sYear)}`;
+  if (locale === "ru") {
+    return `${shortDateLabel(s, locale)} ${String(sYear)} — ${shortDateLabel(e, locale)} ${String(eYear)}`;
   }
-  if (s.getUTCFullYear() === e.getUTCFullYear()) {
-    return `${sMonth} ${sDay}–${eMonth} ${eDay}, ${eYear}`;
-  }
-  return `${sMonth} ${sDay}, ${s.getUTCFullYear()}–${eMonth} ${eDay}, ${eYear}`;
+  return `${shortDateLabel(s, locale)}, ${String(sYear)}–${shortDateLabel(e, locale)}, ${String(eYear)}`;
 }
 
-export function formatPeriodLabel(start: DateInput, end: DateInput): string {
-  if (!start || !end) return "Period unavailable";
-  return `${formatWeekLabel(start)}, ${formatPeriodRangeWithYear(start, end)}`;
+export function formatPeriodLabel(
+  start: DateInput,
+  end: DateInput,
+  locale: AppLocale = "en",
+): string {
+  if (!start || !end) return createTranslatorFor(locale, "common")("periodUnavailable");
+  return `${formatWeekLabel(start, locale)}, ${formatPeriodRangeWithYear(start, end, locale)}`;
 }
 
 export function joinPeriodLabel(
   weekLabel: string | null | undefined,
   dateRange: string | null | undefined,
+  locale: AppLocale = "en",
 ): string {
   const week = weekLabel?.trim();
   const range = dateRange?.trim();
   if (week && range) return `${week}, ${range}`;
-  return week || range || "Period unavailable";
+  return week || range || createTranslatorFor(locale, "common")("periodUnavailable");
 }

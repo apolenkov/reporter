@@ -1,0 +1,23 @@
+import { createFormatter, createTranslator, type NamespaceKeys, type NestedKeyOf } from "next-intl";
+
+import type { AppLocale } from "./config";
+import { type Messages, messagesByLocale } from "./messages";
+
+export type AppNamespace = NamespaceKeys<Messages, NestedKeyOf<Messages>>;
+
+// Non-React helpers that produce UI copy resolve the same dictionaries by the
+// active locale; callers keep their pure-function shape for tests.
+export function createTranslatorFor<Namespace extends AppNamespace>(
+  locale: AppLocale,
+  namespace: Namespace,
+): ReturnType<typeof createTranslator<Messages, Namespace>> {
+  return createTranslator({
+    locale,
+    messages: messagesByLocale[locale],
+    namespace,
+  });
+}
+
+export function createFormatterFor(locale: AppLocale): ReturnType<typeof createFormatter> {
+  return createFormatter({ locale, timeZone: "UTC" });
+}

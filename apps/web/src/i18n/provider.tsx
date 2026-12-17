@@ -1,0 +1,111 @@
+"use client";
+
+import { createTranslator, type Messages, type NamespaceKeys, type NestedKeyOf } from "next-intl";
+import {
+  createContext,
+  type JSX,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import {
+  type AppLocale,
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_MAX_AGE_SECONDS,
+  resolveLocale,
+} from "./config";
+import { messagesByLocale } from "./messages";
+
+interface I18nContextValue {
+  readonly locale: AppLocale;
+  readonly messages: Messages;
+  readonly setLocale: (locale: AppLocale) => void;
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+// Unit tests render leaves without the root provider; they keep running on the
+// English dictionary, while explicit locale tests mount I18nProvider.
+const TEST_FALLBACK: I18nContextValue | null =
+  process.env.NODE_ENV === "test"
+    ? { locale: "en", messages: messagesByLocale.en, setLocale: () => undefined }
+    : null;
+
+function useI18nContext(): I18nContextValue {
+  const context = useContext(I18nContext);
+  if (context !== null) return context;
+  if (TEST_FALLBACK !== null) return TEST_FALLBACK;
+  throw new Error("I18nProvider is required");
+}
+
+function writeLocaleCookie(locale: AppLocale): void {
+  const parts = [
+    `${LOCALE_COOKIE}=${locale}`,
+    "path=/",
+    `max-age=${LOCALE_COOKIE_MAX_AGE_SECONDS}`,
+    "samesite=lax",
+  ];
+  // `document.cookie` is the browser persistence seam; the value was resolved
+  // to one of the two supported locales before it reaches this function.
+  (document as { cookie: string }).cookie = parts.join("; ");
+}
+
+export function I18nProvider({
+  initialLocale,
+  children,
+}: {
+  readonly initialLocale: AppLocale;
+  readonly children: ReactNode;
+}): JSX.Element {
+  const [locale, setLocaleState] = useState<AppLocale>(() => resolveLocale(initialLocale));
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  const setLocale = useCallback((next: AppLocale) => {
+    const resolved = resolveLocale(next);
+    writeLocaleCookie(resolved);
+    setLocaleState(resolved);
+  }, []);
+
+  const value = useMemo<I18nContextValue>(
+    () => ({ locale, messages: messagesByLocale[locale], setLocale }),
+    [locale, setLocale],
+  );
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useAppLocale(): AppLocale {
+  return useI18nContext().locale;
+}
+
+export function useSetAppLocale(): (locale: AppLocale) => void {
+  return useI18nContext().setLocale;
+}
+
+type AppNamespace = NamespaceKeys<Messages, NestedKeyOf<Messages>>;
+
+export type AppTranslator<Namespace extends AppNamespace> = ReturnType<
+  typeof createTranslator<Messages, Namespace>
+>;
+
+export function useTranslations<Namespace extends AppNamespace = never>(
+  namespace?: Namespace,
+): AppTranslator<Namespace> {
+  const { locale, messages } = useI18nContext();
+  return useMemo(
+    () =>
+      createTranslator<Messages, Namespace>({
+        locale,
+        messages,
+        ...(namespace === undefined ? {} : { namespace }),
+      }),
+    [locale, messages, namespace],
+  );
+}

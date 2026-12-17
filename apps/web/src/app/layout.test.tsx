@@ -10,8 +10,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("../shared/server/organization/get-org-public", () => ({
   getOrgPublic: vi.fn(),
 }));
+vi.mock("next-intl/server", () => ({
+  getLocale: vi.fn(),
+}));
 vi.mock("next/font/google", () => ({
-  Fraunces: () => ({ variable: "font-fraunces" }),
+  Literata: () => ({ variable: "font-literata" }),
   Onest: () => ({ variable: "font-onest" }),
 }));
 // Stub client-only components that would fail in a jsdom render of the
@@ -28,6 +31,8 @@ vi.mock("../shared/lib/trpc/trpc-provider", () => ({
 // Next.js CSS import — vitest cannot process it, stub it out.
 vi.mock("../styles/app.css", () => ({}));
 
+import { getLocale } from "next-intl/server";
+
 import { getOrgPublic } from "../shared/server/organization/get-org-public";
 import RootLayout, { generateMetadata } from "./layout";
 
@@ -38,16 +43,20 @@ const STUB_ORG: OrganizationPublic = {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.mocked(getLocale).mockReset();
+  vi.mocked(getOrgPublic).mockReset();
 });
 
-function renderLayout(): Document {
-  const html = renderToStaticMarkup(RootLayout({ children: null }));
+async function renderLayout(locale: "en" | "ru" = "en"): Promise<Document> {
+  vi.mocked(getLocale).mockResolvedValue(locale);
+  const html = renderToStaticMarkup(await RootLayout({ children: null }));
   return new DOMParser().parseFromString(html, "text/html");
 }
 
 describe("RootLayout metadata, fonts, and inline-script safety", () => {
-  it("uses the required organization name for metadata", async () => {
+  it("uses the required organization name for metadata in the request locale", async () => {
     vi.mocked(getOrgPublic).mockResolvedValue(STUB_ORG);
+    vi.mocked(getLocale).mockResolvedValue("en");
 
     await expect(generateMetadata()).resolves.toEqual({
       title: {
@@ -58,26 +67,37 @@ describe("RootLayout metadata, fonts, and inline-script safety", () => {
     });
   });
 
-  it("emits no inline __org_data script element", () => {
-    const doc = renderLayout();
+  it("uses the Russian description and document language when the locale is Russian", async () => {
+    vi.mocked(getOrgPublic).mockResolvedValue(STUB_ORG);
+    vi.mocked(getLocale).mockResolvedValue("ru");
+
+    const metadata = await generateMetadata();
+    expect(metadata.description).toBe("Еженедельные статус-отчёты программного отдела.");
+    const doc = await renderLayout("ru");
+    expect(doc.documentElement.getAttribute("lang")).toBe("ru");
+    expect(doc.body.textContent).toContain("Перейти к содержимому");
+  });
+
+  it("emits no inline __org_data script element", async () => {
+    const doc = await renderLayout();
     expect(doc.getElementById("__org_data")).toBeNull();
   });
 
-  it("renders no inline script from layout-owned markup", () => {
-    const doc = renderLayout();
+  it("renders no inline script from layout-owned markup", async () => {
+    const doc = await renderLayout();
     expect(doc.querySelector("img")).toBeNull();
     expect(doc.querySelectorAll("script")).toHaveLength(0);
   });
 
-  it("applies self-hosted font variables without Google stylesheet links", () => {
-    const doc = renderLayout();
-    expect(doc.documentElement.className.split(" ")).toEqual(["font-fraunces", "font-onest"]);
+  it("applies self-hosted font variables without Google stylesheet links", async () => {
+    const doc = await renderLayout();
+    expect(doc.documentElement.className.split(" ")).toEqual(["font-literata", "font-onest"]);
     expect(doc.querySelector('link[href*="fonts.googleapis.com"]')).toBeNull();
     expect(doc.querySelector('link[href*="fonts.gstatic.com"]')).toBeNull();
   });
 
-  it("does not render a remote inspection script in the root layout", () => {
-    const doc = renderLayout();
+  it("does not render a remote inspection script in the root layout", async () => {
+    const doc = await renderLayout();
     expect(doc.querySelector("[data-next-script-src]")).toBeNull();
   });
 });
