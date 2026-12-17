@@ -1,6 +1,9 @@
+"use client";
+
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { SLIDE_ARTICLE_LAYOUT_KEY, SLIDE_CANVAS_CLASS, SLIDE_GRID_CLASS } from "./slide-layout";
 
 function DensitySkeleton() {
@@ -122,12 +125,13 @@ export function SlideSkeleton({
   readonly announce?: boolean;
   readonly toolbar: "density" | "fullscreen" | "none";
 }): JSX.Element {
+  const t = useTranslations("siteSlides");
   return (
     <div
       className="min-w-0 max-w-full space-y-3"
       role={announce ? "status" : undefined}
       aria-busy={announce ? "true" : undefined}
-      aria-label={announce ? "Loading slides" : undefined}
+      aria-label={announce ? t("carousel.loadingAria") : undefined}
       data-testid="slide-skeleton"
       data-layout-key="status-slide-deck"
       data-layout-stability="position-width"

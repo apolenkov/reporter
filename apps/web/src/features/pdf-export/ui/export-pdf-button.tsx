@@ -9,16 +9,11 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { usePdfExportJob } from "./use-pdf-export-job";
 
-const DISABLED_REASON = "Publish or re-publish the report to export PDF.";
-// Below lg the control is a labelled pill with a visible short reason (a
-// tooltip never opens on touch); from lg it is the compact icon circle with the
-// tooltip and the sr-only reason.
-const DISABLED_CAPTION = "Available after publish";
 const EXPORT_BUTTON_CLASS =
   "btn-press inline-flex h-[var(--toolbar-control-h)] shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border px-3 lg:w-[var(--toolbar-control-h)] lg:px-0 font-[family-name:var(--font-sans)] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed";
-const RECOVERY_MESSAGE = "Recovery required — export outcome unknown";
 const DISABLED_TRIGGER_CLASS =
   "inline-flex shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1";
 const FALLBACK_LINK_CLASS =
@@ -36,13 +31,14 @@ function exportButtonClassName(isGenerating: boolean): string {
 }
 
 function RecoveryNotice() {
+  const t = useTranslations("site");
   return (
     <>
       <p role="alert" className="text-sm text-[var(--color-destructive)]">
-        {RECOVERY_MESSAGE}
+        {t("pdf.recoveryMessage")}
       </p>
       <a href="/pdf-exports" className={FALLBACK_LINK_CLASS}>
-        Open PDF exports
+        {t("pdf.openPdfExports")}
       </a>
     </>
   );
@@ -61,10 +57,12 @@ function ExportActionButton({
   readonly className: string;
   readonly describedBy?: string | undefined;
 }) {
+  const t = useTranslations("site");
+  const exportLabel = t("pdf.exportPdf");
   return (
     <button
       type="button"
-      aria-label="Export PDF"
+      aria-label={exportLabel}
       onClick={onExport}
       disabled={disabled}
       aria-busy={isGenerating}
@@ -72,7 +70,7 @@ function ExportActionButton({
       className={`${EXPORT_BUTTON_CLASS} ${className}`}
     >
       {isGenerating ? <ExportSpinnerIcon /> : <ExportPdfIcon />}
-      <span className="lg:sr-only">Export PDF</span>
+      <span className="lg:sr-only">{exportLabel}</span>
     </button>
   );
 }
@@ -80,12 +78,18 @@ function ExportActionButton({
 // Disabled while editable (incl. reopen): backend exports only the
 // published read model.
 export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps): JSX.Element {
+  const t = useTranslations("site");
   // The open tooltip supplies its description; the closed trigger uses the
   // permanent reason so assistive tech receives the prerequisite once.
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const { isExportable, isGenerating, disabled, fallbackUrl, recoveryRequired, handleExport } =
     usePdfExportJob({ reportId, periodStatus });
   const disabledReasonId = `${reportId}-export-pdf-disabled-reason`;
+  const disabledReason = t("pdf.disabledReason");
+  // Below lg the control is a labelled pill with a visible short reason (a
+  // tooltip never opens on touch); from lg it is the compact icon circle with the
+  // tooltip and the sr-only reason.
+  const disabledCaption = t("pdf.disabledCaption");
 
   const buttonClassName = exportButtonClassName(isGenerating);
 
@@ -98,7 +102,7 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
               <span
                 data-testid="export-pdf-disabled-trigger"
                 role="group"
-                aria-label="Export PDF unavailable"
+                aria-label={t("pdf.exportUnavailable")}
                 aria-describedby={tooltipOpen ? undefined : disabledReasonId}
                 tabIndex={0}
                 className={DISABLED_TRIGGER_CLASS}
@@ -113,7 +117,7 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
               </span>
             </TooltipTrigger>
             <TooltipContent side="bottom" align="center" sideOffset={6}>
-              {DISABLED_REASON}
+              {disabledReason}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -128,20 +132,20 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
       {!isExportable ? (
         <>
           <span id={disabledReasonId} className="sr-only">
-            {DISABLED_REASON}
+            {disabledReason}
           </span>
           <span
             aria-hidden="true"
             data-testid="export-pdf-disabled-caption"
             className="text-xs text-[var(--color-muted-foreground)] lg:hidden"
           >
-            {DISABLED_CAPTION}
+            {disabledCaption}
           </span>
         </>
       ) : null}
       {fallbackUrl !== null ? (
         <a href={fallbackUrl} download className={FALLBACK_LINK_CLASS}>
-          Download PDF
+          {t("pdf.downloadPdf")}
         </a>
       ) : null}
       {recoveryRequired ? <RecoveryNotice /> : null}

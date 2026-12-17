@@ -15,6 +15,7 @@ vi.mock("../styles/app.css", () => ({}));
 
 import * as Sentry from "@sentry/nextjs";
 
+import { LOCALE_COOKIE } from "../i18n/config";
 import GlobalError from "./global-error";
 
 function makeError(message = "Test error"): Error & { digest?: string } {
@@ -46,5 +47,18 @@ describe("GlobalError — global-error.tsx", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reset).toHaveBeenCalledOnce();
     expect(vi.mocked(Sentry.captureException)).toHaveBeenCalledWith(error);
+  });
+
+  it("renders Russian document language and copy when the locale cookie is ru", () => {
+    document.cookie = `${LOCALE_COOKIE}=ru; path=/`;
+    try {
+      const html = renderToStaticMarkup(<GlobalError error={makeError()} reset={vi.fn()} />);
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      expect(doc.documentElement.getAttribute("lang")).toBe("ru");
+      expect(doc.querySelector('[role="alert"]')?.textContent).toContain("Что-то пошло не так");
+      expect(doc.querySelector("button")?.textContent).toBe("Попробовать снова");
+    } finally {
+      document.cookie = `${LOCALE_COOKIE}=; max-age=0; path=/`;
+    }
   });
 });

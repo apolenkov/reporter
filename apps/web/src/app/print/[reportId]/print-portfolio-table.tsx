@@ -1,6 +1,8 @@
 import type { JSX } from "react";
 
 import type { WeeklyPortfolioProduct } from "../../../features/report-sections";
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import {
   BORDER_LIGHT,
@@ -13,6 +15,7 @@ import {
 
 interface PrintPortfolioTableProps {
   readonly products: readonly WeeklyPortfolioProduct[];
+  readonly locale?: AppLocale;
 }
 
 const PORTFOLIO_HEAD_CENTERED_STYLE = {
@@ -24,7 +27,8 @@ const PORTFOLIO_ROW_CENTERED_STYLE = {
   textAlign: "center",
 } as const;
 
-function PrintPortfolioHead() {
+function PrintPortfolioHead({ locale }: { readonly locale: AppLocale }) {
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <thead>
       <tr
@@ -33,18 +37,24 @@ function PrintPortfolioHead() {
           color: ON_BRAND_TEXT,
         }}
       >
-        <th style={{ padding: "6px 8px", textAlign: "left" }}>Product</th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "80px" }}>Status</th>
-        <th style={{ padding: "6px 8px", textAlign: "left" }}>Reporters</th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>This Week</th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>Next Week</th>
-        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "50px" }}>Risks</th>
+        <th style={{ padding: "6px 8px", textAlign: "left" }}>{t("columns.product")}</th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "80px" }}>{t("columns.status")}</th>
+        <th style={{ padding: "6px 8px", textAlign: "left" }}>{t("columns.reporters")}</th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>{t("columns.thisWeek")}</th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "60px" }}>{t("columns.nextWeek")}</th>
+        <th style={{ ...PORTFOLIO_HEAD_CENTERED_STYLE, width: "50px" }}>{t("columns.risks")}</th>
       </tr>
     </thead>
   );
 }
 
-function PrintPortfolioRow({ product }: { readonly product: WeeklyPortfolioProduct }) {
+function PrintPortfolioRow({
+  product,
+  locale,
+}: {
+  readonly product: WeeklyPortfolioProduct;
+  readonly locale: AppLocale;
+}) {
   return (
     <tr style={{ borderBottom: BORDER_LIGHT }}>
       <td
@@ -68,7 +78,7 @@ function PrintPortfolioRow({ product }: { readonly product: WeeklyPortfolioProdu
             backgroundColor: printStatusColor(product.status),
           }}
         >
-          {statusLabel(product.status, "print")}
+          {statusLabel(product.status, "print", locale)}
         </span>
       </td>
       <td
@@ -97,7 +107,10 @@ function PrintPortfolioRow({ product }: { readonly product: WeeklyPortfolioProdu
   );
 }
 
-export function PrintPortfolioTable({ products }: PrintPortfolioTableProps): JSX.Element {
+export function PrintPortfolioTable({
+  products,
+  locale = "en",
+}: PrintPortfolioTableProps): JSX.Element {
   return (
     <table
       style={{
@@ -108,10 +121,10 @@ export function PrintPortfolioTable({ products }: PrintPortfolioTableProps): JSX
         lineHeight: "1.4",
       }}
     >
-      <PrintPortfolioHead />
+      <PrintPortfolioHead locale={locale} />
       <tbody>
         {products.map((product) => (
-          <PrintPortfolioRow key={product.id} product={product} />
+          <PrintPortfolioRow key={product.id} product={product} locale={locale} />
         ))}
       </tbody>
     </table>

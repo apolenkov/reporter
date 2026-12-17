@@ -1,7 +1,8 @@
 import type { RecordOmissionSummary } from "@weeklyreport/shared";
-import type { CSSProperties, ReactNode } from "react";
-import type { JSX } from "react";
+import type { CSSProperties, JSX, ReactNode } from "react";
 
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { recordOmissionNoticeText } from "../../../shared/lib/format/record-omission-text";
 import {
   ATTENTION_BG,
@@ -18,6 +19,7 @@ interface PrintExecutiveSummaryProps {
   readonly blockedCount: number;
   readonly atRiskCount: number;
   readonly decisionCount: number;
+  readonly locale?: AppLocale;
 }
 
 const CARD_STYLE: CSSProperties = {
@@ -54,7 +56,9 @@ export function PrintExecutiveSummary({
   blockedCount,
   atRiskCount,
   decisionCount,
+  locale = "en",
 }: PrintExecutiveSummaryProps): JSX.Element {
+  const t = createTranslatorFor(locale, "sitePrint");
   return (
     <section style={{ marginBottom: "20px" }}>
       <h2
@@ -65,19 +69,19 @@ export function PrintExecutiveSummary({
           color: SUBMITTED_COLOR,
         }}
       >
-        Executive Summary
+        {t("executiveSummary")}
       </h2>
       <div style={{ display: "flex", gap: "12px", fontSize: "11px" }}>
-        <SummaryCard color={SUBMITTED_COLOR} label="Submitted">
+        <SummaryCard color={SUBMITTED_COLOR} label={t("submitted")}>
           {submitted}/{total}
         </SummaryCard>
-        <SummaryCard color={BLOCKED_COLOR} label="Blocked products / activities">
+        <SummaryCard color={BLOCKED_COLOR} label={t("blockedEntities")}>
           {blockedCount}
         </SummaryCard>
-        <SummaryCard color={AT_RISK_COLOR} label="At-risk products / activities">
+        <SummaryCard color={AT_RISK_COLOR} label={t("atRiskEntities")}>
           {atRiskCount}
         </SummaryCard>
-        <SummaryCard color={DECISION_ACCENT} label="Decisions">
+        <SummaryCard color={DECISION_ACCENT} label={t("decisions")}>
           {decisionCount}
         </SummaryCard>
       </div>
@@ -92,15 +96,18 @@ export function PrintExecutiveSummary({
  */
 export function PrintRecordOmissionNotice({
   summary,
+  locale = "en",
 }: {
   readonly summary: RecordOmissionSummary;
+  readonly locale?: AppLocale;
 }): JSX.Element | null {
-  const text = recordOmissionNoticeText(summary);
+  const t = createTranslatorFor(locale, "sitePrint");
+  const text = recordOmissionNoticeText(summary, locale);
   if (text === null) return null;
   return (
     <p
       role="note"
-      aria-label="Records not shown"
+      aria-label={t("recordsNotShown")}
       style={{
         margin: "0 0 20px",
         padding: "8px 12px",

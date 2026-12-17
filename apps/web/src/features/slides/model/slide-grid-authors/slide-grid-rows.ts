@@ -1,6 +1,9 @@
 import type { TrafficLightStatus } from "@weeklyreport/shared";
 import { type ReportSectionReadModel, STAGE_NAMES } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
+
 export type SlideTrafficStatus = TrafficLightStatus | null;
 
 // Trimmed non-empty text is the shared content predicate for every row filter.
@@ -20,7 +23,7 @@ export interface GridRowEditableRef {
 }
 
 interface GridRowDetail {
-  readonly label: "Impact" | "Mitigation";
+  readonly label: string;
   readonly text: string;
 }
 
@@ -100,23 +103,33 @@ export interface ToneEntry {
 
 // Exhaustive status mapping intentionally has no default, so new workflow
 // members fail the build instead of silently becoming neutral.
-export function itemToneEntry(status: OwnItem["workflowStatus"]): ToneEntry {
+export function itemToneEntry(
+  status: OwnItem["workflowStatus"],
+  locale: AppLocale = "en",
+): ToneEntry {
+  const tCommon = createTranslatorFor(locale, "common");
+  const tSlides = createTranslatorFor(locale, "siteSlides");
   switch (status) {
     case "done":
-      return { tone: "completed", hoverLabel: "Completed" };
+      return { tone: "completed", hoverLabel: tSlides("rows.toneCompleted") };
     case "paused":
-      return { tone: "paused", hoverLabel: "Paused" };
+      return { tone: "paused", hoverLabel: tCommon("progress.paused") };
     case "postponed":
-      return { tone: "postponed", hoverLabel: "Postponed" };
+      return { tone: "postponed", hoverLabel: tCommon("progress.postponed") };
     case "planned":
-      return { tone: "neutral", hoverLabel: "Planned" };
+      return { tone: "neutral", hoverLabel: tCommon("progress.planned") };
     case "in_progress":
-      return { tone: "neutral", hoverLabel: "In progress" };
+      return { tone: "neutral", hoverLabel: tCommon("progress.inProgress") };
   }
 }
 
-export function buildOwnItemRow(item: OwnItem, owner: GridAuthor, index: number): GridRow {
-  const { tone, hoverLabel } = itemToneEntry(item.workflowStatus);
+export function buildOwnItemRow(
+  item: OwnItem,
+  owner: GridAuthor,
+  index: number,
+  locale: AppLocale = "en",
+): GridRow {
+  const { tone, hoverLabel } = itemToneEntry(item.workflowStatus, locale);
   return {
     id: rowId(item.id, item.stableId, "item", index),
     text: item.text.trim(),
@@ -128,12 +141,21 @@ export function buildOwnItemRow(item: OwnItem, owner: GridAuthor, index: number)
   };
 }
 
-export function buildOwnRiskRow(risk: OwnRisk, owner: GridAuthor, index: number): GridRow {
+export function buildOwnRiskRow(
+  risk: OwnRisk,
+  owner: GridAuthor,
+  index: number,
+  locale: AppLocale = "en",
+): GridRow {
+  const tCommon = createTranslatorFor(locale, "common");
+  const tSlides = createTranslatorFor(locale, "siteSlides");
   const blocked = risk.severity === "blocked";
   const details: GridRowDetail[] = [
-    ...(hasText(risk.impact) ? [{ label: "Impact" as const, text: risk.impact.trim() }] : []),
+    ...(hasText(risk.impact)
+      ? [{ label: tSlides("rows.detailImpact"), text: risk.impact.trim() }]
+      : []),
     ...(hasText(risk.mitigation)
-      ? [{ label: "Mitigation" as const, text: risk.mitigation.trim() }]
+      ? [{ label: tSlides("rows.detailMitigation"), text: risk.mitigation.trim() }]
       : []),
   ];
   return {
@@ -141,7 +163,7 @@ export function buildOwnRiskRow(risk: OwnRisk, owner: GridAuthor, index: number)
     text: risk.risk.trim(),
     authorId: owner.id,
     tone: blocked ? "blocked" : "at-risk",
-    hoverLabel: blocked ? "Blocked" : "At risk",
+    hoverLabel: blocked ? tCommon("statuses.blocked") : tCommon("statuses.atRisk"),
     ...(details.length === 0 ? {} : { details }),
     stageNames: sortStageNames(risk.stageNames),
     ...editableRef("risk", risk.stableId),
@@ -152,9 +174,11 @@ export function buildOwnDecisionRow(
   decision: OwnDecision,
   owner: GridAuthor,
   index: number,
+  locale: AppLocale = "en",
 ): GridRow {
+  const tSlides = createTranslatorFor(locale, "siteSlides");
   const details: GridRowDetail[] = hasText(decision.impact)
-    ? [{ label: "Impact", text: decision.impact.trim() }]
+    ? [{ label: tSlides("rows.detailImpact"), text: decision.impact.trim() }]
     : [];
   return {
     id: rowId(decision.id, decision.stableId, "decision", index),
@@ -162,7 +186,7 @@ export function buildOwnDecisionRow(
     authorId: owner.id,
     // Decisions are facts, not work in flight — solid quiet frame.
     tone: "note",
-    hoverLabel: "Decision",
+    hoverLabel: tSlides("rows.toneDecision"),
     ...(details.length === 0 ? {} : { details }),
     stageNames: sortStageNames(decision.stageNames),
     ...editableRef("decision", decision.stableId),

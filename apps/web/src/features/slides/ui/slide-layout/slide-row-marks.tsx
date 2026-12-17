@@ -1,7 +1,11 @@
 import { shortNameFromName } from "@weeklyreport/shared";
-import type { RefObject } from "react";
-import { type JSX, useRef } from "react";
+import type { JSX, RefObject } from "react";
+import { useRef } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { useAppLocale } from "../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../i18n/translate";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import { useSdlcTooltip } from "../../../../shared/ui/feedback/sdlc-tooltip";
 import { STAGE_ICONS } from "../../../report-sections";
 import type { GridAuthor, GridTone } from "../../model/slide-grid-authors/slide-grid-model";
@@ -30,18 +34,21 @@ export function authorSlotBackground(author: GridAuthor): string {
   return `var(--slide-author-${String(author.colorIndex)})`;
 }
 
-function authorBadgeLabel(author: GridAuthor | undefined): string {
-  if (author === undefined) return "Unknown author";
+function authorBadgeLabel(author: GridAuthor | undefined, locale: AppLocale): string {
+  if (author === undefined) {
+    return createTranslatorFor(locale, "siteSlides")("header.unknownAuthor");
+  }
   const shortName = shortNameFromName(author.name);
   if (author.role === undefined) return shortName;
-  return `${shortName} · ${authorRoleLabel(author.role)}`;
+  return `${shortName} · ${authorRoleLabel(author.role, locale)}`;
 }
 
 export function AuthorBadge({ author }: { readonly author: GridAuthor | undefined }): JSX.Element {
+  const locale = useAppLocale();
   // The tooltip label mirrors the footer legend entry for pointer users
   // inspecting the persistent row marker.
   const unknown = author === undefined;
-  const label = authorBadgeLabel(author);
+  const label = authorBadgeLabel(author, locale);
   const tooltip = useHoverTooltip(label);
   // A missing author still surfaces the foreign-record marker as unknown.
   return (
@@ -75,15 +82,25 @@ export const TONE_BORDER: Record<GridTone, string> = {
 };
 
 // The hidden label gives screen readers the status conveyed by the frame tint.
-export const TONE_SR_LABEL: Record<GridTone, string | null> = {
-  neutral: null,
-  note: null,
-  completed: "Completed",
-  "at-risk": "At risk",
-  blocked: "Blocked",
-  paused: "Paused",
-  postponed: "Postponed",
-};
+export function toneSrLabel(tone: GridTone, locale: AppLocale = "en"): string | null {
+  const tCommon = createTranslatorFor(locale, "common");
+  const tSlides = createTranslatorFor(locale, "siteSlides");
+  switch (tone) {
+    case "neutral":
+    case "note":
+      return null;
+    case "completed":
+      return tSlides("rows.toneCompleted");
+    case "at-risk":
+      return tCommon("statuses.atRisk");
+    case "blocked":
+      return tCommon("statuses.blocked");
+    case "paused":
+      return tCommon("progress.paused");
+    case "postponed":
+      return tCommon("progress.postponed");
+  }
+}
 
 // A stage can repeat (e.g. Testing twice), so the key adds the occurrence index.
 function keyedStages(
@@ -98,7 +115,8 @@ function keyedStages(
 }
 
 function StageWatermark({ stageName }: { readonly stageName: string }) {
-  const tooltip = useHoverTooltip(stageName);
+  const locale = useAppLocale();
+  const tooltip = useHoverTooltip(stageDisplayName(stageName, locale));
   const Icon = STAGE_ICONS[stageName];
   if (!Icon) return null;
   return (
@@ -133,6 +151,7 @@ export function StageLegend({
 }: {
   readonly stageNames: readonly string[];
 }): JSX.Element | null {
+  const locale = useAppLocale();
   if (stageNames.length === 0) return null;
   return (
     <div
@@ -145,7 +164,7 @@ export function StageLegend({
         return (
           <span key={key} className="inline-flex items-center gap-1">
             <Icon aria-hidden="true" className="h-4 w-4" />
-            {stageName}
+            {stageDisplayName(stageName, locale)}
           </span>
         );
       })}

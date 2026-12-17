@@ -3,6 +3,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { logClientError } from "../../../../shared/lib/errors/client-error-reporting";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidateLeadForm } from "../../../../shared/lib/query/cache-keys";
@@ -28,10 +29,6 @@ import {
 } from "../../model/slide-grid-authors/slide-inline-edit";
 type SaveOperation = "saved" | "deleted";
 
-// A raw transport or input-validation payload is not actionable copy; curated
-// domain messages are kept by the shared mutation error policy.
-const SLIDE_SAVE_FAILURE_MESSAGE = "Slide save failed. Try again.";
-
 interface SlideDraftSaveMutation {
   readonly saveDraftSection: (
     section: ReportSectionReadModel,
@@ -49,6 +46,7 @@ export function useSlideDraftSaveMutation({
   readonly refetchSection: () => Promise<unknown>;
   readonly onSaved: (sectionId: string) => void;
 }): SlideDraftSaveMutation {
+  const t = useTranslations("siteSlides");
   const trpc = useTRPC();
   const qc = useQueryClient();
   const ledger = useStoredDraftLedger();
@@ -77,7 +75,9 @@ export function useSlideDraftSaveMutation({
           invalidateLeadForm(qc, trpc);
           void refetchSection().catch(() => undefined);
           onSaved(section.reportSectionId);
-          toast.success(operation === "deleted" ? "Slide record deleted" : "Slide record saved");
+          toast.success(
+            operation === "deleted" ? t("inlineEdit.toastDeleted") : t("inlineEdit.toastSaved"),
+          );
         },
         onError: (err: unknown) => {
           if (!isConflictError(err)) {
@@ -88,19 +88,15 @@ export function useSlideDraftSaveMutation({
               procedure: "reports.saveDraft",
               reportSectionId: section.reportSectionId,
             });
-            toast.error(mutationErrorMessage(err, SLIDE_SAVE_FAILURE_MESSAGE));
+            toast.error(mutationErrorMessage(err, t("inlineEdit.toastSaveFailed")));
             return;
           }
           void refetchSection()
             .then(() => {
-              toast.error(
-                "This section was changed elsewhere. Reloaded the latest version — re-apply your slide edit and save again.",
-              );
+              toast.error(t("inlineEdit.toastConflictReloaded"));
             })
             .catch(() => {
-              toast.error(
-                "This section was changed elsewhere. Reload failed — refresh the page and re-apply your slide edit.",
-              );
+              toast.error(t("inlineEdit.toastConflictReloadFailed"));
             });
         },
       },
@@ -117,10 +113,13 @@ function useSlideInlineRecord(
   formData: MappedLeadForm | null,
   rowRef: GridRowEditableRef | null,
 ) {
+  const locale = useAppLocale();
   return useMemo(
     () =>
-      section && formData && rowRef ? resolveSlideInlineRecord(section, formData, rowRef) : null,
-    [formData, rowRef, section],
+      section && formData && rowRef
+        ? resolveSlideInlineRecord(section, formData, rowRef, locale)
+        : null,
+    [formData, rowRef, section, locale],
   );
 }
 

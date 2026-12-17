@@ -18,8 +18,13 @@ const buildLeadDeckModelMock = vi.hoisted(() =>
       section: unknown,
       foreignHealth: unknown,
       foreignContent: unknown,
-      showOwnerBadges: boolean,
-    ) => ({ section, foreignHealth, foreignContent, showOwnerBadges }),
+      options: boolean | { readonly showOwnerBadges?: boolean; readonly locale?: string },
+    ) => ({
+      section,
+      foreignHealth,
+      foreignContent,
+      showOwnerBadges: typeof options === "boolean" ? options : (options.showOwnerBadges ?? true),
+    }),
   ),
 );
 
@@ -264,7 +269,7 @@ describe("useLeadSlidesData report-key transitions", () => {
       }),
       [],
       foreignContent,
-      true,
+      { showOwnerBadges: true, locale: "en" },
     );
 
     rendered.rerender({ visibilityMode: "mine" });
@@ -281,7 +286,7 @@ describe("useLeadSlidesData report-key transitions", () => {
       }),
       [],
       [],
-      false,
+      { showOwnerBadges: false, locale: "en" },
     );
   });
 

@@ -1,5 +1,6 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import {
   attributedRecordAuthor,
   type SlideRecordAttribution,
@@ -90,6 +91,7 @@ function ownItemPlacements(
   section: ReportSectionReadModel,
   owner: ResolveAuthor,
   resolveProductKey: ResolveProductKey,
+  locale: AppLocale,
 ): readonly RowPlacement[] {
   return section.items
     .filter((item) => hasText(item.text))
@@ -98,7 +100,7 @@ function ownItemPlacements(
         resolveProductKey(item.projectId),
         item.activityId,
         item.type === "current" ? "current" : "next",
-        buildOwnItemRow(item, owner(item), index),
+        buildOwnItemRow(item, owner(item), index, locale),
       ),
     );
 }
@@ -107,6 +109,7 @@ function ownRiskPlacements(
   section: ReportSectionReadModel,
   owner: ResolveAuthor,
   resolveProductKey: ResolveProductKey,
+  locale: AppLocale,
 ): readonly RowPlacement[] {
   return section.risks
     .filter((risk) => hasText(risk.risk))
@@ -115,7 +118,7 @@ function ownRiskPlacements(
         resolveProductKey(risk.projectId),
         risk.activityId,
         "risks",
-        buildOwnRiskRow(risk, owner(risk), index),
+        buildOwnRiskRow(risk, owner(risk), index, locale),
       ),
     );
 }
@@ -124,6 +127,7 @@ function ownDecisionPlacements(
   section: ReportSectionReadModel,
   owner: ResolveAuthor,
   resolveProductKey: ResolveProductKey,
+  locale: AppLocale,
 ): readonly RowPlacement[] {
   return section.decisions
     .filter((decision) => hasText(decision.text))
@@ -132,7 +136,7 @@ function ownDecisionPlacements(
         resolveProductKey(decision.productId),
         decision.activityId,
         "decisions",
-        buildOwnDecisionRow(decision, owner(decision), index),
+        buildOwnDecisionRow(decision, owner(decision), index, locale),
       ),
     );
 }
@@ -162,17 +166,18 @@ export function collectCells(input: {
   readonly foreignRows: readonly ForeignGridRow[];
   readonly knownProductIds: ReadonlySet<string>;
   readonly sharedCardId: string;
+  readonly locale?: AppLocale;
 }): CollectedCells {
-  const { section, owner, foreignRows, knownProductIds, sharedCardId } = input;
+  const { section, owner, foreignRows, knownProductIds, sharedCardId, locale = "en" } = input;
   const recordOwner: ResolveAuthor = (record) =>
     input.recordAttribution ? attributedRecordAuthor(record, input.recordAttribution) : owner;
   const resolveProductKey: ResolveProductKey = (productId) =>
     productId != null && knownProductIds.has(productId) ? productId : sharedCardId;
 
   const placements = [
-    ...ownItemPlacements(section, recordOwner, resolveProductKey),
-    ...ownRiskPlacements(section, recordOwner, resolveProductKey),
-    ...ownDecisionPlacements(section, recordOwner, resolveProductKey),
+    ...ownItemPlacements(section, recordOwner, resolveProductKey, locale),
+    ...ownRiskPlacements(section, recordOwner, resolveProductKey, locale),
+    ...ownDecisionPlacements(section, recordOwner, resolveProductKey, locale),
     ...foreignPlacements(foreignRows, knownProductIds),
   ];
 

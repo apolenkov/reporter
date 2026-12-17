@@ -4,6 +4,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import type { ReactNode, RefObject } from "react";
 import { useState } from "react";
 
+import { useAppLocale } from "../../../../i18n/provider";
 import {
   type DecisionEntry,
   type KanbanItem,
@@ -115,6 +116,7 @@ function useInlineEditCommands({
   canInlineEdit,
   refetchSection,
 }: UseSlideInlineEditorArgs) {
+  const locale = useAppLocale();
   const [inlineEdit, setInlineEdit] = useState<ScopedRecordRef>(null);
   const [pendingDeleteRef, setPendingDeleteRef] = useState<ScopedRecordRef>(null);
   // Refs belong to the section that opened them; reset on section change.
@@ -154,7 +156,7 @@ function useInlineEditCommands({
 
   function handleRowActivate(ref: GridRowEditableRef) {
     if (isPending || !canInlineEdit || section === null || formData === null) return;
-    if (resolveSlideInlineRecord(section, formData, ref) === null) return;
+    if (resolveSlideInlineRecord(section, formData, ref, locale) === null) return;
     setInlineEdit({ sectionId: section.reportSectionId, ref });
   }
 

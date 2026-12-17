@@ -10,6 +10,7 @@ vi.mock("@sentry/nextjs", () => ({
 
 import * as Sentry from "@sentry/nextjs";
 
+import { I18nProvider } from "../i18n/provider";
 import ErrorBoundary from "./error";
 
 function makeError(message = "Test error"): Error & { digest?: string } {
@@ -52,5 +53,16 @@ describe("ErrorBoundary — error.tsx", () => {
       "data-slot",
       "button",
     );
+  });
+
+  it("renders Russian recovery copy when the active locale is ru", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <ErrorBoundary error={makeError()} reset={vi.fn()} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Что-то пошло не так");
+    expect(screen.getByRole("button", { name: "Попробовать снова" })).toBeInTheDocument();
   });
 });

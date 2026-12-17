@@ -1,0 +1,163 @@
+{
+  "brand": {
+    "name": "Weekly Report",
+    "word": "WEEKLY",
+    "strong": "REPORT"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "description": "An unexpected error interrupted this page. Try again to continue.",
+    "tryAgain": "Try again",
+    "boundaryToast": "The page hit an unexpected error.",
+    "boundaryTitle": "We hit an error.",
+    "boundaryDescription": "An unexpected error interrupted this page. Your data is safe.",
+    "sessionTitle": "Could not verify your session.",
+    "sessionDescription": "WeeklyReport could not load your account. Your data is safe.",
+    "retrying": "Retrying…",
+    "updatingAccess": "Updating access…"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This page does not exist or has been moved.",
+    "goHome": "Go to home"
+  },
+  "authError": {
+    "title": "Authentication Error",
+    "returnAria": "Return to login page",
+    "returnLabel": "Return to Login",
+    "fallback": "Sign-in could not be completed. Return to the login page and try again, or contact your administrator if it keeps happening.",
+    "reasons": {
+      "invalid_assertion": "The SSO response was invalid. Please try again.",
+      "session_expired": "Your session has expired. Please sign in again.",
+      "unauthorized": "You do not have access to this resource."
+    }
+  },
+  "login": {
+    "subtitle": "Status Reporting System",
+    "heading": "Sign in",
+    "sessionError": "Sign-in status could not be verified. Refresh the page to try again.",
+    "secureSignIn": "Secure organization sign-in",
+    "resumingAs": "Resuming as {role} · pick a different role below",
+    "devModeDefault": "Dev mode · default role: admin · or pick a role below",
+    "enterApplication": "Enter Application",
+    "signIn": "Sign in",
+    "enterAsUser": "Enter application as {name} ({role})",
+    "enterAsAdmin": "Enter application as admin",
+    "lastSession": "Last session: <strong>{name}</strong> <roleSpan>· {role}</roleSpan>",
+    "signInAs": "Sign in as",
+    "signInAsHeading": "Sign in as:",
+    "version": "v{version}"
+  },
+  "landing": {
+    "taglines": {
+      "pulse": "Your portfolio's pulse, distilled.",
+      "signal": "Every project. One clear signal.",
+      "effortless": "Status reporting, finally effortless.",
+      "oneView": "From scattered updates to one view.",
+      "progress": "Your team's progress, at a glance."
+    }
+  },
+  "forbidden": {
+    "title": "Page unavailable for your role",
+    "bodyWithRoles": "You do not have access to this page. It is available to the {roles} role only; your home page lists what your role can open.",
+    "bodyNoRoles": "You do not have access to this page. Your home page lists what your role can open.",
+    "or": " or ",
+    "goHome": "Go to my home page"
+  },
+  "roleSwitcher": {
+    "triggerLabel": "Switch development role",
+    "loginAs": "Login as…",
+    "loading": "Loading…",
+    "retryLoading": "Retry loading users",
+    "dataLabel": "Data",
+    "logout": "Logout",
+    "logoutFailed": "Logout failed — still signed in. Check the API and try again.",
+    "reseedFailed": "Reseed failed: {message}",
+    "resetTitle": "Reset development data?",
+    "resetDescription": "Wipe and reseed the {variant} dataset. Current development data will be deleted.",
+    "resetConfirm": "Wipe + reseed",
+    "selectedDataset": "selected",
+    "roleGroup": "{role} ({count})",
+    "resetActions": {
+      "minimal": "Wipe + reseed (minimal)",
+      "demo": "Wipe + reseed (demo)",
+      "full": "Wipe + reseed (full)",
+      "stress": "Wipe + reseed (stress)"
+    }
+  },
+  "search": {
+    "placeholder": "Search…",
+    "scopeAll": "Search reports and products",
+    "scopeReports": "Search reports",
+    "searching": "Searching…",
+    "searchingAria": "Searching reports",
+    "failed": "Search failed",
+    "noResults": "No results found",
+    "tryDifferent": "Try a different search.",
+    "resultsAria": "Search results",
+    "omissionsAria": "Records search leaves out",
+    "destinationUnavailable": "Destination unavailable",
+    "badges": {
+      "item": "Task",
+      "itemAria": "Task match",
+      "risk": "Risk",
+      "riskAria": "Risk match",
+      "decision": "Decision",
+      "decisionAria": "Decision match",
+      "project": "Product",
+      "projectAria": "Product match"
+    }
+  },
+  "tabs": {
+    "searchPlaceholder": "Search…",
+    "searchAria": "Search",
+    "filterAria": "Filter"
+  },
+  "settings": {
+    "saved": "{label} saved",
+    "revalidationFailed": "Saved, but the landing page cache may be stale — revalidation failed."
+  },
+  "pdf": {
+    "pageTitle": "PDF exports",
+    "disabledReason": "Publish or re-publish the report to export PDF.",
+    "disabledCaption": "Available after publish",
+    "recoveryMessage": "Recovery required — export outcome unknown",
+    "openPdfExports": "Open PDF exports",
+    "exportPdf": "Export PDF",
+    "exportUnavailable": "Export PDF unavailable",
+    "downloadPdf": "Download PDF",
+    "startFailed": "Failed to start PDF export",
+    "statusUnavailable": "PDF export status is no longer available. Please try again.",
+    "statusCheckFailed": "PDF export status check failed",
+    "exportFailed": "PDF export failed. Please try again.",
+    "ready": "PDF ready",
+    "recoveryAria": "PDF export recovery",
+    "failedTitle": "Failed exports",
+    "failedDescription": "PDF exports that did not finish are listed here. Retry starts a fresh attempt.",
+    "loadedMore": "{count} loaded · more available",
+    "loadingAria": "Loading PDF export recovery list",
+    "loadFailed": "Failed to load recovery list: {message}",
+    "refreshFailed": "Failed to refresh or load more exports: {message}",
+    "empty": "No failed exports. Every PDF export has finished.",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "retrying": "Retrying…",
+    "retryAria": "Retry PDF export {jobId}",
+    "statusFailed": "Failed",
+    "statusRecoveryRequired": "Recovery required",
+    "columns": {
+      "job": "Job",
+      "report": "Report",
+      "status": "Status",
+      "generation": "Generation",
+      "requestedBy": "Requested by",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "toastRetried": "Export {jobId} advanced to a fresh generation.",
+    "toastAlreadyAdvanced": "Export {jobId} already advanced; list refreshed.",
+    "toastNotEligible": "Export {jobId} is not eligible for retry.",
+    "toastRetryFailed": "Recovery retry failed: {message}",
+    "footer": "<link>Exports are generated from a report</link>. Open one and choose Export PDF."
+  }
+}

@@ -11,6 +11,7 @@ import { type PdfExportJob, pdfExportJobSchema } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
@@ -388,5 +389,33 @@ describe("ExportPdfButton", () => {
     await waitFor(() => {
       expect(screen.queryByRole("link", { name: "Download PDF" })).toBeNull();
     });
+  });
+
+  it("renders Russian button and disabled reason when the active locale is ru", () => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const { proxy } = createMockTRPC([
+      { path: ["pdfExport", "request"], mutation: true },
+      { path: ["pdfExport", "status"], query: () => COMPLETED_STATUS },
+    ]);
+    render(
+      <I18nProvider initialLocale="ru">
+        <QueryClientProvider client={qc}>
+          <TRPCProxyContext.Provider value={proxy}>
+            <ExportPdfButton reportId={REPORT_ID} periodStatus="open" />
+          </TRPCProxyContext.Provider>
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+
+    const button = screen.getByRole("button", { name: "Выгрузить PDF" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription(
+      "Опубликуйте отчёт или опубликуйте его повторно, чтобы выгрузить PDF.",
+    );
+    expect(screen.getByTestId("export-pdf-disabled-caption")).toHaveTextContent(
+      "Доступно после публикации",
+    );
   });
 });

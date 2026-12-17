@@ -1,12 +1,9 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { SlideReadinessItem, SlideTone } from "../section-slide-contracts";
-import {
-  describeCount,
-  NEEDS_WORK_STATUS,
-  readinessScore,
-  statusTone,
-} from "../section-slide-model-helpers";
+import { NEEDS_WORK_STATUS, readinessScore, statusTone } from "../section-slide-model-helpers";
 import type { SectionProductProjection } from "./section-slide-product-projection";
 
 export interface SectionSlideHealth {
@@ -17,22 +14,29 @@ export interface SectionSlideHealth {
   readonly readiness: SlideReadinessItem[];
 }
 
-function scopeReadiness(productCount: number): SlideReadinessItem {
+function scopeReadiness(productCount: number, locale: AppLocale): SlideReadinessItem {
+  const t = createTranslatorFor(locale, "siteSlides");
   return {
     id: "scope",
-    label: "Scope",
+    label: t("readiness.scope"),
     status: productCount > 0 ? "ready" : NEEDS_WORK_STATUS,
-    detail: productCount > 0 ? describeCount(productCount, "product") : "No product scope",
+    detail:
+      productCount > 0
+        ? t("readiness.countProduct", { count: productCount })
+        : t("readiness.noProductScope"),
     required: true,
   };
 }
 
-function trafficReadiness(hasProjectStatuses: boolean): SlideReadinessItem {
+function trafficReadiness(hasProjectStatuses: boolean, locale: AppLocale): SlideReadinessItem {
+  const t = createTranslatorFor(locale, "siteSlides");
   return {
     id: "traffic",
-    label: "Traffic lights",
+    label: t("readiness.traffic"),
     status: hasProjectStatuses ? "ready" : NEEDS_WORK_STATUS,
-    detail: hasProjectStatuses ? "Every product has a status" : "Add status to every product",
+    detail: hasProjectStatuses
+      ? t("readiness.everyProductHasStatus")
+      : t("readiness.addStatusToEveryProduct"),
     required: true,
   };
 }
@@ -42,17 +46,20 @@ function recordReadiness({
   label,
   count,
   emptyDetail,
+  locale,
 }: {
   readonly id: string;
   readonly label: string;
   readonly count: number;
   readonly emptyDetail: string;
+  readonly locale: AppLocale;
 }): SlideReadinessItem {
+  const t = createTranslatorFor(locale, "siteSlides");
   return {
     id,
     label,
     status: count > 0 ? "ready" : NEEDS_WORK_STATUS,
-    detail: count > 0 ? describeCount(count, "item") : emptyDetail,
+    detail: count > 0 ? t("readiness.countItem", { count }) : emptyDetail,
     required: true,
   };
 }
@@ -66,42 +73,52 @@ function riskReadinessStatus(
   return "optional";
 }
 
-function riskReadinessDetail(riskCount: number, hasRiskSignal: boolean): string {
-  if (riskCount > 0) return describeCount(riskCount, "risk");
-  if (hasRiskSignal) return "Explain the red or yellow signal";
-  return "No active risk signal";
+function riskReadinessDetail(riskCount: number, hasRiskSignal: boolean, locale: AppLocale): string {
+  const t = createTranslatorFor(locale, "siteSlides");
+  if (riskCount > 0) return t("readiness.countRisk", { count: riskCount });
+  if (hasRiskSignal) return t("readiness.explainRiskSignal");
+  return t("readiness.noActiveRiskSignal");
 }
 
-function riskReadiness(riskCount: number, hasRiskSignal: boolean): SlideReadinessItem {
+function riskReadiness(
+  riskCount: number,
+  hasRiskSignal: boolean,
+  locale: AppLocale,
+): SlideReadinessItem {
+  const t = createTranslatorFor(locale, "siteSlides");
   return {
     id: "risks",
-    label: "Risk story",
+    label: t("readiness.risks"),
     status: riskReadinessStatus(riskCount, hasRiskSignal),
-    detail: riskReadinessDetail(riskCount, hasRiskSignal),
+    detail: riskReadinessDetail(riskCount, hasRiskSignal, locale),
     required: hasRiskSignal,
   };
 }
 
-function priorityReadiness(priorityCount: number): SlideReadinessItem {
+function priorityReadiness(priorityCount: number, locale: AppLocale): SlideReadinessItem {
+  const t = createTranslatorFor(locale, "siteSlides");
   return {
     id: "priorities",
-    label: "Top priorities",
+    label: t("readiness.priorities"),
     status: priorityCount > 0 ? "ready" : NEEDS_WORK_STATUS,
     detail:
       priorityCount > 0
-        ? describeCount(priorityCount, "priority", "priorities")
-        : "Add at least one priority",
+        ? t("readiness.countPriority", { count: priorityCount })
+        : t("readiness.addAtLeastOnePriority"),
     required: true,
   };
 }
 
-function decisionReadiness(decisionCount: number): SlideReadinessItem {
+function decisionReadiness(decisionCount: number, locale: AppLocale): SlideReadinessItem {
+  const t = createTranslatorFor(locale, "siteSlides");
   return {
     id: "decisions",
-    label: "Decision context",
+    label: t("readiness.decisions"),
     status: decisionCount > 0 ? "ready" : "optional",
     detail:
-      decisionCount > 0 ? describeCount(decisionCount, "decision") : "No decision this period",
+      decisionCount > 0
+        ? t("readiness.countDecision", { count: decisionCount })
+        : t("readiness.noDecisionThisPeriod"),
     required: false,
   };
 }
@@ -126,30 +143,34 @@ function statusCounts(section: ReportSectionReadModel, projection: SectionProduc
 export function buildSectionSlideHealth(
   section: ReportSectionReadModel,
   projection: SectionProductProjection,
+  locale: AppLocale = "en",
 ): SectionSlideHealth {
+  const t = createTranslatorFor(locale, "siteSlides");
   const counts = statusCounts(section, projection);
   const hasProjectStatuses =
     section.projects.length > 0 &&
     section.projects.every((project) => project.trafficLight !== null);
   const hasRiskSignal = counts.blockedCount > 0 || counts.atRiskCount > 0;
   const readiness = [
-    scopeReadiness(projection.products.length),
-    trafficReadiness(hasProjectStatuses),
+    scopeReadiness(projection.products.length, locale),
+    trafficReadiness(hasProjectStatuses, locale),
     recordReadiness({
       id: "current",
-      label: "Current work",
+      label: t("readiness.current"),
       count: projection.currentItems.length,
-      emptyDetail: "Add at least one current item",
+      emptyDetail: t("readiness.addAtLeastOneCurrentItem"),
+      locale,
     }),
     recordReadiness({
       id: "next",
-      label: "Next focus",
+      label: t("readiness.next"),
       count: projection.nextItems.length,
-      emptyDetail: "Add next-period focus",
+      emptyDetail: t("readiness.addNextPeriodFocus"),
+      locale,
     }),
-    riskReadiness(projection.risks.length, hasRiskSignal),
-    priorityReadiness(projection.priorities.length),
-    decisionReadiness(projection.decisions.length),
+    riskReadiness(projection.risks.length, hasRiskSignal, locale),
+    priorityReadiness(projection.priorities.length, locale),
+    decisionReadiness(projection.decisions.length, locale),
   ];
   const toneCounts = {
     currentCount: projection.currentItems.length,

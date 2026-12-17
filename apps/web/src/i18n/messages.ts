@@ -9,6 +9,9 @@ import enLeadPeriod from "./messages/en/lead-period.json";
 import enLeadRecords from "./messages/en/lead-records.json";
 import enLeadShell from "./messages/en/lead-shell.json";
 import enNav from "./messages/en/nav.json";
+import enSite from "./messages/en/site.json";
+import enSitePrint from "./messages/en/site-print.json";
+import enSiteSlides from "./messages/en/site-slides.json";
 import ruCommon from "./messages/ru/common.json";
 import ruGuided from "./messages/ru/guided.json";
 import ruLeadBoard from "./messages/ru/lead-board.json";
@@ -19,6 +22,9 @@ import ruLeadPeriod from "./messages/ru/lead-period.json";
 import ruLeadRecords from "./messages/ru/lead-records.json";
 import ruLeadShell from "./messages/ru/lead-shell.json";
 import ruNav from "./messages/ru/nav.json";
+import ruSite from "./messages/ru/site.json";
+import ruSitePrint from "./messages/ru/site-print.json";
+import ruSiteSlides from "./messages/ru/site-slides.json";
 
 const ruMessages = {
   common: ruCommon,
@@ -31,6 +37,9 @@ const ruMessages = {
   leadErrors: ruLeadErrors,
   leadPeriod: ruLeadPeriod,
   leadShell: ruLeadShell,
+  site: ruSite,
+  sitePrint: ruSitePrint,
+  siteSlides: ruSiteSlides,
 } as const;
 
 export type Messages = typeof ruMessages;
@@ -50,6 +59,9 @@ const enMessages: MessageShape<Messages> = {
   leadErrors: enLeadErrors,
   leadPeriod: enLeadPeriod,
   leadShell: enLeadShell,
+  site: enSite,
+  sitePrint: enSitePrint,
+  siteSlides: enSiteSlides,
 };
 
 export const messagesByLocale: Readonly<Record<AppLocale, Messages>> = {

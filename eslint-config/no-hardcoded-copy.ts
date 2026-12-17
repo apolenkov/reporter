@@ -244,4 +244,13 @@ export const TRANSLATED_UI_SCOPE = [
   "apps/web/src/features/period/ui/report-history-toolbar/sdlc-product-card.tsx",
   "apps/web/src/features/period/model/retained-draft-source.ts",
   "apps/web/src/features/period/model/use-lead-form-fill-from/**/*.{ts,tsx}",
+  "apps/web/src/app/*.tsx",
+  "apps/web/src/app/login-page-roles/**/*.{ts,tsx}",
+  "apps/web/src/app/auth/**/*.{ts,tsx}",
+  "apps/web/src/app/print/**/*.{ts,tsx}",
+  "apps/web/src/app/(app)/pdf-exports/**/*.{ts,tsx}",
+  "apps/web/src/features/landing/**/*.{ts,tsx}",
+  "apps/web/src/features/slides/**/*.{ts,tsx}",
+  "apps/web/src/features/pdf-export/**/*.{ts,tsx}",
+  "apps/web/src/shared/**/*.{ts,tsx}",
 ] as const;

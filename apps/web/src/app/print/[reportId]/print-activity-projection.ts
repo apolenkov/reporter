@@ -12,6 +12,8 @@ import {
   initialsFromName,
   trafficToProductStatus,
 } from "../../../features/report-sections/model/weekly-report-groupers/weekly-report-groupers";
+import type { AppLocale } from "../../../i18n/config";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { activityDisplayTitle } from "../../../shared/lib/activity/activity-display";
 
 type Section = WeeklyReportReadModel["leadSections"][number];
@@ -109,6 +111,7 @@ function addPresentation(
   accumulator: ActivityAccumulator,
   section: Section,
   activityId: string,
+  fallbackActivityName: string,
 ): ActivityAccumulator {
   if (
     accumulator.presentations.some(
@@ -126,7 +129,7 @@ function addPresentation(
         reportSectionId: section.reportSectionId,
         authorId: section.authorId,
         authorName: section.authorName,
-        title: activity ? activityDisplayTitle(activity) : "Activity",
+        title: activity ? activityDisplayTitle(activity) : fallbackActivityName,
         note: activity?.note ?? null,
       },
     ],
@@ -160,7 +163,9 @@ function mapRisk(
   section: Section,
   activityName: string,
   risk: Section["risks"][number],
+  locale: AppLocale,
 ): PrintActivityRisk {
+  const t = createTranslatorFor(locale, "sitePrint");
   const owner = initialsFromName(section.authorName);
   return {
     id: requireId(risk),
@@ -168,7 +173,11 @@ function mapRisk(
     stage: activityName,
     owner,
     severity: risk.severity,
-    text: `${risk.risk} — Impact: ${risk.impact} — Mitigation: ${risk.mitigation}`,
+    text: t("activity.riskSummary", {
+      risk: risk.risk,
+      impact: risk.impact,
+      mitigation: risk.mitigation,
+    }),
     problem: risk.risk,
     impact: risk.impact,
     mitigation: risk.mitigation,
@@ -199,14 +208,17 @@ function mapDecision(
 function accumulateSection(
   activities: ReadonlyMap<string, ActivityAccumulator>,
   section: Section,
+  locale: AppLocale,
 ): ReadonlyMap<string, ActivityAccumulator> {
+  const t = createTranslatorFor(locale, "sitePrint");
+  const fallbackActivityName = t("activity.fallbackName");
   const result = new Map(activities);
   const activityById = new Map(
     section.activities.map((activity) => [activity.activityId, activity]),
   );
   const activityTitle = (activityId: string): string => {
     const activity = activityById.get(activityId);
-    return activity ? activityDisplayTitle(activity) : "Activity";
+    return activity ? activityDisplayTitle(activity) : fallbackActivityName;
   };
   const update = (
     activityId: string,
@@ -215,7 +227,10 @@ function accumulateSection(
     const current = result.get(activityId) ?? createAccumulator(activityId);
     result.set(
       activityId,
-      addContributor(apply(addPresentation(current, section, activityId)), section),
+      addContributor(
+        apply(addPresentation(current, section, activityId, fallbackActivityName)),
+        section,
+      ),
     );
   };
 
@@ -241,7 +256,7 @@ function accumulateSection(
     if (activityId == null) return;
     update(activityId, (current) => ({
       ...current,
-      risks: [...current.risks, mapRisk(section, activityTitle(activityId), risk)],
+      risks: [...current.risks, mapRisk(section, activityTitle(activityId), risk, locale)],
     }));
   });
   section.decisions.forEach((decision, index) => {
@@ -260,16 +275,18 @@ function accumulateSection(
 
 export function buildPrintActivityReports(
   sections: WeeklyReportReadModel["leadSections"],
+  locale: AppLocale = "en",
 ): readonly PrintActivityReport[] {
+  const fallbackActivityName = createTranslatorFor(locale, "sitePrint")("activity.fallbackName");
   const accumulated = sections.reduce<ReadonlyMap<string, ActivityAccumulator>>(
-    (activities, section) => accumulateSection(activities, section),
+    (activities, section) => accumulateSection(activities, section, locale),
     new Map(),
   );
   return [...accumulated.values()].map((activity) => {
     const titles = [...new Set(activity.presentations.map((presentation) => presentation.title))];
     return {
       id: activity.id,
-      name: titles.length === 1 ? (titles[0] ?? "Activity") : "Activity",
+      name: titles.length === 1 ? (titles[0] ?? fallbackActivityName) : fallbackActivityName,
       status: trafficToProductStatus(activity.status),
       contributors: activity.contributors,
       presentations: activity.presentations,

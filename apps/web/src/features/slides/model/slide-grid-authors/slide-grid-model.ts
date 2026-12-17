@@ -1,6 +1,8 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { aggregateTrafficLight } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { CrossAuthorContentRow } from "../../../report-sections";
 import type { SlideRecordAttribution } from "../slide-record-attribution/slide-record-attribution";
 import { buildAuthorRoster } from "./slide-grid-authors";
@@ -27,7 +29,10 @@ export type {
 // Shared is a pseudo-card for cross-product content; product scoping excludes
 // this id from product chips.
 export const SHARED_CARD_ID = "cross-product";
-export const SHARED_CARD_NAME = "Shared context";
+export function sharedCardName(locale: AppLocale = "en"): string {
+  return createTranslatorFor(locale, "siteSlides")("subsection.sharedContext");
+}
+export const SHARED_CARD_NAME = sharedCardName("en");
 
 export interface SlideGridModel {
   // Legend order is owner first, then foreign authors by name.
@@ -55,6 +60,7 @@ export interface SlideGridInput {
   readonly foreign?: readonly CrossAuthorContentRow[];
   // Mine already names the selected owner in the slide header.
   readonly showOwnerBadges?: boolean;
+  readonly locale?: AppLocale;
 }
 
 function uniqueProducts(
@@ -74,12 +80,15 @@ interface ProductLookup {
   readonly productNameById: ReadonlyMap<string, string>;
 }
 
-function deriveProductLookup(section: ReportSectionReadModel): ProductLookup {
+function deriveProductLookup(
+  section: ReportSectionReadModel,
+  resolvedSharedCardName: string,
+): ProductLookup {
   const realProducts = uniqueProducts(section.projects);
   const knownProductIds = new Set(realProducts.map((p) => p.projectId));
   const productNameById = new Map<string, string>([
     ...realProducts.map((p) => [p.projectId, p.projectName] as readonly [string, string]),
-    [SHARED_CARD_ID, SHARED_CARD_NAME],
+    [SHARED_CARD_ID, resolvedSharedCardName],
     ...section.referencedProjects.map(
       (p) => [p.projectId, p.projectName] as readonly [string, string],
     ),
@@ -137,21 +146,26 @@ function buildHeaderSummary(
 
 // Own rows carry the section author; Everyone-mode foreign rows keep real author identity.
 export function buildSlideGridModel(input: SlideGridInput): SlideGridModel {
-  const { section, foreign = [] } = input;
+  const { section, foreign = [], locale = "en" } = input;
+  const resolvedSharedCardName = sharedCardName(locale);
   const productStatuses = input.productStatuses ?? new Map<string, SlideTrafficStatus>();
 
   const roster = buildAuthorRoster(section, foreign);
   const authors = input.recordAttribution?.authors ?? roster.authors;
   const authorOrder = new Map(authors.map((author, index) => [author.id, index]));
-  const { realProducts, knownProductIds, productNameById } = deriveProductLookup(section);
+  const { realProducts, knownProductIds, productNameById } = deriveProductLookup(
+    section,
+    resolvedSharedCardName,
+  );
 
   const { productLevel, activityCells } = collectCells({
     section,
     owner: roster.owner,
     recordAttribution: input.recordAttribution,
-    foreignRows: buildForeignRows(foreign),
+    foreignRows: buildForeignRows(foreign, locale),
     knownProductIds,
     sharedCardId: SHARED_CARD_ID,
+    locale,
   });
   const activityHomeById = buildActivityHomeById(section, knownProductIds);
 
@@ -162,13 +176,14 @@ export function buildSlideGridModel(input: SlideGridInput): SlideGridModel {
     activityHomeById,
     authorOrder,
     sharedCardId: SHARED_CARD_ID,
+    locale,
   });
   const { realCards, products } = deriveProductCards({
     realProducts,
     subsectionsByProduct,
     productStatuses,
     sharedCardId: SHARED_CARD_ID,
-    sharedCardName: SHARED_CARD_NAME,
+    sharedCardName: resolvedSharedCardName,
   });
 
   const priorityStrip = buildPriorityStrip({
@@ -178,7 +193,7 @@ export function buildSlideGridModel(input: SlideGridInput): SlideGridModel {
     productNameById,
     activityHomeById,
     sharedCardId: SHARED_CARD_ID,
-    sharedCardName: SHARED_CARD_NAME,
+    sharedCardName: resolvedSharedCardName,
   });
 
   return {

@@ -1,8 +1,8 @@
 "use client";
 
-import type { RefObject } from "react";
-import type { JSX } from "react";
+import type { JSX, RefObject } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { DecisionEditDialog } from "../../../period";
 import type { DecisionEntry, KanbanItem, RiskEntry } from "../../../report-sections";
@@ -59,6 +59,7 @@ export function getActiveDecisionRecord(
 }
 
 export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): JSX.Element {
+  const t = useTranslations("siteSlides");
   const { inlineEditRecord, pendingDeleteRecord } = props;
   // The three edit dialogs differ only in the record they bind; catalogs and
   // cancel/delete wiring are identical for all of them.
@@ -79,7 +80,7 @@ export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): 
           aria-busy="true"
           className="fixed bottom-4 left-1/2 z-[var(--layer-toast)] -translate-x-1/2 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-xs font-semibold text-[var(--color-foreground)] shadow-lg"
         >
-          Saving slide changes…
+          {t("inlineEdit.savingStatus")}
         </div>
       )}
       <InlineItemDialog
@@ -104,7 +105,7 @@ export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): 
       <ConfirmDeleteDialog
         isPending={props.isPending}
         open={pendingDeleteRecord !== null}
-        title={pendingDeleteRecord?.deleteTitle ?? "Delete record?"}
+        title={pendingDeleteRecord?.deleteTitle ?? t("inlineEdit.deleteRecordFallback")}
         preview={pendingDeleteRecord?.deletePreview ?? ""}
         subtitle={pendingDeleteRecord?.deleteSubtitle}
         onConfirm={props.onConfirmDelete}

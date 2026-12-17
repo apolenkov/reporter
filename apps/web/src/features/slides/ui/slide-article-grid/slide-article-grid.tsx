@@ -2,10 +2,12 @@ import { type TrafficLightStatus, trafficLightToCanonical } from "@weeklyreport/
 import { AlertTriangle, ArrowRight, Box, CornerDownRight, FileText, Target } from "lucide-react";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusDotClassName, statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { columnsRowCount } from "../../model/slide-grid-authors/slide-grid-cells";
 import type {
   GridAuthor,
+  GridColumnKey,
   SlideTrafficStatus,
 } from "../../model/slide-grid-authors/slide-grid-model";
 import type {
@@ -13,47 +15,51 @@ import type {
   GridSubsection,
 } from "../../model/slide-grid-authors/slide-grid-products";
 import { SLIDE_GRID_CLASS } from "../slide-layout/slide-layout";
-import { SLIDE_PRODUCT_STATUS_PRESENTATION } from "../slide-layout/slide-product-status";
+import {
+  SLIDE_PRODUCT_STATUS_PRESENTATION,
+  slideProductStatusLabel,
+} from "../slide-layout/slide-product-status";
 import { SlideCell, type SlideRowActivateHandler } from "./slide-article-rows";
 
 // Desktop columns align across every subsection; mobile reads the same cells in order.
-const COLUMNS = [
+const COLUMNS: readonly {
+  readonly key: GridColumnKey;
+  readonly icon: typeof Target;
+  readonly accent: string;
+}[] = [
   {
-    key: "current" as const,
-    label: "Current work",
+    key: "current",
     icon: Target,
     accent: "text-[var(--color-primary)] border-[var(--color-primary)]",
   },
   {
-    key: "next" as const,
-    label: "Next focus",
+    key: "next",
     icon: ArrowRight,
     accent: "text-[var(--color-foreground)] border-[var(--color-foreground)]",
   },
   {
-    key: "risks" as const,
-    label: "Risks",
+    key: "risks",
     icon: AlertTriangle,
     accent: "text-[var(--color-chip-at-risk-text)] border-[var(--color-status-dot-at-risk)]",
   },
   {
-    key: "decisions" as const,
-    label: "Decisions",
+    key: "decisions",
     icon: FileText,
     accent: "text-[var(--color-decisions-accent)] border-[var(--color-decisions-accent)]",
   },
 ];
 
 export function SlideColumnHeaderRow(): JSX.Element {
+  const t = useTranslations("siteSlides");
   return (
     <div className={`hidden sm:grid ${SLIDE_GRID_CLASS}`} data-testid="slide-column-headers">
-      {COLUMNS.map(({ key, label, icon: Icon, accent }) => (
+      {COLUMNS.map(({ key, icon: Icon, accent }) => (
         <span
           key={key}
           className={`flex items-center gap-1.5 border-b-2 pb-1 text-xs font-semibold ${accent}`}
         >
           <Icon aria-hidden="true" className="h-3.5 w-3.5" />
-          {label}
+          {t(`columns.${key}`)}
         </span>
       ))}
     </div>
@@ -61,6 +67,7 @@ export function SlideColumnHeaderRow(): JSX.Element {
 }
 
 function StatusDot({ status }: { readonly status: SlideTrafficStatus }) {
+  const locale = useAppLocale();
   if (status == null) return null;
   const canonical = trafficLightToCanonical(status);
   return (
@@ -69,12 +76,13 @@ function StatusDot({ status }: { readonly status: SlideTrafficStatus }) {
         aria-hidden="true"
         className={`mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full align-middle ${statusDotClassName(canonical)}`}
       />
-      <span className="sr-only">{statusLabel(canonical, "screen")}</span>
+      <span className="sr-only">{statusLabel(canonical, "screen", locale)}</span>
     </>
   );
 }
 
 function ProductStatusMark({ status }: { readonly status: TrafficLightStatus }) {
+  const locale = useAppLocale();
   const presentation = SLIDE_PRODUCT_STATUS_PRESENTATION[status];
   const Icon = presentation.Icon;
   // role="img" takes its name from aria-label only; a second hidden copy of
@@ -82,7 +90,7 @@ function ProductStatusMark({ status }: { readonly status: TrafficLightStatus }) 
   return (
     <span
       role="img"
-      aria-label={presentation.label}
+      aria-label={slideProductStatusLabel(status, locale)}
       className="inline-flex h-4 w-4 shrink-0 items-center justify-center"
     >
       <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -91,6 +99,7 @@ function ProductStatusMark({ status }: { readonly status: TrafficLightStatus }) 
 }
 
 function SubsectionHeader({ subsection }: { readonly subsection: GridSubsection }) {
+  const t = useTranslations("siteSlides");
   if (subsection.kind === "product-level") {
     return (
       <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
@@ -108,8 +117,9 @@ function SubsectionHeader({ subsection }: { readonly subsection: GridSubsection 
         {subsection.name}
         {subsection.linkedProducts.length > 0 && (
           <span className="ml-1.5 min-w-0 break-words font-normal normal-case tracking-normal">
-            Linked products:{" "}
-            {subsection.linkedProducts.map((product) => product.productName).join(", ")}
+            {t("subsection.linkedProducts", {
+              names: subsection.linkedProducts.map((product) => product.productName).join(", "),
+            })}
           </span>
         )}
       </div>
@@ -131,6 +141,7 @@ function SubsectionRow({
   readonly authorsById: ReadonlyMap<string, GridAuthor>;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
 }) {
+  const t = useTranslations("siteSlides");
   // A record-less subsection (status-only project) collapses to its header —
   // a 4-column row of em-dashes says nothing the status dot doesn't.
   const empty = columnsRowCount(subsection.columns) === 0;
@@ -139,7 +150,8 @@ function SubsectionRow({
       <SubsectionHeader subsection={subsection} />
       {!empty && (
         <div className={`grid ${SLIDE_GRID_CLASS} mt-1.5`}>
-          {COLUMNS.map(({ key, label, icon: Icon, accent }) => {
+          {COLUMNS.map(({ key, icon: Icon, accent }) => {
+            const label = t(`columns.${key}`);
             // On a phone an empty cell drops its heading and shows one
             // "No <label>" line instead of a ruled heading above a lone dash.
             const cellEmpty = subsection.columns[key].length === 0;
@@ -156,6 +168,7 @@ function SubsectionRow({
                   authorsById={authorsById}
                   showStages={subsection.showStages}
                   label={label}
+                  columnKey={key}
                   onRowActivate={onRowActivate}
                 />
               </div>
@@ -179,6 +192,7 @@ export function SlideProductCard({
   readonly authorsById: ReadonlyMap<string, GridAuthor>;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
 }): JSX.Element {
+  const t = useTranslations("siteSlides");
   if (card.noData) {
     return (
       <div
@@ -186,7 +200,7 @@ export function SlideProductCard({
         className="flex flex-col items-start gap-1 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] px-4 py-2.5 text-sm text-[var(--color-muted-foreground)] sm:flex-row sm:items-center sm:gap-2"
       >
         <span className="min-w-0 break-words font-medium sm:truncate">{card.name}</span>
-        <span className="text-xs">no status for this period</span>
+        <span className="text-xs">{t("empty.noStatusForPeriod")}</span>
       </div>
     );
   }
