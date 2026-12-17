@@ -11,6 +11,9 @@ import {
 } from "lucide-react";
 import type { JSX } from "react";
 import { toast } from "sonner";
+
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 const stages = {
   Planning: Calendar,
   Analysis: Search,
@@ -22,24 +25,29 @@ const stages = {
 };
 
 export function StageIcon({ name }: { readonly name: string }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  const displayName = stageDisplayName(name, locale);
   const Icon = Object.hasOwn(stages, name) ? stages[name as keyof typeof stages] : Layers;
   return (
-    <Icon role="img" aria-label={`Stage: ${name}`} className="size-4">
-      <title>{name}</title>
+    <Icon role="img" aria-label={t("sh.sl", { name: displayName })} className="size-4">
+      <title>{displayName}</title>
     </Icon>
   );
 }
 export function StageLegend(): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   return (
     <div
       role="group"
-      aria-label="Stage legend"
+      aria-label={t("rec.sl")}
       className="flex flex-wrap gap-x-4 gap-y-1 py-2 text-xs text-muted-foreground"
     >
       {Object.keys(stages).map((name) => (
         <span key={name} className="inline-flex items-center gap-1">
           <StageIcon name={name} />
-          {name}
+          {stageDisplayName(name, locale)}
         </span>
       ))}
     </div>
@@ -54,19 +62,21 @@ export function StageToggles({
   readonly selected: readonly string[];
   readonly onChange: (names: string[]) => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   return (
     <ToggleGroup
       type="multiple"
-      aria-label="Stage"
+      aria-label={t("sh.st")}
       className="flex flex-wrap"
       value={[...selected]}
       onValueChange={(names) => {
         if (names.length > 0) onChange(names);
-        else toast.info("A record needs at least one stage.");
+        else toast.info(t("rec.ns"));
       }}
     >
       {[...new Set([...owned, ...selected])].map((name) => (
-        <IconToggle key={name} value={name} label={name}>
+        <IconToggle key={name} value={name} label={stageDisplayName(name, locale)}>
           <StageIcon name={name} />
         </IconToggle>
       ))}

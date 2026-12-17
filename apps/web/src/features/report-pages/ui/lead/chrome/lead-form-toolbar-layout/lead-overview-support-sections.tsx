@@ -3,6 +3,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { type JSX, useCallback } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { ActivityStatusPills, type CrossAuthorEntry } from "../../../../../period";
 import type {
   DraftPatch,
@@ -59,10 +60,11 @@ function OverviewStatusEditor({
   viewModel,
   actions,
 }: Pick<LeadOverviewSupportSectionsProps, "viewModel" | "actions">) {
+  const t = useTranslations("leadHeader");
   return (
     <details id="overview-status-editor" className="rounded-md border bg-card px-4 py-2">
       <summary className="min-h-11 cursor-pointer content-center font-semibold">
-        Set statuses
+        {t("toolbar.setStatuses")}
       </summary>
       <LeadFormSyncBridge.Pipeline />
       {viewModel.activityCards.map((card) => (

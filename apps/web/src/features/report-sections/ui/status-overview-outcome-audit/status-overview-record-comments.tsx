@@ -3,6 +3,7 @@
 import type { RecordCommentView } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { ReviewCommentList } from "../../../../shared/ui/feedback/review-comment-list";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 
@@ -17,12 +18,13 @@ export function TrackedWorkComments({
 }: {
   readonly item: StatusOverviewItem;
 }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   const comments: readonly RecordCommentView[] = item.comments;
   if (comments.length === 0) return null;
   return (
     <div data-testid={`tracked-work-comments-${item.key}`} className="flex flex-col gap-1.5">
       <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
-        Reviewer comments
+        {t("cm.rv")}
       </span>
       <ReviewCommentList comments={comments} />
     </div>

@@ -1,6 +1,9 @@
 import { ArrowDownUp } from "lucide-react";
 import type { JSX } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { DeleteIcon, EditIcon } from "../../../../shared/ui/icons/action-icons";
 import { LockBadge } from "../../../../shared/ui/report-shell/lock-badge";
 import type { RiskEntry } from "../../../report-sections";
@@ -20,13 +23,16 @@ interface ToggleSeverityButtonProps {
 
 // productName can be blank for activity-parented rows; the "Unknown" placeholder
 // follows lead-surface-name-resolution and keeps labels from dangling ("Edit risk for ").
-export function riskDisplayName(risk: RiskEntry): string {
+export function riskDisplayName(risk: RiskEntry, locale: AppLocale = "en"): string {
   const name = risk.productName.trim();
-  return name === "" ? "Unknown" : name;
+  return name === "" ? createTranslatorFor(locale, "leadRecords")("review.riskCard.unknown") : name;
 }
 
 // Severity flips both ways from one control; the label states the destination.
 function ToggleSeverityButton({ risk, isBlocked, onToggleSeverity }: ToggleSeverityButtonProps) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
+  const name = riskDisplayName(risk, locale);
   return (
     <button
       type="button"
@@ -34,8 +40,8 @@ function ToggleSeverityButton({ risk, isBlocked, onToggleSeverity }: ToggleSever
       onClick={() => onToggleSeverity(risk)}
       aria-label={
         isBlocked
-          ? `Downgrade risk for ${riskDisplayName(risk)} to at risk`
-          : `Escalate risk for ${riskDisplayName(risk)} to blocked`
+          ? t("review.riskCard.downgrade", { name })
+          : t("review.riskCard.escalate", { name })
       }
     >
       <ArrowDownUp className="h-4 w-4" aria-hidden="true" />
@@ -62,6 +68,8 @@ export function RiskCardActions({
   onDelete,
   onToggleSeverity,
 }: RiskCardActionsProps): JSX.Element | null {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   if (locked) {
     return risk.foreign === true ? (
       <div className="ml-auto flex gap-1">
@@ -88,7 +96,7 @@ export function RiskCardActions({
         }
         data-completion-field={risk.impact.trim() ? "-risk-mitigation" : "-risk-impact"}
         onClick={() => onEdit(risk)}
-        aria-label={`Edit risk for ${riskDisplayName(risk)}`}
+        aria-label={t("review.riskCard.edit", { name: riskDisplayName(risk, locale) })}
       >
         <EditIcon />
       </button>
@@ -96,7 +104,7 @@ export function RiskCardActions({
         type="button"
         className={`${ACTION_BUTTON_CLASS} ${DESTRUCTIVE_ACTION_HOVER_CLASS}`}
         onClick={() => onDelete(risk.id)}
-        aria-label={`Delete risk for ${riskDisplayName(risk)}`}
+        aria-label={t("review.riskCard.delete", { name: riskDisplayName(risk, locale) })}
       >
         <DeleteIcon />
       </button>
@@ -110,20 +118,23 @@ interface RiskCardSummaryProps {
 
 // Risk prose and stage assignments are edited through the dialog.
 export function RiskCardSummary({ risk }: RiskCardSummaryProps): JSX.Element {
+  const t = useTranslations("leadRecords");
   return (
     <div className="space-y-2 text-sm text-[var(--color-foreground)]">
       <div>
         <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
-          Risk
+          {t("review.riskCard.risk")}
         </span>
         <div className="mt-0.5 break-words">
-          {risk.text || <em className="text-[var(--color-muted-foreground)]">— pending</em>}
+          {risk.text || (
+            <em className="text-[var(--color-muted-foreground)]">{t("review.riskCard.pending")}</em>
+          )}
         </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <div>
           <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
-            Impact
+            {t("review.riskCard.impact")}
           </span>
           <div className="mt-0.5 break-words text-[var(--color-muted-foreground)]">
             {risk.impact || "—"}
@@ -131,7 +142,7 @@ export function RiskCardSummary({ risk }: RiskCardSummaryProps): JSX.Element {
         </div>
         <div>
           <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
-            Mitigation
+            {t("review.riskCard.mitigation")}
           </span>
           <div className="mt-0.5 break-words text-[var(--color-muted-foreground)]">
             {risk.mitigation || "—"}

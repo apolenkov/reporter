@@ -1,5 +1,7 @@
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
 import { MetaRow } from "../../../../shared/ui/report-shell/meta-row";
 import type { RiskEntry, StageStatus } from "../../../report-sections";
@@ -38,17 +40,27 @@ interface RiskCardState {
 function stageTagsLabelFor(
   stageTags: readonly string[],
   isActivityRisk: boolean,
+  locale: "en" | "ru",
+  t: AppTranslator<"leadRecords">,
 ): string | undefined {
-  if (stageTags.length > 0) return stageTags.join(", ");
-  if (isActivityRisk) return "Activity — no SDLC stage";
+  if (stageTags.length > 0) return stageDisplayList(stageTags, locale);
+  if (isActivityRisk) return t("review.riskCard.activityNoStage");
   return undefined;
 }
 
-function deriveRiskCardState(
-  risk: RiskEntry,
-  readOnly: boolean,
-  linkedProductStatus: RiskCardProps["linkedProductStatus"],
-): RiskCardState {
+function deriveRiskCardState({
+  risk,
+  readOnly,
+  linkedProductStatus,
+  locale,
+  t,
+}: {
+  readonly risk: RiskEntry;
+  readonly readOnly: boolean;
+  readonly linkedProductStatus: RiskCardProps["linkedProductStatus"];
+  readonly locale: "en" | "ru";
+  readonly t: AppTranslator<"leadRecords">;
+}): RiskCardState {
   const stageTags = risk.stageNames;
   // An activity-parented risk is legitimately stage-less (activities carry no
   // SDLC stage) — no warning chip, no stage nudge.
@@ -56,7 +68,7 @@ function deriveRiskCardState(
   // Product risks always carry explicit stages. Keep every selected stage
   // visible; seven SDLC chips fit better than hiding critical scope behind
   // "+N".
-  const stageTagsLabel = stageTagsLabelFor(stageTags, isActivityRisk);
+  const stageTagsLabel = stageTagsLabelFor(stageTags, isActivityRisk, locale, t);
   // A locked card (read-only section or foreign row) offers no edit
   // affordance, so the stage nudge — which implies an action — stays hidden.
   const locked = readOnly || risk.foreign === true;
@@ -78,6 +90,7 @@ function deriveRiskCardState(
 }
 
 function RiskSeverityChip({ isBlocked }: { readonly isBlocked: boolean }) {
+  const t = useTranslations("leadRecords");
   return (
     <span
       className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-semibold"
@@ -86,7 +99,7 @@ function RiskSeverityChip({ isBlocked }: { readonly isBlocked: boolean }) {
         color: isBlocked ? "var(--color-destructive)" : "var(--color-status-at-risk-fg)",
       }}
     >
-      {isBlocked ? "Blocked" : "At risk"}
+      {isBlocked ? t("review.riskCard.blocked") : t("review.riskCard.atRisk")}
     </span>
   );
 }
@@ -110,11 +123,12 @@ function RiskCardHeader({
   onDelete,
   onToggleSeverity,
 }: RiskCardHeaderProps) {
+  const locale = useAppLocale();
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <RiskSeverityChip isBlocked={isBlocked} />
       <span className="font-[family-name:var(--font-sans)] text-sm font-semibold break-words">
-        {riskDisplayName(risk)}
+        {riskDisplayName(risk, locale)}
       </span>
       <RiskCardActions
         risk={risk}
@@ -138,7 +152,15 @@ export function RiskCard({
   onDelete,
   onToggleSeverity,
 }: RiskCardProps): JSX.Element {
-  const state = deriveRiskCardState(risk, readOnly, linkedProductStatus);
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
+  const state = deriveRiskCardState({
+    risk,
+    readOnly,
+    linkedProductStatus,
+    locale,
+    t,
+  });
 
   return (
     <div
@@ -166,19 +188,22 @@ export function RiskCard({
           data-testid="risk-unfinished-note"
           className="mt-2 text-xs font-semibold text-[var(--color-status-at-risk-fg)]"
         >
-          {unfinishedRecordLabel(risk.draftSaveState)} — only you see it. Add its impact and
-          mitigation before you submit.
+          {t("review.riskCard.unfinishedNote", {
+            label: unfinishedRecordLabel(risk.draftSaveState),
+          })}
         </p>
       )}
       {state.needsStage && (
         <p className="mt-2 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
-          ⚠ Select at least one stage — required for at-risk/blocked products.
+          {t("review.riskCard.selectStage")}
         </p>
       )}
       <MetaRow
         authorName={risk.authorName ?? sectionAuthorName}
         stageTags={state.stageTags}
-        {...(state.stageTagsLabel ? { ariaLabel: `Risk stages: ${state.stageTagsLabel}` } : {})}
+        {...(state.stageTagsLabel
+          ? { ariaLabel: t("review.riskCard.stagesAria", { stages: state.stageTagsLabel }) }
+          : {})}
         foreign={risk.foreign === true}
       />
     </div>

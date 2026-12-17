@@ -3,6 +3,8 @@
 import { REVIEW_COMMENT_MAX_LENGTH } from "@weeklyreport/shared";
 import { type JSX, useId } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
+
 interface RecordCommentComposerProps {
   readonly draft: string;
   /** Submitted characters, excluding surrounding whitespace. */
@@ -27,10 +29,12 @@ export function RecordCommentComposer({
   submitDisabled,
   isPending,
   feedbackId,
-  label = "Add a review comment",
+  label,
   submitLabel,
   validationError,
 }: RecordCommentComposerProps): JSX.Element {
+  const t = useTranslations("leadRecords");
+  const accessibleLabel = label ?? t("review.comments.add");
   const id = useId();
   const limitId = `${id}-review-comment-limit`;
   const validationErrorId = `${id}-review-comment-validation-error`;
@@ -44,13 +48,13 @@ export function RecordCommentComposer({
     >
       <textarea
         className="min-h-[52px] w-full resize-y rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1.5 text-[12.5px] text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
-        placeholder="Add a review comment…"
+        placeholder={t("review.comments.placeholder")}
         name="review-comment"
         autoComplete="off"
         value={draft}
         disabled={isPending}
         onChange={(event) => onDraftChange(event.target.value)}
-        aria-label={label}
+        aria-label={accessibleLabel}
         aria-invalid={validationError ? "true" : "false"}
         aria-describedby={[limitId, validationError ? validationErrorId : undefined, feedbackId]
           .filter(Boolean)
@@ -59,7 +63,7 @@ export function RecordCommentComposer({
       <div className="flex items-start justify-between gap-2 text-xs">
         <div className="flex flex-col gap-0.5">
           <p className="text-[var(--color-muted-foreground)]">
-            Up to {REVIEW_COMMENT_MAX_LENGTH} characters.
+            {t("review.comments.upTo", { max: REVIEW_COMMENT_MAX_LENGTH })}
           </p>
           {validationError ? (
             <p id={validationErrorId} role="alert" className="text-[var(--color-destructive)]">
@@ -79,7 +83,7 @@ export function RecordCommentComposer({
           aria-busy={isPending || undefined}
           aria-label={isPending ? undefined : submitLabel}
         >
-          {isPending ? "Adding…" : "Comment"}
+          {isPending ? t("review.comments.adding") : t("review.comments.comment")}
         </button>
       </div>
     </form>

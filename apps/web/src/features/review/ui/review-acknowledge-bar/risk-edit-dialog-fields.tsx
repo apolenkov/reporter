@@ -3,6 +3,7 @@
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import { type JSX, type RefObject, useId } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { ChoiceChipRow } from "../../../../shared/ui/forms/choice-chip-row";
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
 import type { ParentActivityOption, Product, RecordParent } from "../../../report-sections";
@@ -65,25 +66,24 @@ type RiskProseColumnProps = Pick<
   | "detailsOptional"
 >;
 
-const DETAILS_LATER_HINT = (
-  <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">
-    Optional for now. Only you see this risk until both are filled in, and the report cannot be
-    submitted without them.
-  </p>
-);
-
 // Risk → Impact → Mitigation, the order a reader needs them.
 function RiskProseColumn(props: RiskProseColumnProps) {
+  const t = useTranslations("leadRecords");
+  const detailsLaterHint = (
+    <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">
+      {t("review.riskDialog.detailsLaterHint")}
+    </p>
+  );
   return (
     <div className="flex flex-1 flex-col gap-4">
       <RecordTextareaField
         id={`${props.idPrefix}-risk-text`}
-        label="Risk"
+        label={t("review.riskDialog.labelRisk")}
         required
         value={props.text}
         onChange={props.onTextChange}
         error={props.textError}
-        placeholder="e.g. Vendor API regression delays OAuth2 integration…"
+        placeholder={t("review.riskDialog.placeholderRisk")}
         minHeightPx={RISK_TEXT_MIN_HEIGHT_PX}
         focusOnMount
         textareaRef={props.textRef}
@@ -91,25 +91,25 @@ function RiskProseColumn(props: RiskProseColumnProps) {
       />
       <RecordTextareaField
         id={`${props.idPrefix}-risk-impact`}
-        label="Impact"
+        label={t("review.riskDialog.labelImpact")}
         required={!props.detailsOptional}
-        hint={props.detailsOptional ? DETAILS_LATER_HINT : undefined}
+        hint={props.detailsOptional ? detailsLaterHint : undefined}
         value={props.impact}
         onChange={props.onImpactChange}
         error={props.impactError}
-        placeholder="e.g. Delays Q3 launch by 2 weeks; 4 downstream teams idle…"
+        placeholder={t("review.riskDialog.placeholderImpact")}
         minHeightPx={RISK_FOLLOW_UP_MIN_HEIGHT_PX}
         textareaRef={props.impactRef}
         characterLimit={SAFE_TEXT_MAX_LENGTH}
       />
       <RecordTextareaField
         id={`${props.idPrefix}-risk-mitigation`}
-        label="Mitigation"
+        label={t("review.riskDialog.labelMitigation")}
         required={!props.detailsOptional}
         value={props.mitigation}
         onChange={props.onMitigationChange}
         error={props.mitigationError}
-        placeholder="e.g. Vendor escalation in progress; ETA 48h…"
+        placeholder={t("review.riskDialog.placeholderMitigation")}
         minHeightPx={RISK_FOLLOW_UP_MIN_HEIGHT_PX}
         textareaRef={props.mitigationRef}
         characterLimit={SAFE_TEXT_MAX_LENGTH}
@@ -137,10 +137,11 @@ type RiskClassificationPanelProps = Pick<
 >;
 
 function RiskClassificationPanel(props: RiskClassificationPanelProps) {
+  const t = useTranslations("leadRecords");
   return (
     <div className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] p-4">
       <span className="block text-xs font-semibold tracking-wide text-[var(--color-muted-foreground)] uppercase">
-        Classification
+        {t("review.riskDialog.classification")}
       </span>
 
       {/* Parent first (same order as the item dialog); activity hides stages. */}
@@ -161,7 +162,7 @@ function RiskClassificationPanel(props: RiskClassificationPanelProps) {
           previewSeverity={props.severity}
           isDeadEnd={props.isZeroOwnedStageDeadEnd}
           error={props.stageError}
-          deadEndNotice="No stages assigned — contact admin."
+          deadEndNotice={t("review.riskDialog.deadEndNotice")}
           onChange={(next) => props.onStageChange([...next])}
         />
       )}
@@ -175,8 +176,13 @@ function SeverityChoice({
   severity,
   onSeveritySelect,
 }: Pick<RiskEditDialogFieldsProps, "severity" | "onSeveritySelect">) {
+  const t = useTranslations("leadRecords");
   const labelId = useId();
   const hintId = useId();
+  const choices = SEVERITY_CHOICES.map((choice) => ({
+    ...choice,
+    label: choice.value === "blocked" ? t("review.riskCard.blocked") : t("review.riskCard.atRisk"),
+  }));
 
   return (
     <div>
@@ -184,13 +190,16 @@ function SeverityChoice({
         id={labelId}
         className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
       >
-        Severity
+        {t("review.riskDialog.severity")}
       </span>
       <p id={hintId} className="mb-1 text-xs text-[var(--color-muted-foreground)]">
-        <strong>At risk</strong> = needs attention; <strong>Blocked</strong> = work stopped.
+        <strong>{t("review.riskCard.atRisk")}</strong>
+        {t("review.riskDialog.severityHintAtRisk")}
+        <strong>{t("review.riskCard.blocked")}</strong>
+        {t("review.riskDialog.severityHintBlocked")}
       </p>
       <ChoiceChipRow
-        choices={SEVERITY_CHOICES}
+        choices={choices}
         value={severity}
         onSelect={onSeveritySelect}
         ariaLabelledBy={labelId}

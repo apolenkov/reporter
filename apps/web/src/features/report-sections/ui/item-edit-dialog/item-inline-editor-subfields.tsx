@@ -2,6 +2,7 @@
 
 import { type JSX, type RefObject, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import {
   ItemDescriptionField,
@@ -38,6 +39,8 @@ export function InlineEditPrimaryFields({
   readonly showStatus: boolean;
   readonly nextStepTextareaRef: RefObject<HTMLTextAreaElement | null>;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   const [nextStepRevealed, setNextStepRevealed] = useState(false);
   const hasNextStepError = Boolean(form.nextStepTextError);
   if (hasNextStepError && !nextStepRevealed) setNextStepRevealed(true);
@@ -56,13 +59,13 @@ export function InlineEditPrimaryFields({
           availableStages={form.availableStages}
           isDeadEnd={form.isDeadEnd}
           error={form.stageError}
-          deadEndNotice={`No stages assigned on ${form.parentName}. Contact your administrator.`}
+          deadEndNotice={t("ii.da", { name: form.parentName })}
           onChange={(next) => form.onStageChange([...next])}
         />
       ) : null}
       {showStatus && (
         <div>
-          <ItemStatusFields {...form} choices={choicesForWeek(week)} />
+          <ItemStatusFields {...form} choices={choicesForWeek(week, locale)} />
         </div>
       )}
     </>
@@ -82,11 +85,12 @@ export function InlineEditDetails({
   readonly showPriority: boolean;
   readonly disabled: boolean;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
     <fieldset disabled={disabled} className="min-w-0 border-0 p-0">
       <details>
         <summary className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-xs font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
-          Edit details
+          {t("ii.ed")}
         </summary>
         <div className="space-y-3 pt-2">
           <ParentPicker

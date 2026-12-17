@@ -9,10 +9,10 @@ import { NAV_LINKS } from "./nav-links/nav-links";
 
 describe("NavIcon", () => {
   it("gives every nav link except Feedback an icon, Trends included", () => {
-    for (const { href, label } of NAV_LINKS) {
+    for (const { href, labelKey } of NAV_LINKS) {
       const { container } = render(<NavIcon href={href} />);
       const hasIcon = container.querySelector("svg") !== null;
-      expect(hasIcon, label).toBe(label !== "Feedback");
+      expect(hasIcon, labelKey).toBe(labelKey !== "links.feedback");
     }
   });
 });

@@ -11,16 +11,18 @@ import type { RefObject } from "react";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { PanelProps } from "../overview-record-context/overview-record-context";
 
 function moveUnavailableReason(
   moveReason: string | undefined,
   dirty: boolean,
   canMove: boolean,
+  t: AppTranslator<"leadOverview">,
 ): string | undefined {
   if (moveReason !== undefined) return moveReason;
-  if (dirty) return "Save or cancel your changes first.";
-  if (!canMove) return "This entry cannot be moved.";
+  if (dirty) return t("rec.sf");
+  if (!canMove) return t("rec.cm");
   return undefined;
 }
 
@@ -72,31 +74,33 @@ export function PanelActions({
   askDelete: () => void;
   details: (origin: HTMLButtonElement) => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   return (
     <div ref={actionRow} className="flex flex-wrap items-center gap-1">
       <RecordAction
-        label={`Discussion (${item.comments.length})`}
+        label={t("sh.dc2", { count: item.comments.length })}
         Icon={MessageSquare}
         act={openDiscussion}
       />
       <RecordAction
-        label={item.source === "next" ? "Move to this week" : "Move to next week"}
+        label={item.source === "next" ? t("sh.mt") : t("sh.mn")}
         Icon={item.source === "next" ? ArrowLeft : ArrowRight}
-        reason={moveUnavailableReason(moveReason, dirty, editor.move != null)}
+        reason={moveUnavailableReason(moveReason, dirty, editor.move != null, t)}
         act={() => editor.move?.()}
       />
-      <RecordAction label="More details" Icon={Maximize2} act={details} />
+      <RecordAction label={t("sh.md")} Icon={Maximize2} act={details} />
       <RecordAction
-        label="Delete"
+        label={tc("actions.delete")}
         Icon={Trash2}
         act={askDelete}
-        reason={editor.pending ? "Still saving." : deletion}
+        reason={editor.pending ? t("rec.ss") : deletion}
       />
       <Button variant="ghost" className="ml-auto" onClick={cancel}>
-        {editor.failed ? "Discard" : "Cancel"}
+        {editor.failed ? t("sh.ds") : tc("actions.cancel")}
       </Button>
       <Button disabled={editor.pending} onClick={editor.failed ? editor.save : save}>
-        {editor.failed ? "Retry" : "Save"}
+        {editor.failed ? tc("actions.retry") : tc("actions.save")}
       </Button>
     </div>
   );

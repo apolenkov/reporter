@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { isLead } from "../../../../../../shared/lib/auth/role-predicates";
 import { ReportBreadcrumb } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-breadcrumb";
 import { DocumentActionGroup } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
@@ -48,9 +49,6 @@ interface LeadFormHeaderActionsProps {
 
 type HeaderAutosave = LeadCompletionActionContract["autosave"];
 
-const FILL_FROM_LOCKED_REASON =
-  "Fill from previous cannot replace records that are part of the published report.";
-
 // Decorative state icons are aria-hidden so screen readers get the words only.
 const AUTOSAVE_ICON: Partial<Record<HeaderAutosave["state"], LucideIcon>> = {
   saving: RefreshCw,
@@ -65,6 +63,7 @@ function AutosaveBadge({
   readonly autosave: HeaderAutosave;
   readonly announce: boolean;
 }) {
+  const locale = useAppLocale();
   const toneClassName =
     autosave.state === "error"
       ? "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]"
@@ -78,7 +77,7 @@ function AutosaveBadge({
       className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-semibold ${toneClassName}`}
     >
       {Icon ? <Icon aria-hidden="true" className="size-3" /> : null}
-      {formatAutosaveLabel(autosave)}
+      {formatAutosaveLabel(autosave, locale)}
     </span>
   );
 }
@@ -90,20 +89,19 @@ function ReportTitleBlock({
   readonly periodLabel?: string | undefined;
   readonly isReadOnly: boolean;
 }) {
+  const t = useTranslations("leadHeader");
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <ReportBreadcrumb label={periodLabel ?? "My Report"} />
+      <ReportBreadcrumb label={periodLabel ?? t("header.myReport")} />
       <h1
         tabIndex={-1}
         data-report-heading=""
         className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)] focus-visible:outline-none"
       >
-        My Report
+        {t("header.myReport")}
       </h1>
       <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-        {isReadOnly
-          ? "Read-only report and status context."
-          : "Your report draft and status context."}
+        {isReadOnly ? t("header.subtitleReadOnly") : t("header.subtitleEditable")}
       </p>
     </div>
   );
@@ -146,11 +144,12 @@ function SubmittedSectionAction({
   readonly hasPendingReopen: boolean;
   readonly writeActions: LeadFormHeaderWriteActions;
 }) {
+  const t = useTranslations("leadHeader");
   if (!isLead(authorRole)) {
     return (
       <ToolbarSecondaryButton
-        label="Revoke"
-        title="Revoke submission and unlock the section"
+        label={t("header.revoke")}
+        title={t("header.revokeTitle")}
         onClick={writeActions.handleRevoke}
         disabled={writeActions.revokePending}
       />
@@ -165,15 +164,15 @@ function SubmittedSectionAction({
         className="inline-flex h-[var(--toolbar-control-h)] items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-4 text-sm font-semibold text-[var(--color-muted-foreground)]"
       >
         <Clock aria-hidden="true" className="size-3.5" />
-        Reopen requested
+        {t("header.reopenRequested")}
       </span>
     );
   }
   if (!canRequestReopen) return null;
   return (
     <ToolbarSecondaryButton
-      label="Request reopen"
-      title="Ask Head to unlock this section"
+      label={t("header.requestReopen")}
+      title={t("header.requestReopenTitle")}
       onClick={writeActions.openReopenDialog}
       disabled={writeActions.reopenPending}
     />
@@ -193,20 +192,21 @@ function HeaderStatusBadge({
   readonly isReadOnly: boolean;
   readonly autosave: HeaderAutosave;
 }) {
+  const t = useTranslations("leadHeader");
   if (!announceAutosave && !isSubmitted && !isReadOnly) return null;
   // Light-teal success badge reads as progress, not a locked signal.
   if (isSubmitted) {
     return (
       <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-success)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-accent)]">
         <CircleCheck aria-hidden="true" className="size-3" />
-        Submitted
+        {t("header.submitted")}
       </span>
     );
   }
   if (isReadOnly) {
     return (
       <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--color-muted-foreground)]">
-        Read-only
+        {t("header.readOnly")}
       </span>
     );
   }
@@ -214,7 +214,7 @@ function HeaderStatusBadge({
   if (pendingInput) {
     return (
       <span className="text-xs font-medium text-[var(--color-muted-foreground)]">
-        Unsaved update
+        {t("header.unsavedUpdate")}
       </span>
     );
   }
@@ -230,6 +230,7 @@ function HeaderActionToolbar({
   isSubmitted,
   overview,
 }: Omit<LeadFormHeaderActionsProps, "isSlidesMode">) {
+  const t = useTranslations("leadHeader");
   const {
     canRequestReopen,
     hasPendingReopen,
@@ -249,7 +250,7 @@ function HeaderActionToolbar({
           periods={visiblePeriods}
           archivedHidden={archivedHidden}
           disabled={writeActions.fillFromPending}
-          lockedReason={fillFromLocked ? FILL_FROM_LOCKED_REASON : undefined}
+          lockedReason={fillFromLocked ? t("header.fillFromLocked") : undefined}
           onFillFrom={writeActions.handleFillFrom}
         />
       )}
@@ -262,7 +263,7 @@ function HeaderActionToolbar({
         />
       )}
       {canEditDraft && !overview && (
-        <LeadCompletionActions {...completionActions} label="Header completion actions" />
+        <LeadCompletionActions {...completionActions} label={t("header.completionActionsLabel")} />
       )}
     </DocumentActionGroup>
   );
@@ -272,6 +273,7 @@ export function LeadFormHeaderActions({
   isSlidesMode,
   ...header
 }: LeadFormHeaderActionsProps): JSX.Element {
+  const t = useTranslations("leadHeader");
   return (
     <header
       data-layout-key="lead-report-header"
@@ -297,11 +299,11 @@ export function LeadFormHeaderActions({
         )}
       </div>
       <fieldset disabled={header.pendingInput} className="min-w-0 border-0 p-0">
-        <legend className="sr-only">Report actions</legend>
+        <legend className="sr-only">{t("header.actionsLegend")}</legend>
         <HeaderActionToolbar {...header} />
         {header.pendingInput ? (
           <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-            Save or cancel the open update before using report actions.
+            {t("header.pendingInputHint")}
           </p>
         ) : null}
       </fieldset>

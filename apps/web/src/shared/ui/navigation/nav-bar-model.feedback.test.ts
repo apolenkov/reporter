@@ -19,7 +19,7 @@ describe("feedback navigation", () => {
         productFeedbackInboxEnabled: true,
       });
       expect(model.visibleLinks).toContainEqual(
-        expect.objectContaining({ href: "/feedback", label: "Feedback" }),
+        expect.objectContaining({ href: "/feedback", labelKey: "links.feedback" }),
       );
     },
   );

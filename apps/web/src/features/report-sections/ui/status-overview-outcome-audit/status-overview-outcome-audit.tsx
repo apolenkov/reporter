@@ -1,15 +1,26 @@
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 
-const OUTCOME_LABELS = {
-  done: "Completed",
-  continue: "Continued",
-  plan_next: "Moved to next week",
-  promote: "Moved to this week",
-  restore: "Restored plan",
-  wont_do: "Marked Won't do",
-} as const;
+type OutcomeKey = "done" | "continue" | "plan_next" | "promote" | "restore" | "wont_do";
+
+function outcomeLabel(outcome: OutcomeKey, t: AppTranslator<"leadOverview">): string {
+  switch (outcome) {
+    case "done":
+      return t("au.o.d");
+    case "continue":
+      return t("au.o.c");
+    case "plan_next":
+      return t("au.o.pn");
+    case "promote":
+      return t("au.o.pr");
+    case "restore":
+      return t("au.o.rs");
+    case "wont_do":
+      return t("au.o.wd");
+  }
+}
 
 function auditTimestamp(occurredAt: string): string {
   return occurredAt.replace("T", " ").replace(/:\d{2}(?:\.\d+)?Z$/, " UTC");
@@ -27,6 +38,7 @@ function supersededText(event: {
 }
 
 export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   const resolution = item.resolution;
   const events = item.outcomeHistory;
   if (resolution === null && events.length === 0) return null;
@@ -36,21 +48,30 @@ export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }): J
   return (
     <details className="text-xs text-[var(--color-muted-foreground)]">
       <summary className="flex min-h-[var(--touch-target-min)] cursor-pointer items-center rounded-[var(--radius-sm)] px-1 font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
-        <span>History</span>
+        <span>{t("au.h")}</span>
         {events.length > 0 ? <span>{` · ${String(events.length)}`}</span> : null}
       </summary>
       <ul className="space-y-1 px-1 pb-1">
-        {events.map((event) => (
-          <li key={event.id} className="break-words">
-            {OUTCOME_LABELS[event.outcome]} by {event.actorName} ·{" "}
-            {auditTimestamp(event.occurredAt)}
-            {event.reason ? ` · ${event.reason}` : ""}
-            {supersededText(event) ? ` · Previous: ${supersededText(event) ?? ""}` : ""}
-          </li>
-        ))}
+        {events.map((event) => {
+          const previous = supersededText(event);
+          return (
+            <li key={event.id} className="break-words">
+              {t("au.eb", {
+                label: outcomeLabel(event.outcome, t),
+                actor: event.actorName,
+                time: auditTimestamp(event.occurredAt),
+              })}
+              {event.reason ? t("au.rS", { reason: event.reason }) : ""}
+              {previous ? t("au.pS", { text: previous }) : ""}
+            </li>
+          );
+        })}
         {resolution && !resolutionListed ? (
           <li className="break-words">
-            Marked Won&apos;t do by {resolution.actorName} · {auditTimestamp(resolution.occurredAt)}
+            {t("au.rb", {
+              actor: resolution.actorName,
+              time: auditTimestamp(resolution.occurredAt),
+            })}
           </li>
         ) : null}
       </ul>

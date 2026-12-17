@@ -1,11 +1,20 @@
 import { AlertDialog } from "@weeklyreport/ui/components/ui/alert-dialog";
 import { type JSX, useContext } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
 import { OverviewRecordContext } from "./overview-record-context";
 
 type UnitRecord = NonNullable<StatusOverviewUnit["records"]>[number];
+
+type LeadOverviewT = AppTranslator<"leadOverview">;
+
+function kindLabel(record: UnitRecord, t: LeadOverviewT): string {
+  return record.kind === "decision" ? t("sv.dk") : t("sv.rk");
+}
 
 export function OverviewUnitRecords({
   unit,
@@ -16,6 +25,7 @@ export function OverviewUnitRecords({
   readonly editable?: boolean | undefined;
   readonly onAddRecord: ItemHandlers["onAddRecord"];
 }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   const canShowStart = !unit.historical && (editable === true || onAddRecord !== undefined);
   const records = unit.records ?? [];
   if (!canShowStart && records.length === 0) return null;
@@ -38,7 +48,7 @@ export function OverviewUnitRecords({
               })
             }
           >
-            + Risk
+            {t("sv.ar")}
           </button>
           <button
             type="button"
@@ -53,52 +63,54 @@ export function OverviewUnitRecords({
               })
             }
           >
-            + Decision
+            {t("sv.ad")}
           </button>
         </>
       ) : (
         <span className="px-2 text-xs text-[var(--color-muted-foreground)]">
-          {risks} {risks === 1 ? "risk" : "risks"} · {decisions}{" "}
-          {decisions === 1 ? "decision" : "decisions"}
+          {t("sv.c", { risks, decisions })}
         </span>
       )}
     </div>
   );
 }
 
-function recordBadgeTone(record: UnitRecord): string {
+function recordBadgeTone(record: UnitRecord, t: LeadOverviewT, locale: AppLocale): string {
   if (record.kind === "decision") {
     return "border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-foreground)]";
   }
-  const severity = record.details.find(([label]) => label === "Severity")?.[1];
-  return severity === "Blocked"
+  const severity = record.details.find(([label]) => label === t("sh.sv"))?.[1];
+  return severity === statusLabel("blocked", "screen", locale)
     ? "border-[var(--color-destructive)]/40 bg-[var(--color-destructive)]/10 text-[var(--color-destructive)]"
     : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300";
 }
 
-function recordBadgeLabel(record: UnitRecord): string {
-  if (record.kind === "decision") return "Decision";
-  const severity = record.details.find(([label]) => label === "Severity")?.[1];
-  return severity ? `Risk · ${severity}` : "Risk";
+function recordBadgeLabel(record: UnitRecord, t: LeadOverviewT): string {
+  if (record.kind === "decision") return t("sh.dc");
+  const severity = record.details.find(([label]) => label === t("sh.sv"))?.[1];
+  return severity ? t("sv.rs", { severity }) : t("sh.r");
 }
 
-function recordInlineDetails(record: UnitRecord): {
+function recordInlineDetails(
+  record: UnitRecord,
+  t: LeadOverviewT,
+): {
   readonly summary: string;
   readonly incomplete: boolean;
 } {
-  const impact = record.details.find(([label]) => label === "Impact")?.[1];
+  const impact = record.details.find(([label]) => label === t("sh.i"))?.[1];
   if (record.kind === "risk") {
-    const mitigation = record.details.find(([label]) => label === "Mitigation")?.[1];
+    const mitigation = record.details.find(([label]) => label === t("sh.m"))?.[1];
     const parts = [
-      impact ? `Impact: ${impact}` : null,
-      mitigation ? `Mitigation: ${mitigation}` : null,
+      impact ? t("sv.il", { text: impact }) : null,
+      mitigation ? t("sv.ml", { text: mitigation }) : null,
     ].filter(Boolean);
     return { summary: parts.join(" · "), incomplete: !impact || !mitigation };
   }
-  const deadline = record.details.find(([label]) => label === "Deadline")?.[1];
+  const deadline = record.details.find(([label]) => label === t("sh.dl"))?.[1];
   const parts = [
-    impact ? `Impact: ${impact}` : null,
-    deadline && deadline !== "None" ? `Due: ${deadline}` : null,
+    impact ? t("sv.il", { text: impact }) : null,
+    deadline && deadline !== t("sh.no") ? t("sv.dl", { text: deadline }) : null,
   ].filter(Boolean);
   return { summary: parts.join(" · "), incomplete: !impact };
 }
@@ -110,6 +122,8 @@ function SavedRecordActions({
   readonly record: UnitRecord;
   readonly editable?: boolean | undefined;
 }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   const { deleteRecord, editRecord } = useContext(OverviewRecordContext);
   const stableId = record.stableId;
   if (editable === false || !stableId || (!editRecord && !deleteRecord)) return null;
@@ -118,11 +132,11 @@ function SavedRecordActions({
       {editRecord ? (
         <button
           type="button"
-          aria-label={`Edit ${record.kind}: ${record.text}`}
+          aria-label={t("sv.er", { kind: kindLabel(record, t), text: record.text })}
           onClick={() => editRecord(record.kind, stableId)}
           className="min-h-8 rounded border border-[var(--color-border)] px-2 py-0.5 text-xs font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]"
         >
-          Edit
+          {tc("actions.edit")}
         </button>
       ) : null}
       {deleteRecord ? (
@@ -139,7 +153,9 @@ function SavedRecordRow({
   readonly record: UnitRecord;
   readonly editable?: boolean | undefined;
 }): JSX.Element {
-  const { summary, incomplete } = recordInlineDetails(record);
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  const { summary, incomplete } = recordInlineDetails(record, t);
   return (
     <li className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm first:border-t-0">
       <div
@@ -149,16 +165,16 @@ function SavedRecordRow({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold ${recordBadgeTone(record)}`}
+            className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold ${recordBadgeTone(record, t, locale)}`}
           >
-            {recordBadgeLabel(record)}
+            {recordBadgeLabel(record, t)}
           </span>
           <span className="font-medium break-words text-[var(--color-foreground)]">
             {record.text}
           </span>
           {incomplete ? (
             <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">
-              Incomplete
+              {t("sv.in")}
             </span>
           ) : null}
         </div>
@@ -178,32 +194,35 @@ function DeleteRecordButton({
   readonly record: UnitRecord;
   readonly onConfirm: () => void;
 }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  const kind = kindLabel(record, t);
   return (
     <AlertDialog.Root>
       <AlertDialog.Trigger
-        aria-label={`Delete ${record.kind}: ${record.text}`}
+        aria-label={t("sv.dr", { kind, text: record.text })}
         className="min-h-8 rounded border border-[var(--color-border)] px-2 py-0.5 text-xs font-medium text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-destructive)]"
       >
-        Delete
+        {tc("actions.delete")}
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-(--layer-overlay) bg-overlay" />
         <AlertDialog.Content className="fixed top-1/2 left-1/2 z-(--layer-dialog) w-[min(92vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-card p-4 shadow-lg">
           <AlertDialog.Title className="text-base font-semibold">
-            Delete this {record.kind}?
+            {t("sv.dt", { kind })}
           </AlertDialog.Title>
           <AlertDialog.Description className="mt-1 text-sm text-[var(--color-muted-foreground)]">
             {record.text}
           </AlertDialog.Description>
           <div className="mt-4 flex justify-end gap-2">
             <AlertDialog.Cancel className="min-h-9 rounded border border-[var(--color-border)] px-3 text-sm">
-              Cancel
+              {tc("actions.cancel")}
             </AlertDialog.Cancel>
             <AlertDialog.Action
               onClick={onConfirm}
               className="min-h-9 rounded bg-[var(--color-destructive)] px-3 text-sm font-semibold text-white"
             >
-              Delete
+              {tc("actions.delete")}
             </AlertDialog.Action>
           </div>
         </AlertDialog.Content>
@@ -219,11 +238,12 @@ export function OverviewUnitSavedRecordsList({
   readonly unit: StatusOverviewUnit;
   readonly editable?: boolean | undefined;
 }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   const records = unit.records ?? [];
   if (records.length === 0) return null;
   return (
     <ul
-      aria-label={`Risks and decisions for ${unit.name}`}
+      aria-label={t("sv.ll", { name: unit.name })}
       className="border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/25"
     >
       {records.map((record) => (

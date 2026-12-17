@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import type { SessionUser } from "../../../../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
@@ -92,12 +93,13 @@ export function useCrossAuthorContent({
     viewerKey,
   ];
   const query = useQuery({ ...options, queryKey, enabled });
+  const t = useTranslations("leadShell");
   useQueryErrorHandler(query, {
     event: "leadForm.crossAuthorContent.load_failed",
     component: "LeadForm",
     procedure: "leadForm.crossAuthorContent",
     context: { reportId: targetReportId || null },
-    toastPrefix: "Failed to load co-owner content",
+    toastPrefix: t("queries.failedCoOwnerContent"),
   });
   return {
     data: enabled ? query.data : undefined,

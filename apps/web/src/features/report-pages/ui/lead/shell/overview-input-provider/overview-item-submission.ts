@@ -1,5 +1,7 @@
 import { type SetStateAction, useEffect } from "react";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import {
   createOverviewComposerState,
   type OverviewItemDialogState,
@@ -253,9 +255,10 @@ export function useOverviewSubmissionDriver({
 export function overviewSaveFailure(
   editor: ReadyEditor | null,
   dialog: OverviewItemDialogState | null,
+  locale: AppLocale = "en",
 ): string | null {
   return dialog?.submission && editor?.draft.autosave.state === "error"
-    ? "Save failed. Your update is still here; try saving again."
+    ? createTranslatorFor(locale, "leadErrors")("overview.saveFailedStillHere")
     : null;
 }
 

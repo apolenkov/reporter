@@ -3,6 +3,7 @@
 import type { PeriodState } from "@weeklyreport/shared";
 import { type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
 import type { AnchoredPanelCoordinates } from "../../model/use-anchored-panel-position";
 import { periodLabel } from "../../model/use-lead-form-fill-from/use-period-navigator";
@@ -40,9 +41,10 @@ interface PeriodListboxPanelProps {
 }
 
 export function ArchivedBadge(): JSX.Element {
+  const t = useTranslations("leadPeriod");
   return (
     <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-1.5 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
-      Archived
+      {t("nav.archived")}
     </span>
   );
 }
@@ -50,9 +52,10 @@ export function ArchivedBadge(): JSX.Element {
 // Neutral submitted marker comes only from the current lead's submittedAt;
 // head/viewer navigators omit it.
 function SubmittedBadge() {
+  const t = useTranslations("leadPeriod");
   return (
     <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-success)] px-1.5 py-0.5 text-xs font-semibold text-[var(--color-primary)]">
-      Submitted
+      {t("nav.submitted")}
     </span>
   );
 }
@@ -74,6 +77,7 @@ function PeriodOptionRow({
   readonly onSelect: () => void;
   readonly onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
 }) {
+  const locale = useAppLocale();
   return (
     <div
       id={optionId}
@@ -98,7 +102,7 @@ function PeriodOptionRow({
         if (e.button === 0) e.preventDefault();
       }}
     >
-      <span className="flex-1 truncate">{periodLabel(option)}</span>
+      <span className="flex-1 truncate">{periodLabel(option, locale)}</span>
       {option.submitted && <SubmittedBadge />}
       {option.archived && <ArchivedBadge />}
       {isSelected && (
@@ -122,13 +126,14 @@ export function PeriodListboxPanel({
   onSelect,
   onKeyDown,
 }: PeriodListboxPanelProps): JSX.Element {
+  const t = useTranslations("leadPeriod");
   return (
     <DocumentBodyPortal>
       <div
         ref={panelRef}
         id={listboxId}
         role="listbox"
-        aria-label="Reporting period"
+        aria-label={t("nav.listboxLabel")}
         tabIndex={-1}
         className="fixed z-50 overflow-y-auto rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] py-1 shadow-lg"
         style={{

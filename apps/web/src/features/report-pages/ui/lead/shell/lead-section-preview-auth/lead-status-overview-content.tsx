@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import type { ReactNode, RefObject } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-tooltip";
 import { countPendingPlans, type projectStatusOverview } from "../../../../../report-sections";
 import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
@@ -52,27 +53,30 @@ function OverviewRefreshWarning({
   readonly failed: boolean;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("leadHeader");
   if (!failed) return null;
   return (
     <div
       role="alert"
       className="space-y-2 border-l-2 border-[var(--color-status-at-risk-border)] pl-3 text-sm"
     >
-      <p>Overview could not refresh. Showing the last loaded overview.</p>
+      <p>{t("page.refreshWarning")}</p>
       <button
         type="button"
         onClick={onRetry}
         className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-2 text-[var(--color-primary)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >
-        Retry overview
+        {t("page.retryOverview")}
       </button>
     </div>
   );
 }
 
-function itemEditorTitle(dialog: OverviewItemDialogState) {
-  if (dialog.mode === "edit") return "Edit item";
-  return dialog.week === "next" ? "Add to Next week" : "Add to This week";
+function itemEditorTitleKey(
+  dialog: OverviewItemDialogState,
+): "header.itemEditorEdit" | "header.itemEditorAddNext" | "header.itemEditorAddCurrent" {
+  if (dialog.mode === "edit") return "header.itemEditorEdit";
+  return dialog.week === "next" ? "header.itemEditorAddNext" : "header.itemEditorAddCurrent";
 }
 
 function OverviewEditorNotices({
@@ -84,11 +88,14 @@ function OverviewEditorNotices({
   readonly error: string | null;
   readonly itemEditor: ReactNode;
 }) {
+  const t = useTranslations("leadHeader");
   if (!dialog.dialog) return null;
   const nestedDetails = dialog.dialog.detailsOpen && !dialog.recoveryReason;
   return (
     <OverviewItemDialogSurface
-      title={dialog.recoveryReason ? "Unsaved update recovery" : itemEditorTitle(dialog.dialog)}
+      title={
+        dialog.recoveryReason ? t("header.unsavedRecovery") : t(itemEditorTitleKey(dialog.dialog))
+      }
       onCancel={nestedDetails ? dialog.dismissDetails : dialog.close}
       restoreFocus={nestedDetails ? dialog.restoreDetailsFocus : undefined}
       requestCloseRef={dialog.requestCloseRef}

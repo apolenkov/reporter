@@ -3,6 +3,7 @@
 import { shortNameFromName } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusDotClassName, statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { AccordionReviewContext } from "../../../review/index";
 import {
@@ -21,6 +22,8 @@ function ActivityBodyCard({
   readonly review: AccordionReviewContext | undefined;
   readonly Row: ActivityReviewRow | undefined;
 }) {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   const linkedNames = card.linkedProducts.join(", ");
   return (
     <li className="rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)]/70 p-3">
@@ -40,14 +43,16 @@ function ActivityBodyCard({
           <span className="font-medium text-[var(--color-foreground)]">{card.activityName}</span>
           <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-[var(--color-muted-foreground)]">
             {card.tone !== null ? (
-              <span className="font-semibold">{statusLabel(card.tone, "screen")}</span>
+              <span className="font-semibold">{statusLabel(card.tone, "screen", locale)}</span>
             ) : null}
             <span className="[overflow-wrap:anywhere]">
               {card.tone === null ? card.authorName : shortNameFromName(card.authorName)}
             </span>
           </p>
           {linkedNames ? (
-            <p className="text-xs text-[var(--color-muted-foreground)]">Products: {linkedNames}</p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              {t("sh.pl", { names: linkedNames })}
+            </p>
           ) : null}
         </div>
       </div>
@@ -68,17 +73,18 @@ export function ActivityStatusStrip({
   readonly review?: AccordionReviewContext | undefined;
   readonly Row?: ActivityReviewRow | undefined;
 }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   const cards = buildHeadActivityRecords(sections);
   if (cards.length === 0) return null;
 
   return (
     <section
-      aria-label="Project activities"
+      aria-label={t("ov.ag")}
       data-testid="activity-status-strip"
       className="rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--card-surface-gradient)] p-4 shadow-[0_1px_2px_var(--color-border-subtle)]"
     >
       <h2 className="font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
-        Project Activities
+        {t("sh.pa")}
       </h2>
       <ul className="mt-3 space-y-2">
         {cards.map((card) => (

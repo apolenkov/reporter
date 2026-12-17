@@ -1,3 +1,5 @@
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import {
   buildMoveItemPatch,
   type DraftPatch,
@@ -11,6 +13,7 @@ function moveChange(
   editor: ReadyEditor,
   row: ReadyEditor["draft"]["section"]["items"][number],
   target: OverviewUndoWrite["target"],
+  locale: AppLocale,
 ): OverviewUndoWrite | null {
   const { section } = editor.draft;
   const week = row.type;
@@ -22,7 +25,10 @@ function moveChange(
     section,
     target,
     patch,
-    message: to === "next" ? "Moved to Next week." : "Moved to This week.",
+    message: createTranslatorFor(
+      locale,
+      "leadErrors",
+    )(to === "next" ? "overview.movedToNext" : "overview.movedToThis"),
     destination: to,
     restoreWeek: week,
     reverse: (ready) => {
@@ -42,6 +48,7 @@ export function itemChange(
   editor: ReadyEditor,
   item: StatusOverviewItem,
   action: "delete" | "step" | "move",
+  locale: AppLocale = "en",
 ): OverviewUndoWrite | null {
   const { section } = editor.draft;
   const row = section.items.find((value) => value.id && value.id === item.recordId);
@@ -60,7 +67,7 @@ export function itemChange(
       (other) => other.stableId === row.stableId && other.type === week,
     );
   if (action === "move")
-    return item.editTarget.focusNextStep ? null : moveChange(editor, row, target);
+    return item.editTarget.focusNextStep ? null : moveChange(editor, row, target, locale);
   if (action === "step") {
     if (!row.nextStepText) return null;
     return {
@@ -72,7 +79,7 @@ export function itemChange(
         patch: { nextStepText: null },
       },
       deletion: true,
-      message: "Next step deleted",
+      message: createTranslatorFor(locale, "leadErrors")("overview.nextStepDeleted"),
       reverse: (ready) => {
         const parent = latestRow(ready);
         return parent?.id && !parent.nextStepText
@@ -102,7 +109,7 @@ export function itemChange(
     },
     restoreWeek: week,
     deletion: true,
-    message: "Entry deleted",
+    message: createTranslatorFor(locale, "leadErrors")("overview.entryDeleted"),
     reverse: (ready) =>
       latestRow(ready) ? null : { kind: "week-items", week, items: [...list(ready), deleted] },
   };
@@ -111,6 +118,7 @@ function unitRecordDeletion(
   editor: ReadyEditor,
   kind: "risk" | "decision",
   stableId: string,
+  locale: AppLocale,
 ): OverviewUndoWrite | null {
   const view = editor.view.viewModel;
   const reportSectionId = editor.draft.section.reportSectionId;
@@ -131,7 +139,10 @@ function unitRecordDeletion(
     target: { kind, stableId },
     patch,
     deletion: true,
-    message: kind === "risk" ? "Risk deleted" : "Decision deleted",
+    message: createTranslatorFor(
+      locale,
+      "leadErrors",
+    )(kind === "risk" ? "overview.riskDeleted" : "overview.decisionDeleted"),
     reverse: () => ({ kind: "create-record", reportSectionId, record }),
   };
 }
@@ -140,6 +151,7 @@ function inlineTextEditChange(
   readyEditor: ReadyEditor,
   item: StatusOverviewItem,
   text: string,
+  locale: AppLocale,
 ): OverviewUndoWrite | null {
   const target = item.editTarget;
   const stableId = item.stableId;
@@ -157,7 +169,7 @@ function inlineTextEditChange(
       itemId: row.id,
       patch: { text, ...(previousCarried ? { carriedOver: false } : {}) },
     },
-    message: "Item text updated.",
+    message: createTranslatorFor(locale, "leadErrors")("overview.itemTextUpdated"),
     reverse: (ready) => {
       const updated = ready.draft.section.items.find(
         (entry) => entry.stableId === stableId && entry.type === rowType,
@@ -172,12 +184,19 @@ function inlineTextEditChange(
   };
 }
 
-export function buildReversibleOverviewActions(
-  readyEditor: ReadyEditor | null,
-  pendingInput: boolean,
-  write: (change: OverviewUndoWrite) => Promise<boolean>,
-  fallbackEditItemText: (item: StatusOverviewItem, text: string) => void,
-): {
+export function buildReversibleOverviewActions({
+  readyEditor,
+  pendingInput,
+  write,
+  fallbackEditItemText,
+  locale = "en",
+}: {
+  readonly readyEditor: ReadyEditor | null;
+  readonly pendingInput: boolean;
+  readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
+  readonly fallbackEditItemText: (item: StatusOverviewItem, text: string) => void;
+  readonly locale?: AppLocale | undefined;
+}): {
   readonly move: (item: StatusOverviewItem) => void;
   readonly editItemText: (item: StatusOverviewItem, text: string) => void;
   readonly deleteUnitRecord: (kind: "risk" | "decision", stableId: string) => void;
@@ -185,18 +204,18 @@ export function buildReversibleOverviewActions(
   return {
     move: (item) => {
       if (!readyEditor || pendingInput) return;
-      const change = itemChange(readyEditor, item, "move");
+      const change = itemChange(readyEditor, item, "move", locale);
       if (change) void write(change);
     },
     editItemText: (item, text) => {
       if (!readyEditor || pendingInput) return;
-      const change = inlineTextEditChange(readyEditor, item, text);
+      const change = inlineTextEditChange(readyEditor, item, text, locale);
       if (change) void write(change);
       else fallbackEditItemText(item, text);
     },
     deleteUnitRecord: (kind, stableId) => {
       if (!readyEditor || pendingInput) return;
-      const change = unitRecordDeletion(readyEditor, kind, stableId);
+      const change = unitRecordDeletion(readyEditor, kind, stableId, locale);
       if (change) void write(change);
     },
   };

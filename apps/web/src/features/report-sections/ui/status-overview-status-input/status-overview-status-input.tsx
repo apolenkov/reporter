@@ -2,6 +2,7 @@
 
 import { type JSX, useEffect, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { ReasonRow } from "../status-overview-outcome-audit/status-overview-reason-row";
 
@@ -18,6 +19,8 @@ export interface StatusInputFlow {
 }
 
 function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   const firstAction = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (flow.busy) return;
@@ -29,7 +32,7 @@ function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
     <div
       role="group"
       aria-busy={flow.busy}
-      aria-label="Resolve next step before marking done"
+      aria-label={t("in.rg")}
       data-testid="overview-status-next-step"
       className="min-w-0 space-y-1"
       onKeyDown={(event) => {
@@ -40,7 +43,7 @@ function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
         }
       }}
     >
-      <p className="text-sm">Mark done and clear the next step?</p>
+      <p className="text-sm">{t("in.mp")}</p>
       <div className="flex flex-wrap gap-1">
         <button
           ref={firstAction}
@@ -49,10 +52,10 @@ function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
           onClick={flow.finish}
           className={ACTION_CLASS}
         >
-          Clear and mark done
+          {t("in.cm")}
         </button>
         <button type="button" disabled={flow.busy} onClick={flow.cancel} className={ACTION_CLASS}>
-          Cancel
+          {tc("actions.cancel")}
         </button>
       </div>
       {flow.error ? (
@@ -71,11 +74,12 @@ export function StatusInput({
   readonly item: StatusOverviewItem;
   readonly flow: StatusInputFlow;
 }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   if (flow.asking === "paused")
     return (
       <ReasonRow
-        label={`Paused reason — ${item.text}`}
-        placeholder="Pause reason"
+        label={t("in.pl", { text: item.text })}
+        placeholder={t("sh.pr2")}
         busy={flow.busy}
         error={flow.error}
         onSubmit={flow.pause}

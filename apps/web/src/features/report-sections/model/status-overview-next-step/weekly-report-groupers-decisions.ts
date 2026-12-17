@@ -1,5 +1,7 @@
 import type { ReportSectionReadModel, WeeklyReportReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { initialsFromName } from "../weekly-report-groupers/weekly-report-groupers";
 import type {
   WeeklyReportDecision,
@@ -18,11 +20,12 @@ interface ResolvedProduct {
 function resolveDecisionProduct(
   projectNames: ReadonlyMap<string, string>,
   decision: SectionDecision,
+  unknownLabel: string,
 ): ResolvedProduct | undefined {
   if (decision.productId) {
     return {
       projectId: decision.productId,
-      projectName: projectNames.get(decision.productId) ?? "Unknown",
+      projectName: projectNames.get(decision.productId) ?? unknownLabel,
     };
   }
   return undefined;
@@ -49,12 +52,14 @@ function deriveWeeklyReportDecision(
 export function groupDecisionsByProject(
   sections: readonly ReportSectionReadModel[],
   projectNames: ReadonlyMap<string, string>,
+  locale: AppLocale = "en",
 ): Map<string, WeeklyReportDecision[]> {
+  const unknownLabel = createTranslatorFor(locale, "leadOverview")("sh.unk");
   const entries = sections.flatMap((section) =>
     // Activity-parented decisions skip product fallback (render under activity).
     section.decisions.flatMap((decision, idx) => {
       if (decision.activityId != null) return [];
-      const target = resolveDecisionProduct(projectNames, decision);
+      const target = resolveDecisionProduct(projectNames, decision, unknownLabel);
       if (!target) return [];
       return [{ section, target, decision, idx }];
     }),

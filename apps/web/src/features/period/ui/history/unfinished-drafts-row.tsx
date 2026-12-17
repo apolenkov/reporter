@@ -2,8 +2,8 @@
 
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
-import { countLabel } from "../../../../shared/lib/format/pluralize";
 import type { HistoryEntry } from "../../../report-sections";
 import { RetainedDraftsDialog, type RetainedDraftsSource } from "./retained-drafts-dialog";
 
@@ -17,6 +17,7 @@ export function UnfinishedDraftsRow({
   readonly entry: HistoryEntry;
   readonly onView: (source: RetainedDraftsSource) => void;
 }): JSX.Element | null {
+  const t = useTranslations("leadPeriod");
   const periodLabel = joinPeriodLabel(entry.weekLabel, entry.dateRange);
   if (entry.retainedDrafts) {
     const kept = entry.retainedDrafts.risks + entry.retainedDrafts.decisions;
@@ -24,7 +25,7 @@ export function UnfinishedDraftsRow({
       <button
         type="button"
         className="mt-1.5 inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 self-start rounded-[var(--radius-pill)] px-2 text-[13px] font-semibold text-[var(--color-brand-accent)] underline-offset-2 hover:underline sm:min-h-8"
-        aria-label={`View ${countLabel(kept, "unfinished draft", "unfinished drafts")} kept in ${periodLabel}`}
+        aria-label={t("retainedDrafts.keptAria", { count: kept, period: periodLabel })}
         onClick={() =>
           onView({
             reportId: entry.periodId,
@@ -33,7 +34,7 @@ export function UnfinishedDraftsRow({
           })
         }
       >
-        {countLabel(kept, "unfinished draft", "unfinished drafts")} kept · View
+        {t("retainedDrafts.kept", { count: kept })}
       </button>
     );
   }
@@ -42,8 +43,7 @@ export function UnfinishedDraftsRow({
   if (omitted === 0) return null;
   return (
     <p className="mt-1.5 px-2 text-[13px] text-[var(--color-muted-foreground)]">
-      Published without {countLabel(omitted, "unfinished record", "unfinished records")}; the{" "}
-      {omitted === 1 ? "draft is" : "drafts are"} no longer available.
+      {t("retainedDrafts.publishedWithout", { count: omitted })}
     </p>
   );
 }

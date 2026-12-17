@@ -1,6 +1,7 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useRef, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focus";
 import { useDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
 import type {
@@ -92,6 +93,8 @@ function toParentStageView({
 }
 
 export function useRiskEditDialog(args: UseRiskEditDialogArgs): RiskEditDialogState {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   const { risk, products, onSave, onCancel } = args;
   const isCreate = risk === null;
   // A finished risk stays finished: its details may be reworded, not removed.
@@ -132,6 +135,7 @@ export function useRiskEditDialog(args: UseRiskEditDialogArgs): RiskEditDialogSt
       dialogSurfaceRef,
       idPrefix: args.idPrefix,
       detailsOptional,
+      locale,
     });
   }
 
@@ -152,7 +156,7 @@ export function useRiskEditDialog(args: UseRiskEditDialogArgs): RiskEditDialogSt
 
   return {
     dialogSurfaceRef,
-    headerVerb: isCreate ? "Add risk" : "Edit risk",
+    headerVerb: isCreate ? t("review.riskDialog.headerAdd") : t("review.riskDialog.headerEdit"),
     detailsOptional,
     ...toFieldView(fields),
     ...toParentStageView(parentStage),

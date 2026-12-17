@@ -27,8 +27,8 @@ vi.mock("next/link", () => ({
 import { DesktopNav } from "./desktop-nav";
 
 const links: readonly NavLink[] = [
-  { href: "/reports", label: "History", roles: ["head"] },
-  { href: "/head/report", label: "Status", roles: ["head"] },
+  { href: "/reports", labelKey: "links.history", roles: ["head"] },
+  { href: "/head/report", labelKey: "links.status", roles: ["head"] },
 ];
 
 describe("DesktopNav route transition contract", () => {

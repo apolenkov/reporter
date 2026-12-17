@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { ConfirmationDialog } from "./confirmation-dialog";
 
 function requestCloseHandler(
@@ -24,6 +25,7 @@ export function useDiscardGuard(
   isPending = false,
 ): { readonly requestClose: () => void; readonly discardDialog: ReactNode } {
   const [isAsking, setIsAsking] = useState(false);
+  const t = useTranslations("leadRecords");
   return {
     requestClose: requestCloseHandler(isPending, isDirty, onDiscard, () => setIsAsking(true)),
     discardDialog: (
@@ -31,10 +33,10 @@ export function useDiscardGuard(
         open={isAsking}
         onClose={() => setIsAsking(false)}
         onConfirm={onDiscard}
-        title="Discard changes?"
-        description="Your unsaved changes will be lost."
-        confirmLabel="Discard"
-        cancelLabel="Keep editing"
+        title={t("shared.dialogs.discardTitle")}
+        description={t("shared.dialogs.discardDescription")}
+        confirmLabel={t("shared.dialogs.discardConfirm")}
+        cancelLabel={t("shared.dialogs.keepEditing")}
         variant="destructive"
         isPending={isPending}
       />

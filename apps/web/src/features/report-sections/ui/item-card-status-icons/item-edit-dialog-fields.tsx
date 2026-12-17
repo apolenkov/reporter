@@ -4,6 +4,7 @@ import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { ChipChoice } from "../../../../shared/ui/forms/choice-chip-row";
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
 import type {
@@ -75,17 +76,16 @@ export function ItemDescriptionField({
   textError,
   week,
 }: ItemDescriptionProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
     <RecordTextareaField
       id="item-text"
-      label="Description"
+      label={t("sh.d")}
       required
       value={text}
       onChange={onTextChange}
       error={textError}
-      placeholder={
-        week === "current" ? "What was done or in progress…" : "What is planned for next week…"
-      }
+      placeholder={week === "current" ? t("fd.pc") : t("fd.pn")}
       minHeightPx={70}
       characterLimit={SAFE_TEXT_MAX_LENGTH}
       focusOnMount
@@ -122,14 +122,14 @@ export function ItemPriorityRankField({
   rankOptions,
   takenRanks,
 }: ItemPriorityRankProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
     <div>
       <label
         className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
         htmlFor="item-priority-rank"
       >
-        Priority rank{" "}
-        <span className="font-normal">(optional — leave blank if not a priority)</span>
+        {t("fd.pr")} <span className="font-normal">{t("fd.ph")}</span>
       </label>
       <select
         id="item-priority-rank"
@@ -139,13 +139,13 @@ export function ItemPriorityRankField({
           onPriorityRankChange(parsePriorityRank(e.target.value));
         }}
       >
-        <option value="">— none —</option>
+        <option value="">{t("fd.no")}</option>
         {rankOptions.map((r) => {
           const taken = takenRanks.has(r);
           return (
             <option key={r} value={r} disabled={taken}>
               {r}
-              {taken ? " (taken)" : ""}
+              {taken ? t("fd.tk") : ""}
             </option>
           );
         })}
@@ -195,6 +195,7 @@ function ItemParentStageFields({
   parentName,
   onStageChange,
 }: ItemParentStageProps) {
+  const t = useTranslations("leadOverview");
   return (
     <>
       <ParentPicker
@@ -214,7 +215,7 @@ function ItemParentStageFields({
           availableStages={availableStages}
           isDeadEnd={isDeadEnd}
           error={stageError}
-          deadEndNotice={`No stages assigned on ${parentName} — contact admin.`}
+          deadEndNotice={t("fd.da", { name: parentName })}
           onChange={(next) => onStageChange([...next])}
         />
       )}
@@ -252,10 +253,11 @@ export function ItemStatusFields({
 }
 
 function ItemClassificationColumn(props: ItemClassificationProps) {
+  const t = useTranslations("leadOverview");
   return (
     <div className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] p-4">
       <span className="block text-xs font-semibold tracking-wide text-[var(--color-muted-foreground)] uppercase">
-        Classification
+        {t("fd.cl")}
       </span>
 
       <ItemParentStageFields {...props} />

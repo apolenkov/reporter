@@ -1,5 +1,7 @@
 import type { RefObject } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { Product, RiskEntry } from "../../../report-sections";
 import { resolveSaveProduct } from "../../../report-sections";
 import {
@@ -23,6 +25,7 @@ export interface RiskSaveArgs {
   // Field ids are dialog-scoped, so the picker id is derived, not literal.
   readonly idPrefix: string;
   readonly detailsOptional: boolean;
+  readonly locale?: AppLocale | undefined;
 }
 
 interface TrimmedProse {
@@ -64,6 +67,7 @@ function emitRiskSave(args: RiskSaveArgs, prose: TrimmedProse): void {
         activityId: parentId ?? "",
         activityName: parentStage.selectedActivity?.name,
         severity: parentStage.severity,
+        locale: args.locale,
         ...prose,
       }),
     );
@@ -71,7 +75,9 @@ function emitRiskSave(args: RiskSaveArgs, prose: TrimmedProse): void {
   }
   const product = resolveSaveProduct(args.products, risk, parentId ?? "");
   if (!product) {
-    reportRiskErrors(args, { parent: "No product available" });
+    reportRiskErrors(args, {
+      parent: createTranslatorFor(args.locale ?? "en", "leadErrors")("risk.noProduct"),
+    });
     return;
   }
   args.onSave(
@@ -99,9 +105,10 @@ export function saveRisk(args: RiskSaveArgs): void {
     isActivityParent: parentStage.isActivityParent,
     effectiveStageNames: parentStage.effectiveStageNames,
     detailsOptional: args.detailsOptional,
+    locale: args.locale,
   });
   if (parentMissing) {
-    errors.parent = "No product available";
+    errors.parent = createTranslatorFor(args.locale ?? "en", "leadErrors")("risk.noProduct");
     delete errors.stageNames;
   }
   if (Object.keys(errors).length > 0) {

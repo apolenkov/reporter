@@ -2,11 +2,8 @@
 
 import type { JSX } from "react";
 
-import {
-  ACTIVITY_BUCKET_LABELS,
-  ACTIVITY_BUCKET_ORDER,
-  type ActivityBucket,
-} from "../../model/activity/activity-buckets";
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { ACTIVITY_BUCKET_ORDER, type ActivityBucket } from "../../model/activity/activity-buckets";
 import type { UnifiedActivityEntry } from "../../model/activity/unified-activity-entry";
 import type { RiskEntry } from "../../model/status-overview-next-step/types";
 import { ItemCard } from "../item-card-status-icons/item-card";
@@ -26,13 +23,25 @@ export function EmptyActivityPlaceholder({
 }: {
   readonly readOnly?: boolean;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
     <div className="rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
-      {readOnly
-        ? "No activity items in this report."
-        : "No items yet — use the + Add button to create one."}
+      {readOnly ? t("ac.nr") : t("ac.ne")}
     </div>
   );
+}
+
+function commonBucketLabel(bucket: ActivityBucket, tc: AppTranslator<"common">): string | null {
+  if (bucket === "done") return tc("progress.done");
+  if (bucket === "in-progress") return tc("progress.inProgress");
+  if (bucket === "paused") return tc("progress.paused");
+  return null;
+}
+
+function overviewBucketLabel(bucket: ActivityBucket, t: AppTranslator<"leadOverview">): string {
+  if (bucket === "planned-current") return t("sh.ns2");
+  if (bucket === "planned-next") return t("ac.bp");
+  return t("ac.bd");
 }
 
 function BucketHeading({
@@ -42,13 +51,16 @@ function BucketHeading({
   readonly bucket: ActivityBucket;
   readonly count: number;
 }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  const label = commonBucketLabel(bucket, tc) ?? overviewBucketLabel(bucket, t);
   return (
     <div className="mb-2 flex items-center gap-2">
       <span
         data-testid={`bucket-label-${bucket}`}
         className="font-[family-name:var(--font-sans)] text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-foreground)]"
       >
-        {ACTIVITY_BUCKET_LABELS[bucket]}
+        {label}
       </span>
       <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
         {count}

@@ -4,6 +4,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { LeadReportAssistantContent } from "./lead-report-assistant-content";
 
 interface LeadReportAssistantBodyProps {
@@ -25,12 +26,13 @@ export function LeadReportAssistantBody({
   onEditQuestion,
   onRetry,
 }: LeadReportAssistantBodyProps): JSX.Element {
+  const t = useTranslations("leadShell");
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
       <div className="space-y-5" aria-live="polite">
         {!showResult && !isBusy && (
           <p className="text-sm leading-6 text-[var(--color-muted-foreground)]">
-            Try “What changed this week?” or ask for a count, comparison, risk, or decision.
+            {t("assistant.hint")}
           </p>
         )}
         {isBusy && (
@@ -43,22 +45,18 @@ export function LeadReportAssistantBody({
               className="size-4 animate-spin text-[var(--color-primary)] motion-reduce:animate-none"
               aria-hidden="true"
             />
-            Reviewing your report context…
+            {t("assistant.reviewing")}
           </div>
         )}
         {isError && !isBusy && (
           <div className="space-y-3">
             <Alert variant="destructive">
               <AlertCircle aria-hidden="true" />
-              <AlertTitle className="line-clamp-none">
-                The assistant could not complete that search.
-              </AlertTitle>
-              <AlertDescription>
-                Check your connection and try the same question again.
-              </AlertDescription>
+              <AlertTitle className="line-clamp-none">{t("assistant.errorTitle")}</AlertTitle>
+              <AlertDescription>{t("assistant.errorDescription")}</AlertDescription>
             </Alert>
             <Button type="button" variant="outline" onClick={onRetry}>
-              Try again
+              {t("assistant.tryAgain")}
             </Button>
           </div>
         )}

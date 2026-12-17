@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { buildStatusOverviewLineage } from "../../model/stage-ownership/status-overview-lineage";
 import type {
   StatusOverviewUnit,
@@ -17,10 +18,10 @@ import { StatusOverviewUnitRow } from "../status-overview-outcome-audit/status-o
 
 export const UNIT_GROUPS: readonly {
   readonly kind: StatusOverviewUnitKind;
-  readonly label: string;
+  readonly labelKey: "sh.ps" | "ov.ag";
 }[] = [
-  { kind: "product", label: "Products" },
-  { kind: "activity", label: "Project activities" },
+  { kind: "product", labelKey: "sh.ps" },
+  { kind: "activity", labelKey: "ov.ag" },
 ];
 
 interface UnitGroupProps {
@@ -114,6 +115,7 @@ export function UnitGroup({
   onInspect,
   onCloseHealth,
 }: UnitGroupProps): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   const { model, health } = overview;
   const disclosure = useActivityFieldsDisclosure();
   const units = model.units.filter((unit) => unit.kind === group.kind);
@@ -124,7 +126,7 @@ export function UnitGroup({
       aria-labelledby={groupId}
       className="border-t border-[var(--color-border-subtle)] first:border-t-0"
     >
-      <UnitGroupHeader groupId={groupId} label={group.label} count={units.length} />
+      <UnitGroupHeader groupId={groupId} label={t(group.labelKey)} count={units.length} />
       {units.map((unit, index) => (
         <div key={unit.key} className="min-w-0">
           <StatusOverviewUnitRow

@@ -1,5 +1,7 @@
 import type { ReportSectionReadModel, ResolvePlanInput } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { hasOtherPlacement, moveToNextWeekPatch } from "../lead-actions/lead-item-actions";
 
 type SectionItem = ReportSectionReadModel["items"][number];
@@ -10,6 +12,7 @@ export interface PlanVerdictRequest {
   readonly verdict: PlanVerdict;
   /** One-line reason; required for `paused` and `wont_do`. */
   readonly reason?: string | undefined;
+  readonly locale?: AppLocale | undefined;
   /** Prior-week record the verdict answers; it is never written. */
   readonly prior: { readonly reportId: string; readonly item: SectionItem };
   /** The selected week's record with the same `stableId`, if one exists. */
@@ -58,29 +61,29 @@ function resolvePlan(input: ResolvePlanFields, thenPatch?: Partial<SectionItem>)
     : { kind: "resolve-plan", input, thenPatch };
 }
 
-function requiredReason(request: PlanVerdictRequest): string {
+function requiredReason(
+  request: PlanVerdictRequest,
+  t: ReturnType<typeof createTranslatorFor>,
+): string {
   const reason = request.reason?.trim() ?? "";
-  if (reason === "")
-    throw new Error(
-      request.verdict === "paused"
-        ? "Explain why this plan is paused."
-        : "Explain why this plan will not be done.",
-    );
+  if (reason === "") throw new Error(request.verdict === "paused" ? t("vd.p") : t("vd.nd"));
   return reason;
 }
 
 // No occurrence in the selected week: the outcome command creates it from the
 // prior record, keeping its parent and tag server-side and its stages and
 // priority explicitly.
-function priorOutcome(request: PlanVerdictRequest): PlanVerdictWrite {
+function priorOutcome(
+  request: PlanVerdictRequest,
+  t: ReturnType<typeof createTranslatorFor>,
+): PlanVerdictWrite {
   const { verdict, prior } = request;
   const recordId = prior.item.id;
-  if (recordId === undefined)
-    return { kind: "blocked", reason: "The prior plan is not available." };
+  if (recordId === undefined) return { kind: "blocked", reason: t("vd.pu") };
   const source = { kind: "prior" as const, reportId: prior.reportId, recordId };
   const outcome = OUTCOME_BY_VERDICT[verdict];
   if (verdict === "wont_do")
-    return resolvePlan({ source, outcome, reason: requiredReason(request) });
+    return resolvePlan({ source, outcome, reason: requiredReason(request, t) });
   const input: ResolvePlanFields = {
     source,
     outcome,
@@ -90,7 +93,7 @@ function priorOutcome(request: PlanVerdictRequest): PlanVerdictWrite {
   return verdict === "paused"
     ? resolvePlan(input, {
         workflowStatus: "paused",
-        pausedReason: requiredReason(request),
+        pausedReason: requiredReason(request, t),
       })
     : resolvePlan(input);
 }
@@ -123,6 +126,7 @@ function nextPatch(
 function linkedPatch(
   request: PlanVerdictRequest,
   linked: SectionItem,
+  t: ReturnType<typeof createTranslatorFor>,
 ): Partial<SectionItem> | null {
   switch (request.verdict) {
     case "done":
@@ -139,7 +143,7 @@ function linkedPatch(
       return {
         type: "current",
         workflowStatus: "paused",
-        pausedReason: requiredReason(request),
+        pausedReason: requiredReason(request, t),
         carriedOver: false,
       };
     case "next":
@@ -149,25 +153,29 @@ function linkedPatch(
   }
 }
 
-function linkedWrite(request: PlanVerdictRequest, linked: SectionItem): PlanVerdictWrite {
+function linkedWrite(
+  request: PlanVerdictRequest,
+  linked: SectionItem,
+  t: ReturnType<typeof createTranslatorFor>,
+): PlanVerdictWrite {
   if (linked.resolution != null)
     return {
       kind: "blocked",
-      reason: "Restore this plan before giving it a verdict.",
+      reason: t("vd.rs"),
     };
-  if (linked.id === undefined) return { kind: "blocked", reason: "The item is not saved yet." };
+  if (linked.id === undefined) return { kind: "blocked", reason: t("vd.ns") };
   if (request.verdict === "next" && linked.nextStepText?.trim())
     return {
       kind: "blocked",
-      reason: "Its next step is already planned in Next week. Edit the next step instead",
+      reason: t("vd.nx"),
     };
   if (request.verdict === "wont_do")
     return resolvePlan({
       source: { kind: "current", recordId: linked.id },
       outcome: "wont_do",
-      reason: requiredReason(request),
+      reason: requiredReason(request, t),
     });
-  const patch = linkedPatch(request, linked);
+  const patch = linkedPatch(request, linked, t);
   return patch === null
     ? { kind: "already-recorded" }
     : { kind: "item-patch", itemId: linked.id, patch };
@@ -180,7 +188,10 @@ function linkedWrite(request: PlanVerdictRequest, linked: SectionItem): PlanVerd
  * command creates it. Throws when a required reason is blank.
  */
 export function planVerdictWrite(request: PlanVerdictRequest): PlanVerdictWrite {
-  return request.linked === null ? priorOutcome(request) : linkedWrite(request, request.linked);
+  const t = createTranslatorFor(request.locale ?? "en", "leadOverview");
+  return request.linked === null
+    ? priorOutcome(request, t)
+    : linkedWrite(request, request.linked, t);
 }
 
 /** What a Previously planned item shows: the verdict rail or the accepted stamp. */

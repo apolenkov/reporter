@@ -1,5 +1,7 @@
 import { safeText } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import {
   type KanbanItem,
   ownedStagesForProject,
@@ -150,20 +152,23 @@ export function buildBatchCarryWeekItems(
   };
 }
 
-function validatePastedLines(lines: readonly string[]): {
+function validatePastedLines(
+  lines: readonly string[],
+  t: ReturnType<typeof createTranslatorFor<"leadPeriod">>,
+): {
   readonly validLines: readonly string[];
   readonly error: string | null;
 } {
   const nonEmpty = lines.map((line) => line.trim()).filter((line) => line.length > 0);
   if (nonEmpty.length === 0) {
-    return { validLines: [], error: "Clipboard only contained empty lines." };
+    return { validLines: [], error: t("guided.emptyClipboard") };
   }
   const invalid = nonEmpty.find((line) => !safeText().safeParse(line).success);
   if (invalid !== undefined) {
     const parsed = safeText().safeParse(invalid);
     const message = parsed.success
-      ? "One or more pasted lines are invalid."
-      : (parsed.error.issues[0]?.message ?? "One or more pasted lines are invalid.");
+      ? t("guided.invalidLines")
+      : (parsed.error.issues[0]?.message ?? t("guided.invalidLines"));
     return { validLines: [], error: message };
   }
   return { validLines: nonEmpty, error: null };
@@ -173,13 +178,15 @@ export function buildPastedWeekItems(
   editor: ReadyEditor,
   target: StatusOverviewCreateTarget,
   lines: readonly string[],
+  locale: AppLocale = "en",
 ): {
   readonly nextItems: readonly KanbanItem[];
   readonly addedStableIds: readonly string[];
   readonly addedCount: number;
   readonly error: string | null;
 } {
-  const validated = validatePastedLines(lines);
+  const t = createTranslatorFor(locale, "leadPeriod");
+  const validated = validatePastedLines(lines, t);
   if (validated.error) {
     return { nextItems: [], addedStableIds: [], addedCount: 0, error: validated.error };
   }
@@ -210,7 +217,7 @@ export function buildPastedWeekItems(
       nextItems: [],
       addedStableIds: [],
       addedCount: 0,
-      error: "This unit has no editable stage available.",
+      error: t("guided.noEditableStage"),
     };
   }
 

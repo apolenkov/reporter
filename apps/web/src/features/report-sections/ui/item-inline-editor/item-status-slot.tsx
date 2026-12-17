@@ -4,19 +4,21 @@ import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { ChipChoice } from "../../../../shared/ui/forms/choice-chip-row";
 import { ChoiceChipRow } from "../../../../shared/ui/forms/choice-chip-row";
 import type { ItemStatus } from "../../model/status-overview-next-step/types";
 import type { StatusSlot } from "../item-card-status-icons/item-edit-dialog-helpers";
 
 function StatusField({ children }: { readonly children: ReactNode }) {
+  const t = useTranslations("leadOverview");
   return (
     <div>
       <span
         id="item-status-label"
         className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
       >
-        Status
+        {t("sh.ss")}
       </span>
       {children}
     </div>
@@ -46,11 +48,12 @@ function ItemStatusChips({
 
 // Covering risk owns the alarm — free chips replaced by a read-only lock.
 function CoveredStatusLock() {
+  const t = useTranslations("leadOverview");
   return (
     <StatusField>
       <p className="flex items-start gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-foreground)]">
         <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-        Status is set by the covering risk/blocker — resolve it in Risks &amp; Blockers to change.
+        {t("fd.sl")}
       </p>
     </StatusField>
   );

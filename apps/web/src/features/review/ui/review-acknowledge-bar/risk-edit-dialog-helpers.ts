@@ -1,5 +1,7 @@
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { getRequiredProseError } from "../../../../shared/ui/forms/record-prose-validation";
 import type { ParentActivityOption, Product, RiskEntry } from "../../../report-sections";
 import { canonicalStageNames } from "../../../report-sections";
@@ -53,16 +55,31 @@ export function collectRiskErrors(args: {
   // An author may save a named risk and add its details later; a blank detail
   // is then no error, while a written one is still checked.
   readonly detailsOptional?: boolean | undefined;
+  readonly locale?: AppLocale | undefined;
 }): RiskFieldErrors {
   const optional = args.detailsOptional === true;
+  const locale = args.locale ?? "en";
+  const t = createTranslatorFor(locale, "leadErrors");
   // Only the failing fields get a key, so `Object.keys(...).length === 0`
   // still reads as "valid".
   return {
-    ...proseError("Risk description", args.text, "text"),
-    ...detailError("Impact", args.impact, "impact", optional),
-    ...detailError("Mitigation", args.mitigation, "mitigation", optional),
+    ...proseError(t("validation.riskDescription"), args.text, "text", locale),
+    ...detailError({
+      label: t("validation.impact"),
+      value: args.impact,
+      field: "impact",
+      optional,
+      locale,
+    }),
+    ...detailError({
+      label: t("validation.mitigation"),
+      value: args.mitigation,
+      field: "mitigation",
+      optional,
+      locale,
+    }),
     ...(!args.isActivityParent && args.effectiveStageNames.length === 0
-      ? { stageNames: "Select at least one stage." }
+      ? { stageNames: t("validation.stageRequired") }
       : {}),
   };
 }
@@ -71,19 +88,27 @@ function proseError(
   label: string,
   value: string,
   field: "text" | "impact" | "mitigation",
+  locale: AppLocale,
 ): RiskFieldErrors {
-  const error = getRequiredProseError(value, label, SAFE_TEXT_MAX_LENGTH);
+  const error = getRequiredProseError(value, label, SAFE_TEXT_MAX_LENGTH, locale);
   return error ? { [field]: error } : {};
 }
 
-function detailError(
-  label: string,
-  value: string,
-  field: "impact" | "mitigation",
-  optional: boolean,
-): RiskFieldErrors {
+function detailError({
+  label,
+  value,
+  field,
+  optional,
+  locale,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly field: "impact" | "mitigation";
+  readonly optional: boolean;
+  readonly locale: AppLocale;
+}): RiskFieldErrors {
   if (optional && value.trim().length === 0) return {};
-  return proseError(label, value, field);
+  return proseError(label, value, field, locale);
 }
 
 export function resolveRiskParentName(args: {
@@ -126,12 +151,14 @@ export function buildActivityRiskEntry(args: {
   readonly text: string;
   readonly impact: string;
   readonly mitigation: string;
+  readonly locale?: AppLocale | undefined;
 }): RiskSaveEntry {
   return {
     id: args.existingId ?? crypto.randomUUID(),
     ...(args.stableId === undefined ? {} : { stableId: args.stableId }),
     productId: "",
-    productName: args.activityName ?? "Unknown",
+    productName:
+      args.activityName ?? createTranslatorFor(args.locale ?? "en", "leadErrors")("risk.unknown"),
     activityId: args.activityId,
     activityName: args.activityName,
     stageNames: [],

@@ -3,6 +3,8 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { stageDisplayList } from "../../../../../../shared/lib/format/stage-label";
 import type { StatusOverviewItem, VerdictHandler } from "../../../../../report-sections";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
 import { CandidateRow, CarrySelectionToolbar } from "./guided-carry-parts";
@@ -24,18 +26,17 @@ interface GuidedCarryStepProps {
 }
 
 function CarryStepHeader({ onContinue }: { readonly onContinue: () => void }) {
+  const t = useTranslations("guided");
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-hover)] px-4 py-3">
       <div>
         <h2 className="text-base font-semibold text-[var(--color-foreground)]">
-          Carry from last week
+          {t("carry.title")}
         </h2>
-        <p className="text-xs text-[var(--color-muted-foreground)]">
-          Answer prior plans or carry unfinished items into this week&apos;s draft.
-        </p>
+        <p className="text-xs text-[var(--color-muted-foreground)]">{t("carry.hint")}</p>
       </div>
       <Button type="button" onClick={onContinue}>
-        Continue to Step 2: Write &amp; plan
+        {t("carry.continue")}
       </Button>
     </div>
   );
@@ -58,16 +59,16 @@ function CarryCandidateList({
   readonly onKeptNext: (item: StatusOverviewItem) => void;
   readonly onOpenWork: (item: OpenWorkRegisterItem) => void;
 }) {
+  const t = useTranslations("guided");
   if (candidates.length === 0) {
     return (
       <div className="px-4 py-6 text-sm text-[var(--color-muted-foreground)]">
-        No unfinished items remain from last week. Continue to Step 2 to write this week&apos;s
-        report and next week&apos;s plan.
+        {t("carry.empty")}
       </div>
     );
   }
   return (
-    <ul aria-label="Unfinished items from last week">
+    <ul aria-label={t("carry.listLabel")}>
       {candidates.map((candidate) => (
         <CandidateRow
           key={candidate.id}
@@ -85,6 +86,8 @@ function CarryCandidateList({
 }
 
 function CarriedItemsList({ items }: { readonly items: readonly CarriedSummaryItem[] }) {
+  const t = useTranslations("guided");
+  const locale = useAppLocale();
   if (items.length === 0) return null;
   return (
     <div
@@ -92,9 +95,9 @@ function CarriedItemsList({ items }: { readonly items: readonly CarriedSummaryIt
       className="border-t border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-4 py-3"
     >
       <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
-        Carried into this week&apos;s draft ({items.length})
+        {t("carry.carriedTitle", { count: items.length })}
       </h3>
-      <ul aria-label="Carried items in current draft" className="mt-2 space-y-2">
+      <ul aria-label={t("carry.carriedListLabel")} className="mt-2 space-y-2">
         {items.map((item) => (
           <li
             key={`${item.stableId}:${item.destination}`}
@@ -104,11 +107,13 @@ function CarriedItemsList({ items }: { readonly items: readonly CarriedSummaryIt
               <p className="break-words font-medium text-[var(--color-foreground)]">{item.text}</p>
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 {item.unitName}
-                {item.stageNames.length > 0 ? ` · ${item.stageNames.join(", ")}` : ""}
+                {item.stageNames.length > 0
+                  ? ` · ${stageDisplayList(item.stageNames, locale)}`
+                  : ""}
               </p>
             </div>
             <span className="shrink-0 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-foreground)]">
-              {item.destination === "current" ? "In This week" : "In Next week"}
+              {item.destination === "current" ? t("carry.inThisWeek") : t("carry.inNextWeek")}
             </span>
           </li>
         ))}
@@ -128,6 +133,7 @@ export function GuidedCarryStep({
   onOpenWork,
   onContinue,
 }: GuidedCarryStepProps): JSX.Element {
+  const t = useTranslations("guided");
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [confirmTarget, setConfirmTarget] = useState<"current" | "next" | null>(null);
   const eligible = candidates.filter((entry) => entry.batchEligible);
@@ -156,7 +162,7 @@ export function GuidedCarryStep({
 
   return (
     <section
-      aria-label="Carry from last week"
+      aria-label={t("carry.sectionLabel")}
       data-testid="guided-carry-step"
       className="card-surface overflow-hidden rounded-[var(--radius)] border border-[var(--color-border-strong)] bg-[var(--color-card)]"
     >

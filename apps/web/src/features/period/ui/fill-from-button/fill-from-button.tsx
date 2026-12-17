@@ -4,6 +4,7 @@ import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { ChevronDown } from "lucide-react";
 import { type JSX, type RefObject, useId, useRef } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import type { ReportPeriod } from "../../../report-sections";
 import { sortMostRecentFirst } from "../decision-edit-dialog-model/fill-from-button-helpers";
@@ -79,6 +80,7 @@ function SplitButton({
   readonly onCopy: () => void;
   readonly onToggleDropdown: () => void;
 }) {
+  const t = useTranslations("leadPeriod");
   return (
     <div className="relative inline-flex items-center" ref={wrapRef}>
       <TooltipProvider>
@@ -87,8 +89,8 @@ function SplitButton({
             <button
               ref={copyRef}
               type="button"
-              aria-label="Fill from most recent submitted period"
-              title={copyReason ? "" : "Fill from most recent submitted period"}
+              aria-label={t("fillFrom.title")}
+              title={copyReason ? "" : t("fillFrom.title")}
               onClick={copyReason ? undefined : onCopy}
               disabled={pending}
               aria-disabled={copyReason ? true : undefined}
@@ -102,10 +104,10 @@ function SplitButton({
             <button
               ref={chevronRef}
               type="button"
-              aria-label="Choose past report to fill from"
+              aria-label={t("fillFrom.choose")}
               aria-controls={dropdownOpen ? dropdownId : undefined}
               aria-expanded={dropdownOpen}
-              title={chevronReason ? "" : "Choose past report to fill from"}
+              title={chevronReason ? "" : t("fillFrom.choose")}
               onClick={chevronReason ? undefined : onToggleDropdown}
               disabled={pending}
               aria-disabled={chevronReason ? true : undefined}
@@ -140,6 +142,7 @@ export function FillFromButton({
   lockedReason,
   archivedHidden = false,
 }: FillFromButtonProps): JSX.Element {
+  const t = useTranslations("leadPeriod");
   const dropdown = useFillFromDropdown();
   const dropdownId = useId();
   const fill = useFillFromConfirmation(onFillFrom);
@@ -165,9 +168,7 @@ export function FillFromButton({
     <>
       <SplitButton
         wrapRef={dropdown.wrapRef}
-        copyReason={
-          lockedReason ?? (previousPeriod ? undefined : "No submitted past report to fill from.")
-        }
+        copyReason={lockedReason ?? (previousPeriod ? undefined : t("fillFrom.noPast"))}
         chevronReason={lockedReason}
         pending={disabled}
         copyRef={copyRef}

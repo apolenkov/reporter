@@ -1,5 +1,7 @@
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import {
   type ActionProps,
   weekMoveFocusKey,
@@ -18,17 +20,15 @@ function isWeekShortcut(event: React.KeyboardEvent) {
 export function moveShortcut(
   props: ActionProps & { line: { moveReason: string | undefined } },
   event: React.KeyboardEvent,
+  locale: AppLocale = "en",
 ): void {
   const { item, line, onMoveItem } = props;
   if (!isWeekShortcut(event) || item.source === "previous" || !onMoveItem) return;
   const current = item.source === "current";
   event.preventDefault();
   if (event.key !== (current ? "ArrowRight" : "ArrowLeft")) {
-    toast.info(
-      current
-        ? "Already in This week. Nothing was moved."
-        : "Already in Next week. Nothing was moved.",
-    );
+    const t = createTranslatorFor(locale, "leadOverview");
+    toast.info(current ? t("rec.sT") : t("rec.sN"));
     return;
   }
   if (line.moveReason) toast.info(line.moveReason);

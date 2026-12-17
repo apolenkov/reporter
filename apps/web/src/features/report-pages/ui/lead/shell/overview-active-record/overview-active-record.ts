@@ -1,3 +1,5 @@
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import type {
   ActiveRecordEditor,
   KanbanItem,
@@ -18,15 +20,23 @@ interface PanelActions {
   showDetails: (origin: HTMLElement) => void;
   save: (value: KanbanItem) => void;
 }
-export function recordPanel(
-  editor: ReadyEditor | null,
-  actions: PanelActions,
-  model: StatusOverviewModel,
-  undo: {
-    write: (change: OverviewUndoWrite) => Promise<boolean>;
-    announce: (offer: UndoOffer) => void;
-  },
-): ActiveRecordEditor | null {
+export function recordPanel({
+  editor,
+  actions,
+  model,
+  undo,
+  locale = "en",
+}: {
+  readonly editor: ReadyEditor | null;
+  readonly actions: PanelActions;
+  readonly model: StatusOverviewModel;
+  readonly undo: {
+    readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
+    readonly announce: (offer: UndoOffer) => void;
+  };
+  readonly locale?: AppLocale | undefined;
+}): ActiveRecordEditor | null {
+  const t = createTranslatorFor(locale, "leadErrors");
   const dialog = actions.dialog;
   if (!editor || dialog?.mode !== "edit" || dialog.surface !== "record" || actions.recoveryReason)
     return null;
@@ -48,9 +58,9 @@ export function recordPanel(
     published,
     detailsOpen: dialog.detailsOpen === true,
     pending: dialog.submission !== null && !actions.error,
-    error: failed ? "Not saved. The connection dropped. Your text is kept here." : actions.error,
+    error: failed ? t("overview.notSavedConnection") : actions.error,
     close: actions.close,
-    discard: () => discardRecordDraft(editor, actions, dialog, undo.announce),
+    discard: () => discardRecordDraft({ editor, actions, dialog, announce: undo.announce, locale }),
     leave: actions.leave,
     details: actions.showDetails,
     save: () => {
@@ -65,7 +75,7 @@ export function recordPanel(
     remove: (onlyStep) => {
       if (dialog.submission) return;
       if (!onlyStep && published) return;
-      const change = itemChange(editor, occurrence, onlyStep ? "step" : "delete");
+      const change = itemChange(editor, occurrence, onlyStep ? "step" : "delete", locale);
       if (change) {
         actions.close();
         void undo.write(change);
@@ -73,7 +83,7 @@ export function recordPanel(
     },
     move: () => {
       if (store.isDirty() || dialog.submission) return;
-      const change = itemChange(editor, occurrence, "move");
+      const change = itemChange(editor, occurrence, "move", locale);
       if (change) {
         actions.close();
         void undo.write(change);
@@ -88,12 +98,19 @@ function findOccurrence(model: StatusOverviewModel, source: "current" | "next", 
     .find((item) => item.recordId === id);
 }
 
-function discardRecordDraft(
-  editor: ReadyEditor,
-  actions: PanelActions,
-  dialog: OverviewItemDialogState,
-  announce: (offer: UndoOffer) => void,
-) {
+function discardRecordDraft({
+  editor,
+  actions,
+  dialog,
+  announce,
+  locale,
+}: {
+  readonly editor: ReadyEditor;
+  readonly actions: PanelActions;
+  readonly dialog: OverviewItemDialogState;
+  readonly announce: (offer: UndoOffer) => void;
+  readonly locale: AppLocale;
+}) {
   actions.close();
   if (dialog.submission || !dialog.stableId || !dialog.draftStore.isDirty()) return;
   const target = { kind: "item" as const, stableId: dialog.stableId };
@@ -102,7 +119,7 @@ function discardRecordDraft(
     scope: editor.draft.receiptScope,
     signature: workSignature(editor.draft.section, target),
     input: true,
-    message: "Draft discarded.",
+    message: createTranslatorFor(locale, "leadErrors")("overview.draftDiscarded"),
     reverse: () => ({
       kind: "restore-input",
       restore: () => actions.restoreDialog(dialog),

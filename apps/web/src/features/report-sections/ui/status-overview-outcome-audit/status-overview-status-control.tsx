@@ -9,6 +9,9 @@ import { ArrowRight, Check, CircleHelp } from "lucide-react";
 import { type JSX, useId, useRef } from "react";
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { statusInputKind } from "../../model/item-status/item-status";
 import { statusOverviewItemActions } from "../../model/stage-ownership/status-overview-items";
 import { overviewStatusControlId } from "../../model/stage-ownership/status-overview-lineage";
@@ -26,19 +29,43 @@ import {
 import { ProgressIcon } from "../status-overview-inline-item-editor/status-overview-item-icons";
 import { statusOverviewProgressLabel } from "../status-overview-item-metadata/status-overview-item-metadata";
 
-function statusLabelOf(item: StatusOverviewItem): string {
-  if (item.needsConfirmation) return "Status not set";
-  const unplanned = item.continuity === "unplanned" ? " · Unplanned" : "";
-  return `Choose outcome: ${item.text}. Status: ${statusOverviewProgressLabel(item)}${unplanned}`;
+function statusLabelOf(item: StatusOverviewItem, locale: AppLocale): string {
+  const t = createTranslatorFor(locale, "leadOverview");
+  if (item.needsConfirmation) return t("ctl.ns");
+  const unplanned = item.continuity === "unplanned" ? t("ctl.un") : "";
+  return t("ctl.co", {
+    text: item.text,
+    status: statusOverviewProgressLabel(item, locale),
+    unplanned,
+  });
 }
 
-const currentChoices = [
-  ["done", "Done"],
-  ["in_progress", "In progress"],
-  ["planned", "Not started"],
-  ["paused", "Paused…"],
-  ["postponed", "Postponed"],
-] as const satisfies readonly (readonly [ItemWorkflowStatus, string])[];
+const CURRENT_CHOICES: readonly ItemWorkflowStatus[] = [
+  "done",
+  "in_progress",
+  "planned",
+  "paused",
+  "postponed",
+];
+function currentChoiceLabel(
+  status: ItemWorkflowStatus,
+  t: AppTranslator<"leadOverview">,
+  tc: AppTranslator<"common">,
+): string {
+  switch (status) {
+    case "done":
+      return tc("progress.done");
+    case "in_progress":
+      return tc("progress.inProgress");
+    case "planned":
+      return t("sh.ns2");
+    case "paused":
+      return t("sh.pe");
+    case "postponed":
+      return tc("progress.postponed");
+  }
+}
+
 function StatusMenuItems({
   item,
   onChoose,
@@ -52,7 +79,9 @@ function StatusMenuItems({
   readonly locked: boolean;
   readonly reasonIds: string | undefined;
 }) {
-  return currentChoices.map(([status, label]) => {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return CURRENT_CHOICES.map((status) => {
     const current = status === item.workflowStatus;
     return (
       <DropdownMenuItem
@@ -64,7 +93,7 @@ function StatusMenuItems({
         className={MENU_ITEM_CLASS}
       >
         <ProgressIcon status={status} />
-        <span className="flex-1">{label}</span>
+        <span className="flex-1">{currentChoiceLabel(status, t, tc)}</span>
         {current ? <Check aria-hidden="true" className="size-4" /> : null}
       </DropdownMenuItem>
     );
@@ -78,13 +107,14 @@ function RiskStatusReason({
   readonly id: string;
   readonly text: string | null | undefined;
 }) {
+  const t = useTranslations("leadOverview");
   return text ? (
     <p
       id={id}
       data-testid="overview-status-risk-reason"
       className="px-2 py-1 text-xs text-[var(--color-muted-foreground)] break-words"
     >
-      Set by risk: {text} — resolve it in Risks &amp; Blockers
+      {t("ctl.rr", { text })}
     </p>
   ) : null;
 }
@@ -148,12 +178,11 @@ function ResolvePlanMenuItem({
   readonly lockReason: string | null;
   readonly onResolvePlan: ActionProps["onResolvePlan"];
 }) {
+  const t = useTranslations("leadOverview");
   const reason =
     lockReason ??
     item.statusRiskText ??
-    (!onResolvePlan || !canResolveFromStatus(item)
-      ? "This record cannot be closed here."
-      : undefined);
+    (!onResolvePlan || !canResolveFromStatus(item) ? t("ctl.cc") : undefined);
   return (
     <DropdownMenuItem
       aria-disabled={!!reason}
@@ -168,7 +197,7 @@ function ResolvePlanMenuItem({
       className={MENU_ITEM_CLASS}
     >
       <ProgressIcon status="wont_do" />
-      Won’t do…
+      {t("ctl.wd")}
     </DropdownMenuItem>
   );
 }
@@ -182,7 +211,8 @@ function WeekMoveOption({
   focusKey: string;
   moveReason: string | undefined;
 }) {
-  const reason = moveReason ?? (!onMoveItem ? "This record cannot be moved." : undefined);
+  const t = useTranslations("leadOverview");
+  const reason = moveReason ?? (!onMoveItem ? t("ctl.cm") : undefined);
   return (
     <DropdownMenuItem
       aria-disabled={!!reason}
@@ -196,7 +226,7 @@ function WeekMoveOption({
       }}
     >
       <ArrowRight />
-      Move to next week
+      {t("sh.mn")}
     </DropdownMenuItem>
   );
 }
@@ -222,9 +252,10 @@ export function StatusControl({
   readonly moveReason?: string | undefined;
   readonly lockReason?: string | null;
 }): JSX.Element {
+  const locale = useAppLocale();
   const inlineChoice = useRef(false);
   const { riskReasonId, lockReasonId, reasonIds } = useStatusReasons(item, lockReason);
-  const label = statusLabelOf(item);
+  const label = statusLabelOf(item, locale);
   const carried = item.needsConfirmation === true;
   const icon = <StatusIcon item={item} />;
   if (statusOverviewItemActions(item).primary !== "status" || onSetStatus === undefined) {

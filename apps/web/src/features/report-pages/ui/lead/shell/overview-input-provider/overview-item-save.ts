@@ -1,3 +1,5 @@
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import type { DraftPatch, KanbanItem } from "../../../../../report-sections";
 import { buildConfirmCarriedItemPatch, buildMoveItemPatch } from "../../../../../report-sections";
 import {
@@ -32,6 +34,7 @@ interface SaveContext {
   readonly setError: (error: string | null) => void;
   readonly startedAttempt: { current: number | null };
   readonly promotionAttempt: { current: string | null };
+  readonly locale?: AppLocale | undefined;
 }
 
 function buildLatestOverviewPatch(
@@ -96,10 +99,9 @@ function submitPromotion(
   if (!promotion) return;
   if (promotion.pending || context.promotionAttempt.current === promotion.commandId) return;
   const editor = context.editor;
+  const t = createTranslatorFor(context.locale ?? "en", "leadErrors");
   if (!editor || !dialog.stableId || !editor.outcomes.canExecute) {
-    context.setError(
-      editor?.outcomes.blockedReason ?? "The report context changed. Your move has not been saved.",
-    );
+    context.setError(editor?.outcomes.blockedReason ?? t("overview.moveNotSaved"));
     return;
   }
   context.promotionAttempt.current = promotion.commandId;
@@ -119,11 +121,7 @@ function submitPromotion(
     )
     .then(() => finishPromotion(context.setDialog, promotion.commandId))
     .catch((error_: unknown) => {
-      context.setError(
-        error_ instanceof Error
-          ? error_.message
-          : "The item could not be moved. Your input is retained; try again.",
-      );
+      context.setError(error_ instanceof Error ? error_.message : t("overview.itemMoveRetained"));
       retainFailedPromotion(context.setDialog, promotion.commandId);
     })
     .finally(() => {
@@ -148,17 +146,18 @@ function applyDraftChange(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
   submittedItem: KanbanItem,
+  locale: AppLocale,
 ): string | null {
+  const t = createTranslatorFor(locale, "leadErrors");
   const currentItem = dialog.mode === "edit" ? findOverviewDraftItem(editor, dialog) : null;
   const itemId = currentItem?.id ?? null;
   const confirmPatch = carriedConfirmPatch(editor, dialog);
   const moving = dialog.mode === "edit" && currentItem?.type !== dialog.week;
   const movePatch =
     moving && itemId ? buildMoveItemPatch(editor.draft.section, itemId, dialog.week) : null;
-  if (moving && !movePatch)
-    return "This item cannot be moved to the selected week. Your changes are still here.";
+  if (moving && !movePatch) return t("overview.itemCannotMove");
   const patch = buildLatestOverviewPatch(editor, dialog, submittedItem);
-  if (!patch) return "This update is no longer available. Your text has not been discarded.";
+  if (!patch) return t("overview.updateUnavailableTextKept");
   editor.draft.apply(patch);
   if (confirmPatch) editor.draft.apply(confirmPatch);
   if (movePatch) editor.draft.apply(movePatch);
@@ -221,7 +220,9 @@ function submitDraftUpdate(
       ? { ...updatedItem, id: dialog.submission.item.id }
       : updatedItem;
   const restore = restorePatchFor(editor, dialog);
-  const error = retrying ? null : applyDraftChange(editor, dialog, submittedItem);
+  const error = retrying
+    ? null
+    : applyDraftChange(editor, dialog, submittedItem, context.locale ?? "en");
   if (error) {
     context.setError(error);
     return;
@@ -241,7 +242,7 @@ export function saveOverviewItem(
   const { dialog, editor } = context;
   if (!editor || !dialog || context.isReadOnly) return;
   if (dialog.submission) {
-    retryOriginalSave(context, editor, dialog.submission.token);
+    retryOriginalSave(context, editor, dialog.submission.token, context.locale ?? "en");
     return;
   }
   if (context.recoveryReason) {

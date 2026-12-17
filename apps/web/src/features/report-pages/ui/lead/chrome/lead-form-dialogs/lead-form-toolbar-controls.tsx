@@ -5,6 +5,7 @@ import { Separator } from "@weeklyreport/ui/components/ui/separator";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import type { FullscreenHandle } from "../../../../../../shared/hooks/browser/use-fullscreen";
 import { useSession } from "../../../../../../shared/lib/auth/session-provider";
 import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
@@ -139,6 +140,7 @@ export function LeadOverviewToolbarControls({
   targetReportId,
 }: LeadOverviewToolbarControlsProps): JSX.Element {
   const { user } = useSession();
+  const t = useTranslations("leadHeader");
   const overviewHref = targetReportId
     ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(targetReportId)}`
     : LEAD_REPORT_ROUTE;
@@ -162,7 +164,7 @@ export function LeadOverviewToolbarControls({
           {completion}
           <details className="relative">
             <summary className="flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm font-semibold focus-visible:ring-2">
-              View options
+              {t("toolbar.viewOptions")}
             </summary>
             <div className="absolute right-0 z-10 grid w-max max-w-[80vw] gap-2 rounded-md border bg-card p-3 shadow-lg">
               {canShowLeadReportAssistant(user?.role) && <LeadReportAssistant />}
@@ -288,6 +290,7 @@ function ToolbarTrailingSlot({
   groupExpanded,
   setGroupExpanded,
 }: ToolbarTrailingSlotProps) {
+  const t = useTranslations("leadHeader");
   if (isSlidesMode) {
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -301,7 +304,7 @@ function ToolbarTrailingSlot({
     );
   }
 
-  const collapseAllLabel = groupExpanded ? "Collapse all sections" : "Expand all sections";
+  const collapseAllLabel = groupExpanded ? t("toolbar.collapseAll") : t("toolbar.expandAll");
 
   return (
     <button

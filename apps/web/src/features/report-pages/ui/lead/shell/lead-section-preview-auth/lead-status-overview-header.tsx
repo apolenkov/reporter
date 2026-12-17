@@ -5,6 +5,9 @@ import type { ComponentProps } from "react";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { leadPeriodLabel } from "../../../../../report-sections";
 import { LeadFormHeaderActions } from "../../chrome/lead-form-dialogs/lead-form-header-actions";
 import { LeadOverviewToolbarControls } from "../../chrome/lead-form-dialogs/lead-form-toolbar-controls";
@@ -28,7 +31,9 @@ function OverviewToolbarSubmit({
   readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
   readonly onOpenPreview: (() => void) | undefined;
 }) {
-  const label = blockers > 0 ? `Submit · ${String(blockers)} to fix` : "Submit";
+  const t = useTranslations("leadHeader");
+  const locale = useAppLocale();
+  const label = blockers > 0 ? t("header.submitWithFix", { count: blockers }) : t("header.submit");
   if (guidedStep !== undefined && guidedStep !== "preview") {
     return (
       <Button
@@ -37,10 +42,10 @@ function OverviewToolbarSubmit({
         className="hidden md:inline-flex"
         data-testid="lead-completion-submit"
         aria-disabled={pendingInput}
-        onUnavailable={() => focusBlockers(blockers)}
+        onUnavailable={() => focusBlockers(blockers, locale)}
         onClick={() => {
           if (onOpenPreview) onOpenPreview();
-          else focusBlockers(blockers);
+          else focusBlockers(blockers, locale);
         }}
       >
         {label}
@@ -54,7 +59,7 @@ function OverviewToolbarSubmit({
       className={guidedStep === "preview" ? "hidden md:inline-flex" : "overview-submit"}
       data-testid="lead-completion-submit"
       aria-disabled={!!blockers || completionActions.submitDisabled}
-      onUnavailable={() => focusBlockers(blockers)}
+      onUnavailable={() => focusBlockers(blockers, locale)}
       onClick={completionActions.onSubmit}
     >
       {label}
@@ -81,10 +86,11 @@ function OverviewToolbarCompletion({
   readonly onOpenPreview: (() => void) | undefined;
   readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
 }) {
+  const t = useTranslations("leadHeader");
   return (
     <div className="flex items-center gap-2">
       <span data-testid="overview-save-state" role="status" className="text-sm">
-        {editor.view.isSubmitted ? "Submitted" : saveStatus}
+        {editor.view.isSubmitted ? t("header.submitted") : saveStatus}
       </span>
       {!editor.view.viewModel.isReadOnly && latestUndo ? (
         <Button
@@ -92,11 +98,11 @@ function OverviewToolbarCompletion({
           variant="outline"
           size="sm"
           data-testid="overview-undo-btn"
-          title={`Undo: ${latestUndo.label}`}
-          aria-label={`Undo last change: ${latestUndo.label}`}
+          title={t("header.undoTitle", { label: latestUndo.label })}
+          aria-label={t("header.undoAria", { label: latestUndo.label })}
           onClick={latestUndo.trigger}
         >
-          Undo
+          {t("header.undo")}
         </Button>
       ) : null}
       {!editor.view.viewModel.isReadOnly && (
@@ -134,6 +140,7 @@ export function ReadyOverviewHeader({
   readonly editor: ReadyEditor;
   readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
 }): JSX.Element {
+  const t = useTranslations("leadHeader");
   const periodLabel = leadPeriodLabel(
     editor.view.viewModel,
     editor.view.data.byPeriodData?.section.reportId,
@@ -152,7 +159,7 @@ export function ReadyOverviewHeader({
         isSubmitted={editor.view.isSubmitted}
         announceAutosave={false}
       />
-      {editor.view.isSubmitted && <p>This report is read-only.</p>}
+      {editor.view.isSubmitted && <p>{t("page.readOnlyNotice")}</p>}
       <LeadOverviewToolbarControls
         completion={
           <OverviewToolbarCompletion
@@ -188,9 +195,11 @@ export function ReadyOverviewHeader({
 function retrySaveBlockedReason(
   pendingInput: boolean,
   recovery: ReadyEditor["draft"]["saveRecovery"],
+  locale: AppLocale,
 ): string | undefined {
-  if (pendingInput) return "Retry saving in the open form.";
-  if (recovery && recovery.phase !== "ambiguous") return "Resolve the saved update first.";
+  const t = createTranslatorFor(locale, "leadHeader");
+  if (pendingInput) return t("header.retrySaveBlockedPending");
+  if (recovery && recovery.phase !== "ambiguous") return t("header.retrySaveBlockedRecovery");
   return undefined;
 }
 
@@ -198,12 +207,14 @@ function RetryOverviewSave({
   editor,
   pendingInput,
 }: {
-  editor: ReadyEditor;
-  pendingInput: boolean;
+  readonly editor: ReadyEditor;
+  readonly pendingInput: boolean;
 }) {
+  const t = useTranslations("leadHeader");
+  const locale = useAppLocale();
   if (editor.draft.autosave.state !== "error") return null;
   const recovery = editor.draft.saveRecovery;
-  const reason = retrySaveBlockedReason(pendingInput, recovery);
+  const reason = retrySaveBlockedReason(pendingInput, recovery, locale);
   return (
     <Button
       variant="ghost"
@@ -215,17 +226,18 @@ function RetryOverviewSave({
         else void editor.draft.autosave.forceSave();
       }}
     >
-      Retry save
+      {t("header.retrySave")}
     </Button>
   );
 }
 
-function focusBlockers(blockers: number) {
+function focusBlockers(blockers: number, locale: AppLocale) {
   const panel = document.getElementById("overview-readiness");
   if (panel instanceof HTMLDetailsElement) panel.open = true;
   panel?.focus();
   if (blockers) {
-    const items = blockers === 1 ? "this item" : `these ${blockers} items`;
-    toast.info(`Not submitted. Finish ${items} first.`);
+    toast.info(
+      createTranslatorFor(locale, "leadHeader")("header.notSubmitted", { count: blockers }),
+    );
   }
 }

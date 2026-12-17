@@ -1,6 +1,8 @@
 import type { SetStateAction } from "react";
 import { toast } from "sonner";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import type { StatusOverviewItem } from "../../../../../report-sections";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import {
@@ -17,20 +19,21 @@ interface PlanAttempt {
   readonly owner: symbol;
 }
 
-function planAttemptInput(state: OverviewPlanState) {
+function planAttemptInput(state: OverviewPlanState, locale: AppLocale) {
   return state.mode === "resolve"
-    ? overviewPlanInput(state)
+    ? overviewPlanInput(state, locale)
     : { recordId: state.item.recordId ?? "" };
 }
 
-function planAttemptKey(state: OverviewPlanState): string {
-  return `${state.mode}:${JSON.stringify(planAttemptInput(state))}`;
+function planAttemptKey(state: OverviewPlanState, locale: AppLocale): string {
+  return `${state.mode}:${JSON.stringify(planAttemptInput(state, locale))}`;
 }
 
 function completionMatches(
   current: OverviewPlanState | null,
   saved: OverviewPlanState,
   attempt: PlanAttempt,
+  locale: AppLocale,
 ): boolean {
   if (
     current?.item.key !== saved.item.key ||
@@ -41,7 +44,7 @@ function completionMatches(
   )
     return false;
   try {
-    return planAttemptKey(current) === attempt.key;
+    return planAttemptKey(current, locale) === attempt.key;
   } catch {
     return false;
   }
@@ -51,11 +54,12 @@ function attachAttempt(
   current: OverviewPlanState | null,
   saved: OverviewPlanState,
   attempt: PlanAttempt,
+  locale: AppLocale,
 ): OverviewPlanState | null {
   if (current?.item.key !== saved.item.key || current.generation !== saved.generation)
     return current;
   try {
-    return planAttemptKey(current) === attempt.key ? { ...current, attempt } : current;
+    return planAttemptKey(current, locale) === attempt.key ? { ...current, attempt } : current;
   } catch {
     return current;
   }
@@ -93,36 +97,32 @@ export interface PlanRunContext {
 export async function executePlan(
   { editor, owner, running, active, setError, setPending, setDialog }: PlanRunContext,
   state: OverviewPlanState,
+  locale: AppLocale = "en",
 ): Promise<void> {
+  const t = createTranslatorFor(locale, "leadErrors");
   if (running.current || !editor) return;
-  const recovery = overviewPlanRecoveryReason(editor, state, owner);
+  const recovery = overviewPlanRecoveryReason(editor, state, owner, locale);
   if (recovery || !editor.outcomes.canExecute) {
-    setError(
-      recovery ??
-        editor.outcomes.blockedReason ??
-        "The report context changed. Your input has been retained.",
-    );
+    setError(recovery ?? editor.outcomes.blockedReason ?? t("overview.inputRetained"));
     return;
   }
   running.current = true;
   setPending(true);
   setError(null);
   try {
-    const input = planAttemptInput(state);
-    const key = planAttemptKey(state);
+    const input = planAttemptInput(state, locale);
+    const key = planAttemptKey(state, locale);
     const commandId = state.attempt?.key === key ? state.attempt.commandId : crypto.randomUUID();
     const attempt = { key, commandId, owner };
-    setDialog((current) => attachAttempt(current, state, attempt));
+    setDialog((current) => attachAttempt(current, state, attempt, locale));
     await runPlanAttempt(editor, state, input, commandId);
-    setDialog((current) => (completionMatches(current, state, attempt) ? null : current));
+    setDialog((current) => (completionMatches(current, state, attempt, locale) ? null : current));
     if (active.current)
-      toast.success(state.mode === "restore" ? "Plan restored" : "Plan outcome saved");
+      toast.success(
+        state.mode === "restore" ? t("overview.planRestored") : t("overview.planOutcomeSaved"),
+      );
   } catch (error_) {
-    setError(
-      error_ instanceof Error
-        ? error_.message
-        : "The outcome could not be saved. Your input is retained; try again.",
-    );
+    setError(error_ instanceof Error ? error_.message : t("overview.outcomeSaveFailed"));
   } finally {
     running.current = false;
     setPending(false);
@@ -135,7 +135,9 @@ export async function promotePlanItem(
   { editor, owner, running, active, setError, setPending }: PlanRunContext,
   item: StatusOverviewItem,
   otherInputOpen: boolean,
+  locale: AppLocale = "en",
 ): Promise<void> {
+  const t = createTranslatorFor(locale, "leadErrors");
   if (
     !editor ||
     editor.view.viewModel.isReadOnly ||
@@ -145,9 +147,9 @@ export async function promotePlanItem(
   )
     return;
   if (running.current) return;
-  const recovery = overviewPlanRecoveryReason(editor, null, owner);
+  const recovery = overviewPlanRecoveryReason(editor, null, owner, locale);
   if (recovery || !editor.outcomes.canExecute) {
-    setError(recovery ?? editor.outcomes.blockedReason ?? "The report context changed. Try again.");
+    setError(recovery ?? editor.outcomes.blockedReason ?? t("overview.contextChangedTryAgain"));
     return;
   }
   running.current = true;
@@ -158,13 +160,9 @@ export async function promotePlanItem(
       { recordId: item.recordId, commandId: crypto.randomUUID() },
       item.stableId,
     );
-    if (active.current) toast.success("Item moved to this week");
+    if (active.current) toast.success(t("overview.itemMovedThisWeek"));
   } catch (error_) {
-    setError(
-      error_ instanceof Error
-        ? error_.message
-        : "The item could not be moved to this week. Try again.",
-    );
+    setError(error_ instanceof Error ? error_.message : t("overview.itemMoveFailed"));
   } finally {
     running.current = false;
     setPending(false);

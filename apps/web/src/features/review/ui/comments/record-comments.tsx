@@ -3,6 +3,7 @@
 import { type RecordCommentView } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { shortItemLabel } from "../../../../shared/lib/format/short-label";
 import { ReviewCommentList } from "../../../../shared/ui/feedback/review-comment-list";
 import { RecordCommentComposer } from "./record-comment-composer";
@@ -16,20 +17,26 @@ export type { RecordCommentAnchor };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function commentDeleteLabel(comment: RecordCommentView): string {
-  const author = comment.reviewerName ?? "Reviewer";
+function commentDeleteLabel(comment: RecordCommentView, t: AppTranslator<"leadRecords">): string {
+  const author = comment.reviewerName ?? t("shared.feedback.reviewer");
   const shortened = shortItemLabel(comment.text);
-  return shortened ? `Delete comment by ${author}: ${shortened}` : `Delete comment by ${author}`;
+  return shortened
+    ? t("review.comments.deleteByWithExcerpt", { author, shortened })
+    : t("review.comments.deleteBy", { author });
 }
 
 // Subject-specific accessible names keep repeated composers distinguishable.
-function composerLabels(subject: string | undefined, subjectReference: string | undefined) {
+function composerLabels(
+  subject: string | undefined,
+  subjectReference: string | undefined,
+  t: AppTranslator<"leadRecords">,
+) {
   if (!subject) return {};
   const reference = subjectReference ? ` (${subjectReference})` : "";
   const excerpt = `${shortItemLabel(subject)}${reference}`;
   return {
-    label: `Add a review comment on ${excerpt}`,
-    submitLabel: `Comment on ${excerpt}`,
+    label: t("review.comments.addOn", { excerpt }),
+    submitLabel: t("review.comments.commentOn", { excerpt }),
   };
 }
 
@@ -48,10 +55,11 @@ function RecordCommentThread({
   onDelete,
   isDeletePending,
 }: RecordCommentThreadProps) {
+  const t = useTranslations("leadRecords");
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
-        {comments.length} review {comments.length === 1 ? "note" : "notes"}
+        {t("review.comments.noteCount", { count: comments.length })}
       </span>
       <ReviewCommentList
         comments={comments}
@@ -63,9 +71,9 @@ function RecordCommentThread({
               onClick={() => onDelete(comment.id)}
               disabled={isDeletePending}
               aria-busy={isDeletePending || undefined}
-              aria-label={commentDeleteLabel(comment)}
+              aria-label={commentDeleteLabel(comment, t)}
             >
-              Delete
+              {t("review.comments.delete")}
             </button>
           ) : null
         }
@@ -105,6 +113,7 @@ export function RecordComments({
   readonly subjectReference?: string | undefined;
   readonly onMutated: () => void;
 }): JSX.Element | null {
+  const t = useTranslations("leadRecords");
   const c = useRecordCommentState(anchor, currentUserId, onMutated);
   const { id, feedback, feedbackId, deleteCandidate } = c;
   // Retire stale confirmations, but keep in-flight deletes until they settle.
@@ -146,7 +155,7 @@ export function RecordComments({
           onSubmit={c.submitDraft}
           submitDisabled={c.submitDisabled}
           isPending={c.isCommentPending}
-          {...composerLabels(subject, subjectReference)}
+          {...composerLabels(subject, subjectReference, t)}
           validationError={c.validationError}
           {...(feedback ? { feedbackId } : {})}
         />

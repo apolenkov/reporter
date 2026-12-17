@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import type { LeadSubmitReadiness } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
 import {
@@ -33,13 +34,14 @@ export interface CompletionPresentation {
 export function useCompletionPresentation(
   input: CompletionPresentationInput,
 ): CompletionPresentation {
+  const t = useTranslations("leadHeader");
   const pendingFocus = firstPendingReviewFocus(input.readiness);
   const completionActions = {
     autosave: input.autosave,
     onSubmit: input.handleSubmit,
     submitDisabled: !input.readiness.canOpenConfirmation,
     submitDisabledReason: input.readiness.submitPending
-      ? "Submitting report…"
+      ? t("readiness.submitting")
       : input.readiness.blockingIssues[0]?.label,
     pendingReviewCount: input.isSlidesMode ? 0 : input.readiness.pendingReviewCount,
     onReviewPending: () => focusCompletionIssue(pendingFocus),

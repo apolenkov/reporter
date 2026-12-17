@@ -9,6 +9,7 @@ import type {
 } from "@weeklyreport/shared";
 import { ROLE_LABEL } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import { initialsFromName } from "../../../../shared/lib/format/user-initials";
 import { mapLeadDecisions, mapLeadPriorities } from "../item-status/lead-form-decisions";
@@ -101,6 +102,7 @@ export interface MapLeadFormArgs {
     hasPendingReopen?: boolean;
   };
   history: readonly MyHistoryEntry[];
+  locale?: AppLocale | undefined;
 }
 
 export interface MappedLeadForm {
@@ -140,7 +142,7 @@ export function mapLeadFormData(args: MapLeadFormArgs): MappedLeadForm {
     decisions: mapLeadDecisions(section),
     priorities: mapLeadPriorities(section),
     activityCards: mapLeadActivityCards(section),
-    periods: mapLeadPeriods(args.history, args.active.reportId),
+    periods: mapLeadPeriods(args.history, args.active.reportId, args.locale),
     currentUser: {
       name: args.active.authorName,
       initials: initialsFromName(args.active.authorName),

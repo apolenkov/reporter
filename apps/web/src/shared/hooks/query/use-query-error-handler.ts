@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { toast } from "sonner";
 
+import { useAppLocale } from "../../../i18n/provider";
 import type { ClientErrorContext } from "../../lib/errors/client-error-reporting";
 import { formatClientErrorMessage, logClientError } from "../../lib/errors/client-error-reporting";
 
@@ -25,6 +26,7 @@ interface UseQueryErrorHandlerOpts {
 // Single seam for query load failures: log always; toast only when toastPrefix is set.
 // opts is read through an effect event so context value changes do not re-fire the effect.
 export function useQueryErrorHandler(query: QueryErrorState, opts: UseQueryErrorHandlerOpts): void {
+  const locale = useAppLocale();
   const readOpts = useEffectEvent(() => opts);
   const toasted = useRef(false);
 
@@ -41,7 +43,7 @@ export function useQueryErrorHandler(query: QueryErrorState, opts: UseQueryError
 
     if (toastPrefix !== undefined && !toasted.current) {
       toasted.current = true;
-      toast.error(formatClientErrorMessage(toastPrefix, query.error));
+      toast.error(formatClientErrorMessage(toastPrefix, query.error, locale));
     }
-  }, [query.isError, query.isSuccess, query.error]); // opts via effect event — intentionally excluded from deps
+  }, [query.isError, query.isSuccess, query.error, locale]); // opts via effect event — intentionally excluded from deps
 }

@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
 import { overviewMoveReason } from "../../model/lead-submit-readiness/overview-move-reason";
 import {
@@ -99,6 +100,7 @@ function useRecordLine(props: ActionProps): RecordLineState {
 type LineProps = ActionProps & { line: RecordLineState };
 
 function RecordStatus(props: LineProps) {
+  const t = useTranslations("leadOverview");
   const { item, line, onSetStatus } = props;
   const flow = useOverviewStatusInput(item, onSetStatus);
   if (item.source === "next") return null;
@@ -106,10 +108,10 @@ function RecordStatus(props: LineProps) {
     if (!props.onVerdict)
       return (
         <span>
-          <span role="img" aria-label="No outcome">
+          <span role="img" aria-label={t("mt.no")}>
             ?
           </span>{" "}
-          Not answered
+          {t("mt.na")}
         </span>
       );
     return (
@@ -136,6 +138,8 @@ function RecordStatus(props: LineProps) {
   );
 }
 function RecordLine(props: LineProps) {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   const { item, line } = props;
   const history = item.source === "previous";
   const hasDiscussion = item.comments.length > 0 && !history;
@@ -147,7 +151,7 @@ function RecordLine(props: LineProps) {
         data-overview-item-preview=""
         data-open={!!line.editor || line.reading}
         aria-label={
-          history && item.verdict === "pending" ? `Planned last week: ${item.text}` : undefined
+          history && item.verdict === "pending" ? t("mt.pl", { text: item.text }) : undefined
         }
         id={
           item.recordId && hasDiscussion && !item.editTarget?.focusNextStep
@@ -158,7 +162,7 @@ function RecordLine(props: LineProps) {
         onPointerUp={(event) => {
           if (event.target === event.currentTarget && line.editable) line.trigger.current?.click();
         }}
-        onKeyDown={(event) => moveShortcut(props, event)}
+        onKeyDown={(event) => moveShortcut(props, event, locale)}
       >
         <RecordStatus {...props} />
         <StatusOverviewItemTitle
@@ -176,7 +180,7 @@ function RecordLine(props: LineProps) {
         )}
         {hasDiscussion && (
           <button
-            aria-label={`Discussion: ${item.text}, ${item.comments.length} comments`}
+            aria-label={t("mt.dc", { text: item.text, count: item.comments.length })}
             data-review-discussion=""
             aria-controls={line.commentsId}
             aria-haspopup="dialog"
@@ -195,13 +199,14 @@ function RecordLine(props: LineProps) {
 }
 
 function RecordLineNotes({ item, line, onRestorePlan }: LineProps) {
+  const t = useTranslations("leadOverview");
   return (
     <>
-      {line.dirty && <span className="text-xs text-muted-foreground">Not saved</span>}
+      {line.dirty && <span className="text-xs text-muted-foreground">{t("mt.ns")}</span>}
       {item.source !== "next" && item.workflowStatus === "paused" && item.pausedReason && (
         <span className="text-xs text-muted-foreground">{item.pausedReason}</span>
       )}
-      {item.needsConfirmation && <span>Needs status</span>}
+      {item.needsConfirmation && <span>{t("mt.ns2")}</span>}
       {item.source !== "next" && (
         <>
           <ResolutionNote item={item} />
@@ -213,7 +218,7 @@ function RecordLineNotes({ item, line, onRestorePlan }: LineProps) {
           data-overview-focus={`restore:${item.source}:${item.stableId ?? item.key}`}
           onClick={() => onRestorePlan(item, `restore:${item.source}:${item.stableId ?? item.key}`)}
         >
-          Restore
+          {t("mt.rs")}
         </button>
       )}
     </>

@@ -1,6 +1,8 @@
 "use client";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
+
 interface RecordDialogFooterProps {
   readonly saveLabel: string;
   readonly onCancel: () => void;
@@ -22,6 +24,8 @@ export function RecordDialogFooter({
   savePending = false,
   sticky = false,
 }: RecordDialogFooterProps): JSX.Element {
+  const common = useTranslations("common");
+  const t = useTranslations("leadRecords");
   // Sticky offsets measure from the padding edge, so -bottom-* cancels the
   // surface's p-4 / md:p-6 and the bar ends flush with the dialog bottom.
   return (
@@ -38,7 +42,7 @@ export function RecordDialogFooter({
           onClick={onDelete}
           className="btn-press mr-auto inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-destructive)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-destructive)] transition-colors hover:bg-[var(--color-destructive-surface-subtle)] md:min-h-[40px]"
         >
-          Delete
+          {common("actions.delete")}
         </button>
       ) : null}
       <button
@@ -46,7 +50,7 @@ export function RecordDialogFooter({
         onClick={onCancel}
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] md:min-h-[40px]"
       >
-        Cancel
+        {common("actions.cancel")}
       </button>
       {onSaveAndAddAnother ? (
         <button
@@ -55,7 +59,7 @@ export function RecordDialogFooter({
           disabled={saveDisabled || savePending}
           className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[40px]"
         >
-          Save and add another
+          {t("shared.forms.saveAndAddAnother")}
         </button>
       ) : null}
       <button
@@ -65,11 +69,11 @@ export function RecordDialogFooter({
         aria-busy={savePending || undefined}
         className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[40px]"
       >
-        {savePending ? "Saving…" : saveLabel}
+        {savePending ? t("shared.forms.saving") : saveLabel}
       </button>
       {savePending ? (
         <span className="sr-only" role="status" aria-live="polite">
-          Saving…
+          {t("shared.forms.saving")}
         </span>
       ) : null}
     </div>

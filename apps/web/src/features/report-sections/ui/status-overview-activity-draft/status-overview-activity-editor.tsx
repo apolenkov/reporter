@@ -2,6 +2,7 @@
 
 import { type JSX, useEffect, useId, useRef } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { normalize } from "./status-overview-activity-draft";
 import {
   ActivityDescriptionField,
@@ -18,17 +19,27 @@ export type {
   StatusOverviewActivityFieldsValue,
 } from "./status-overview-activity-fields";
 
-const STALE_FIELDS_MESSAGE =
-  "Weekly fields changed while you were editing. Copy any text you need. Cancel discards your local changes; then reopen to load the latest values.";
-// Distinct keys mount a fresh alert when server values become stale.
-const WEEKLY_FIELDS_CAPTION = (
-  <p
-    key="weekly-fields-caption"
-    className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]"
-  >
-    Weekly fields
-  </p>
-);
+function ActivityFieldsNotice({
+  stale,
+  warningId,
+}: {
+  readonly stale: boolean;
+  readonly warningId: string;
+}): JSX.Element {
+  const t = useTranslations("leadOverview");
+  return stale ? (
+    <p id={warningId} role="alert" className="text-sm leading-4 text-[var(--color-destructive)]">
+      {t("dr.s")}
+    </p>
+  ) : (
+    <p
+      key="weekly-fields-caption"
+      className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]"
+    >
+      {t("dr.c")}
+    </p>
+  );
+}
 
 // Weekly title/description editor for one activity unit in the Overview row
 // composer. Keeps local input while a save is pending and never renames the
@@ -47,18 +58,20 @@ export function StatusOverviewActivityEditor({
   /** Called after Save or Cancel so the parent can close the form. */
   readonly onClose: () => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   const formRef = useRef<HTMLFormElement>(null);
   const warningId = useId();
   useEffect(() => formRef.current?.focus(), []);
   const draft = useActivityFieldsDraft(activityId, values, onPendingChange);
-  const errors = activityFieldErrors(draft.title, draft.description);
+  const errors = activityFieldErrors(draft.title, draft.description, locale);
 
   return (
     <form
       ref={formRef}
       tabIndex={-1}
       className="min-w-0 border-t border-[var(--color-border-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] bg-[color-mix(in_srgb,var(--color-card)_88%,transparent)] px-4 py-3"
-      aria-label={`Weekly fields for ${values.catalogueName}`}
+      aria-label={t("dr.fn", { name: values.catalogueName })}
       onSubmit={(event) => {
         event.preventDefault();
         if (errors.invalid || draft.stale) return;
@@ -70,18 +83,7 @@ export function StatusOverviewActivityEditor({
         onClose();
       }}
     >
-      {draft.stale ? (
-        <p
-          key="stale-fields-warning"
-          id={warningId}
-          role="alert"
-          className="text-sm leading-4 text-[var(--color-destructive)]"
-        >
-          {STALE_FIELDS_MESSAGE}
-        </p>
-      ) : (
-        WEEKLY_FIELDS_CAPTION
-      )}
+      <ActivityFieldsNotice stale={draft.stale} warningId={warningId} />
       <div className="mt-2 grid gap-2 md:grid-cols-2">
         <ActivityTitleField
           activityId={activityId}

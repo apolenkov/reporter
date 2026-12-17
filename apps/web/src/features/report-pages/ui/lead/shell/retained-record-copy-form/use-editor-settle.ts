@@ -3,13 +3,12 @@ import type { RefObject } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
 export const SETTLE_MS = 15_000;
-const WAIT_MESSAGE = "Wait for the current update to finish, then try again.";
-
 interface Waiter {
   readonly check: () => void;
   readonly cancel: () => void;
@@ -29,6 +28,7 @@ export function useEditorSettle(editor: ReadyEditor | null): {
   whenIdle: (action: (ready: ReadyEditor) => void) => void;
   latest: RefObject<ReadyEditor | null>;
 } {
+  const t = useTranslations("leadErrors");
   const latest = useRef(editor);
   const waiters = useRef(new Set<Waiter>());
 
@@ -78,10 +78,10 @@ export function useEditorSettle(editor: ReadyEditor | null): {
       }
       void until((next) => !next.outcomes.pending).then((next) => {
         if (next) action(next);
-        else toast.error(WAIT_MESSAGE);
+        else toast.error(t("overview.waitCurrentUpdate"));
       });
     },
-    [until],
+    [t, until],
   );
 
   return { until, whenIdle, latest };

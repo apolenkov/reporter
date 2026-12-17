@@ -3,6 +3,7 @@
 import { Lock } from "lucide-react";
 import { type JSX, useRef } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { useSdlcTooltip } from "../feedback/sdlc-tooltip";
 
 type LockBadgeVariant = "default" | "slim";
@@ -13,15 +14,14 @@ interface LockBadgeProps {
   readonly variant?: LockBadgeVariant;
 }
 
-function formatLockDescription(authorName: string | null | undefined): string {
-  return `Read-only — authored by ${authorName ?? "another reporter"}`;
-}
-
 export function LockBadge({ authorName, variant = "default" }: LockBadgeProps): JSX.Element {
+  const t = useTranslations("leadRecords");
   const ref = useRef<HTMLDivElement | null>(null);
   const tooltip = useSdlcTooltip();
-  const lockDescription = formatLockDescription(authorName);
-  const tooltipContent = `${lockDescription} · You can't edit this card`;
+  const lockDescription = t("shared.feedback.readOnlyBy", {
+    name: authorName ?? t("shared.feedback.anotherReporter"),
+  });
+  const tooltipContent = t("shared.feedback.lockTooltip", { description: lockDescription });
 
   function handleEnter() {
     const el = ref.current;

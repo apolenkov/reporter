@@ -1,25 +1,41 @@
 import type { JSX } from "react";
 
-import { NOT_STARTED_LABEL, STATUS_BADGE } from "../../model/item-card-style";
+import type { AppLocale } from "../../../../i18n/config";
+import { useTranslations } from "../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 
-const PROGRESS_LABELS: Readonly<Record<StatusOverviewItem["workflowStatus"], string>> = {
-  planned: STATUS_BADGE.planned.label,
-  in_progress: STATUS_BADGE["in-progress"].label,
-  paused: STATUS_BADGE.paused.label,
-  postponed: STATUS_BADGE.postponed.label,
-  done: STATUS_BADGE.completed.label,
+const PROGRESS_KEYS: Readonly<
+  Record<
+    StatusOverviewItem["workflowStatus"],
+    | "progress.planned"
+    | "progress.inProgress"
+    | "progress.paused"
+    | "progress.postponed"
+    | "progress.done"
+  >
+> = {
+  planned: "progress.planned",
+  in_progress: "progress.inProgress",
+  paused: "progress.paused",
+  postponed: "progress.postponed",
+  done: "progress.done",
 };
 
 /** Status text for the accessible name, including the carried states. */
-export function statusOverviewProgressLabel(item: StatusOverviewItem): string {
-  if (item.resolution) return "Won't do";
+export function statusOverviewProgressLabel(
+  item: StatusOverviewItem,
+  locale: AppLocale = "en",
+): string {
+  const t = createTranslatorFor(locale, "leadOverview");
+  const tc = createTranslatorFor(locale, "common");
+  if (item.resolution) return tc("progress.wontDo");
   if (item.needsConfirmation === true) {
-    if (item.workflowStatus === "planned") return "Planned · not updated this week";
-    if (item.workflowStatus === "in_progress") return "Continued · not updated this week";
+    if (item.workflowStatus === "planned") return t("mt.pn");
+    if (item.workflowStatus === "in_progress") return t("mt.cn");
   }
-  if (item.source === "current" && item.workflowStatus === "planned") return NOT_STARTED_LABEL;
-  return PROGRESS_LABELS[item.workflowStatus];
+  if (item.source === "current" && item.workflowStatus === "planned") return t("sh.ns2");
+  return tc(PROGRESS_KEYS[item.workflowStatus]);
 }
 
 /** The cancellation reason stays visible on a resolved (Won't do) item. */
@@ -28,10 +44,11 @@ export function ResolutionNote({
 }: {
   readonly item: StatusOverviewItem;
 }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
   if (!item.resolution) return null;
   return (
     <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-      Won&apos;t do · {item.resolution.reason}
+      {t("mt.rn", { reason: item.resolution.reason })}
     </p>
   );
 }

@@ -5,6 +5,7 @@ import type { RefObject } from "react";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { ItemCommentsView } from "../item-card-status-icons/item-comments-view";
 import { RecordAction } from "../item-inline-editor/overview-record-actions";
@@ -24,11 +25,13 @@ export function ReadOnlyPanel({
   discussion: boolean;
   openDiscussion: () => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   const close = () => {
     closePanel();
     trigger.current?.focus();
   };
-  const reason = "You do not have permission to edit this record.";
+  const reason = t("rec.pd");
   return (
     <OverviewRecordSurface
       trigger={trigger}
@@ -39,7 +42,7 @@ export function ReadOnlyPanel({
     >
       <p className="whitespace-pre-wrap">{item.text}</p>
       <RecordAction
-        label={`Discussion (${item.comments.length})`}
+        label={t("sh.dc2", { count: item.comments.length })}
         Icon={MessageSquare}
         act={openDiscussion}
       />
@@ -47,9 +50,9 @@ export function ReadOnlyPanel({
         <>
           {(
             [
-              [item.source === "next" ? "Move to this week" : "Move to next week", ArrowRight],
-              ["More details", Maximize2],
-              ["Delete", Trash2],
+              [item.source === "next" ? t("sh.mt") : t("sh.mn"), ArrowRight],
+              [t("sh.md"), Maximize2],
+              [tc("actions.delete"), Trash2],
             ] as const
           ).map(([label, Icon]) => (
             <RecordAction
@@ -66,11 +69,11 @@ export function ReadOnlyPanel({
             title={reason}
             onUnavailable={() => toast.info(reason)}
           >
-            Save
+            {tc("actions.save")}
           </Button>
         </>
       )}
-      <button onClick={close}>Close</button>
+      <button onClick={close}>{tc("actions.close")}</button>
     </OverviewRecordSurface>
   );
 }
@@ -85,6 +88,7 @@ export function RecordDiscussion({
   origin: RefObject<HTMLElement | null>;
   id: string;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   const heading = origin.current
     ?.closest("section")
     ?.querySelector<HTMLElement>("[data-overview-focus-heading]");
@@ -111,7 +115,7 @@ export function RecordDiscussion({
           target?.focus();
         }}
       >
-        <SheetTitle tabIndex={-1}>Discussion</SheetTitle>
+        <SheetTitle tabIndex={-1}>{t("rec.d")}</SheetTitle>
         <ItemCommentsView id={id} item={item} onClose={() => setDiscussion(false)} />
       </SheetContent>
     </Sheet>

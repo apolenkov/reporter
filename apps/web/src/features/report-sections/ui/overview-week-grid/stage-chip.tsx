@@ -8,6 +8,8 @@ import {
 import type { CSSProperties } from "react";
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import {
   STAGE_CHIP_BOX_HEIGHT,
@@ -76,38 +78,56 @@ function chipStyle({
 
 // Suffix uses displayed status on own chips: at-risk/blocked → "by risk",
 // on-track → "status set". Foreign/locked chips carry no authoring intent.
-function coverageSuffixFor(stage: StageAssignment): string {
+function coverageSuffixFor(stage: StageAssignment, t: AppTranslator<"leadOverview">): string {
   if (stage.ownership !== "mine") return "";
   if (stage.status === "at-risk" || stage.status === "blocked") {
-    return " by risk";
+    return t("ch.br");
   }
-  return stage.status === "on-track" ? " — status set" : "";
+  return stage.status === "on-track" ? t("ch.ss") : "";
 }
 
-function chipTitle(stage: StageAssignment, coverageSuffix: string): string {
+function chipTitle(
+  stage: StageAssignment,
+  coverageSuffix: string,
+  t: AppTranslator<"leadOverview">,
+  locale: ReturnType<typeof useAppLocale>,
+): string {
   if (stage.ownership === "locked") {
-    return [
-      `Locked — owned by ${stage.assignee ?? "another reporter"}`,
-      "You don't have edit permissions",
-    ].join(" · ");
+    const assignee = stage.assignee ?? t("ch.ar");
+    return `${t("ch.lt", { assignee })} · ${t("ch.ne")}`;
   }
   // Append outside ?? so an explicit tooltip still gets the coverage cue.
   const baseTooltip =
-    stage.tooltip ?? `${stage.stageName} · ${statusLabel(stage.status, "screen")}`;
+    stage.tooltip ??
+    t("ch.tb", {
+      name: stageDisplayName(stage.stageName, locale),
+      status: statusLabel(stage.status, "screen", locale),
+    });
   return `${baseTooltip}${coverageSuffix}`;
 }
 
-function chipAccessibleName(
-  stage: StageAssignment,
-  coverageSuffix: string,
-  readOnly: boolean,
-): string {
-  const status = `${stage.stageName}: ${statusLabel(stage.status, "screen")}${coverageSuffix}`;
+function chipAccessibleName({
+  stage,
+  coverageSuffix,
+  readOnly,
+  t,
+  locale,
+}: {
+  readonly stage: StageAssignment;
+  readonly coverageSuffix: string;
+  readonly readOnly: boolean;
+  readonly t: AppTranslator<"leadOverview">;
+  readonly locale: ReturnType<typeof useAppLocale>;
+}): string {
+  const name = stageDisplayName(stage.stageName, locale);
+  const status = statusLabel(stage.status, "screen", locale);
   if (stage.ownership === "locked") {
-    return `${status} — locked; owned by ${stage.assignee ?? "another reporter"}. You don't have edit permissions`;
+    const assignee = stage.assignee ?? t("ch.ar");
+    return t("ch.la", { name, status, suffix: coverageSuffix, assignee });
   }
-  if (readOnly) return `${status} — read-only status view`;
-  return status;
+  const statusLabelText = t("ch.sl", { name, status, suffix: coverageSuffix });
+  if (readOnly) return `${statusLabelText}${t("ch.rs")}`;
+  return statusLabelText;
 }
 
 interface ChipVisualState extends ChipAffordances {
@@ -121,6 +141,7 @@ function chipVisualState(
   stage: StageAssignment,
   readOnly: boolean,
   rawStatus: StageStatus | undefined,
+  t: AppTranslator<"leadOverview">,
 ): ChipVisualState {
   const isEditable = stage.ownership === "mine" && !readOnly;
   const effectiveRawStatus = rawStatus ?? stage.status;
@@ -133,7 +154,7 @@ function chipVisualState(
       stage.ownership === "mine" &&
       effectiveRawStatus === "empty" &&
       stage.coveredByOwnRisk === true,
-    coverageSuffix: coverageSuffixFor(stage),
+    coverageSuffix: coverageSuffixFor(stage, t),
   };
 }
 
@@ -143,9 +164,17 @@ export function StageChip({
   readOnly = false,
   rawStatus,
 }: StageChipProps): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
   const { isEditable, isEmpty, isLocked, effectiveRawStatus, coveredByRisk, coverageSuffix } =
-    chipVisualState(stage, readOnly, rawStatus);
-  const accessibleName = chipAccessibleName(stage, coverageSuffix, readOnly);
+    chipVisualState(stage, readOnly, rawStatus, t);
+  const accessibleName = chipAccessibleName({
+    stage,
+    coverageSuffix,
+    readOnly,
+    t,
+    locale,
+  });
   const chip = isEditable ? (
     <button
       type="button"
@@ -191,8 +220,8 @@ export function StageChip({
         <TooltipTrigger asChild>{chip}</TooltipTrigger>
         <TooltipContent>
           {readOnly && stage.ownership === "mine"
-            ? `${chipTitle(stage, coverageSuffix)} — read-only status view`
-            : chipTitle(stage, coverageSuffix)}
+            ? `${chipTitle(stage, coverageSuffix, t, locale)}${t("ch.rs")}`
+            : chipTitle(stage, coverageSuffix, t, locale)}
         </TooltipContent>
       </Tooltip>
 

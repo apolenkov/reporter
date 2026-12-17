@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { type JSX, useContext } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { isHeadLike } from "../../../../shared/lib/auth/role-predicates";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
@@ -26,17 +27,18 @@ function PublishStatusLoadError({
   readonly isRetrying: boolean;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("leadPeriod");
   return (
     <button
       type="button"
-      aria-label="Retry loading publish controls"
+      aria-label={t("fillFrom.retryLoadPublish")}
       className="btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-destructive)] bg-transparent px-4 py-1.5 text-sm font-semibold text-[var(--color-destructive)] hover:bg-[var(--color-surface-hover)] disabled:cursor-wait disabled:opacity-60"
       disabled={isRetrying}
       onClick={onRetry}
-      title="Publish controls could not be loaded"
+      title={t("fillFrom.publishLoadFailed")}
     >
       <RefreshCw aria-hidden="true" className="h-4 w-4" />
-      {isRetrying ? "Retrying…" : "Retry publish"}
+      {isRetrying ? t("fillFrom.retrying") : t("fillFrom.retryPublish")}
     </button>
   );
 }
@@ -77,6 +79,7 @@ function useWeeklyReportForPublish(reportId: string) {
 export function HeadPublishLockAction({
   reportId,
 }: HeadPublishLockActionProps): JSX.Element | null {
+  const t = useTranslations("leadPeriod");
   const trpc = useTRPC();
   const qc = useQueryClient();
   const sessionState = useContext(SessionContext);
@@ -88,8 +91,8 @@ export function HeadPublishLockAction({
   const publishMut = useMutation(
     trpc.period.publish.mutationOptions(
       periodMutationCallbacks(qc, trpc, {
-        success: "Period published & locked",
-        failure: "Failed to publish period",
+        success: t("errors.periodPublishedLocked"),
+        failure: t("errors.publishFailed"),
       }),
     ),
   );
@@ -97,8 +100,8 @@ export function HeadPublishLockAction({
   const reopenMut = useMutation(
     trpc.period.reopen.mutationOptions(
       periodMutationCallbacks(qc, trpc, {
-        success: "Period reopened",
-        failure: "Failed to reopen period",
+        success: t("errors.periodReopened"),
+        failure: t("errors.reopenFailedPeriod"),
       }),
     ),
   );

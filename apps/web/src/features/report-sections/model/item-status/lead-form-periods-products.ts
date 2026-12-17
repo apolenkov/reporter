@@ -6,9 +6,10 @@ import type {
 } from "@weeklyreport/shared";
 import { shortNameFromName, STAGE_NAMES } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
 import {
   formatPeriodRangeWithYear,
-  isoWeekNumber,
+  formatWeekLabel,
 } from "../../../../shared/lib/format/format-date";
 import { deriveEffectiveStageStatus } from "../../../../shared/lib/status/stage-status";
 import { riskCoversStage } from "../stage-ownership/stage-tags";
@@ -127,6 +128,7 @@ export function mapLeadProducts(section: ReportSectionReadModel): LeadProduct[] 
 export function mapLeadPeriods(
   history: readonly MyHistoryEntry[],
   activeReportId: string | null,
+  locale: AppLocale = "en",
 ): LeadReportPeriod[] {
   return [...history]
     .sort((a, b) => b.periodStart.getTime() - a.periodStart.getTime())
@@ -134,8 +136,8 @@ export function mapLeadPeriods(
       id: e.reportId,
       periodStart: e.periodStart,
       sourceSectionId: e.sectionId,
-      weekLabel: `Week ${isoWeekNumber(e.periodStart)}`,
-      dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd),
+      weekLabel: formatWeekLabel(e.periodStart, locale),
+      dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd, locale),
       isCurrent: activeReportId !== null && e.reportId === activeReportId,
       isSubmitted: e.sectionStatus === "submitted",
       archived: e.archived ?? false,

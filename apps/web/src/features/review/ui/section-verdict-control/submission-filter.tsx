@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import {
   segmentClassName,
   SegmentedToggle,
@@ -11,10 +12,11 @@ import {
 // query or read gate — header counts and portfolio still show all sections.
 export type SubmissionFilter = "submitted" | "all";
 
-const SEGMENTS: readonly { value: SubmissionFilter; label: string }[] = [
-  { value: "submitted", label: "Submitted" },
-  { value: "all", label: "All" },
-];
+const SEGMENTS: readonly { value: SubmissionFilter; labelKey: "filterSubmitted" | "filterAll" }[] =
+  [
+    { value: "submitted", labelKey: "filterSubmitted" },
+    { value: "all", labelKey: "filterAll" },
+  ];
 
 export function SubmissionFilterToggle({
   value,
@@ -23,8 +25,9 @@ export function SubmissionFilterToggle({
   readonly value: SubmissionFilter;
   readonly onChange: (next: SubmissionFilter) => void;
 }): JSX.Element {
+  const t = useTranslations("leadRecords");
   return (
-    <SegmentedToggle ariaLabel="Section filter">
+    <SegmentedToggle ariaLabel={t("review.verdict.sectionFilter")}>
       {SEGMENTS.map((segment) => (
         <button
           key={segment.value}
@@ -33,7 +36,7 @@ export function SubmissionFilterToggle({
           onClick={() => onChange(segment.value)}
           className={`${segmentClassName(value === segment.value)} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1`}
         >
-          {segment.label}
+          {t(`review.verdict.${segment.labelKey}`)}
         </button>
       ))}
     </SegmentedToggle>
@@ -53,9 +56,9 @@ export function DraftHiddenSignal({
   readonly count: number;
   readonly onShowAll: () => void;
 }): JSX.Element {
+  const t = useTranslations("leadRecords");
   const isVisible = count > 0;
-  const noun = count === 1 ? "section" : "sections";
-  const message = isVisible ? `${count} ${noun} in draft, hidden by the Submitted filter.` : "";
+  const message = isVisible ? t("review.verdict.draftHidden", { count }) : "";
 
   return (
     <div
@@ -76,11 +79,11 @@ export function DraftHiddenSignal({
       {isVisible ? (
         <button
           type="button"
-          aria-label="Show all sections including drafts"
+          aria-label={t("review.verdict.showAllAria")}
           onClick={onShowAll}
           className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-3 py-1 text-[12px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
         >
-          Show all
+          {t("review.verdict.showAll")}
         </button>
       ) : null}
     </div>

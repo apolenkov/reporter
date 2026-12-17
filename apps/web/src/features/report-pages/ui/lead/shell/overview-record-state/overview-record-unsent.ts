@@ -1,3 +1,5 @@
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { matchesCreatedRecord } from "../../../../../report-sections";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import {
@@ -12,7 +14,9 @@ export function retainUnsentRecord(
   setState: SetOverviewRecord,
   originalToken: string,
   result: SaveResult,
+  locale: AppLocale = "en",
 ): void {
+  const t = createTranslatorFor(locale, "leadErrors");
   if (result.status === "accepted") return;
   if (result.status === "obsolete") {
     updateRecordAttempt(setState, originalToken, (current, submission) => ({
@@ -25,8 +29,8 @@ export function retainUnsentRecord(
     ...current,
     message:
       submission.discard?.token === result.token
-        ? "Cancellation did not start. Save retries the cancellation; your input is retained."
-        : "The save did not start. Your input is retained; try Save again or cancel.",
+        ? t("overview.cancelDidNotStart")
+        : t("overview.saveDidNotStart"),
     submission:
       submission.discard?.token === result.token
         ? {

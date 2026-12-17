@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import type { KanbanItem, Product, RiskEntry } from "../../model/status-overview-next-step/types";
 import { ItemEditDialog } from "../item-edit-dialog/item-edit-dialog";
@@ -48,6 +49,7 @@ export function ItemDialogStack({
   onCancelDelete,
   pauseDialog,
 }: ItemDialogStackProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
     <>
       <ItemEditDialog
@@ -69,9 +71,9 @@ export function ItemDialogStack({
 
       <ConfirmDeleteDialog
         open={pendingDelete !== null}
-        title={week === "next" ? "Delete next-week item?" : "Delete item?"}
+        title={week === "next" ? t("ed.dn") : t("ed.di")}
         preview={pendingDelete?.text ?? ""}
-        subtitle={pendingDelete ? `From ${pendingDelete.productName}` : undefined}
+        subtitle={pendingDelete ? t("ed.fp", { name: pendingDelete.productName }) : undefined}
         onConfirm={onConfirmDelete}
         onCancel={onCancelDelete}
       />

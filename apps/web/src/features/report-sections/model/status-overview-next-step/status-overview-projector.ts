@@ -1,8 +1,11 @@
 import type { CanonicalStatus, ReportSectionReadModel } from "@weeklyreport/shared";
 import { trafficLightToCanonical, worstCanonicalStatus } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import { deriveEffectiveStageStatus } from "../../../../shared/lib/status/stage-status";
+import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import {
   buildStatusOverviewColumns,
   statusOverviewItemParent,
@@ -77,20 +80,25 @@ export function collectOrderedStatusOverviewUnitIds(
   return [...new Set([...currentIds, ...previousIds, ...collectParentIds(sections, kind)])];
 }
 
-function productName(id: string, sections: readonly StatusOverviewSection[]): string {
+function productName(
+  id: string,
+  sections: readonly StatusOverviewSection[],
+  t: ReturnType<typeof createTranslatorFor>,
+): string {
   for (const section of sections) {
     const project = section.projects.find((entry) => entry.projectId === id);
     if (project) return project.projectName;
     const referenced = section.referencedProjects.find((entry) => entry.projectId === id);
     if (referenced) return referenced.projectName;
   }
-  return "Historical product";
+  return t("ov.hp");
 }
 
 function buildProductPresentation(
   id: string,
   current: StatusOverviewSection,
   previous: StatusOverviewSection | null,
+  t: ReturnType<typeof createTranslatorFor>,
 ): Pick<StatusOverviewUnit, "name" | "historical" | "status" | "stages" | "linkedProducts"> {
   const currentProject = current.projects.find((entry) => entry.projectId === id);
   const previousProject = previous?.projects.find((entry) => entry.projectId === id);
@@ -98,7 +106,7 @@ function buildProductPresentation(
   const source = currentProject ? current : previous;
   const projected = project && source ? projectStatus(source, project) : null;
   return {
-    name: productName(id, previous ? [current, previous] : [current]),
+    name: productName(id, previous ? [current, previous] : [current], t),
     historical: currentProject == null,
     status: projected?.status ?? "empty",
     stages: projected?.stages ?? [],
@@ -110,6 +118,7 @@ function buildActivityPresentation(
   id: string,
   current: StatusOverviewSection,
   previous: StatusOverviewSection | null,
+  t: ReturnType<typeof createTranslatorFor>,
 ): Pick<
   StatusOverviewUnit,
   "name" | "historical" | "status" | "stages" | "linkedProducts" | "activityFields"
@@ -118,7 +127,7 @@ function buildActivityPresentation(
   const previousActivity = previous?.activities.find((entry) => entry.activityId === id);
   const activity: SectionActivity | undefined = currentActivity ?? previousActivity;
   return {
-    name: activity ? activityDisplayTitle(activity) : "Historical activity",
+    name: activity ? activityDisplayTitle(activity) : t("ov.ha"),
     historical: currentActivity == null,
     status: trafficLightToCanonical(activity?.derivedStatus ?? activity?.status),
     stages: [],
@@ -128,7 +137,7 @@ function buildActivityPresentation(
     activityFields: {
       titleOverride: activity?.titleOverride ?? null,
       description: activity?.note ?? null,
-      catalogueName: activity?.activityName ?? "Historical activity",
+      catalogueName: activity?.activityName ?? t("ov.ha"),
     },
   };
 }
@@ -139,10 +148,12 @@ export function buildStatusOverviewUnit(
   input: StatusOverviewProjectionSource,
   previous: StatusOverviewSection | null,
 ): StatusOverviewUnit {
+  const locale: AppLocale = input.locale ?? "en";
+  const t = createTranslatorFor(locale, "leadOverview");
   const presentation =
     kind === "product"
-      ? buildProductPresentation(id, input.currentSection, previous)
-      : buildActivityPresentation(id, input.currentSection, previous);
+      ? buildProductPresentation(id, input.currentSection, previous, t)
+      : buildActivityPresentation(id, input.currentSection, previous, t);
   return {
     key: `${kind}:${id}`,
     id,
@@ -157,9 +168,9 @@ export function buildStatusOverviewUnit(
           kind: "risk" as const,
           text: risk.risk,
           details: [
-            ["Impact", risk.impact],
-            ["Mitigation", risk.mitigation],
-            ["Severity", risk.severity],
+            [t("sh.i"), risk.impact],
+            [t("sh.m"), risk.mitigation],
+            [t("sh.sv"), statusLabel(risk.severity, "screen", locale)],
           ] as const,
         })),
       ...(input.currentSection.decisions ?? [])
@@ -170,8 +181,8 @@ export function buildStatusOverviewUnit(
           kind: "decision" as const,
           text: decision.text,
           details: [
-            ["Impact", decision.impact],
-            ["Owner", decision.owner],
+            [t("sh.i"), decision.impact],
+            [t("sh.o"), decision.owner],
           ] as const,
         })),
     ],

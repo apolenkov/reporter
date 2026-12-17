@@ -4,6 +4,7 @@ import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
 import type { ItemStatus } from "../../model/status-overview-next-step/types";
 
@@ -26,15 +27,16 @@ export function NextStepField({
   onChange,
   textareaRef,
 }: NextStepFieldProps): JSX.Element {
+  const t = useTranslations("leadOverview");
   const isPaused = status === "paused";
   return (
     <RecordTextareaField
       id="item-next-step"
-      label="Next step (optional)"
+      label={t("fd.nso")}
       value={value}
       onChange={onChange}
       error={error}
-      placeholder="Describe the next concrete step…"
+      placeholder={t("fd.nsp")}
       minHeightPx={52}
       textareaRef={textareaRef}
       characterLimit={SAFE_TEXT_MAX_LENGTH}
@@ -42,16 +44,14 @@ export function NextStepField({
       fill={false}
       hint={
         <>
-          <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">
-            What should carry forward after this update?
-          </p>
+          <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t("fd.nsh")}</p>
           {isPaused ? (
             <p
               id={PAUSED_NOTICE_ID}
               role="status"
               className="mb-1 text-xs text-[var(--color-muted-foreground)]"
             >
-              This plan is retained, but carry-over is suspended until you resume this item.
+              {t("fd.pc2")}
             </p>
           ) : null}
         </>

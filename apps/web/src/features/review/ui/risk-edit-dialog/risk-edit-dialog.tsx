@@ -2,6 +2,8 @@
 
 import { type JSX, useId } from "react";
 
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import { DialogSurface } from "../../../../shared/ui/dialogs/dialog-surface";
 import { DocumentBodyPortal } from "../../../../shared/ui/dialogs/document-body-portal";
 import { RecordDialogFooter } from "../../../../shared/ui/forms/record-dialog-footer";
@@ -51,16 +53,26 @@ function PreCheckedStagesBanner({
     severity: RiskSeverity;
   }[];
 }) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   return (
     <div className="mb-4 rounded-md border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-3 py-2 text-xs">
       <div className="font-medium text-[var(--color-status-at-risk-fg)]">
         {parentName} →{" "}
         {preCheckedStages
-          .map((s) => `${s.name} (${s.severity === "blocked" ? "Blocked" : "At risk"})`)
+          .map((s) =>
+            t("review.riskDialog.preCheckedFlagged", {
+              name: stageDisplayName(s.name, locale),
+              severity:
+                s.severity === "blocked"
+                  ? t("review.riskCard.blocked")
+                  : t("review.riskCard.atRisk"),
+            }),
+          )
           .join(" · ")}
       </div>
       <div className="mt-0.5 text-xs text-[var(--color-status-at-risk-fg)]">
-        Already flagged in SDLC pipeline.
+        {t("review.riskDialog.preCheckedNote")}
       </div>
     </div>
   );
@@ -147,6 +159,7 @@ function RiskDialogSurface({
   onDelete,
   children,
 }: RiskDialogSurfaceProps) {
+  const t = useTranslations("leadRecords");
   const headingId = useId();
   return (
     <DialogSurface
@@ -171,7 +184,7 @@ function RiskDialogSurface({
 
       <RecordDialogFooter
         sticky
-        saveLabel="Save risk"
+        saveLabel={t("review.riskDialog.saveRisk")}
         onCancel={onCancel}
         onSave={dialog.handleSave}
         onDelete={onDelete}

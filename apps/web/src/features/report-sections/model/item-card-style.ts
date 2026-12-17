@@ -11,9 +11,6 @@ export interface StatusBadge {
 const MUTED_BADGE_BG = "var(--color-muted)";
 const MUTED_BADGE_TEXT = "var(--color-muted-foreground)";
 
-// Current-week wording for a planned item that was never begun.
-export const NOT_STARTED_LABEL = "Not started";
-
 export const STATUS_BADGE = {
   "in-progress": {
     bg: "var(--color-success)",

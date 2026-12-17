@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { LeadFormGeneration } from "../../../report-sections";
 import type { LeadFormWritePort } from "../../../report-sections/client";
 import { useGenerationState } from "../../../report-sections/client";
@@ -43,6 +44,7 @@ export function useLeadFormReopenRequest({
   readonly sectionIdForActions: string | null;
   readonly writePort: LeadFormWritePort;
 }): LeadFormReopenRequestState {
+  const t = useTranslations("leadPeriod");
   const dialog = useReopenDialog(generation);
 
   const requestReopen = async (reason: string | undefined) => {
@@ -53,9 +55,9 @@ export function useLeadFormReopenRequest({
         ...(reason ? { reason } : {}),
       });
       dialog.close();
-      toast.success("Reopen request sent to Head");
+      toast.success(t("errors.reopenSent"));
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Reopen request failed";
+      const message = error instanceof Error ? error.message : t("errors.reopenFailed");
       dialog.setError(message);
     }
   };

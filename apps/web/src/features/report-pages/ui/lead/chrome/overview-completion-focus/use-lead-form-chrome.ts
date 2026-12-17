@@ -4,10 +4,11 @@ import type { MyHistoryEntry } from "@weeklyreport/shared";
 import { DEFAULT_ORGANIZATION_IDENTITY } from "@weeklyreport/shared";
 import { useContext, useEffect, useMemo, useState } from "react";
 
+import { useAppLocale } from "../../../../../../i18n/provider";
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
 import {
   formatPeriodRangeWithYear,
-  isoWeekNumber,
+  formatWeekLabel,
 } from "../../../../../../shared/lib/format/format-date";
 
 interface UseLeadFormChromeInput {
@@ -21,6 +22,7 @@ function useLeadFormDocumentTitle({
   byPeriodData,
   history,
 }: Pick<UseLeadFormChromeInput, "byPeriodData" | "history">) {
+  const locale = useAppLocale();
   const titleBrand =
     useContext(SessionContext)?.organization?.fullName ?? DEFAULT_ORGANIZATION_IDENTITY.fullName;
   // Title from the history entry matching the loaded section so the tab
@@ -33,14 +35,14 @@ function useLeadFormDocumentTitle({
     if (typeof document === "undefined") return;
     if (!titleHistoryEntry) return;
     const start = titleHistoryEntry.periodStart;
-    const week = isoWeekNumber(start);
-    const range = formatPeriodRangeWithYear(start, titleHistoryEntry.periodEnd);
+    const week = formatWeekLabel(start, locale);
+    const range = formatPeriodRangeWithYear(start, titleHistoryEntry.periodEnd, locale);
     const previous = document.title;
-    document.title = `Week ${week}, ${range} · ${titleBrand}`;
+    document.title = `${week}, ${range} · ${titleBrand}`;
     return () => {
       document.title = previous;
     };
-  }, [titleHistoryEntry, titleBrand]);
+  }, [titleHistoryEntry, titleBrand, locale]);
 }
 
 function useArchivePeriodVisibility({

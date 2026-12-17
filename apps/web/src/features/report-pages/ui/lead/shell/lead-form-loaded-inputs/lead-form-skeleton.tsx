@@ -1,6 +1,9 @@
+"use client";
+
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import {
   REPORT_TOOLBAR_FRAME_STICKY_CLASS,
   REPORT_TOOLBAR_ROW_CLASS,
@@ -129,13 +132,14 @@ export function LeadFormSkeleton({
 }: {
   readonly mode?: "overview" | "edit" | "slides";
 }): JSX.Element {
+  const t = useTranslations("leadHeader");
   const isSlidesMode = mode === "slides";
   if (mode === "overview") {
     return (
       <div
         role="status"
         aria-busy="true"
-        aria-label="Loading status overview"
+        aria-label={t("page.loadingOverview")}
         data-testid="lead-form-skeleton"
         data-layout-key="report-page"
         data-layout-stability="position-width"
@@ -153,7 +157,7 @@ export function LeadFormSkeleton({
       role="status"
       className="space-y-6"
       aria-busy="true"
-      aria-label="Loading report form"
+      aria-label={t("page.loadingReportForm")}
       data-testid="lead-form-skeleton"
       data-layout-key="report-page"
       data-layout-stability="position-width"

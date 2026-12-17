@@ -3,6 +3,8 @@
 import type { LucideIcon } from "lucide-react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
+
 export interface ChipChoice<T extends string> {
   readonly value: T;
   readonly label: string;
@@ -29,12 +31,15 @@ export function ChoiceChipRow<T extends string>({
   ariaLabelledBy,
   ariaDescribedBy,
 }: ChoiceChipRowProps<T>): JSX.Element {
+  const t = useTranslations("leadRecords");
   return (
     <div
       className="flex flex-wrap gap-2"
       role="group"
       aria-describedby={ariaDescribedBy}
-      {...(ariaLabelledBy ? { "aria-labelledby": ariaLabelledBy } : { "aria-label": "Options" })}
+      {...(ariaLabelledBy
+        ? { "aria-labelledby": ariaLabelledBy }
+        : { "aria-label": t("shared.forms.options") })}
     >
       {choices.map(({ icon: Icon, ...c }) => {
         const selected = value === c.value;

@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import {
   segmentClassName,
   SegmentedToggle,
@@ -11,9 +12,9 @@ import {
 // the caller can review at least one section.
 export type ReviewMode = "read" | "review";
 
-const SEGMENTS: readonly { value: ReviewMode; label: string }[] = [
-  { value: "read", label: "Read" },
-  { value: "review", label: "Review" },
+const SEGMENTS: readonly { value: ReviewMode; labelKey: "modeRead" | "modeReview" }[] = [
+  { value: "read", labelKey: "modeRead" },
+  { value: "review", labelKey: "modeReview" },
 ];
 
 export function ReviewModeToggle({
@@ -23,8 +24,9 @@ export function ReviewModeToggle({
   readonly value: ReviewMode;
   readonly onChange: (next: ReviewMode) => void;
 }): JSX.Element {
+  const t = useTranslations("leadRecords");
   return (
-    <SegmentedToggle ariaLabel="Report mode">
+    <SegmentedToggle ariaLabel={t("review.verdict.reportMode")}>
       {SEGMENTS.map((segment) => (
         <button
           key={segment.value}
@@ -33,7 +35,7 @@ export function ReviewModeToggle({
           onClick={() => onChange(segment.value)}
           className={`${segmentClassName(value === segment.value)} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1`}
         >
-          {segment.label}
+          {t(`review.verdict.${segment.labelKey}`)}
         </button>
       ))}
     </SegmentedToggle>

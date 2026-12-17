@@ -5,9 +5,9 @@ export const STATUS_OVERVIEW_COLUMN_HEADER_IDS = {
 } as const;
 
 export const STATUS_OVERVIEW_COLUMNS = [
-  { key: "previouslyPlanned", source: "previous", label: "Last week" },
-  { key: "currentWeek", source: "current", label: "This week" },
-  { key: "nextWeek", source: "next", label: "Next week" },
+  { key: "previouslyPlanned", source: "previous", labelKey: "weeks.last" },
+  { key: "currentWeek", source: "current", labelKey: "weeks.current" },
+  { key: "nextWeek", source: "next", labelKey: "weeks.next" },
 ] as const;
 
 export const TIMELINE_GRID = "overview-week-grid";

@@ -1,6 +1,7 @@
 import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
-import { type JSX, useCallback, useState } from "react";
+import type { JSX } from "react";
 
+import { useAppLocale } from "../../../../../../i18n/provider";
 import {
   type ActiveRecordEditor,
   buildStatusOverviewLineage,
@@ -14,20 +15,15 @@ import {
   type StatusOverviewModel,
   type StatusOverviewRecordTarget,
 } from "../../../../../report-sections";
-import {
-  type GuidedWeeklyFlowHandle,
-  useGuidedWeeklyFlow,
-} from "../guided-weekly-flow/use-guided-weekly-flow";
+import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { openWorkDisabledReason } from "../lead-status-overview-2/open-work-register-model";
-import { recordPanel } from "../overview-active-record/overview-active-record";
 import type { ActivityWeeklyFieldsChange } from "../overview-active-record/overview-activity-fields";
 import { buildActivityFieldsChange } from "../overview-active-record/overview-activity-fields";
 import { overviewInlineItemSlot } from "../overview-active-record/overview-inline-item-slot";
 import type { OccupiedWeek } from "../overview-placement-confirmation/overview-placement-confirmation";
 import { overviewPlanPresentation } from "../overview-placement-confirmation/overview-plan-presentation";
 import { overviewRecordPresentation } from "../overview-placement-confirmation/overview-record-presentation";
-import { buildReversibleOverviewActions } from "../overview-record-state/overview-reversible-changes";
 import type { CompletionPresentation } from "../presentation/use-completion-presentation";
 import { useCompletionPresentation } from "../presentation/use-completion-presentation";
 import { useEntryUndo } from "../retained-record-copy-form/use-entry-undo";
@@ -40,7 +36,11 @@ import type { LatestOverviewUndo } from "../use-overview-record-editor/use-overv
 import { useOverviewUndo } from "../use-overview-record-editor/use-overview-undo";
 import { useOverviewVerdictActions } from "../use-overview-record-editor/use-overview-verdict-actions";
 import type { OpenWorkRegisterQuery } from "./use-open-work-register";
-import { useOpenWorkRegister } from "./use-open-work-register";
+import {
+  buildOverviewActionBindings,
+  useOverviewFlow,
+  usePendingActivityIds,
+} from "./use-open-work-register";
 import {
   buildOverviewEditor,
   type OverviewItemEditorResult,
@@ -76,7 +76,7 @@ interface OverviewReasonIssue {
   readonly overviewFocus: string;
 }
 
-interface OverviewEditingResult {
+export interface OverviewEditingResult {
   readonly dialog: OverviewItemEditorResult;
   readonly plan: OverviewPlanActionsResult;
   readonly record: OverviewRecordEditorResult;
@@ -131,25 +131,6 @@ function useOverviewCompletion(editor: ReadyEditor | null, isReadOnly: boolean) 
   });
 }
 
-function usePendingActivityIds() {
-  const [pendingActivityIds, setPendingActivityIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const onActivityFieldsPendingChange = useCallback(
-    (activityId: string, pending: boolean): void => {
-      setPendingActivityIds((current) => {
-        if (current.has(activityId) === pending) return current;
-        const next = new Set(current);
-        if (pending) next.add(activityId);
-        else next.delete(activityId);
-        return next;
-      });
-    },
-    [],
-  );
-  return { pendingActivityIds, onActivityFieldsPendingChange };
-}
-
 export function useOverviewController({
   targetReportId,
   output,
@@ -159,6 +140,7 @@ export function useOverviewController({
   readonly output: LeadStatusOverviewOutput;
   readonly editor: AvailableEditor;
 }): OverviewControllerResult {
+  const locale = useAppLocale();
   const { pendingActivityIds, onActivityFieldsPendingChange } = usePendingActivityIds();
   const readyEditor = editor.status === "ready" ? editor : null;
   const isReadOnly = readyEditor?.view.viewModel.isReadOnly ?? true;
@@ -167,6 +149,7 @@ export function useOverviewController({
   const model = projectStatusOverview(output, {
     currentSection: readyEditor?.draft.section,
     currentItemsEditable: canEdit,
+    locale,
   });
   const editing = useOverviewEditing({
     readyEditor,
@@ -183,21 +166,22 @@ export function useOverviewController({
     pendingInput || readinessSlice.hasReasonDraft,
     output,
   );
-  const openWork = useOpenWorkRegister(
+  const { openWork, guided } = useOverviewFlow({
     targetReportId,
-    readyEditor?.draft.section.items ?? output.current.section.items,
-  );
-  const guided = useGuidedWeeklyFlow({
-    reportId: targetReportId,
-    editor: readyEditor,
+    readyEditor,
     model,
-    openWorkItems: openWork.openItems,
-    priorOpenStableIds: openWork.priorOpenStableIds,
+    output,
     pendingInput,
-    writeWithUndo: undo.write,
-    commitBatch: undo.commit,
+    undo,
   });
-  const section = readyEditor?.draft.section ?? output.current.section;
+  const bindings = buildOverviewActionBindings({
+    readyEditor,
+    dialog: editing.dialog,
+    model,
+    undo,
+    pendingInput,
+    locale,
+  });
   return {
     readyEditor,
     ownedStageStartsForProduct: canEdit
@@ -209,22 +193,20 @@ export function useOverviewController({
     model,
     lineage: buildStatusOverviewLineage(model.units),
     ...editing,
-    activeRecord: recordPanel(readyEditor, editing.dialog, model, undo),
-    ...buildReversibleOverviewActions(
-      readyEditor,
-      pendingInput,
-      undo.write,
-      editing.dialog.editItemText,
-    ),
+    activeRecord: bindings.activeRecord,
+    ...bindings.reversible,
     latestUndo: undo.latestUndo,
     guided,
-    health: projectReportHealthPulse(model.units, section),
+    health: projectReportHealthPulse(
+      model.units,
+      readyEditor?.draft.section ?? output.current.section,
+    ),
     verdict: { ...verdict, onAddRecord: record.open },
     saveStatus: readinessSlice.saveStatus,
     readiness: readinessSlice.readiness,
     onReasonDraft: readinessSlice.onReasonDraft,
     openWork,
-    openWorkBlocker: openWorkDisabledReason(canEdit, pendingInput, plan.blockedReason),
+    openWorkBlocker: openWorkDisabledReason(canEdit, pendingInput, plan.blockedReason, locale),
     onActivityFieldsChange: buildActivityFieldsChange(readyEditor),
     onActivityFieldsPendingChange,
   };
@@ -243,6 +225,7 @@ function useOverviewEditing({
   readonly output: LeadStatusOverviewOutput;
   readonly activityPending: boolean;
 }): OverviewEditingResult {
+  const locale = useAppLocale();
   const dialog = useOverviewItemEditor(readyEditor, model, targetReportId, output);
   const plan = useOverviewPlanActions(readyEditor, output, model, dialog.dialog !== null);
   const planPresentation = overviewPlanPresentation(plan, model);
@@ -254,7 +237,7 @@ function useOverviewEditing({
     targetReportId,
     dialog.dialog !== null || plan.dialog !== null || activityPending,
   );
-  const recordPresentation = overviewRecordPresentation(readyEditor, model, record);
+  const recordPresentation = overviewRecordPresentation(readyEditor, model, record, locale);
   const pendingInput =
     record.state !== null || dialog.dialog !== null || plan.dialog !== null || activityPending;
   return {

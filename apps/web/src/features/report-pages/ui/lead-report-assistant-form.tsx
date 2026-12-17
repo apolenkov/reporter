@@ -2,6 +2,8 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { type JSX, type RefObject, type SyntheticEvent, useId } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
+
 interface LeadReportAssistantFormProps {
   readonly question: string;
   readonly questionRef: RefObject<HTMLTextAreaElement | null>;
@@ -17,6 +19,7 @@ export function LeadReportAssistantForm({
   onQuestionChange,
   onSubmit,
 }: LeadReportAssistantFormProps): JSX.Element {
+  const t = useTranslations("leadShell");
   const questionId = useId();
 
   return (
@@ -28,7 +31,7 @@ export function LeadReportAssistantForm({
         htmlFor={questionId}
         className="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-muted-foreground)]"
       >
-        Your question
+        {t("assistant.yourQuestion")}
       </label>
       <div className="flex items-end gap-2">
         <textarea
@@ -37,7 +40,7 @@ export function LeadReportAssistantForm({
           id={questionId}
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}
-          placeholder="Ask about your weekly reports…"
+          placeholder={t("assistant.placeholder")}
           rows={3}
           maxLength={2000}
           disabled={isBusy}
@@ -48,7 +51,7 @@ export function LeadReportAssistantForm({
         <Button
           type="submit"
           size="touch"
-          aria-label={isBusy ? "Searching reports" : "Ask report chat"}
+          aria-label={isBusy ? t("assistant.searching") : t("assistant.ask")}
           disabled={isBusy || question.trim().length === 0}
           data-testid="lead-report-assistant-submit"
         >
@@ -63,8 +66,7 @@ export function LeadReportAssistantForm({
         </Button>
       </div>
       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-        This exchange stays in memory while you use the app. Reloading, signing out, or switching
-        accounts clears it.
+        {t("assistant.memoryNote")}
       </p>
     </form>
   );

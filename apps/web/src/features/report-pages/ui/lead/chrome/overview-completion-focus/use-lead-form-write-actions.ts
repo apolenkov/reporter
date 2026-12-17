@@ -3,6 +3,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { toast } from "sonner";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { useLeadFormFillFrom, useLeadFormReopenRequest } from "../../../../../period/client";
 import type { LeadSubmitReadiness } from "../../../../../report-sections";
 import type { LeadFormGeneration, SubmitOutcome } from "../../../../../report-sections";
@@ -38,13 +39,14 @@ function useSubmitConfirmation({
   readonly submitReadiness: LeadSubmitReadiness;
   readonly submit: () => Promise<SubmitOutcome>;
 }) {
+  const t = useTranslations("leadHeader");
   const [showSubmitConfirm, setShowSubmitConfirm] = useGenerationState(generation, false);
 
   const surfaceReadinessBlocker = () => {
     const issue = submitReadiness.blockingIssues.at(0);
     if (!issue) return;
     const message = issue.id.startsWith("risk-stage:")
-      ? "Specify stages for at-risk/blocked products in Risks & Blockers."
+      ? t("toasts.specifyRiskStages")
       : issue.label;
     toast.error(message);
   };
@@ -66,7 +68,7 @@ function useSubmitConfirmation({
     void submit().then((outcome) => {
       if (outcome === "submitted") {
         setShowSubmitConfirm(false);
-        toast.success("Report submitted");
+        toast.success(t("toasts.reportSubmitted"));
       }
     });
   };

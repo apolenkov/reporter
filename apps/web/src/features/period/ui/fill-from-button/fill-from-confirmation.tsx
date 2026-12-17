@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { type JSX, useState } from "react";
 
-import { countLabel } from "../../../../shared/lib/format/pluralize";
+import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { REPORTS_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { ReportPeriod } from "../../../report-sections";
 
 export type FillFromHandler = (sourceSectionId: string) => void | Promise<void>;
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : "Fill from failed. Try again.";
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 interface FillFromConfirmationState {
@@ -27,6 +27,7 @@ interface FillFromConfirmationState {
 export function useFillFromConfirmation(
   onFillFrom: FillFromHandler | undefined,
 ): FillFromConfirmationState {
+  const t = useTranslations("leadPeriod");
   const [period, setPeriod] = useState<ReportPeriod | null>(null);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -63,7 +64,7 @@ export function useFillFromConfirmation(
           await onFillFrom(sourceSectionId);
           dismiss();
         } catch (error_: unknown) {
-          setError(errorMessage(error_));
+          setError(errorMessage(error_, t("errors.fillFailedTryAgain")));
         } finally {
           setPending(false);
         }
@@ -77,16 +78,16 @@ export function useFillFromConfirmation(
 // Fill From copies finished records only. The source week's unfinished drafts
 // stay there; the note points at History, where their author can read them.
 function UncopiedDraftsNote({ count }: { readonly count: number }) {
+  const t = useTranslations("leadPeriod");
   if (count === 0) return null;
   return (
     <p className="mb-2 text-sm text-[var(--color-muted-foreground)]">
-      {countLabel(count, "unfinished draft", "unfinished drafts")} from that week will not be
-      copied. You can read {count === 1 ? "it" : "them"} in{" "}
+      {t("fillFrom.draftsNote", { count })}
       <Link
         href={REPORTS_ROUTE}
         className="font-semibold text-[var(--color-brand-accent)] underline underline-offset-2"
       >
-        History
+        {t("fillFrom.historyLink")}
       </Link>
       .
     </p>
@@ -108,22 +109,22 @@ export function FillFromConfirmDialog({
   readonly onConfirm: () => void;
   readonly onClose: () => void;
 }): JSX.Element | null {
+  const t = useTranslations("leadPeriod");
   if (!period) return null;
   return (
     <ConfirmationDialog
       open={open}
-      title={`Fill from ${period.weekLabel}?`}
+      title={t("fillFrom.confirmTitle", { week: period.weekLabel })}
       description={
         <>
-          This will overwrite your current draft with data from{" "}
+          {t("fillFrom.confirmPrefix")}
           <strong>
             {period.weekLabel} ({period.dateRange})
           </strong>
-          . Current Week items, Risks, and Decisions will be replaced. Priorities will NOT be
-          filled.
+          {t("fillFrom.confirmSuffix")}
         </>
       }
-      confirmLabel="Replace & fill"
+      confirmLabel={t("fillFrom.confirmLabel")}
       isPending={pending}
       onConfirm={onConfirm}
       onClose={onClose}

@@ -1,39 +1,69 @@
 import { Pencil } from "lucide-react";
 import { type JSX, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { stageDisplayName } from "../../../../shared/lib/format/stage-label";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
 import { StageIcon } from "../overview-record-context/overview-stages";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
 
-function itemTitleContent(
-  item: StatusOverviewItem,
-  activity: boolean | undefined,
-  history: boolean,
-) {
+function itemTitleContent({
+  item,
+  activity,
+  history,
+  t,
+  locale,
+}: {
+  readonly item: StatusOverviewItem;
+  readonly activity: boolean | undefined;
+  readonly history: boolean;
+  readonly t: AppTranslator<"leadOverview">;
+  readonly locale: AppLocale;
+}) {
+  const priorityLabel =
+    item.priorityRank != null ? t("sh.pr", { rank: item.priorityRank }) : undefined;
   return (
     <>
       <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{item.text}</span>
-      {item.priorityRank != null ? (
+      {priorityLabel !== undefined ? (
         <span
-          title={`Priority ${String(item.priorityRank)}`}
+          title={priorityLabel}
           className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums leading-none"
           style={{
             background: "var(--color-brand-gold)",
             color: "var(--color-foreground)",
           }}
         >
-          Priority {item.priorityRank}
+          {priorityLabel}
         </span>
       ) : null}
       {!activity &&
         item.stageNames.map((name) => (
-          <span key={name} title={name} className={history ? "opacity-60" : ""}>
+          <span
+            key={name}
+            title={stageDisplayName(name, locale)}
+            className={history ? "opacity-60" : ""}
+          >
             <StageIcon name={name} />
           </span>
         ))}
     </>
   );
+}
+
+function useRestoreTitleFocus(
+  editing: boolean,
+  restoreFocusRef: RefObject<boolean>,
+  triggerRef: RefObject<HTMLButtonElement | null>,
+) {
+  useEffect(() => {
+    if (!editing && restoreFocusRef.current) {
+      triggerRef.current?.focus();
+      restoreFocusRef.current = false;
+    }
+  }, [editing, restoreFocusRef, triggerRef]);
 }
 
 export function StatusOverviewItemTitle({
@@ -55,28 +85,32 @@ export function StatusOverviewItemTitle({
   readonly openRecord: () => void;
   readonly onEditItemText: ActionProps["onEditItemText"];
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  const locale = useAppLocale();
   const inlineEditable = editable && !!onEditItemText && item.editTarget?.focusNextStep !== true;
   const [editing, setEditing] = useState(false);
   const [previousInlineEditable, setPreviousInlineEditable] = useState(inlineEditable);
-  const restoreFocus = useRef(false);
+  const restoreFocusRef = useRef(false);
   if (previousInlineEditable !== inlineEditable) {
     setPreviousInlineEditable(inlineEditable);
     if (!inlineEditable) setEditing(false);
   }
-  const content = itemTitleContent(item, activity, item.source === "previous");
-  useEffect(() => {
-    if (!editing && restoreFocus.current) {
-      triggerRef.current?.focus();
-      restoreFocus.current = false;
-    }
-  }, [editing, triggerRef]);
+  const content = itemTitleContent({
+    item,
+    activity,
+    history: item.source === "previous",
+    t,
+    locale,
+  });
+  useRestoreTitleFocus(editing, restoreFocusRef, triggerRef);
   if (editing)
     return (
       <InlineDescriptionEditor
         item={item}
         onCommit={onEditItemText}
         onFinish={(restore) => {
-          restoreFocus.current = restore;
+          restoreFocusRef.current = restore;
           setEditing(false);
         }}
       />
@@ -88,7 +122,11 @@ export function StatusOverviewItemTitle({
       type="button"
       ref={triggerRef}
       data-overview-focus={`title:${item.source}:${item.stableId ?? item.key}`}
-      aria-label={`${editable ? "Edit text" : "View text"}: ${item.text}, ${item.source === "next" ? "Next week" : "This week"}`}
+      aria-label={t("mt.ta", {
+        action: editable ? t("mt.et") : t("mt.vt"),
+        text: item.text,
+        week: item.source === "next" ? tc("weeks.next") : tc("weeks.current"),
+      })}
       aria-expanded={!!editor || reading}
       aria-haspopup={editable && !inlineEditable ? "dialog" : undefined}
       onClick={() => {
@@ -102,7 +140,7 @@ export function StatusOverviewItemTitle({
       {editable && (
         <span aria-hidden="true" className="overview-edit-cue">
           <Pencil className="overview-pencil size-4" aria-hidden="true" />
-          <span>Edit text</span>
+          <span>{t("mt.et")}</span>
         </span>
       )}
     </button>
@@ -163,6 +201,7 @@ function InlineDescriptionEditor({
   readonly onCommit: ActionProps["onEditItemText"];
   readonly onFinish: (restore: boolean) => void;
 }) {
+  const t = useTranslations("leadOverview");
   const [text, setText] = useState(item.text);
   const field = useRef<HTMLTextAreaElement>(null);
   const skipBlurCommit = useRef(false);
@@ -192,7 +231,7 @@ function InlineDescriptionEditor({
     <>
       <textarea
         ref={field}
-        aria-label="Edit item text"
+        aria-label={t("mt.eit")}
         data-overview-inline-editor=""
         value={text}
         rows={2}
@@ -231,10 +270,11 @@ export function EditItemDetailsAction({
   readonly item: StatusOverviewItem;
   readonly open: () => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
     <button
       type="button"
-      aria-label={`Edit details: ${item.text}`}
+      aria-label={t("mt.edt", { text: item.text })}
       aria-haspopup="dialog"
       data-overview-focus={`details:${item.source}:${item.stableId ?? item.key}`}
       data-overview-detail-action=""

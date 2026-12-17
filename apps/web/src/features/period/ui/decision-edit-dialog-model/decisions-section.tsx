@@ -2,6 +2,7 @@
 
 import { Fragment, type JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
@@ -137,12 +138,11 @@ function DecisionsList({
   readonly onEdit: (decision: DecisionEntry) => void;
   readonly onDelete: (id: string) => void;
 }) {
+  const t = useTranslations("leadPeriod");
   if (decisions.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-empty)] p-6 text-center text-sm text-[var(--color-muted-foreground)]">
-        {readOnly
-          ? "No decisions reported."
-          : "No decisions yet. Use “+ Add decision” to flag one for the head."}
+        {readOnly ? t("decision.emptyReadOnly") : t("decision.emptyEditable")}
       </div>
     );
   }
@@ -165,6 +165,7 @@ function DecisionsList({
 }
 
 export function DecisionsSection(props: DecisionsSectionProps): JSX.Element {
+  const t = useTranslations("leadPeriod");
   const editing = useDecisionsEditing(props);
   const { dialogState, pendingDelete } = editing;
 
@@ -215,9 +216,9 @@ export function DecisionsSection(props: DecisionsSectionProps): JSX.Element {
 
       <ConfirmDeleteDialog
         open={pendingDelete !== null}
-        title="Delete decision?"
-        preview={pendingDelete?.text || "(no description)"}
-        subtitle={pendingDelete ? `Owner: ${pendingDelete.owner}` : undefined}
+        title={t("decision.deleteTitle")}
+        preview={pendingDelete?.text || t("decision.noDescription")}
+        subtitle={pendingDelete ? t("decision.owner", { owner: pendingDelete.owner }) : undefined}
         onConfirm={editing.confirmDelete}
         onCancel={editing.clearPendingDelete}
       />

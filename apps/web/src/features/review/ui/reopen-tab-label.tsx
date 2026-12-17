@@ -3,19 +3,24 @@
 import { useQuery } from "@tanstack/react-query";
 import type { JSX } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { TabCountPill } from "../../../shared/ui/tabs/tab-count-pill";
 
-function formatReopenCountLabel(count: number, unavailable: boolean): string {
-  if (unavailable) return "Pending reopen count unavailable";
-  if (count === 1) return "1 pending reopen request";
-  return `${count} pending reopen requests`;
+function formatReopenCountLabel(
+  count: number,
+  unavailable: boolean,
+  t: AppTranslator<"leadRecords">,
+): string {
+  if (unavailable) return t("review.reopen.countUnavailable");
+  return t("review.reopen.countPending", { count });
 }
 
 // Absolute corner badge (no layout shift on hydrate). No polling — refreshes
 // on focus and after respondReopenRequest invalidates the query.
 export function ReopenTabLabel(): JSX.Element {
+  const t = useTranslations("leadRecords");
   const trpc = useTRPC();
   const countQuery = useQuery(
     trpc.admin.pendingReopenCount.queryOptions(undefined, {
@@ -30,11 +35,11 @@ export function ReopenTabLabel(): JSX.Element {
   });
 
   const count = countQuery.data?.count ?? 0;
-  const countLabel = formatReopenCountLabel(count, countQuery.isError);
+  const countLabel = formatReopenCountLabel(count, countQuery.isError, t);
 
   return (
     <span className="relative inline-flex items-center">
-      <span>reopen</span>
+      <span>{t("review.reopen.tabBadge")}</span>
       <TabCountPill
         ariaLabel={countLabel}
         count={count}

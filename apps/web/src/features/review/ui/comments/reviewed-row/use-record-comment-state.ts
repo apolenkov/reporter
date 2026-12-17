@@ -8,6 +8,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { type AppTranslator, useTranslations } from "../../../../../i18n/provider";
 import { mutationErrorMessage } from "../../../../../shared/lib/errors/mutation-error-message";
 import { invalidateReview } from "../../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../../shared/lib/trpc/trpc-context";
@@ -67,30 +68,38 @@ function anchorId(anchor: RecordCommentAnchor): string | undefined {
   return anchor.itemId ?? anchor.riskId ?? anchor.decisionId;
 }
 
-const COMMENT_REJECTED = "Comment could not be saved. Check its content and try again.";
+type CommentErrorsT = AppTranslator<"leadErrors">;
 
 // Rejected comment content gets guidance; every other failure keeps the
 // shared mutation wording.
-function addCommentErrorMessage(err: unknown): string {
-  const message = mutationErrorMessage(err, "Failed to add comment");
-  if (!(err instanceof Error) || message !== "Failed to add comment") {
+function addCommentErrorMessage(err: unknown, t: CommentErrorsT): string {
+  const fallback = t("comments.addFailed");
+  const message = mutationErrorMessage(err, fallback);
+  if (!(err instanceof Error) || message !== fallback) {
     return message;
   }
-  return err.message.trimStart().startsWith("[") ? COMMENT_REJECTED : message;
+  return err.message.trimStart().startsWith("[") ? t("comments.rejected") : message;
 }
 
-function commentValidationError(
-  draft: string,
-  submittedText: string,
-  validationSucceeded: boolean,
-  validationAttempted: boolean,
-): string | undefined {
+function commentValidationError({
+  draft,
+  submittedText,
+  validationSucceeded,
+  validationAttempted,
+  t,
+}: {
+  readonly draft: string;
+  readonly submittedText: string;
+  readonly validationSucceeded: boolean;
+  readonly validationAttempted: boolean;
+  readonly t: CommentErrorsT;
+}): string | undefined {
   if (validationSucceeded || (draft.length === 0 && !validationAttempted)) {
     return undefined;
   }
   return Array.from(submittedText).length > REVIEW_COMMENT_MAX_LENGTH
-    ? `Comment must be ${REVIEW_COMMENT_MAX_LENGTH} characters or fewer.`
-    : "Comment must contain visible characters.";
+    ? t("comments.tooLong", { max: REVIEW_COMMENT_MAX_LENGTH })
+    : t("comments.visible");
 }
 
 interface RecordCommentMutationCallbacks {
@@ -156,18 +165,20 @@ function deriveCommentValidation(
   anchor: RecordCommentAnchor,
   draft: string,
   validationAttempted: boolean,
+  t: CommentErrorsT,
 ) {
   const submittedText = draft.trim();
   const validationResult = reviewCommentInputSchema.safeParse({
     ...anchor,
     text: submittedText,
   });
-  const validationError = commentValidationError(
+  const validationError = commentValidationError({
     draft,
     submittedText,
-    validationResult.success,
+    validationSucceeded: validationResult.success,
     validationAttempted,
-  );
+    t,
+  });
   return {
     submittedText,
     isValid: validationResult.success,
@@ -180,6 +191,7 @@ export function useRecordCommentState(
   currentUserId: string,
   onMutated: () => void,
 ): UseRecordCommentStateResult {
+  const t = useTranslations("leadErrors");
   const { draft, setDraft, beginSubmission, isCommentPending } = useRecordCommentDraft(
     anchor,
     currentUserId,
@@ -192,20 +204,20 @@ export function useRecordCommentState(
   const { submitComment, deleteComment, isDeletePending } = useRecordCommentMutations(anchor, {
     onCommentAdded: () => {
       setValidationAttempted(false);
-      setFeedback({ message: "Comment added.", tone: "success" });
+      setFeedback({ message: t("comments.added"), tone: "success" });
     },
     onMutated,
     onCommentError: (err) => {
-      const message = addCommentErrorMessage(err);
+      const message = addCommentErrorMessage(err, t);
       setFeedback({ message, tone: "error" });
       toast.error(message);
     },
     onDeleteSuccess: () => {
       setDeleteCandidate(null);
-      setFeedback({ message: "Comment deleted.", tone: "success" });
+      setFeedback({ message: t("comments.deleted"), tone: "success" });
     },
     onDeleteError: (err) => {
-      const message = mutationErrorMessage(err, "Failed to delete comment");
+      const message = mutationErrorMessage(err, t("comments.deleteFailed"));
       setFeedback({ message, tone: "error" });
       toast.error(message);
     },
@@ -214,6 +226,7 @@ export function useRecordCommentState(
     anchor,
     draft,
     validationAttempted,
+    t,
   );
   const submitDisabled = !isValid || isCommentPending;
   const submitDraft = () => {

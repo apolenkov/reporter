@@ -10,6 +10,7 @@ import { AlertCircle, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { JSX } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { assistantOmissionNote } from "../../../shared/lib/format/record-omission-text";
 import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import { LeadReportAssistantMarkdown } from "./lead-report-assistant-markdown";
@@ -18,81 +19,71 @@ type AssistantOutcome = Exclude<ReportAssistantOutcome, { kind: "ok" }>;
 
 type OutcomeAction = Readonly<{
   kind: "edit" | "retry";
-  label: string;
+  key:
+    | "assistant.editQuestion"
+    | "assistant.askAnother"
+    | "assistant.narrowQuestion"
+    | "assistant.checkAgain"
+    | "assistant.tryAgain";
 }>;
 
 const outcomeAction = (kind: AssistantOutcome["kind"]): OutcomeAction | null => {
-  if (kind === "invalid_plan") return { kind: "edit", label: "Edit question" };
-  if (kind === "no_results") return { kind: "edit", label: "Ask another question" };
-  if (kind === "result_set_too_large") return { kind: "edit", label: "Narrow question" };
-  if (kind === "ai_not_configured") return { kind: "edit", label: "Edit question" };
-  if (kind === "semantic_index_pending") return { kind: "retry", label: "Check again" };
+  if (kind === "invalid_plan") return { kind: "edit", key: "assistant.editQuestion" };
+  if (kind === "no_results") return { kind: "edit", key: "assistant.askAnother" };
+  if (kind === "result_set_too_large") return { kind: "edit", key: "assistant.narrowQuestion" };
+  if (kind === "ai_not_configured") return { kind: "edit", key: "assistant.editQuestion" };
+  if (kind === "semantic_index_pending") return { kind: "retry", key: "assistant.checkAgain" };
   if (
     kind === "provider_unavailable" ||
     kind === "provider_response_incomplete" ||
     kind === "resource_limited"
   ) {
-    return { kind: "retry", label: "Try again" };
+    return { kind: "retry", key: "assistant.tryAgain" };
   }
   return null;
 };
 
-const outcomeGuidance = (kind: AssistantOutcome["kind"]): string => {
-  if (kind === "invalid_plan") return "Edit the question and submit it again.";
-  if (kind === "no_results") return "Ask another question below.";
-  if (kind === "result_set_too_large") return "Narrow the question below.";
-  if (kind === "semantic_index_pending") return "Check again below.";
-  if (kind === "provider_unavailable") return "Try again below.";
-  if (kind === "provider_response_incomplete") {
-    return "Try again below. If it keeps happening, tell an administrator the AI provider cuts answers short.";
-  }
-  if (kind === "resource_limited") return "Try again shortly below.";
-  return "An administrator must configure AI before the assistant can work.";
+type GuidanceKey =
+  | "assistant.guidance.invalidPlan"
+  | "assistant.guidance.noResults"
+  | "assistant.guidance.tooLarge"
+  | "assistant.guidance.checkAgain"
+  | "assistant.guidance.tryAgain"
+  | "assistant.guidance.incomplete"
+  | "assistant.guidance.resourceLimited"
+  | "assistant.guidance.notConfigured";
+
+const GUIDANCE_KEY: Record<
+  Exclude<AssistantOutcome["kind"], "clarification_required">,
+  GuidanceKey
+> = {
+  invalid_plan: "assistant.guidance.invalidPlan",
+  no_results: "assistant.guidance.noResults",
+  result_set_too_large: "assistant.guidance.tooLarge",
+  provider_unavailable: "assistant.guidance.tryAgain",
+  provider_response_incomplete: "assistant.guidance.incomplete",
+  ai_not_configured: "assistant.guidance.notConfigured",
+  resource_limited: "assistant.guidance.resourceLimited",
+  semantic_index_pending: "assistant.guidance.checkAgain",
 };
 
 const citationHref = (citation: SourceCitation): string =>
   `${LEAD_REPORT_ROUTE}/${encodeURIComponent(citation.reportId)}`;
 
-const retryAfterLabel = (seconds: number): string =>
-  `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
-
-const outcomeMessage = (outcome: AssistantOutcome): string => {
-  if (outcome.kind === "invalid_plan") {
-    return "I could not turn that into a safe report search. Try rephrasing the question.";
-  }
-  if (outcome.kind === "no_results") {
-    return "No matching report records were found in the content you can access.";
-  }
-  if (outcome.kind === "result_set_too_large") {
-    return "That question matches too many records. Add a period, person, product, or record type.";
-  }
-  if (outcome.kind === "provider_unavailable") {
-    if (outcome.rateLimit) {
-      const { retryAfterSeconds } = outcome.rateLimit;
-      return `The AI provider reached its rate limit. Try again in about ${retryAfterLabel(retryAfterSeconds)}.`;
-    }
-    return "The AI service is temporarily unavailable. Try the same question again in a moment.";
-  }
-  if (outcome.kind === "provider_response_incomplete") {
-    return "The AI service stopped before it finished the answer.";
-  }
-  if (outcome.kind === "ai_not_configured") {
-    return "The report assistant is not configured yet. Ask an administrator to configure an AI provider.";
-  }
-  if (outcome.kind === "resource_limited") {
-    return `The report assistant is busy. Try again in about ${retryAfterLabel(outcome.retryAfterSeconds)}.`;
-  }
-  return "The semantic index is still catching up. Try again in a moment.";
-};
-
 // Said with an answer and with none, so an empty answer never reads as proof
 // that nothing exists (openspec: search-contract-precision).
-function AssistantOmissionNote({ coverage }: { readonly coverage: RecordOmissionSummary }) {
-  const note = assistantOmissionNote(coverage);
+function AssistantOmissionNote({
+  coverage,
+}: {
+  readonly coverage: RecordOmissionSummary;
+}): JSX.Element | null {
+  const t = useTranslations("leadShell");
+  const locale = useAppLocale();
+  const note = assistantOmissionNote(coverage, locale);
   return note === null ? null : (
     <p
       role="note"
-      aria-label="Records the assistant leaves out"
+      aria-label={t("assistant.omissionAria")}
       className="text-sm text-[var(--color-muted-foreground)]"
     >
       {note}
@@ -100,15 +91,46 @@ function AssistantOmissionNote({ coverage }: { readonly coverage: RecordOmission
   );
 }
 
-function AssistantOutcomeMessage({ outcome }: { readonly outcome: AssistantOutcome }) {
-  if (outcome.kind === "clarification_required") return null;
+const OUTCOME_MESSAGE_KEY = {
+  invalid_plan: "assistant.messages.invalidPlan",
+  no_results: "assistant.messages.noResults",
+  result_set_too_large: "assistant.messages.tooLarge",
+  provider_unavailable: "assistant.messages.providerUnavailable",
+  provider_response_incomplete: "assistant.messages.incomplete",
+  ai_not_configured: "assistant.messages.notConfigured",
+  resource_limited: "assistant.messages.resourceLimited",
+  semantic_index_pending: "assistant.messages.indexPending",
+} as const;
+
+type AssistantMessageOutcome = Exclude<AssistantOutcome, { kind: "clarification_required" }>;
+
+function outcomeMessage(outcome: AssistantMessageOutcome, t: AppTranslator<"leadShell">): string {
+  if (outcome.kind === "provider_unavailable" && outcome.rateLimit) {
+    return t("assistant.messages.rateLimit", {
+      duration: t("assistant.seconds", { count: outcome.rateLimit.retryAfterSeconds }),
+    });
+  }
+  if (outcome.kind === "resource_limited") {
+    return t("assistant.messages.resourceLimited", {
+      duration: t("assistant.seconds", { count: outcome.retryAfterSeconds }),
+    });
+  }
+  return t(OUTCOME_MESSAGE_KEY[outcome.kind]);
+}
+
+function AssistantOutcomeMessage({
+  outcome,
+}: {
+  readonly outcome: AssistantMessageOutcome;
+}): JSX.Element {
+  const t = useTranslations("leadShell");
   return (
     <Alert className="border-[var(--color-border)] bg-[var(--color-surface-hover)]">
       <AlertCircle className="text-[var(--color-primary)]" aria-hidden="true" />
-      <AlertTitle className="line-clamp-none">{outcomeMessage(outcome)}</AlertTitle>
+      <AlertTitle className="line-clamp-none">{outcomeMessage(outcome, t)}</AlertTitle>
       <AlertDescription>
         <span className="text-[var(--color-muted-foreground)]">
-          {outcomeGuidance(outcome.kind)}
+          {t(GUIDANCE_KEY[outcome.kind])}
         </span>
       </AlertDescription>
     </Alert>
@@ -125,12 +147,11 @@ function ClarificationOptions({
   readonly total: number;
   readonly truncated: boolean;
   readonly onSelect: (option: ClarificationOption) => void;
-}) {
+}): JSX.Element {
+  const t = useTranslations("leadShell");
   return (
     <div className="space-y-3">
-      <p className="text-sm text-[var(--color-muted-foreground)]">
-        I found more than one matching entity. Which one should I use?
-      </p>
+      <p className="text-sm text-[var(--color-muted-foreground)]">{t("assistant.clarification")}</p>
       <div className="grid gap-2">
         {options.map((option) => (
           <Button
@@ -147,14 +168,19 @@ function ClarificationOptions({
       </div>
       {truncated && (
         <p className="text-sm text-[var(--color-muted-foreground)]">
-          Showing {options.length} of {total} matches. Refine your question to narrow them down.
+          {t("assistant.clarificationTruncated", { shown: options.length, total })}
         </p>
       )}
     </div>
   );
 }
 
-function AssistantSources({ citations }: { readonly citations: readonly SourceCitation[] }) {
+function AssistantSources({
+  citations,
+}: {
+  readonly citations: readonly SourceCitation[];
+}): JSX.Element | null {
+  const t = useTranslations("leadShell");
   if (citations.length === 0) return null;
   return (
     <section aria-labelledby="report-assistant-sources" className="space-y-2">
@@ -162,7 +188,7 @@ function AssistantSources({ citations }: { readonly citations: readonly SourceCi
         id="report-assistant-sources"
         className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-muted-foreground)]"
       >
-        Sources
+        {t("assistant.sources")}
       </h3>
       <div className="grid gap-2">
         {citations.map((citation) => (
@@ -186,7 +212,8 @@ function AssistantAnswer({
   outcome,
 }: {
   readonly outcome: Extract<ReportAssistantOutcome, { kind: "ok" }>;
-}) {
+}): JSX.Element {
+  const t = useTranslations("leadShell");
   return (
     <div className="space-y-5">
       <LeadReportAssistantMarkdown markdown={outcome.answerMarkdown} />
@@ -195,13 +222,13 @@ function AssistantAnswer({
           <AlertCircle className="text-[var(--color-primary)]" aria-hidden="true" />
           <AlertTitle>
             {outcome.metadata.insufficientEvidence
-              ? "Some evidence is insufficient"
-              : "Showing a bounded result"}
+              ? t("assistant.insufficientTitle")
+              : t("assistant.boundedTitle")}
           </AlertTitle>
           <AlertDescription>
             {outcome.metadata.insufficientEvidence
-              ? "The answer only uses the records that could be verified."
-              : "The answer is based on a limited set of matching records."}
+              ? t("assistant.insufficientDescription")
+              : t("assistant.boundedDescription")}
           </AlertDescription>
         </Alert>
       )}
@@ -222,6 +249,7 @@ export function LeadReportAssistantContent({
   readonly onEditQuestion: () => void;
   readonly onRetry: () => void;
 }): JSX.Element | null {
+  const t = useTranslations("leadShell");
   if (outcome?.kind === "ok") return <AssistantAnswer outcome={outcome} />;
   if (outcome?.kind === "clarification_required") {
     return (
@@ -245,7 +273,7 @@ export function LeadReportAssistantContent({
           variant="outline"
           onClick={action.kind === "retry" ? onRetry : onEditQuestion}
         >
-          {action.label}
+          {t(action.key)}
         </Button>
       )}
     </div>

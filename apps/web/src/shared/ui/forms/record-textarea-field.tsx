@@ -2,6 +2,8 @@
 
 import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
+
 const TEXTAREA_BORDER_ERROR =
   "border-[var(--color-destructive)] focus:border-[var(--color-destructive)] focus:shadow-[var(--shadow-focus-destructive)]";
 const TEXTAREA_BORDER_DEFAULT =
@@ -88,6 +90,7 @@ export function RecordTextareaField({
   fill = true,
   disabled = false,
 }: RecordTextareaFieldProps): JSX.Element {
+  const t = useTranslations("leadRecords");
   const errorId = `${id}-error`;
   const limitId = `${id}-limit`;
   const hintId = `${id}-hint`;
@@ -140,8 +143,8 @@ export function RecordTextareaField({
             overBy > 0 ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
           }`}
         >
-          {characterCount} / {characterLimit} characters
-          {overBy > 0 ? ` — ${overBy} over the limit` : ""}
+          {t("shared.forms.charCount", { count: characterCount, limit: characterLimit })}
+          {overBy > 0 ? t("shared.forms.overLimit", { over: overBy }) : ""}
         </p>
       )}
       {error && <FieldErrorMessage id={errorId} error={error} />}

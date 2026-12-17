@@ -1,8 +1,12 @@
+import { AlertDialog } from "@weeklyreport/ui/components/ui/alert-dialog";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { PopoverContent } from "@weeklyreport/ui/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { type JSX, type ReactNode, type RefObject, useSyncExternalStore } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { cssLengthToPx } from "../css-length";
+import type { PanelProps } from "./overview-record-context";
 const query = "(max-width: 760px), (pointer: coarse)";
 const COLLISION_GAP_PX = 8;
 function subscribe(change: () => void) {
@@ -76,6 +80,7 @@ export function OverviewRecordSurface({
   readonly close: () => void;
   readonly cancel: () => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   const sheet = useSyncExternalStore(
     subscribe,
     () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
@@ -96,14 +101,14 @@ export function OverviewRecordSurface({
           showCloseButton={false}
           className="p-4 [&_button]:min-h-11 [&_button]:min-w-11"
         >
-          <SheetTitle className="sr-only">Record</SheetTitle>
+          <SheetTitle className="sr-only">{t("rec.r")}</SheetTitle>
           {children}
         </SheetContent>
       </Sheet>
     );
   return (
     <PopoverContent
-      aria-label="Record"
+      aria-label={t("rec.r")}
       className="w-[392px] overflow-y-auto overscroll-contain"
       style={{
         maxHeight:
@@ -160,4 +165,86 @@ function leaveOnTab(
   );
   const next = candidates[candidates.indexOf(anchor) + 1];
   (back ? anchor : (next ?? anchor)).focus();
+}
+
+export type PanelConfirmKind = "discard" | "delete" | null;
+
+function confirmTitle(
+  confirm: PanelConfirmKind,
+  step: boolean,
+  t: AppTranslator<"leadOverview">,
+): string {
+  if (confirm === "delete") {
+    if (step) return t("rec.dn");
+    return t("rec.de");
+  }
+  return t("rec.dt");
+}
+
+export function PanelConfirm({
+  confirm,
+  setConfirm,
+  item,
+  editor,
+  step,
+  field,
+  actionRow,
+  returnToDelete,
+}: Pick<PanelProps, "item" | "editor"> & {
+  readonly returnToDelete: RefObject<boolean>;
+  readonly confirm: PanelConfirmKind;
+  readonly setConfirm: (value: null) => void;
+  readonly step: boolean;
+  readonly field: RefObject<HTMLTextAreaElement | null>;
+  readonly actionRow: RefObject<HTMLDivElement | null>;
+}): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return (
+    <AlertDialog.Root open={!!confirm}>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-(--layer-overlay) bg-overlay" />
+        <AlertDialog.Content
+          aria-describedby={undefined}
+          className="fixed top-1/2 left-1/2 z-(--layer-dialog) -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-card p-4 shadow-lg"
+          onEscapeKeyDown={(event) => {
+            event.preventDefault();
+            setConfirm(null);
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (returnToDelete.current) {
+              const deleteLabel = tc("actions.delete");
+              const buttons = actionRow.current?.querySelectorAll<HTMLElement>("button") ?? [];
+              const deleteButton = [...buttons].find(
+                (button) => button.getAttribute("aria-label") === deleteLabel,
+              );
+              deleteButton?.focus();
+            } else {
+              field.current?.focus();
+            }
+          }}
+        >
+          <AlertDialog.Title>{confirmTitle(confirm, step, t)}</AlertDialog.Title>
+          {confirm === "delete" && <AlertDialog.Description>{item.text}</AlertDialog.Description>}
+          <AlertDialog.Cancel asChild>
+            <Button variant="ghost" onClick={() => setConfirm(null)}>
+              {confirm === "delete" ? tc("actions.cancel") : t("sh.ke")}
+            </Button>
+          </AlertDialog.Cancel>
+          <AlertDialog.Action asChild>
+            <Button
+              onClick={() => {
+                if (confirm === "delete") editor.remove?.(step);
+                else (editor.discard ?? editor.close)();
+                setConfirm(null);
+              }}
+            >
+              {confirm === "delete" ? tc("actions.delete") : t("sh.ds")}
+            </Button>
+          </AlertDialog.Action>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  );
 }

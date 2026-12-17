@@ -2,6 +2,7 @@
 import type { LeadStatusOverviewOutput, ReportSectionReadModel } from "@weeklyreport/shared";
 import { useRef } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
 import {
   buildConfirmAllCarriedPatch,
   type PlanVerdict,
@@ -13,19 +14,16 @@ import { usePlacementConfirmation } from "../overview-placement-confirmation/ove
 import { useEditorSettle } from "../retained-record-copy-form/use-editor-settle";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import {
-  NOT_APPLIED,
   useVerdictWrites,
-  verdictMessage,
+  verdictMessageFor,
 } from "../use-overview-verdict-writes/use-overview-verdict-writes";
 import type { OverviewUndoWrite, UndoOffer } from "./use-overview-undo";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 type SectionItem = ReportSectionReadModel["items"][number];
-const FAILED = "The verdict could not be saved. Try again.";
-const WAIT_FOR_UPDATE = "Wait for the current update to finish.";
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : FAILED;
+function messageOf(error: unknown, t: AppTranslator<"leadErrors">): string {
+  return error instanceof Error ? error.message : t(VERDICT_NOT_SAVED);
 }
 
 // Every selected-week record for a stableId.
@@ -56,13 +54,16 @@ function priorRecord(
 }
 
 const ITEM_PATCH = "item-patch";
+const VERDICT_NOT_SAVED = "verdict.notSaved" as const;
+const VERDICT_NOT_APPLIED = "verdict.notApplied" as const;
 type PlanPatch = Extract<ReturnType<typeof planVerdictWrite>, { kind: typeof ITEM_PATCH }>;
 async function saveLinkedVerdict(
   { ready, write, verdict }: { ready: ReadyEditor; write: PlanPatch; verdict: PlanVerdict },
   guardedWrite: (change: OverviewUndoWrite) => Promise<boolean>,
+  t: AppTranslator<"leadErrors">,
 ) {
   const before = ready.draft.section.items.find((row) => row.id === write.itemId);
-  if (!before?.stableId) return NOT_APPLIED;
+  if (!before?.stableId) return t(VERDICT_NOT_APPLIED);
   const saved = await guardedWrite({
     section: ready.draft.section,
     target: { kind: "item", stableId: before.stableId },
@@ -71,7 +72,7 @@ async function saveLinkedVerdict(
       itemId: write.itemId,
       patch: write.patch,
     },
-    message: verdictMessage[verdict],
+    message: verdictMessageFor(verdict, t),
     reverse: (ready) => {
       const updated = ready.draft.section.items.find(
         (row) => row.stableId === before.stableId && row.type === (write.patch.type ?? before.type),
@@ -90,7 +91,7 @@ async function saveLinkedVerdict(
       };
     },
   });
-  return saved ? null : NOT_APPLIED;
+  return saved ? null : t(VERDICT_NOT_APPLIED);
 }
 
 async function selectedWeekTarget(
@@ -103,6 +104,7 @@ async function selectedWeekTarget(
     latest: React.RefObject<ReadyEditor | null>;
     itemId: string;
   },
+  t: AppTranslator<"leadErrors">,
   ask?: (week: "current" | "next") => Promise<boolean>,
 ) {
   const current = () => {
@@ -114,21 +116,21 @@ async function selectedWeekTarget(
       : null;
   };
   const origin = current();
-  if (!origin) return FAILED;
+  if (!origin) return t(VERDICT_NOT_SAVED);
   if (!ask || !origin.siblings.some((row) => row.type === "next")) return origin;
   const focusExisting = async () => {
     const accepted = await ask("current");
     if (accepted && current()) focusCurrent(itemId);
-    return "Nothing was moved: This week already has this item.";
+    return t("verdict.nothingMovedThisWeek");
   };
   if (origin.siblings.some((row) => row.type === "current")) return focusExisting();
-  if (!(await ask("next"))) return "Nothing was moved.";
+  if (!(await ask("next"))) return t("verdict.nothingMoved");
   const fresh = current();
-  if (!fresh) return FAILED;
+  if (!fresh) return t(VERDICT_NOT_SAVED);
   if (fresh.siblings.some((row) => row.type === "current")) return focusExisting();
   return JSON.stringify(fresh.siblings) === JSON.stringify(origin.siblings)
     ? fresh
-    : "The target week changed. Choose an outcome again.";
+    : t("verdict.targetWeekChanged");
 }
 
 /**
@@ -158,6 +160,7 @@ export function useOverviewVerdictActions(
   onConfirmAll: () => void;
   pendingReviewCount: number;
 } {
+  const t = useTranslations("leadErrors");
   const placement = usePlacementConfirmation(editor?.draft.receiptScope ?? null);
   const { latest } = useEditorSettle(editor);
   const running = useRef(false);
@@ -169,12 +172,13 @@ export function useOverviewVerdictActions(
     reason?: string,
   ): Promise<string | null> => {
     const prior = priorRecord(output, item);
-    if (!editor || !prior || item.stableId === null) return FAILED;
-    if (running.current) return WAIT_FOR_UPDATE;
+    if (!editor || !prior || item.stableId === null) return t(VERDICT_NOT_SAVED);
+    if (running.current) return t("verdict.waitForUpdate");
     running.current = true;
     try {
       const placed = await selectedWeekTarget(
         { editor, latest, itemId: item.stableId },
+        t,
         guardedWrite && verdict !== "next" ? placement.ask : undefined,
       );
       if (typeof placed === "string") return placed;
@@ -192,13 +196,14 @@ export function useOverviewVerdictActions(
         case "already-recorded":
           return null;
         case ITEM_PATCH:
-          if (guardedWrite) return await saveLinkedVerdict({ ready, write, verdict }, guardedWrite);
-          return await patchItem(write.itemId, write.patch, NOT_APPLIED);
+          if (guardedWrite)
+            return await saveLinkedVerdict({ ready, write, verdict }, guardedWrite, t);
+          return await patchItem(write.itemId, write.patch, t(VERDICT_NOT_APPLIED));
         case "resolve-plan":
           return await resolveVerdict(ready, item.stableId, write, verdict);
       }
     } catch (error) {
-      return messageOf(error);
+      return messageOf(error, t);
     } finally {
       running.current = false;
     }

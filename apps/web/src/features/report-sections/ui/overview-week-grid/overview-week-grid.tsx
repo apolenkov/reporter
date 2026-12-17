@@ -1,6 +1,7 @@
 import { Tabs, TabsList, TabsTrigger } from "@weeklyreport/ui/components/ui/sheet/tabs";
 import { type JSX, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { revealAndFocus } from "../../../../shared/ui/feedback/reveal-and-focus";
 import type { StatusOverviewModel } from "../../model/status-overview-next-step/status-overview";
 import { OverviewVisibleWeek } from "../overview-record-context/overview-record-context";
@@ -65,6 +66,8 @@ export function OverviewWeekGrid({
   hidePreviousColumn,
   nextCount,
 }: OverviewWeekGridProps): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   const { ref, narrow } = useNarrowWeekGrid();
   const [week, setWeek] = useState("current");
   const id = useId();
@@ -83,7 +86,7 @@ export function OverviewWeekGrid({
       <Tabs value={activeWeek} onValueChange={setWeek}>
         {narrow && (
           <TabsList
-            aria-label="Reporting week"
+            aria-label={t("gr.rw")}
             className="overview-week-tabs mb-3 min-h-14 w-full rounded-[var(--radius)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-1"
           >
             {visibleColumns.map((column) => (
@@ -96,7 +99,7 @@ export function OverviewWeekGrid({
                 className="min-h-11 min-w-0 flex-col gap-0 rounded-[var(--radius-sm)] data-[state=active]:bg-[var(--color-card)] data-[state=active]:shadow-xs"
               >
                 <span>
-                  {column.label}
+                  {tc(column.labelKey)}
                   {tabColumnSuffix(
                     column.source,
                     plans,
@@ -141,18 +144,12 @@ function PlanProgress({
   readonly firstPlanId: string | undefined;
   readonly onReveal: () => void;
 }) {
+  const t = useTranslations("leadOverview");
   return (
     <p className="mb-2 flex flex-wrap items-center gap-x-3 text-sm">
-      <span aria-live="polite">
-        {answered} of {planCount} answered
-      </span>
-      <span className="text-muted-foreground">
-        Unanswered plans without a continuation are submitted as Not answered. Carried items need a
-        status before submission.
-      </span>
-      {firstPlanId && planActionsBlocked && (
-        <span>Save or cancel your changes to answer another plan.</span>
-      )}
+      <span aria-live="polite">{t("gr.ao", { answered, total: planCount })}</span>
+      <span className="text-muted-foreground">{t("gr.hn")}</span>
+      {firstPlanId && planActionsBlocked && <span>{t("gr.sc")}</span>}
       {firstPlanId && !planActionsBlocked && (
         <a
           className="font-semibold text-primary underline underline-offset-4"
@@ -168,7 +165,7 @@ function PlanProgress({
             });
           }}
         >
-          {plans} {plans === 1 ? "plan" : "plans"} to answer
+          {t("gr.pa", { count: plans })}
         </a>
       )}
     </p>

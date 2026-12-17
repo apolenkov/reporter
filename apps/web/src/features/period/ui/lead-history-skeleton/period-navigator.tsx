@@ -3,6 +3,8 @@
 import { type JSX, useId } from "react";
 import { toast } from "sonner";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { createFormatterFor } from "../../../../i18n/translate";
 import type { ReportPeriod } from "../../../report-sections";
 import type {
   PeriodListboxNav,
@@ -47,6 +49,7 @@ function PeriodNavArrowButton({
   readonly disabled: boolean;
   readonly title: string;
 }) {
+  const t = useTranslations("leadPeriod");
   const reasonId = useId();
   const isPrev = direction === "prev";
   return (
@@ -58,7 +61,7 @@ function PeriodNavArrowButton({
       aria-disabled={unavailableReason ? true : undefined}
       aria-describedby={unavailableReason ? reasonId : undefined}
       title={unavailableReason ?? title}
-      aria-label={isPrev ? "Previous period" : "Next period"}
+      aria-label={isPrev ? t("nav.previousPeriod") : t("nav.nextPeriod")}
     >
       {unavailableReason && (
         <span className="sr-only" id={reasonId}>
@@ -66,7 +69,9 @@ function PeriodNavArrowButton({
         </span>
       )}
       {isPrev && <ChevronLeft />}
-      <span className="hidden text-xs font-medium md:inline">{isPrev ? "Previous" : "Next"}</span>
+      <span className="hidden text-xs font-medium md:inline">
+        {isPrev ? t("nav.previous") : t("nav.next")}
+      </span>
       {!isPrev && <ChevronRight />}
     </button>
   );
@@ -91,14 +96,16 @@ function PeriodSelectTrigger({
     toggleOpen,
     handleTriggerKeyDown,
   } = listbox;
-  const label = selectedPeriod ? periodLabel(selectedPeriod) : (fallbackLabel ?? "");
+  const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
+  const label = selectedPeriod ? periodLabel(selectedPeriod, locale) : (fallbackLabel ?? "");
   return (
     <div className="relative min-w-0 flex-1 md:flex-none md:w-[24ch]">
       <button
         ref={triggerRef}
         type="button"
         role="combobox"
-        aria-label="Select reporting period"
+        aria-label={t("nav.selectReportingPeriod")}
         title={label || undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -121,11 +128,29 @@ function PeriodSelectTrigger({
 }
 
 const DAYS_PER_WEEK = 7;
-function latestWeekReason(period: ReportPeriod | undefined) {
+function latestWeekReason(
+  period: ReportPeriod | undefined,
+  t: AppTranslator<"leadPeriod">,
+  locale: "en" | "ru",
+): string | undefined {
   if (!period?.periodStart) return undefined;
   const next = new Date(period.periodStart);
   next.setUTCDate(next.getUTCDate() + DAYS_PER_WEEK);
-  return `This is the latest week. The next report opens on ${next.toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}`;
+  const date =
+    locale === "en"
+      ? next.toLocaleDateString("en-GB", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          timeZone: "UTC",
+        })
+      : createFormatterFor(locale).dateTime(next, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          timeZone: "UTC",
+        });
+  return t("nav.latestWeekReason", { date });
 }
 
 export function PeriodNavigator({
@@ -137,6 +162,8 @@ export function PeriodNavigator({
   leadSubmittedAt = null,
   fallbackLabel,
 }: PeriodNavigatorProps): JSX.Element {
+  const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
   // Per-lead marker is only known for the displayed period (one submittedAt,
   // not whole history). Shows when the lead surface opted in and is submitted.
   const selectedSubmitted = showLeadSubmissionMarkers && leadSubmittedAt != null;
@@ -153,13 +180,13 @@ export function PeriodNavigator({
       onTouchStart={listbox.handleTouchStart}
       onTouchEnd={listbox.handleTouchEnd}
       role="group"
-      aria-label="Period navigation (swipe left/right or use arrows)"
+      aria-label={t("nav.navigationGroup")}
     >
       <PeriodNavArrowButton
         direction="prev"
         onClick={selection.goPrev}
         disabled={!selection.hasPrev}
-        title="Previous period"
+        title={t("nav.previousPeriod")}
       />
 
       <PeriodSelectTrigger
@@ -172,12 +199,12 @@ export function PeriodNavigator({
         direction="next"
         unavailableReason={
           explainLatest && !selection.hasNext
-            ? latestWeekReason(selection.selectedPeriod)
+            ? latestWeekReason(selection.selectedPeriod, t, locale)
             : undefined
         }
         onClick={selection.goNext}
         disabled={!selection.hasNext}
-        title={selection.hasNext ? "Next period" : "Latest period"}
+        title={selection.hasNext ? t("nav.nextPeriod") : t("nav.latestPeriod")}
       />
 
       <PeriodOptionsPanel listbox={listbox} selection={selection} />

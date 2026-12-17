@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { type JSX, useContext } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
 import { isHeadLike } from "../../../../../../shared/lib/auth/role-predicates";
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
@@ -26,18 +27,17 @@ import { useLeadItemReplyPort } from "../use-lead-form-data/use-lead-item-reply-
 
 export { buildStatusOverviewDetailsHref } from "../lead-section-preview-auth/lead-status-overview-content";
 
-const OVERVIEW_LOAD_FAILURE = "Failed to load status overview";
-
 interface LeadStatusOverviewProps {
   readonly reportId?: string | undefined;
   readonly redirectToCanonical?: boolean | undefined;
 }
 
 function OverviewSkeleton() {
+  const t = useTranslations("leadHeader");
   return (
     <div
       role="status"
-      aria-label="Loading status overview"
+      aria-label={t("page.loadingOverview")}
       className="space-y-3"
       data-layout-key="report-page"
       data-layout-stability="position-width"
@@ -60,20 +60,21 @@ function OverviewUnavailable({
   readonly message: string | null;
   readonly onRetry: () => void;
 }) {
+  const t = useTranslations("leadHeader");
   const action =
     "btn-press rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-4 py-2 text-sm font-semibold";
   return (
     <section className="card-surface space-y-3 p-6" role="alert">
       <h1 className="text-xl font-semibold text-[var(--color-primary)]">
-        Status overview unavailable
+        {t("page.unavailableTitle")}
       </h1>
       {message ? <p className="text-sm">{message}</p> : null}
       <div className="flex flex-wrap gap-3">
         <button type="button" className={action} onClick={onRetry}>
-          Try again
+          {t("page.tryAgain")}
         </button>
         <Link href={LEAD_REPORT_ROUTE} className={action}>
-          Go to the current report
+          {t("page.goToCurrent")}
         </Link>
       </div>
     </section>
@@ -87,17 +88,15 @@ function OverviewWithoutTarget({
   readonly editor: LeadFormEditorHandle;
   readonly activeAbsent: boolean;
 }) {
+  const t = useTranslations("leadHeader");
   if (editor.status === "error") {
     return <LeadFormLoadError isRetrying={editor.isRetrying} onRetry={editor.retry} />;
   }
   if (activeAbsent) {
     return (
-      <LeadFormEmptyState
-        titleId="lead-overview-no-active-title"
-        title="No active reporting period"
-      >
+      <LeadFormEmptyState titleId="lead-overview-no-active-title" title={t("page.noActiveTitle")}>
         <p role="status" className="text-sm text-[var(--color-foreground)]">
-          No active reporting period is available.
+          {t("page.noActiveText")}
         </p>
       </LeadFormEmptyState>
     );
@@ -109,6 +108,7 @@ export function LeadStatusOverview({
   reportId: pinnedReportId,
   redirectToCanonical,
 }: LeadStatusOverviewProps): JSX.Element {
+  const t = useTranslations("leadHeader");
   const trpc = useTRPC();
   const session = useContext(SessionContext);
   const editor = useLeadFormEditor({
@@ -138,7 +138,7 @@ export function LeadStatusOverview({
     component: "LeadStatusOverview",
     procedure: "leadForm.statusOverview",
     context: { reportId: targetReportId },
-    toastPrefix: OVERVIEW_LOAD_FAILURE,
+    toastPrefix: t("page.loadFailed"),
   });
 
   if (session?.isLoading || shouldRouteAway) return <OverviewSkeleton />;
@@ -151,9 +151,7 @@ export function LeadStatusOverview({
     return (
       <OverviewUnavailable
         message={
-          overviewQ.isError
-            ? formatClientErrorMessage(OVERVIEW_LOAD_FAILURE, overviewQ.error)
-            : null
+          overviewQ.isError ? formatClientErrorMessage(t("page.loadFailed"), overviewQ.error) : null
         }
         onRetry={() => void overviewQ.refetch()}
       />

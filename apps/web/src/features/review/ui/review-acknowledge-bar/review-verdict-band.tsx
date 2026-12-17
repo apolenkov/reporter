@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
 import type { SectionReviewRow } from "../../model/section-review-rows";
 import { isSubmittedReviewableSection } from "../../model/section-review-rows";
@@ -21,6 +22,7 @@ export function ReviewVerdictBand({
   readonly inline?: boolean;
   readonly onNavigateSection?: ((reportSectionId: string) => void) | undefined;
 }): JSX.Element | null {
+  const t = useTranslations("leadRecords");
   const actionable = sections.filter(isSubmittedReviewableSection);
   // Stays mounted after the last row is actioned; the caller keys it by report.
   const [hadRows, setHadRows] = useState(actionable.length > 0);
@@ -31,8 +33,9 @@ export function ReviewVerdictBand({
   return (
     <section
       ref={bandRef}
+      data-section-verdict=""
       tabIndex={-1}
-      aria-label={inline ? "Section verdict" : "Section reviews"}
+      aria-label={inline ? t("review.verdict.sectionVerdict") : t("review.verdict.sectionReviews")}
       className={
         inline
           ? "min-w-0"
@@ -41,12 +44,12 @@ export function ReviewVerdictBand({
     >
       {!inline ? (
         <span className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--color-muted-foreground)]">
-          Review
+          {t("review.verdict.review")}
         </span>
       ) : null}
       {actionable.length === 0 ? (
         <p role="status" className="px-2.5 py-1.5 text-xs text-[var(--color-muted-foreground)]">
-          No submitted sections left to review.
+          {t("review.verdict.noSubmitted")}
         </p>
       ) : null}
       {actionable.map((section) => (
@@ -69,7 +72,9 @@ export function ReviewVerdictBand({
                   {section.authorName}
                 </span>
               )}
-              <span className="text-xs text-[var(--color-muted-foreground)]">Submitted</span>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                {t("review.verdict.submitted")}
+              </span>
             </span>
           ) : null}
           <SectionVerdictControl

@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { deriveCardStatus } from "../../model/item-card-status";
 import type { StatusBadge } from "../../model/item-card-style";
 import { cardContainerStyle, STATUS_BADGE } from "../../model/item-card-style";
@@ -106,13 +107,14 @@ function ItemCardText({ text }: { readonly text: string }) {
 
 // Paused items always carry a reason so reviewers see why it stalled.
 function PausedReasonNote({ reason }: { readonly reason: string | null | undefined }) {
+  const t = useTranslations("leadOverview");
   if (reason == null || reason.trim().length === 0) return null;
   return (
     <p
       className="mt-1 line-clamp-2 shrink-0 text-xs italic text-[var(--color-muted-foreground)]"
       title={reason}
     >
-      Paused: {reason}
+      {t("ed.pn2", { reason })}
     </p>
   );
 }

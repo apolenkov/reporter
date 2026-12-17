@@ -1,5 +1,7 @@
 import type { ReportSectionReadModel, ResolvePlanInput } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import type {
   RecordParent,
   StatusOverviewItem,
@@ -169,10 +171,11 @@ export function createOpenWorkPlanState(
   };
 }
 
-export function nextPlanHint(state: OverviewPlanState): string {
+export function nextPlanHint(state: OverviewPlanState, locale: AppLocale = "en"): string {
+  const t = createTranslatorFor(locale, "leadRecords");
   return state.source.kind === "current" && state.item.source === "current"
-    ? "The current result stays unchanged. This is a separate commitment."
-    : "This commitment will be planned for next week. The previous report stays unchanged.";
+    ? t("overview.plan.currentResultStays")
+    : t("overview.plan.commitmentNextWeek");
 }
 
 /** True when input beyond the outcome choice differs from what the composer opened with. */
@@ -213,48 +216,54 @@ export function overviewPlanRecoveryReason(
   editor: ReadyEditor | null,
   state: OverviewPlanState | null,
   owner: symbol,
+  locale: AppLocale = "en",
 ): string | null {
   if (!state) return null;
-  if (!editor || editor.view.viewModel.isReadOnly)
-    return "The report is not editable right now. Your input is retained below.";
-  if (editor.generation !== state.generation)
-    return "The report context changed. Your input is retained; reopen this plan in an editable report before saving.";
+  const t = createTranslatorFor(locale, "leadErrors");
+  if (!editor || editor.view.viewModel.isReadOnly) return t("overview.reportNotEditableBelow");
+  if (editor.generation !== state.generation) return t("overview.planContextChanged");
   if (state.source.kind === "prior") return null;
-  if (state.attempt && state.attempt.owner !== owner)
-    return "The previous save outcome is unknown after navigation. Reload this report to confirm it before trying again.";
+  if (state.attempt && state.attempt.owner !== owner) return t("overview.planSaveUnknown");
   // The mounted coordinator still owns the exact prepared request for an
   // idempotent retry, even if its successful server state arrived meanwhile.
   if (state.attempt) return null;
   const before = findPlanSource(state.editorAtOpen.draft.section, state);
   const current = findPlanSource(editor.draft.section, state);
   if (!before || !current || planSourceFields(before) !== planSourceFields(current))
-    return "This plan changed while you were editing. Your input is retained and has not overwritten those changes.";
+    return t("overview.planChanged");
   return null;
 }
 
 // Shared with the composer actions, which drop this error once the parent
 // (and with it the stage set) changes.
-export const STAGE_REQUIRED_ERROR = "Select at least one stage.";
+export const STAGE_REQUIRED_ERROR = createTranslatorFor(
+  "en",
+  "leadErrors",
+)("validation.stageRequired");
 
-function validateFields(fields: OverviewPlanFields) {
-  if (fields.outcome === null) throw new Error("Choose a plan outcome.");
-  if (fields.parent.kind === "unresolved")
-    throw new Error("Select an attached product or activity.");
+function stageRequiredError(locale: AppLocale = "en"): string {
+  return createTranslatorFor(locale, "leadErrors")("validation.stageRequired");
+}
+
+function validateFields(fields: OverviewPlanFields, locale: AppLocale) {
+  const t = createTranslatorFor(locale, "leadErrors");
+  if (fields.outcome === null) throw new Error(t("overview.planOutcomeRequired"));
+  if (fields.parent.kind === "unresolved") throw new Error(t("overview.parentRequired"));
   const text = fields.outcome === "plan_next" ? fields.planText.trim() : fields.resultText.trim();
-  if (fields.outcome !== "wont_do" && !text)
-    throw new Error("Describe the result or next commitment.");
+  if (fields.outcome !== "wont_do" && !text) throw new Error(t("overview.describeResult"));
   if (fields.outcome === "wont_do" && !fields.reason.trim())
-    throw new Error("Explain why this plan will not be done.");
+    throw new Error(t("overview.explainWontDo"));
   if (fields.parent.kind === "product" && fields.stageNames.length === 0)
-    throw new Error(STAGE_REQUIRED_ERROR);
+    throw new Error(stageRequiredError(locale));
   return { text, outcome: fields.outcome, parent: fields.parent };
 }
 
 export function overviewPlanInput(
   state: Pick<OverviewPlanState, "fields" | "source">,
+  locale: AppLocale = "en",
 ): Omit<ResolvePlanInput, "reportSectionId" | "version" | "commandId"> {
   const fields = state.fields;
-  const { text, outcome, parent } = validateFields(fields);
+  const { text, outcome, parent } = validateFields(fields, locale);
   return {
     source: state.source,
     outcome,

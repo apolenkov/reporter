@@ -8,6 +8,8 @@ import {
 } from "@weeklyreport/shared";
 import { type JSX, useId, useRef, useState } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
+import { createTranslatorFor } from "../../../i18n/translate";
 import { useDialogFocus } from "../../../shared/hooks/dialogs/use-dialog-focus";
 import { mutationErrorMessage } from "../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
@@ -22,8 +24,10 @@ interface RequestChangesDialogProps {
   readonly onRequested: (result: ReviewVerdictResult) => void;
 }
 
-const EMPTY_REASON_ERROR = "Enter a reason for the reporter.";
-export const OVER_LIMIT_REASON_ERROR = `Shorten the reason to ${REVIEW_COMMENT_MAX_LENGTH} characters or fewer (excluding leading and trailing whitespace).`;
+export const OVER_LIMIT_REASON_ERROR = createTranslatorFor("en", "leadErrors")(
+  "verdict.requestChangesOverLimit",
+  { max: REVIEW_COMMENT_MAX_LENGTH },
+);
 
 // Only a rejected reason VALUE marks the field invalid; a version conflict or
 // transport failure is a request outcome, announced without calling the typed
@@ -47,11 +51,12 @@ interface ReasonFeedbackProps {
 // explanatory hint, and only the error paragraph that renders when there is a
 // failure carries the live-region role.
 function ReasonFeedback({ hintId, counterId, errorId, reasonLength, error }: ReasonFeedbackProps) {
+  const t = useTranslations("leadRecords");
   return (
     <div className="text-xs">
       <div className="flex items-start justify-between gap-2">
         <p id={hintId} className="text-[var(--color-muted-foreground)]">
-          The reporter sees this note on the returned section.
+          {t("review.requestChanges.hint")}
         </p>
         <p id={counterId} className="shrink-0 text-[var(--color-muted-foreground)]">
           {reasonLength} / {REVIEW_COMMENT_MAX_LENGTH}
@@ -71,6 +76,7 @@ function useRequestChangesVerdict(args: {
   readonly onClose: () => void;
   readonly onRequestError: (message: string) => void;
 }) {
+  const t = useTranslations("leadErrors");
   const trpc = useTRPC();
   return useMutation(
     trpc.review.verdict.mutationOptions({
@@ -79,7 +85,7 @@ function useRequestChangesVerdict(args: {
         args.onClose();
       },
       onError: (err) => {
-        args.onRequestError(mutationErrorMessage(err, "Failed to request changes."));
+        args.onRequestError(mutationErrorMessage(err, t("verdict.requestChangesFailed")));
       },
     }),
   );
@@ -92,6 +98,8 @@ function FormActions({
   readonly isPending: boolean;
   readonly onCancel: () => void;
 }) {
+  const common = useTranslations("common");
+  const t = useTranslations("leadRecords");
   return (
     <div className="mt-2 flex justify-end gap-3">
       <button
@@ -99,7 +107,7 @@ function FormActions({
         onClick={onCancel}
         className="btn-press rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] max-md:min-h-[var(--touch-target-min)]"
       >
-        Cancel
+        {common("actions.cancel")}
       </button>
       <button
         type="submit"
@@ -107,7 +115,7 @@ function FormActions({
         data-interaction-effect="mutation-required"
         className="btn-press rounded-[var(--radius-pill)] bg-[var(--color-destructive)] px-4 py-2 text-sm font-semibold text-[var(--color-destructive-foreground)] transition-opacity max-md:min-h-[var(--touch-target-min)] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isPending ? "Requesting…" : "Request changes"}
+        {isPending ? t("review.requestChanges.requesting") : t("review.requestChanges.submit")}
       </button>
     </div>
   );
@@ -132,6 +140,7 @@ function RequestChangesForm({
   readonly onSubmit: () => void;
   readonly onCancel: () => void;
 }) {
+  const t = useTranslations("leadRecords");
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const counterId = `${id}-counter`;
@@ -145,13 +154,15 @@ function RequestChangesForm({
       }}
     >
       <h3 id={`${id}-title`} className="text-lg font-semibold text-[var(--color-foreground)]">
-        {subjectName ? `Request changes from ${subjectName}` : "Request changes"}
+        {subjectName
+          ? t("review.requestChanges.titleFrom", { name: subjectName })
+          : t("review.requestChanges.title")}
       </h3>
       <label
         htmlFor={`${id}-reason`}
         className="text-sm font-medium text-[var(--color-foreground)]"
       >
-        Reason for the reporter
+        {t("review.requestChanges.reasonLabel")}
       </label>
       <textarea
         id={`${id}-reason`}
@@ -164,7 +175,7 @@ function RequestChangesForm({
         aria-describedby={[hintId, error ? errorId : undefined, counterId]
           .filter(Boolean)
           .join(" ")}
-        placeholder="What should the reporter change?…"
+        placeholder={t("review.requestChanges.placeholder")}
         className="w-full resize-y rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
       />
       <ReasonFeedback
@@ -188,6 +199,7 @@ export function RequestChangesDialog({
   onClose,
   onRequested,
 }: RequestChangesDialogProps): JSX.Element {
+  const t = useTranslations("leadErrors");
   const id = useId();
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [reason, setReason] = useState("");
@@ -222,7 +234,9 @@ export function RequestChangesDialog({
       );
       setError({
         kind: "field",
-        message: isOverLimit ? OVER_LIMIT_REASON_ERROR : EMPTY_REASON_ERROR,
+        message: isOverLimit
+          ? t("verdict.requestChangesOverLimit", { max: REVIEW_COMMENT_MAX_LENGTH })
+          : t("verdict.requestChangesEmpty"),
       });
       return;
     }

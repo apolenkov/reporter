@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../../i18n/provider";
 import {
   createItemEditDraftStore,
   type DraftPatch,
@@ -263,17 +264,17 @@ export function OverviewInputRecovery({
   readonly onCancel: () => void;
   readonly requestCloseRef: RefObject<(() => void) | null>;
 }): JSX.Element {
+  const t = useTranslations("leadHeader");
   return (
     <section
-      aria-label="Unsaved update recovery"
+      aria-label={t("header.unsavedRecovery")}
       className="max-w-3xl space-y-3 rounded-[var(--radius)] border border-[var(--color-border-strong)] p-4"
     >
       <p role="alert" className="text-sm text-[var(--color-foreground)]">
         {reason}
       </p>
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        Copy any text you need before canceling. Saving is disabled until you reopen an update from
-        the current draft.
+        {t("header.unsavedRecoveryCopy")}
       </p>
       <OverviewItemDialog
         editor={dialog.editorAtOpen}

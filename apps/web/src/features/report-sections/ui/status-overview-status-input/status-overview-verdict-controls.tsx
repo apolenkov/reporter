@@ -2,6 +2,7 @@
 
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { planOutcomeId } from "../../model/stage-ownership/status-overview-lineage";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { PlanVerdict } from "../../model/status-overview-next-step/status-overview-verdict";
@@ -9,20 +10,28 @@ import type { VerdictHandler } from "../status-overview-inline-item-editor/statu
 import { VerdictIcon } from "../status-overview-inline-item-editor/status-overview-item-icons";
 import { ReasonRow } from "../status-overview-outcome-audit/status-overview-reason-row";
 
-const VERDICT_LABEL: Readonly<Record<PlanVerdict, string>> = {
-  done: "Done",
-  continue: "In progress",
-  next: "Next week",
-  paused: "Paused…",
-  wont_do: "Won’t do…",
-};
+const VERDICT_ORDER: readonly PlanVerdict[] = ["done", "continue", "next", "paused", "wont_do"];
 
 type ReasonVerdict = "paused" | "wont_do";
 
-const REASON_PROMPT: Readonly<Record<ReasonVerdict, string>> = {
-  paused: "Pause reason",
-  wont_do: "Reason",
-};
+function verdictLabel(
+  verdict: PlanVerdict,
+  t: AppTranslator<"leadOverview">,
+  tc: AppTranslator<"common">,
+): string {
+  switch (verdict) {
+    case "done":
+      return tc("progress.done");
+    case "continue":
+      return tc("progress.inProgress");
+    case "next":
+      return tc("weeks.next");
+    case "paused":
+      return t("sh.pe");
+    case "wont_do":
+      return t("ctl.wd");
+  }
+}
 
 function VerdictButtons({
   item,
@@ -35,11 +44,13 @@ function VerdictButtons({
   readonly rail: React.RefObject<HTMLDivElement | null>;
   readonly onChoose: (verdict: PlanVerdict) => void;
 }) {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   return (
-    <div ref={rail} role="group" aria-label={`How did it go? ${item.text}`} className="min-w-0">
-      <p className="text-sm font-semibold">How did it go?</p>
+    <div ref={rail} role="group" aria-label={t("vd.qa", { text: item.text })} className="min-w-0">
+      <p className="text-sm font-semibold">{t("vd.q")}</p>
       <div className="flex flex-wrap gap-1">
-        {(Object.keys(VERDICT_LABEL) as PlanVerdict[]).map((verdict) => (
+        {VERDICT_ORDER.map((verdict) => (
           <button
             type="button"
             key={verdict}
@@ -50,7 +61,7 @@ function VerdictButtons({
             onClick={() => onChoose(verdict)}
           >
             <VerdictIcon verdict={verdict} />
-            {VERDICT_LABEL[verdict]}
+            {verdictLabel(verdict, t, tc)}
           </button>
         ))}
       </div>
@@ -71,7 +82,7 @@ function useVerdictFlow(
   // control that opened it instead of dropping to the page.
   useEffect(() => {
     if (asking !== null || cancelled.current === null) return;
-    const index = Object.keys(VERDICT_LABEL).indexOf(cancelled.current);
+    const index = VERDICT_ORDER.indexOf(cancelled.current);
     cancelled.current = null;
     rail.current?.querySelectorAll("button")[index]?.focus();
   }, [asking]);
@@ -115,13 +126,15 @@ export function VerdictRail({
   readonly onVerdict: VerdictHandler;
   readonly onDecided: () => void;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
   const flow = useVerdictFlow(item, onVerdict, onDecided);
   const { asking, busy, error } = flow;
   if (asking !== null)
     return (
       <ReasonRow
-        label={`${VERDICT_LABEL[asking]} reason — ${item.text}`}
-        placeholder={REASON_PROMPT[asking]}
+        label={t("vd.rl", { label: verdictLabel(asking, t, tc), text: item.text })}
+        placeholder={asking === "paused" ? t("sh.pr2") : t("sh.rs")}
         busy={busy}
         error={error}
         onSubmit={(reason) => void flow.record(asking, reason)}

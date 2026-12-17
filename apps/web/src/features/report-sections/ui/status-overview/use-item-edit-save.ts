@@ -1,5 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type {
   ParentActivityOption,
   RecordParent,
@@ -47,12 +48,18 @@ interface TrimmedSaveText {
   readonly trimmedPausedReason: string;
 }
 
-function collectSaveErrors(args: UseItemEditSaveArgs, text: TrimmedSaveText): ItemEditErrors {
+function collectSaveErrors(
+  args: UseItemEditSaveArgs,
+  text: TrimmedSaveText,
+  locale: ReturnType<typeof useAppLocale>,
+  t: AppTranslator<"leadOverview">,
+): ItemEditErrors {
   const errors = collectItemErrors({
     trimmed: text.trimmed,
     isActivityParent: args.isActivityParent,
     availableStages: args.availableStages,
     effectiveStageNames: args.effectiveStageNames,
+    locale,
   });
   return {
     ...errors,
@@ -63,13 +70,13 @@ function collectSaveErrors(args: UseItemEditSaveArgs, text: TrimmedSaveText): It
         !args.products.some(
           (product) => product.id === (args.parent.kind === "product" ? args.parent.id : undefined),
         )))
-      ? { parent: "This parent is no longer eligible." }
+      ? { parent: t("ed.pn") }
       : {}),
     ...(args.contextualCreateValidation &&
     args.parent.kind === "product" &&
     (args.availableStages.length === 0 ||
       args.effectiveStageNames.some((stage) => !args.availableStages.includes(stage)))
-      ? { stageNames: "Select currently eligible stages." }
+      ? { stageNames: t("ed.se") }
       : {}),
     ...collectItemStatusErrors({
       status: args.status,
@@ -78,6 +85,7 @@ function collectSaveErrors(args: UseItemEditSaveArgs, text: TrimmedSaveText): It
       week: args.item === null ? args.week : undefined,
       trimmedNextStepText: text.trimmedNextStepText,
       trimmedPausedReason: text.trimmedPausedReason,
+      locale,
     }),
   };
 }
@@ -121,6 +129,8 @@ export function useItemEditSave(args: UseItemEditSaveArgs): {
   handleSaveAndAddAnother: (() => void) | undefined;
   handleKeyDown: (e: React.KeyboardEvent) => void;
 } {
+  const locale = useAppLocale();
+  const t = useTranslations("leadOverview");
   function setParentAndStages(nextParent: RecordParent) {
     args.setParent(nextParent);
     // Clear stages on parent switch — never default to all owned stages.
@@ -140,7 +150,7 @@ export function useItemEditSave(args: UseItemEditSaveArgs): {
       trimmedNextStepText: args.nextStepText.trim(),
       trimmedPausedReason: args.pausedReason.trim(),
     };
-    const errors = collectSaveErrors(args, text);
+    const errors = collectSaveErrors(args, text, locale, t);
     if (Object.keys(errors).length > 0) {
       args.setErrors(errors);
       // Focus first invalid control so errors are discoverable by keyboard/AT.
@@ -155,7 +165,7 @@ export function useItemEditSave(args: UseItemEditSaveArgs): {
     }
     const payload = buildSavePayload(args, text);
     if (!payload) {
-      const errors = { parent: "No product available" };
+      const errors = { parent: t("ed.np") };
       args.setErrors(errors);
       const invalidControl = firstInvalidControl(errors, args.dialogSurfaceRef.current);
       if (invalidControl) invalidControl.focus();

@@ -3,9 +3,8 @@
 import { Archive } from "lucide-react";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../i18n/provider";
 import { ToolbarIconButton } from "./segmented-toggle/toolbar-icon-button";
-
-const ARCHIVE_TOGGLE_LABEL = "Show closed (archived) report periods";
 
 const CHECKED_CLASS =
   "cursor-pointer border-[var(--color-brand-accent)] bg-[var(--color-success)] text-[var(--color-brand-accent)]";
@@ -19,11 +18,12 @@ interface ArchiveToggleProps {
 
 // No count badge — a number read as a call-to-action rather than a switch.
 export function ArchiveToggle({ checked, onChange }: ArchiveToggleProps): JSX.Element {
+  const t = useTranslations("leadRecords");
   return (
     <ToolbarIconButton
       role="switch"
       aria-checked={checked}
-      aria-label={ARCHIVE_TOGGLE_LABEL}
+      aria-label={t("shared.feedback.archiveToggle")}
       onClick={() => onChange(!checked)}
       className={checked ? CHECKED_CLASS : UNCHECKED_CLASS}
     >

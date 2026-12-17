@@ -4,15 +4,30 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type {
   LeadOpenWorkHistoryOccurrence,
   LeadOpenWorkHistoryOutput,
+  LeadStatusOverviewOutput,
   ReportSectionReadModel,
 } from "@weeklyreport/shared";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import type { AppLocale } from "../../../../../../i18n/config";
+import { useAppLocale } from "../../../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
+import type { ActiveRecordEditor, StatusOverviewModel } from "../../../../../report-sections";
+import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
+import { useGuidedWeeklyFlow } from "../guided-weekly-flow/use-guided-weekly-flow";
 import {
   type OpenWorkRegisterItem,
   projectOpenWorkRegister,
 } from "../lead-status-overview-2/open-work-register-model";
+import { recordPanel } from "../overview-active-record/overview-active-record";
+import { buildReversibleOverviewActions } from "../overview-record-state/overview-reversible-changes";
+import type {
+  OverviewCommitChange,
+  OverviewUndoWrite,
+  UndoOffer,
+} from "../use-overview-record-editor/use-overview-undo";
+import type { OverviewEditingResult, ReadyEditor } from "./use-overview-controller";
 
 const OPEN_WORK_PAGE_SIZE = 25;
 type CurrentItem = Pick<ReportSectionReadModel["items"][number], "stableId">;
@@ -38,11 +53,12 @@ function openWorkError(
   cursorLoop: boolean,
   pageFailed: boolean,
   queryError: unknown,
+  locale: "en" | "ru",
 ): string | null {
-  if (cursorLoop)
-    return "Earlier periods returned a repeated cursor. The open-work register may be incomplete.";
+  const t = createTranslatorFor(locale, "leadErrors");
+  if (cursorLoop) return t("overview.openWorkRepeatedCursor");
   if (!pageFailed) return null;
-  return queryError instanceof Error ? queryError.message : "Open work could not be loaded.";
+  return queryError instanceof Error ? queryError.message : t("overview.openWorkLoadFailed");
 }
 
 /** Automatically exhausts report-keyset pages so gaps never truncate the register. */
@@ -50,6 +66,7 @@ export function useOpenWorkRegister(
   reportId: string,
   currentItems: readonly CurrentItem[],
 ): OpenWorkRegisterQuery {
+  const locale = useAppLocale();
   const trpc = useTRPC();
   const query = useInfiniteQuery(
     trpc.leadForm.openWork.infiniteQueryOptions(
@@ -87,19 +104,19 @@ export function useOpenWorkRegister(
     [data?.pages],
   );
   const register = useMemo(
-    () => projectOpenWorkRegister(occurrences, currentItems),
-    [currentItems, occurrences],
+    () => projectOpenWorkRegister(occurrences, currentItems, locale),
+    [currentItems, locale, occurrences],
   );
   const priorOpenStableIds = useMemo(
     () =>
       new Set(
-        projectOpenWorkRegister(occurrences, []).openItems.map(
+        projectOpenWorkRegister(occurrences, [], locale).openItems.map(
           (entry) => entry.occurrence.item.stableId,
         ),
       ),
-    [occurrences],
+    [locale, occurrences],
   );
-  const error = openWorkError(cursorLoop, pageFailed, queryError);
+  const error = openWorkError(cursorLoop, pageFailed, queryError, locale);
 
   return {
     openItems: register.openItems,
@@ -110,5 +127,97 @@ export function useOpenWorkRegister(
     retry: () => {
       void refetch();
     },
+  };
+}
+
+interface OverviewUndoHandle {
+  readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
+  readonly announce: (offer: UndoOffer) => void;
+}
+
+export function usePendingActivityIds(): {
+  readonly pendingActivityIds: ReadonlySet<string>;
+  readonly onActivityFieldsPendingChange: (activityId: string, pending: boolean) => void;
+} {
+  const [pendingActivityIds, setPendingActivityIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const onActivityFieldsPendingChange = useCallback(
+    (activityId: string, pending: boolean): void => {
+      setPendingActivityIds((current) => {
+        if (current.has(activityId) === pending) return current;
+        const next = new Set(current);
+        if (pending) next.add(activityId);
+        else next.delete(activityId);
+        return next;
+      });
+    },
+    [],
+  );
+  return { pendingActivityIds, onActivityFieldsPendingChange };
+}
+
+export function useOverviewFlow({
+  targetReportId,
+  readyEditor,
+  model,
+  output,
+  pendingInput,
+  undo,
+}: {
+  readonly targetReportId: string;
+  readonly readyEditor: ReadyEditor | null;
+  readonly model: StatusOverviewModel;
+  readonly output: LeadStatusOverviewOutput;
+  readonly pendingInput: boolean;
+  readonly undo: {
+    readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
+    readonly commit: (change: OverviewCommitChange) => Promise<boolean>;
+  };
+}): { readonly openWork: OpenWorkRegisterQuery; readonly guided: GuidedWeeklyFlowHandle } {
+  const openWork = useOpenWorkRegister(
+    targetReportId,
+    readyEditor?.draft.section.items ?? output.current.section.items,
+  );
+  const guided = useGuidedWeeklyFlow({
+    reportId: targetReportId,
+    editor: readyEditor,
+    model,
+    openWorkItems: openWork.openItems,
+    priorOpenStableIds: openWork.priorOpenStableIds,
+    pendingInput,
+    writeWithUndo: undo.write,
+    commitBatch: undo.commit,
+  });
+  return { openWork, guided };
+}
+
+export function buildOverviewActionBindings({
+  readyEditor,
+  dialog,
+  model,
+  undo,
+  pendingInput,
+  locale,
+}: {
+  readonly readyEditor: ReadyEditor | null;
+  readonly dialog: OverviewEditingResult["dialog"];
+  readonly model: StatusOverviewModel;
+  readonly undo: OverviewUndoHandle;
+  readonly pendingInput: boolean;
+  readonly locale: AppLocale;
+}): {
+  readonly activeRecord: ActiveRecordEditor | null;
+  readonly reversible: ReturnType<typeof buildReversibleOverviewActions>;
+} {
+  return {
+    activeRecord: recordPanel({ editor: readyEditor, actions: dialog, model, undo, locale }),
+    reversible: buildReversibleOverviewActions({
+      readyEditor,
+      pendingInput,
+      write: undo.write,
+      fallbackEditItemText: dialog.editItemText,
+      locale,
+    }),
   };
 }

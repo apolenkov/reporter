@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { CompiledHistoryResult, Role } from "@weeklyreport/shared";
 import { useEffect, useMemo, useState } from "react";
 
+import { useAppLocale } from "../../../../i18n/provider";
 import {
   isHeadLike,
   isLead as isLeadRole,
@@ -101,11 +102,12 @@ export function useHistoryData(role: Role | null): HistoryView {
     compiledHistoryQ,
     compiledData: loadedCompiledData,
   } = useHistoryQueryState(role);
+  const locale = useAppLocale();
 
   const allEntries = useMemo(() => {
     const history = isLead ? (historyQ.data?.pages.flatMap((page) => page.items) ?? []) : [];
-    return mapHistoryEntries(history);
-  }, [historyQ.data?.pages, isLead]);
+    return mapHistoryEntries(history, new Date(), locale);
+  }, [historyQ.data?.pages, isLead, locale]);
 
   // Personal archive filtering applies locally. Compiled rows follow the server
   // scope, retaining the previous result while that scope loads or fails.
@@ -113,8 +115,8 @@ export function useHistoryData(role: Role | null): HistoryView {
 
   const compiledData = usesCompiledHistory ? loadedCompiledData : undefined;
   const compiledEntries = useMemo(
-    () => mapCompiledHistoryEntries(compiledData?.entries ?? []),
-    [compiledData?.entries],
+    () => mapCompiledHistoryEntries(compiledData?.entries ?? [], new Date(), locale),
+    [compiledData?.entries, locale],
   );
   const query = isLead ? historyQ : compiledHistoryQ;
   const failure =

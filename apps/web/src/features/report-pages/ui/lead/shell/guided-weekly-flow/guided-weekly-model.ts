@@ -1,3 +1,6 @@
+import type { AppLocale } from "../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../i18n/translate";
+import { stageDisplayName } from "../../../../../../shared/lib/format/stage-label";
 import type {
   StatusOverviewItem,
   StatusOverviewModel,
@@ -35,22 +38,26 @@ export interface CarryCandidate {
   readonly carryDisabledReason?: string | null | undefined;
 }
 
-const EMPTY_IDS: ReadonlySet<string> = new Set();
-
 function carryStageReason(
   unit: StatusOverviewUnit | undefined,
   stageNames: readonly string[],
+  t: ReturnType<typeof createTranslatorFor<"leadPeriod">>,
+  locale: AppLocale,
 ): string | null {
   if (!unit || unit.historical || unit.kind !== "product") return null;
   const owned = new Set(unit.stages.map((stage) => stage.name));
   if (stageNames.length === 0) {
-    return owned.size === 0
-      ? "No editable stages for this product this week"
-      : "This item has no stage to carry";
+    return owned.size === 0 ? t("guided.noStagesForProduct") : t("guided.noStageToCarry");
   }
   const missing = stageNames.filter((stage) => !owned.has(stage));
-  if (missing.length === 1) return `${missing[0] ?? ""} is not in your stages this week`;
-  if (missing.length > 1) return `${missing.join(", ")} are not in your stages this week`;
+  if (missing.length === 1) {
+    return t("guided.stageMissing", { stage: stageDisplayName(missing[0] ?? "", locale) });
+  }
+  if (missing.length > 1) {
+    return t("guided.stagesMissing", {
+      stages: missing.map((stage) => stageDisplayName(stage, locale)).join(", "),
+    });
+  }
   return null;
 }
 
@@ -83,13 +90,15 @@ function priorPlanCandidate(params: {
   readonly periodLabel: string;
   readonly present: ReadonlySet<string>;
   readonly keptNextIds: ReadonlySet<string>;
+  readonly t: ReturnType<typeof createTranslatorFor<"leadPeriod">>;
+  readonly locale: AppLocale;
 }): CarryCandidate | null {
-  const { unit, item, periodLabel, present, keptNextIds } = params;
+  const { unit, item, periodLabel, present, keptNextIds, t, locale } = params;
   if (!item.stableId || item.resolution !== null) return null;
   const pending = item.verdict === "pending" && !present.has(item.stableId);
   const nextUnanswered = item.verdict === "next" && unitNeedsNextAnswer(unit, item, keptNextIds);
   if (!pending && !nextUnanswered) return null;
-  const carryDisabledReason = carryStageReason(unit, item.stageNames);
+  const carryDisabledReason = carryStageReason(unit, item.stageNames, t, locale);
   return {
     id: `prior:${item.stableId}`,
     stableId: item.stableId,
@@ -110,12 +119,21 @@ function priorPlanCandidate(params: {
   };
 }
 
-function lastWeekCandidate(
-  unit: StatusOverviewUnit,
-  item: StatusOverviewItem,
-  periodLabel: string,
-  present: ReadonlySet<string>,
-): CarryCandidate | null {
+function lastWeekCandidate({
+  unit,
+  item,
+  periodLabel,
+  present,
+  t,
+  locale,
+}: {
+  readonly unit: StatusOverviewUnit;
+  readonly item: StatusOverviewItem;
+  readonly periodLabel: string;
+  readonly present: ReadonlySet<string>;
+  readonly t: ReturnType<typeof createTranslatorFor<"leadPeriod">>;
+  readonly locale: AppLocale;
+}): CarryCandidate | null {
   if (
     unit.historical ||
     !item.stableId ||
@@ -125,7 +143,7 @@ function lastWeekCandidate(
   ) {
     return null;
   }
-  const carryDisabledReason = carryStageReason(unit, item.stageNames);
+  const carryDisabledReason = carryStageReason(unit, item.stageNames, t, locale);
   return {
     id: `last:${item.stableId}`,
     stableId: item.stableId,
@@ -155,18 +173,28 @@ function deduplicateByStableId(candidates: readonly CarryCandidate[]): readonly 
   });
 }
 
-function collectPredecessorCandidates(
-  model: StatusOverviewModel,
-  present: ReadonlySet<string>,
-  keptNextIds: ReadonlySet<string>,
-): readonly CarryCandidate[] {
-  const periodLabel = model.periods.previouslyPlanned ?? "Last week";
+function collectPredecessorCandidates({
+  model,
+  present,
+  keptNextIds,
+  t,
+  locale,
+}: {
+  readonly model: StatusOverviewModel;
+  readonly present: ReadonlySet<string>;
+  readonly keptNextIds: ReadonlySet<string>;
+  readonly t: ReturnType<typeof createTranslatorFor<"leadPeriod">>;
+  readonly locale: AppLocale;
+}): readonly CarryCandidate[] {
+  const periodLabel = model.periods.previouslyPlanned ?? t("guided.lastWeekFallback");
   const raw = model.units.flatMap((unit) => [
     ...unit.columns.priorCommitments.items
-      .map((item) => priorPlanCandidate({ unit, item, periodLabel, present, keptNextIds }))
+      .map((item) =>
+        priorPlanCandidate({ unit, item, periodLabel, present, keptNextIds, t, locale }),
+      )
       .filter((entry): entry is CarryCandidate => entry !== null),
     ...unit.columns.lastWeek.items
-      .map((item) => lastWeekCandidate(unit, item, periodLabel, present))
+      .map((item) => lastWeekCandidate({ unit, item, periodLabel, present, t, locale }))
       .filter((entry): entry is CarryCandidate => entry !== null),
   ]);
   return deduplicateByStableId(raw);
@@ -175,13 +203,16 @@ function collectPredecessorCandidates(
 function openWorkCandidate(
   entry: OpenWorkRegisterItem,
   unitByKey: ReadonlyMap<string, StatusOverviewUnit>,
+  t: ReturnType<typeof createTranslatorFor<"leadPeriod">>,
+  locale: AppLocale,
 ): CarryCandidate {
   const item = entry.occurrence.item;
   const parent = entry.occurrence.parent;
   const unitKey = `${parent.kind}:${parent.id}`;
   const unit = unitByKey.get(unitKey);
-  const fallbackName = parent.kind === "product" ? "Product" : "Activity";
-  const carryDisabledReason = carryStageReason(unit, item.stageNames);
+  const fallbackName =
+    parent.kind === "product" ? t("guided.productFallback") : t("guided.activityFallback");
+  const carryDisabledReason = carryStageReason(unit, item.stageNames, t, locale);
   return {
     id: `open:${item.stableId}`,
     stableId: item.stableId,
@@ -206,12 +237,20 @@ export function collectCarryCandidates(
   model: StatusOverviewModel,
   openWorkItems: readonly OpenWorkRegisterItem[],
   keptNextIds: ReadonlySet<string> = new Set(),
+  locale: AppLocale = "en",
 ): {
   readonly all: readonly CarryCandidate[];
   readonly predecessorCount: number;
 } {
+  const t = createTranslatorFor(locale, "leadPeriod");
   const present = existingStableIds(model);
-  const predecessor = collectPredecessorCandidates(model, present, keptNextIds);
+  const predecessor = collectPredecessorCandidates({
+    model,
+    present,
+    keptNextIds,
+    t,
+    locale,
+  });
   const seen = new Set(predecessor.map((entry) => entry.stableId));
   const unitByKey = new Map(model.units.map((unit) => [unit.key, unit]));
   const earlier = openWorkItems
@@ -219,7 +258,7 @@ export function collectCarryCandidates(
       const id = entry.occurrence.item.stableId;
       return !present.has(id) && !seen.has(id);
     })
-    .map((entry) => openWorkCandidate(entry, unitByKey));
+    .map((entry) => openWorkCandidate(entry, unitByKey, t, locale));
 
   return {
     all: deduplicateByStableId([...predecessor, ...earlier]),
@@ -227,57 +266,4 @@ export function collectCarryCandidates(
   };
 }
 
-function sourceStableIds(
-  model: StatusOverviewModel,
-  sessionCarriedIds: ReadonlySet<string>,
-  priorOpenStableIds: ReadonlySet<string>,
-): ReadonlySet<string> {
-  const ids = new Set<string>(sessionCarriedIds);
-  for (const id of priorOpenStableIds) ids.add(id);
-  for (const unit of model.units) {
-    for (const item of [...unit.columns.lastWeek.items, ...unit.columns.priorCommitments.items]) {
-      if (item.stableId) ids.add(item.stableId);
-    }
-  }
-  return ids;
-}
-
-function laneCarriedItems(
-  unitName: string,
-  destination: "current" | "next",
-  items: readonly StatusOverviewItem[],
-  sources: ReadonlySet<string>,
-): readonly CarriedSummaryItem[] {
-  return items
-    .filter(
-      (item): item is StatusOverviewItem & { readonly stableId: string } =>
-        item.stableId !== null && item.resolution === null && sources.has(item.stableId),
-    )
-    .map((item) => ({
-      stableId: item.stableId,
-      text: item.text,
-      unitName,
-      stageNames: item.stageNames,
-      destination,
-    }));
-}
-
-export function collectCarriedItems(
-  model: StatusOverviewModel,
-  sessionCarriedIds: ReadonlySet<string>,
-  priorOpenStableIds: ReadonlySet<string> = EMPTY_IDS,
-): readonly CarriedSummaryItem[] {
-  const sources = sourceStableIds(model, sessionCarriedIds, priorOpenStableIds);
-  if (sources.size === 0) return [];
-  const raw = model.units.flatMap((unit) => [
-    ...laneCarriedItems(unit.name, "current", unit.columns.currentWeek.items, sources),
-    ...laneCarriedItems(unit.name, "next", unit.columns.nextWeek.items, sources),
-  ]);
-  const seen = new Set<string>();
-  return raw.filter((entry) => {
-    const key = `${entry.stableId}:${entry.destination}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
+export { collectCarriedItems } from "./guided-weekly-actions";
