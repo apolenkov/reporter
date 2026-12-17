@@ -4,6 +4,12 @@
 
 `CarryOverService.executeCarryOver` MUST validate author uniqueness across all matched `source ∩ target` sections before participant filtering. A matched author MUST be a participant when pre-dedupe source eligibility finds at least one carryable item or unresolved decision with an attached target parent, or when an existing `CarryOverExecution` has a `CarryOverRecord` for that author. If any prior record is unattributable, selection MUST fail closed to all matched authors.
 
+#### Scenario: A recorded target survives removal of its source section
+
+- **GIVEN** a previous execution recorded a row in Alpha's target, and the unpublished source no longer contains Alpha's section
+- **WHEN** the execution is replayed after Alpha submitted the target
+- **THEN** the service MUST reject replay before writing, even if another author's source and draft still match
+
 #### Scenario: Empty submitted section does not block another lead
 
 - **GIVEN** Alpha and Beta both appear in `source ∩ target`, Alpha has zero eligible items and zero unresolved decisions with an attached target parent, Alpha's target section is `submitted`, and Beta's `draft` target section has eligible unfinished work
@@ -88,3 +94,10 @@ When no matched author in non-empty `source ∩ target` is a participant, `Carry
 - **GIVEN** `writeCarryOver` executes on selected target sections where Beta receives carried items or unresolved decisions and another section receives zero inserts
 - **WHEN** the transaction commits
 - **THEN** only Beta increments `ReportSection.version` once and non-participant submitted sections are neither locked nor updated
+
+#### Scenario: The winner has no surviving target row in a draft-only report
+
+- **GIVEN** a winning execution recorded a target row that no longer exists and no section in the target report is submitted
+- **WHEN** a concurrent loser resolves that execution
+- **THEN** the loser MUST return the persisted execution and its records with an existing draft from the winning report, without inserting the caller's rows
+- **AND** an untraceable row in a report with a submitted section MUST still block concurrent resolution

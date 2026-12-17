@@ -155,7 +155,9 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
     const recorded = await this.readExecutionByDedupeKey(execution.dedupeKey);
     if (recorded) {
       const rows = recordedTargetRows(recorded.records);
-      const plannedIds = plannedTargetSections.map((section) => section.reportSectionId);
+      const plannedIds = plannedTargetSections
+        .filter((section) => section.reportId === recorded.execution.targetReportId)
+        .map((section) => section.reportSectionId);
       const filter =
         plannedIds.length > 0 || recorded.records.length > 0
           ? { OR: [{ id: { in: plannedIds } }, ...rows.filter] }
@@ -170,8 +172,14 @@ export class CarryOverPrismaRepository implements CarryOverRepository {
       const planned = (section: ReportSectionReadModel) =>
         plannedIds.includes(section.reportSectionId);
       if (
-        winnerSections.some((section) => planned(section) && section.status === "submitted") ||
-        !areCarryOverRecordsCoveredBySections(recorded.records, draftSections)
+        winnerSections.some(
+          (section) =>
+            section.status === "submitted" && (planned(section) || rows.belongsTo(section)),
+        ) ||
+        (!areCarryOverRecordsCoveredBySections(recorded.records, draftSections) &&
+          (await this.prisma.reportSection.count({
+            where: { reportId: recorded.execution.targetReportId, status: "submitted" },
+          })) > 0)
       ) {
         throw new CarryOverConflictError(
           "Cannot verify the editable sections of the winning carry-over.",

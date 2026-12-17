@@ -175,69 +175,77 @@ describe("CarryOverService — record-aware replay, fail-closed attribution, and
     expect(fake.getTarget(leadAlphaId)?.version).toBe(3);
   });
 
-  it("rejects replay via prior records when Alpha's source item turns done and parent detaches", async () => {
-    const fake = createRecordAwareRepo({
-      source: [
-        makeAuthorSection({
-          reportId: sourceReportId,
-          authorId: leadAlphaId,
-          status: "draft",
-          items: [makeItem({ type: "current", workflowStatus: "in_progress" })],
-        }),
-        makeAuthorSection({
-          reportId: sourceReportId,
-          authorId: leadBetaId,
-          status: "draft",
-          items: [
-            makeItem({
-              projectId: projectBetaId,
-              type: "current",
-              workflowStatus: "in_progress",
-            }),
-          ],
-        }),
-      ],
-      target: [
-        makeAuthorSection({
-          reportSectionId: alphaSectionId,
-          reportId: targetReportId,
-          authorId: leadAlphaId,
-          status: "draft",
-        }),
-        makeAuthorSection({
-          reportSectionId: betaSectionId,
-          reportId: targetReportId,
-          authorId: leadBetaId,
-          status: "draft",
-        }),
-      ],
-    });
-    const service = new CarryOverService(fake.repository, createNullLogger());
+  it.each(["done item", "removed section"] as const)(
+    "rejects replay for submitted Alpha via prior records after a source change: %s",
+    async (change) => {
+      const fake = createRecordAwareRepo({
+        source: [
+          makeAuthorSection({
+            reportId: sourceReportId,
+            authorId: leadAlphaId,
+            status: "draft",
+            items: [makeItem({ type: "current", workflowStatus: "in_progress" })],
+          }),
+          makeAuthorSection({
+            reportId: sourceReportId,
+            authorId: leadBetaId,
+            status: "draft",
+            items: [
+              makeItem({
+                projectId: projectBetaId,
+                type: "current",
+                workflowStatus: "in_progress",
+              }),
+            ],
+          }),
+        ],
+        target: [
+          makeAuthorSection({
+            reportSectionId: alphaSectionId,
+            reportId: targetReportId,
+            authorId: leadAlphaId,
+            status: "draft",
+          }),
+          makeAuthorSection({
+            reportSectionId: betaSectionId,
+            reportId: targetReportId,
+            authorId: leadBetaId,
+            status: "draft",
+          }),
+        ],
+      });
+      const service = new CarryOverService(fake.repository, createNullLogger());
 
-    await service.executeCarryOver(sourceReportId, targetReportId);
-    fake.mutateSource((sections) =>
-      sections.map((section) =>
-        section.authorId === leadAlphaId
-          ? {
-              ...section,
-              items: section.items.map((item) => ({ ...item, workflowStatus: "done" as const })),
-            }
-          : section,
-      ),
-    );
-    fake.mutateTarget((sections) =>
-      sections.map((section) =>
-        section.authorId === leadAlphaId
-          ? { ...section, status: "submitted" as const, projects: [] }
-          : section,
-      ),
-    );
+      await service.executeCarryOver(sourceReportId, targetReportId);
+      fake.mutateSource((sections) =>
+        sections.map((section) =>
+          section.authorId === leadAlphaId
+            ? {
+                ...section,
+                items: section.items.map((item) => ({ ...item, workflowStatus: "done" as const })),
+              }
+            : section,
+        ),
+      );
+      if (change === "removed section") {
+        fake.mutateSource((sections) =>
+          sections.filter((section) => section.authorId !== leadAlphaId),
+        );
+      }
+      fake.mutateTarget((sections) =>
+        sections.map((section) =>
+          section.authorId === leadAlphaId
+            ? { ...section, status: "submitted" as const, projects: [] }
+            : section,
+        ),
+      );
 
-    await expect(service.executeCarryOver(sourceReportId, targetReportId)).rejects.toBeInstanceOf(
-      CarryOverDomainError,
-    );
-    expect(fake.saveCarryOver).toHaveBeenCalledTimes(1);
-  });
+      await expect(service.executeCarryOver(sourceReportId, targetReportId)).rejects.toBeInstanceOf(
+        CarryOverDomainError,
+      );
+      expect(fake.saveCarryOver).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("fails closed on replay when a prior item record becomes unattributable after double delete", async () => {
     const fake = createRecordAwareRepo({

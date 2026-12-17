@@ -149,6 +149,7 @@ function createWriteTx(opts: {
         opts.currentSections.map((section) => ({ id: section.reportSectionId })),
       ),
     reportSection: {
+      count: vi.fn().mockResolvedValue(0),
       findMany: vi
         .fn()
         .mockResolvedValueOnce(opts.currentSections.map(prismaSectionRow))
@@ -421,7 +422,7 @@ describe("writeCarryOver — race protection and section version invariants", ()
           executionId: winnerId,
           sourceItemId: requireRowId(alphaSourceItem.id),
           sourceDecisionId: null,
-          targetItemId: crypto.randomUUID(),
+          targetItemId: requireRowId(alphaConfirmedTargetItem.id),
           targetDecisionId: null,
           recordType: "item",
           createdAt: now,
@@ -479,10 +480,11 @@ describe("writeCarryOver — race protection and section version invariants", ()
   });
 
   it.each([
-    ["known replay with a replaced row", true, false, 1],
-    ["concurrent winner in locked draft", false, true, 1],
-    ["concurrent winner in another draft beside an unrelated submission", false, false, 2],
-  ] as const)("resolves %s", async (_, known, locked, reads) => {
+    ["known replay with a replaced row", true, false, false],
+    ["concurrent winner with no surviving row in a draft-only report", false, false, true],
+    ["concurrent winner in locked draft", false, true, false],
+    ["concurrent winner in another draft beside an unrelated submission", false, false, false],
+  ] as const)("resolves %s", async (_, known, locked, missing) => {
     const execution = makeExecution({ items: 1, decisions: 0 });
     const winnerId = known ? execution.id : crypto.randomUUID();
     const item = makeItem({
@@ -521,9 +523,10 @@ describe("writeCarryOver — race protection and section version invariants", ()
       status: "draft",
       items: [makeItem({ ...item, id: winnerRecord.targetItemId })],
     });
+    const extra = known || locked ? [alpha] : [alpha, gamma];
     const tx = createWriteTx({
       currentSections: [beta],
-      readbackSections: known || locked ? [alpha] : [alpha, gamma],
+      readbackSections: missing ? [] : extra,
       existing: {
         id: winnerId,
         sourceReportId,
@@ -539,9 +542,9 @@ describe("writeCarryOver — race protection and section version invariants", ()
     expect(result.execution.id).toBe(winnerId);
     expect(result.records.map((record) => record.id)).toEqual([winnerRecord.id]);
     expect(result.targetSection.reportSectionId).toBe(
-      known || locked ? betaSectionId : gamma.reportSectionId,
+      known || locked || missing ? betaSectionId : gamma.reportSectionId,
     );
-    if (!known && !locked) {
+    if (!known && !locked && !missing) {
       expect(result.targetSection.items.map((row) => row.id)).toContain(winnerRecord.targetItemId);
       expect(tx.reportSection.findMany.mock.lastCall?.[0]).toMatchObject({
         where: {
@@ -553,7 +556,20 @@ describe("writeCarryOver — race protection and section version invariants", ()
         },
       });
     }
-    expect(tx.reportSection.findMany).toHaveBeenCalledTimes(reads);
+    expect(tx.reportSection.findMany).toHaveBeenCalledTimes(known || locked ? 1 : 2);
+    if (missing) {
+      expect(tx.reportSection.count).toHaveBeenCalledWith({
+        where: { reportId: targetReportId, status: "submitted" },
+      });
+      tx.reportSection.findMany.mockResolvedValue([prismaSectionRow(beta)]);
+      tx.reportSection.count.mockResolvedValue(1);
+      tx.$queryRaw
+        .mockResolvedValueOnce([editableReportLock])
+        .mockResolvedValueOnce([{ id: betaSectionId }]);
+      await expect(writeCarryOver(tx as never, execution, [], [beta])).rejects.toBeInstanceOf(
+        CarryOverConflictError,
+      );
+    }
     expect(tx.reportSection.update).not.toHaveBeenCalled();
   });
 });

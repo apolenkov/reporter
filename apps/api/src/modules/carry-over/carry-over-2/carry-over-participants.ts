@@ -68,20 +68,15 @@ function attributePriorRecords(
 ): ReadonlySet<string> {
   const rowIndex = buildRowAuthorIndex(sourceSections, targetSections);
   const recordedAuthors = new Set<string>();
+  const targets = new Set(targetSections.map((section) => section.authorId));
   for (const record of records) {
     const owners = attributeRecordAuthors(record, rowIndex);
-    if (owners.length === 0) {
-      // Unattributable prior record (e.g. both unpublished source and target
-      // rows deleted) — fail closed to every matched author.
-      return new Set(matchedAuthorIds);
-    }
-    for (const authorId of owners) {
-      if (matchedAuthorIds.has(authorId)) {
-        recordedAuthors.add(authorId);
-      }
-    }
+    // Keep surviving targets even after their source section was removed.
+    // For an unattributable record also protect every matched author.
+    const candidates = owners.length === 0 ? matchedAuthorIds : owners;
+    for (const authorId of candidates) recordedAuthors.add(authorId);
   }
-  return recordedAuthors;
+  return new Set([...recordedAuthors].filter((authorId) => targets.has(authorId)));
 }
 
 function collectPriorRecordedAuthors(
@@ -95,13 +90,16 @@ function collectPriorRecordedAuthors(
   if (existing.records === null) {
     return expectedRecordCount > 0 ? new Set(matchedAuthorIds) : new Set();
   }
-  if (existing.records.length < expectedRecordCount) {
-    return new Set(matchedAuthorIds);
-  }
-  if (existing.records.length === 0) {
-    return new Set();
-  }
-  return attributePriorRecords(existing.records, sourceSections, targetSections, matchedAuthorIds);
+  if (expectedRecordCount === 0 && existing.records.length === 0) return new Set();
+  const owners = attributePriorRecords(
+    existing.records,
+    sourceSections,
+    targetSections,
+    matchedAuthorIds,
+  );
+  return existing.records.length < expectedRecordCount
+    ? new Set([...matchedAuthorIds, ...owners])
+    : owners;
 }
 
 // Pre-dedupe eligibility unioned with prior execution record owners (failing

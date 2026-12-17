@@ -275,7 +275,10 @@ async function resolveExistingExecution(
     const sections = [...currentTargetSections, ...others.map(mapPrismaToReportSection)];
     if (
       sections.some((section) => section.status === "submitted" && rows.belongsTo(section)) ||
-      !areCarryOverRecordsCoveredBySections(mapped.records, sections)
+      (!areCarryOverRecordsCoveredBySections(mapped.records, sections) &&
+        (await tx.reportSection.count({
+          where: { reportId: existing.targetReportId, status: "submitted" },
+        })) > 0)
     ) {
       throw new CarryOverConflictError(
         "Cannot verify the editable sections of the winning carry-over.",
@@ -283,7 +286,10 @@ async function resolveExistingExecution(
     }
     return {
       ...mapped,
-      targetSection: requirePrimaryTargetSection(sections.filter(rows.belongsTo)),
+      // A recorded ID may have been deleted since the winning execution.
+      // In a draft-only report the locked draft remains a valid replay anchor.
+      targetSection:
+        sections.find(rows.belongsTo) ?? requirePrimaryTargetSection(currentTargetSections),
     };
   }
   return {

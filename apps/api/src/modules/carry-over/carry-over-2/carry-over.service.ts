@@ -90,12 +90,10 @@ function selectPlannedTargetSections(
   matchedPairs: readonly { readonly authorId: string }[],
   participantAuthorIds: ReadonlySet<string>,
 ): ReportSectionReadModel[] {
-  if (matchedPairs.length === 0) {
-    return [];
-  }
   if (participantAuthorIds.size > 0) {
     return targetSections.filter((target) => participantAuthorIds.has(target.authorId));
   }
+  if (matchedPairs.length === 0) return [];
   const matchedAuthorIds = new Set(matchedPairs.map((pair) => pair.authorId));
   const draftAnchors = targetSections.filter(
     (target) => matchedAuthorIds.has(target.authorId) && target.status === "draft",

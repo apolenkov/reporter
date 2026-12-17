@@ -21,6 +21,30 @@ const execution: CarryOverExecution = {
   carriedDecisionCount: 0,
 };
 
+function carriedItem(id: string, reportSectionId: string, createdAt: Date) {
+  return {
+    id,
+    stableId: "12120000-1212-4212-8212-121212121212",
+    reportSectionId,
+    projectId: "44444444-4444-4444-8444-444444444444",
+    activityId: null,
+    type: "current" as const,
+    text: "Beta carried item",
+    tag: "feature" as const,
+    workflowStatus: "in_progress" as const,
+    carriedOver: true,
+    priorityRank: null,
+    pausedReason: null,
+    nextStepText: null,
+    resolution: null,
+    stageNames: ["Development"],
+    createdAt,
+    updatedAt: createdAt,
+    project: { name: "Product" },
+    recordComments: [],
+  };
+}
+
 // The pg-adapter P2002 shape (meta.target unset, identity in message + meta).
 function pgAdapterP2002(originalMessage: string, message: string): unknown {
   return {
@@ -86,7 +110,8 @@ describe("CarryOverPrismaRepository.saveCarryOver — P2002 classification", () 
 
     // The loser resolves to the winner's recorded execution: the dedupeKey
     // classification matches, so resolution reads back the winner by key.
-    await expect(repo.saveCarryOver(execution, [], [])).resolves.toMatchObject({
+    const result = await repo.saveCarryOver(execution, [], []);
+    expect(result).toMatchObject({
       execution: {
         id: winnerRow.id,
         dedupeKey: execution.dedupeKey,
@@ -102,6 +127,20 @@ describe("CarryOverPrismaRepository.saveCarryOver — P2002 classification", () 
     expect(prisma.carryOverExecution.findUnique).toHaveBeenCalledWith({
       where: { dedupeKey: execution.dedupeKey },
       include: { records: true },
+    });
+    // The integration fixture deliberately swaps the winner's report IDs.
+    // A section from the losing report must never narrow its lookup.
+    const foreignSection = {
+      ...result.targetSection,
+      reportSectionId: "dddd0000-dddd-4ddd-8ddd-dddddddddddd",
+      reportId: sourceReportId,
+    };
+    await repo.saveCarryOver(execution, [], [foreignSection]);
+    const query: { where: unknown } = prisma.reportSection.findMany.mock.lastCall?.[0] as {
+      where: unknown;
+    };
+    expect(query.where).toEqual({
+      reportId: targetReportId,
     });
   });
 
@@ -144,6 +183,9 @@ describe("CarryOverPrismaRepository.saveCarryOver — P2002 classification", () 
             id: "11110000-1111-4111-8111-111111111111",
             reportId: targetReportId,
             status: "submitted",
+            items: [
+              carriedItem(alphaTargetItemId, "11110000-1111-4111-8111-111111111111", createdAt),
+            ],
           }),
           baseRow({
             id: "cccc0000-cccc-4ccc-8ccc-cccccccccccc",
@@ -210,29 +252,7 @@ describe("CarryOverPrismaRepository.saveCarryOver — P2002 classification", () 
             id: betaSectionId,
             reportId: targetReportId,
             status: "draft",
-            items: [
-              {
-                id: betaTargetItemId,
-                stableId: "12120000-1212-4212-8212-121212121212",
-                reportSectionId: betaSectionId,
-                projectId: "44444444-4444-4444-8444-444444444444",
-                activityId: null,
-                type: "current",
-                text: "Beta carried item",
-                tag: "feature",
-                workflowStatus: "in_progress",
-                carriedOver: true,
-                priorityRank: null,
-                pausedReason: null,
-                nextStepText: null,
-                resolution: null,
-                stageNames: ["Development"],
-                createdAt,
-                updatedAt: createdAt,
-                project: { name: "Product" },
-                recordComments: [],
-              },
-            ],
+            items: [carriedItem(betaTargetItemId, betaSectionId, createdAt)],
           }),
         ]),
       },
