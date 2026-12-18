@@ -15,6 +15,7 @@ This index maps every durable capability to one canonical home. Product capabili
 - [route-error-recovery](./route-error-recovery/spec.md) — Route and global error boundaries expose consistent recovery without promising unverified data preservation. `[roles: Lead, Head, Viewer, Admin]`
 - [route-query-normalization](./route-query-normalization/spec.md) — Optional route query values remain scalar and predictable for deep links and repeated-parameter fallbacks. `[roles: Lead, Head, Viewer, Admin]`
 - [reporter-role-naming](./reporter-role-naming/spec.md) — The report author role reads Reporter everywhere users see it, while stored identifiers stay `lead`, and its pages live under `/reporter`. `[roles: Lead, Admin]`
+- [interface-language](./interface-language/spec.md) — Russian is the primary interface language and English the second, chosen by an explicit cookie, with library formatting and user text kept verbatim. `[roles: Lead, Head, Viewer, Admin]`
 
 #### Prepare
 
@@ -83,6 +84,7 @@ This index maps every durable capability to one canonical home. Product capabili
 - [unified-report-authoring](./unified-report-authoring/spec.md) — Lead report authoring keeps inline editing, lineage, recovery, and progress semantics coherent across sections. `[roles: Lead]`
 - [lead-report-health-pulse](./lead-report-health-pulse/spec.md) — A read-only, problem-first pulse opens contextual unit health without interrupting report authoring. `[roles: Lead]`
 - [lead-status-overview](./lead-status-overview/spec.md) — Lead Overview groups reporting units clearly and keeps the reading grid and canonical health vocabulary coherent. `[roles: Lead]`
+- [lead-weekly-guided-flow](./lead-weekly-guided-flow/spec.md) — The editable Lead Overview guides carry-over, writing and a read-only Head preview in three steps with batch carry, multi-line paste and persistent Undo. `[roles: Lead]`
 - [lead-overview-timeline](./lead-overview-timeline/spec.md) — The temporal columns of the Lead Overview read authoritative period sources, state their emptiness plainly and match their source counts. `[roles: Lead]`
 - [lead-contextual-quick-entry](./lead-contextual-quick-entry/spec.md) — A detailed form opened from quick entry keeps its entry week, and narrow risk and decision capture stays usable on a phone. `[roles: Lead]`
 - [lead-overview-responsive-shell](./lead-overview-responsive-shell/spec.md) — The Lead Overview shows submission blockers, keeps Submit reachable on a phone and names every status a confirmation would promote. `[roles: Lead]`
@@ -116,6 +118,7 @@ This index maps every durable capability to one canonical home. Product capabili
 
 - [reopen-requests](./reopen-requests/spec.md) — A lead can file one scoped request for a head or admin to decide race-safely from the dashboard. `[roles: Lead, Head, Admin]`
 - [reopen-request-history](./reopen-request-history/spec.md) — Reopen-request history, search, paging and authorship stay complete. `[roles: Lead, Head, Admin]`
+- [period-reopen](./period-reopen/spec.md) — A committed period reopen stays successful when analytics cache invalidation or its logging fails afterwards. `[roles: Head, Admin]`
 
 ### Head, Viewer and Admin
 

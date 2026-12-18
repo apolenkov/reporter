@@ -1,8 +1,10 @@
+# lead-weekly-guided-flow Specification
+
 ## Purpose
 
 Provide an editable three-step guided workflow on `LeadStatusOverview` for batch carry-over from last week, focused stacked numbered week sections (`This week` then `Next week`) with direct inline risk/decision capture, multi-line paste, and persistent undo, and a read-only Head preview before submission.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Editable Lead Overview MUST present three interactive workflow steps
 

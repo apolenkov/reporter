@@ -1,4 +1,10 @@
-## ADDED Requirements
+# interface-language Specification
+
+## Purpose
+
+Make Russian the primary interface language and English the second one, chosen by an explicit cookie without locale URL segments or browser detection, with typed dictionaries, library formatting of dates, numbers and plurals, a Cyrillic-capable display font, and user-entered text kept verbatim.
+
+## Requirements
 
 ### Requirement: Interface language MUST default to Russian and persist only by cookie
 

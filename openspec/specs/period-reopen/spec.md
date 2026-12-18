@@ -1,4 +1,10 @@
-## ADDED Requirements
+# period-reopen Specification
+
+## Purpose
+
+Keep a committed period reopen successful for the caller when post-commit side effects, such as analytics cache invalidation or its logging, fail, so a retry does not meet an already reopened period.
+
+## Requirements
 
 ### Requirement: Preserve committed reopen results
 
