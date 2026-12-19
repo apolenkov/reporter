@@ -35,7 +35,8 @@ before database, UI or delivery work; both files apply.
 For application, build, dependency or runtime configuration changes run
 `pnpm format:check`, `lint`, `typecheck`, `test`, `build` and `spec:check` on
 the reviewed tree; text-only changes follow the shorter path in the rules. Open
-a pull request to `main` and merge after review and the local checks pass. CI
-runs only on manual dispatch (`gh workflow run ci.yml`). Browser acceptance uses
+a pull request to `main` and merge after review and the local checks pass. Pull
+requests run the light `pr-checks.yml`; the full CI runs only on manual
+dispatch (`gh workflow run ci.yml`). Browser acceptance uses
 agent-browser, one session per task; a visible defect, a failed or an unknown
 result is not PASS.

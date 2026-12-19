@@ -46,7 +46,9 @@ the acceptance authority; no custom replacement gate substitutes for them.
 ## Current hosting and CI boundary
 
 The repository lives on [GitHub](https://github.com/apolenkov/reporter).
-GitHub Actions runs the jobs in [ci.yml](../.github/workflows/ci.yml) on manual
+GitHub Actions runs the light [pr-checks.yml](../.github/workflows/pr-checks.yml)
+on every pull request ([ADR 0031](adr/0031-pull-requests-run-a-light-check.md)) and
+the jobs in [ci.yml](../.github/workflows/ci.yml) on manual
 dispatch (`gh workflow run ci.yml`): checks, coverage, browser acceptance,
 supply-chain checks, and a production build with the release images, which are
 not pushed. Separate manual workflows run CodeQL (`gh workflow run codeql.yml`)
@@ -108,7 +110,8 @@ make this list appear complete.
 - `openspec/specs/deploy-config-integrity`
 - `openspec/specs/prod-security-hardening`
 
-Renovate is an operator-triggered local container command (`docs/gitlab-ci.md`);
-there is no scheduled update job in CI. See `renovate.json` and
+Dependabot proposes weekly updates of workflow actions and npm packages
+(`.github/dependabot.yml`). Renovate is an operator-triggered local container
+command (`docs/gitlab-ci.md`); there is no scheduled update job in CI. See `renovate.json` and
 [the artifact guide](./artifacts.md); configuring corporate tokens is separate
 from local repository organization.

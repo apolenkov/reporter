@@ -1,0 +1,47 @@
+version: 2
+
+updates:
+  # Workflow actions are pinned by full commit SHA; Dependabot moves the SHA
+  # together with the version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # One grouped pull request for minor and patch updates; major updates stay
+  # separate. The ignored packages are held back on purpose: newer releases
+  # break the pinned toolchain (see the rules in renovate.json).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: "@fission-ai/openspec"
+      - dependency-name: bullmq
+      - dependency-name: jsdom
+      - dependency-name: "@xmldom/xmldom"
+        versions:
+          - ">=0.9.0"
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@typescript/typescript6"
+        update-types:
+          - version-update:semver-major

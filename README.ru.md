@@ -85,6 +85,9 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 
 ## Качество
 
+[Проверки запроса на слияние](.github/workflows/pr-checks.yml) запускаются на каждом
+запросе и вручную (`gh workflow run pr-checks.yml`): формат, имена файлов, структура,
+быстрые тесты и проверка типов за две минуты.
 [CI](.github/workflows/ci.yml) запускает независимые задания `checks`,
 `coverage`, `browser-e2e`, `supply-chain` и `production-build` по ручному
 запуску (`gh workflow run ci.yml`). Локальные хуки описаны в [lefthook.yml](lefthook.yml).
@@ -111,6 +114,7 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 | Сборка приложений                                                  | `pnpm build`                                         | CI `production-build`, локально перед сдачей                                                     |
 | Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | CI `production-build`                                                                            |
 | Мутационные тесты переходов периода, порог 70%                     | `pnpm test:mutation`                                 | Вручную, [конфиг Stryker](apps/api/stryker.config.json)                                          |
+| Лёгкая проверка каждого запроса на слияние                         | [PR checks](.github/workflows/pr-checks.yml)         | Каждый запрос на слияние, ручной запуск (`gh workflow run pr-checks.yml`)                        |
 | Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Ручной запуск (`gh workflow run codeql.yml`)                                                     |
 | Проверка настроек и практик репозитория                            | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Ручной запуск (`gh workflow run scorecard.yml`)                                                  |
 
