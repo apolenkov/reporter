@@ -129,7 +129,13 @@ describe("Sentry SDK privacy", () => {
         },
       });
       expect(await client.flush(1000)).toBe(true);
-      expect(send).not.toHaveBeenCalled();
+      // Since Sentry 11.27 the client reports discarded events to its transport as
+      // a client_report envelope. The invariant is about the payloads: no
+      // transaction event — named or op-only — may ever leave the span filter.
+      const sent = JSON.stringify(send.mock.calls);
+      expect(sent).not.toContain('"type":"transaction"');
+      expect(sent).not.toContain("controlled");
+      expect(sent).not.toContain("http.server");
     } finally {
       await client.close();
     }
