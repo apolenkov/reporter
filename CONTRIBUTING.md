@@ -74,6 +74,14 @@ generation (`db:generate`), `format:check`, `lint`, `layers`, `copies`,
 The canonical remote is [apolenkov/reporter](https://github.com/apolenkov/reporter)
 (`origin`). Work on a branch and open a pull request to `main`.
 
+The [pull request checks](.github/workflows/pr-checks.yml) run on every pull
+request and by hand (`gh workflow run pr-checks.yml`). In about two minutes they
+check formatting, file naming, folder structure, Node.js consistency, OpenSpec,
+the quick tests and the types of every project. They do not replace the full
+CI below or `pnpm check:full`. Dependabot proposes weekly, grouped updates of
+workflow actions and npm packages ([config](.github/dependabot.yml)); the
+packages it ignores stay on their line on purpose.
+
 The [CI workflow](.github/workflows/ci.yml) runs independent jobs on manual
 dispatch (`gh workflow run ci.yml`). Checks runs format, lint, type checking,
 and tests. Coverage runs the API and web suites with the configured
