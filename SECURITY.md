@@ -36,10 +36,11 @@ and the work required to verify the fix.
   scan of the committed tree and reachable history. The scan traverses every
   parent and checks merge diffs against the first parent. The full local check
   set (`pnpm check:full`, run before merge and on pushes to `main`) runs the
-  same checks; branch pushes scan new commits for secrets. The manual
+  same checks; branch pushes scan new commits for secrets. The
   [CodeQL](.github/workflows/codeql.yml)
-  workflow (`gh workflow run codeql.yml`) scans JavaScript and TypeScript, and
-  the manual [OpenSSF Scorecard](.github/workflows/scorecard.yml) workflow
+  workflow scans JavaScript and TypeScript on every push to `main`
+  and can be started by hand (`gh workflow run codeql.yml`); the manual
+  [OpenSSF Scorecard](.github/workflows/scorecard.yml) workflow
   (`gh workflow run scorecard.yml`) publishes repository security checks.
 
 ## Incident response

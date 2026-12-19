@@ -115,7 +115,7 @@ PNG-файл: [period-lifecycle.ru.png](https://github.com/apolenkov/reporter/re
 | Четыре образа релиза без публикации                                | `pnpm images:build --no-push`                        | CI `production-build`                                                                            |
 | Мутационные тесты переходов периода, порог 70%                     | `pnpm test:mutation`                                 | Вручную, [конфиг Stryker](apps/api/stryker.config.json)                                          |
 | Лёгкая проверка каждого запроса на слияние                         | [PR checks](.github/workflows/pr-checks.yml)         | Каждый запрос на слияние, ручной запуск (`gh workflow run pr-checks.yml`)                        |
-| Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Ручной запуск (`gh workflow run codeql.yml`)                                                     |
+| Статический анализ JavaScript и TypeScript                         | [CodeQL](.github/workflows/codeql.yml)               | Каждый push в `main` и вручную (`gh workflow run codeql.yml`)                                    |
 | Проверка настроек и практик репозитория                            | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Ручной запуск (`gh workflow run scorecard.yml`)                                                  |
 
 Пороги покрытия в порядке "операторы / ветви / функции / строки" составляют

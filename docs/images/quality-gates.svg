@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="654" viewBox="0 0 1200 654" role="img" aria-labelledby="title desc">
   <title id="title">WeeklyReport checks</title>
-  <desc id="desc">Local Lefthook hooks on the left. Parallel CI jobs on the right: checks, coverage, browser scenarios, supply chain, and the production build with release images, plus two independent manual GitHub Actions security workflows.</desc>
+  <desc id="desc">Local Lefthook hooks on the left. Parallel CI jobs on the right: checks, coverage, browser scenarios, supply chain, and the production build with release images, plus a CodeQL security workflow that runs on pushes to main and a manual OpenSSF Scorecard workflow.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
       <path d="M0 0L8 4L0 8Z" fill="#5c7086"/>
@@ -73,7 +73,7 @@
     </g>
     <g font-size="15" fill="#48647f">
       <text x="402" y="529">JavaScript / TypeScript</text>
-      <text x="402" y="553">Manual run</text>
+      <text x="402" y="553">Every push to main, manual run</text>
       <text x="797" y="529">Publishes the check results</text>
       <text x="797" y="553">Manual run</text>
     </g>

@@ -18,8 +18,10 @@ the lock file and runs two parallel jobs, each in about two minutes: `static`
 (formatting, file naming, folder structure, Node.js consistency, repository
 cleanliness, OpenSpec validation, the cleanliness and push-check tests and the
 shared package tests) and `typecheck` (`pnpm typecheck`). It holds read-only
-permissions and pins every action by full commit SHA. `ci.yml`, `codeql.yml` and
-`scorecard.yml` keep their manual start; the full set still runs through
+permissions and pins every action by full commit SHA. `ci.yml` and
+`scorecard.yml` keep their manual start; `codeql.yml` also starts on pushes to
+`main` (see [ADR 0026](0026-github-actions-checks-coverage-and-supply-chain.md));
+the full set still runs through
 `pnpm check:full` and a manual `ci.yml` dispatch before merge.
 
 Dependabot proposes weekly, grouped updates of workflow actions and npm packages.

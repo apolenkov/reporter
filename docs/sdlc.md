@@ -51,8 +51,9 @@ on every pull request ([ADR 0031](adr/0031-pull-requests-run-a-light-check.md)) 
 the jobs in [ci.yml](../.github/workflows/ci.yml) on manual
 dispatch (`gh workflow run ci.yml`): checks, coverage, browser acceptance,
 supply-chain checks, and a production build with the release images, which are
-not pushed. Separate manual workflows run CodeQL (`gh workflow run codeql.yml`)
-and Scorecard (`gh workflow run scorecard.yml`)
+not pushed. [CodeQL](../.github/workflows/codeql.yml) runs on every push to
+`main`, and Scorecard runs as a separate manual workflow
+(`gh workflow run scorecard.yml`)
 ([ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md),
 [ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
 Lefthook runs the changed-scope `pnpm check:push` on branch pushes only when pushed commits match the checked `HEAD` and every changed path is inside a workspace package `src/**` or an ordinary document (a package's own README.md, CHANGELOG.md, CONTRIBUTING.md, docs/**/*.md not read by checks); other paths, `main` pushes, tag mismatches and SHA mismatches reject or use the full set with a printed reason. Directly edited packages run related `vitest run --changed origin/main` tests and every test that opens files itself, while dependent packages keep full tests; `pnpm check:full` is the complete local set for `main` pushes and before merge; deletion-only pushes skip checks. The production build in CI does not

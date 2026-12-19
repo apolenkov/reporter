@@ -80,3 +80,5 @@ dispatch; it does not run on push or schedule.
 **2026-12-16:** The workflows `ci.yml`, `codeql.yml` and `scorecard.yml` now run only on manual dispatch (`workflow_dispatch`); pull requests, pushes to `main` and schedules no longer start them. The `pr-title.yml` workflow still runs on pull requests.
 
 **2026-12-19:** [ADR 0031](0031-pull-requests-run-a-light-check.md) adds the light `pr-checks.yml`, which runs on pull requests; the three workflows above keep their manual start.
+
+**2026-12-19:** `codeql.yml` now also starts on every push to `main`, so branch commits carry the code-analysis result that the OpenSSF SAST check counts (openspec change `run-codeql-on-main-push`). Pull requests and schedules do not start it: heavy checks stay manual by owner rule. `ci.yml` and `scorecard.yml` keep their manual start.

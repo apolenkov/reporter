@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="654" viewBox="0 0 1200 654" role="img" aria-labelledby="title desc">
   <title id="title">Проверки WeeklyReport</title>
-  <desc id="desc">Слева перечислены локальные хуки Lefthook. Справа параллельные задания CI: проверки, покрытие, браузерные сценарии, цепочка поставок и производственная сборка с образами релиза, а также два независимых ручных процесса анализа безопасности GitHub Actions.</desc>
+  <desc id="desc">Слева перечислены локальные хуки Lefthook. Справа параллельные задания CI: проверки, покрытие, браузерные сценарии, цепочка поставок и производственная сборка с образами релиза, а также анализ CodeQL при каждом push в main и отдельный ручной процесс OpenSSF Scorecard.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
       <path d="M0 0L8 4L0 8Z" fill="#5c7086"/>
@@ -73,7 +73,7 @@
     </g>
     <g font-size="15" fill="#48647f">
       <text x="402" y="529">JavaScript / TypeScript</text>
-      <text x="402" y="553">Ручной запуск</text>
+      <text x="402" y="553">Каждый push в main и вручную</text>
       <text x="797" y="529">Публикация результатов проверки</text>
       <text x="797" y="553">Ручной запуск</text>
     </g>
