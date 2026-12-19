@@ -22,7 +22,6 @@
     "./components/ui/sheet/tooltip": "./src/components/ui/sheet/tooltip.tsx",
     "./components/ui/popover": "./src/components/ui/popover.tsx",
     "./components/ui/sheet/toggle-group": "./src/components/ui/sheet/toggle-group.tsx",
-    "./components/ui/collapsible": "./src/components/ui/collapsible.tsx",
     "./components/ui/growing-textarea": "./src/components/ui/growing-textarea.tsx",
     "./components/ui/alert-dialog": "./src/components/ui/alert-dialog.tsx"
   },
