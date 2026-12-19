@@ -6,15 +6,11 @@ import type { CookieJar, RefinedResponse } from "k6/http";
 import http from "k6/http";
 import type { ConstantVUsScenario, Options } from "k6/options";
 
+import { readDuration } from "./duration.ts";
+
 const BASE = __ENV.BASE || "http://localhost:8080";
 const DEFAULT_VUS = 20;
-const DEFAULT_DURATION = "3m";
 const OK = 200;
-
-// __ENV values are untrusted input: each is checked where it is read, so the
-// scenario literal below keeps its full ConstantVUsScenario typing instead of
-// an object-wide cast hiding mistakes in every parameter at once.
-const K6_DURATION = /^(\d+(?:\.\d+)?(?:ns|us|ms|s|m|h))+$/u;
 
 function readVus(raw: string | undefined, fallback: number): number {
   if (raw === undefined || raw === "") return fallback;
@@ -23,14 +19,6 @@ function readVus(raw: string | undefined, fallback: number): number {
     throw new Error(`VUS must be a positive integer, got "${raw}"`);
   }
   return vus;
-}
-
-function readDuration(raw: string | undefined, fallback: string): string {
-  if (raw === undefined || raw === "") return fallback;
-  if (!K6_DURATION.test(raw)) {
-    throw new Error(`DURATION must be a k6 duration like "3m" or "1h30m", got "${raw}"`);
-  }
-  return raw;
 }
 
 const VUS = readVus(__ENV.VUS, DEFAULT_VUS);
@@ -45,7 +33,7 @@ type Plain<T> = { [K in keyof T]: T[K] };
 const pagesScenario: Plain<ConstantVUsScenario> = {
   executor: "constant-vus",
   vus: VUS,
-  duration: readDuration(__ENV.DURATION, DEFAULT_DURATION),
+  duration: readDuration(__ENV.DURATION),
 };
 
 export const options: Options = {
