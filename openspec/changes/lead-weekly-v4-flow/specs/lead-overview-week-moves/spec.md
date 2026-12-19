@@ -2,7 +2,7 @@
 
 ### Requirement: Overview week moves MUST be reachable from hover icons and keyboard shortcuts
 
-Each editable Current or Next item in the Report Overview MUST expose the item action row defined by the `lead-status-overview-actions` requirement "Overview cards MUST expose their actions flat, one click and one menu level" — that requirement is the single definition of the cluster, so its controls are not restated here — revealed on pointer hover and on keyboard focus within the item and always visible on touch; no other overflow menu is allowed. Within that row the week-move surface for this capability is the applicable week-move icon (toward Next for Current, toward Current for Next), and the row's Details control MUST offer the move commands. On pointer devices, an item that is not being edited MUST additionally be draggable onto a week drop zone. A week drop zone is an editable `This week` or `Next week` column of a reporting unit — its list and entry area together with its dated header — in the Overview's temporal columns and in the guided `Write & plan` week columns alike. A drop on the zone of the record's own reporting unit moves the record to that week, and dropping in the same unit and week is a no-op; a week header shared by several units is a drop zone for the week only and keeps the record's own unit. If the contract verification in tasks §1 confirms that the canonical write path and the lead's permissions accept a unit reassignment, a drop onto an editable column of a different reporting unit assigned to the lead MUST reassign the record through the same canonical draft and autosave path used by the week-move icon; until that verdict holds, week drop zones of other reporting units MUST NOT render. No Overview-specific mutation exists. The week-move icon, keyboard shortcut, and drag drop MUST move the occurrence through the canonical draft and autosave path, following the placement-or-acknowledgement contract in `record-status-derivation`. A move that would create a second active occurrence for the same `stableId` in the target week, or that would collide with a linked continuation of the same lineage already placed in that week, MUST be rejected without writing and MUST explain that both records stay where they are. Week-move targets are exactly Current and Next: no icon, shortcut, or drag destination may place a record beyond the next week or into the previous period. With keyboard focus on the card, `Alt+ArrowRight` MUST move a Current item to Next and `Alt+ArrowLeft` MUST move a Next item to Current.
+Each editable Current or Next item in the Report Overview MUST expose the item action row defined by the `lead-status-overview-actions` requirement "Overview cards MUST expose their actions flat, one click and one menu level" — that requirement is the single definition of the cluster, so its controls are not restated here — revealed on pointer hover and on keyboard focus within the item and always visible on touch; no other overflow menu is allowed. Within that row the week-move surface for this capability is the applicable week-move icon (toward Next for Current, toward Current for Next), and the row's Details control MUST offer the move commands. On pointer devices, an item that is not being edited MUST additionally be draggable onto a week drop zone. A week drop zone is an editable `This week` or `Next week` column of a reporting unit — its list and entry area together with its dated header — in the Overview's temporal columns and in the guided `Write & plan` week columns alike. A drop on the zone of the record's own reporting unit moves the record to that week, and dropping in the same unit and week is a no-op; a week header shared by several units is a drop zone for the week only and keeps the record's own unit. If the contract verification in tasks §1 confirms that the canonical write path and the lead's permissions accept a unit reassignment, a drop onto an editable column of a different reporting unit assigned to the lead MUST reassign the record through the same canonical draft and autosave path used by the week-move icon; until that verdict holds, week drop zones of other reporting units MUST NOT render. A cross-unit drop MUST produce a state that is valid in the target unit: when the target unit owns every stage the record carries (an Activity item carries none), the reassignment writes directly; when it does not, the drop MUST NOT write an invalid placement — it is refused without writing, the refusal explains that the record's stages do not exist in the target unit, and it points the lead to the `···` Details editor, where the unit control re-lists the stages owned by the selected unit and the unit change and stage choice save together in one canonical write. The tasks §1 verification covers this stage-validity branch together with the write path and the lead's permissions. No Overview-specific mutation exists. The week-move icon, keyboard shortcut, and drag drop MUST follow the placement-or-acknowledgement contract in `record-status-derivation` through the canonical draft and autosave path: a record without a stored next step changes placement, while a record that carries a stored `nextStepText` gets that plan acknowledged in place — it keeps its Current placement, text, stored progress, and `stableId`, and only `carriedOver` clears — so no icon, shortcut, or drop silently relocates it or synthesizes a Next occurrence. A move that would create a second active occurrence for the same `stableId` in the target week, or that would collide with a linked continuation of the same lineage already placed in that week, MUST be rejected without writing and MUST explain that both records stay where they are. Week-move targets are exactly Current and Next: no icon, shortcut, or drag destination may place a record beyond the next week or into the previous period. With keyboard focus on the card, `Alt+ArrowRight` MUST move a Current item to Next and `Alt+ArrowLeft` MUST move a Next item to Current.
 
 #### Scenario: the week-move icon moves an item
 
@@ -18,15 +18,31 @@ Each editable Current or Next item in the Report Overview MUST expose the item a
 
 #### Scenario: pointer drag moves a card between week columns
 
-- **WHEN** the lead drags an eligible Current card and drops it on the `Next week` column of its unit or on that week's shared header
+- **GIVEN** the dragged Current card carries no stored `nextStepText`
+- **WHEN** the lead drags it and drops it on the `Next week` column of its unit or on that week's shared header
 - **THEN** the occurrence moves to Next through the canonical draft save path
 - **AND** focus-independent keyboard users reach the same move via the icon or `Alt+ArrowRight`
+
+#### Scenario: a drop on a saved next step acknowledges the plan in place
+
+- **GIVEN** a Current card carries a stored `nextStepText`
+- **WHEN** the lead drops it on the `Next week` zone of its unit
+- **THEN** the occurrence keeps its Current placement, text, stored progress, and `stableId`, and only `carriedOver` clears through the canonical draft save
+- **AND** no Next occurrence is created and the lead is told the work is already planned for the next week
 
 #### Scenario: a drag to another product reassigns the record when verification confirms support
 
 - **GIVEN** the contract verification in tasks §1 confirmed that the canonical draft path and the lead's permissions accept a unit reassignment on the current baseline
+- **AND** the target unit owns every stage the dragged record carries
 - **WHEN** the lead drops a card on the `This week` column of a different reporting unit assigned to the lead
 - **THEN** the record is placed in that unit through the canonical draft save path with identity and progress preserved
+
+#### Scenario: a cross-unit drop onto a unit without the record's stages is refused
+
+- **GIVEN** unit reassignment is verified and the dragged Product item carries a stage the target unit does not own
+- **WHEN** the lead drops it onto the target unit's column
+- **THEN** no write is performed and the item keeps its unit, week, and stages
+- **AND** the refusal explains the stage mismatch and points to the Details editor where the unit and a stage of the target unit save together
 
 #### Scenario: an unconfirmed cross-unit drop is not offered
 
@@ -72,7 +88,7 @@ Each editable Current or Next item in the Report Overview MUST expose the item a
 
 ### Requirement: A completed week move MUST offer Undo in its notification
 
-After a week move completed by icon, keyboard, or pointer drag, the confirmation notification MUST offer an Undo action. Activating Undo MUST issue a reverse move of the same occurrence back to the week it occupied before the move, through the same canonical draft save path. If the reverse move is rejected, the notification MUST report the failure and the item MUST stay in the server's current week. This notification Undo MUST NOT be offered for inline text edits (their Undo is the persistent toolbar `Undo` of `lead-weekly-guided-flow`), and it is scoped to single moves: it is never presented for the Step 1 guided apply.
+After a move completed by icon, keyboard, or pointer drag — a week change, a cross-unit reassignment, or a drop that changes only the reporting unit — the confirmation notification MUST offer an Undo action. Activating Undo MUST issue a reverse move of the same occurrence back to the reporting unit and week it occupied before the move, through the same canonical draft save path; the unit is part of the reverse whenever the completed move changed it. The notification Undo and the persistent `Undo` button of `lead-weekly-guided-flow` control the same single pending reverse: activating either performs the reverse move once, after which neither control offers it and a further activation writes nothing. If the reverse move is rejected, the notification MUST report the failure and the item MUST stay in the server's current week. This notification Undo MUST NOT be offered for inline text edits (their Undo is the persistent toolbar `Undo` of `lead-weekly-guided-flow`), and it is scoped to single moves: it is never presented for the Step 1 guided apply.
 
 #### Scenario: Undo returns the item to its week
 
@@ -85,7 +101,20 @@ After a week move completed by icon, keyboard, or pointer drag, the confirmation
 
 - **WHEN** a drag move between week columns completes
 - **AND** the lead activates Undo in its notification
-- **THEN** the occurrence returns to its prior week through the canonical draft save path
+- **THEN** the occurrence returns to its prior week and prior reporting unit through the canonical draft save path
+
+#### Scenario: Undo restores the unit of a cross-unit drop
+
+- **GIVEN** a verified cross-unit drop placed a record in another reporting unit assigned to the lead
+- **WHEN** the lead activates Undo in the drop notification
+- **THEN** the record returns to its original reporting unit and week together through the canonical draft save path
+
+#### Scenario: the shared Undo is consumed once
+
+- **GIVEN** a completed move offers Undo in its notification while the persistent header `Undo` mirrors the same pending reverse
+- **WHEN** the lead activates either control, and then activates the other
+- **THEN** exactly one reverse move was written
+- **AND** the second activation performs no write and neither control offers that Undo again
 
 #### Scenario: Undo is refused when the occurrence changed
 
