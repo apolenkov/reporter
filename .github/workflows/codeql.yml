@@ -1,5 +1,12 @@
 name: CodeQL
+
+# The push start keeps the default-branch analysis current, which is what the
+# OpenSSF SAST check measures. Pull requests and schedules do not start it:
+# the owner keeps heavy checks manual. A manual run remains for on-demand
+# scans of other refs.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
