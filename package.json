@@ -22,6 +22,7 @@
     "dev:feedback": "AUTH_DEV_MODE=true NEXT_PUBLIC_DEV_ROLE_SWITCHER=true PRODUCT_FEEDBACK_ENABLED=true NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED=true NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES=admin turbo run dev",
     "agentation:mcp": "node --env-file=.env node_modules/agentation-mcp/dist/cli.js server --mcp-only --http-url http://127.0.0.1:3002/api/v1/agentation",
     "build": "turbo run build",
+    "standards:check": "node standards/verify-hash.ts",
     "lint": "pnpm lint:ls-lint && pnpm lint:eslint && pnpm lint:structure && pnpm lint:stylelint && pnpm lint:runtime-node && pnpm lint:cleanliness && pnpm lint:knip",
     "lint:ls-lint": "ls-lint",
     "lint:structure": "node --import tsx scripts/gates/check-folder-file-limit.ts",
@@ -60,7 +61,7 @@
     "db:migrate:reset": "tsx prisma/operations/migrate-reset.ts && tsx prisma/seeds/profiles/seed-profile-validate/seed-profile.ts full",
     "layers": "depcruise --config .dependency-cruiser.ts apps/api/src apps/web/src packages scripts prisma e2e",
     "copies": "jscpd --config .jscpd.json apps packages scripts prisma e2e",
-    "check": "pnpm format:check && pnpm lint && pnpm layers && pnpm copies && pnpm typecheck && pnpm test"
+    "check": "pnpm standards:check && pnpm format:check && pnpm lint && pnpm layers && pnpm copies && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",

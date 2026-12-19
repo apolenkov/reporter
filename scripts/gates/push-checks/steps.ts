@@ -41,6 +41,7 @@ const fullStep = (id: string, script: string): CheckStep => ({
 
 export const FULL_CHECK_STEPS: readonly CheckStep[] = [
   DB_GENERATE_STEP,
+  fullStep("standards:check", "standards:check"),
   fullStep("format:check", "format:check"),
   fullStep("lint:ls-lint", "lint:ls-lint"),
   fullStep("lint:eslint", "lint:eslint"),

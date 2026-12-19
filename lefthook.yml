@@ -7,6 +7,9 @@ pre-commit:
     - rebase
     - run: if [ -n "$CI" ]; then exit 0; else exit 1; fi
   jobs:
+    - name: standards
+      # Copied standard files must keep their version.json hashes (shared code standard).
+      run: pnpm standards:check
     - name: format
       run: pnpm exec prettier --check --ignore-unknown {staged_files}
     - name: eslint
