@@ -2,7 +2,7 @@
 
 ### Requirement: Overview week moves MUST be reachable from hover icons and keyboard shortcuts
 
-Each editable Current or Next item in the Report Overview MUST expose the item action row defined by the `lead-status-overview-actions` requirement "Overview cards MUST expose their actions flat, one click and one menu level" — that requirement is the single definition of the cluster (status icon, week move, Continue, Pause, stage label, comment, Plan/Restore where applicable, and the single-level `···` Details control), revealed on pointer hover and on keyboard focus within the item and always visible on touch; no other overflow menu is allowed. Within that row the week-move surface for this capability is the applicable week-move icon (toward Next for Current, toward Current for Next), and the row's Details control MUST offer the move commands. On pointer devices, an item that is not being edited MUST additionally be draggable onto any editable `This week` or `Next week` column of its reporting unit (see the guided flow week columns), and dropping in the same unit and week is a no-op. If the contract verification in tasks §1 confirms that the canonical write path and the lead's permissions accept a unit reassignment, a drop onto an editable column of a different reporting unit assigned to the lead MUST reassign the record through the same canonical draft and autosave path used by the week-move icon; until that verdict holds, columns of other reporting units MUST NOT render as drop targets. No Overview-specific mutation exists. The week-move icon, keyboard shortcut, and drag drop MUST move the occurrence through the canonical draft and autosave path, following the placement-or-acknowledgement contract in `record-status-derivation`. A move that would create a second active occurrence for the same `stableId` in the target week, or that would collide with a linked continuation of the same lineage already placed in that week, MUST be rejected without writing and MUST explain that both records stay where they are. Week-move targets are exactly Current and Next: no icon, shortcut, or drag destination may place a record beyond the next week or into the previous period. With keyboard focus on the card, `Alt+ArrowRight` MUST move a Current item to Next and `Alt+ArrowLeft` MUST move a Next item to Current.
+Each editable Current or Next item in the Report Overview MUST expose the item action row defined by the `lead-status-overview-actions` requirement "Overview cards MUST expose their actions flat, one click and one menu level" — that requirement is the single definition of the cluster, so its controls are not restated here — revealed on pointer hover and on keyboard focus within the item and always visible on touch; no other overflow menu is allowed. Within that row the week-move surface for this capability is the applicable week-move icon (toward Next for Current, toward Current for Next), and the row's Details control MUST offer the move commands. On pointer devices, an item that is not being edited MUST additionally be draggable onto a week drop zone. A week drop zone is an editable `This week` or `Next week` column of a reporting unit — its list and entry area together with its dated header — in the Overview's temporal columns and in the guided `Write & plan` week columns alike. A drop on the zone of the record's own reporting unit moves the record to that week, and dropping in the same unit and week is a no-op; a week header shared by several units is a drop zone for the week only and keeps the record's own unit. If the contract verification in tasks §1 confirms that the canonical write path and the lead's permissions accept a unit reassignment, a drop onto an editable column of a different reporting unit assigned to the lead MUST reassign the record through the same canonical draft and autosave path used by the week-move icon; until that verdict holds, week drop zones of other reporting units MUST NOT render. No Overview-specific mutation exists. The week-move icon, keyboard shortcut, and drag drop MUST move the occurrence through the canonical draft and autosave path, following the placement-or-acknowledgement contract in `record-status-derivation`. A move that would create a second active occurrence for the same `stableId` in the target week, or that would collide with a linked continuation of the same lineage already placed in that week, MUST be rejected without writing and MUST explain that both records stay where they are. Week-move targets are exactly Current and Next: no icon, shortcut, or drag destination may place a record beyond the next week or into the previous period. With keyboard focus on the card, `Alt+ArrowRight` MUST move a Current item to Next and `Alt+ArrowLeft` MUST move a Next item to Current.
 
 #### Scenario: the week-move icon moves an item
 
@@ -18,7 +18,7 @@ Each editable Current or Next item in the Report Overview MUST expose the item a
 
 #### Scenario: pointer drag moves a card between week columns
 
-- **WHEN** the lead drags an eligible Current card and drops it on the `Next week` column of its unit
+- **WHEN** the lead drags an eligible Current card and drops it on the `Next week` column of its unit or on that week's shared header
 - **THEN** the occurrence moves to Next through the canonical draft save path
 - **AND** focus-independent keyboard users reach the same move via the icon or `Alt+ArrowRight`
 
@@ -32,7 +32,7 @@ Each editable Current or Next item in the Report Overview MUST expose the item a
 
 - **GIVEN** the contract verification in tasks §1 did not confirm unit reassignment on the current baseline
 - **WHEN** the lead starts dragging an Overview card
-- **THEN** only columns of the record's own reporting unit render as drop targets
+- **THEN** only the week drop zones of the record's own reporting unit render
 - **AND** no cross-unit write path is offered
 
 #### Scenario: an occupied target rejects the move
@@ -72,7 +72,7 @@ Each editable Current or Next item in the Report Overview MUST expose the item a
 
 ### Requirement: A completed week move MUST offer Undo in its notification
 
-After a week move completed by icon, keyboard, or pointer drag, the confirmation notification MUST offer an Undo action. Activating Undo MUST issue a reverse move of the same occurrence back to the week it occupied before the move, through the same canonical draft save path. If the reverse move is rejected, the notification MUST report the failure and the item MUST stay in the server's current week. Undo MUST NOT be offered for inline text edits, and this notification Undo is scoped to single moves: it is never presented for the Step 1 guided apply.
+After a week move completed by icon, keyboard, or pointer drag, the confirmation notification MUST offer an Undo action. Activating Undo MUST issue a reverse move of the same occurrence back to the week it occupied before the move, through the same canonical draft save path. If the reverse move is rejected, the notification MUST report the failure and the item MUST stay in the server's current week. This notification Undo MUST NOT be offered for inline text edits (their Undo is the persistent toolbar `Undo` of `lead-weekly-guided-flow`), and it is scoped to single moves: it is never presented for the Step 1 guided apply.
 
 #### Scenario: Undo returns the item to its week
 
@@ -122,7 +122,7 @@ On a touch device, Report Overview item actions MUST NOT depend on pointer hover
 
 ### Requirement: Pause and resume from the Overview MUST be explicit and bounded
 
-Pausing a record from the Overview MUST be an explicit lead action written as the canonical paused tuple with the required pause reason through the canonical draft save path; no Overview flow may pause, postpone, or otherwise change a record's status because the lead left it untouched, and the automatic carry-over system pause projection in `carry-over-automation` remains the only automatic path. Resuming a paused record MUST name an explicit target week (`This week` or `Next week`). A lead-paused record and an automatically paused projection MUST remain distinguishable in the Overview.
+Pausing a record from the Overview MUST be an explicit lead action written as the canonical paused tuple with the required non-blank pause reason (`item-progress-lifecycle`) through the canonical draft save path; no Overview flow may pause, postpone, or otherwise change a record's status because the lead left it untouched, and the automatic carry-over system pause projection in `carry-over-automation` remains the only automatic path. Resuming a paused record MUST name an explicit target week (`This week` or `Next week`). A lead-paused record and an automatically paused projection MUST remain distinguishable in the Overview.
 
 #### Scenario: An explicit pause stores a reason
 
