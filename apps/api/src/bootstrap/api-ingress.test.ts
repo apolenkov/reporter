@@ -51,7 +51,7 @@ function mount(env: Partial<EnvConfig>): ReturnType<typeof vi.fn> {
     expressApp: { get: vi.fn(), use } as unknown as Express,
     env: { PDF_OUTPUT_DIR: "pdfs-test", ...env } as EnvConfig,
     logger,
-    prisma: {} as PrismaService,
+    prisma: {} as unknown as PrismaService,
     appRouter: {} as AppRouter,
     trpcLimiter: limiter,
     vitalsLimiter: limiter,

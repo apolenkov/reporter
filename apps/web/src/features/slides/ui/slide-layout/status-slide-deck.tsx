@@ -18,14 +18,14 @@ interface StatusSlideDeckProps {
   readonly selectedIndex: number;
   readonly onSelect: (index: number) => void;
   readonly mode: "lead" | "head";
-  readonly toolbar?: ReactNode | undefined;
+  readonly toolbar?: ReactNode;
   // The head shell may host fullscreen state and its toggle in the context
   // toolbar. When omitted, the standalone head deck owns both locally.
   readonly deckRef?: RefObject<HTMLDivElement | null> | undefined;
   readonly fullscreenToggleRef?: RefObject<HTMLButtonElement | null> | undefined;
   readonly isFullscreen?: boolean | undefined;
   readonly onToggle?: (() => void) | undefined;
-  readonly heroControls?: ReactNode | undefined;
+  readonly heroControls?: ReactNode;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
 }
 

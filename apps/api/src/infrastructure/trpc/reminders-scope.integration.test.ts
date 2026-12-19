@@ -54,7 +54,7 @@ const ORGANIZATION_SERVICE = {
       shortName: "WeeklyReport",
       fullName: "WeeklyReport Department",
     }),
-} as OrganizationService;
+} as unknown as OrganizationService;
 
 const TEST_ENV = {
   APP_BASE_URL: "http://localhost:3000",

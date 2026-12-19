@@ -1,7 +1,8 @@
 import type { OnApplicationBootstrap } from "@nestjs/common";
 import { Module } from "@nestjs/common";
 import { ScheduleModule } from "@nestjs/schedule";
-import { ClsModule } from "nestjs-cls";
+import type { Plain } from "@weeklyreport/shared";
+import { type ClsMiddlewareOptions, ClsModule, type ClsModuleOptions } from "nestjs-cls";
 
 import { BullMQModule } from "./infrastructure/bullmq/bullmq.module";
 import { EmailReminderProcessor } from "./infrastructure/bullmq/email-reminder/email-reminder.processor";
@@ -32,15 +33,19 @@ import { SearchModule } from "./modules/search/index.js";
 import { TelemetryModule } from "./modules/telemetry/index.js";
 import { WeeklyReportModule } from "./modules/weekly-report/index.js";
 
+// nestjs-cls types its options as classes; keep them as checked data.
+const clsMiddlewareOptions: Plain<ClsMiddlewareOptions> = { mount: false, generateId: false };
+const clsRootOptions: Plain<ClsModuleOptions> = {
+  global: true,
+  middleware: clsMiddlewareOptions,
+};
+
 @Module({
   imports: [
     // ClsModule with mount=false: raw Express handlers (/trpc, /pdfs, SAML)
     // bypass Nest's router, so ClsMiddleware + CorrelationIdMiddleware are
     // mounted via app.use() in main.ts to share one AsyncLocalStorage scope.
-    ClsModule.forRoot({
-      global: true,
-      middleware: { mount: false, generateId: false },
-    }),
+    ClsModule.forRoot(clsRootOptions),
     // Hourly @Cron tick for deadline reminder dispatch.
     // ScheduleModule.forRoot() must be present for `@Cron(...)` decorators on
     // any provider in the module graph (e.g. RemindersScheduler) to fire.

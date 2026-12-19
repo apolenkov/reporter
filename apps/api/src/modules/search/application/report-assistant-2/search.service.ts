@@ -77,7 +77,7 @@ export class SearchService {
     }
 
     const groupIds = resolveSearchGroupIds(session);
-    if (groupIds !== null && groupIds.length === 0) {
+    if (groupIds?.length === 0) {
       return searchQueryOutputSchema.parse({
         hits: [],
         omissions: NOTHING_OMITTED,

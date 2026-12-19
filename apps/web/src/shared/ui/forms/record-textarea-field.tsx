@@ -20,7 +20,7 @@ interface RecordTextareaFieldProps {
   readonly minHeightPx?: number | undefined;
   readonly focusOnMount?: boolean | undefined;
   readonly textareaRef?: RefObject<HTMLTextAreaElement | null> | undefined;
-  readonly hint?: ReactNode | undefined;
+  readonly hint?: ReactNode;
   readonly characterLimit?: number | undefined;
   // A normalized payload may differ from the raw editable draft.
   readonly characterCount?: number | undefined;

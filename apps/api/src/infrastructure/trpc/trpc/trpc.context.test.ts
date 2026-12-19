@@ -73,7 +73,7 @@ function makeReq(
     headers: options.requestId ? { "x-request-id": options.requestId } : {},
     cookies: options.cookieToken ? { [AUTH_COOKIE_NAME]: options.cookieToken } : {},
   } as unknown as Request;
-  const res = {} as Response;
+  const res = {} as unknown as Response;
   return {
     req,
     res,

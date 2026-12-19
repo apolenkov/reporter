@@ -142,7 +142,7 @@ describe("email-dispatch integration", () => {
 
       await (processor as unknown as ProcessorSeam).processJob({
         data: jobData,
-      } as Job<unknown>);
+      } as unknown as Job<unknown>);
 
       const message = await pollForMessage(recipient);
 
@@ -209,7 +209,7 @@ describe("email-dispatch integration", () => {
 
       await (processor as unknown as ProcessorSeam).processJob({
         data: jobData,
-      } as Job<unknown>);
+      } as unknown as Job<unknown>);
 
       const message = await pollForMessage(headRecipient);
       const msg = expectDefined(message);

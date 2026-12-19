@@ -5,7 +5,7 @@ import { organizationPublicSchema } from "../organization/organization.js";
 const requiredRecoveryDateSchema = z
   .unknown()
   .refine((value) => value !== null, {
-    message: "A required reminder date must not be null.",
+    error: "A required reminder date must not be null.",
   })
   .pipe(z.coerce.date());
 
@@ -93,7 +93,7 @@ const adminReminderExecutionFields = {
     .string()
     .min(1)
     .refine((message) => message.trim().length > 0, {
-      message: "Reminder failure message must contain non-whitespace text.",
+      error: "Reminder failure message must contain non-whitespace text.",
     })
     .nullable(),
 } as const;

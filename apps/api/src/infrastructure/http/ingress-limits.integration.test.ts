@@ -305,7 +305,7 @@ function buildWebVitalsApp(): {
     expressApp: app,
     env,
     logger: silentLogger,
-    prisma: {} as PrismaService,
+    prisma: {} as unknown as PrismaService,
     appRouter: probeRouter as unknown as AppRouter,
     trpcLimiter: passThrough,
     vitalsLimiter: passThrough,
@@ -347,7 +347,7 @@ function buildSamlConfiguredApp(): {
       AUTH_JWT_SECRET: "saml-body-limit-test-secret-32-characters",
       NODE_ENV: "test",
     }),
-    prisma: {} as PrismaClient,
+    prisma: {} as unknown as PrismaClient,
     env: {
       AUTH_DEV_MODE: "true",
       FRONTEND_URL: "http://localhost:3000",

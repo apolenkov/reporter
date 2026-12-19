@@ -205,7 +205,7 @@ describe("LeadFormPrismaRepository (integration)", () => {
                       },
                     });
                   },
-                }) as Prisma.TransactionClient,
+                }),
               ),
             options,
           );

@@ -1,6 +1,6 @@
 import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { createTRPCClient, TRPCClientError } from "@trpc/client";
+import { createTRPCClient, routerType, TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
@@ -36,7 +36,8 @@ describe("active report canonical entry", () => {
       const onlineBefore = onlineManager.isOnline();
       let activeResponse = Promise.resolve(reportA);
       const queryClient = makeQueryClient();
-      const client = createTRPCClient<AppRouter>({
+      const client = createTRPCClient({
+        router: routerType<AppRouter>(),
         links: [
           () =>
             ({ op }) =>

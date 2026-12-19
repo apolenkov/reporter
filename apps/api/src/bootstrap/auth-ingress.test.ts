@@ -95,7 +95,7 @@ describe("mountAuthIngress", () => {
       app: {} as INestApplication,
       expressApp: app,
       logger: createLogger(),
-      prisma: {} as PrismaService,
+      prisma: {} as unknown as PrismaService,
       autoCarryOver,
       authLimiter,
     });

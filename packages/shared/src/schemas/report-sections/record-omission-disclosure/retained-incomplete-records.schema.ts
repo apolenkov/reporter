@@ -43,7 +43,7 @@ export const retainedDraftCountsSchema = z
     readOnlyReason: retainedReadOnlyReasonSchema,
   })
   .refine((counts) => counts.risks + counts.decisions > 0, {
-    message: "Retained draft counts name at least one record.",
+    error: "Retained draft counts name at least one record.",
   })
   .readonly();
 
@@ -57,7 +57,7 @@ const retainedRiskSchema = z
     stableId: z.uuid(),
     comments: z.never().optional(),
   })
-  .refine((risk) => !isCompleteRisk(risk), { message: NOT_INCOMPLETE })
+  .refine((risk) => !isCompleteRisk(risk), { error: NOT_INCOMPLETE })
   .readonly();
 
 const retainedDecisionSchema = z
@@ -67,7 +67,7 @@ const retainedDecisionSchema = z
     comments: z.never().optional(),
   })
   .refine((decision) => !isCompleteDecision(decision), {
-    message: NOT_INCOMPLETE,
+    error: NOT_INCOMPLETE,
   })
   .readonly();
 

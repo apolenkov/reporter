@@ -49,7 +49,7 @@ export function SlideGridHeader({
   readonly ownerName: string;
   readonly grid: SlideGridModel;
   // Deck-owned controls (fullscreen, period picker) render at the end.
-  readonly heroControls?: ReactNode | undefined;
+  readonly heroControls?: ReactNode;
   readonly pageLabel?: string | undefined;
 }): JSX.Element {
   const t = useTranslations("siteSlides");

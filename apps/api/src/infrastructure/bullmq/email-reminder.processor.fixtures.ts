@@ -37,7 +37,7 @@ export function createMockJob(
     data,
     attemptsMade,
     opts: { attempts },
-  } as Job<EmailReminderJobData>;
+  } as unknown as Job<EmailReminderJobData>;
 }
 
 // Test seam — `processJob` is `protected` on the class, but tests need to invoke

@@ -206,11 +206,7 @@ describe("mandatory recovery dates before restore", () => {
       ]);
       const transaction = vi.fn().mockRejectedValue(new Error("transaction entered"));
       await expect(
-        saveSnapshot(
-          { $transaction: transaction } as unknown as PrismaService,
-          undefined,
-          invalid as never,
-        ),
+        saveSnapshot({ $transaction: transaction } as unknown as PrismaService, undefined, invalid),
       ).rejects.toBeInstanceOf(ZodError);
       expect(transaction).not.toHaveBeenCalled();
     },
