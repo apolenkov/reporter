@@ -253,7 +253,7 @@ test("local checks retain the former CI verification routes", () => {
   );
   assert.equal(
     packageJson.scripts.check,
-    "pnpm format:check && pnpm lint && pnpm layers && pnpm copies && pnpm typecheck && pnpm test",
+    "pnpm standards:check && pnpm format:check && pnpm lint && pnpm layers && pnpm copies && pnpm typecheck && pnpm test",
   );
   assert.equal(
     packageJson.scripts["audit:dependencies"],

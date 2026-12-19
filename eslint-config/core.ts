@@ -37,6 +37,10 @@ export const coreConfig: Linter.Config[] = [
     ".worktrees/**",
     "**/coverage/**",
     "**/.turbo/**",
+    // standards/ is a byte-exact copy of the shared code standard verified by
+    // standards:check; its files must not be reformatted to repo-local rules,
+    // and they live outside the repository tsconfig projects (project service).
+    "standards/**",
   ]),
   // Inline suppressions are forbidden by the workspace standard; any necessary
   // exception belongs in this config with a rationale comment.

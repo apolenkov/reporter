@@ -297,6 +297,7 @@ describe("single full check composition", () => {
   test("full steps retain every previous check", () => {
     expect(FULL_CHECK_STEPS.map((step) => step.id)).toEqual([
       "db:generate",
+      "standards:check",
       "format:check",
       "lint:ls-lint",
       "lint:eslint",
