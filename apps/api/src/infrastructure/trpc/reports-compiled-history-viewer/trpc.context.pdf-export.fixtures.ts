@@ -30,7 +30,7 @@ export function makeReq(cookieToken?: string): CreateExpressContextOptions {
   const req = {
     cookies: cookieToken ? { [AUTH_COOKIE_NAME]: cookieToken } : {},
   } as unknown as Request;
-  const res = {} as Response;
+  const res = {} as unknown as Response;
   return {
     req,
     res,

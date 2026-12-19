@@ -114,8 +114,7 @@ export const bundleRead = (
       ? composePromptSet(entry, promptContents, lockedCoreSnapshot)
       : null;
   const metadataMatches =
-    composed !== null &&
-    composed.contentHash === revision.effectiveContentHash &&
+    composed?.contentHash === revision.effectiveContentHash &&
     composed.coreContractVersion === revision.coreContractVersion &&
     composed.composerVersion === revision.composerVersion;
   const servingStatus = metadataMatches ? "current" : "incompatible";

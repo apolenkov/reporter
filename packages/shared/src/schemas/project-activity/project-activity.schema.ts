@@ -39,7 +39,7 @@ const projectActivityCreateObjectSchema = z.object({
     .array(canonicalUuid)
     .max(MAX_LINKED_PRODUCTS)
     .refine((ids) => new Set(ids).size === ids.length, {
-      message: "linkedProductIds must not contain duplicates",
+      error: "linkedProductIds must not contain duplicates",
     })
     .readonly()
     .default([]),

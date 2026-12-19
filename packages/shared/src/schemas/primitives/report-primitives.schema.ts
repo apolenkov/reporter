@@ -25,9 +25,9 @@ export const safeText = (
     .string()
     .min(opts.min ?? 1)
     .max(opts.max ?? SAFE_TEXT_MAX_LENGTH)
-    .refine(noNullBytes, { message: NULL_BYTES_MESSAGE })
+    .refine(noNullBytes, { error: NULL_BYTES_MESSAGE })
     .refine(hasVisibleText, {
-      message: INVISIBLE_TEXT_MESSAGE,
+      error: INVISIBLE_TEXT_MESSAGE,
     });
 
 // Reject pre-2000 dates (prevents pre-epoch/nonsensical report dates).
@@ -36,7 +36,7 @@ const MIN_VALID_YEAR = 2000;
 /** Zod coerced date that accepts year 2000 and later. */
 export const reportDate = (): z.ZodCoercedDate =>
   z.coerce.date().refine((d) => d.getUTCFullYear() >= MIN_VALID_YEAR, {
-    message: "Date must be in year 2000 or later",
+    error: "Date must be in year 2000 or later",
   });
 
 /** True when a period ends before it starts; equal dates are a valid one-day period. */
@@ -140,9 +140,9 @@ const MAX_SELECTED_STAGES = 20;
 const stageNameElement = z
   .string()
   .min(1)
-  .refine(noNullBytes, { message: "Stage must not contain null bytes" })
+  .refine(noNullBytes, { error: "Stage must not contain null bytes" })
   .refine(hasVisibleText, {
-    message: "Stage must contain visible characters",
+    error: "Stage must contain visible characters",
   });
 
 // The conditional rule (at least one stage for a product parent and none for

@@ -213,7 +213,7 @@ describe("AiProviderTestProcessor.processJob", () => {
     await (processor as unknown as ProcessorTestSeam).processJob({
       data: jobData,
       attemptsStarted: 2,
-    } as Job<AiProviderTestJobData>);
+    } as unknown as Job<AiProviderTestJobData>);
 
     firstProviderResponse.resolve(executedTest());
     await firstAttempt;

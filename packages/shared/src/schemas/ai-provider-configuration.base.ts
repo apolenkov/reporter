@@ -91,7 +91,7 @@ export const maskedCredentialSchema = z
       (value.startsWith(AI_PROVIDER_CREDENTIAL_MASK) &&
         Array.from(value.slice(AI_PROVIDER_CREDENTIAL_MASK.length)).length ===
           AI_PROVIDER_CREDENTIAL_MASK_SUFFIX_LENGTH),
-    { message: "Credential metadata must use the safe masked format" },
+    { error: "Credential metadata must use the safe masked format" },
   )
   .nullable();
 /** Accepts measured embedding dimensions or an unmeasured null state. */

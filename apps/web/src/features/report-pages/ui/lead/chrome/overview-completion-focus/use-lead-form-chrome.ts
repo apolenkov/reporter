@@ -61,7 +61,7 @@ function useArchivePeriodVisibility({
     ? history?.find((entry) => entry.reportId === selectedPeriodId)
     : undefined;
   const showArchivePeriods =
-    archiveToggle !== null && archiveToggle.periodId === selectedPeriodId
+    selectedPeriodId !== null && archiveToggle?.periodId === selectedPeriodId
       ? archiveToggle.value
       : selectedHistoryPeriod?.archived === true;
   const setShowArchivePeriods = (next: boolean) =>

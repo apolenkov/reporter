@@ -24,6 +24,16 @@ const {
   | "httpContextIntegration"
 >;
 
+// @sentry/nextjs's public types do not re-export the envelope tuple. The
+// transport receives `[headers, items]` where every item is
+// `[itemHeaders, payload]` with the item type on its header (@sentry/core
+// types/envelope). This narrow structural face keeps the per-item type
+// assertions checked without deep-importing SDK internals.
+interface EnvelopeItemHeaders {
+  type?: string;
+}
+type EnvelopeLike = readonly [unknown, readonly (readonly [EnvelopeItemHeaders, unknown])[]];
+
 // Exercise the installed browser SDK without sending telemetry outside the test.
 describe("Sentry SDK privacy", () => {
   it("filters sensitive page query keys before an error reaches transport", async () => {
@@ -100,7 +110,7 @@ describe("Sentry SDK privacy", () => {
   });
 
   it("drops transactions through the shared span filter, not the deprecated hook", async () => {
-    const send = vi.fn(() => Promise.resolve({ statusCode: 200 }));
+    const send = vi.fn((_envelope: EnvelopeLike) => Promise.resolve({ statusCode: 200 }));
     const client = new BrowserClient({
       ...createSentryPrivacyOptions(),
       dsn: "https://0123456789abcdef@bugsink.test/1",
@@ -129,7 +139,20 @@ describe("Sentry SDK privacy", () => {
         },
       });
       expect(await client.flush(1000)).toBe(true);
-      expect(send).not.toHaveBeenCalled();
+      // Since Sentry 11.27 the client reports discarded events to its transport
+      // as a client_report envelope, and that report is the only item allowed
+      // to leave. Every item of every sent envelope is checked by type, so a
+      // transaction event — named or op-only — cannot escape the span filter
+      // under any other payload type.
+      const itemTypes = send.mock.calls.flatMap(([envelope]) =>
+        envelope[1].map(([item]) => item.type),
+      );
+      expect(itemTypes.length).toBeGreaterThan(0);
+      expect(itemTypes.filter((type) => type !== "client_report")).toEqual([]);
+      const sent = JSON.stringify(send.mock.calls);
+      expect(sent).not.toContain('"type":"transaction"');
+      expect(sent).not.toContain("controlled");
+      expect(sent).not.toContain("http.server");
     } finally {
       await client.close();
     }

@@ -41,7 +41,7 @@ const safePromptText = (max: number) =>
     .min(1)
     .max(max)
     .refine((value) => !CONTROL_CHARACTER_PATTERN.test(value), {
-      message: "Prompt text contains an unsafe control character",
+      error: "Prompt text contains an unsafe control character",
     });
 
 const versionSchema = z.string().trim().min(1).max(AI_PROMPT_VERSION_LIMIT);

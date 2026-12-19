@@ -5,14 +5,14 @@ packages:
 catalog:
   "luxon": "^3.7.2"
   "@types/luxon": "^3.7.6"
-  "@types/node": "26.6.6"
-  "@types/react": "^19.3.0"
-  "tsx": "^4.23.15"
-  "@trpc/server": "^11.22.1"
+  "@types/node": "26.6.12"
+  "@types/react": "^19.3.4"
+  "tsx": "^4.23.16"
+  "@trpc/server": "^11.36.15"
   "react": "^19.3.1"
-  "superjson": "^2.2.6"
+  "superjson": "^2.2.7"
   "zod": "^4.6.7"
-  "lucide-react": "^1.66.0"
+  "lucide-react": "^1.93.0"
   "react-dom": "^19.3.1"
   "sonner": "^2.0.8"
 
@@ -127,6 +127,14 @@ overrides:
   # sourcemaps. Reached via Sentry bundler plugins > webpack; floor at the
   # patched 5.51.3, cap below 6.
   terser: ">=5.51.3 <6"
+  # tRPC 11.36 added an optional `next` peer. pnpm attaches it per importer,
+  # and in the api context next's transitive @babel/core peer resolves to 8.x
+  # (stryker's toolchain) while shared/web resolve 7.x — forking next and
+  # @trpc/server into two physical copies. Two TRPCError classes break
+  # `instanceof` across workspace packages (role-denied audits, error codes).
+  # Nothing imports the Next integration, so drop the peer edge and keep one
+  # @trpc/server instance for the whole workspace.
+  "@trpc/server>next": "-"
 
 minimumReleaseAgeExclude:
   - lefthook-darwin-arm64@2.2.2

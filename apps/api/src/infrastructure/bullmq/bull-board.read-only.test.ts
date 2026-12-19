@@ -52,9 +52,9 @@ function buildApp(registry: QueueRegistry): INestApplication {
   return {
     get: (token: unknown) => {
       if (token === QueueRegistry) return registry;
-      if (token === PrismaService) return {} as PrismaService;
+      if (token === PrismaService) return {} as unknown as PrismaService;
       if (token === SessionRevocationService) {
-        return {} as SessionRevocationService;
+        return {} as unknown as SessionRevocationService;
       }
       throw new Error("unexpected app.get token");
     },

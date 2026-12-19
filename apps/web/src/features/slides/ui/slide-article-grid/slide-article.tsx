@@ -63,7 +63,7 @@ export function SlideArticle({
   onRowActivate,
 }: {
   readonly slide: SectionSlideModel;
-  readonly heroControls?: ReactNode | undefined;
+  readonly heroControls?: ReactNode;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
 }): JSX.Element {
   const grid = slide.grid;

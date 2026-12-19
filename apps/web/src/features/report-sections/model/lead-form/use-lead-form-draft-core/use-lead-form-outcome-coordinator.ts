@@ -102,7 +102,7 @@ function useOutcomeGate(
   const acquire = useCallback(
     (commandScope: OutcomeScope): symbol => {
       const active = activeRef.current;
-      if (active !== null && active.scopeKey === commandScope.key) {
+      if (active?.scopeKey === commandScope.key) {
         throw commandError(t("outcomes.waitForOutcome"));
       }
       const reason = blockedReasonOf(args, commandScope, false, locale);
@@ -148,7 +148,7 @@ function useOutcomeGate(
     release,
     adoptIfCurrent,
     isActiveIn,
-    locallyPending: scope !== null && pending === scope.key,
+    locallyPending: pending !== null && scope?.key === pending,
   };
 }
 

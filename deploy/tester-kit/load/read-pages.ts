@@ -4,20 +4,41 @@
 import { check } from "k6";
 import type { CookieJar, RefinedResponse } from "k6/http";
 import http from "k6/http";
-import type { Options } from "k6/options";
+import type { ConstantVUsScenario, Options } from "k6/options";
+
+import { readDuration } from "./duration.ts";
 
 const BASE = __ENV.BASE || "http://localhost:8080";
 const DEFAULT_VUS = 20;
 const OK = 200;
-const VUS = Number(__ENV.VUS || DEFAULT_VUS);
+
+function readVus(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw === "") return fallback;
+  const vus = Number(raw);
+  if (!Number.isInteger(vus) || vus < 1) {
+    throw new Error(`VUS must be a positive integer, got "${raw}"`);
+  }
+  return vus;
+}
+
+const VUS = readVus(__ENV.VUS, DEFAULT_VUS);
+
+// @types/k6 declares scenarios as classes (BaseScenario); keep the literal as
+// checked data through the Plain mapped face (same pattern as the CLS and
+// Nest options in apps/api) instead of an object-wide cast that would hide
+// mistakes in every parameter at once. k6 cannot resolve workspace imports,
+// so the mapped face is declared inline.
+type Plain<T> = { [K in keyof T]: T[K] };
+
+const pagesScenario: Plain<ConstantVUsScenario> = {
+  executor: "constant-vus",
+  vus: VUS,
+  duration: readDuration(__ENV.DURATION),
+};
 
 export const options: Options = {
   scenarios: {
-    pages: {
-      executor: "constant-vus",
-      vus: VUS,
-      duration: __ENV.DURATION || "3m",
-    },
+    pages: pagesScenario,
   },
   thresholds: {
     http_req_failed: ["rate<0.01"],

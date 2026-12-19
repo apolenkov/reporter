@@ -43,7 +43,7 @@ function buildService(): RemindersService {
         shortName: "Demo",
         fullName: "Example Software Department",
       }),
-  } as OrganizationService;
+  } as unknown as OrganizationService;
   return new RemindersService(
     repository,
     createNullLogger(),

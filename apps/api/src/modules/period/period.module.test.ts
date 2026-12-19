@@ -1,6 +1,7 @@
 import type { TestingModule } from "@nestjs/testing";
 import { Test } from "@nestjs/testing";
-import { ClsModule } from "nestjs-cls";
+import type { Plain } from "@weeklyreport/shared";
+import { type ClsMiddlewareOptions, ClsModule, type ClsModuleOptions } from "nestjs-cls";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ConfigModule, ENV_CONFIG } from "../../infrastructure/config/config.module.js";
@@ -48,16 +49,14 @@ describe("PeriodModule wiring", () => {
   });
 
   it("compiles the production module and resolves every scheduler dependency", async () => {
+    // nestjs-cls types its options as classes; keep them as checked data.
+    const clsMiddlewareOptions: Plain<ClsMiddlewareOptions> = { mount: false, generateId: false };
+    const clsRootOptions: Plain<ClsModuleOptions> = {
+      global: true,
+      middleware: clsMiddlewareOptions,
+    };
     moduleRef = await Test.createTestingModule({
-      imports: [
-        ClsModule.forRoot({
-          global: true,
-          middleware: { mount: false, generateId: false },
-        }),
-        ConfigModule,
-        PrismaModule,
-        PeriodModule,
-      ],
+      imports: [ClsModule.forRoot(clsRootOptions), ConfigModule, PrismaModule, PeriodModule],
     })
       .overrideProvider(ENV_CONFIG)
       .useValue({})

@@ -63,7 +63,7 @@ const nullableDateEntry = (
   to: Date | null | undefined,
 ): { from: Date | null; to: Date | null } | null => {
   if (to === undefined) return null;
-  const unchanged = to === null ? from === null : from !== null && to.getTime() === from.getTime();
+  const unchanged = to === null ? from === null : to.getTime() === from?.getTime();
   return unchanged ? null : { from, to };
 };
 

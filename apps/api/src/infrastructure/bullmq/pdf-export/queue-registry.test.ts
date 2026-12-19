@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { QUEUE_NAMES, QueueRegistry } from "./queue-registry.js";
 
-const stubHandles = QUEUE_NAMES.map((name) => ({ name }) as Queue);
+const stubHandles = QUEUE_NAMES.map((name) => ({ name }) as unknown as Queue);
 
 describe("QueueRegistry", () => {
   it("returns a distinct handle for each known queue name", () => {

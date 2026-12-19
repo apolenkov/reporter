@@ -37,7 +37,7 @@ export function UserEditDialog({
   const t = useTranslations("adminCore");
   const currentUserId = useCurrentUserId();
   const isOwnAdminRow =
-    editingUser !== null && editingUser.id === currentUserId && editingUser.role === "admin";
+    currentUserId !== null && editingUser?.id === currentUserId && editingUser.role === "admin";
   const surfaceRef = useRef<HTMLDivElement>(null);
   const closeIfIdle = () => {
     if (!isSaving) onClose();

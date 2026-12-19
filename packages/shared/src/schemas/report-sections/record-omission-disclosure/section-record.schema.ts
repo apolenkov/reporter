@@ -44,7 +44,7 @@ const activityNoteField = z
       .string()
       .max(SAFE_TEXT_MAX_LENGTH)
       .refine((value) => value.trim() === "", {
-        message: "Blank text resets the Activity description.",
+        error: "Blank text resets the Activity description.",
       }),
     z.null(),
   ])

@@ -38,7 +38,7 @@ function barrier() {
 
 describe("automatic publication versus a section save (PostgreSQL)", () => {
   const prisma = createTestPrisma();
-  const realRepo = new PublicationPrismaRepository(prisma as PrismaService);
+  const realRepo = new PublicationPrismaRepository(prisma as unknown as PrismaService);
   const sections = new ReportSectionsService(
     new ReportSectionsPrismaRepository(prisma as unknown as PrismaService),
     NOOP_REPORT_SECTIONS_TELEMETRY,

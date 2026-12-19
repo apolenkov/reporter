@@ -30,7 +30,7 @@ function interactivePrisma<T extends object>(given: T): T & PrismaService {
       expect(options).toEqual({ isolationLevel: "RepeatableRead" });
       return callback(tx);
     }),
-  } as T & PrismaService;
+  } as unknown as T & PrismaService;
 }
 
 function createRepository(findFirst: ReturnType<typeof vi.fn>) {

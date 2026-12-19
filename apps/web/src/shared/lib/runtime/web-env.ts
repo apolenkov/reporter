@@ -26,7 +26,7 @@ const optionalRoleList = z.preprocess(
         .array(feedbackInboxRoleSchema)
         .min(1)
         .refine((roles) => new Set(roles).size === roles.length, {
-          message: "Roles must be unique",
+          error: "Roles must be unique",
         }),
     )
     .optional(),
