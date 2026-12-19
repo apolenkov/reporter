@@ -8,16 +8,49 @@ import type { ConstantVUsScenario, Options } from "k6/options";
 
 const BASE = __ENV.BASE || "http://localhost:8080";
 const DEFAULT_VUS = 20;
+const DEFAULT_DURATION = "3m";
 const OK = 200;
-const VUS = Number(__ENV.VUS || DEFAULT_VUS);
+
+// __ENV values are untrusted input: each is checked where it is read, so the
+// scenario literal below keeps its full ConstantVUsScenario typing instead of
+// an object-wide cast hiding mistakes in every parameter at once.
+const K6_DURATION = /^(\d+(?:\.\d+)?(?:ns|us|ms|s|m|h))+$/u;
+
+function readVus(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw === "") return fallback;
+  const vus = Number(raw);
+  if (!Number.isInteger(vus) || vus < 1) {
+    throw new Error(`VUS must be a positive integer, got "${raw}"`);
+  }
+  return vus;
+}
+
+function readDuration(raw: string | undefined, fallback: string): string {
+  if (raw === undefined || raw === "") return fallback;
+  if (!K6_DURATION.test(raw)) {
+    throw new Error(`DURATION must be a k6 duration like "3m" or "1h30m", got "${raw}"`);
+  }
+  return raw;
+}
+
+const VUS = readVus(__ENV.VUS, DEFAULT_VUS);
+
+// @types/k6 declares scenarios as classes (BaseScenario); keep the literal as
+// checked data through the Plain mapped face (same pattern as the CLS and
+// Nest options in apps/api) instead of an object-wide cast that would hide
+// mistakes in every parameter at once. k6 cannot resolve workspace imports,
+// so the mapped face is declared inline.
+type Plain<T> = { [K in keyof T]: T[K] };
+
+const pagesScenario: Plain<ConstantVUsScenario> = {
+  executor: "constant-vus",
+  vus: VUS,
+  duration: readDuration(__ENV.DURATION, DEFAULT_DURATION),
+};
 
 export const options: Options = {
   scenarios: {
-    pages: {
-      executor: "constant-vus",
-      vus: VUS,
-      duration: __ENV.DURATION || "3m",
-    } as unknown as ConstantVUsScenario,
+    pages: pagesScenario,
   },
   thresholds: {
     http_req_failed: ["rate<0.01"],

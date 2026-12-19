@@ -1,5 +1,6 @@
 import type { INestApplication, NestApplicationOptions } from "@nestjs/common";
 import { HttpAdapterHost, NestFactory } from "@nestjs/core";
+import type { Plain } from "@weeklyreport/shared";
 
 import { AppModule } from "../../app.module";
 import type { EnvConfig } from "../../infrastructure/config/env.schema";
@@ -30,12 +31,17 @@ export async function createNestApp(deps: {
   preBootLogger.info("bootstrap starting");
 
   try {
+    // @nestjs/common types the create() options through a context class;
+    // route the literal through the Plain mapped face (like the CLS options in
+    // app.module.ts) so every property — the logger adapter included — stays
+    // checked at its declaration instead of being erased by a double cast.
     // abortOnError:false — a provider init failure must reject this promise
     // so the bootstrap failure boundary owns the exit, not process.abort.
-    const app = await NestFactory.create(AppModule, {
+    const appOptions: Plain<NestApplicationOptions> = {
       logger: nestLoggerAdapter,
       abortOnError: false,
-    } as unknown as NestApplicationOptions);
+    };
+    const app = await NestFactory.create(AppModule, appOptions);
 
     const { httpAdapter } = app.get(HttpAdapterHost);
     app.useGlobalFilters(new SentryExceptionFilter(httpAdapter));
