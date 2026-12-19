@@ -13,9 +13,9 @@ export interface WeeklyReportPageProps {
   readonly reviewIntent?: boolean | undefined;
   readonly onReviewModeChange?: ((mode: "read" | "review") => void) | undefined;
   readonly onNavigateAuthor?: ((authorId: string) => void) | undefined;
-  readonly documentActionsLeading?: ReactNode | undefined;
-  readonly contextControls?: ReactNode | undefined;
-  readonly contextControlsLeading?: ReactNode | undefined;
-  readonly headerContextLabel?: ReactNode | undefined;
+  readonly documentActionsLeading?: ReactNode;
+  readonly contextControls?: ReactNode;
+  readonly contextControlsLeading?: ReactNode;
+  readonly headerContextLabel?: ReactNode;
   readonly loadingAudience?: "head" | "viewer" | undefined;
 }

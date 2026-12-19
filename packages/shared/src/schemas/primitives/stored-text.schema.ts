@@ -10,7 +10,7 @@ export const storedText = (): z.ZodString =>
     .string()
     .min(1)
     .refine((value) => !value.includes("\u0000"), {
-      message: "Text must not contain null bytes",
+      error: "Text must not contain null bytes",
     });
 
 /** Persisted stage names on a read model, accepted as stored. */

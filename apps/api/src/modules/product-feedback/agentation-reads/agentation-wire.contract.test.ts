@@ -32,7 +32,7 @@ describe("Agentation wire contract", () => {
         path: "/agentation/annotations/annotation-1",
         body: { status: "dismissed" },
         query: {},
-      } as Request,
+      } as unknown as Request,
       {
         setHeader: vi.fn(),
         status,
@@ -107,7 +107,7 @@ describe("Agentation wire contract", () => {
           path: "/agentation/annotations/annotation-1",
           body,
           query: {},
-        } as Request,
+        } as unknown as Request,
         { setHeader: vi.fn(), status, json: vi.fn() } as unknown as Response,
         session,
         { prisma, logger: {} as AppLogger, options: actor },

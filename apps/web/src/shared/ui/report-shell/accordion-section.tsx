@@ -22,7 +22,7 @@ interface AccordionSectionProps {
   // baseline, so mounting with an existing signal preserves defaultOpen.
   readonly openSignal?: AccordionOpenSignal;
   readonly testId?: string | undefined;
-  readonly actions?: React.ReactNode | undefined;
+  readonly actions?: React.ReactNode;
   readonly children: React.ReactNode;
 }
 

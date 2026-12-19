@@ -56,7 +56,7 @@ const envObjectSchema = z.object({
   // Application URL for redirects; must still canonicalize to an HTTP(S)
   // origin because its origin doubles as a CORS allowlist entry.
   FRONTEND_URL: z.url().refine((value) => canonicalHttpOrigin(value) !== null, {
-    message: "FRONTEND_URL must be an HTTP(S) application URL without credentials",
+    error: "FRONTEND_URL must be an HTTP(S) application URL without credentials",
   }),
   // Base URL the reminder scheduler embeds in notification email links
   // (`reminders.scheduler.ts`). Required so prod emails never link to
@@ -82,7 +82,7 @@ const envObjectSchema = z.object({
   // mode — dev-login still issues a session JWT — so a config without it
   // crashes at controller construction regardless of AUTH_DEV_MODE.
   AUTH_JWT_SECRET: z.string().refine((value) => isStrongJwtSecret(value), {
-    message: `must be at least ${MIN_JWT_SECRET_LENGTH} meaningful characters`,
+    error: `must be at least ${MIN_JWT_SECRET_LENGTH} meaningful characters`,
   }),
 
   // SAML / Keycloak (validated at runtime by saml.strategy.ts requireEnv).
@@ -95,7 +95,7 @@ const envObjectSchema = z.object({
 
   // Redis (BullMQ)
   REDIS_HOST: z.string().refine((value) => value.trim().length > 0, {
-    message: "REDIS_HOST must not be blank",
+    error: "REDIS_HOST must not be blank",
   }),
   REDIS_PORT: tcpPortEnv,
   REDIS_DB: explicitNumberEnv.pipe(z.number().int().min(0).max(MAX_REDIS_LOGICAL_DATABASE)),
@@ -127,7 +127,7 @@ const envObjectSchema = z.object({
           throw error;
         }
       },
-      { message: AI_PROVIDER_KEY_MATERIAL_MESSAGE },
+      { error: AI_PROVIDER_KEY_MATERIAL_MESSAGE },
     ),
   [REPORT_ASSISTANT_ENV_KEYS.providerConfigKeyVersion]: positiveIntegerEnv,
   [REPORT_ASSISTANT_ENV_KEYS.providerAllowedOrigins]: z.string().trim().min(1),
@@ -170,7 +170,7 @@ const envObjectSchema = z.object({
   // reject the same forms.
   OTEL_EXPORTER_OTLP_ENDPOINT: z.preprocess(
     (value) => (typeof value === "string" && value.trim().length === 0 ? undefined : value),
-    z.string().optional().refine(isOtlpEndpoint, { message: OTLP_ENDPOINT_INVALID_MESSAGE }),
+    z.string().optional().refine(isOtlpEndpoint, { error: OTLP_ENDPOINT_INVALID_MESSAGE }),
   ),
   OTEL_SDK_DISABLED: z.enum(["true", "false"]),
   OTEL_TRACES_SAMPLER_ARG: z
@@ -223,12 +223,12 @@ const envObjectSchema = z.object({
   // where /pdfs static mount serves them. Resolved relative to the API's cwd
   // (apps/api/) at runtime — `./storage/pdfs` lands at `apps/api/storage/pdfs`.
   PDF_OUTPUT_DIR: z.string().refine((value) => value.trim().length > 0, {
-    message: "PDF_OUTPUT_DIR must not be blank",
+    error: "PDF_OUTPUT_DIR must not be blank",
   }),
   // Short-lived JWT sent as a cookie to the internal renderer so it can open
   // the /print route. Min 32 chars also enforced in the service.
   PDF_EXPORT_JWT_SECRET: z.string().refine((value) => isStrongJwtSecret(value), {
-    message: `must be at least ${MIN_JWT_SECRET_LENGTH} meaningful characters`,
+    error: `must be at least ${MIN_JWT_SECRET_LENGTH} meaningful characters`,
   }),
 
   // Heap threshold (bytes) for the /health/ready memory check. Required, no

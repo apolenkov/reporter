@@ -75,7 +75,7 @@ function setup({
 }: {
   readonly weekly?: ((input: unknown) => unknown) | undefined;
   readonly live?: (() => unknown) | undefined;
-  readonly props?: ComponentProps<typeof HeadSlidesClient> | undefined;
+  readonly props?: ComponentProps<typeof HeadSlidesClient>;
   readonly cachedActivity?: ActivityLiveResponse | undefined;
 } = {}) {
   const liveRequest = vi.fn(live);

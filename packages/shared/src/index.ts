@@ -25,6 +25,7 @@ export {
   shortNameFromName,
 } from "./name/user-name.js";
 export { omitUndefinedProperties } from "./object/omit-undefined-properties.js";
+export type { Plain } from "./object/plain.js";
 export * from "./organization/default-reporting-group.js";
 export * from "./period/reopen-window.js";
 export * from "./schemas/admin/action-log.schema.js";

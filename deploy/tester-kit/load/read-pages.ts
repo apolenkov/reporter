@@ -4,7 +4,7 @@
 import { check } from "k6";
 import type { CookieJar, RefinedResponse } from "k6/http";
 import http from "k6/http";
-import type { Options } from "k6/options";
+import type { ConstantVUsScenario, Options } from "k6/options";
 
 const BASE = __ENV.BASE || "http://localhost:8080";
 const DEFAULT_VUS = 20;
@@ -17,7 +17,7 @@ export const options: Options = {
       executor: "constant-vus",
       vus: VUS,
       duration: __ENV.DURATION || "3m",
-    },
+    } as unknown as ConstantVUsScenario,
   },
   thresholds: {
     http_req_failed: ["rate<0.01"],

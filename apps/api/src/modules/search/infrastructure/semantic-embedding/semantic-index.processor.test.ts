@@ -56,7 +56,7 @@ type Harness = Readonly<{
 
 class TestableSemanticIndexProcessor extends SemanticIndexProcessor {
   run(data: SemanticIndexJobData): Promise<void> {
-    return this.processJob({ data } as Job<SemanticIndexJobData>);
+    return this.processJob({ data } as unknown as Job<SemanticIndexJobData>);
   }
 }
 

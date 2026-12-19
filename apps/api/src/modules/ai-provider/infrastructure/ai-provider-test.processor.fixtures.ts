@@ -42,7 +42,7 @@ export const createJob = (): Job<AiProviderTestJobData> =>
   ({
     data: jobData,
     attemptsStarted: 1,
-  }) as Job<AiProviderTestJobData>;
+  }) as unknown as Job<AiProviderTestJobData>;
 
 const testResult = {
   status: "passed" as const,
@@ -118,7 +118,7 @@ export const createFailedJob = (
     attemptsStarted: overrides.attemptsStarted ?? 3,
     attemptsMade: overrides.attemptsMade ?? 3,
     opts: overrides.opts ?? { attempts: 3 },
-  }) as Job<AiProviderTestJobData>;
+  }) as unknown as Job<AiProviderTestJobData>;
 
 // Lets a fire-and-forget failure hook settle before asserting zero writes.
 export const flushAsync = (): Promise<void> =>

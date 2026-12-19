@@ -40,7 +40,7 @@ export const reminderPolicySchema = z
     (policy) =>
       policy.validUntil === null || policy.validUntil.getTime() >= policy.validFrom.getTime(),
     {
-      message: "validUntil must be on or after validFrom",
+      error: "validUntil must be on or after validFrom",
       path: ["validUntil"],
     },
   )

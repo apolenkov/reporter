@@ -1,4 +1,4 @@
-import type { INestApplication } from "@nestjs/common";
+import type { INestApplication, NestApplicationOptions } from "@nestjs/common";
 import { HttpAdapterHost, NestFactory } from "@nestjs/core";
 
 import { AppModule } from "../../app.module";
@@ -35,7 +35,7 @@ export async function createNestApp(deps: {
     const app = await NestFactory.create(AppModule, {
       logger: nestLoggerAdapter,
       abortOnError: false,
-    });
+    } as unknown as NestApplicationOptions);
 
     const { httpAdapter } = app.get(HttpAdapterHost);
     app.useGlobalFilters(new SentryExceptionFilter(httpAdapter));

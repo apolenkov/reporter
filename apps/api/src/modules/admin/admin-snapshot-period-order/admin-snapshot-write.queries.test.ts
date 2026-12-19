@@ -427,7 +427,7 @@ describe("saveSnapshot — concurrent identity collisions", () => {
     const transaction = vi.fn().mockRejectedValue(collision);
     const prisma = { $transaction: transaction } as unknown as PrismaService;
 
-    await expect(saveSnapshot(prisma, undefined, emptySnapshot as never)).rejects.toBeInstanceOf(
+    await expect(saveSnapshot(prisma, undefined, emptySnapshot)).rejects.toBeInstanceOf(
       AdminSnapshotConflictError,
     );
   });
@@ -437,7 +437,7 @@ describe("saveSnapshot — concurrent identity collisions", () => {
     const transaction = vi.fn().mockRejectedValue(failure);
     const prisma = { $transaction: transaction } as unknown as PrismaService;
 
-    await expect(saveSnapshot(prisma, undefined, emptySnapshot as never)).rejects.toBe(failure);
+    await expect(saveSnapshot(prisma, undefined, emptySnapshot)).rejects.toBe(failure);
   });
 });
 

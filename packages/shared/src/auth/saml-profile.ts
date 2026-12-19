@@ -12,7 +12,7 @@ export const SamlProfileSchema = z
       .string()
       .min(1)
       .refine((value) => value.trim().length > 0, {
-        message: "nameID must contain non-whitespace characters",
+        error: "nameID must contain non-whitespace characters",
       }),
     email: z.email(),
     displayName: z.string().optional(),

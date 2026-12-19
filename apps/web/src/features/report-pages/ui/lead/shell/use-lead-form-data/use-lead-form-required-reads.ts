@@ -53,7 +53,7 @@ export function useLeadFormRequiredReads({
     readonly attempt: RetryAttempt;
     readonly promise: Promise<unknown>;
   } | null>(null);
-  const retrying = retryAttempt !== null && retryAttempt.scope === scope;
+  const retrying = retryAttempt?.scope === scope;
   const failedReads = [
     ...(sectionUnavailable ? [active, history] : [active, section, history]),
     ...companions,

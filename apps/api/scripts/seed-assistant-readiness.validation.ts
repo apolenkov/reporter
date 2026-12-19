@@ -60,8 +60,7 @@ function publishedLifecycleIsValid(row: PublishedSnapshotRow): boolean {
 
 function snapshotIsValid(snapshot: PublishedSnapshot, reportId: string): boolean {
   return (
-    snapshot !== null &&
-    snapshot.reportId === reportId &&
+    snapshot?.reportId === reportId &&
     snapshot.sections.length > 0 &&
     snapshot.sections.every((section) => section.reportId === reportId)
   );

@@ -165,7 +165,9 @@ describe("RawBullMqProcessor", () => {
       (processor as unknown as { processJob: ReturnType<typeof vi.fn> }).processJob,
     ).mockRejectedValueOnce(error);
 
-    await expect(run?.({ data: {} } as Job<JobTraceContext>, "token")).rejects.toBe(error);
+    await expect(run?.({ data: {} } as unknown as Job<JobTraceContext>, "token")).rejects.toBe(
+      error,
+    );
     expect(Sentry.captureException).toHaveBeenCalledWith(error);
   });
 
@@ -186,7 +188,7 @@ describe("RawBullMqProcessor", () => {
         traceparent: ENQUEUE_TRACEPARENT,
         correlationId: "corr-failed-job",
       },
-    } as Job<JobTraceContext>;
+    } as unknown as Job<JobTraceContext>;
 
     processor.onModuleInit();
     await expect(workerState.processor?.(job, "token")).rejects.toThrow("boom");

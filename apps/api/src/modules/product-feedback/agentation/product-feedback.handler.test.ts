@@ -62,7 +62,7 @@ async function createServer(
   app.disable("x-powered-by");
   app.use(cookieParser());
   const handler = createAuthenticatedFeedbackHandler({
-    prisma: {} as PrismaService,
+    prisma: {} as unknown as PrismaService,
     repository,
     verifySessionToken: () => session("lead"),
     sessionRevocation: { isRevoked: () => Promise.resolve(false) },
@@ -488,7 +488,7 @@ describe("isolated authenticated feedback list — no listener", () => {
     const list = vi.spyOn(repository, "list");
     if (serverFault) list.mockRejectedValueOnce(new Error("Repository failed"));
     const handler = createAuthenticatedFeedbackHandler({
-      prisma: {} as PrismaService,
+      prisma: {} as unknown as PrismaService,
       repository,
       verifySessionToken: () => session("lead"),
       sessionRevocation: { isRevoked: () => Promise.resolve(false) },

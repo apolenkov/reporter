@@ -82,5 +82,5 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 // `silent` outside CI keeps the dev build quiet.
 export default withSentryConfig(withNextIntl(nextConfig), {
   silent: !process.env.CI,
-  sourcemaps: { disable: true },
+  sourcemaps: { upload: false, injectDebugIds: false },
 });

@@ -25,7 +25,7 @@ function interactivePrisma<T extends object>(given: T): T & PrismaService {
       expect(options).toEqual({ isolationLevel: "RepeatableRead" });
       return callback(tx);
     }),
-  } as T & PrismaService;
+  } as unknown as T & PrismaService;
 }
 
 // Live portfolioOverview must floor by the author's covering risks like

@@ -29,7 +29,7 @@ function barrier() {
 
 describe("automatic publication comment write fence (PostgreSQL)", () => {
   const prisma = createTestPrisma();
-  const realRepo = new PublicationPrismaRepository(prisma as PrismaService);
+  const realRepo = new PublicationPrismaRepository(prisma as unknown as PrismaService);
   let fixture: Awaited<ReturnType<typeof seedTestData>>;
   let itemId: string;
 
@@ -57,7 +57,7 @@ describe("automatic publication comment write fence (PostgreSQL)", () => {
 
   function reply() {
     return insertCoordinatedLeadItemComment(
-      prisma as PrismaService,
+      prisma as unknown as PrismaService,
       { userId: fixture.lead.id, role: "lead" },
       itemId,
       "Committed Lead reply",
@@ -175,7 +175,7 @@ describe("automatic publication comment write fence (PostgreSQL)", () => {
   });
 
   it("retains manual submitted-section admission and automatic draft-section admission", async () => {
-    const manual = new PeriodPrismaRepository(prisma as PrismaService, {} as never);
+    const manual = new PeriodPrismaRepository(prisma as unknown as PrismaService, {} as never);
     const expected = expectDefined(await manual.getReportById(fixture.report.id));
     await expect(
       manual.publishPeriod(fixture.report.id, fixture.head.id, expected),

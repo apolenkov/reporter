@@ -3,7 +3,8 @@ import "reflect-metadata";
 import type { Provider } from "@nestjs/common";
 import { MODULE_METADATA } from "@nestjs/common/constants.js";
 import { Test } from "@nestjs/testing";
-import { ClsModule } from "nestjs-cls";
+import type { Plain } from "@weeklyreport/shared";
+import { ClsModule, type ClsModuleOptions } from "nestjs-cls";
 import { describe, expect, it } from "vitest";
 
 import { ENV_CONFIG } from "../../../infrastructure/config/config.module.js";
@@ -18,6 +19,8 @@ import { RemindersModule } from "./reminders.module.js";
 import { REMINDERS_ENQUEUER, REMINDERS_TELEMETRY } from "./reminders.ports.js";
 
 function createModule(withTelemetry = true) {
+  // nestjs-cls types its options as classes; keep them as checked data.
+  const clsRootOptions: Plain<ClsModuleOptions> = { global: true };
   // Resolve the production providers with fake database/queue dependencies.
   const providers = (
     Reflect.getMetadata(MODULE_METADATA.PROVIDERS, RemindersModule) as Provider[]
@@ -27,7 +30,7 @@ function createModule(withTelemetry = true) {
       (typeof provider === "object" && withTelemetry && provider.provide === REMINDERS_TELEMETRY),
   );
   return Test.createTestingModule({
-    imports: [ClsModule.forRoot({ global: true })],
+    imports: [ClsModule.forRoot(clsRootOptions)],
     providers: [
       ...providers,
       {

@@ -2,6 +2,7 @@ import type { QueryClient, UseMutationResult, UseQueryResult } from "@tanstack/r
 import {
   createTRPCClient as createTRPCClientCore,
   httpBatchLink,
+  routerType,
   splitLink,
   type TRPCClient,
   TRPCClientError,
@@ -131,7 +132,8 @@ export function makeTRPCClient(): TRPCClient<AppRouter> {
     headers: () => ({ traceparent: createTraceparent() }),
   } as const;
 
-  return createTRPCClientCore<AppRouter>({
+  return createTRPCClientCore({
+    router: routerType<AppRouter>(),
     links: [
       createSessionTransitionLink(),
       // Auth redirect MUST come before the transport so it can observe the

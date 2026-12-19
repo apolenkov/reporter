@@ -156,7 +156,7 @@ describe("RemindersScopeService.dispatchDraftSections — manual dispatch after 
           shortName: "Demo",
           fullName: "Example Software Department",
         }),
-    } as OrganizationService;
+    } as unknown as OrganizationService;
     const service = new RemindersService(
       buildDispatchRepository(),
       createNullLogger(),
@@ -199,7 +199,7 @@ describe("RemindersScopeService.dispatchDraftSections — manual dispatch after 
           shortName: "Demo",
           fullName: "Example Software Department",
         }),
-    } as OrganizationService;
+    } as unknown as OrganizationService;
     const service = new RemindersService(
       buildDispatchRepository(insertedPayloads),
       createNullLogger(),
