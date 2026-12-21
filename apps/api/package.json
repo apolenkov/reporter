@@ -75,7 +75,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/passport": "^1.0.17",
     "@types/pg": "^8.23.1",
-    "fast-check": "4.11.0",
+    "fast-check": "5.0.1",
     "samlify": "^2.15.1",
     "tsx": "catalog:"
   }
