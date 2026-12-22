@@ -6,6 +6,7 @@ import { createTranslatorFor } from "../../../../i18n/translate";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import { deriveEffectiveStageStatus } from "../../../../shared/lib/status/stage-status";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
+import { hasCompleteRiskDetails } from "../alarms/risk-completeness";
 import {
   buildStatusOverviewColumns,
   statusOverviewItemParent,
@@ -33,6 +34,7 @@ function projectStatus(
       (risk) =>
         risk.projectId === project.projectId &&
         risk.risk.trim().length > 0 &&
+        hasCompleteRiskDetails(risk) &&
         risk.stageNames.includes(stage.stageName),
     );
     return {
