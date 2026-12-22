@@ -1,5 +1,5 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { deriveStageStatus, productStatusIn } from "@weeklyreport/shared";
+import { alarmingRisks, deriveStageStatus, productStatusIn } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { riskCoversStage } from "../../../report-sections";
@@ -101,9 +101,7 @@ function buildProductSlide(
   locale: AppLocale,
   known: Pick<SlideProduct, "status" | "unbackedMark"> | undefined,
 ): SlideProduct {
-  const projectRisks = section.risks.filter(
-    (risk) => risk.projectId === project.projectId && nonEmpty(risk.risk),
-  );
+  const projectRisks = alarmingRisks(project.projectId, section.risks);
   const stages: SlideStage[] = [...project.ownedStages]
     .sort((left, right) => left.sortOrder - right.sortOrder)
     .map((stage) => ({

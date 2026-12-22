@@ -74,6 +74,20 @@ export function worstUnbackedMark(marks: readonly (UnbackedMark | null)[]): Unba
 // An unfinished detail is null in storage and empty text in the author's form.
 const isFilled = (text: string | null): boolean => text !== null && text.trim() !== "";
 
+/** The complete risks of a product: the only ones that raise an alarm on it. */
+export function alarmingRisks<TRisk extends StatusRisk>(
+  projectId: string,
+  risks: readonly TRisk[],
+): readonly TRisk[] {
+  return risks.filter(
+    (risk) =>
+      risk.projectId === projectId &&
+      risk.risk?.trim() !== "" &&
+      isFilled(risk.impact) &&
+      isFilled(risk.mitigation),
+  );
+}
+
 /**
  * The worst status of the author's own stages. A product without own stages
  * has nothing to derive from and keeps the status it came with.
@@ -84,13 +98,7 @@ export function deriveProductStatus(
 ): ProductStatus {
   const ownedStages = project.ownedStages ?? [];
   if (ownedStages.length === 0) return { status: project.trafficLight, unbackedMark: null };
-  const alarming = risks.filter(
-    (risk) =>
-      risk.projectId === project.projectId &&
-      risk.risk?.trim() !== "" &&
-      isFilled(risk.impact) &&
-      isFilled(risk.mitigation),
-  );
+  const alarming = alarmingRisks(project.projectId, risks);
   const stages = ownedStages.map((stage) => {
     const covering = alarming.filter((risk) => riskCoversStage(risk, stage.stageName));
     return {

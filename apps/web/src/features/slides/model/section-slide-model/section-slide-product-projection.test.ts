@@ -129,3 +129,25 @@ describe("buildSectionProductProjection — cross-product slide", () => {
     ).toEqual(["Migrate legacy client — Won't do: The dependency was retired"]);
   });
 });
+
+it("does not color a stage by a risk its author has not finished", () => {
+  const stage = { stageId: "s1", stageName: "Development", sortOrder: 1, status: null };
+  const { productSlides } = buildSectionProductProjection(
+    section({
+      projects: [
+        { projectId: "p1", projectName: "Alpha", trafficLight: null, ownedStages: [stage] },
+      ],
+      risks: [
+        {
+          projectId: "p1",
+          risk: "Vendor outage",
+          impact: "Build stopped",
+          mitigation: "",
+          severity: "blocked",
+          stageNames: ["Development"],
+        },
+      ],
+    }),
+  );
+  expect(productSlides[0]).toMatchObject({ status: null, stages: [{ status: null }] });
+});

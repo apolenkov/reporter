@@ -118,6 +118,10 @@ describe("compiledHistoryEntrySchema", () => {
     expect(parsed.trafficLights.yellow).toBe(1);
   });
 
+  it("reads an answer without the count of marks as one without marks", () => {
+    expect(compiledHistoryEntrySchema.parse(validEntry()).markedWithoutRiskCount).toBe(0);
+  });
+
   it("requires the reopened flag", () => {
     const { reopened: _reopened, ...withoutFlag } = validEntry();
     expect(compiledHistoryEntrySchema.safeParse(withoutFlag).success).toBe(false);

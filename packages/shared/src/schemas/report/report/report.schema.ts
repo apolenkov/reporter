@@ -300,7 +300,7 @@ const formerRedCallOutSchema = z
   .object({ type: z.literal("at_risk"), ...escalationIdentityShape })
   .readonly();
 
-// A former red call-out reads as a mark unless a blocker in the same answer explains it.
+// A former red call-out reads as a mark unless a blocker of the same author explains it.
 const escalationListSchema = z
   .array(z.discriminatedUnion("type", [...escalationSchema.options, formerRedCallOutSchema]))
   .readonly()
@@ -308,7 +308,8 @@ const escalationListSchema = z
     entries.flatMap((entry): readonly Escalation[] => {
       if (entry.type !== "at_risk") return [entry];
       const isExplained = entries.some(
-        ({ type, productId }) => type === "blocked" && productId === entry.productId,
+        ({ type, productId, authorId }) =>
+          type === "blocked" && productId === entry.productId && authorId === entry.authorId,
       );
       return isExplained ? [] : [{ ...entry, type: "unbacked_mark", mark: "red" }];
     }),
