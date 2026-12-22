@@ -29,6 +29,21 @@ describe("dashboard submissions KPI", () => {
   });
 });
 
+describe("dashboard deadline KPI", () => {
+  it("names the deadline on the organization's clock", () => {
+    const { kpi } = mapWeeklyDashboardData({
+      weeklyReport: {
+        ...queueReport([]),
+        deadline: new Date("2026-12-31T21:30:00.000Z"),
+        organizationTimeZone: "Europe/Moscow",
+      },
+      locale: "ru",
+    });
+
+    expect(kpi.deadlineTime).toBe("пт, 1 янв., 00:30 МСК");
+  });
+});
+
 describe("dashboard risk KPI", () => {
   it("counts the same rows the Blocked & At Risk list renders", () => {
     const productId = "50000000-0000-4000-8000-000000000001";

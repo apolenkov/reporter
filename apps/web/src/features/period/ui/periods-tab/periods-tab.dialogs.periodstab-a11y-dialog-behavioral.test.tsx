@@ -286,14 +286,14 @@ describe("PeriodsTab — focus management", () => {
 });
 
 // ---------------------------------------------------------------------
-// The deadline datetime-local field must round-trip as UTC wall-clock in
-// every timezone. Under a non-UTC process timezone a `new Date(deadline)`
-// local parse would drift the stored deadline by the offset on every
-// re-save; these tests drive the REAL edit-submit path under Europe/Moscow
-// (UTC+3) so reverting to the local parse fails them.
+// The deadline field works on the organization's clock, whatever the clock of
+// the admin's browser. The process runs under Europe/Moscow and the
+// organization is in Yekaterinburg (UTC+5), so a value read in the browser's
+// zone or in UTC gives another moment and fails these tests.
 // ---------------------------------------------------------------------
 
-describe("PeriodsTab — deadline UTC round-trip under a non-UTC timezone", () => {
+describe("PeriodsTab — deadline on the organization's clock", () => {
+  const timeZone = "Asia/Yekaterinburg";
   const originalTz = process.env.TZ;
 
   beforeAll(() => {
@@ -320,34 +320,34 @@ describe("PeriodsTab — deadline UTC round-trip under a non-UTC timezone", () =
     expect(new Date("2026-05-09T18:00").toISOString()).toBe("2026-05-09T15:00:00.000Z");
   });
 
-  it("renders a near-midnight UTC deadline on its UTC calendar day", async () => {
+  it("shows a deadline past the organization's midnight on its next day", async () => {
     const nearMidnight = makeRow({
       id: "11111111-1111-4111-8111-111111111166",
       deadline: new Date("2026-05-09T23:30:00.000Z"),
     });
-    renderTab({ active: [nearMidnight] });
+    renderTab({ active: [nearMidnight], timeZone });
 
     expect(await screen.findByTestId(`periods-active-row-${nearMidnight.id}`)).toHaveTextContent(
-      "May 9, 2026",
+      /Sun, May 10, 4:30\sAM UTC\+5/u,
     );
   });
 
-  // publishedFresh.deadline is 2026-05-09T18:00:00Z — a non-midnight UTC
-  // instant. Editing the row without touching the deadline must submit the
-  // identical instant regardless of the operator's local timezone.
+  // publishedFresh.deadline is 2026-05-09T18:00:00Z. Editing the row without
+  // touching the deadline must submit the identical instant regardless of the
+  // operator's local timezone.
   it("no-op edit submits the stored deadline unchanged (no -N-hour drift)", async () => {
     const user = userEvent.setup();
-    const { captured } = renderTab();
+    const { captured } = renderTab({ timeZone });
 
     await user.click(await screen.findByTestId(`action-edit-${publishedFresh.id}`));
 
-    // Confirm the field prefilled with the UTC wall-clock display.
+    // The field is prefilled with the organization's wall clock.
     const deadlineInput = screen.getByTestId<HTMLInputElement>("periods-create-deadline");
-    expect(deadlineInput).toHaveAccessibleName(/deadline.*utc/i);
+    expect(deadlineInput).toHaveAccessibleName(/deadline \(UTC\+5\)/i);
     expect(deadlineInput).toHaveAccessibleDescription(
-      "Enter the deadline date and time in UTC. Dates and deadline are frozen for published or archived periods. You can edit the label.",
+      /^Deadline in the organization's time zone: Sat, May 9, 11:00\sPM UTC\+5\. Dates and deadline are frozen for published or archived periods\. You can edit the label\.$/u,
     );
-    expect(deadlineInput.value).toBe("2026-05-09T18:00");
+    expect(deadlineInput.value).toBe("2026-05-09T23:00");
 
     await user.click(screen.getByTestId("periods-create-submit"));
 
@@ -361,21 +361,17 @@ describe("PeriodsTab — deadline UTC round-trip under a non-UTC timezone", () =
     expect(payload.deadline?.toISOString()).toBe("2026-05-09T18:00:00.000Z");
   });
 
-  // An early-in-day deadline (01:00) is inside [periodStart, periodEnd] only
-  // when parsed as UTC. The submitted value must remain inside the period
-  // range and must not drift with the operator's local timezone. The form keeps
-  // the validation and the submit on the same UTC instant, so no error
-  // appears and the deadline reaches the payload as the UTC-parsed instant.
-  it("range validation and submit agree on the UTC instant for an in-range early deadline", async () => {
+  // 01:00 of the first day is the previous day in UTC: the range check must
+  // follow the organization's calendar, and the submit its clock.
+  it("accepts an early deadline on the first day and submits its moment", async () => {
     const user = userEvent.setup();
-    const { captured } = renderTab();
+    const { captured } = renderTab({ timeZone });
 
     await user.click(await screen.findByTestId(`action-edit-${openRow.id}`));
 
     const deadlineInput = screen.getByTestId("periods-create-deadline");
     fireEvent.change(deadlineInput, { target: { value: "2026-05-04T01:00" } });
 
-    // No "Deadline cannot be before period start" error under the UTC parse.
     expect(screen.queryByTestId("periods-deadline-error")).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId("periods-create-submit"));
@@ -387,7 +383,7 @@ describe("PeriodsTab — deadline UTC round-trip under a non-UTC timezone", () =
     const payload = updatePeriodManualEntry.mutationFn.mock.calls[0]?.[0] as {
       deadline?: Date;
     };
-    expect(payload.deadline?.toISOString()).toBe("2026-05-04T01:00:00.000Z");
+    expect(payload.deadline?.toISOString()).toBe("2026-05-03T20:00:00.000Z");
   });
 });
 

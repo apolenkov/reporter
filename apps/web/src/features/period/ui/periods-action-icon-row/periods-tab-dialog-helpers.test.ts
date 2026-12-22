@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { computeDeadlineError, dateTimeInputValue, nextMonday } from "./periods-tab-dialog-helpers";
+import { computeDeadlineError, nextMonday } from "./periods-tab-dialog-helpers";
 
 describe("computeDeadlineError", () => {
   it("accepts a deadline inside the period bounds", () => {
@@ -9,6 +9,7 @@ describe("computeDeadlineError", () => {
         deadline: "2026-10-10T12:00",
         periodStart: "2026-10-05",
         periodEnd: "2026-10-18",
+        timeZone: "Europe/Moscow",
       }),
     ).toBeNull();
   });
@@ -19,6 +20,7 @@ describe("computeDeadlineError", () => {
         deadline: "2026-10-01T09:00",
         periodStart: "2026-10-05",
         periodEnd: "2026-10-18",
+        timeZone: "Europe/Moscow",
       }),
     ).toBe("Deadline cannot be before period start.");
   });
@@ -29,8 +31,25 @@ describe("computeDeadlineError", () => {
         deadline: "2026-10-20T09:00",
         periodStart: "2026-10-05",
         periodEnd: "2026-10-18",
+        timeZone: "Europe/Moscow",
       }),
     ).toBe("Deadline cannot be after period end.");
+  });
+
+  // 01:00 in Moscow on the first day is still the day before in UTC, and
+  // 23:30 in New York on the last day is already the day after.
+  it.each([
+    ["Europe/Moscow", "2026-10-05T01:00"],
+    ["America/New_York", "2026-10-18T23:30"],
+  ])("accepts an edge day on the organization's clock in %s", (timeZone, deadline) => {
+    expect(
+      computeDeadlineError({
+        deadline,
+        periodStart: "2026-10-05",
+        periodEnd: "2026-10-18",
+        timeZone,
+      }),
+    ).toBeNull();
   });
 
   it("rejects an unparseable deadline instead of NaN-past-the-bounds", () => {
@@ -39,6 +58,7 @@ describe("computeDeadlineError", () => {
         deadline: "not-a-date",
         periodStart: "2026-10-05",
         periodEnd: "2026-10-18",
+        timeZone: "Europe/Moscow",
       }),
     ).toBe("Enter a valid deadline.");
   });
@@ -51,11 +71,5 @@ describe("nextMonday", () => {
 
   it("rolls a midweek date to the following Monday", () => {
     expect(nextMonday(new Date("2026-10-07T12:00:00.000Z"))).toBe("2026-10-12");
-  });
-});
-
-describe("dateTimeInputValue", () => {
-  it("renders UTC wall-clock for datetime-local", () => {
-    expect(dateTimeInputValue(new Date("2026-10-08T15:30:45.123Z"))).toBe("2026-10-08T15:30");
   });
 });

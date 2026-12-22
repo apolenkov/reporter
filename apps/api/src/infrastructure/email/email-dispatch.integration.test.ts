@@ -79,7 +79,10 @@ const remindersStub = {
 
 // Null from-override; EmailService uses SMTP_FROM.
 const adminStub = {
-  getSettings: vi.fn().mockResolvedValue({ notificationFromEmail: null }),
+  getSettings: vi.fn().mockResolvedValue({
+    notificationFromEmail: null,
+    defaultTimezone: "Europe/Moscow",
+  }),
 };
 
 // Private processJob access seam — mirrors the unit-test pattern.

@@ -16,6 +16,9 @@ const adminSession: UserSession = {
 function interactivePrisma<T extends object>(given: T): T & PrismaService {
   const tx = {
     risk: { findMany: vi.fn().mockResolvedValue([]) },
+    appSettings: {
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "Europe/Moscow" }),
+    },
     decision: { findMany: vi.fn().mockResolvedValue([]) },
     ...given,
   };

@@ -1,12 +1,12 @@
 import type { Prisma } from "@prisma/client";
 import { requirePublishedSnapshot } from "@weeklyreport/report-persistence";
 import {
-  deriveStageStatus,
   initialsFromName,
   itemWorkflowStatusSchema,
   type PublishedReportSectionReadModel,
   riskSeveritySchema,
   shortNameFromName,
+  stageStatusIn,
   summarizeRecordOmissionsForScopes,
 } from "@weeklyreport/shared";
 
@@ -51,8 +51,8 @@ function frozenStageStatus(
   project: PublishedReportSectionReadModel["projects"][number],
   stage: PublishedReportSectionReadModel["projects"][number]["ownedStages"][number],
 ) {
-  return deriveStageStatus(
-    stage.status,
+  return stageStatusIn(
+    stage,
     foreignCoveringRisks(
       stage.stageName,
       project.projectId,

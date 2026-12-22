@@ -6,7 +6,12 @@ import {
   statusRuleProductId,
   statusRuleSection,
 } from "../test-utils.js";
-import { deriveProductStatus, deriveStageStatus, productStatusIn } from "./product-status.js";
+import {
+  deriveProductStatus,
+  deriveStageStatus,
+  productStatusIn,
+  stageStatusIn,
+} from "./product-status.js";
 
 const PRODUCT_ID = statusRuleProductId(0);
 const DETAILS = { impact: "Delivery slips", mitigation: "Escalate" } as const;
@@ -95,6 +100,16 @@ describe("the product status rule — which risks raise an alarm", () => {
 
 describe("the product status rule — published weeks", () => {
   const stage = { stageName: STATUS_RULE_STAGE, status: "green" };
+
+  it("shows the published stage status, an empty one included, whatever the rule says", () => {
+    expect(stageStatusIn({ status: "green", frozenStatus: "red" }, [])).toBe("red");
+    expect(stageStatusIn({ status: "green", frozenStatus: null }, [])).toBeNull();
+  });
+
+  it("answers by the rule for a stage without a published status", () => {
+    expect(stageStatusIn({ status: "red" }, [])).toBe("green");
+    expect(stageStatusIn({ status: "green" }, [{ severity: "blocked" }])).toBe("red");
+  });
 
   it("keeps the published status and discloses the one no risk explains", () => {
     expect(

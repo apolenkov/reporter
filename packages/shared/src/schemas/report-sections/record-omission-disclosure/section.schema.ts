@@ -122,6 +122,9 @@ const stageSetEntrySchema = stageSetEntryObjectSchema.readonly();
 const ownedStageSchema = stageSetEntryObjectSchema
   .extend({
     status: trafficLightStatusSchema.nullable().optional(),
+    // The stage status readers saw when the week was published. Absent on live
+    // sections and on snapshots stored before the field existed.
+    frozenStatus: trafficLightStatusSchema.nullable().optional(),
   })
   .readonly();
 

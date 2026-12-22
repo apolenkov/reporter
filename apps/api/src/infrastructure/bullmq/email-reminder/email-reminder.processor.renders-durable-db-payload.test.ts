@@ -82,6 +82,7 @@ function createMockSnapshotAdminService(notificationFromEmail: string | null = n
   return {
     getSettings: vi.fn().mockResolvedValue({
       notificationFromEmail,
+      defaultTimezone: "Europe/Moscow",
     }),
   };
 }
@@ -149,7 +150,7 @@ describe("EmailReminderProcessor.processJob", () => {
           organization: durablePayloadB.organization,
         },
       },
-      "ru",
+      { locale: "ru", timeZone: "Europe/Moscow" },
     );
     expect(mockEmail.sendMailMultipart).toHaveBeenCalledWith(
       durablePayloadB.recipientEmail,

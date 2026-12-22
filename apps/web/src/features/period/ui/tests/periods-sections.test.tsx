@@ -25,6 +25,7 @@ const row: PeriodListItem = {
 };
 
 const rowActions = {
+  timeZone: "Europe/Moscow",
   onPublish: () => undefined,
   onReopen: () => undefined,
   onArchive: () => undefined,

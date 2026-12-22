@@ -4,6 +4,7 @@ import type { AiProviderControlRead } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { createFormatterFor } from "../../../../i18n/translate";
 
 /** Explains a request-time provider failure that capability tests missed. */
 export function AiRuntimeFailureNotice({
@@ -13,13 +14,10 @@ export function AiRuntimeFailureNotice({
   const locale = useAppLocale();
   const failure = provider?.runtimeFailure;
   if (!failure) return null;
-  const time = new Date(failure.occurredAt).toLocaleTimeString(
-    locale === "ru" ? "ru-RU" : "en-GB",
-    {
-      hour: "2-digit",
-      minute: "2-digit",
-    },
-  );
+  const time = createFormatterFor(locale).dateTime(new Date(failure.occurredAt), {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   const message =
     failure.outcome === "provider_unavailable"
       ? t("runtimeFailure.providerUnavailable", { time })

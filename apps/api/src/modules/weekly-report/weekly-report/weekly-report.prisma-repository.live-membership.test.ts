@@ -173,6 +173,9 @@ function scopedPrisma() {
       findMany: vi.fn().mockResolvedValue([{ id: OWN_GROUP, name: "Own group" }]),
     },
     risk: { findMany: vi.fn().mockResolvedValue([]) },
+    appSettings: {
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ defaultTimezone: "Europe/Moscow" }),
+    },
     decision: { findMany: vi.fn().mockResolvedValue([]) },
   };
   const prisma = {

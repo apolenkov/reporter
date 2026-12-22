@@ -32,6 +32,7 @@ interface RemindersPolicyListProps {
   readonly editorProps: PolicyEditorProps;
   readonly busyIds: ReadonlySet<string>;
   readonly now: Date;
+  readonly timeZone: string;
   readonly onNewReminder: () => void;
   readonly onToggleActive: (policy: AdminReminderPolicyView) => void;
   readonly onEdit: (policy: AdminReminderPolicyView) => void;
@@ -46,6 +47,7 @@ export function RemindersPolicyList({
   editorProps,
   busyIds,
   now,
+  timeZone,
   onNewReminder,
   onToggleActive,
   onEdit,
@@ -68,6 +70,7 @@ export function RemindersPolicyList({
             derivedRules={derivedRulesByPolicyId[policy.id] ?? []}
             isBusy={busyIds.has(policy.id)}
             now={now}
+            timeZone={timeZone}
             onToggleActive={() => onToggleActive(policy)}
             onEdit={() => onEdit(policy)}
             onRemove={() => onRemove(policy)}

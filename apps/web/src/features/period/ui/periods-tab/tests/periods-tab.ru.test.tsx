@@ -83,7 +83,7 @@ afterEach(() => {
 
 describe("Period admin screens — Russian locale", () => {
   it("renders PeriodsTab headings, badges, and buttons in Russian", async () => {
-    renderWithLocale("ru", <PeriodsTab />);
+    renderWithLocale("ru", <PeriodsTab timeZone="Europe/Moscow" />);
 
     expect(await screen.findByTestId(`periods-active-row-${openRow.id}`)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Периоды" })).toBeInTheDocument();

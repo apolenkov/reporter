@@ -82,6 +82,7 @@ interface RenderTabOptions {
   readonly activeError?: boolean;
   // Report model the publish dialog reads for its counts.
   readonly report?: () => unknown;
+  readonly timeZone?: string;
 }
 
 interface RenderTabResult extends RenderResult {
@@ -189,7 +190,7 @@ export function renderTab(args?: RenderTabOptions): RenderTabResult {
     );
   }
 
-  const result = render(<PeriodsTab />, { wrapper: Wrapper });
+  const result = render(<PeriodsTab timeZone={args?.timeZone ?? "UTC"} />, { wrapper: Wrapper });
   // qc + the mock proxy let a test wait for a specific query state before it
   // asserts on the rendered surface (an error may not be painted yet).
   return { ...result, captured, qc, trpc: proxy };

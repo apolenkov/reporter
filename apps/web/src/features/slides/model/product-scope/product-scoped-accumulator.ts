@@ -102,19 +102,25 @@ function updateProduct(
   return new Map([...products, [projectId, update(current)]]);
 }
 
+// Two authors of one stage show the worst of their marks and, in a published
+// week, the worst of the statuses its readers saw.
+function mergeStage(previous: OwnedStage, stage: OwnedStage): OwnedStage {
+  const status = aggregateTrafficLight([previous.status, stage.status]);
+  const frozen = [previous.frozenStatus, stage.frozenStatus].filter((value) => value !== undefined);
+  return {
+    ...previous,
+    status,
+    ...(frozen.length > 0 && { frozenStatus: aggregateTrafficLight(frozen) }),
+  };
+}
+
 function mergeOwnedStages(
   existing: ReadonlyMap<string, OwnedStage>,
   stages: readonly OwnedStage[],
 ): ReadonlyMap<string, OwnedStage> {
   return stages.reduce<ReadonlyMap<string, OwnedStage>>((merged, stage) => {
     const previous = merged.get(stage.stageId);
-    const value = previous
-      ? {
-          ...previous,
-          status: aggregateTrafficLight([previous.status, stage.status]),
-        }
-      : stage;
-    return new Map([...merged, [stage.stageId, value]]);
+    return new Map([...merged, [stage.stageId, previous ? mergeStage(previous, stage) : stage]]);
   }, existing);
 }
 
