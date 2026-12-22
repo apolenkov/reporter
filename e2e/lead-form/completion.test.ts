@@ -209,6 +209,9 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   await findRole("button", "Cancel", "click");
 });
 
+// The confirm button names the wait while a sent action has no connection.
+const OFFLINE_CONFIRM = "Waiting for connection…";
+
 void test("Fill from pending replacement blocks dismissal and duplicate writes", async (context) => {
   await openLeadReport();
   await continueToWriteStep();
@@ -242,12 +245,12 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
   try {
     await setOffline(true);
     await clickScoped(confirmation, "button", "Replace & fill");
-    await waitButton("Replace & fill", { busy: true });
-    for (const name of ["Cancel", "Replace & fill"]) {
+    await waitButton(OFFLINE_CONFIRM, { busy: true });
+    for (const name of ["Cancel", OFFLINE_CONFIRM]) {
       const ref = await scopedRef(confirmation, "button", name);
       assert.notEqual(await getAttr(ref, "disabled"), null);
     }
-    const confirm = await scopedRef(confirmation, "button", "Replace & fill");
+    const confirm = await scopedRef(confirmation, "button", OFFLINE_CONFIRM);
     assert.equal(await getAttr(confirm, "aria-busy"), "true");
     await observeFocus("pending before keyboard");
     for (const key of ["Tab", "Shift+Tab", "Escape"]) {

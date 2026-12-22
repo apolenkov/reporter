@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { openLeadReport } from "../access.js";
-import { command, fill, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
+import { command, fill, findRole, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { assertFocused, centerControl } from "../focus.js";
 import {
@@ -415,10 +415,16 @@ void test("Edit details changes the parent and persists its owned stage", async 
   const text = "E2E canonical parent placement";
   await addActivity(text);
   await itemAction("This week", text, "More details");
-  // The form slides in from the screen edge; click once the control has arrived.
-  const details = await namedRef("DisclosureTriangle", "Edit details");
-  await centerControl(details);
-  await command(["click", details]);
+  // The form slides in from the screen edge; click once it has arrived.
+  await command([
+    "wait",
+    "--fn",
+    `(() => {
+      const panel = document.querySelector('[data-slot="sheet-content"]');
+      return panel !== null && panel.getAnimations().every(({ playState }) => playState === 'finished');
+    })()`,
+  ]);
+  await findRole("DisclosureTriangle", "Edit details", "click");
   await command([
     "select",
     await namedRef("combobox", "Parent"),
