@@ -44,8 +44,8 @@ export function useUserMutations(onSaved: () => void): UserMutations {
 
   const deactivateUserMut = useMutation(
     trpc.admin.deactivateUser.mutationOptions({
+      // The open confirmation shows the failure with Retry.
       onSuccess: onSuccess(t("users.toastDeactivated")),
-      onError,
     }),
   );
 

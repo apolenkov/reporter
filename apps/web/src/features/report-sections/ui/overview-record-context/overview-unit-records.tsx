@@ -1,9 +1,9 @@
-import { AlertDialog } from "@weeklyreport/ui/components/ui/alert-dialog";
-import { type JSX, useContext } from "react";
+import { type JSX, useContext, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
+import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
 import { OverviewRecordContext } from "./overview-record-context";
@@ -197,37 +197,29 @@ function DeleteRecordButton({
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   const kind = kindLabel(record, t);
+  const [asking, setAsking] = useState(false);
   return (
-    <AlertDialog.Root>
-      <AlertDialog.Trigger
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
         aria-label={t("sv.dr", { kind, text: record.text })}
+        onClick={() => setAsking(true)}
         className="min-h-8 rounded border border-[var(--color-border)] px-2 py-0.5 text-xs font-medium text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-destructive)]"
       >
         {tc("actions.delete")}
-      </AlertDialog.Trigger>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-(--layer-overlay) bg-overlay" />
-        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-(--layer-dialog) w-[min(92vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-card p-4 shadow-lg">
-          <AlertDialog.Title className="text-base font-semibold">
-            {t("sv.dt", { kind })}
-          </AlertDialog.Title>
-          <AlertDialog.Description className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-            {record.text}
-          </AlertDialog.Description>
-          <div className="mt-4 flex justify-end gap-2">
-            <AlertDialog.Cancel className="min-h-9 rounded border border-[var(--color-border)] px-3 text-sm">
-              {tc("actions.cancel")}
-            </AlertDialog.Cancel>
-            <AlertDialog.Action
-              onClick={onConfirm}
-              className="min-h-9 rounded bg-[var(--color-destructive)] px-3 text-sm font-semibold text-white"
-            >
-              {tc("actions.delete")}
-            </AlertDialog.Action>
-          </div>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+      </button>
+      <ConfirmDeleteDialog
+        open={asking}
+        title={t("sv.dt", { kind })}
+        preview={record.text}
+        onConfirm={() => {
+          setAsking(false);
+          onConfirm();
+        }}
+        onCancel={() => setAsking(false)}
+      />
+    </>
   );
 }
 

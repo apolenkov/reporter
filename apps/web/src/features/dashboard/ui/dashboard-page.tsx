@@ -5,6 +5,7 @@ import { type JSX, useContext } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { SessionContext } from "../../../shared/lib/auth/session-provider";
+import { mutationFailure } from "../../../shared/lib/errors/mutation-error-message";
 import { DashboardContent } from "./dashboard-content";
 import { useDashboardData } from "./reopen-requests-card/use-dashboard-data";
 
@@ -30,6 +31,7 @@ function DashboardNoPeriod() {
 }
 
 export function DashboardPage(): JSX.Element {
+  const t = useTranslations("headDashboard");
   const session = useContext(SessionContext);
   const data = useDashboardData();
   if (data.weeklyQ.data?.status === "no-period") {
@@ -58,7 +60,11 @@ export function DashboardPage(): JSX.Element {
         ...data.weeklyRecovery,
       }}
       revokeAllPending={data.revokeAllMutation.isPending}
-      onRevokeAll={(reportId) => data.revokeAllMutation.mutate({ reportId })}
+      revokeAllFailure={mutationFailure(data.revokeAllMutation.error, t("actions.revokeAllFailed"))}
+      onRevokeAll={(reportId, onSuccess) =>
+        data.revokeAllMutation.mutate({ reportId }, { onSuccess })
+      }
+      onClearRevokeAllFailure={data.revokeAllMutation.reset}
       onRefreshDashboard={() => void data.refreshDashboardData()}
     />
   );

@@ -69,15 +69,20 @@ vi.mock("../../../shared/lib/trpc/trpc-context", () => ({
 vi.mock("../../../shared/ui/dialogs/confirmation-dialog", () => ({
   ConfirmationDialog: ({
     open,
+    failure,
     onConfirm,
   }: {
     readonly open: boolean;
+    readonly failure?: string;
     readonly onConfirm: () => void;
   }) =>
     open ? (
-      <button type="button" onClick={onConfirm}>
-        Confirm revoke
-      </button>
+      <>
+        <button type="button" onClick={onConfirm}>
+          Confirm revoke
+        </button>
+        <p role="alert">{failure}</p>
+      </>
     ) : null,
 }));
 
@@ -93,17 +98,27 @@ interface MockMutationOptions {
 }
 
 interface MutationCallbacks {
-  readonly onSuccess: (result: unknown) => void;
-  readonly onError: (error: Error) => void;
+  readonly onSuccess?: (result: unknown) => void;
+  readonly onError?: (error: Error) => void;
 }
 
 function callbacksFor(
   configuration: MockMutationOptions,
   callOptions?: MutationCallbacks,
-): MutationCallbacks {
-  const callbacks = callOptions ?? configuration.options;
-  if (!callbacks) throw new Error("Mutation callbacks are required");
-  return callbacks;
+): Required<MutationCallbacks> {
+  const { options } = configuration;
+  if (!options && !callOptions) throw new Error("Mutation callbacks are required");
+  // TanStack runs the hook-level callback first, then the call-level one.
+  return {
+    onSuccess: (result) => {
+      options?.onSuccess?.(result);
+      callOptions?.onSuccess?.(result);
+    },
+    onError: (error) => {
+      options?.onError?.(error);
+      callOptions?.onError?.(error);
+    },
+  };
 }
 
 function mutationResult(kind: MockMutationOptions["kind"]): unknown {
@@ -121,6 +136,7 @@ beforeEach(() => {
       const result = mutationResult(configuration.kind);
       callbacksFor(configuration, callOptions).onSuccess(result);
     },
+    reset: vi.fn(),
   }));
 });
 
@@ -333,14 +349,27 @@ describe("dashboard queue mutation transitions", () => {
     expect(invalidateLeadHistory).toHaveBeenCalledTimes(1);
     expect(invalidateSubmissionDashboard).toHaveBeenCalledTimes(1);
     expect(onMutated).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Confirm revoke" })).not.toBeInTheDocument();
   });
 
-  it("shows the revoke action copy without transport detail on a network failure", () => {
-    useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
+  it.each([
+    [
+      "the action copy without transport detail",
+      "Failed to fetch",
+      "Failed to revoke Alice Lead's submission",
+    ],
+    [
+      "a curated server message",
+      "Only submitted sections can be revoked.",
+      "Only submitted sections can be revoked.",
+    ],
+  ])("keeps a failed revoke in its dialog with %s", (_case, message, shown) => {
+    useMutationMock.mockReturnValue({
       isPending: false,
-      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
-        callbacksFor(configuration, callOptions).onError(new Error("Failed to fetch")),
-    }));
+      error: new Error(message),
+      mutate,
+      reset: vi.fn(),
+    });
     render(
       <RevokeLeadButton
         reportSectionId="30000000-0000-4000-8000-000000000001"
@@ -350,31 +379,8 @@ describe("dashboard queue mutation transitions", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /revoke alice/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
 
-    expect(toastError).toHaveBeenCalledWith("Failed to revoke Alice Lead's submission");
-    expect(toastError).not.toHaveBeenCalledWith(expect.stringContaining("Failed to fetch"));
-  });
-
-  it("keeps a curated server message on revoke failure", () => {
-    useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
-      isPending: false,
-      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
-        callbacksFor(configuration, callOptions).onError(
-          new Error("Only submitted sections can be revoked."),
-        ),
-    }));
-    render(
-      <RevokeLeadButton
-        reportSectionId="30000000-0000-4000-8000-000000000001"
-        leadName="Alice Lead"
-        onMutated={vi.fn()}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /revoke alice/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
-
-    expect(toastError).toHaveBeenCalledWith("Only submitted sections can be revoked.");
+    expect(screen.getByRole("alert")).toHaveTextContent(shown);
+    expect(toastError).not.toHaveBeenCalled();
   });
 });

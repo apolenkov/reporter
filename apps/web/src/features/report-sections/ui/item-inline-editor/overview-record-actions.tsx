@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Trash2,
 } from "lucide-react";
-import type { RefObject } from "react";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
@@ -59,7 +58,6 @@ export function PanelActions({
   openDiscussion,
   moveReason,
   dirty,
-  actionRow,
   deletion,
   cancel,
   save,
@@ -67,7 +65,6 @@ export function PanelActions({
   details,
 }: Pick<PanelProps, "item" | "editor" | "openDiscussion" | "moveReason"> & {
   dirty: boolean;
-  actionRow: RefObject<HTMLDivElement | null>;
   deletion: string | undefined;
   cancel: () => void;
   save: () => void;
@@ -77,7 +74,7 @@ export function PanelActions({
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
-    <div ref={actionRow} className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       <RecordAction
         label={t("sh.dc2", { count: item.comments.length })}
         Icon={MessageSquare}

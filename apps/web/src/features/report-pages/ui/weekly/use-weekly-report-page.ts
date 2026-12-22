@@ -40,8 +40,9 @@ interface WeeklyReportPageHandlers {
   readonly setReviewMode: (next: ReviewMode) => void;
   readonly publish: (onSuccess: () => void) => void;
   readonly reopen: (onSuccess: () => void) => void;
-  readonly archive: () => void;
+  readonly archive: (onSuccess: () => void) => void;
   readonly restore: () => void;
+  readonly clearFailures: () => void;
 }
 
 interface WeeklyReportPageMutationState {
@@ -51,6 +52,8 @@ interface WeeklyReportPageMutationState {
   readonly isLifecyclePending: boolean;
   readonly archiveLabel: string;
   readonly restoreLabel: string;
+  readonly publishOrReopenFailure: string | undefined;
+  readonly archiveFailure: string | undefined;
 }
 
 export type WeeklyReportPageState =
@@ -173,8 +176,9 @@ function readyState({
       setReviewMode,
       publish: (onSuccess) => mutations.publish(view.reportId, onSuccess),
       reopen: (onSuccess) => mutations.reopen(view.reportId, onSuccess),
-      archive: () => mutations.archive(view.reportId),
+      archive: (onSuccess) => mutations.archive(view.reportId, onSuccess),
       restore: () => mutations.restore(view.reportId),
+      clearFailures: mutations.clearFailures,
     },
     mutationState: {
       isLifecyclePending:
@@ -183,6 +187,8 @@ function readyState({
         mutations.isRestorePending,
       archiveLabel: mutations.isArchivePending ? t("shell.archiving") : t("shell.archive"),
       restoreLabel: mutations.isRestorePending ? t("shell.restoring") : t("shell.restore"),
+      publishOrReopenFailure: mutations.publishOrReopenFailure,
+      archiveFailure: mutations.archiveFailure,
     },
   };
 }

@@ -1,31 +1,70 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
 import { PublishLockButton } from "../publish-lock-button";
 
-it("drops focus to the page when eligibility is lost under an open confirmation", async () => {
-  const onPublish = vi.fn();
-  const control = (canPublish: boolean) => (
+function control(
+  props: {
+    readonly canPublish?: boolean;
+    readonly isPending?: boolean;
+    readonly periodStatus?: "open" | "published";
+  } = {},
+) {
+  return (
     <PublishLockButton
       pendingCount={0}
       totalLeads={6}
-      periodStatus="open"
-      onPublish={onPublish}
+      periodStatus={props.periodStatus ?? "open"}
+      onPublish={vi.fn()}
       onReopen={vi.fn()}
-      canPublish={canPublish}
+      canPublish={props.canPublish ?? true}
+      isPending={props.isPending ?? false}
     />
   );
-  const { rerender } = render(control(true));
-  await userEvent.click(screen.getByRole("button", { name: "Publish & lock" }));
-  expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+}
 
-  rerender(control(false));
+it("returns focus to the publish control when eligibility is lost", async () => {
+  const { rerender } = render(control());
+  await userEvent.click(screen.getByRole("button", { name: "Publish & lock" }));
+
+  rerender(control({ canPublish: false }));
 
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  expect(document.body).toHaveFocus();
-  expect(onPublish).not.toHaveBeenCalled();
+  const trigger = screen.getByRole("button", { name: "Nothing to publish" });
+  expect(trigger).toHaveAttribute("aria-disabled", "true");
+  await waitFor(() => expect(trigger).toHaveFocus());
+  await userEvent.click(trigger);
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+});
+
+it("keeps a sent confirmation open when eligibility is lost before the answer", async () => {
+  const { rerender } = render(control());
+  await userEvent.click(screen.getByRole("button", { name: "Publish & lock" }));
+  await userEvent.click(screen.getByRole("button", { name: "Publish anyway" }));
+
+  rerender(control({ canPublish: false, isPending: true }));
+
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Publishing…" })).toBeDisabled();
+});
+
+it("does not reopen the publish confirmation after someone else published", async () => {
+  const { rerender } = render(control());
+  await userEvent.click(screen.getByRole("button", { name: "Publish & lock" }));
+
+  rerender(control({ periodStatus: "published" }));
+  rerender(control());
+
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+});
+
+it("does not promise that reopening a period can be reversed", async () => {
+  render(control({ periodStatus: "published" }));
+  await userEvent.click(screen.getByRole("button", { name: "Reopen period" }));
+
+  expect(screen.getByRole("alertdialog")).not.toHaveTextContent("can be reversed");
 });

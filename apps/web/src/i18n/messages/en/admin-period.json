@@ -78,17 +78,18 @@
     "deadlineAfterEnd": "Deadline cannot be after period end."
   },
   "confirm": {
-    "publishTitle": "Publish this period?",
-    "publishDescription": "{label} ({range}) will be published immediately, without waiting for the deadline. Reporters can no longer edit this period.",
-    "publishLabel": "Publish",
     "publishPending": "Publishing…",
     "reopenTitle": "Reopen this period?",
-    "reopenDescription": "The published report will be unlocked. Reporters will be able to edit their sections again. Sections they already submitted return to draft and must be submitted again. The current published version will be replaced when you publish again.",
+    "reopenDescription": "The published report will be unlocked and reporters can edit their sections again. Submitted sections return to draft. Earlier submissions are not restored: sections must be submitted again. The current published version will be replaced when you publish again.",
     "reopenLabel": "Reopen",
     "reopenPending": "Reopening…",
     "deleteTitle": "Delete period?",
     "deleteDescription": "{label} ({range}) will be permanently deleted with all its draft sections. This action cannot be undone.",
-    "deletePending": "Deleting…"
+    "deletePending": "Deleting…",
+    "archiveTitle": "Archive this report?",
+    "archiveDescription": "The report leaves the active lists and stays available in the archive. You can restore it from there.",
+    "archiveLabel": "Archive",
+    "archivePending": "Archiving…"
   },
   "publishLock": {
     "requirementHint": "Publish requires at least one submitted section.",
@@ -96,16 +97,23 @@
     "reopenTitle": "Reopen this period?",
     "reopenPreview": "The published report will be unlocked.",
     "reopenSubtitle": "Reporters can edit their sections again. Sections they already submitted return to draft and must be submitted again.",
-    "reopenConsequence": "The current published version will be replaced when you publish again.",
+    "reopenConsequence": "Earlier submissions are not restored. The current published version will be replaced when you publish again.",
     "reopenConfirm": "Reopen",
     "publishTitle": "Publish & lock report?",
-    "publishPendingPreview": "{pendingCount} of {totalLeads} reporters haven't submitted yet.",
-    "publishAllPreview": "All {totalLeads} reporters have submitted. The report is ready to publish.",
-    "publishPendingSubtitle": "Their sections will appear empty in the published report.",
-    "publishConsequence": "Reporters can no longer edit this period.",
+    "publishPendingSubtitle": "Sections that were not submitted will appear empty in the published report.",
+    "publishConsequence": "The report is published immediately. Reporters can no longer edit this period.",
     "publishAnyway": "Publish anyway",
     "publishAndLock": "Publish & lock",
-    "nothingToPublish": "Nothing to publish"
+    "nothingToPublish": "Nothing to publish",
+    "readinessTitle": "Readiness across all groups",
+    "readinessSubmitted": "Submitted",
+    "readinessApproved": "Approved",
+    "readinessRequests": "Reopen requests",
+    "readinessOf": "{count} of {total}",
+    "readinessRequestsNote": "Publishing does not close reopen requests.",
+    "readinessLoading": "Loading readiness…",
+    "readinessError": "Readiness could not be loaded. You cannot publish from here without it.",
+    "readinessReload": "Load again"
   },
   "history": {
     "emptyArchive": "No report history yet.",

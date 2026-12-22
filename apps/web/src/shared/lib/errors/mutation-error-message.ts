@@ -35,6 +35,11 @@ export function mutationErrorMessage(error: unknown, actionFailure: string): str
   return error.message;
 }
 
+// The reason a confirmed action failed, for the dialog that stays open with it.
+export function mutationFailure(error: unknown, actionFailure: string): string | undefined {
+  return error ? mutationErrorMessage(error, actionFailure) : undefined;
+}
+
 export function toastMutationError(fallbackMessage: string) {
   return (error: unknown): void => {
     toast.error(mutationErrorMessage(error, fallbackMessage));

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -55,19 +55,46 @@ function renderUsers() {
   return expectDefined(captured["admin.deactivateUser"]);
 }
 
-describe("UsersTab: deactivating a user", () => {
+describe("UsersTab: deactivating a user asks first", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("sends the request from the first click, without a confirmation", async () => {
+  it("names the user and sends the request only after confirmation", async () => {
     const deactivate = renderUsers();
     deactivate.mutationFn.mockResolvedValue({ success: true });
 
     await userEvent.click(screen.getByRole("button", { name: "Deactivate Ivanova Alice" }));
 
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent(USER.name);
+    expect(deactivate.mutationFn).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Deactivate" }));
     await waitFor(() => expect(deactivate.mutationFn).toHaveBeenCalledOnce());
     expect(deactivate.calls[0]).toEqual({ userId: USER.id });
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+
+  it("returns focus to the row action after Cancel", async () => {
+    const deactivate = renderUsers();
+    const trigger = screen.getByRole("button", { name: "Deactivate Ivanova Alice" });
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(deactivate.mutationFn).not.toHaveBeenCalled();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it("keeps the dialog open with the reason when the server refuses", async () => {
+    const deactivate = renderUsers();
+    deactivate.mutationFn.mockRejectedValue(new Error("Last active admin"));
+    await userEvent.click(screen.getByRole("button", { name: "Deactivate Ivanova Alice" }));
+    const dialog = screen.getByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Deactivate" }));
+
+    expect(await within(dialog).findByRole("alert", {}, { timeout: 1000 })).toHaveTextContent(
+      "Last active admin",
+    );
+    expect(within(dialog).getByRole("button", { name: "Retry" })).toBeEnabled();
   });
 });

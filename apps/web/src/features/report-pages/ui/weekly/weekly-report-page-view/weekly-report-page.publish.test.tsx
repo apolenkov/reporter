@@ -1,9 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 
-import { onlineManager } from "@tanstack/react-query";
-import { act, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
@@ -79,7 +78,7 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
       name: /nothing to publish/i,
     });
 
-    expect(publishButton).toBeDisabled();
+    expect(publishButton).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("button", { name: /toggle all/i })).not.toBeInTheDocument();
     await userEvent.click(publishButton);
     expect(
@@ -101,16 +100,15 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     });
   });
 
-  it("shows a toast on publish error without invalidating", async () => {
+  it("shows a publish error in the dialog without invalidating", async () => {
     const { captured } = renderWeeklyReportPage(makeWeeklyReportData("open"));
     expectDefined(captured["period.publish"]).mutationFn.mockRejectedValue(new Error("Forbidden"));
 
     await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
     await confirmDialog(/publish & lock report/i);
 
-    await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("Forbidden");
-    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Forbidden");
+    expect(toastError).not.toHaveBeenCalled();
     expect(invalidatePeriodLifecycle).not.toHaveBeenCalled();
   });
 
@@ -123,42 +121,7 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
     await confirmDialog(/publish & lock report/i);
 
-    await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("Failed to publish period");
-    });
-  });
-
-  it("holds an offline publish without a dialog or an explanation, then sends it once", async () => {
-    onTestFinished(() => onlineManager.setOnline(true));
-    const { captured } = renderWeeklyReportPage(makeWeeklyReportData("open"));
-    const publishMutation = expectDefined(captured["period.publish"]);
-    publishMutation.mutationFn.mockResolvedValue(undefined);
-    const trigger = await screen.findByRole("button", { name: /publish & lock/i });
-    act(() => onlineManager.setOnline(false));
-
-    await userEvent.click(trigger);
-    await confirmDialog(/publish & lock report/i);
-
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(trigger).toBeDisabled();
-    expect(screen.queryByText(/offline|connection/i)).not.toBeInTheDocument();
-    expect(publishMutation.mutationFn).not.toHaveBeenCalled();
-
-    act(() => onlineManager.setOnline(true));
-    await waitFor(() => expect(publishMutation.mutationFn).toHaveBeenCalledOnce());
-  });
-
-  it("archives a published report from the first click, without a confirmation", async () => {
-    const { captured } = renderWeeklyReportPage(makeWeeklyReportData("published"));
-    const archive = expectDefined(captured["archive.archiveReport"]);
-    archive.mutationFn.mockResolvedValue(undefined);
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Move this report to the archive" }),
-    );
-
-    await waitFor(() => expect(archive.mutationFn).toHaveBeenCalledOnce());
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to publish period");
   });
 
   it("fires reopen with reportId when the period is published", async () => {

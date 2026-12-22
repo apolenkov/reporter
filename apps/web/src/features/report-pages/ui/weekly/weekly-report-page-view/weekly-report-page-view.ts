@@ -53,6 +53,8 @@ export interface WeeklyReportPageView {
   readonly showPublishHint: boolean;
   /** What publishing leaves out across every group; absent when the reader cannot publish. */
   readonly publicationOmissions: WeeklyReportReadModel["publicationOmissions"];
+  /** Approvals and pending return requests across every group, under the same condition. */
+  readonly publicationReadiness: WeeklyReportReadModel["publicationReadiness"];
   /** Unfinished risks and decisions left out of the sections on screen. */
   readonly shownRecordOmissions: WeeklyReportReadModel["recordOmissions"];
 }
@@ -209,6 +211,7 @@ export function buildWeeklyReportPageView(
     portfolio: view.portfolio,
     activitySections: reportData.leadSections,
     publicationOmissions: reportData.publicationOmissions,
+    publicationReadiness: reportData.publicationReadiness,
     shownRecordOmissions: reviewSurface.submittedOnly
       ? NOTHING_OMITTED
       : reportData.recordOmissions,

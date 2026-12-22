@@ -31,7 +31,9 @@ function PeriodLifecycleActions({ page }: { readonly page: ReadyWeeklyReportPage
         <ArchiveRestoreActions
           archived={page.archived}
           periodStatus={page.periodStatus}
+          periodLabel={page.periodLabel}
           onArchive={page.handlers.archive}
+          onClearFailure={page.handlers.clearFailures}
           onRestore={page.handlers.restore}
           mutationState={page.mutationState}
         />
@@ -52,7 +54,11 @@ function PeriodLifecycleActions({ page }: { readonly page: ReadyWeeklyReportPage
           onPublish={page.handlers.publish}
           onReopen={page.handlers.reopen}
           isPending={page.mutationState.isLifecyclePending}
+          failure={page.mutationState.publishOrReopenFailure}
+          onClearFailure={page.handlers.clearFailures}
           canPublish={page.canPublishReport}
+          periodLabel={page.periodLabel}
+          readiness={page.publicationReadiness}
           omittedRecordsNote={publishOmissionNote(page.publicationOmissions, locale)}
         />
       )}

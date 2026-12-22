@@ -3,6 +3,7 @@ import { toRecordOmission } from "@weeklyreport/report-persistence";
 import {
   buildPortfolioProductsFromSnapshotSections,
   computeReportProgress,
+  type PublicationReadiness,
   type PublishedReportSnapshot,
   type RecordOmissionSummary,
   type ReportProgress,
@@ -175,7 +176,13 @@ export function buildLiveResult(
     readonly crossGroup: WeeklyReportRepositoryResult["crossGroup"];
     readonly progress: ReportProgress;
     readonly activeDeadlineRuleId: string | null;
-    readonly publicationOmissions?: RecordOmissionSummary | undefined;
+    // Totals for the role that publishes; absent for every other reader.
+    readonly publication?:
+      | {
+          readonly publicationOmissions: RecordOmissionSummary;
+          readonly publicationReadiness: PublicationReadiness;
+        }
+      | undefined;
   },
 ): WeeklyReportRepositoryResult {
   const { crossGroup, progress, activeDeadlineRuleId } = summary;
@@ -205,9 +212,7 @@ export function buildLiveResult(
       escalations,
       // Counted from the same scoped rows `leadSections` is projected from.
       recordOmissions: summarizeRecordOmissions(report.sections.map(toRecordOmission)),
-      ...(summary.publicationOmissions === undefined
-        ? {}
-        : { publicationOmissions: summary.publicationOmissions }),
+      ...summary.publication,
     }),
     crossGroup,
   };

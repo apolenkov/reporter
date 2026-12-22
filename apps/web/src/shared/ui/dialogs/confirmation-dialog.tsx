@@ -10,6 +10,7 @@ import { LoaderCircle } from "lucide-react";
 import { type JSX, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { ConfirmationOutcome, useConfirmLabel } from "./confirmation-outcome";
 import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
 
 type ConfirmationDialogVariant = "default" | "destructive";
@@ -27,6 +28,10 @@ interface ConfirmationDialogProps {
   readonly pendingLabel?: string | undefined;
   readonly variant?: ConfirmationDialogVariant;
   readonly isPending?: boolean;
+  // Reason of the last failed attempt; the confirm action becomes Retry.
+  readonly failure?: string | undefined;
+  // The host cannot act yet, for example while the shown facts still load.
+  readonly confirmDisabled?: boolean | undefined;
   readonly testId?: string;
   readonly children?: React.ReactNode;
 }
@@ -39,6 +44,8 @@ function DialogActions({
   cancelLabel,
   isDestructive,
   isPending,
+  failure,
+  confirmDisabled = false,
   cancelRef,
 }: {
   readonly onClose: () => void;
@@ -48,10 +55,13 @@ function DialogActions({
   readonly cancelLabel: string;
   readonly isDestructive: boolean;
   readonly isPending: boolean;
+  readonly failure?: string | undefined;
+  readonly confirmDisabled?: boolean | undefined;
   readonly cancelRef: React.RefObject<HTMLButtonElement | null>;
 }) {
+  const confirm = useConfirmLabel({ confirmLabel, isPending, pendingLabel, failure });
   return (
-    <div className="mt-6 flex justify-end gap-3">
+    <div className="mt-6 flex flex-wrap justify-end gap-3">
       <button
         ref={cancelRef}
         type="button"
@@ -65,7 +75,7 @@ function DialogActions({
         type="button"
         data-interaction-effect="mutation-required"
         onClick={onConfirm}
-        disabled={isPending}
+        disabled={isPending || confirmDisabled}
         aria-busy={isPending || undefined}
         className={`btn-press inline-flex items-center justify-center gap-2 max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] px-4 py-2 font-[family-name:var(--font-sans)] text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           isDestructive
@@ -73,23 +83,14 @@ function DialogActions({
             : "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
         }`}
       >
-        {isPending && pendingLabel ? (
-          <>
-            <LoaderCircle
-              aria-hidden="true"
-              className="size-4 animate-spin motion-reduce:animate-none"
-            />
-            {pendingLabel}
-          </>
-        ) : (
-          confirmLabel
-        )}
+        {confirm.showSpinner ? (
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-4 animate-spin motion-reduce:animate-none"
+          />
+        ) : null}
+        {confirm.label}
       </button>
-      {isPending && pendingLabel ? (
-        <span className="sr-only" role="status" aria-live="polite">
-          {pendingLabel}
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -111,11 +112,16 @@ function ConfirmationBody({ title, description, children, ...actions }: Confirma
         </h3>
       </DialogTitle>
       <DialogDescription asChild>
-        <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">{description}</p>
+        <div className="mt-2 text-sm text-[var(--color-muted-foreground)]">{description}</div>
       </DialogDescription>
 
       {children && <div className="mt-3">{children}</div>}
 
+      <ConfirmationOutcome
+        isPending={actions.isPending}
+        pendingLabel={actions.pendingLabel}
+        failure={actions.failure}
+      />
       <DialogActions {...actions} />
     </>
   );
@@ -132,6 +138,8 @@ export function ConfirmationDialog({
   cancelLabel,
   variant = "default",
   isPending = false,
+  failure,
+  confirmDisabled,
   testId,
   restoreFocusRef,
   children,
@@ -157,7 +165,7 @@ export function ConfirmationDialog({
       <DialogContent
         ref={panelRef}
         showCloseButton={false}
-        className="animate-scale-in z-[var(--layer-dialog)] block w-full max-w-[calc(100%-2rem)] rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl sm:max-w-md"
+        className="animate-scale-in z-[var(--layer-dialog)] block max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl sm:max-w-md"
         overlayClassName="z-[var(--layer-dialog)] bg-[var(--color-overlay)]"
         overlayTestId={testId}
         initialFocusRef={isPending ? undefined : cancelRef}
@@ -183,6 +191,8 @@ export function ConfirmationDialog({
           cancelLabel={resolvedCancelLabel}
           isDestructive={variant === "destructive"}
           isPending={isPending}
+          failure={failure}
+          confirmDisabled={confirmDisabled}
           cancelRef={cancelRef}
         >
           {children}

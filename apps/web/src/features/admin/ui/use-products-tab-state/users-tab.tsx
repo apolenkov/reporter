@@ -38,7 +38,7 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
           deactivatePending={state.deactivatePending}
           activatePending={state.activatePending}
           onEdit={state.openEdit}
-          onDeactivate={state.deactivateUser}
+          onDeactivate={state.deactivation.request}
           onActivate={state.activateUser}
           onDelete={state.openDelete}
         />
@@ -63,6 +63,7 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
         open={state.deleteTarget !== null}
         title={t("users.deleteTitle")}
         preview={state.deleteTarget ? state.deleteTarget.name : ""}
+        subtitle={t("users.deleteBlockedHint")}
         reversible={false}
         confirmLabel={common("actions.delete")}
         isPending={state.deletePending}
@@ -71,8 +72,43 @@ export function UsersTab({ users, groups }: UsersTabProps): JSX.Element {
         triggerRef={state.deleteTriggerRef}
       />
 
+      <DeactivateUserDialog deactivation={state.deactivation} isPending={state.deactivatePending} />
+
       <GroupChangeDialog state={state} />
     </>
+  );
+}
+
+function DeactivateUserDialog({
+  deactivation,
+  isPending,
+}: {
+  readonly deactivation: ReturnType<typeof useUsersTabState>["deactivation"];
+  readonly isPending: boolean;
+}) {
+  const t = useTranslations("adminCore");
+  const { target } = deactivation;
+  if (!target) return null;
+  return (
+    <ConfirmationDialog
+      open
+      title={t("users.deactivateTitle")}
+      description={
+        <>
+          <p className="mb-1 font-semibold break-words text-[var(--color-foreground)]">
+            {target.name}
+          </p>
+          <p>{t("users.deactivateConsequence")}</p>
+        </>
+      }
+      confirmLabel={t("users.deactivate")}
+      pendingLabel={t("users.deactivating")}
+      variant="destructive"
+      isPending={isPending}
+      failure={deactivation.failure}
+      onConfirm={deactivation.confirm}
+      onClose={deactivation.cancel}
+    />
   );
 }
 

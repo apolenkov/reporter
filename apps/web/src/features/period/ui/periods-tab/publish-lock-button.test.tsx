@@ -89,7 +89,10 @@ describe("PublishLockButton", () => {
 
     rerender(control(false));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /nothing to publish/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /nothing to publish/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(onPublish).not.toHaveBeenCalled();
     rerender(control(true));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -112,18 +115,16 @@ describe("PublishLockButton", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
-    // Pick the dialog's confirm action — the only button labeled exactly "Publish & lock"
-    // inside the dialog (when pendingCount === 0).
     const dialog = screen.getByRole("alertdialog", {
       name: /publish & lock report/i,
     });
     const confirmBtn = dialog.querySelectorAll("button");
-    // Last button in dialog footer is the confirm one (label varies on pendingCount)
+    // The last button of the footer confirms; its label depends on the readiness.
     await userEvent.click(expectDefined(confirmBtn[confirmBtn.length - 1]));
     expect(onPublish).toHaveBeenCalledTimes(1);
   });
 
-  it("shows pending-leads warning copy when pendingCount > 0", async () => {
+  it("says what stays empty when some sections were not submitted", async () => {
     render(
       <PublishLockButton
         pendingCount={2}
@@ -134,7 +135,12 @@ describe("PublishLockButton", () => {
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: /publish & lock/i }));
-    expect(screen.getByText(/2 of 6 reporters/i)).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Submitted4 of 6");
+    expect(
+      screen.getByText(
+        "Sections that were not submitted will appear empty in the published report.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it('clicking "Reopen period" opens a confirmation dialog and only fires onReopen on confirm', async () => {
@@ -200,7 +206,7 @@ describe("PublishLockButton", () => {
     );
 
     const button = screen.getByRole("button", { name: /nothing to publish/i });
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(button);
     expect(
       screen.queryByRole("alertdialog", { name: /publish & lock report/i }),

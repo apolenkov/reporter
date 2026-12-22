@@ -26,12 +26,14 @@ function usePeriodDoneNotifier(): NotifyDone {
   };
 }
 
-// Reopen dismisses its confirmation only after the transition succeeds.
+// Publish, reopen and archive dismiss their confirmation only after the
+// transition succeeds; a failure is read from the mutation by the open dialog.
 function usePeriodStateMutations(
   notifyDone: NotifyDone,
   callbacks: {
     readonly onPublishSuccess: () => void;
     readonly onReopenSuccess: () => void;
+    readonly onArchiveSuccess: () => void;
   },
 ) {
   const t = useTranslations("leadPeriod");
@@ -41,19 +43,16 @@ function usePeriodStateMutations(
     publishMut: useMutation(
       trpc.period.publish.mutationOptions({
         onSuccess: notifyDone(t("errors.periodPublished"), callbacks.onPublishSuccess),
-        onError: notifyError,
       }),
     ),
     reopenMut: useMutation(
       trpc.period.reopen.mutationOptions({
         onSuccess: notifyDone(t("errors.periodReopened"), callbacks.onReopenSuccess),
-        onError: notifyError,
       }),
     ),
     archiveMut: useMutation(
       trpc.admin.archivePeriod.mutationOptions({
-        onSuccess: notifyDone(t("errors.periodArchived")),
-        onError: notifyError,
+        onSuccess: notifyDone(t("errors.periodArchived"), callbacks.onArchiveSuccess),
       }),
     ),
     unarchiveMut: useMutation(
@@ -112,6 +111,7 @@ interface PeriodMutationCallbacks {
   readonly onEditSuccess: () => void;
   readonly onPublishSuccess: () => void;
   readonly onReopenSuccess: () => void;
+  readonly onArchiveSuccess: () => void;
   readonly onDeleteSuccess: () => void;
 }
 
@@ -121,12 +121,14 @@ export function usePeriodMutations({
   onEditSuccess,
   onPublishSuccess,
   onReopenSuccess,
+  onArchiveSuccess,
   onDeleteSuccess,
 }: PeriodMutationCallbacks): PeriodMutations {
   const notifyDone = usePeriodDoneNotifier();
   const stateMutations = usePeriodStateMutations(notifyDone, {
     onPublishSuccess,
     onReopenSuccess,
+    onArchiveSuccess,
   });
   const recordMutations = usePeriodRecordMutations(
     notifyDone,

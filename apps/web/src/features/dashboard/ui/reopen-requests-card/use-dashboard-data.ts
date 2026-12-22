@@ -156,7 +156,6 @@ function useRevokeAllSubmitted() {
         invalidateLeadForm(queryClient, trpc);
         invalidateLeadHistory(queryClient, trpc);
       },
-      onError: (error) => toast.error(t("actions.revokeAllFailed", { message: error.message })),
     }),
   );
 }

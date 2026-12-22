@@ -100,7 +100,7 @@
     "placeholder": "e.g. Forgot to add the carry-over from last week…",
     "title": "Request reopen",
     "description": "Ask Head to unlock this section. A short note about what you need to change makes it easier to approve quickly.",
-    "footnote": "Once submitted, Head will see the request and either reopen the section or leave a note. You'll be notified by email.",
+    "footnote": "Head will see the request. Once it is approved, the section opens here for editing.",
     "sending": "Sending…",
     "send": "Send request"
   },
