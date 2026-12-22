@@ -203,8 +203,16 @@
 /* Pulsing red dot anchored to risk-summary chips so the eye is drawn to active
    blockers without the user having to read the label. The class lives beside
    the keyframes so reduced-motion users can receive a static risk signal. */
-.risk-pulse {
-  animation: risk-pulse 1.6s ease-in-out infinite;
+@layer components {
+  .risk-pulse {
+    animation: risk-pulse 1.6s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .risk-pulse {
+      animation: none;
+    }
+  }
 }
 
 @keyframes risk-pulse {
@@ -217,12 +225,6 @@
   50% {
     opacity: 0.55;
     transform: scale(1.4);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .risk-pulse {
-    animation: none;
   }
 }
 
@@ -246,6 +248,59 @@ body:has([data-slot="dialog-content"][data-state="open"])
   pointer-events: none;
 }
 
+@layer components {
+  .overview-week-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .overview-week-grid-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-record-trigger {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .overview-edit-cue {
+    display: grid;
+    place-items: center;
+    color: var(--color-muted-foreground);
+  }
+
+  .overview-edit-cue > * {
+    grid-area: 1 / 1;
+  }
+
+  .overview-edit-cue > span {
+    visibility: hidden;
+    font-size: 0.75rem;
+  }
+
+  .overview-record-detail-action {
+    position: absolute;
+    z-index: 1;
+    top: 0.125rem;
+    right: 0.25rem;
+    display: inline-flex;
+    min-height: 44px;
+    min-width: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    color: var(--color-primary);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* The overview rules below stay outside the layers on purpose: they hide lanes,
+   keep 44px targets and rewrap rows in narrow layouts, and must win over the
+   utility classes on the same elements. */
 .overview-table {
   container: overview / inline-size;
 }
@@ -264,16 +319,6 @@ body:has([data-slot="dialog-content"][data-state="open"])
   .overview-week-tabs {
     top: var(--sticky-toolbar-height, 3.75rem);
   }
-}
-
-.overview-week-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.overview-week-grid-two-col {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* The unit cards sit inside a p-3 panel and a 1px card border; inset the
@@ -331,52 +376,14 @@ body:has([data-slot="dialog-content"][data-state="open"])
   }
 }
 
-.overview-record-trigger {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.25rem;
-}
-
 .overview-table [data-overview-lineage-lane="previous"],
 .overview-table [data-overview-create-lane="previous"] {
   background-color: var(--color-surface-muted);
 }
 
-.overview-edit-cue {
-  display: grid;
-  place-items: center;
-  color: var(--color-muted-foreground);
-}
-
-.overview-edit-cue > * {
-  grid-area: 1 / 1;
-}
-
-.overview-edit-cue > span {
-  visibility: hidden;
-  font-size: 0.75rem;
-}
-
 .overview-record-trigger[data-editable="true"] > span:first-child {
   text-decoration: underline dotted var(--color-border-strong);
   text-underline-offset: 0.25em;
-}
-
-.overview-record-detail-action {
-  position: absolute;
-  z-index: 1;
-  top: 0.125rem;
-  right: 0.25rem;
-  display: inline-flex;
-  min-height: 44px;
-  min-width: 44px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  color: var(--color-primary);
-  opacity: 0;
-  pointer-events: none;
 }
 
 .overview-record:has([data-review-discussion]) .overview-record-detail-action {
