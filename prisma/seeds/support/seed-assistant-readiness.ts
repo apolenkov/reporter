@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { SEED_PROCESS_REFERENCE_DATE } from "./seed-periods/seed-reference-date.js";
 
-export type SeedReadinessTier = "full" | "demo";
+type SeedReadinessTier = "full" | "demo";
 
 function isTier(value: unknown): value is SeedReadinessTier {
   return typeof value === "string" && (value === "full" || value === "demo");

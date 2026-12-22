@@ -29,7 +29,7 @@ export const historyRowId = (tail: number): string =>
 
 const PUBLISHED_SECTION_ID_PREFIX = "a0000000-0000-4000-8000-";
 const PUBLISHED_SECTION_BASE_TAIL = 0x4_11;
-export const publishedSectionId = (leadIndex: number): string =>
+const publishedSectionId = (leadIndex: number): string =>
   `${PUBLISHED_SECTION_ID_PREFIX}${(PUBLISHED_SECTION_BASE_TAIL + leadIndex)
     .toString(HEX_RADIX)
     .padStart(UUID_TAIL_WIDTH, "0")}`;

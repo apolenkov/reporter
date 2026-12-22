@@ -1,9 +1,4 @@
-import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { join, resolve } from "node:path";
 
 import { ESLint, Linter } from "eslint";
 import tseslint from "typescript-eslint";
@@ -15,123 +10,31 @@ import { testSyntaxPlugin } from "../../eslint-config/rules/test-syntax.ts";
 
 const maxParamsRuleId = "weeklyreport/max-params";
 
-test("ESLint rejects new excess and requires pruning fixed budgets", async () => {
-  const repository = resolve(import.meta.dirname, "../..");
-  const eslint = new ESLint({ cwd: repository });
-  const production = (await eslint.calculateConfigForFile(
+test("the size budgets apply to production code, lint rules and test setup", async () => {
+  const eslint = new ESLint({ cwd: resolve(import.meta.dirname, "../..") });
+  const rulesOf = async (file: string) =>
+    ((await eslint.calculateConfigForFile(file)) as Linter.Config | undefined)?.rules;
+  const severity = (rule: Linter.RuleEntry | undefined) => (Array.isArray(rule) ? rule[0] : rule);
+
+  const production = await rulesOf(
     "apps/api/src/modules/reminders/reminders-2/reminders.service.ts",
-  )) as Linter.Config | undefined;
-  expect(production?.rules?.["max-lines-per-function"]).toEqual([
+  );
+  expect(production?.["max-lines-per-function"]).toEqual([
     2,
     { max: 80, skipBlankLines: true, skipComments: true },
   ]);
-  expect(production?.rules?.[maxParamsRuleId]).toEqual([2, 4]);
-  expect(production?.rules?.["max-depth"]).toEqual([2, 3]);
-  const nativeRule = production?.rules?.["max-params"];
-  expect(Array.isArray(nativeRule) ? nativeRule[0] : nativeRule).toBe(0);
+  expect(production?.[maxParamsRuleId]).toEqual([2, 4]);
+  expect(production?.["max-depth"]).toEqual([2, 3]);
+  expect(severity(production?.["max-params"])).toBe(0);
 
-  for (const file of [
-    "eslint-config/core.ts",
-    "scripts/gates/eslint-suppressions.test.ts",
-    "apps/api/src/test-utils/test-env/test-env.setup.ts",
-  ]) {
-    const config = (await eslint.calculateConfigForFile(file)) as Linter.Config | undefined;
-    expect(config?.rules?.[maxParamsRuleId]).toEqual([2, 4]);
-    const lengthRule = config?.rules?.["max-lines-per-function"];
-    expect(Array.isArray(lengthRule) ? lengthRule[0] : lengthRule).toBe(
-      file.endsWith(".test.ts") ? 0 : 2,
-    );
-  }
-
-  const manifest = JSON.parse(await readFile(join(repository, "package.json"), "utf8")) as {
-    scripts: Record<string, string>;
-  };
-  const normalFlags = manifest.scripts["lint:eslint"]?.includes("--pass-on-unpruned-suppressions")
-    ? ["--pass-on-unpruned-suppressions"]
-    : [];
-  const require = createRequire(import.meta.url);
-  const cli = join(dirname(require.resolve("eslint/package.json")), "bin/eslint.js");
-  const root = await mkdtemp(join(tmpdir(), "weeklyreport-eslint-suppressions-"));
-  const file = join(root, "existing.js");
-  const longFunction = (name: string, lines = 81) =>
-    `function ${name}() {\n${"void 0;\n".repeat(lines - 2)}}\n`;
-  const crowded = "function crowded(a,b,c,d,e) { return a; }\n";
-  const boundary = `${longFunction("boundary", 80)}function permitted(a,b,c,d) { return a; }\n`;
-  const existing = boundary + longFunction("existing") + crowded;
-
-  const lint = (expectedExit: number, flags: string[] = normalFlags) => {
-    const result = spawnSync(
-      process.execPath,
-      [cli, ".", "--max-warnings", "0", "--format", "json", ...flags],
-      { cwd: root, encoding: "utf8" },
-    );
-    expect(result.error).toBeUndefined();
-    expect(result.status, result.stderr).toBe(expectedExit);
-    if (expectedExit === 2) {
-      expect(result.stderr).toContain("--prune-suppressions");
-    }
-    const results = JSON.parse(result.stdout) as ESLint.LintResult[];
-    return results.flatMap((result) => result.messages.map(({ ruleId }) => ruleId));
-  };
-
-  try {
-    await writeFile(
-      join(root, "eslint.config.mjs"),
-      `import { maxParamsRule } from ${JSON.stringify(
-        pathToFileURL(join(repository, "eslint-config/max-params.ts")).href,
-      )};
-export default [{
-  plugins: { weeklyreport: { rules: { "max-params": maxParamsRule } } },
-  rules: ${JSON.stringify({
-    "max-lines-per-function": production?.rules?.["max-lines-per-function"],
-    [maxParamsRuleId]: production?.rules?.[maxParamsRuleId],
-    "no-var": production?.rules?.["no-var"],
-  })} }];`,
-    );
-    await writeFile(file, existing);
-    expect(
-      lint(0, ["--suppress-rule", "max-lines-per-function", "--suppress-rule", maxParamsRuleId]),
-    ).toEqual([]);
-    const suppressions = await readFile(join(root, "eslint-suppressions.json"), "utf8");
-    expect(JSON.parse(suppressions)).toEqual({
-      "existing.js": {
-        "max-lines-per-function": { count: 1 },
-        [maxParamsRuleId]: { count: 1 },
-      },
-    });
-    expect(lint(0)).toEqual([]);
-
-    for (const { source, errors } of [
-      {
-        source: existing + longFunction("excess"),
-        errors: ["max-lines-per-function", "max-lines-per-function"],
-      },
-      {
-        source: `${existing}function excess(a,b,c,d,e) { return a; }\n`,
-        errors: [maxParamsRuleId, maxParamsRuleId],
-      },
-      { source: `${existing}var unrelated = 0;\n`, errors: ["no-var"] },
-    ]) {
-      await writeFile(file, source);
-      expect(lint(1)).toEqual(errors);
-    }
-    await writeFile(file, boundary + crowded);
-    for (const baseline of [
-      suppressions,
-      JSON.stringify({ "existing.js": { [maxParamsRuleId]: { count: 2 } } }),
-    ]) {
-      await writeFile(join(root, "eslint-suppressions.json"), baseline);
-      expect(lint(2)).toEqual([]);
-      expect(await readFile(join(root, "eslint-suppressions.json"), "utf8")).toBe(baseline);
-      expect(lint(0, ["--prune-suppressions"])).toEqual([]);
-      expect(JSON.parse(await readFile(join(root, "eslint-suppressions.json"), "utf8"))).toEqual({
-        "existing.js": { [maxParamsRuleId]: { count: 1 } },
-      });
-      expect(lint(0)).toEqual([]);
-    }
-    expect(normalFlags).toEqual([]);
-  } finally {
-    await rm(root, { recursive: true, force: true });
+  for (const [file, lengthSeverity] of [
+    ["eslint-config/core.ts", 2],
+    ["scripts/gates/eslint-rules.test.ts", 0],
+    ["apps/api/src/test-utils/test-env/test-env.setup.ts", 2],
+  ] as const) {
+    const rules = await rulesOf(file);
+    expect(rules?.[maxParamsRuleId], file).toEqual([2, 4]);
+    expect(severity(rules?.["max-lines-per-function"]), file).toBe(lengthSeverity);
   }
 });
 

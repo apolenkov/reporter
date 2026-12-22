@@ -6,8 +6,10 @@
 
 ## Context
 
-[ADR 0025](0025-github-actions-runs-checks.md) brought the standard checks to
-GitHub. Vitest coverage and several supply-chain checks still required a local
+The repository moved from GitLab to GitHub on 2026-11-19, so there is no shared
+runner to protect, and format, lint, typecheck and test run on GitHub.
+`.gitlab-ci.yml` and `.gitlab/` remain only as the deployment pipeline for a
+GitLab-hosted installation. Vitest coverage and several supply-chain checks still required a local
 run. The [repository quality specification](../../openspec/specs/repository-quality/spec.md)
 defines the checks that public contributors should see on GitHub.
 
@@ -80,3 +82,7 @@ dispatch; it does not run on push or schedule.
 **2026-12-16:** The workflows `ci.yml`, `codeql.yml` and `scorecard.yml` now run only on manual dispatch (`workflow_dispatch`); pull requests, pushes to `main` and schedules no longer start them. The `pr-title.yml` workflow still runs on pull requests.
 
 **2026-12-19:** [ADR 0031](0031-pull-requests-run-a-light-check.md) adds the light `pr-checks.yml`, which runs on pull requests; the three workflows above keep their manual start.
+
+**2026-12-22:** `pr-checks.yml` starts by hand too; no workflow of this repository starts on a pull request.
+
+**2026-12-22:** [ADR 0032](0032-each-check-runs-in-one-place.md) removes `pr-checks.yml`; `ci.yml` keeps only what needs Docker or a database.

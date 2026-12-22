@@ -71,13 +71,9 @@ on the assembled batch: Prisma client generation (`db:generate`), `format:check`
 The canonical remote is [apolenkov/reporter](https://github.com/apolenkov/reporter)
 (`origin`). Work on a branch and open a pull request to `main`.
 
-The [pull request checks](.github/workflows/pr-checks.yml) run on every pull
-request and by hand (`gh workflow run pr-checks.yml`). In about two minutes they
-check formatting, file naming, folder structure, Node.js consistency, OpenSpec,
-the quick tests and the types of every project. They do not replace the full
-gate below. Dependabot proposes weekly, grouped updates of
-workflow actions and npm packages ([config](.github/dependabot.yml)); the
-packages it ignores stay on their line on purpose.
+Dependabot proposes weekly, grouped updates of
+workflow actions, container images and npm packages
+([config](.github/dependabot.yml)); the versions it ignores are held on purpose.
 
 The [CI workflow](.github/workflows/ci.yml) runs what needs Docker or a
 database, on manual dispatch (`gh workflow run ci.yml --ref <branch>`). Coverage

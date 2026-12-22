@@ -87,9 +87,6 @@ The scheme follows `prisma/models/report.prisma` and
 
 ## Quality
 
-[Pull request checks](.github/workflows/pr-checks.yml) run on every pull request
-and by hand (`gh workflow run pr-checks.yml`): formatting, naming, structure, the
-quick tests and type checking in about two minutes.
 [CI](.github/workflows/ci.yml) runs what needs Docker or a database, the jobs
 `coverage`, `browser-e2e` and `production-build`, on manual dispatch
 (`gh workflow run ci.yml`). The local hooks are described in [lefthook.yml](lefthook.yml).
@@ -117,7 +114,6 @@ wave on the workstation before the merge ([ADR 0032](docs/adr/0032-each-check-ru
 | Application build                                               | `pnpm build`                                         | CI `production-build`, locally before handoff                                 |
 | Four release images, not published                              | `pnpm images:build --no-push`                        | CI `production-build`                                                         |
 | Mutation tests of period transitions, 70% threshold             | `pnpm test:mutation`                                 | By hand, [Stryker config](apps/api/stryker.config.json)                       |
-| Light gate for every pull request                               | [PR checks](.github/workflows/pr-checks.yml)         | Every pull request, manual run (`gh workflow run pr-checks.yml`)              |
 | Static analysis of JavaScript and TypeScript                    | [CodeQL](.github/workflows/codeql.yml)               | Manual run (`gh workflow run codeql.yml`)                                     |
 | Repository settings and practices                               | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Manual run (`gh workflow run scorecard.yml`)                                  |
 

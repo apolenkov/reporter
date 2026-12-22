@@ -12,7 +12,7 @@ lead edit form.
 
 ### Requirement: Double-click opens the record editor on own slide rows
 
-The lead slide grid (`SlideArticle` on `/lead/report/[id]?mode=slides`) MUST open an edit dialog for the underlying record when the author double-clicks an editable own item, risk, or decision row, or activates its explicit Edit action after expanding the prose. The Edit action MUST be keyboard reachable and support Enter and Space. Click, Enter and Space on the prose itself MUST change only its reading disclosure, as specified in `lead-slide-by-product-grid`. The dialog MUST be pre-filled with the record's current values and reuse the lead form's field editors and existing tRPC save mutations -- the system MUST NOT introduce new write endpoints for this surface.
+The lead slide grid (`SlideArticle` on `/reporter/report/[id]?mode=slides`) MUST open an edit dialog for the underlying record when the author double-clicks an editable own item, risk, or decision row, or activates its explicit Edit action after expanding the prose. The Edit action MUST be keyboard reachable and support Enter and Space. Click, Enter and Space on the prose itself MUST change only its reading disclosure, as specified in `lead-slide-by-product-grid`. The dialog MUST be pre-filled with the record's current values and reuse the lead form's field editors and existing tRPC save mutations -- the system MUST NOT introduce new write endpoints for this surface.
 
 #### Scenario: Author edits an item from the slide
 

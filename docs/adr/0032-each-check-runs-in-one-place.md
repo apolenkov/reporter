@@ -23,5 +23,4 @@ the same format, lint, type and test checks again. Both cost tens of minutes for
 
 A pull request no longer shows a GitHub result for format, lint, types or unit tests; the evidence is the recorded
 `check:full` run. A change to a shared root file runs no package tests on push; the full run covers it.
-`pr-checks.yml` stays manual and is not part of the merge gate. This replaces the "full set runs through CI" part of
-ADR 0031 and the `pnpm build` step of the CI job in ADR 0027.
+`pr-checks.yml` repeated the workstation checks and is deleted. This replaces ADR 0031, and the `pnpm build` step of the CI job in ADR 0027.

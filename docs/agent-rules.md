@@ -163,9 +163,7 @@ GitLab to GitHub on 2026-11-19; its history has been in this repository since
 2026-11-24. Work on a branch and open a pull request to `main`; merge after
 review, `pnpm check:full` and a green `ci.yml` run on the head commit, then delete
 the branch. Local gates and the
-pre-push hook still run and are never bypassed. Pull requests run the
-light [pr-checks.yml](../.github/workflows/pr-checks.yml)
-([ADR 0031](adr/0031-pull-requests-run-a-light-check.md)); CI runs the
+pre-push hook still run and are never bypassed. CI runs the
 jobs in [ci.yml](../.github/workflows/ci.yml) on manual dispatch
 (`gh workflow run ci.yml`) ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)). Tie local checks, independent review and the merged pull request to
 their actual SHA and keep those evidence layers distinct. Report

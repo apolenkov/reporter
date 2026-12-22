@@ -21,7 +21,7 @@ after deterministic reproduction or reviewed product evidence.
 
 ### Requirement: Lead browser regression has a complete source-bound capability inventory
 
-The Lead browser regression for `/lead/report/:reportId` MUST have a tracked
+The Lead browser regression for `/reporter/report/:reportId` MUST have a tracked
 capability inventory that maps every Lead-visible form action, conditional
 control and read-only state to its current source and named browser test.
 An uncovered capability MUST state its reason and MUST NOT be counted as

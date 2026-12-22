@@ -9,7 +9,7 @@ import {
   parseLoopbackHost,
 } from "./e2e-destructive-target.js";
 
-export const E2E_REDIS_DB = "15" as const;
+const E2E_REDIS_DB = "15" as const;
 
 export interface E2eRedisTarget {
   readonly host: string;

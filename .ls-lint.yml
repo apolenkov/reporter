@@ -1,4 +1,4 @@
-# File and directory naming: kebab-case (workspace TS standard, TASK-1389).
+# File and directory naming: kebab-case (shared TypeScript standard).
 # Tests are named *.test.ts / *.test.tsx. Wildcard sub-extension keys cover every
 # number of dot-separated suffix segments used in the tree; the checked part is the
 # kebab-case base before the first dot. Next.js route groups (group) and dynamic
