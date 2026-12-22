@@ -41,7 +41,9 @@
     "deadlineDaysHours": "{days} дн. {hours} ч",
     "deadlineHours": "{hours} ч",
     "risksAndBlockers": "Риски и блокеры",
-    "risksAria": "Риски: заблокировано {blocked}, под риском {atRisk}, {decisions, plural, one {# решение} few {# решения} many {# решений} other {# решений}}",
+    "risksAria": "Риски: заблокировано {blocked}, под риском {atRisk}, {decisions, plural, one {# решение} few {# решения} many {# решений} other {# решений}}. {scope}",
+    "issueScope": "{issues, plural, =0 {Проблем нет} one {# проблема в {products, plural, one {# продукте} other {# продуктах}}} few {# проблемы в {products, plural, one {# продукте} other {# продуктах}}} many {# проблем в {products, plural, one {# продукте} other {# продуктах}}} other {# проблем в {products, plural, one {# продукте} other {# продуктах}}}}",
+    "issueScopeWithDrafts": "{issues, plural, =0 {Проблем нет} one {# проблема в {products, plural, one {# продукте} other {# продуктах}}} few {# проблемы в {products, plural, one {# продукте} other {# продуктах}}} many {# проблем в {products, plural, one {# продукте} other {# продуктах}}} other {# проблем в {products, plural, one {# продукте} other {# продуктах}}}}, с учётом черновиков",
     "blockedShort": "заблокировано",
     "atRiskShort": "под риском",
     "decisionsUnit": "{count, plural, one {решение} few {решения} many {решений} other {решений}}"
@@ -91,7 +93,7 @@
     "noEditsYet": "Правок пока нет",
     "notSubmitted": "Не отправлено",
     "freshnessWithAttention": "{freshness} · Требует внимания",
-    "contentSummary": "{count, plural, one {# запись} few {# записи} many {# записей} other {# записей}} · {attention}",
+    "contentSummary": "{count, plural, one {# запись} few {# записи} many {# записей} other {# записей}} · Продукты: {attention}",
     "details": "Подробнее",
     "less": "Скрыть",
     "detailsFor": "Подробнее: {name}",
@@ -115,7 +117,7 @@
       "lastEdit": "Последняя правка",
       "submitted": "Отправлено",
       "review": "Проверка",
-      "attention": "Статус",
+      "attention": "Худший статус продукта в разделе",
       "reviewValue": "{reviewLabel} · {count, plural, one {# итог проверки} few {# итога проверки} many {# итогов проверки} other {# итогов проверки}}"
     }
   },

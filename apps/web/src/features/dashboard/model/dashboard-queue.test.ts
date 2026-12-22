@@ -66,6 +66,21 @@ describe("dashboard risk KPI", () => {
 
     expect(blockedAtRisk).toHaveLength(2);
     expect([kpi.blockedCount, kpi.atRiskCount]).toEqual([1, 1]);
+    expect(kpi.issueProductCount).toBe(1);
+  });
+
+  it.each([
+    ["submitted", false],
+    ["draft", true],
+  ] as const)("says whether a %s section brings drafts into the counts", (status, expected) => {
+    const { kpi } = mapWeeklyDashboardData({
+      weeklyReport: queueReport([
+        queueSection(queueLeadId(1), "Alex Lead", "submitted"),
+        queueSection(queueLeadId(2), "Dana Lead", status),
+      ]),
+    });
+
+    expect(kpi.includesDrafts).toBe(expected);
   });
 });
 
@@ -175,7 +190,47 @@ describe("dashboard lead queue", () => {
       priorityCount: 1,
       activityCount: 0,
     });
-    expect(contentSummary(lead)).toBe("1 record · No signal");
+    expect(contentSummary(lead)).toBe("1 record · Products: No signal");
+  });
+
+  it("keeps a co-author's blocker of a shared product off the other lead's row", () => {
+    const productId = "40000000-0000-4000-8000-000000000001";
+    const healthy = queueReviewRow(queueLeadId(1), "Holly Healthy");
+    const blocked = queueReviewRow(queueLeadId(2), "Blake Blocked");
+    const section = (row: typeof healthy, trafficLight: "green" | "red") => ({
+      ...queueSection(row.leadId, row.leadName, "submitted"),
+      projects: [
+        {
+          projectId: productId,
+          projectName: "Shared product",
+          trafficLight,
+          ownedStages: [],
+          stageSet: [],
+          ownerGroupId: null,
+        },
+      ],
+    });
+    const mapped = mapReviewDashboardData({
+      review: [healthy, blocked],
+      weeklyReport: {
+        ...queueReport([section(healthy, "green"), section(blocked, "red")]),
+        portfolioOverview: [
+          {
+            productId,
+            productName: "Shared product",
+            worstStatus: "red",
+            stageCount: 1,
+            leadIds: [healthy.leadId, blocked.leadId],
+            leadNames: [healthy.leadName, blocked.leadName],
+          },
+        ],
+      },
+      now: QUEUE_NOW,
+    });
+
+    expect(
+      Object.fromEntries(mapped.leads.map(({ id, attentionLabel }) => [id, attentionLabel])),
+    ).toEqual({ [healthy.leadId]: "On track", [blocked.leadId]: "Blocked" });
   });
 
   it("joins scoped identity, weekly review state, and activity freshness once", () => {

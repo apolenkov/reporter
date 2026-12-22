@@ -105,15 +105,19 @@ function RiskStat({
 const RISKS_CARD_CLASS = `${KPI_CARD_CLASS} sm:col-span-2 lg:col-span-1`;
 
 function RisksCard({
-  blockedCount,
-  atRiskCount,
-  decisionCount,
+  data,
 }: {
-  readonly blockedCount: number;
-  readonly atRiskCount: number;
-  readonly decisionCount: number;
+  readonly data: Pick<
+    KpiData,
+    "blockedCount" | "atRiskCount" | "issueProductCount" | "includesDrafts" | "decisionCount"
+  >;
 }) {
   const t = useTranslations("headDashboard");
+  const { blockedCount, atRiskCount, issueProductCount, includesDrafts, decisionCount } = data;
+  const scope = t(includesDrafts ? "kpi.issueScopeWithDrafts" : "kpi.issueScope", {
+    issues: blockedCount + atRiskCount,
+    products: issueProductCount,
+  });
   return (
     <section
       className={RISKS_CARD_CLASS}
@@ -122,6 +126,7 @@ function RisksCard({
         blocked: blockedCount,
         atRisk: atRiskCount,
         decisions: decisionCount,
+        scope,
       })}
     >
       <div className="min-w-0">
@@ -143,6 +148,7 @@ function RisksCard({
             label={t("kpi.decisionsUnit", { count: decisionCount })}
           />
         </div>
+        <p className="mt-0.5 text-xs text-[var(--color-muted-foreground)]">{scope}</p>
       </div>
     </section>
   );
@@ -158,11 +164,7 @@ export function KpiCards({ data }: KpiCardsProps): JSX.Element {
         pendingCount={data.pendingCount}
       />
       <DeadlineCard deadlineLabel={data.deadlineLabel} deadlineTime={data.deadlineTime} />
-      <RisksCard
-        blockedCount={data.blockedCount}
-        atRiskCount={data.atRiskCount}
-        decisionCount={data.decisionCount}
-      />
+      <RisksCard data={data} />
     </div>
   );
 }

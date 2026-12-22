@@ -7,7 +7,7 @@
 - [x] 2.1 Live Portfolio Overview lists every delivered product; a foreign section stays out.
 - [x] 2.2 History carries products without a status.
 - [x] 2.3 The red roll-up is worded by the reading surface.
-- [ ] 2.4 The dashboard names units, selection and the lead's own status.
+- [x] 2.4 The dashboard names units, selection and the lead's own status.
 
 ## 3. Acceptance
 

@@ -14,6 +14,9 @@ export interface KpiData {
   readonly deadlineTime: string;
   readonly blockedCount: number;
   readonly atRiskCount: number;
+  readonly issueProductCount: number;
+  // The counts cover draft sections as well as submitted ones.
+  readonly includesDrafts: boolean;
   readonly decisionCount: number;
 }
 
@@ -77,6 +80,8 @@ export function buildKpiData(
     deadlineTime,
     blockedCount,
     atRiskCount,
+    issueProductCount: new Set(blockedAtRisk.map(({ productId }) => productId)).size,
+    includesDrafts: weeklyReport.leadSections.some(({ status }) => status === "draft"),
     decisionCount,
   };
 }
