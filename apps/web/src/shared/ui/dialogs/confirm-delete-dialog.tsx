@@ -179,9 +179,7 @@ function ConfirmDeleteBody({
   return (
     <>
       <DialogTitle asChild>
-        <h3 className="font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]">
-          {title}
-        </h3>
+        <h3 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h3>
       </DialogTitle>
 
       {/* C5243: every shown risk context belongs to the description, so the
@@ -196,15 +194,15 @@ function ConfirmDeleteBody({
           </p>
 
           {subtitle && (
-            <p className="mt-2 text-[12px] text-[var(--color-muted-foreground)]">{subtitle}</p>
+            <p className="mt-2 text-compact text-[var(--color-muted-foreground)]">{subtitle}</p>
           )}
 
           {consequence && (
-            <p className="mt-3 text-[12px] text-[var(--color-destructive)]">{consequence}</p>
+            <p className="mt-3 text-compact text-[var(--color-destructive)]">{consequence}</p>
           )}
 
           {showReversibility ? (
-            <p className="mt-4 text-xs text-[var(--color-muted-foreground)]">
+            <p className="mt-4 text-compact text-[var(--color-muted-foreground)]">
               {reversible ? t("shared.dialogs.reversible") : t("shared.dialogs.irreversible")}
             </p>
           ) : null}

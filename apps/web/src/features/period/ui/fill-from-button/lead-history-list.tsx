@@ -28,7 +28,7 @@ function TrafficDot({
   return (
     <span
       role="img"
-      className="inline-flex h-7 min-w-12 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] px-2 text-[12px] font-semibold text-[var(--color-foreground)]"
+      className="inline-flex h-7 min-w-12 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] px-2 text-xs font-semibold text-[var(--color-foreground)]"
       aria-label={t("historyList.trafficLabel", { label, count })}
       title={t("historyList.trafficLabel", { label, count })}
     >
@@ -114,7 +114,7 @@ function TimelineRow({
   readonly muted?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 items-center justify-between gap-3 text-[12px]">
+    <div className="flex min-w-0 items-center justify-between gap-3 text-xs">
       <span className="shrink-0 text-[var(--color-muted-foreground)]">{label}</span>
       <span
         title={title ?? undefined}
@@ -193,7 +193,7 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
       }}
     >
       <div className="mb-3 flex items-center justify-between">
-        <span className="font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
+        <span className="text-base font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
           {joinPeriodLabel(entry.weekLabel, entry.dateRange, locale)}
         </span>
         <StatusBadge status={entry.archived ? "archived" : entry.status} />
@@ -228,7 +228,7 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
         )}
       </div>
 
-      <p className="mt-3 line-clamp-3 text-[13px] leading-5 text-[var(--color-muted-foreground)]">
+      <p className="mt-3 line-clamp-3 text-compact leading-5 text-[var(--color-muted-foreground)]">
         {buildHistorySummary(entry, t)}
       </p>
 

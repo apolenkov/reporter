@@ -5,10 +5,10 @@
 
 ## 2. Web
 
-- [ ] 2.1 Shared components, admin, organization, dashboard, review, period, report and slide screens use the scale.
+- [x] 2.1 Shared components, admin, organization, dashboard, review, period, report and slide screens use the scale.
 - [x] 2.2 Counters use proportional figures.
 - [x] 2.3 The sign-in page owns the display font.
-- [ ] 2.4 Files edited by parallel changes move to the scale after those changes merge.
+- [x] 2.4 Files edited by parallel changes move to the scale after those changes merge.
 
 ## 3. Documentation
 

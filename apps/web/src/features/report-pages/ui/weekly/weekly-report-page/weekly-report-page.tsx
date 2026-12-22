@@ -105,7 +105,7 @@ function WeeklyReportHeader({
             })}
           </span>
           {page.showPublishHint && (
-            <span className="text-xs text-[var(--color-muted-foreground)]">
+            <span className="text-compact text-[var(--color-muted-foreground)]">
               {t("shell.publishRequirementHint")}
             </span>
           )}

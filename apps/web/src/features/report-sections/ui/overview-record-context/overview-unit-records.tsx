@@ -39,7 +39,7 @@ export function OverviewUnitRecords({
             type="button"
             disabled={!onAddRecord}
             data-overview-focus={`add-risk:${unit.key}`}
-            className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+            className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-1 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
             onClick={() =>
               onAddRecord?.({
                 kind: "risk",
@@ -54,7 +54,7 @@ export function OverviewUnitRecords({
             type="button"
             disabled={!onAddRecord}
             data-overview-focus={`add-decision:${unit.key}`}
-            className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+            className="inline-flex min-h-9 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-1 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
             onClick={() =>
               onAddRecord?.({
                 kind: "decision",
@@ -134,7 +134,7 @@ function SavedRecordActions({
           type="button"
           aria-label={t("sv.er", { kind: kindLabel(record, t), text: record.text })}
           onClick={() => editRecord(record.kind, stableId)}
-          className="min-h-8 rounded border border-[var(--color-border)] px-2 py-0.5 text-xs font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]"
+          className="min-h-8 rounded border border-[var(--color-border)] px-2 py-0.5 text-compact font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]"
         >
           {tc("actions.edit")}
         </button>
@@ -179,7 +179,7 @@ function SavedRecordRow({
           ) : null}
         </div>
         {summary ? (
-          <p className="break-words text-xs text-[var(--color-muted-foreground)]">{summary}</p>
+          <p className="break-words text-compact text-[var(--color-muted-foreground)]">{summary}</p>
         ) : null}
       </div>
       <SavedRecordActions record={record} editable={editable} />
@@ -205,7 +205,7 @@ function DeleteRecordButton({
         aria-haspopup="dialog"
         aria-label={t("sv.dr", { kind, text: record.text })}
         onClick={() => setAsking(true)}
-        className="min-h-8 rounded border border-[var(--color-border)] px-2 py-0.5 text-xs font-medium text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-destructive)]"
+        className="min-h-8 rounded border border-[var(--color-border)] px-2 py-0.5 text-compact font-medium text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-destructive)]"
       >
         {tc("actions.delete")}
       </button>

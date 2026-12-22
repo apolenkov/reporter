@@ -16,21 +16,6 @@ const SCREEN_FILES = [...sources(WEB_SRC), ...sources(UI_SRC)].filter(
   (file) => !file.startsWith(path.join(WEB_SRC, "app/print")),
 );
 
-// Files held by parallel changes; task 2.4 of the typography-scale change moves
-// them. Each check fails once a listed file is on the scale, so a list cannot go stale.
-const PENDING_SIZES = [
-  "confirm-delete-dialog.tsx",
-  "lead-history-list.tsx",
-  "lead-history-sidebar.tsx",
-  "revoke-lead-button.tsx",
-];
-const PENDING_LABELS = [
-  "dashboard-revoke-all-control.tsx",
-  "groups-table.tsx",
-  "overview-unit-records.tsx",
-];
-const PENDING_FIGURES = ["lead-history-sidebar.tsx"];
-
 function filesMatching(pattern: RegExp): string[] {
   return SCREEN_FILES.filter((file) => pattern.test(readFileSync(file, "utf8")))
     .map((file) => path.basename(file))
@@ -65,7 +50,7 @@ describe("type scale", () => {
   it("keeps arbitrary sizes out of screens", () => {
     expect(
       filesMatching(/text-\[(?:length:|[\d.]+(?:px|r?em)\])|(?<!--)text-[3-9]xl|fontSize:/u),
-    ).toEqual(PENDING_SIZES);
+    ).toEqual([]);
   });
 
   it("takes stylesheet sizes from the scale, except the sign-in wordmark", () => {
@@ -161,10 +146,10 @@ describe("text roles", () => {
       "role-switcher.tsx",
       "stage-chip.tsx",
     ];
-    expect([...new Set(controls)].toSorted()).toEqual([...captions, ...PENDING_LABELS].toSorted());
+    expect([...new Set(controls)].toSorted()).toEqual(captions);
   });
 
   it("uses tabular figures only in the numeric analytics table", () => {
-    expect(filesMatching(/tabular-nums/u)).toEqual(["analytics-table.tsx", ...PENDING_FIGURES]);
+    expect(filesMatching(/tabular-nums/u)).toEqual(["analytics-table.tsx"]);
   });
 });
