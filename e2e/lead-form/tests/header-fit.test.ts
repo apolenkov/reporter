@@ -9,7 +9,7 @@ import {
 } from "@weeklyreport/shared";
 
 import { E2E_BASE_URL } from "../../setup/base-url.js";
-import { command, findRole, open, openAsNewVisitor, waitText } from "../browser.js";
+import { command, findRole, openAsNewVisitor, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { waitClosed, waitScope } from "../helpers.js";
 
@@ -102,19 +102,24 @@ const ADMIN_TABS = [
   "settings",
 ];
 const PAGES: Readonly<Record<Role, readonly string[]>> = {
-  admin: [...ADMIN_TABS.map((tab) => `/admin?tab=${tab}`), "/feedback", "/pdf-exports"],
-  head: ["/head/dashboard", "/head/report", "/reports", "/reports/trends"],
-  lead: ["/reporter/report", "/reports"],
-  viewer: ["/reports/latest", "/reports"],
+  admin: [
+    ...ADMIN_TABS.map((tab) => `/admin?tab=${tab}`),
+    "/feedback",
+    "/pdf-exports",
+    "/reports/trends",
+  ],
+  head: ["/head/dashboard", "/head/report", "/reports", "/reports/trends", "/pdf-exports"],
+  lead: ["/reporter/report", "/reports", "/reports/trends"],
+  viewer: ["/reports/latest", "/reports", "/reports/trends"],
 };
-const PAGE_READY = `${HEADER_READY} && Boolean(document.querySelector('main')?.textContent.trim()) && !document.querySelector('main [class*=animate-pulse]')`;
+const PAGE_READY = `${HEADER_READY} && Boolean(document.querySelector('main')?.textContent.trim()) && !document.querySelector('main :is(.skeleton, .animate-pulse)')`;
 
 for (const role of ROLES) {
   void test(`no page of the ${role} role scrolls sideways in either language`, async () => {
     for (const locale of LOCALES) {
       await openHome(role, locale);
       for (const page of PAGES[role]) {
-        await open(page);
+        await openAsNewVisitor(page);
         await command(["wait", "--fn", PAGE_READY]);
         for (const width of [320, 390, 640, 768, 1024]) {
           await command(["set", "viewport", String(width), "900"]);
@@ -128,7 +133,7 @@ for (const role of ROLES) {
 void test("the filters of return requests wrap on the narrowest phone", async () => {
   await openHome("admin", "ru");
   await command(["set", "viewport", "320", "800"]);
-  await open("/admin?tab=reopen");
+  await openAsNewVisitor("/admin?tab=reopen");
   await waitText("Отклонены");
   await expectHeaderFits("return requests, 320px");
 });

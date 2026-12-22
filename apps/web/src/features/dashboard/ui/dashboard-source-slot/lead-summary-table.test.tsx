@@ -220,10 +220,10 @@ describe("LeadSummaryTable action queue", () => {
     expect(row).toHaveTextContent("No recent edit · Needs attention");
   });
 
-  // R77: the Submissions card counts every lead in the report; the queue lists
+  // R77: the Lead reports card counts every lead in the report; the queue lists
   // only the leads in the viewer's scope, so the badge must state the gap
   // instead of contradicting the card.
-  it("states that the queue covers fewer leads than the Submissions card", () => {
+  it("states that the queue covers fewer leads than the Lead reports card", () => {
     render(
       <LeadSummaryTable
         leads={[makeLead()]}
@@ -236,7 +236,7 @@ describe("LeadSummaryTable action queue", () => {
     const badge = screen.getByText("1 of 3 reporters");
     expect(badge).toHaveAttribute(
       "title",
-      "Queue lists the 1 reporter in your scope; the Submissions card counts all 3",
+      "Queue lists the 1 reporter in your scope; the Lead reports card counts all 3",
     );
   });
 

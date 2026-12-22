@@ -33,7 +33,7 @@ describe("KpiCards — a11y regression", () => {
     regions.forEach((region) => expect(region.tagName.toLowerCase()).toBe("section"));
     const names = regions.map((r) => r.getAttribute("aria-label"));
     expect(names).toEqual([
-      "Submissions: 5 of 8, 3 pending",
+      "Lead reports: 5 of 8, 3 pending",
       "Deadline: Thu, 5:00 PM",
       "Risks: 2 blocked, 1 at risk, 4 decisions. 3 issues in 2 products, drafts included",
     ]);
@@ -82,7 +82,7 @@ describe("KpiCards — a11y regression", () => {
     render(<KpiCards data={{ ...baseData, submitted: 8, total: 8, pendingCount: 0 }} />);
     expect(
       screen.getByRole("region", {
-        name: "Submissions: 8 of 8, 0 pending",
+        name: "Lead reports: 8 of 8, 0 pending",
       }),
     ).toBeInTheDocument();
   });
@@ -91,7 +91,7 @@ describe("KpiCards — a11y regression", () => {
     render(<KpiCards data={baseData} />);
 
     const section = screen.getByRole("region", {
-      name: /^Submissions: 5 of 8, 3 pending$/,
+      name: /^Lead reports: 5 of 8, 3 pending$/,
     });
     expect(section.textContent).not.toMatch(/last week/i);
     expect(section).toHaveTextContent("3 pending");
@@ -107,7 +107,7 @@ describe("KpiCards — a11y regression", () => {
     const { container } = render(<KpiCards data={zeroData} />);
 
     const section = screen.getByRole("region", {
-      name: /^Submissions: 0 of 0, 0 pending$/,
+      name: /^Lead reports: 0 of 0, 0 pending$/,
     });
     expect(section.getAttribute("aria-label")).not.toContain("NaN");
 
