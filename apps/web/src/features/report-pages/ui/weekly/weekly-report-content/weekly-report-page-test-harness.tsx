@@ -47,9 +47,15 @@ const descriptorsFor = (data: WeeklyReportData): readonly ProcedureDescriptor[] 
   { path: ["archive", "unarchiveReport"], mutation: true },
   { path: ["reports", "myHistory"] },
   { path: ["reports", "getActive"] },
+  { path: ["reports", "compiledHistory"] },
   { path: ["leadForm", "byPeriod"] },
   { path: ["leadForm", "versions"] },
+  { path: ["leadForm", "statusOverview"] },
+  { path: ["leadForm", "openWork"] },
   { path: ["admin", "snapshot"] },
+  { path: ["admin", "listPeriodsByState"] },
+  { path: ["admin", "listReopenRequests"] },
+  { path: ["admin", "pendingReopenCount"] },
   { path: ["admin", "getSettings"] },
 ];
 

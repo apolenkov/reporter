@@ -17,6 +17,7 @@ import { compareBySeverityThenName } from "../../../../shared/lib/status/status-
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { reportHasContent } from "../lead-submit-readiness/report-content";
 import {
+  attentionFrom,
   groupDecisionsByProject,
   groupPrioritiesByProject,
 } from "../status-overview-next-step/weekly-report-groupers-decisions";
@@ -175,13 +176,7 @@ function buildLeadProductReport({
     status,
     statusLabel: statusLabel(status, "screen", locale),
     leads: shortNameFromName(section.authorName),
-    ...(attention
-      ? {
-          needsAttention: attention.description,
-          needsAttentionSeverity:
-            attention.type === "blocked" ? ("blocked" as const) : ("at-risk" as const),
-        }
-      : {}),
+    ...attentionFrom(attention, locale),
     currentWeek: records.items.current,
     nextWeek: records.items.next,
     risks: records.risks,

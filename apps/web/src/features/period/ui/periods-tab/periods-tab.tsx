@@ -79,9 +79,19 @@ function usePeriodRows(showArchive: boolean, search: string) {
 
 function buildRowActions(mutations: PeriodMutations, dialogs: PeriodDialogState) {
   return {
-    onPublish: dialogs.requestPublish,
-    onReopen: dialogs.requestReopen,
-    onArchive: (row: PeriodListItem) => mutations.archiveMut.mutate({ periodId: row.id }),
+    // Opening a confirmation forgets the reason its previous attempt failed.
+    onPublish: (row: PeriodListItem) => {
+      mutations.publishMut.reset();
+      dialogs.requestPublish(row);
+    },
+    onReopen: (row: PeriodListItem) => {
+      mutations.reopenMut.reset();
+      dialogs.requestReopen(row);
+    },
+    onArchive: (row: PeriodListItem) => {
+      mutations.archiveMut.reset();
+      dialogs.requestArchive(row);
+    },
     onUnarchive: (row: PeriodListItem) => mutations.unarchiveMut.mutate({ periodId: row.id }),
     onDelete: dialogs.requestDelete,
     onEdit: dialogs.openEdit,
@@ -130,57 +140,6 @@ function PeriodsTabHeader({
   );
 }
 
-function PeriodsTabDialogsSlot({
-  dialogs,
-  mutations,
-}: {
-  readonly dialogs: PeriodDialogState;
-  readonly mutations: PeriodMutations;
-}) {
-  const { createMut, updateMut, deleteMut } = mutations;
-  const { editingRow, publishConfirm, reopenConfirm, deleteConfirm } = dialogs;
-
-  return (
-    <PeriodsTabDialogs
-      showCreate={dialogs.showCreate}
-      onCancelCreate={dialogs.closeCreate}
-      // Create mode never emits `null` for weekLabel, but TS cannot see that
-      // through the dialog's mode discriminator — narrow it back here.
-      onSubmitCreate={(values) =>
-        createMut.mutate({
-          periodStart: values.periodStart,
-          periodEnd: values.periodEnd,
-          deadline: values.deadline,
-          weekLabel: values.weekLabel ?? undefined,
-        })
-      }
-      createIsPending={createMut.isPending}
-      editingRow={editingRow}
-      onCancelEdit={dialogs.closeEdit}
-      onSubmitEdit={(values) =>
-        editingRow && updateMut.mutate({ reportId: editingRow.id, ...values })
-      }
-      editIsPending={updateMut.isPending}
-      publishConfirm={publishConfirm}
-      publishIsPending={mutations.publishMut.isPending}
-      onClosePublish={dialogs.closePublish}
-      onConfirmPublish={() =>
-        publishConfirm && mutations.publishMut.mutate({ reportId: publishConfirm.id })
-      }
-      reopenConfirm={reopenConfirm}
-      reopenIsPending={mutations.reopenMut.isPending}
-      onCloseReopen={dialogs.closeReopen}
-      onConfirmReopen={() =>
-        reopenConfirm && mutations.reopenMut.mutate({ reportId: reopenConfirm.id })
-      }
-      deleteConfirm={deleteConfirm}
-      deleteIsPending={deleteMut.isPending}
-      onCloseDelete={dialogs.closeDelete}
-      onConfirmDelete={() => deleteConfirm && deleteMut.mutate({ reportId: deleteConfirm.id })}
-    />
-  );
-}
-
 export function PeriodsTab(): JSX.Element {
   const [showArchive, setShowArchive] = useState(false);
   const [search, setSearch] = useState("");
@@ -194,6 +153,7 @@ export function PeriodsTab(): JSX.Element {
     onEditSuccess: dialogs.closeEdit,
     onPublishSuccess: dialogs.closePublish,
     onReopenSuccess: dialogs.closeReopen,
+    onArchiveSuccess: dialogs.closeArchive,
     onDeleteSuccess: dialogs.closeDelete,
   });
 
@@ -234,7 +194,7 @@ export function PeriodsTab(): JSX.Element {
         {...rowActions}
       />
 
-      <PeriodsTabDialogsSlot dialogs={dialogs} mutations={mutations} />
+      <PeriodsTabDialogs dialogs={dialogs} mutations={mutations} />
     </div>
   );
 }

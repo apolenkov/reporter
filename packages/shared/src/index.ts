@@ -129,6 +129,7 @@ export type {
   PortfolioProductOverview,
   ProjectReadModel,
   PromotePlanInput,
+  PublicationReadiness,
   PublishedLineage,
   PublishedReportSectionReadModel,
   PublishedReportSnapshot,

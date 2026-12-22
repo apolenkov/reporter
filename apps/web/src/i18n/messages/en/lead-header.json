@@ -142,12 +142,13 @@
   "dialogs": {
     "revokeTitle": "Revoke this submission?",
     "revokeSubtitle": "Their form returns to Draft and they can edit again.",
-    "revokeConsequence": "The reporter will be notified that their submission was revoked.",
+    "revokeConsequence": "The section will have to be submitted again.",
     "revokeLabel": "Revoke",
     "overwriteTitle": "Overwrite unsaved changes?",
     "overwriteDescription": "Fill from previous replaces the whole draft, including unsaved local edits.",
     "overwriteConfirm": "Overwrite & fill",
-    "confirmSubmissionDescription": "Your report will be locked and visible to the group head. To change it later, request a reopen."
+    "confirmSubmissionDescription": "Your report will be locked and visible to the group head. To change it later, request a reopen.",
+    "revokePending": "Revoking…"
   },
   "toolbar": {
     "viewOptions": "View options",

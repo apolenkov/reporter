@@ -12,6 +12,7 @@ export {
 } from "./ui/decision-edit-dialog-helpers";
 export { DecisionEditDialog } from "./ui/decision-edit-dialog-model/decision-edit-dialog";
 export { DecisionsSection } from "./ui/decision-edit-dialog-model/decisions-section";
+export { ArchivePeriodDialog } from "./ui/dialogs/archive-period-dialog";
 export { FillFromButton } from "./ui/fill-from-button/fill-from-button";
 export { HeadPublishLockAction } from "./ui/fill-from-button/head-publish-lock-action";
 export { PeriodNavigator } from "./ui/lead-history-skeleton/period-navigator";

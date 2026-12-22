@@ -19,7 +19,7 @@ function makeEntry(status: HistoryEntry["status"], index: number): HistoryEntry 
     submittedAt: null,
     createdAt: null,
     lastEditAt: null,
-    trafficLights: { green: 1, yellow: 0, red: 0 },
+    trafficLights: { green: 1, yellow: 0, red: 0, empty: 0 },
     itemCount: 3,
     riskCount: 0,
     decisionCount: 0,
@@ -86,14 +86,14 @@ describe("LeadHistorySidebar completed-week stats", () => {
 
     const submittedB: HistoryEntry = {
       ...makeEntry("submitted", 1),
-      trafficLights: { green: 0, yellow: 1, red: 0 },
+      trafficLights: { green: 0, yellow: 1, red: 0, empty: 0 },
       itemCount: 5,
       riskCount: 2,
     };
 
     const draft: HistoryEntry = {
       ...makeEntry("draft", 2),
-      trafficLights: { green: 0, yellow: 0, red: 3 },
+      trafficLights: { green: 0, yellow: 0, red: 3, empty: 0 },
       itemCount: 100,
       riskCount: 99,
     };
@@ -127,6 +127,24 @@ describe("LeadHistorySidebar completed-week stats", () => {
     // periods, matching the numerator — "across 2 periods", NOT "across 3".
     expect(aside.textContent).toMatch(/across 2 periods/);
     expect(aside.textContent).not.toMatch(/across 3 periods/);
+  });
+
+  it("discloses products without a status when there are any", () => {
+    const week = makeEntry("published", 0);
+    const { rerender } = render(<LeadHistorySidebar entries={[week]} />);
+    expect(screen.queryByText("0 without a status")).not.toBeInTheDocument();
+
+    rerender(
+      <LeadHistorySidebar
+        entries={[{ ...week, trafficLights: { green: 1, yellow: 0, red: 0, empty: 2 } }]}
+      />,
+    );
+    expect(screen.getByText("2 without a status")).toBeVisible();
+    expect(
+      screen.getByLabelText(
+        "Product statuses: 1 on track, 0 at risk, 0 blocked, 2 without a status across 1 period",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("words the exclusion note neutrally for a reopened week", () => {

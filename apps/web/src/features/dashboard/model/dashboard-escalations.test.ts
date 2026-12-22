@@ -31,13 +31,32 @@ describe("escalationToBlockedItem", () => {
     expect("id" in item).toBe(false);
   });
 
+  it.each([
+    ["en", "Flagged red with no blocker record."],
+    ["ru", "Продукт отмечен красным, запись о блокере не добавлена."],
+  ] as const)("words a red product without a blocker in %s", (locale, description) => {
+    expect(
+      escalationToBlockedItem(
+        {
+          type: "at_risk",
+          productId: FIRST_PRODUCT_ID,
+          productName: "Analytics",
+          stageName: null,
+          authorId: AUTHOR_ID,
+          leadName: "Bob Lead",
+        },
+        locale,
+      ),
+    ).toMatchObject({ severity: "at-risk", description });
+  });
+
   it("keeps distinct same-name products in separate identity groups", () => {
     const item = (productId: string, description: string) =>
       escalationToBlockedItem({
-        type: "at_risk",
+        type: "unresolved_risk",
         productId,
         productName: "Platform",
-        stageName: null,
+        stageName: "Development",
         authorId: AUTHOR_ID,
         leadName: "Alex Lead",
         description,

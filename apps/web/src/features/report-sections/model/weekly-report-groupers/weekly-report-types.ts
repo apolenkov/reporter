@@ -18,6 +18,8 @@ export interface WeeklyPortfolioProduct {
   hasContent: boolean;
   status: WeeklyProductStatus;
   statusLabel: string;
+  // What submitted sections alone say, when drafts change the shown status.
+  draftNote?: string;
   leads: string;
   currentWeekCount: number;
   nextWeekCount: number;

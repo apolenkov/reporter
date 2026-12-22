@@ -83,6 +83,9 @@
     "cardCounts": "Текущие: {current} · Следующие: {next} · {risks, plural, one {# риск} few {# риска} many {# рисков} other {# рисков}}",
     "noUpdates": "Нет обновлений",
     "unassigned": "Не назначено",
+    "otherGroupStatus": "{status} · продукт другой группы",
+    "draftsOnly": "Только в черновиках",
+    "submittedStatus": "По отправленным разделам: {status}",
     "unknown": "Неизвестно",
     "submissionSummary": "Отправлено: {submitted}/{total}",
     "riskSummaryText": "{risk} · Влияние: {impact} · Меры: {mitigation}"

@@ -73,7 +73,6 @@ function PeriodStateActions({
           testId={`action-archive-${row.id}`}
           label={actionLabel(t("actions.archivePeriod"), row, locale, t)}
           onClick={() => onArchive(row)}
-          tone="danger"
           icon={<ArchiveIcon />}
         />
       )}

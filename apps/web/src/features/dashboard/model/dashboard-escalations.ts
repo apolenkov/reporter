@@ -3,6 +3,7 @@ import { shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
+import { escalationText } from "../../../shared/lib/format/escalation-text";
 import { stageDisplayName } from "../../../shared/lib/format/stage-label";
 
 // Presentation row for one escalation. Product and author identities remain
@@ -55,7 +56,7 @@ export function escalationToBlockedItem(
       product: escalation.productName,
       stage: escalation.stageName ? stageDisplayName(escalation.stageName, locale) : flaggedStage,
       assignee: shortNameFromName(escalation.leadName),
-      description: escalation.description,
+      description: escalationText(escalation, locale),
     };
   }
   // unresolved_risk: surface as at-risk in the dashboard.

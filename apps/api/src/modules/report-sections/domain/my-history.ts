@@ -55,18 +55,15 @@ export interface MyHistorySectionRow {
   readonly retainedDrafts?: RetainedDraftCounts;
 }
 
-function countTrafficLights(s: MyHistorySectionRow): {
-  green: number;
-  yellow: number;
-  red: number;
-} {
+function countTrafficLights(s: MyHistorySectionRow): NonNullable<MyHistoryEntry["trafficLights"]> {
   return s.productLights.reduce(
     (acc, light) => ({
       green: acc.green + (light === "green" ? 1 : 0),
       yellow: acc.yellow + (light === "yellow" ? 1 : 0),
       red: acc.red + (light === "red" ? 1 : 0),
+      empty: acc.empty + (light === null ? 1 : 0),
     }),
-    { green: 0, yellow: 0, red: 0 },
+    { green: 0, yellow: 0, red: 0, empty: 0 },
   );
 }
 

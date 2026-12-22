@@ -361,10 +361,7 @@ describe("buildEscalationsFromReadSections — flagged-red dedupe", () => {
     );
 
     expect(atRisk).toHaveLength(1);
-    expect(atRisk[0]).toMatchObject({
-      productName: "CRM Portal",
-      description: "Project CRM Portal is flagged red.",
-    });
+    expect(atRisk[0]).toMatchObject({ productName: "CRM Portal" });
     // leadName is non-nullable and deterministically the first contributor.
     expect(atRisk[0]?.leadName).toBe("Alice Lead");
   });

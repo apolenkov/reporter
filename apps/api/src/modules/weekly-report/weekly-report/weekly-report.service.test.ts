@@ -61,6 +61,11 @@ function historySnapshot() {
             projectName: "Project Beta",
             trafficLight: "red",
           }),
+          makeProjectReadModel({
+            projectId: reopenedSectionId,
+            projectName: "Project Gamma",
+            trafficLight: null,
+          }),
         ],
         groupId,
         groupName: "Weekly Group",
@@ -175,9 +180,9 @@ describe("compiled history immutable snapshots", () => {
       archived: true,
       reopened: false,
       publishedByName: "Head User",
-      trafficLights: { green: 1, yellow: 0, red: 1 },
+      trafficLights: { green: 1, yellow: 0, red: 1, empty: 1 },
       sectionCount: 1,
-      productCount: 2,
+      productCount: 3,
     });
   });
 

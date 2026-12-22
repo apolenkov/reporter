@@ -120,10 +120,7 @@ function usePanelFields({
   const [confirm, setConfirm] = useState<PanelConfirmKind>(null);
   const [invalid, setInvalid] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
-  const actionRow = useRef<HTMLDivElement>(null);
-  const returnToDelete = useRef(false);
   const cancel = () => {
-    returnToDelete.current = false;
     if (dirty) setConfirm("discard");
     else editor.close();
   };
@@ -139,10 +136,7 @@ function usePanelFields({
     canRemove: editor.remove != null,
     t,
   });
-  const askDelete = () => {
-    returnToDelete.current = true;
-    setConfirm("delete");
-  };
+  const askDelete = () => setConfirm("delete");
   return {
     store,
     value,
@@ -153,8 +147,6 @@ function usePanelFields({
     invalid,
     setInvalid,
     field,
-    actionRow,
-    returnToDelete,
     cancel,
     save,
     deletion,

@@ -1,10 +1,11 @@
 "use client";
 
-import type { PeriodStatus } from "@weeklyreport/shared";
-import { type JSX, useCallback, useEffect, useRef, useState } from "react";
+import type { PeriodStatus, PublicationReadiness } from "@weeklyreport/shared";
+import { type ComponentProps, type JSX, useCallback, useEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
+import { PublishConfirmDialog } from "../dialogs/publish-confirm-dialog";
 
 // A hand-off may only take focus the replaced control dropped. Focus the
 // reviewer moved while the status flip was pending stays where they put it.
@@ -17,14 +18,20 @@ interface PublishLockButtonProps {
   readonly pendingCount: number;
   readonly totalLeads: number;
   readonly periodStatus: PeriodStatus;
-  // The focus hand-off is armed only by `onSuccess`: a failed mutation must not
-  // leave a request that a later foreign status change would consume.
+  // `onSuccess` closes the dialog and arms the focus hand-off: a failed mutation
+  // keeps the dialog and must not leave a request that a later foreign status
+  // change would consume.
   readonly onPublish: (onSuccess: () => void) => void;
   // Reopen unlocks a published period — confirm gate for a destructive action.
   readonly onReopen: (onSuccess: () => void) => void;
   readonly isPending?: boolean;
+  // Reason of the last refused publish or reopen, shown in its dialog.
+  readonly failure?: string | undefined;
+  readonly onClearFailure?: (() => void) | undefined;
   readonly canPublish?: boolean;
   readonly publishDisabledReason?: string;
+  readonly periodLabel?: string | undefined;
+  readonly readiness?: PublicationReadiness | undefined;
   // Unfinished risks and decisions that publishing leaves out, already worded.
   readonly omittedRecordsNote?: string | undefined;
 }
@@ -34,10 +41,14 @@ interface PublishLockButtonProps {
 function ReopenPeriodControl({
   onReopen,
   isPending,
+  failure,
+  onClearFailure,
   takeFocusRequest,
 }: {
-  readonly onReopen: () => void;
+  readonly onReopen: (onSuccess: () => void) => void;
   readonly isPending: boolean;
+  readonly failure: string | undefined;
+  readonly onClearFailure: (() => void) | undefined;
   readonly takeFocusRequest: () => boolean;
 }) {
   const t = useTranslations("adminPeriod");
@@ -49,18 +60,16 @@ function ReopenPeriodControl({
     if (takeFocusRequest() && focusWasDropped()) buttonRef.current?.focus();
   }, [takeFocusRequest]);
 
-  function handleConfirmReopen() {
-    setShowReopenDialog(false);
-    onReopen();
-  }
-
   return (
     <>
       <button
         ref={buttonRef}
         type="button"
         className="btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-4 py-1.5 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-        onClick={() => setShowReopenDialog(true)}
+        onClick={() => {
+          onClearFailure?.();
+          setShowReopenDialog(true);
+        }}
         disabled={isPending}
         aria-label={t("publishLock.reopenButton")}
       >
@@ -87,57 +96,67 @@ function ReopenPeriodControl({
         subtitle={t("publishLock.reopenSubtitle")}
         consequence={t("publishLock.reopenConsequence")}
         confirmLabel={t("publishLock.reopenConfirm")}
-        reversible
-        onConfirm={handleConfirmReopen}
+        showReversibility={false}
+        pendingLabel={t("confirm.reopenPending")}
+        isPending={isPending}
+        failure={failure}
+        onConfirm={() => onReopen(() => setShowReopenDialog(false))}
         onCancel={() => setShowReopenDialog(false)}
       />
     </>
   );
 }
 
-// Reopening can be refused (disabled in settings, window expired) and the
-// weekly-report read model does not expose that, so no reversibility claim.
-function PublishConfirmDialog({
-  open,
+// Publishing and reopening swap one button for the other. Each hand-off is armed
+// by its own success and gives the focus the replaced button held to the new one.
+function useFocusHandOff(periodStatus: PeriodStatus, canPublish: boolean) {
+  const publishButtonRef = useRef<HTMLButtonElement>(null);
+  const focusPublishRef = useRef(false);
+  const focusReopenRef = useRef(false);
+  const takeReopenRequest = useCallback(() => {
+    const requested = focusReopenRef.current;
+    focusReopenRef.current = false;
+    return requested;
+  }, []);
+  const armPublish = useCallback(() => {
+    focusPublishRef.current = true;
+  }, []);
+  const armReopen = useCallback(() => {
+    focusReopenRef.current = true;
+  }, []);
+
+  // There is nothing to publish until a section is submitted again (reopen
+  // resets sections to draft), so the page takes focus instead of <body>.
+  useEffect(() => {
+    if (periodStatus === "published" || !focusPublishRef.current) return;
+    focusPublishRef.current = false;
+    if (!focusWasDropped()) return;
+    if (canPublish) publishButtonRef.current?.focus();
+    else document.getElementById("main-content")?.focus();
+  }, [canPublish, periodStatus]);
+
+  return { publishButtonRef, takeReopenRequest, armPublish, armReopen };
+}
+
+// The page already holds every number the dialog names, so it never loads.
+function readyState({
   pendingCount,
   totalLeads,
+  readiness,
   omittedRecordsNote,
-  onConfirm,
-  onCancel,
-}: {
-  readonly open: boolean;
-  readonly pendingCount: number;
-  readonly totalLeads: number;
-  readonly omittedRecordsNote: string | undefined;
-  readonly onConfirm: () => void;
-  readonly onCancel: () => void;
-}) {
-  const t = useTranslations("adminPeriod");
-  return (
-    <ConfirmDeleteDialog
-      open={open}
-      title={t("publishLock.publishTitle")}
-      preview={
-        pendingCount > 0
-          ? t("publishLock.publishPendingPreview", { pendingCount, totalLeads })
-          : t("publishLock.publishAllPreview", { totalLeads })
-      }
-      subtitle={
-        [
-          ...(pendingCount > 0 ? [t("publishLock.publishPendingSubtitle")] : []),
-          ...(omittedRecordsNote === undefined ? [] : [omittedRecordsNote]),
-        ].join(" ") || undefined
-      }
-      consequence={t("publishLock.publishConsequence")}
-      confirmLabel={
-        pendingCount > 0 ? t("publishLock.publishAnyway") : t("publishLock.publishAndLock")
-      }
-      tone="primary"
-      showReversibility={false}
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    />
-  );
+}: Pick<
+  PublishLockButtonProps,
+  "pendingCount" | "totalLeads" | "readiness" | "omittedRecordsNote"
+>): ComponentProps<typeof PublishConfirmDialog>["state"] {
+  return {
+    status: "ready",
+    facts: {
+      submitted: totalLeads - pendingCount,
+      total: totalLeads,
+      readiness,
+      omittedRecordsNote,
+    },
+  };
 }
 
 export function PublishLockButton({
@@ -147,84 +166,81 @@ export function PublishLockButton({
   onPublish,
   onReopen,
   isPending = false,
+  failure,
+  onClearFailure,
   canPublish = true,
   publishDisabledReason,
+  periodLabel,
+  readiness,
   omittedRecordsNote,
 }: PublishLockButtonProps): JSX.Element {
   const t = useTranslations("adminPeriod");
   const resolvedDisabledReason = publishDisabledReason ?? t("publishLock.requirementHint");
   const [showDialog, setShowDialog] = useState(false);
-  const publishButtonRef = useRef<HTMLButtonElement>(null);
-  const focusPublishRef = useRef(false);
-  const focusReopenRef = useRef(false);
-  const takeFocusRequest = useCallback(() => {
-    const requested = focusReopenRef.current;
-    focusReopenRef.current = false;
-    return requested;
-  }, []);
+  const { publishButtonRef, takeReopenRequest, armPublish, armReopen } = useFocusHandOff(
+    periodStatus,
+    canPublish,
+  );
 
-  // Reopening swaps Reopen period for Publish & lock, which held focus. The
-  // button is disabled while nothing is submitted (reopen resets sections to
-  // draft), so fall back to the page rather than dropping focus to <body>.
-  useEffect(() => {
-    if (periodStatus === "published" || !focusPublishRef.current) return;
-    focusPublishRef.current = false;
-    if (!focusWasDropped()) return;
-    const button = publishButtonRef.current;
-    if (button && !button.disabled) button.focus();
-    else document.getElementById("main-content")?.focus();
-  }, [periodStatus]);
-
-  function handleReopen() {
+  function handleReopen(onSuccess: () => void) {
     onReopen(() => {
-      focusPublishRef.current = true;
+      onSuccess();
+      armPublish();
     });
   }
 
   function handleConfirm() {
     if (!canPublish) return;
-    setShowDialog(false);
     onPublish(() => {
-      focusReopenRef.current = true;
+      setShowDialog(false);
+      armReopen();
     });
   }
 
-  // Retire confirmation intent when its submission precondition disappears.
-  if (showDialog && !canPublish) setShowDialog(false);
+  // Retire confirmation intent when nothing is left to publish: eligibility is
+  // lost or someone else published. A request already sent keeps its dialog
+  // until the server answers.
+  const canConfirm = canPublish && periodStatus !== "published";
+  if (showDialog && !canConfirm && !isPending) setShowDialog(false);
 
   if (periodStatus === "published") {
     return (
       <ReopenPeriodControl
         onReopen={handleReopen}
         isPending={isPending}
-        takeFocusRequest={takeFocusRequest}
+        failure={failure}
+        onClearFailure={onClearFailure}
+        takeFocusRequest={takeReopenRequest}
       />
     );
   }
 
-  const publishDisabled = isPending || !canPublish;
-
+  // Not natively disabled while ineligible: focus returns here when eligibility
+  // is lost under an open confirmation.
   return (
     <>
       <button
         ref={publishButtonRef}
         type="button"
-        className="btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-4 py-1.5 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-4 py-1.5 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-[var(--color-brand-accent)]"
         onClick={() => {
-          if (canPublish) setShowDialog(true);
+          if (!canPublish) return;
+          onClearFailure?.();
+          setShowDialog(true);
         }}
-        disabled={publishDisabled}
-        aria-disabled={publishDisabled}
+        disabled={isPending}
+        aria-disabled={isPending || !canPublish}
         title={!canPublish ? resolvedDisabledReason : undefined}
       >
         {canPublish ? t("publishLock.publishAndLock") : t("publishLock.nothingToPublish")}
       </button>
 
       <PublishConfirmDialog
-        open={showDialog && canPublish}
-        pendingCount={pendingCount}
-        totalLeads={totalLeads}
-        omittedRecordsNote={omittedRecordsNote}
+        open={showDialog}
+        periodLabel={periodLabel}
+        state={readyState({ pendingCount, totalLeads, readiness, omittedRecordsNote })}
+        isPending={isPending}
+        failure={failure}
         onConfirm={handleConfirm}
         onCancel={() => setShowDialog(false)}
       />

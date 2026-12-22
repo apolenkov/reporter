@@ -7,6 +7,7 @@ import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import { type CapturedMutation, createMockTRPC } from "../../../../test-utils/mock-trpc";
+import { makeWeeklyReportFixture } from "../../../../test-utils/report-section-fixtures";
 import { PeriodsTab } from "./periods-tab";
 
 // ----- fixtures ------------------------------------------------------
@@ -61,6 +62,16 @@ export const archivedRow = makeRow({
   archived: true,
 });
 
+const openReport = {
+  ...makeWeeklyReportFixture({
+    reportId: openRow.id,
+    submissionCount: 3,
+    totalLeads: 6,
+    publicationReadiness: { approved: 1, reopenRequests: 2 },
+  }),
+  status: "active" as const,
+};
+
 // ----- tRPC test double ----------------------------------------------
 
 interface RenderTabOptions {
@@ -69,6 +80,8 @@ interface RenderTabOptions {
   // Archive page by server input (cursor included); defaults to one page.
   readonly archivePages?: (input: { cursor?: unknown }) => unknown;
   readonly activeError?: boolean;
+  // Report model the publish dialog reads for its counts.
+  readonly report?: () => unknown;
 }
 
 interface RenderTabResult extends RenderResult {
@@ -124,7 +137,10 @@ export function renderTab(args?: RenderTabOptions): RenderTabResult {
     { path: ["period", "reopen"], mutation: true },
     { path: ["org", "getPublic"] },
     { path: ["auth", "me"] },
-    { path: ["weeklyReport", "get"] },
+    {
+      path: ["weeklyReport", "get"],
+      queryByInput: args?.report ?? (() => openReport),
+    },
   ]);
 
   // Seed default mock resolved values for mutation fns.

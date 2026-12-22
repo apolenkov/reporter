@@ -41,7 +41,9 @@
     "deadlineDaysHours": "{days}d {hours}h",
     "deadlineHours": "{hours}h",
     "risksAndBlockers": "Risks & Blockers",
-    "risksAria": "Risks: {blocked} blocked, {atRisk} at risk, {decisions, plural, one {# decision} other {# decisions}}",
+    "risksAria": "Risks: {blocked} blocked, {atRisk} at risk, {decisions, plural, one {# decision} other {# decisions}}. {scope}",
+    "issueScope": "{issues, plural, =0 {No issues} one {# issue in {products, plural, one {# product} other {# products}}} other {# issues in {products, plural, one {# product} other {# products}}}}",
+    "issueScopeWithDrafts": "{issues, plural, =0 {No issues} one {# issue in {products, plural, one {# product} other {# products}}} other {# issues in {products, plural, one {# product} other {# products}}}}, drafts included",
     "blockedShort": "blocked",
     "atRiskShort": "at risk",
     "decisionsUnit": "{count, plural, one {decision} other {decisions}}"
@@ -91,7 +93,7 @@
     "noEditsYet": "No edits yet",
     "notSubmitted": "Not submitted",
     "freshnessWithAttention": "{freshness} · Needs attention",
-    "contentSummary": "{count, plural, one {# record} other {# records}} · {attention}",
+    "contentSummary": "{count, plural, one {# record} other {# records}} · Products: {attention}",
     "details": "Details",
     "less": "Less",
     "detailsFor": "Details for {name}",
@@ -115,7 +117,7 @@
       "lastEdit": "Last edit",
       "submitted": "Submitted",
       "review": "Review",
-      "attention": "Attention",
+      "attention": "Worst product status in the section",
       "reviewValue": "{reviewLabel} · {count, plural, one {# verdict} other {# verdicts}}"
     }
   },
@@ -153,7 +155,7 @@
     "revokeAllDialogDescription": "Revoke all {count, plural, one {# submitted reporter} other {# submitted reporters}}? Their forms return to Draft status.",
     "revokeAllConfirm": "Revoke {count, plural, one {# submission} other {# submissions}}",
     "revokeAllSuccess": "{count, plural, one {# submission} other {# submissions}} revoked.",
-    "revokeAllFailed": "Revoke all failed: {message}",
+    "revokeAllFailed": "Failed to revoke all submissions",
     "loadDashboardFailed": "Failed to load dashboard",
     "loadStatusReportFailed": "Failed to load status report",
     "loadFreshnessFailed": "Failed to load dashboard freshness"

@@ -128,6 +128,11 @@ function ProductCardBody({
       <span className="block text-xs text-[var(--color-muted-foreground)]">
         {isEmpty ? t("portfolio.noUpdates") : product.statusLabel}
       </span>
+      {!isEmpty && product.draftNote ? (
+        <span className="block text-xs font-medium text-[var(--color-foreground)]">
+          {product.draftNote}
+        </span>
+      ) : null}
       <span className="text-xs text-[var(--color-muted-foreground)]">
         {t("portfolio.cardCounts", {
           current: product.currentWeekCount,

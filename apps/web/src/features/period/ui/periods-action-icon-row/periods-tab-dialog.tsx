@@ -15,7 +15,7 @@ import { computeDeadlineError, dateTimeInputValue, nextMonday } from "./periods-
 // `deadline` and `weekLabel` are nullable so edit-mode can clear an existing
 // value with an explicit `null` — a period without a deadline is legal and
 // deadline-driven automation skips it. Create-mode omits them instead.
-export interface CreatePeriodValues {
+interface CreatePeriodValues {
   periodStart: Date;
   periodEnd?: Date | undefined;
   deadline?: Date | null | undefined;

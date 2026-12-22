@@ -171,7 +171,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
       await waitForReadyPage();
 
       expect(screen.queryByText("Draft co-owner work")).not.toBeInTheDocument();
-      expect(screen.getByText("Project Product Alpha is flagged red.")).toBeInTheDocument();
+      expect(screen.getByText("Flagged red with no blocker record.")).toBeInTheDocument();
 
       await userEvent.click(
         within(screen.getByRole("group", { name: "Section filter" })).getByRole("button", {
@@ -180,7 +180,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
       );
 
       expect(screen.getByText("Draft co-owner work")).toBeInTheDocument();
-      expect(screen.getAllByText("Project Product Alpha is flagged red.")).toHaveLength(1);
+      expect(screen.getAllByText("Flagged red with no blocker record.")).toHaveLength(1);
     },
   );
 });

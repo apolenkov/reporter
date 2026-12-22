@@ -54,8 +54,10 @@ describe("ArchiveRestoreActions lifecycle guard", () => {
         <ArchiveRestoreActions
           archived={archived}
           periodStatus="published"
+          periodLabel="Week 16"
           onArchive={noop}
           onRestore={noop}
+          onClearFailure={noop}
           mutationState={mutationState(pending)}
         />,
       );
@@ -73,8 +75,10 @@ describe("ArchiveRestoreActions lifecycle guard", () => {
         <ArchiveRestoreActions
           archived={archived}
           periodStatus="published"
+          periodLabel="Week 16"
           onArchive={noop}
           onRestore={noop}
+          onClearFailure={noop}
           mutationState={mutationState()}
         />,
       );

@@ -47,11 +47,10 @@ describe("PeriodsTab", () => {
     await user.click(await screen.findByTestId(`action-reopen-${publishedFresh.id}`));
     await user.click(screen.getByRole("button", { name: "Reopen" }));
 
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Reopen denied"));
-    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reopen" })).toBeEnabled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Reopen denied");
+    expect(toastError).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Reopen" }));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
 
     await waitFor(() => expect(reopenEntry.mutationFn).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());

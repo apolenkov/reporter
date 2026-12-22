@@ -93,26 +93,33 @@ describe("useLeadFormRevoke", () => {
   });
 
   it.each(["success", "error"] as const)(
-    "keeps the current activation's %s announcement",
+    "waits for the server in the dialog and reports the current activation's %s",
     async (completion) => {
       const pending = deferred<{ readonly success: true }>();
       const revoke = vi.fn<LeadFormWritePort["revoke"]>(() => pending.promise);
       const harness = mountRevoke(revoke);
 
+      act(() => harness.result.current.handleRevoke());
       act(() => harness.result.current.confirmRevoke());
+      expect(harness.result.current.showRevokeDialog).toBe(true);
       await settle(pending, completion);
 
       expect(revoke).toHaveBeenCalledExactlyOnceWith({
         reportSectionId: "section-a",
       });
       if (completion === "success") {
+        expect(harness.result.current.showRevokeDialog).toBe(false);
         expect(harness.onRevoked).toHaveBeenCalledOnce();
         expect(toast.success).toHaveBeenCalledExactlyOnceWith("Section unlocked");
         expect(toast.error).not.toHaveBeenCalled();
       } else {
         expect(harness.onRevoked).not.toHaveBeenCalled();
         expect(toast.success).not.toHaveBeenCalled();
-        expect(toast.error).toHaveBeenCalledExactlyOnceWith("Revoke A failed");
+        expect(harness.result.current.showRevokeDialog).toBe(true);
+        expect(harness.result.current.revokeFailure).toBe("Revoke A failed");
+        expect(toast.error).not.toHaveBeenCalled();
+        act(() => harness.result.current.handleRevoke());
+        expect(harness.result.current.revokeFailure).toBeNull();
       }
     },
   );
@@ -129,7 +136,7 @@ describe("useLeadFormRevoke", () => {
     });
 
     expect(harness.onRevoked).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Revoke failed");
+    expect(harness.result.current.revokeFailure).toBe("Revoke failed");
   });
 
   it.each([
@@ -162,7 +169,7 @@ describe("useLeadFormRevoke", () => {
       });
       expect(harness.onRevoked).not.toHaveBeenCalled();
       expect(toast.success).not.toHaveBeenCalled();
-      expect(toast.error).not.toHaveBeenCalled();
+      expect(harness.result.current.revokeFailure).toBeNull();
     },
   );
 });

@@ -15,6 +15,7 @@ export interface HistoryStats {
   readonly totalGreen: number;
   readonly totalYellow: number;
   readonly totalRed: number;
+  readonly totalEmpty: number;
   readonly totalRisks: number;
   readonly avgItems: number;
   readonly streak: number;
@@ -42,6 +43,7 @@ export function deriveHistoryStats(entries: readonly HistoryEntry[]): HistorySta
     totalGreen: sum((entry) => entry.trafficLights.green),
     totalYellow: sum((entry) => entry.trafficLights.yellow),
     totalRed: sum((entry) => entry.trafficLights.red),
+    totalEmpty: sum((entry) => entry.trafficLights.empty),
     totalRisks: sum((entry) => entry.riskCount),
     avgItems: submitted === 0 ? 0 : Math.round(sum((entry) => entry.itemCount) / submitted),
     streak: firstIncompleteIndex === -1 ? total : firstIncompleteIndex,

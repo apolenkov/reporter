@@ -40,6 +40,16 @@ it("returns focus to Delete after cancelling deletion", async () => {
   expect(trigger).toHaveFocus();
 });
 
+it("removes the record once after the deletion is confirmed", async () => {
+  const { remove } = setup(true);
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+  const dialog = screen.getByRole("alertdialog", { name: "Delete this next step?" });
+  expect(remove).not.toHaveBeenCalled();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  expect(remove).toHaveBeenCalledExactlyOnceWith(true);
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
 it("expands only the derived step in More details", async () => {
   setup(true);
   await userEvent.click(screen.getByRole("button", { name: "More details" }));

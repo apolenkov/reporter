@@ -15,6 +15,7 @@ import { WeeklyReportSkeleton } from "../weekly/weekly-report-query-transition/w
 import { HEAD_DEPARTMENT_LABEL } from "./head-report-chrome";
 
 vi.mock("../../../period", () => ({
+  ArchivePeriodDialog: () => null,
   HeadPublishLockAction: () => <div data-testid="publish-lock" />,
   PeriodNavigationSkeleton: () => <div data-testid="period-nav-skeleton" />,
   PeriodNavigator: () => <div data-testid="period-nav" />,
@@ -75,8 +76,10 @@ describe("Report pages Russian locale", () => {
         <ArchiveRestoreActions
           archived={false}
           periodStatus="published"
+          periodLabel="Неделя 16"
           onArchive={vi.fn()}
           onRestore={vi.fn()}
+          onClearFailure={vi.fn()}
           mutationState={{
             isLifecyclePending: false,
             archiveLabel: "В архив",
