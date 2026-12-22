@@ -353,7 +353,10 @@ describe("LeadForm Overview", () => {
       </Wrapper>,
     );
 
-    expect(await screen.findByTestId("status-overview")).toBeInTheDocument();
+    // The overview renders while its editor is still loading and mounts again once it is ready.
+    const documentActions = await screen.findByRole("group", {
+      name: "Document actions",
+    });
     expect(within(screen.getByTestId("status-overview")).getByText("Payments")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Report$/ })).toHaveAttribute(
       "href",
@@ -366,9 +369,6 @@ describe("LeadForm Overview", () => {
     );
     expect(screen.queryByRole("link", { name: "Risks & decisions" })).toBeNull();
     expect(screen.queryByTestId("lead-report-form")).toBeNull();
-    const documentActions = screen.getByRole("group", {
-      name: "Document actions",
-    });
     expect(documentActions).toBeVisible();
     expect(screen.getByRole("button", { name: /^Submit\b/ })).toBeVisible();
     expect(screen.getByRole("group", { name: "Context controls" })).toBeVisible();
