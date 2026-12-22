@@ -197,7 +197,7 @@
     "h": "{count, plural, =0 {No current reporting units.} one {1 current unit healthy} other {all # current units healthy}}",
     "rh": "Report health",
     "i": "Inspect health for {name}",
-    "s": "{blocked} of {total} blocked · {atRisk} of {total} at risk · {missing} of {total} missing status",
+    "s": "{blocked} blocked · {atRisk} at risk · {missing} missing status · {total, plural, one {# product or activity} other {# products and activities}} in total",
     "uc": "{count, plural, one {# current reporting unit} other {# current reporting units}} · Products and activities",
     "ih": "Select any unit name below to inspect its health. Missing status can overlap with a problem. Status changes come from Risks & Blockers.",
     "as": "All stages for {name}",
