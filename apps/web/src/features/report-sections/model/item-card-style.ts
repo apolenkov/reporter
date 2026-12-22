@@ -8,7 +8,8 @@ export interface StatusBadge {
   label: string;
 }
 
-const commonEn = createTranslatorFor("en", "common");
+type CommonKey = Parameters<ReturnType<typeof createTranslatorFor<"common">>>[0];
+const commonEn = (key: CommonKey): string => createTranslatorFor("en", "common")(key);
 
 // The quiet not-in-flight states (planned / paused / postponed) share one
 // muted pill treatment — only their label differs.
@@ -19,39 +20,53 @@ export const STATUS_BADGE = {
   "in-progress": {
     bg: "var(--color-success)",
     text: "var(--color-primary)",
-    label: commonEn("progress.inProgress"),
+    get label() {
+      return commonEn("progress.inProgress");
+    },
   },
   completed: {
     bg: "var(--color-primary)",
     text: "var(--color-primary-foreground)",
-    label: commonEn("progress.done"),
+    get label() {
+      return commonEn("progress.done");
+    },
   },
   blocked: {
     bg: "var(--color-status-blocked-bg)",
     text: "var(--color-destructive)",
-    label: commonEn("statuses.blocked"),
+    get label() {
+      return commonEn("statuses.blocked");
+    },
   },
   // A DERIVED-only amber alarm (there is no stored at-risk item status) —
   // token-derived, not hardcoded hex.
   "at-risk": {
     bg: "var(--color-status-at-risk-bg)",
     text: "var(--color-status-at-risk-fg)",
-    label: commonEn("statuses.atRisk"),
+    get label() {
+      return commonEn("statuses.atRisk");
+    },
   },
   planned: {
     bg: MUTED_BADGE_BG,
     text: MUTED_BADGE_TEXT,
-    label: commonEn("progress.planned"),
+    get label() {
+      return commonEn("progress.planned");
+    },
   },
   paused: {
     bg: MUTED_BADGE_BG,
     text: MUTED_BADGE_TEXT,
-    label: commonEn("progress.paused"),
+    get label() {
+      return commonEn("progress.paused");
+    },
   },
   postponed: {
     bg: MUTED_BADGE_BG,
     text: MUTED_BADGE_TEXT,
-    label: commonEn("progress.postponed"),
+    get label() {
+      return commonEn("progress.postponed");
+    },
   },
 } as const satisfies Record<string, StatusBadge>;
 

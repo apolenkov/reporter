@@ -5,10 +5,12 @@ import {
   createContext,
   type JSX,
   type ReactNode,
+  use,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -18,7 +20,12 @@ import {
   LOCALE_COOKIE_MAX_AGE_SECONDS,
   resolveLocale,
 } from "./config";
-import { messagesByLocale } from "./messages";
+import {
+  forgetFailedLoad,
+  loadedDictionary,
+  loadMessages,
+  messagesIfLoaded,
+} from "./dictionaries/registry";
 
 interface I18nContextValue {
   readonly locale: AppLocale;
@@ -32,7 +39,13 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 // English dictionary, while explicit locale tests mount I18nProvider.
 const TEST_FALLBACK: I18nContextValue | null =
   process.env.NODE_ENV === "test"
-    ? { locale: "en", messages: messagesByLocale.en, setLocale: () => undefined }
+    ? {
+        locale: "en",
+        get messages() {
+          return loadedDictionary("en").messages;
+        },
+        setLocale: () => undefined,
+      }
     : null;
 
 function useI18nContext(): I18nContextValue {
@@ -63,19 +76,37 @@ export function I18nProvider({
 }): JSX.Element {
   const [locale, setLocaleState] = useState<AppLocale>(() => resolveLocale(initialLocale));
 
+  // Suspends only until the dictionary chunk arrives; during hydration the server HTML stays on screen.
+  const messages = messagesIfLoaded(locale) ?? use(loadMessages(locale));
+
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  // The last choice wins when an earlier dictionary arrives late.
+  const requested = useRef(locale);
   const setLocale = useCallback((next: AppLocale) => {
     const resolved = resolveLocale(next);
-    writeLocaleCookie(resolved);
-    setLocaleState(resolved);
+    requested.current = resolved;
+    const apply = (): void => {
+      if (requested.current !== resolved) return;
+      writeLocaleCookie(resolved);
+      setLocaleState(resolved);
+    };
+    if (messagesIfLoaded(resolved) !== undefined) {
+      apply();
+      return;
+    }
+    void loadMessages(resolved).then(apply, (error: unknown) => {
+      // The page keeps its language; choosing again retries.
+      forgetFailedLoad(resolved);
+      reportError(error);
+    });
   }, []);
 
   const value = useMemo<I18nContextValue>(
-    () => ({ locale, messages: messagesByLocale[locale], setLocale }),
-    [locale, setLocale],
+    () => ({ locale, messages, setLocale }),
+    [locale, messages, setLocale],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

@@ -1,7 +1,8 @@
 import { createFormatter, createTranslator, type NamespaceKeys, type NestedKeyOf } from "next-intl";
 
 import type { AppLocale } from "./config";
-import { type Messages, messagesByLocale } from "./messages";
+import { loadedDictionary } from "./dictionaries/registry";
+import type { Messages } from "./messages";
 
 export type AppNamespace = NamespaceKeys<Messages, NestedKeyOf<Messages>>;
 
@@ -11,11 +12,7 @@ export function createTranslatorFor<Namespace extends AppNamespace>(
   locale: AppLocale,
   namespace: Namespace,
 ): ReturnType<typeof createTranslator<Messages, Namespace>> {
-  return createTranslator({
-    locale,
-    messages: messagesByLocale[locale],
-    namespace,
-  });
+  return createTranslator({ ...loadedDictionary(locale), namespace });
 }
 
 // Moments such as "saved at" follow the reader's clock. Calendar dates of a

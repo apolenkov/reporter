@@ -2,8 +2,12 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../i18n/provider";
-import { LANDING_TAGLINES } from "./landing-page.constants";
+import { createTranslatorFor } from "../../../i18n/translate";
+import { LANDING_TAGLINE_KEYS } from "./landing-page.constants";
 import { TAGLINE_FADE_MS, TAGLINE_VISIBLE_MS, TaglineCycler } from "./tagline-cycler";
+
+const en = createTranslatorFor("en", "site");
+const LANDING_TAGLINES: readonly string[] = LANDING_TAGLINE_KEYS.map((key) => en(key));
 
 vi.useFakeTimers();
 
@@ -54,7 +58,7 @@ describe("TaglineCycler", () => {
   it("omits the tagline element entirely when the curated array is empty", async () => {
     // Spec landing-page-hero, "Tagline array is empty (defensive)".
     vi.resetModules();
-    vi.doMock("./landing-page.constants", () => ({ LANDING_TAGLINES: [] }));
+    vi.doMock("./landing-page.constants", () => ({ LANDING_TAGLINE_KEYS: [] }));
     const { TaglineCycler: EmptyCycler } = await import("./tagline-cycler");
     const { container } = render(<EmptyCycler />);
     expect(container).toBeEmptyDOMElement();

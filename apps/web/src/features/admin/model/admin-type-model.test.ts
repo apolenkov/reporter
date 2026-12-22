@@ -5,8 +5,8 @@ import type { AdminGroupView, AdminUserView } from "./admin-types/admin-types";
 import { emptyForm } from "./timezone-options/user-form";
 import {
   filterAdminUsers,
-  USER_ROLE_FILTER_OPTIONS,
   userGroupFilterOptions,
+  userRoleFilterOptions,
 } from "./timezone-options/user-table-filters";
 
 const GROUP: AdminGroupView = {
@@ -62,7 +62,7 @@ describe("EMPTY_ACTIVITY_FORM — absent group stays null", () => {
 
 describe("user-table-filters — discriminated 'all' values", () => {
   it("encodes 'all roles' as a discriminated value, not an empty string", () => {
-    expect(USER_ROLE_FILTER_OPTIONS[0]).toEqual({
+    expect(userRoleFilterOptions("en")[0]).toEqual({
       value: "all",
       label: "All roles",
     });

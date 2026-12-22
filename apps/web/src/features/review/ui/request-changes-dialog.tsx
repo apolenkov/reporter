@@ -9,7 +9,6 @@ import {
 import { type JSX, useId, useRef, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import { createTranslatorFor } from "../../../i18n/translate";
 import { useDialogFocus } from "../../../shared/hooks/dialogs/use-dialog-focus";
 import { mutationErrorMessage } from "../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
@@ -23,11 +22,6 @@ interface RequestChangesDialogProps {
   readonly onClose: () => void;
   readonly onRequested: (result: ReviewVerdictResult) => void;
 }
-
-export const OVER_LIMIT_REASON_ERROR = createTranslatorFor("en", "leadErrors")(
-  "verdict.requestChangesOverLimit",
-  { max: REVIEW_COMMENT_MAX_LENGTH },
-);
 
 // Only a rejected reason VALUE marks the field invalid; a version conflict or
 // transport failure is a request outcome, announced without calling the typed

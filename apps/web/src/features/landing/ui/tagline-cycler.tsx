@@ -3,15 +3,7 @@
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import { LANDING_TAGLINES } from "./landing-page.constants";
-
-const TAGLINE_KEYS = [
-  "landing.taglines.pulse",
-  "landing.taglines.signal",
-  "landing.taglines.effortless",
-  "landing.taglines.oneView",
-  "landing.taglines.progress",
-] as const;
+import { LANDING_TAGLINE_KEYS } from "./landing-page.constants";
 
 // Timing policy for the tagline rotation — exported so tests drive the
 // cycler through the same constants the component uses.
@@ -19,7 +11,7 @@ export const TAGLINE_VISIBLE_MS = 3000;
 export const TAGLINE_FADE_MS = 250;
 
 // Smallest all-ones mask that covers every phrase index.
-const INDEX_MASK = 2 ** Math.ceil(Math.log2(LANDING_TAGLINES.length)) - 1;
+const INDEX_MASK = 2 ** Math.ceil(Math.log2(LANDING_TAGLINE_KEYS.length)) - 1;
 
 function randomIndex(): number {
   const draw = new Uint8Array(1);
@@ -27,11 +19,11 @@ function randomIndex(): number {
   for (;;) {
     const [value = 0] = crypto.getRandomValues(draw);
     const index = value & INDEX_MASK;
-    if (index < LANDING_TAGLINES.length) return index;
+    if (index < LANDING_TAGLINE_KEYS.length) return index;
   }
 }
 
-const nextTaglineIndex = (i: number): number => (i + 1 === LANDING_TAGLINES.length ? 0 : i + 1);
+const nextTaglineIndex = (i: number): number => (i + 1 === LANDING_TAGLINE_KEYS.length ? 0 : i + 1);
 
 // setTimeout chain instead of setInterval: each tick re-arms itself, so at
 // any instant exactly one timer is live and cleanup is a single clearTimeout.
@@ -58,8 +50,8 @@ function CyclingTagline() {
     };
   }, []);
 
-  const taglineKey = TAGLINE_KEYS[index];
-  const taglineText = taglineKey === undefined ? LANDING_TAGLINES[index] : t(taglineKey);
+  const taglineKey = LANDING_TAGLINE_KEYS[index];
+  const taglineText = taglineKey === undefined ? "" : t(taglineKey);
 
   return (
     <p
@@ -78,6 +70,6 @@ function CyclingTagline() {
 // Spec landing-page-hero, "Tagline array is empty": a misconfigured empty
 // array must omit the tagline element entirely, not render an empty <p>.
 export function TaglineCycler(): JSX.Element | null {
-  if (LANDING_TAGLINES.length === 0) return null;
+  if ((LANDING_TAGLINE_KEYS.length as number) === 0) return null;
   return <CyclingTagline />;
 }

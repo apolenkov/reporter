@@ -17,10 +17,8 @@ import type { LeadFormEditSectionsActions } from "./lead-form-edit-sections";
 
 // Move on an occurrence whose saved next step already plans the next week only
 // acknowledges that plan; it never replaces the result with its continuation.
-export const NEXT_WEEK_PLAN_CONFIRMED_MESSAGE = createTranslatorFor(
-  "en",
-  "leadHeader",
-)("toasts.alreadyPlanned");
+export const nextWeekPlanConfirmedMessage = (): string =>
+  createTranslatorFor("en", "leadHeader")("toasts.alreadyPlanned");
 
 // Declared draft-module seam — not the hook's raw return type.
 export interface LeadFormDraftHandle {
