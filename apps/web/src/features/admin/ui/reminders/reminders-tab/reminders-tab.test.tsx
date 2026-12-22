@@ -197,6 +197,17 @@ describe("RemindersTab — plain-language cards", () => {
     vi.clearAllMocks();
   });
 
+  it("shows on and off by fill and thumb position within a 44px target", () => {
+    renderTab();
+
+    const on = screen.getByTestId(`toggle-${policyDeadline.id}`);
+    const off = screen.getByTestId(`toggle-${policyEscalation.id}`);
+    expect(on).toHaveClass("bg-[var(--color-brand-accent)]", "h-5", "before:-inset-y-3.5");
+    expect(on.firstElementChild).toHaveClass("translate-x-4");
+    expect(off).toHaveClass("bg-[var(--color-card)]", "border-[var(--color-input)]");
+    expect(off.firstElementChild).toHaveClass("translate-x-0", "bg-[var(--color-input)]");
+  });
+
   it("renders each reminder as plain timing + recipient + next-send, no jargon", () => {
     renderTab();
 

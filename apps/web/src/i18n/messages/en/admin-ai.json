@@ -3,7 +3,7 @@
   "loadError": "Failed to load AI configuration.",
   "retrying": "Retrying…",
   "disableTitle": "Disable AI for all users?",
-  "disableDescription": "Turn off AI provider access for all users.",
+  "disableDescription": "AI features stop working for all users immediately. The provider settings are kept.",
   "disableConfirm": "Disable",
   "activateTitle": "Activate AI provider?",
   "activateDescription": "Make this tested AI provider available to all users.",

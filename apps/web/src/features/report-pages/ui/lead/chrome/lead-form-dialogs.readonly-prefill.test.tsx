@@ -79,6 +79,8 @@ const writeActions: LeadFormDialogsWriteActions = {
   handleRequestReopen: vi.fn(),
   closeReopenDialog: vi.fn(),
   showRevokeDialog: false,
+  revokePending: false,
+  revokeFailure: null,
   confirmRevoke: vi.fn(),
   cancelRevoke: vi.fn(),
   pendingFillFrom: false,

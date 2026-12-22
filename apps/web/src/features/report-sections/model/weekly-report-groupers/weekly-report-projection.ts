@@ -20,7 +20,6 @@ import {
   trafficToProductStatus,
 } from "./weekly-report-groupers";
 import type {
-  ProductAttention,
   WeeklyPortfolioProduct,
   WeeklyProductReport,
   WeeklyReportDecision,
@@ -42,6 +41,7 @@ export interface WeeklyReportProjectionContext {
   readonly decisionsByProject: ReadonlyMap<string, WeeklyReportDecision[]>;
   readonly prioritiesByProject: ReadonlyMap<string, WeeklyReportPriority[]>;
   readonly authorsByProject: ReadonlyMap<string, string[]>;
+  readonly otherGroupProductIds: ReadonlySet<string>;
 }
 
 export interface ProjectedWeeklyProduct {
@@ -62,18 +62,26 @@ export function buildWeeklyReportProjectionContext(
     decisionsByProject: groupDecisionsByProject(report.leadSections, projectNames, locale),
     prioritiesByProject: groupPrioritiesByProject(report.leadSections),
     authorsByProject: buildProductToAuthorMap(report.leadSections),
+    otherGroupProductIds: findOtherGroupProducts(report.leadSections),
   };
 }
 
-function attentionProperties(report: WeeklyReportReadModel, productId: string): ProductAttention {
-  const attention = findNeedsAttention(report, productId);
-  const needsAttention = attention.needsAttention;
-  const needsAttentionSeverity = attention.needsAttentionSeverity;
-  // The pair travels together: text without a severity would be an invented
-  // callout, so an incomplete find resolves to the absent branch instead.
-  return needsAttention === undefined || needsAttentionSeverity === undefined
-    ? {}
-    : { needsAttention, needsAttentionSeverity };
+// Products whose owner is a group other than the group of every section that
+// reports on them. A product or section without a known group is not labeled.
+function findOtherGroupProducts(
+  sections: WeeklyReportReadModel["leadSections"],
+): ReadonlySet<string> {
+  const occurrences = sections.flatMap(({ groupId, projects }) =>
+    projects.map(({ projectId, ownerGroupId }) => ({
+      projectId,
+      isOtherGroup: ownerGroupId !== null && groupId != null && ownerGroupId !== groupId,
+    })),
+  );
+  return new Set(
+    [...Map.groupBy(occurrences, ({ projectId }) => projectId)].flatMap(([projectId, group]) =>
+      group.every(({ isOtherGroup }) => isOtherGroup) ? [projectId] : [],
+    ),
+  );
 }
 
 export function projectWeeklyProduct(
@@ -100,7 +108,7 @@ export function projectWeeklyProduct(
     status,
     leads,
   } as const;
-  const attention = attentionProperties(context.report, overview.productId);
+  const attention = findNeedsAttention(context.report, overview.productId, context.locale);
   const productBase = {
     ...identity,
     authorIds: context.authorsByProject.get(overview.productId) ?? [],
@@ -121,11 +129,14 @@ export function projectWeeklyProduct(
           needsAttention: attention.needsAttention,
           needsAttentionSeverity: attention.needsAttentionSeverity,
         };
+  const portfolioLabel = statusLabelFor(status, overview.leadNames, context.locale);
   return {
     portfolio: {
       ...identity,
       hasContent: reportHasContent(product),
-      statusLabel: statusLabelFor(status, overview.leadNames, context.locale),
+      statusLabel: context.otherGroupProductIds.has(overview.productId)
+        ? t("portfolio.otherGroupStatus", { status: portfolioLabel })
+        : portfolioLabel,
       currentWeekCount: items.current.length,
       nextWeekCount: items.next.length,
       riskCount: risks.length,

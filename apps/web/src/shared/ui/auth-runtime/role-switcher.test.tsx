@@ -10,7 +10,8 @@ const useMutationMock = vi.fn();
 const cancelQueriesMock = vi.fn<() => Promise<void>>();
 const refetchQueriesMock = vi.fn<(filters: { readonly type: "active" }) => Promise<void>>();
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: (opts: unknown): unknown => useQueryMock(opts),
   useMutation: (opts: unknown): unknown => useMutationMock(opts),
   useQueryClient: () => ({

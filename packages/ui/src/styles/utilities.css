@@ -1,3 +1,27 @@
+/* Tailwind 4 paints an uncolored border in the text color. */
+*,
+::before,
+::after,
+::backdrop,
+::file-selector-button {
+  border-color: var(--color-border);
+}
+
+/* A field boundary carries meaning, so it needs 3:1 where a card edge does not.
+   Rebinding the border tokens reaches every field that already names one. */
+input,
+textarea,
+select {
+  --color-border: var(--color-input);
+  --color-border-strong: var(--color-input);
+  --card-surface-border: var(--color-input);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
 .skeleton {
   background: linear-gradient(
     90deg,
@@ -81,6 +105,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --animate-overlay-in: none;
+    --animate-layer-in: none;
+    --animate-sheet-in: none;
+  }
+
   .animate-scale-in,
   .skeleton {
     animation: none;

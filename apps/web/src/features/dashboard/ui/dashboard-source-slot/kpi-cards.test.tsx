@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import type { KpiData } from "../../model/dashboard";
 import { KpiCards } from "./kpi-cards";
 
@@ -17,6 +18,8 @@ const baseData: KpiData = {
   deadlineTime: "5:00 PM",
   blockedCount: 2,
   atRiskCount: 1,
+  issueProductCount: 2,
+  includesDrafts: true,
   decisionCount: 4,
 };
 
@@ -31,7 +34,7 @@ describe("KpiCards — a11y regression", () => {
     expect(names).toEqual([
       "Submissions: 5 of 8, 3 pending",
       "Deadline: Thu, 5:00 PM",
-      "Risks: 2 blocked, 1 at risk, 4 decisions",
+      "Risks: 2 blocked, 1 at risk, 4 decisions. 3 issues in 2 products, drafts included",
     ]);
   });
 
@@ -41,17 +44,37 @@ describe("KpiCards — a11y regression", () => {
         data={{
           ...baseData,
           blockedCount: 1,
-          atRiskCount: 1,
+          atRiskCount: 0,
+          issueProductCount: 1,
+          includesDrafts: false,
           decisionCount: 1,
         }}
       />,
     );
 
     const risksRegion = screen.getByRole("region", {
-      name: "Risks: 1 blocked, 1 at risk, 1 decision",
+      name: "Risks: 1 blocked, 0 at risk, 1 decision. 1 issue in 1 product",
     });
+    expect(within(risksRegion).getByText("1 issue in 1 product")).toBeVisible();
     expect(within(risksRegion).getByText("decision")).toBeVisible();
     expect(within(risksRegion).queryByText("decisions")).toBeNull();
+  });
+
+  it.each([
+    [{ blockedCount: 8, atRiskCount: 3, issueProductCount: 7 }, "11 проблем в 7 продуктах"],
+    [{ blockedCount: 1, atRiskCount: 0, issueProductCount: 1 }, "1 проблема в 1 продукте"],
+    [{ blockedCount: 0, atRiskCount: 0, issueProductCount: 0 }, "Проблем нет"],
+  ])("names the unit and the draft selection in Russian for %o", (counts, scope) => {
+    const card = (includesDrafts: boolean) => (
+      <I18nProvider initialLocale="ru">
+        <KpiCards data={{ ...baseData, ...counts, includesDrafts }} />
+      </I18nProvider>
+    );
+    const { rerender } = render(card(false));
+    expect(screen.getByText(scope)).toBeVisible();
+
+    rerender(card(true));
+    expect(screen.getByText(`${scope}, с учётом черновиков`)).toBeVisible();
   });
 
   it("reflects updated counts when data changes", () => {

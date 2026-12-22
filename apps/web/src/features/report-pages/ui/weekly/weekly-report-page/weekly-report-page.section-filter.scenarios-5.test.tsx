@@ -102,14 +102,14 @@ describe("WeeklyReportPage — red-only draft co-owner delivery — 1", () => {
       await userEvent
         .setup()
         .click(within(alice).getByRole("button", { name: /shared red product/i }));
-      expect(screen.getAllByText("Project Shared red product is flagged red.")).toHaveLength(1);
+      expect(screen.getAllByText("Flagged red with no blocker record.")).toHaveLength(1);
       const representative = order === "submitted-first" ? alice : bob;
       const other = order === "submitted-first" ? bob : alice;
       expect(
-        within(representative).getByText("Project Shared red product is flagged red."),
+        within(representative).getByText("Flagged red with no blocker record."),
       ).toBeInTheDocument();
       expect(
-        within(other).queryByText("Project Shared red product is flagged red."),
+        within(other).queryByText("Flagged red with no blocker record."),
       ).not.toBeInTheDocument();
     },
   );

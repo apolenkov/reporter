@@ -15,6 +15,7 @@ import { editableReminderReportWhere } from "../reminders/index.js";
 import { mapPrismaToReportSection } from "../report-sections/index.js";
 import { isDesignatedReviewer } from "../review/index.js";
 import { computeCrossGroupSignal } from "./cross-group-signal.js";
+import { countPublicationReadiness } from "./weekly-report/publication-readiness.js";
 import type {
   WeeklyReportRepositoryResult,
   WeeklyReportScopeSession,
@@ -46,17 +47,18 @@ export async function buildLiveReportResult(
     );
   const crossGroup = computeCrossGroupSignal(session, projects);
   const leadSections = await buildLiveSections(db, report, session);
-  const progress = computeReportProgress(
-    progressLeads.map((lead) => lead.id),
-    progressSections,
-  );
+  const expectedLeadIds = new Set(progressLeads.map((lead) => lead.id));
+  const progress = computeReportProgress(expectedLeadIds, progressSections);
 
   return buildLiveResult(report, leadSections, projects, {
     crossGroup,
     progress,
     activeDeadlineRuleId,
-    publicationOmissions: isOrgWideProgressRole(session)
-      ? await countPublicationOmissions(db, report.id)
+    publication: isOrgWideProgressRole(session)
+      ? {
+          publicationOmissions: await countPublicationOmissions(db, report.id),
+          publicationReadiness: await countPublicationReadiness(db, report.id, expectedLeadIds),
+        }
       : undefined,
   });
 }

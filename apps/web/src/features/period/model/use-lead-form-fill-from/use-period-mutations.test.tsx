@@ -16,7 +16,11 @@ type Mutations = ReturnType<typeof usePeriodMutations>;
 const cases = [
   ["publish", (m: Mutations) => m.publishMut.mutateAsync({ reportId }), "onPublishSuccess"],
   ["reopen", (m: Mutations) => m.reopenMut.mutateAsync({ reportId }), "onReopenSuccess"],
-  ["archive", (m: Mutations) => m.archiveMut.mutateAsync({ periodId: reportId }), null],
+  [
+    "archive",
+    (m: Mutations) => m.archiveMut.mutateAsync({ periodId: reportId }),
+    "onArchiveSuccess",
+  ],
   ["restore", (m: Mutations) => m.unarchiveMut.mutateAsync({ periodId: reportId }), null],
   [
     "create",
@@ -85,6 +89,7 @@ function setup(fails: boolean) {
     onEditSuccess: vi.fn(),
     onPublishSuccess: vi.fn(),
     onReopenSuccess: vi.fn(),
+    onArchiveSuccess: vi.fn(),
     onDeleteSuccess: vi.fn(),
   };
   function Wrapper({ children }: { readonly children: ReactNode }) {

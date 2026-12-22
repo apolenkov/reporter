@@ -72,7 +72,7 @@ describe("myHistoryEntrySchema", () => {
       decisionCount: 2,
       priorityCount: 3,
       productCount: 3,
-      trafficLights: { green: 2, yellow: 0, red: 1 },
+      trafficLights: { green: 2, yellow: 0, red: 1, empty: 0 },
     });
 
     expect(parsed.createdAt).toBeInstanceOf(Date);
@@ -80,7 +80,7 @@ describe("myHistoryEntrySchema", () => {
     expect(parsed.itemCount).toBe(5);
     expect(parsed.riskCount).toBe(1);
     expect(parsed.archived).toBe(false);
-    expect(parsed.trafficLights).toEqual({ green: 2, yellow: 0, red: 1 });
+    expect(parsed.trafficLights).toEqual({ green: 2, yellow: 0, red: 1, empty: 0 });
   });
 });
 
@@ -102,7 +102,7 @@ describe("compiledHistoryEntrySchema", () => {
     archived: true,
     reopened: false,
     publishedByName: "Head User",
-    trafficLights: { green: 3, yellow: 1, red: 0 },
+    trafficLights: { green: 3, yellow: 1, red: 0, empty: 0 },
     itemCount: 4,
     riskCount: 1,
     decisionCount: 2,

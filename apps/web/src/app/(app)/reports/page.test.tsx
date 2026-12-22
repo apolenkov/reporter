@@ -115,7 +115,7 @@ function historyEntry(overrides: Partial<MyHistoryEntry>): MyHistoryEntry {
     decisionCount: 0,
     priorityCount: 0,
     productCount: 1,
-    trafficLights: { green: 1, yellow: 0, red: 0 },
+    trafficLights: { green: 1, yellow: 0, red: 0, empty: 0 },
     ...overrides,
   };
 }
@@ -139,7 +139,7 @@ const currentCompiled: CompiledHistoryEntry = {
   archived: false,
   reopened: false,
   publishedByName: "Head User",
-  trafficLights: { green: 2, yellow: 0, red: 0 },
+  trafficLights: { green: 2, yellow: 0, red: 0, empty: 0 },
   itemCount: 2,
   riskCount: 0,
   decisionCount: 1,

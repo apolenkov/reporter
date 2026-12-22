@@ -1,4 +1,8 @@
-import { type AssembledReport, type CompiledHistoryEntry } from "@weeklyreport/shared";
+import {
+  type AssembledReport,
+  buildPortfolioProductsFromSnapshotSections,
+  type CompiledHistoryEntry,
+} from "@weeklyreport/shared";
 
 // Display sentinel when publisher is missing from the read model.
 const UNKNOWN_PUBLISHER_NAME = "Unknown";
@@ -33,7 +37,16 @@ function foldReportEntry(report: CompiledHistoryReportRow): CompiledHistoryEntry
     archived: report.archived,
     reopened: report.reopened,
     publishedByName: snapshot.publishedByName ?? UNKNOWN_PUBLISHER_NAME,
-    trafficLights: snapshot.portfolioOverview.totals,
+    // The frozen totals skip products without a status, including those only a
+    // record names.
+    trafficLights: {
+      ...snapshot.portfolioOverview.totals,
+      empty:
+        productIds.size -
+        buildPortfolioProductsFromSnapshotSections(snapshot.sections).filter(
+          ({ worstStatus }) => worstStatus !== null,
+        ).length,
+    },
     itemCount: items.length,
     riskCount: risks.length,
     decisionCount: decisions.length,

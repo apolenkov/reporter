@@ -105,6 +105,12 @@ function publishedKeysetWhere(cursor: HistoryCursor | undefined): Prisma.ReportW
   };
 }
 
+function productLights(
+  projects: PublishedReportSectionReadModel["projects"],
+): MyHistorySectionRow["productLights"] {
+  return projects.map(({ projectId, trafficLight }) => ({ projectId, status: trafficLight }));
+}
+
 function publishedStageStatusRows(
   project: PublishedReportSectionReadModel["projects"][number],
   timestamp: Date,
@@ -165,7 +171,7 @@ function publishedHistoryRows(
         status: project.trafficLight,
         updatedAt: timestamp,
       })),
-      productLights: section.projects.map((project) => project.trafficLight),
+      productLights: productLights(section.projects),
       stageStatuses: section.projects.flatMap((project) =>
         publishedStageStatusRows(project, timestamp),
       ),
@@ -250,7 +256,7 @@ async function queryMyHistoryPageInTransaction(
         ...row.report,
         reopened: row.report.periodStatus === "reopened",
       },
-      productLights: mapPrismaToReportSection(row).projects.map((project) => project.trafficLight),
+      productLights: productLights(mapPrismaToReportSection(row).projects),
       cursorId: row.id,
       cursorSource: "live" as const,
     })),

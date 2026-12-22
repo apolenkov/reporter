@@ -8,9 +8,10 @@ properties; it is not a separate OKLCH theme package.
 
 - `src/styles/globals.css` imports `src/styles/theme.css` and
   `src/styles/utilities.css`.
-- `theme.css` owns the `@theme` palette, font stacks, radii, layers, control
-  dimensions, card-surface recipes, and slide constants.
-- `utilities.css` owns shared `.card-surface`, skeleton, scale, press,
+- `theme.css` owns the `@theme` palette, font stacks, radii, layers, entrance
+  animations, control dimensions, card-surface recipes, and slide constants.
+- `utilities.css` owns the default border color, the field boundary, the focus
+  outline and shared `.card-surface`, skeleton, scale, press,
   reduced-motion, and print rules.
 - The web app imports this package stylesheet from
   `apps/web/src/styles/app.css`, then adds its paper shell and landing hero
@@ -39,9 +40,9 @@ The source tree currently contains **13 component `.tsx` files**:
 
 Tokens are named CSS variables such as `--color-background`, `--color-card`,
 `--color-primary`, `--color-success`, `--color-destructive`, `--color-border`,
-`--color-ring`, and `--radius-pill`. Current values are hex or `rgba()` in
-`theme.css`; do not introduce unprefixed aliases or an undefined generic
-`--color-surface`. Use `--color-surface-muted`, `--color-surface-hover`, or
+`--color-input`, `--color-ring`, and `--radius-pill`. Current values are hex or
+`rgba()` in `theme.css`; do not introduce unprefixed aliases or an undefined
+generic `--color-surface`. Use `--color-surface-muted`, `--color-surface-hover`, or
 `--color-surface-empty` according to semantic role. The product currently ships
 one light palette; use `--color-on-dark` only for text on deep brand surfaces.
 

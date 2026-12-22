@@ -61,6 +61,11 @@ function historySnapshot() {
             projectName: "Project Beta",
             trafficLight: "red",
           }),
+          makeProjectReadModel({
+            projectId: reopenedSectionId,
+            projectName: "Project Gamma",
+            trafficLight: null,
+          }),
         ],
         groupId,
         groupName: "Weekly Group",
@@ -175,9 +180,39 @@ describe("compiled history immutable snapshots", () => {
       archived: true,
       reopened: false,
       publishedByName: "Head User",
-      trafficLights: { green: 1, yellow: 0, red: 1 },
+      trafficLights: { green: 1, yellow: 0, red: 1, empty: 1 },
       sectionCount: 1,
-      productCount: 2,
+      productCount: 3,
+    });
+  });
+
+  it("counts a product known only from a record as one without a status", () => {
+    const snapshot = historySnapshot();
+    const [section] = snapshot.sections;
+    if (!section) throw new Error("the fixture has one section");
+    const item: (typeof section.items)[number] = {
+      id: userId,
+      stableId: userId,
+      projectId: groupId,
+      type: "current",
+      workflowStatus: "in_progress",
+      text: "Item",
+      tag: "feature",
+      carriedOver: false,
+      stageNames: [],
+    };
+
+    const [entry] = buildCompiledHistoryEntries([
+      {
+        archived: false,
+        reopened: false,
+        snapshot: { ...snapshot, sections: [{ ...section, items: [item] }] },
+      },
+    ]);
+
+    expect(entry).toMatchObject({
+      productCount: 4,
+      trafficLights: { green: 1, yellow: 0, red: 1, empty: 2 },
     });
   });
 

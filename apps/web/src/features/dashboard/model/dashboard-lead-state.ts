@@ -1,6 +1,5 @@
 import type {
   ActivityLiveRow,
-  PortfolioProductOverview,
   ReportSectionReadModel,
   SectionReviewView,
   SubmissionDashboardRow,
@@ -50,13 +49,13 @@ export interface LeadQueueState {
   readonly trafficLights: readonly TrafficLight[];
 }
 
+// The lead's own section only: the portfolio status of a shared product also
+// carries what a co-author reported.
 function trafficLightsForLead(
-  leadId: string,
-  portfolio: readonly PortfolioProductOverview[],
+  section: ReportSectionReadModel | undefined,
 ): readonly TrafficLight[] {
-  return portfolio
-    .filter((product) => product.leadIds.includes(leadId))
-    .map((product) => product.worstStatus)
+  return (section?.projects ?? [])
+    .map((product) => product.trafficLight)
     .filter((status): status is NonNullable<typeof status> => status !== null)
     .map((status) => {
       const presentation = trafficToStageStatus(status);
@@ -131,6 +130,6 @@ export function deriveLeadQueueState(
     isStale: leadIsStale(editable, status, lastEditAt, context.now),
     reviewer,
     canReview: leadCanReview(editable, status, reviewer, review.reviewState),
-    trafficLights: trafficLightsForLead(row.leadId, context.weeklyReport.portfolioOverview),
+    trafficLights: trafficLightsForLead(section),
   };
 }

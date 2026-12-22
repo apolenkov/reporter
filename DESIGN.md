@@ -114,7 +114,7 @@ The state contracts below describe what the current code already provides.
   `ghost`, and `link`; sizes `default`, `xs`, `sm`, `lg`, `touch`,
   `icon`, `icon-xs`, `icon-sm`, and `icon-lg`.
 - **States**: hover fill/text, active press (`.btn-press` where used),
-  `focus-visible` border/ring, `aria-invalid`, disabled opacity/cursor, and
+  `focus-visible` outline, `aria-invalid`, disabled opacity/cursor, and
   loading states owned by callers such as `SaveNowButton`.
 - **Accessibility**: native keyboard semantics, visible focus ring, disabled
   pointer guard, decorative SVGs hidden from the accessibility tree, and 44px
@@ -208,24 +208,25 @@ only controls carry accessible names.
 
 ## 6. Motion & Interaction
 
-| Interaction       | Current timing/effect                                                     | Meaning                        |
-| ----------------- | ------------------------------------------------------------------------- | ------------------------------ |
-| Skeleton          | `skeleton-shimmer` 1.8s ease-in-out, background-position sweep            | Data is loading                |
-| Fade entry        | `.animate-fade-in` 400ms ease-out, opacity + `translateY(8px)`            | Content enters the shell       |
-| Scale entry       | `.animate-scale-in` 200ms ease-out, opacity + `scale(.95)`                | Dialog/surface appears         |
-| Accordion         | `grid-template-rows` 300ms; chevron transform 300ms                       | Expand/collapse state          |
-| Dialog/menu/sheet | Radix/Tailwind animate-in/out; dialog 200ms, sheet open 500ms/close 300ms | Layer enters/exits             |
-| Button press      | `.btn-press:active` `scale(.95)`                                          | Immediate press feedback       |
-| Tagline cycler    | 3000ms visible, 250ms opacity fade                                        | Landing copy rotates           |
-| Risk pulse        | `risk-pulse` 1.6s ease-in-out infinite, opacity + scale                   | Active blocker draws attention |
-| SDLC pulse        | `sdlc-pulse` 3s infinite, accent box-shadow                               | Empty/editable stage cue       |
-| Toast loading     | Lucide loader `animate-spin`                                              | Pending async action           |
+| Interaction     | Current timing/effect                                                | Meaning                        |
+| --------------- | -------------------------------------------------------------------- | ------------------------------ |
+| Skeleton        | `skeleton-shimmer` 1.8s ease-in-out, background-position sweep       | Data is loading                |
+| Scale entry     | `.animate-scale-in` 200ms ease-out, opacity + `scale(.95)`           | Dialog/surface appears         |
+| Accordion       | `grid-template-rows` 300ms; chevron transform 300ms                  | Expand/collapse state          |
+| Dialog/menu/tip | `animate-layer-in` 200ms, opacity + `scale(.95)`; closes at once     | Layer appears                  |
+| Sheet           | `animate-sheet-in` 300ms from its edge; overlay `animate-overlay-in` | Panel arrives from its side    |
+| Button press    | `.btn-press:active` `scale(.95)`                                     | Immediate press feedback       |
+| Tagline cycler  | 3000ms visible, 250ms opacity fade                                   | Landing copy rotates           |
+| Risk pulse      | `risk-pulse` 1.6s ease-in-out infinite, opacity + scale              | Active blocker draws attention |
+| SDLC pulse      | `sdlc-pulse` 3s infinite, accent box-shadow                          | Empty/editable stage cue       |
+| Toast loading   | Lucide loader `animate-spin`                                         | Pending async action           |
 
-The current reduced-motion rule disables package fade/scale/stagger/skeleton/
-collapsible animations and button press transforms, restoring opacity and
-transform. New motion must preserve that rule, use transform/opacity when the
-effect can be composited, and remain tied to a state or affordance rather than
-decorative motion.
+The current reduced-motion rule disables package layer, scale and skeleton
+animations and button press transforms, restoring opacity and transform. Layers
+have no exit animation: Radix would keep them mounted and delay focus return.
+New motion must preserve that rule, use transform/opacity when the effect can be
+composited, and remain tied to a state or affordance rather than decorative
+motion.
 
 ## 7. Depth & Surface
 
@@ -239,13 +240,18 @@ The system uses a **mixed** strategy:
 3. **Chrome**: report toolbars use a translucent white gradient and subtle
    border; sticky toolbars become opaque and gain `shadow-md` so content cannot
    bleed through. Segmented controls use a neutral dark-slate active capsule.
-4. **Modal layers**: overlays use `--layer-overlay: 50`, popovers use
-   `--layer-popover: 50`, dialogs use `--layer-dialog: 100`; dialog/popover
-   surfaces use `--color-popover`/`--color-background` with
+4. **Modal layers**: from bottom to top, `--layer-sticky: 20`,
+   `--layer-popover: 50` and `--layer-overlay: 50`, `--layer-dialog: 100`,
+   `--layer-menu: 110`, `--layer-tooltip: 120`, `--layer-toast: 130`. Page
+   popovers stay below the dialogs they open; menus also work inside a dialog.
+   Dialog/popover surfaces use `--color-popover`/`--color-background` with
    `shadow-lg`/`shadow-xl`.
 5. **Brand depth**: the landing panel uses a dark forest multi-stop gradient,
    radial shading, a 32px dot grid, and a fine gold horizon line. This is the
    signature focal surface, not a generic flat hero.
+
+Corners step up from `--radius-xs` to `--radius-2xl` (4, 8, 10, 12, 16, 20px);
+`--radius` equals the `lg` step and `--radius-pill` is for compact controls.
 
 Do not replace these layers with a single flat fill or a one-off shadow. Do not
 use primary green as a decorative background when the control is not a forward
@@ -262,7 +268,8 @@ action.
   foreground with `--color-destructive`; verify any new token pair rather than
   assuming it.
 - Every interactive control must be keyboard reachable and expose a visible
-  focus-visible treatment. Shared buttons/inputs/selects use the ring token;
+  focus-visible treatment. The base stylesheet draws a 2px `--color-ring` outline
+  with a 2px gap; a control that removes it must supply its own ring;
   report controls require `aria-label` or visible text; decorative icons use
   `aria-hidden="true"`.
 - Dialogs must expose role, modal state, name/description, Escape or close-button

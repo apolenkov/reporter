@@ -110,7 +110,7 @@ describe("LeadSummaryTable action queue", () => {
     expect(within(row).queryByText("Lead")).toBeNull();
     expect(within(row).getByText("In progress")).toBeVisible();
     expect(within(row).queryByText("Not reviewed")).toBeNull();
-    expect(within(row).getByText(/5 records · At risk/)).toBeVisible();
+    expect(within(row).getByText(/5 records · Products: At risk/)).toBeVisible();
     const primaryAction = within(row).getByRole("button", { name: "Open" });
     expect(primaryAction).toBeVisible();
     expect(primaryAction.parentElement).toHaveClass(

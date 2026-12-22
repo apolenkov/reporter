@@ -40,6 +40,7 @@ export function useLeadFormRevoke({
   readonly writePort: LeadFormWritePort;
 }): {
   revokePending: boolean;
+  revokeFailure: string | null;
   showRevokeDialog: boolean;
   cancelRevoke: () => void;
   handleRevoke: () => void;
@@ -47,31 +48,36 @@ export function useLeadFormRevoke({
 } {
   const locale = useAppLocale();
   const [showRevokeDialog, setShowRevokeDialog] = useGenerationState(generation, false);
+  const [revokeFailure, setRevokeFailure] = useGenerationState<string | null>(generation, null);
   const captureGeneration = useCommittedGenerationCapture(generation);
 
   const revoke = async () => {
     const t = createTranslatorFor(locale, "leadHeader");
     const isCurrent = captureGeneration();
     if (!sectionIdForActions || !isCurrent) return;
+    setRevokeFailure(null);
     try {
       await writePort.revoke({ reportSectionId: sectionIdForActions });
       if (!isCurrent()) return;
+      setShowRevokeDialog(false);
       onRevoked();
       toast.success(t("toasts.sectionUnlocked"));
     } catch (error: unknown) {
       if (!isCurrent()) return;
-      toast.error(mutationErrorMessage(error, t("toasts.revokeFailed")));
+      // The confirmation stays open and shows the reason with Retry.
+      setRevokeFailure(mutationErrorMessage(error, t("toasts.revokeFailed")));
     }
   };
 
   return {
     revokePending: writePort.pending.revoke,
+    revokeFailure,
     showRevokeDialog,
     cancelRevoke: () => setShowRevokeDialog(false),
-    handleRevoke: () => setShowRevokeDialog(true),
-    confirmRevoke: () => {
-      setShowRevokeDialog(false);
-      void revoke();
+    handleRevoke: () => {
+      setRevokeFailure(null);
+      setShowRevokeDialog(true);
     },
+    confirmRevoke: () => void revoke(),
   };
 }

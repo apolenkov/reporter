@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
 import type { AdminUserFormInput } from "../../model/admin-form-inputs";
 import { MissingUserGroupError } from "../../model/admin-form-inputs";
 import { toAdminUserInput } from "../../model/admin-types/admin";
@@ -29,7 +30,7 @@ interface UseUsersTabStateResult {
   handleSave: () => void;
   confirmGroupChange: () => void;
   cancelGroupChange: () => void;
-  deactivateUser: (user: AdminUserView) => void;
+  deactivation: UserDeactivation;
   activateUser: (user: AdminUserView) => void;
   deleteTarget: AdminUserView | null;
   deleteTriggerRef: RefObject<HTMLElement | null>;
@@ -45,6 +46,16 @@ interface UseUsersTabStateResult {
   closeDialog: () => void;
   openAdd: () => void;
   openEdit: (user: AdminUserView) => void;
+}
+
+// State of the deactivation confirmation: it opens for one user, waits for the
+// server and keeps the reason of a refusal, for example the last active admin.
+interface UserDeactivation {
+  readonly target: AdminUserView | null;
+  readonly failure: string | undefined;
+  readonly request: (user: AdminUserView) => void;
+  readonly cancel: () => void;
+  readonly confirm: () => void;
 }
 
 function changesUserGroup(editingUser: AdminUserView | null, form: UserFormData): boolean {
@@ -169,6 +180,26 @@ function useUserDeletion(deleteUser: (userId: string, onSettled: () => void) => 
   };
 }
 
+function useUserDeactivation(
+  mutation: ReturnType<typeof useUserMutations>["deactivateUserMut"],
+): UserDeactivation {
+  const t = useTranslations("adminCore");
+  const [target, setTarget] = useState<AdminUserView | null>(null);
+  return {
+    target,
+    failure: mutationFailure(mutation.error, t("users.deactivateFailed")),
+    request: (user) => {
+      mutation.reset();
+      setTarget(user);
+    },
+    cancel: () => setTarget(null),
+    confirm: () => {
+      if (!target) return;
+      mutation.mutate({ userId: target.id }, { onSuccess: () => setTarget(null) });
+    },
+  };
+}
+
 export function useUsersTabState(
   users: AdminUserView[],
   groups: AdminGroupView[],
@@ -185,6 +216,7 @@ export function useUsersTabState(
   const deletion = useUserDeletion((userId, onSettled) =>
     deleteUserMut.mutate({ userId }, { onSettled }),
   );
+  const deactivation = useUserDeactivation(deactivateUserMut);
   const isSaving = saveUserMut.isPending;
 
   return {
@@ -221,7 +253,7 @@ export function useUsersTabState(
       saveUserMut.mutate(input);
     },
     cancelGroupChange: () => setPendingGroupChange(null),
-    deactivateUser: (user: AdminUserView) => deactivateUserMut.mutate({ userId: user.id }),
+    deactivation,
     activateUser: (user: AdminUserView) => activateUserMut.mutate({ userId: user.id }),
   };
 }

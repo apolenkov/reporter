@@ -8,6 +8,7 @@ export interface PeriodDialogState {
   readonly editingRow: PeriodListItem | null;
   readonly publishConfirm: PeriodListItem | null;
   readonly reopenConfirm: PeriodListItem | null;
+  readonly archiveConfirm: PeriodListItem | null;
   readonly deleteConfirm: PeriodListItem | null;
   readonly openCreate: () => void;
   readonly closeCreate: () => void;
@@ -17,6 +18,8 @@ export interface PeriodDialogState {
   readonly closePublish: () => void;
   readonly requestReopen: (row: PeriodListItem) => void;
   readonly closeReopen: () => void;
+  readonly requestArchive: (row: PeriodListItem) => void;
+  readonly closeArchive: () => void;
   readonly requestDelete: (row: PeriodListItem) => void;
   readonly closeDelete: () => void;
 }
@@ -42,6 +45,7 @@ export function usePeriodDialogState(): PeriodDialogState {
   const [editingRow, setEditingRow] = useState<PeriodListItem | null>(null);
   const [publishConfirm, setPublishConfirm] = useState<PeriodListItem | null>(null);
   const [reopenConfirm, setReopenConfirm] = useState<PeriodListItem | null>(null);
+  const [archiveConfirm, setArchiveConfirm] = useState<PeriodListItem | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<PeriodListItem | null>(null);
   const captureCreateTrigger = useRestoreFocusOnClose(showCreate);
   const captureEditTrigger = useRestoreFocusOnClose(editingRow);
@@ -51,6 +55,7 @@ export function usePeriodDialogState(): PeriodDialogState {
     editingRow,
     publishConfirm,
     reopenConfirm,
+    archiveConfirm,
     deleteConfirm,
     openCreate: () => {
       captureCreateTrigger();
@@ -66,6 +71,8 @@ export function usePeriodDialogState(): PeriodDialogState {
     closePublish: () => setPublishConfirm(null),
     requestReopen: setReopenConfirm,
     closeReopen: () => setReopenConfirm(null),
+    requestArchive: setArchiveConfirm,
+    closeArchive: () => setArchiveConfirm(null),
     requestDelete: setDeleteConfirm,
     closeDelete: () => setDeleteConfirm(null),
   };

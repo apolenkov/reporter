@@ -1,9 +1,15 @@
-import type { ReportSectionReadModel, WeeklyReportReadModel } from "@weeklyreport/shared";
+import type {
+  Escalation,
+  ReportSectionReadModel,
+  WeeklyReportReadModel,
+} from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { escalationText } from "../../../../shared/lib/format/escalation-text";
 import { initialsFromName } from "../weekly-report-groupers/weekly-report-groupers";
 import type {
+  ProductAttention,
   WeeklyReportDecision,
   WeeklyReportPriority,
 } from "../weekly-report-groupers/weekly-report-types";
@@ -131,25 +137,32 @@ export function buildProductToAuthorMap(
 // Highest-severity escalation targeting the product, surfaced as the
 // needsAttention banner. Builder order is severity-first only within one
 // section, so rank explicitly across sections.
-const ESCALATION_SEVERITY_RANK: Record<
-  WeeklyReportReadModel["escalations"][number]["type"],
-  number
-> = {
+const ESCALATION_SEVERITY_RANK: Record<Escalation["type"], number> = {
   blocked: 0,
   at_risk: 1,
   unresolved_risk: 2,
 };
 
+// The red roll-up exists only for a red product, so its row reads Blocked, as
+// the product header does.
+export function attentionFrom(
+  escalation: Escalation | undefined,
+  locale: AppLocale,
+): ProductAttention {
+  if (!escalation) return {};
+  return {
+    needsAttention: escalationText(escalation, locale),
+    needsAttentionSeverity: escalation.type === "unresolved_risk" ? "at-risk" : "blocked",
+  };
+}
+
 export function findNeedsAttention(
   api: WeeklyReportReadModel,
   productId: string,
-): { needsAttention?: string; needsAttentionSeverity?: "blocked" | "at-risk" } {
+  locale: AppLocale,
+): ProductAttention {
   const escalation = api.escalations
     .filter((candidate) => candidate.productId === productId)
     .sort((a, b) => ESCALATION_SEVERITY_RANK[a.type] - ESCALATION_SEVERITY_RANK[b.type])[0];
-  if (!escalation) return {};
-  return {
-    needsAttention: escalation.description,
-    needsAttentionSeverity: escalation.type === "blocked" ? "blocked" : "at-risk",
-  };
+  return attentionFrom(escalation, locale);
 }

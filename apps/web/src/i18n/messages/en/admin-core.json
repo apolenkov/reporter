@@ -101,7 +101,12 @@
     "toastSaved": "User saved",
     "toastDeleted": "User deleted",
     "toastDeactivated": "User deactivated",
-    "toastActivated": "User activated"
+    "toastActivated": "User activated",
+    "deactivateTitle": "Deactivate user?",
+    "deactivateConsequence": "The user is signed out immediately and cannot sign in. Their reports are kept. You can turn access back on.",
+    "deactivateFailed": "Failed to deactivate the user",
+    "deactivating": "Deactivating…",
+    "deleteBlockedHint": "A user with report sections, products or publications cannot be deleted. Deactivate them instead."
   },
   "groups": {
     "title": "Groups",

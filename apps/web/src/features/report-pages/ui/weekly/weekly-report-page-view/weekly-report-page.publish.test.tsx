@@ -78,7 +78,7 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
       name: /nothing to publish/i,
     });
 
-    expect(publishButton).toBeDisabled();
+    expect(publishButton).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("button", { name: /toggle all/i })).not.toBeInTheDocument();
     await userEvent.click(publishButton);
     expect(
@@ -100,16 +100,15 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     });
   });
 
-  it("shows a toast on publish error without invalidating", async () => {
+  it("shows a publish error in the dialog without invalidating", async () => {
     const { captured } = renderWeeklyReportPage(makeWeeklyReportData("open"));
     expectDefined(captured["period.publish"]).mutationFn.mockRejectedValue(new Error("Forbidden"));
 
     await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
     await confirmDialog(/publish & lock report/i);
 
-    await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("Forbidden");
-    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Forbidden");
+    expect(toastError).not.toHaveBeenCalled();
     expect(invalidatePeriodLifecycle).not.toHaveBeenCalled();
   });
 
@@ -122,9 +121,7 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
     await confirmDialog(/publish & lock report/i);
 
-    await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("Failed to publish period");
-    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to publish period");
   });
 
   it("fires reopen with reportId when the period is published", async () => {

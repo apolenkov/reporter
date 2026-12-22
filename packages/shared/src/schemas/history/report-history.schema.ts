@@ -81,6 +81,8 @@ const historyTotalsSchema = z.object({
       green: z.number().int().min(0),
       yellow: z.number().int().min(0),
       red: z.number().int().min(0),
+      // Products without a status; a week with any is not all on track.
+      empty: z.number().int().min(0),
     })
     .readonly(),
   itemCount: z.number().int().min(0),

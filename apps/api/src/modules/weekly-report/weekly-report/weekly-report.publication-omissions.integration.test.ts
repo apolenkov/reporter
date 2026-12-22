@@ -136,10 +136,39 @@ describe("weekly report publication omission totals (integration)", () => {
     });
   });
 
+  it("tells a Head the approvals and return requests of every group", async () => {
+    const reviewer = await prisma.user.create({
+      data: {
+        ...lead("b0000000-0000-4000-a000-0000000000c3", "reviewer", GROUP_A),
+        role: "head",
+      },
+    });
+    const sectionB = await prisma.reportSection.update({
+      where: { reportId_authorId: { reportId: REPORT, authorId: LEAD_B } },
+      data: { status: "submitted", version: 2 },
+    });
+    await prisma.sectionReview.create({
+      data: {
+        reportSectionId: sectionB.id,
+        reviewerId: reviewer.id,
+        verdict: "approved",
+        judgedVersion: 2,
+      },
+    });
+    await prisma.reopenRequest.create({
+      data: { reportSectionId: sectionB.id, requestedById: LEAD_B, reason: "Wrong date" },
+    });
+
+    const model = await read(session("head", { reportingGroupId: GROUP_A }));
+
+    expect(model.publicationReadiness).toEqual({ approved: 1, reopenRequests: 1 });
+  });
+
   it("gives a reader who cannot publish no publication total", async () => {
     const model = await read(session("viewer", { viewerGroupAccess: [GROUP_A] }));
 
     expect(model.recordOmissions.risks).toBe(1);
     expect(model).not.toHaveProperty("publicationOmissions");
+    expect(model).not.toHaveProperty("publicationReadiness");
   });
 });

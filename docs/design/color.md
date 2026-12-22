@@ -26,12 +26,14 @@ application imports the package stylesheet through
 | Card text             | `--color-card-foreground`                                                                   | `rgba(0, 0, 0, 0.87)`                                            | Text on cards                                    |
 | Popover               | `--color-popover`                                                                           | `#ffffff`                                                        | Dialog, menu, and popover surfaces               |
 | Popover text          | `--color-popover-foreground`                                                                | `rgba(0, 0, 0, 0.87)`                                            | Text in popovers                                 |
-| Border                | `--color-border`                                                                            | `#ccd4c8`                                                        | Default controls and dividers                    |
+| Tooltip               | `--color-tooltip`                                                                           | `#212121`                                                        | Opaque tooltip surface                           |
+| Border                | `--color-border`                                                                            | `#ccd4c8`                                                        | Default border: cards, buttons and dividers      |
+| Field boundary        | `--color-input`                                                                             | `#748071`                                                        | Inputs, text areas, selects, the off switch      |
 | Warm hairline         | `--color-border-warm`                                                                       | `#ece8e2`                                                        | Login-card and role-picker boundaries            |
 | Subtle border         | `--color-border-subtle`                                                                     | `rgba(0, 0, 0, 0.08)`                                            | Hairlines and report toolbar frames              |
 | Strong border         | `--color-border-strong`                                                                     | `rgba(0, 0, 0, 0.2)`                                             | Emphasized outline controls                      |
 | Accent border hover   | `--color-border-accent-hover`                                                               | `rgba(0, 117, 74, 0.3)`                                          | Hovered product/action outlines                  |
-| Focus ring            | `--color-ring`                                                                              | `rgba(0, 98, 65, 0.3)`                                           | Focus halo and ring token                        |
+| Focus ring            | `--color-ring`                                                                              | `#006241`                                                        | Opaque keyboard focus outline and rings          |
 | Primary action        | `--color-primary` / `--color-brand-green`                                                   | `#006241`                                                        | Forward actions, headings                        |
 | Primary foreground    | `--color-primary-foreground`                                                                | `#ffffff`                                                        | Text and icons on primary                        |
 | Accent action         | `--color-brand-accent`                                                                      | `#00754a`                                                        | Primary button fills, active nav accent          |
@@ -78,6 +80,10 @@ The product uses the current light palette only. Deep brand surfaces use the
 
 ### Rules
 
+- `--color-ring` and `--color-input` keep at least 3:1 on every light surface
+  token. The base stylesheet rebinds the border tokens to `--color-input` on
+  `input`, `textarea` and `select`, so a field names the same border token as a
+  card and still gets the stronger boundary.
 - Use the semantic token that matches the surface or state; generic surface
   coloring is not part of the current token contract.
 - Brand green is the single forward-commit meaning. Neutral segmented active

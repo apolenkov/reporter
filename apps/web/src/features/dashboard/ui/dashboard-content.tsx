@@ -33,7 +33,9 @@ interface DashboardContentProps {
   readonly weeklyReport?: WeeklyReportReadModel | undefined;
   readonly weeklyState: DashboardSourceState;
   readonly revokeAllPending: boolean;
-  readonly onRevokeAll: (reportId: string) => void;
+  readonly revokeAllFailure?: string | undefined;
+  readonly onRevokeAll: (reportId: string, onSuccess: () => void) => void;
+  readonly onClearRevokeAllFailure?: (() => void) | undefined;
   readonly onRefreshDashboard: () => void;
 }
 
@@ -234,7 +236,9 @@ export function DashboardContent(props: DashboardContentProps): JSX.Element {
         pending={props.revokeAllPending}
         report={props.weeklyReport}
         submittedCount={submittedCount}
+        failure={props.revokeAllFailure}
         onRevokeAll={props.onRevokeAll}
+        onClearFailure={props.onClearRevokeAllFailure}
       />
     </div>
   );

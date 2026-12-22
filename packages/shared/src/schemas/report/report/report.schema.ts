@@ -263,7 +263,6 @@ const escalationIdentityShape = {
   productName: z.string().min(1),
   authorId: z.uuid(),
   leadName: z.string().min(1),
-  description: z.string(),
 };
 
 /** Describes a head-facing call-out that requires attention. */
@@ -273,6 +272,7 @@ export const escalationSchema = z.discriminatedUnion("type", [
       type: z.literal("blocked"),
       ...escalationIdentityShape,
       stageName: z.string().min(1),
+      description: z.string(),
     })
     .readonly(),
   z
@@ -280,16 +280,25 @@ export const escalationSchema = z.discriminatedUnion("type", [
       type: z.literal("unresolved_risk"),
       ...escalationIdentityShape,
       stageName: z.string().min(1),
+      description: z.string(),
     })
     .readonly(),
   z
     .object({
+      // The product roll-up has no record text; each surface words it.
       type: z.literal("at_risk"),
       ...escalationIdentityShape,
       stageName: z.string().nullable(),
     })
     .readonly(),
 ]);
+
+const publicationReadinessSchema = z
+  .strictObject({
+    approved: z.number().int().nonnegative(),
+    reopenRequests: z.number().int().nonnegative(),
+  })
+  .readonly();
 
 /** Describes the live weekly report state consumed by report pages. */
 export const weeklyReportReadModelSchema = z
@@ -323,6 +332,9 @@ export const weeklyReportReadModelSchema = z
     // publication freezes them all. Totals only, and only on a live report
     // read by a role that runs the period lifecycle.
     publicationOmissions: recordOmissionSummarySchema.optional(),
+    // Approved sections and pending return requests across every group, under
+    // the same conditions as `publicationOmissions`.
+    publicationReadiness: publicationReadinessSchema.optional(),
   })
   .readonly();
 
@@ -351,6 +363,8 @@ export type PortfolioProductOverview = z.infer<typeof portfolioProductOverviewSc
 export type Escalation = z.infer<typeof escalationSchema>;
 /** Live weekly report state returned to report pages. */
 export type WeeklyReportReadModel = z.infer<typeof weeklyReportReadModelSchema>;
+/** Approval and return-request totals shown before a publication. */
+export type PublicationReadiness = z.infer<typeof publicationReadinessSchema>;
 /** Active weekly report or explicit no-period response. */
 export type WeeklyReportGetResponse = z.infer<typeof weeklyReportGetResponseSchema>;
 

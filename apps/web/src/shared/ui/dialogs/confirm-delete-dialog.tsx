@@ -6,10 +6,15 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
+import { LoaderCircle } from "lucide-react";
 import { type JSX, type RefObject, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { usePortalTarget } from "./document-body-portal";
+import {
+  ConfirmationOutcome,
+  useConfirmLabel,
+} from "./use-pending-focus-park/confirmation-outcome";
 import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
 
 interface ConfirmDeleteDialogProps {
@@ -24,6 +29,10 @@ interface ConfirmDeleteDialogProps {
   readonly showReversibility?: boolean | undefined;
   readonly tone?: "destructive" | "primary" | undefined;
   readonly isPending?: boolean | undefined;
+  // Shown with a spinner in place of confirmLabel while isPending.
+  readonly pendingLabel?: string | undefined;
+  // Reason of the last failed attempt; the confirm action becomes Retry.
+  readonly failure?: string | undefined;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
   readonly triggerRef?: RefObject<HTMLElement | null> | undefined;
@@ -37,6 +46,7 @@ interface ConfirmDeleteDialogProps {
 export function ConfirmDeleteDialog({
   open,
   isPending,
+  failure,
   onConfirm,
   onCancel,
   ...contentProps
@@ -47,9 +57,9 @@ export function ConfirmDeleteDialog({
   const confirmIsOneShot = isPending !== undefined;
   const confirmSpent = useRef(false);
   useEffect(() => {
-    // A new pending phase or a reopened dialog re-arms the confirm.
-    if (pending || !open) confirmSpent.current = false;
-  }, [open, pending]);
+    // A new pending phase, a failure or a reopened dialog re-arms the confirm.
+    if (pending || failure || !open) confirmSpent.current = false;
+  }, [open, pending, failure]);
   const guardedCancel = pending ? () => undefined : onCancel;
   const guardedConfirm = () => {
     if (pending || (confirmIsOneShot && confirmSpent.current)) return;
@@ -69,6 +79,7 @@ export function ConfirmDeleteDialog({
         {...contentProps}
         portalContainer={portalTarget}
         isPending={pending}
+        failure={failure}
         onConfirm={guardedConfirm}
         onCancel={guardedCancel}
       />
@@ -97,6 +108,8 @@ function ConfirmDeleteContent({
   showReversibility = true,
   tone = "destructive",
   isPending,
+  pendingLabel,
+  failure,
   onConfirm,
   onCancel,
   triggerRef,
@@ -115,7 +128,7 @@ function ConfirmDeleteContent({
       ref={panelRef}
       portalContainer={portalContainer}
       showCloseButton={false}
-      className="animate-scale-in z-[var(--layer-dialog)] block w-full max-w-[calc(100%-2rem)] rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl sm:max-w-md"
+      className="animate-scale-in z-[var(--layer-dialog)] block max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-popover)] p-6 shadow-xl sm:max-w-md"
       overlayClassName="z-[var(--layer-dialog)] bg-[var(--color-overlay)]"
       initialFocusRef={isPending ? undefined : cancelRef}
       restoreFocusRef={triggerRef}
@@ -134,11 +147,14 @@ function ConfirmDeleteContent({
         reversible={reversible}
         showReversibility={showReversibility}
       />
+      <ConfirmationOutcome isPending={isPending} pendingLabel={pendingLabel} failure={failure} />
       <ConfirmDeleteActions
         cancelRef={cancelRef}
         confirmLabel={resolvedConfirmLabel}
         tone={tone}
         isPending={isPending}
+        pendingLabel={pendingLabel}
+        failure={failure}
         onConfirm={onConfirm}
         onCancel={onCancel}
       />
@@ -199,7 +215,7 @@ function ConfirmDeleteBody({
 }
 
 const ACTION_BUTTON_CLASS =
-  "btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[36px] items-center justify-center rounded-[var(--radius-pill)] px-4 text-sm font-semibold";
+  "btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[36px] items-center justify-center gap-2 rounded-[var(--radius-pill)] px-4 text-sm font-semibold";
 const CANCEL_BUTTON_CLASS = `${ACTION_BUTTON_CLASS} border border-[var(--color-muted)] bg-transparent text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)]`;
 const CONFIRM_BUTTON_CLASS = `${ACTION_BUTTON_CLASS} border transition-[filter] hover:brightness-90`;
 const CONFIRM_PRIMARY_CLASS = `${CONFIRM_BUTTON_CLASS} border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)]`;
@@ -210,6 +226,8 @@ interface ConfirmDeleteActionsProps {
   readonly confirmLabel: string;
   readonly tone: "destructive" | "primary";
   readonly isPending: boolean;
+  readonly pendingLabel?: string | undefined;
+  readonly failure?: string | undefined;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
@@ -219,12 +237,15 @@ function ConfirmDeleteActions({
   confirmLabel,
   tone,
   isPending,
+  pendingLabel,
+  failure,
   onConfirm,
   onCancel,
 }: ConfirmDeleteActionsProps) {
   const t = useTranslations("common");
+  const confirm = useConfirmLabel({ confirmLabel, isPending, pendingLabel, failure });
   return (
-    <div className="mt-5 flex justify-end gap-2">
+    <div className="mt-5 flex flex-wrap justify-end gap-2">
       <button
         ref={cancelRef}
         type="button"
@@ -240,7 +261,13 @@ function ConfirmDeleteActions({
         onClick={onConfirm}
         disabled={isPending}
       >
-        {confirmLabel}
+        {confirm.showSpinner ? (
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-4 animate-spin motion-reduce:animate-none"
+          />
+        ) : null}
+        {confirm.label}
       </button>
     </div>
   );

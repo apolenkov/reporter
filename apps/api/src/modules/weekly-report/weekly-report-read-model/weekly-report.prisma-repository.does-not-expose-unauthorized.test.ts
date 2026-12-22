@@ -289,6 +289,9 @@ describe("WeeklyReportPrismaRepository.getWeeklyReport live portfolio floor", ()
         leadIds.slice(0, 3).map((authorId) => ({
           authorId,
           status: "submitted",
+          version: 1,
+          sectionReviews: [],
+          reopenRequests: [],
         })),
       );
       const prisma = interactivePrisma({

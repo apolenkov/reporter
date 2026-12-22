@@ -6,7 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
+import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
 import {
   invalidateLeadForm,
   invalidateLeadHistory,
@@ -35,9 +35,6 @@ function useRevokeMutation(leadName: string, onMutated: () => void) {
         invalidateLeadHistory(queryClient, trpc);
         onMutated();
       },
-      onError: (err) => {
-        toast.error(mutationErrorMessage(err, t("actions.revokeFailed", { name: leadName })));
-      },
     }),
   );
 }
@@ -51,9 +48,9 @@ export function RevokeLeadButton({
   const [open, setOpen] = useState(false);
   const mutation = useRevokeMutation(leadName, onMutated);
 
-  const handleConfirm = (): void => {
-    setOpen(false);
-    mutation.mutate({ reportSectionId });
+  const requestConfirmation = (): void => {
+    mutation.reset();
+    setOpen(true);
   };
 
   const revokeAria = t("actions.revokeAria", { name: leadName });
@@ -62,7 +59,7 @@ export function RevokeLeadButton({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={requestConfirmation}
         disabled={mutation.isPending}
         aria-busy={mutation.isPending}
         aria-label={revokeAria}
@@ -77,10 +74,13 @@ export function RevokeLeadButton({
       <ConfirmationDialog
         open={open}
         onClose={() => setOpen(false)}
-        onConfirm={handleConfirm}
+        onConfirm={() => mutation.mutate({ reportSectionId }, { onSuccess: () => setOpen(false) })}
         title={t("actions.revokeDialogTitle")}
         description={t("actions.revokeDialogDescription", { name: leadName })}
         confirmLabel={t("actions.revoke")}
+        pendingLabel={t("actions.revoking")}
+        isPending={mutation.isPending}
+        failure={mutationFailure(mutation.error, t("actions.revokeFailed", { name: leadName }))}
         variant="destructive"
       />
     </>

@@ -46,6 +46,8 @@ export interface LeadFormDialogsWriteActions {
   readonly handleRequestReopen: (reason: string | undefined) => void;
   readonly closeReopenDialog: () => void;
   readonly showRevokeDialog: boolean;
+  readonly revokePending: boolean;
+  readonly revokeFailure: string | null;
   readonly confirmRevoke: () => void;
   readonly cancelRevoke: () => void;
   readonly pendingFillFrom: boolean;
@@ -266,7 +268,10 @@ export function LeadFormDialogs({
         subtitle={t("dialogs.revokeSubtitle")}
         consequence={t("dialogs.revokeConsequence")}
         confirmLabel={t("dialogs.revokeLabel")}
-        reversible
+        showReversibility={false}
+        pendingLabel={t("dialogs.revokePending")}
+        isPending={writeActions.revokePending}
+        failure={writeActions.revokeFailure ?? undefined}
         onConfirm={writeActions.confirmRevoke}
         onCancel={writeActions.cancelRevoke}
       />

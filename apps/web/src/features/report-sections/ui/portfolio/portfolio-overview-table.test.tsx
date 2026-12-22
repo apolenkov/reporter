@@ -69,6 +69,19 @@ describe("PortfolioOverviewTable — a11y regression", () => {
     expect(ariaHiddenUpTheTree).not.toContain("true");
   });
 
+  it("shows the draft note inside the tile, so its name carries it", () => {
+    render(
+      <PortfolioOverviewTable
+        products={[makeProduct({ draftNote: "Submitted sections only: Blocked" })]}
+        onNavigate={NOOP_NAVIGATE}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /On track.*Submitted sections only: Blocked/ }),
+    ).toBeVisible();
+  });
+
   it("marks decorative status badges aria-hidden in Lead and Product cards (C5026)", () => {
     const { container, rerender } = render(
       <PortfolioOverviewTable

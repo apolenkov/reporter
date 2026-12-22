@@ -22,7 +22,8 @@
     "atRisk": "At risk",
     "onTrack": "On track",
     "noStatus": "No status",
-    "blockers": "Blockers"
+    "blockers": "Blockers",
+    "redWithoutBlocker": "Flagged red with no blocker record."
   },
   "progress": {
     "planned": "Planned",
@@ -143,5 +144,9 @@
     "product": "Product",
     "lead": "Reporters",
     "defaultAria": "Slide scope"
+  },
+  "confirmation": {
+    "offline": "No connection. The action will run when the connection returns and can no longer be cancelled here. Keep this page open.",
+    "offlinePending": "Waiting for connection…"
   }
 }

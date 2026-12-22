@@ -415,6 +415,15 @@ void test("Edit details changes the parent and persists its owned stage", async 
   const text = "E2E canonical parent placement";
   await addActivity(text);
   await itemAction("This week", text, "More details");
+  // The form slides in from the screen edge; click once it has arrived.
+  await command([
+    "wait",
+    "--fn",
+    `(() => {
+      const panel = document.querySelector('[data-slot="sheet-content"]');
+      return panel !== null && panel.getAnimations().every(({ playState }) => playState === 'finished');
+    })()`,
+  ]);
   await findRole("DisclosureTriangle", "Edit details", "click");
   await command([
     "select",

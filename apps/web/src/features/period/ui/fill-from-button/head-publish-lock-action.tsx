@@ -1,19 +1,18 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { type JSX, useContext } from "react";
-import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { isHeadLike } from "../../../../shared/lib/auth/role-predicates";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
-import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
+import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import { publishOmissionNote } from "../../../../shared/lib/format/record-omission-text";
-import { invalidatePeriodLifecycle } from "../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { mapWeeklyReport } from "../../../report-sections";
+import { usePeriodReportMutations } from "../../model/use-lead-form-fill-from/use-period-report-mutations";
 import { PublishLockButton } from "../periods-tab/publish-lock-button";
 
 interface HeadPublishLockActionProps {
@@ -43,24 +42,6 @@ function PublishStatusLoadError({
   );
 }
 
-// Publish and reopen flip the same period state, so both have to refresh the
-// dashboard, the lead form and lead history together — only the copy differs.
-function periodMutationCallbacks(
-  qc: ReturnType<typeof useQueryClient>,
-  trpc: ReturnType<typeof useTRPC>,
-  messages: { readonly success: string; readonly failure: string },
-) {
-  return {
-    onSuccess: () => {
-      invalidatePeriodLifecycle(qc, trpc);
-      toast.success(messages.success);
-    },
-    onError: (err: unknown) => {
-      toast.error(mutationErrorMessage(err, messages.failure));
-    },
-  };
-}
-
 function useWeeklyReportForPublish(reportId: string) {
   const trpc = useTRPC();
   const query = useQuery({
@@ -79,36 +60,20 @@ function useWeeklyReportForPublish(reportId: string) {
 export function HeadPublishLockAction({
   reportId,
 }: HeadPublishLockActionProps): JSX.Element | null {
-  const t = useTranslations("leadPeriod");
   const locale = useAppLocale();
-  const trpc = useTRPC();
-  const qc = useQueryClient();
   const sessionState = useContext(SessionContext);
   const currentRole = sessionState?.user?.role ?? null;
   const canMutatePeriod = isHeadLike(currentRole);
 
   const weeklyQ = useWeeklyReportForPublish(reportId);
 
-  const publishMut = useMutation(
-    trpc.period.publish.mutationOptions(
-      periodMutationCallbacks(qc, trpc, {
-        success: t("errors.periodPublishedLocked"),
-        failure: t("errors.publishFailed"),
-      }),
-    ),
-  );
-
-  const reopenMut = useMutation(
-    trpc.period.reopen.mutationOptions(
-      periodMutationCallbacks(qc, trpc, {
-        success: t("errors.periodReopened"),
-        failure: t("errors.reopenFailedPeriod"),
-      }),
-    ),
-  );
+  const mutations = usePeriodReportMutations();
 
   if (!canMutatePeriod) return null;
-  if (weeklyQ.isError) {
+  // A failed reload must not take away the dialog of a publish or reopen that
+  // still waits for its answer or shows a refusal.
+  const hasOpenOutcome = mutations.isPublishOrReopenPending || mutations.failure !== undefined;
+  if (weeklyQ.isError && !(weeklyQ.data && hasOpenOutcome)) {
     return (
       <PublishStatusLoadError
         isRetrying={weeklyQ.isFetching}
@@ -121,22 +86,21 @@ export function HeadPublishLockAction({
   if (!weeklyQ.data || weeklyQ.data.status === "no-period") return null;
 
   const view = mapWeeklyReport(weeklyQ.data, locale);
-  const submitted = view.submissionCount;
-  const total = view.totalLeads;
-  const pendingCount = Math.max(0, total - submitted);
-  const canPublishReport = submitted > 0;
+  const { reportId: periodReportId, periodStatus, weekLabel, dateRange } = view.period;
 
   return (
     <PublishLockButton
-      pendingCount={pendingCount}
-      totalLeads={total}
-      periodStatus={view.period.periodStatus}
-      onPublish={(onSuccess) =>
-        publishMut.mutate({ reportId: view.period.reportId }, { onSuccess })
-      }
-      onReopen={(onSuccess) => reopenMut.mutate({ reportId: view.period.reportId }, { onSuccess })}
-      isPending={publishMut.isPending || reopenMut.isPending}
-      canPublish={canPublishReport}
+      pendingCount={Math.max(0, view.totalLeads - view.submissionCount)}
+      totalLeads={view.totalLeads}
+      periodStatus={periodStatus}
+      periodLabel={joinPeriodLabel(weekLabel, dateRange, locale)}
+      onPublish={(onSuccess) => mutations.publish(periodReportId, onSuccess)}
+      onReopen={(onSuccess) => mutations.reopen(periodReportId, onSuccess)}
+      isPending={mutations.isPublishOrReopenPending}
+      failure={mutations.failure}
+      onClearFailure={mutations.clearFailure}
+      canPublish={view.submissionCount > 0}
+      readiness={weeklyQ.data.publicationReadiness}
       omittedRecordsNote={publishOmissionNote(weeklyQ.data.publicationOmissions, locale)}
     />
   );

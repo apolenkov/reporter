@@ -20,6 +20,7 @@ import { OverviewRecordContext } from "./overview-record-context";
 interface SetupPanelResult {
   save: Mock;
   close: Mock;
+  remove: Mock;
   store: {
     initial: KanbanItem;
     baseline: ItemEditDraftFields;
@@ -77,7 +78,8 @@ export function setupPanel(
   });
 
   const save = vi.fn(),
-    close = vi.fn();
+    close = vi.fn(),
+    remove = vi.fn();
   render(
     <OverviewRecordContext.Provider
       value={{
@@ -88,7 +90,7 @@ export function setupPanel(
           save,
           close,
           details: vi.fn(),
-          remove: vi.fn(),
+          remove,
           move,
           pending: options.pending ?? false,
           error: options.error ?? null,
@@ -103,5 +105,5 @@ export function setupPanel(
       />
     </OverviewRecordContext.Provider>,
   );
-  return { save, close, store, move };
+  return { save, close, remove, store, move };
 }
