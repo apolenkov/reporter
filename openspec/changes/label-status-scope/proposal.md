@@ -5,6 +5,7 @@ Report surfaces answer "what is on fire" with numbers that cannot be compared. T
 ## What Changes
 
 - The live Portfolio Overview lists every product of the sections delivered to the reader, in addition to the products of the reader's groups, and names a product that belongs to another group. No additional rows are read.
+- An overview tile says what submitted sections alone give, when drafts change the status.
 - History entries carry the number of products without a status. "All on track" needs a status on every product.
 - The red product roll-up carries its type only. Each surface takes the sentence from its dictionary.
 - The dashboard risk card names its unit, the number of products and whether drafts are included. A lead's row shows the status of the lead's own section.

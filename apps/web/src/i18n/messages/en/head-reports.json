@@ -84,6 +84,8 @@
     "noUpdates": "No updates",
     "unassigned": "Unassigned",
     "otherGroupStatus": "{status} · another group's product",
+    "draftsOnly": "Drafts only",
+    "submittedStatus": "Submitted sections only: {status}",
     "unknown": "Unknown",
     "submissionSummary": "{submitted}/{total} submitted",
     "riskSummaryText": "{risk} — Impact: {impact} — Mitigation: {mitigation}"

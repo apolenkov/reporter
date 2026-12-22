@@ -23,6 +23,7 @@ import {
   type AccordionModel,
   buildAccordionModel,
   type LeadGroup,
+  withDraftNotes,
 } from "../weekly-report-content/weekly-report-page-helpers";
 
 export interface WeeklyReportPageView {
@@ -206,7 +207,9 @@ export function buildWeeklyReportPageView(
     ...derivePeriodFacet(view.period, locale),
     ...progress,
     ...reviewSurface,
-    portfolio: view.portfolio,
+    portfolio: reviewSurface.reviewEnabled
+      ? withDraftNotes(view.portfolio, reportData, locale)
+      : view.portfolio,
     activitySections: reportData.leadSections,
     publicationOmissions: reportData.publicationOmissions,
     shownRecordOmissions: reviewSurface.submittedOnly
