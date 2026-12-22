@@ -17,6 +17,15 @@ export const ADMIN_TABS = [
 
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
+/** Both Admin menus show the sections in these groups, in the order above. */
+export const ADMIN_TAB_GROUPS = [
+  { id: "catalog", tabs: ["users", "groups", "products", "activities"] },
+  { id: "reporting", tabs: ["periods", "reminders", "reopen"] },
+  { id: "system", tabs: ["jobs", "actions", "ai", "settings"] },
+] as const satisfies readonly { readonly id: string; readonly tabs: readonly AdminTab[] }[];
+
+export type AdminTabGroupId = (typeof ADMIN_TAB_GROUPS)[number]["id"];
+
 export const ADMIN_TAB_LABELS: Readonly<Record<AdminTab, string>> = {
   users: "Users",
   groups: "Groups",

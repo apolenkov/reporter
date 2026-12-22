@@ -31,14 +31,19 @@
     "ai": "AI",
     "settings": "Settings"
   },
+  "tabGroups": {
+    "catalog": "People and catalog",
+    "reporting": "Reporting",
+    "system": "System"
+  },
   "settings": {
     "title": "Settings",
     "description": "Organization identity, reporting defaults, reminders, and notifications.",
     "sectionAria": "Settings section",
     "sections": {
       "identity": "Identity",
-      "periods": "Periods",
-      "reminders": "Reminders",
+      "periods": "Period rules",
+      "reminders": "Timezone",
       "notifications": "Notifications"
     }
   },

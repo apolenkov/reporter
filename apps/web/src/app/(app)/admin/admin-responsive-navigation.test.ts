@@ -12,15 +12,15 @@ function read(relativePath: string): string {
 }
 
 describe("Admin responsive navigation contract", () => {
-  it("keeps the compact picker below lg and the full strip at lg", () => {
+  it("keeps the compact picker below xl and the full strip at xl", () => {
     const pageSource = read("app/(app)/admin/page.tsx");
     const pickerSource = read(
       "features/admin/ui/admin-tabs-mobile-select/admin-tabs-mobile-select.tsx",
     );
 
-    expect(pickerSource).toContain("lg:hidden");
+    expect(pickerSource).toContain("xl:hidden");
     expect(pickerSource).not.toContain("sm:hidden");
-    expect(pageSource).toContain('className="hidden lg:block"');
+    expect(pageSource).toContain('className="hidden xl:block"');
     expect(pageSource).not.toContain('className="hidden sm:block"');
   });
 
@@ -42,13 +42,13 @@ describe("Admin responsive navigation contract", () => {
       "features/admin/ui/admin-tabs-mobile-select/admin-tabs-mobile-select.tsx",
     );
 
-    expect(pickerSource).toContain("<AdminTabsMobileAlerts />");
+    expect(pickerSource).toContain("<AdminTabsMobileAlerts activeTab={activeTab} />");
   });
 
   it("uses the canonical label registry in the wide navigation", () => {
     const pageSource = read("app/(app)/admin/page.tsx");
 
-    expect(pageSource).toContain("ADMIN_TAB_LABELS[t]");
+    expect(pageSource).toContain("ADMIN_TAB_LABELS[tab]");
   });
 
   it("keeps the Settings selector and scrollable Radix list on complementary md sides", () => {

@@ -1,15 +1,22 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@weeklyreport/ui/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ADMIN_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
-import { ADMIN_TABS, type AdminTab } from "../../model/admin-tab-dependencies";
+import { ADMIN_TAB_GROUPS, type AdminTab } from "../../model/admin-tab-dependencies";
+import { AdminTabGroupLabel } from "./page-chrome/admin-page-chrome";
 
 const DLQ_COUNT_POLL_MS = 30_000;
 
@@ -34,27 +41,8 @@ function MobileAlertLink({ accessibleCount, href, testId }: MobileAlertLinkProps
   );
 }
 
-interface MobileAlertProps extends Omit<MobileAlertLinkProps, "accessibleCount"> {
-  readonly count: number;
-  readonly countLabel: string;
-  readonly unavailable: boolean;
-  readonly unavailableCount: string;
-}
-
-function MobileAlert({
-  count,
-  countLabel,
-  unavailable,
-  unavailableCount,
-  ...linkProps
-}: MobileAlertProps) {
-  if (!unavailable && count <= 0) return null;
-  return (
-    <MobileAlertLink {...linkProps} accessibleCount={unavailable ? unavailableCount : countLabel} />
-  );
-}
-
-function AdminTabsMobileAlerts() {
+// An alert leads to a section, so it is not repeated on that section.
+function AdminTabsMobileAlerts({ activeTab }: Props) {
   const t = useTranslations("adminCore");
   const trpc = useTRPC();
   const reopenCountQuery = useQuery(
@@ -82,59 +70,90 @@ function AdminTabsMobileAlerts() {
   const dlqCount = dlqCountQuery.data?.count ?? 0;
   const reopenUnavailable = reopenCountQuery.isError;
   const dlqUnavailable = dlqCountQuery.isError;
+  const showReopen = activeTab !== "reopen" && (reopenUnavailable || reopenCount > 0);
+  const showDlq = activeTab !== "jobs" && (dlqUnavailable || dlqCount > 0);
 
-  if (!reopenUnavailable && !dlqUnavailable && reopenCount <= 0 && dlqCount <= 0) {
-    return null;
-  }
+  if (!showReopen && !showDlq) return null;
 
   return (
-    <nav aria-label={t("shell.alertsAria")} className="flex flex-wrap gap-3 lg:hidden">
-      <MobileAlert
-        countLabel={t("shell.reopenPendingCount", { count: reopenCount })}
-        count={reopenCount}
-        href={`${ADMIN_ROUTE}?tab=reopen`}
-        testId="mobile-reopen-tab-count"
-        unavailable={reopenUnavailable}
-        unavailableCount={t("shell.reopenUnavailable")}
-      />
-      <MobileAlert
-        countLabel={t("shell.dlqFailedCount", { count: dlqCount })}
-        count={dlqCount}
-        href={`${ADMIN_ROUTE}?tab=jobs`}
-        testId="mobile-jobs-tab-count"
-        unavailable={dlqUnavailable}
-        unavailableCount={t("shell.dlqUnavailable")}
-      />
+    <nav aria-label={t("shell.alertsAria")} className="flex flex-wrap gap-3">
+      {showReopen && (
+        <MobileAlertLink
+          accessibleCount={
+            reopenUnavailable
+              ? t("shell.reopenUnavailable")
+              : t("shell.reopenPendingCount", { count: reopenCount })
+          }
+          href={`${ADMIN_ROUTE}?tab=reopen`}
+          testId="mobile-reopen-tab-count"
+        />
+      )}
+      {showDlq && (
+        <MobileAlertLink
+          accessibleCount={
+            dlqUnavailable
+              ? t("shell.dlqUnavailable")
+              : t("shell.dlqFailedCount", { count: dlqCount })
+          }
+          href={`${ADMIN_ROUTE}?tab=jobs`}
+          testId="mobile-jobs-tab-count"
+        />
+      )}
     </nav>
   );
 }
 
-// Native select triggers the OS picker — better at 375px than a 5-button row.
+// Links in a menu, not a native select: arrow keys move through the sections and
+// only Enter or a tap opens one.
 export function AdminTabsMobileSelect({ activeTab }: Props): JSX.Element {
   const t = useTranslations("adminCore");
-  const router = useRouter();
 
   return (
-    <>
-      <label
-        htmlFor="admin-tab-select"
-        className="block text-compact font-medium text-[var(--color-muted-foreground)] lg:hidden"
-      >
-        {t("shell.mobileTabLabel")}
-      </label>
-      <select
-        id="admin-tab-select"
-        className="mt-1 block h-11 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 lg:hidden"
-        value={activeTab}
-        onChange={(e) => router.push(`${ADMIN_ROUTE}?tab=${e.target.value}`)}
-      >
-        {ADMIN_TABS.map((tab) => (
-          <option key={tab} value={tab}>
-            {t(`tabs.${tab}`)}
-          </option>
-        ))}
-      </select>
-      <AdminTabsMobileAlerts />
-    </>
+    <div className="space-y-3 xl:hidden">
+      <div>
+        <span
+          id="admin-tab-picker-label"
+          className="block text-compact font-medium text-[var(--color-muted-foreground)]"
+        >
+          {t("shell.mobileTabLabel")}
+        </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-labelledby="admin-tab-picker-label admin-tab-picker-value"
+            className="mt-1 flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
+          >
+            <span id="admin-tab-picker-value">{t(`tabs.${activeTab}`)}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-(--radix-dropdown-menu-trigger-width) max-w-md"
+          >
+            {ADMIN_TAB_GROUPS.map(({ id, tabs }) => (
+              <div
+                key={id}
+                role="group"
+                aria-labelledby={`admin-tab-menu-${id}`}
+                className="py-1 not-first:border-t not-first:border-[var(--color-border)] not-first:pt-2"
+              >
+                <AdminTabGroupLabel id={`admin-tab-menu-${id}`} group={id} />
+                {tabs.map((tab) => (
+                  <DropdownMenuItem key={tab} asChild className="min-h-11 px-3">
+                    <Link
+                      href={`${ADMIN_ROUTE}?tab=${tab}`}
+                      aria-current={tab === activeTab ? "page" : undefined}
+                      className="aria-[current=page]:bg-[var(--color-success)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--color-brand-accent)]"
+                    >
+                      {t(`tabs.${tab}`)}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </div>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <AdminTabsMobileAlerts activeTab={activeTab} />
+    </div>
   );
 }

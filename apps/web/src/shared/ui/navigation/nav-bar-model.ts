@@ -1,4 +1,4 @@
-import { type Role, ROLE_LABEL } from "@weeklyreport/shared";
+import type { Role } from "@weeklyreport/shared";
 
 import type { SessionState } from "../../lib/auth/session-provider";
 import { initialsFromParts } from "../../lib/format/user-initials";
@@ -9,7 +9,8 @@ interface NavBarModel {
   readonly visibleLinks: readonly NavLink[];
   readonly initials: string;
   readonly userName: string | null;
-  readonly identityMeta: string;
+  /** Organization and reporting group, empty when neither is known. */
+  readonly department: string;
   readonly sessionLoading: boolean;
 }
 
@@ -54,22 +55,9 @@ function initialsForUser(user: SessionUser): string {
   });
 }
 
-function buildIdentityMeta({
-  organization,
-  user,
-  role,
-  loading,
-  roleLabel,
-}: {
-  readonly organization: SessionOrganization;
-  readonly user: SessionUser;
-  readonly role: Role | null;
-  readonly loading: boolean;
-  readonly roleLabel: (role: Role) => string;
-}): string {
-  const organizationName = !loading && organization !== null ? organization.shortName : null;
-  return [organizationName, user?.reportingGroupName, role ? roleLabel(role) : null]
-    .filter((part): part is string => Boolean(part))
+function departmentOf({ organization, user, loading }: VisibleSession): string {
+  return [loading ? null : organization?.shortName, user?.reportingGroupName]
+    .filter(Boolean)
     .join(" · ");
 }
 
@@ -79,14 +67,12 @@ export function buildNavBarModel({
   sessionLoading,
   hydrated,
   productFeedbackInboxEnabled = false,
-  roleLabel = (role) => ROLE_LABEL[role],
 }: {
   readonly user: SessionState["user"];
   readonly organization: SessionState["organization"];
   readonly sessionLoading: boolean;
   readonly hydrated: boolean;
   readonly productFeedbackInboxEnabled?: boolean;
-  readonly roleLabel?: (role: Role) => string;
 }): NavBarModel {
   const visible = resolveVisibleSession(user, organization, sessionLoading, hydrated);
   const role: Role | null = visible.user?.role ?? null;
@@ -96,13 +82,7 @@ export function buildNavBarModel({
     visibleLinks: linksForRole(role, productFeedbackInboxEnabled),
     initials: initialsForUser(visible.user),
     userName: visible.user?.name ?? null,
-    identityMeta: buildIdentityMeta({
-      organization: visible.organization,
-      user: visible.user,
-      role,
-      loading: visible.loading,
-      roleLabel,
-    }),
+    department: departmentOf(visible),
     sessionLoading: visible.loading,
   };
 }

@@ -11,42 +11,67 @@ import {
 import { Menu } from "lucide-react";
 import { type JSX, useState } from "react";
 
+import { LocaleSwitcher } from "../../../i18n/locale-switcher";
 import { useTranslations } from "../../../i18n/provider";
 import { MobileNavLinks } from "./mobile-nav-links";
-import type { NavLink } from "./nav-links/nav-links";
-import { NAV_RAIL_BUTTON_CLASS } from "./nav-links/nav-logout-button";
+import type { ActiveNavLink } from "./nav-links/nav-links";
+import { NavLogoutButton } from "./nav-links/nav-logout-button";
 
-export function MobileNav({
-  links,
-  pathname,
-  role,
-}: {
-  readonly links: readonly NavLink[];
-  readonly pathname: string;
-  readonly role: Role | null;
-}): JSX.Element {
+interface MobileNavProps {
+  readonly links: readonly ActiveNavLink[];
+  readonly role: Role;
+  readonly initials: string;
+  readonly userName: string;
+  readonly department: string;
+}
+
+function MenuIdentity({ role, initials, userName, department }: Omit<MobileNavProps, "links">) {
+  const t = useTranslations("common");
+  return (
+    <div className="flex items-center gap-3 px-4" data-testid="menu-identity">
+      <span
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-accent)] text-xs font-bold text-[var(--color-on-dark)]"
+        aria-hidden="true"
+      >
+        {initials}
+      </span>
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <p className="text-sm font-semibold text-[var(--color-foreground)]">{userName}</p>
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          {[t(`roles.${role}`), department].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function MobileNav({ links, ...identity }: MobileNavProps): JSX.Element {
   const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
-        className={`${NAV_RAIL_BUTTON_CLASS} sm:hidden`}
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] xl:hidden"
         aria-label={t("menu.open")}
         title={t("menu.title")}
       >
-        <Menu size={16} aria-hidden="true" />
+        <Menu size={20} aria-hidden="true" />
       </SheetTrigger>
-      <SheetContent side="right" className="w-72 p-0">
+      <SheetContent
+        side="right"
+        className="w-80 max-w-[calc(100vw-2rem)] pb-4"
+        aria-describedby={undefined}
+      >
         <SheetHeader className="border-b border-[var(--color-border)]">
           <SheetTitle>{t("menu.title")}</SheetTitle>
         </SheetHeader>
-        <MobileNavLinks
-          links={links}
-          pathname={pathname}
-          role={role}
-          onNavigate={() => setOpen(false)}
-        />
+        <MenuIdentity {...identity} />
+        <MobileNavLinks links={links} onNavigate={() => setOpen(false)} />
+        <div className="mt-auto flex flex-col items-start gap-2 border-t border-[var(--color-border)] px-4 pt-4">
+          <LocaleSwitcher />
+          <NavLogoutButton labelled />
+        </div>
       </SheetContent>
     </Sheet>
   );

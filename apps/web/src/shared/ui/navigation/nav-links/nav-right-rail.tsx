@@ -8,28 +8,7 @@ import { webEnv } from "../../../lib/runtime/web-env";
 import { DevRoleSwitcher } from "../../auth-runtime/role-switcher";
 import { NavLogoutButton } from "./nav-logout-button";
 
-const RIGHT_RAIL_CLASS =
-  "relative flex items-center justify-end gap-2 justify-self-end xl:w-[272px]";
-
-const RIGHT_RAIL_SKELETON_BASE_CLASS =
-  "h-[var(--toolbar-control-h)] min-w-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)] bg-[var(--color-muted)]/40";
-
-function shouldRenderDevRoleSwitcher() {
-  return webEnv.devRoleSwitcher();
-}
-
-// Skeleton placeholders hold the toolbar height while the session loads. At
-// 640-1023px the loaded rail is narrower (one slot, not three); the header
-// absorbs that without layout shift (measured CLS 0), so the width is not held.
-function RightRailSkeleton() {
-  return (
-    <>
-      <div className={`${RIGHT_RAIL_SKELETON_BASE_CLASS} xl:w-[92px]`} aria-hidden="true" />
-      <div className={RIGHT_RAIL_SKELETON_BASE_CLASS} aria-hidden="true" />
-      <div className={RIGHT_RAIL_SKELETON_BASE_CLASS} aria-hidden="true" />
-    </>
-  );
-}
+const SKELETON_CLASS = "rounded-[var(--radius-pill)] bg-[var(--color-muted)]/40";
 
 export function NavRightRail({
   sessionLoading,
@@ -41,20 +20,26 @@ export function NavRightRail({
   // Compact-viewport navigation trigger; sits last so it ends the rail.
   readonly menu?: ReactNode;
 }): JSX.Element {
-  // The rail contains actions only; identity lives in the left home mark and
-  // the expanded navigation text. Keep it limited to currently available actions.
+  // Below xl the menu holds the language and Sign out, so the rail keeps room
+  // for the name and the role. The skeletons hold the height of what replaces them.
   return (
-    <div className={RIGHT_RAIL_CLASS}>
-      <LocaleSwitcher />
+    <div className="flex items-center justify-end gap-2">
+      <div className="hidden items-center gap-2 xl:flex">
+        <LocaleSwitcher />
+        {hasUser && <NavLogoutButton />}
+        {sessionLoading && (
+          <div
+            className={`h-[var(--toolbar-control-h)] w-10 ${SKELETON_CLASS}`}
+            aria-hidden="true"
+          />
+        )}
+      </div>
       {sessionLoading ? (
-        <RightRailSkeleton />
+        <div className={`size-11 xl:hidden ${SKELETON_CLASS}`} aria-hidden="true" />
       ) : (
-        <>
-          {shouldRenderDevRoleSwitcher() && <DevRoleSwitcher />}
-          {hasUser && <NavLogoutButton />}
-          {hasUser && menu}
-        </>
+        webEnv.devRoleSwitcher() && <DevRoleSwitcher />
       )}
+      {menu}
     </div>
   );
 }

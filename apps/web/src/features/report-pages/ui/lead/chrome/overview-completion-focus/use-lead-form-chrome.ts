@@ -2,9 +2,10 @@
 
 import type { MyHistoryEntry } from "@weeklyreport/shared";
 import { DEFAULT_ORGANIZATION_IDENTITY } from "@weeklyreport/shared";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 
 import { useAppLocale } from "../../../../../../i18n/provider";
+import { useDocumentTitle } from "../../../../../../shared/hooks/browser/use-document-title";
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
 import {
   formatPeriodRangeWithYear,
@@ -26,23 +27,18 @@ function useLeadFormDocumentTitle({
   const titleBrand =
     useContext(SessionContext)?.organization?.fullName ?? DEFAULT_ORGANIZATION_IDENTITY.fullName;
   // Title from the history entry matching the loaded section so the tab
-  // label matches the period dropdown; restored on unmount.
+  // label matches the period dropdown.
   const titleHistoryEntry = useMemo(() => {
     if (!byPeriodData?.section.reportId || !history) return null;
     return history.find((h) => h.reportId === byPeriodData.section.reportId) ?? null;
   }, [byPeriodData, history]);
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (!titleHistoryEntry) return;
-    const start = titleHistoryEntry.periodStart;
-    const week = formatWeekLabel(start, locale);
-    const range = formatPeriodRangeWithYear(start, titleHistoryEntry.periodEnd, locale);
-    const previous = document.title;
-    document.title = `${week}, ${range} · ${titleBrand}`;
-    return () => {
-      document.title = previous;
-    };
-  }, [titleHistoryEntry, titleBrand, locale]);
+  const period =
+    titleHistoryEntry &&
+    [
+      formatWeekLabel(titleHistoryEntry.periodStart, locale),
+      formatPeriodRangeWithYear(titleHistoryEntry.periodStart, titleHistoryEntry.periodEnd, locale),
+    ].join(", ");
+  useDocumentTitle(period && `${period} · ${titleBrand}`);
 }
 
 function useArchivePeriodVisibility({

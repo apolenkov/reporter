@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../i18n/provider";
@@ -36,6 +36,11 @@ describe("AdminPage — Russian and English chrome", () => {
     expect(
       screen.getByRole("navigation", { name: "Вкладки администрирования" }),
     ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("group", { name: "Люди и каталог" })).getAllByRole("link"),
+    ).toHaveLength(4);
+    expect(screen.getByRole("group", { name: "Отчётность" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Система" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Пользователи" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Группы" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Продукты" })).toBeInTheDocument();

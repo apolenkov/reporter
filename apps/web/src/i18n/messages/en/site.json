@@ -23,7 +23,6 @@
   },
   "authError": {
     "title": "Authentication Error",
-    "returnAria": "Return to login page",
     "returnLabel": "Return to Login",
     "fallback": "Sign-in could not be completed. Return to the login page and try again, or contact your administrator if it keeps happening.",
     "reasons": {

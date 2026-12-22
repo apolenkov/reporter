@@ -41,7 +41,7 @@ describe("SettingsTab — Periods sub-tab (period-cycle inputs)", () => {
     renderSettings(proxy);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /periods/i }));
+    await user.click(screen.getByRole("tab", { name: "Period rules" }));
 
     // deadlineTime — 18:00 default.
     const deadlineTime = screen.getByLabelText<HTMLInputElement>(/deadline time/i);
@@ -73,7 +73,7 @@ describe("SettingsTab — Periods sub-tab (period-cycle inputs)", () => {
     renderSettings(proxy);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /periods/i }));
+    await user.click(screen.getByRole("tab", { name: "Period rules" }));
 
     // Change deadlineTime → 09:30.
     fireEvent.change(screen.getByLabelText(/deadline time/i), {
@@ -103,7 +103,7 @@ describe("SettingsTab — Periods sub-tab (period-cycle inputs)", () => {
     renderSettings(proxy);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /periods/i }));
+    await user.click(screen.getByRole("tab", { name: "Period rules" }));
 
     const deadlineTime = screen.getByLabelText<HTMLInputElement>(/deadline time/i);
     await user.clear(deadlineTime);
@@ -118,7 +118,7 @@ describe("SettingsTab — Periods sub-tab (period-cycle inputs)", () => {
     renderSettings(proxy, { allowReopenAfterPublish: false });
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /periods/i }));
+    await user.click(screen.getByRole("tab", { name: "Period rules" }));
 
     const reopenWindow = screen.getByLabelText<HTMLInputElement>(/reopen window \(hours\)/i);
     expect(reopenWindow.disabled).toBe(true);
@@ -136,7 +136,7 @@ describe("SettingsTab — Reminders sub-tab", () => {
     renderSettings(proxy);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /reminders/i }));
+    await user.click(screen.getByRole("tab", { name: "Timezone" }));
 
     const tzSelect = screen.getByLabelText<HTMLSelectElement>(/default timezone/i);
     expect(tzSelect.value).toBe("Europe/Moscow");

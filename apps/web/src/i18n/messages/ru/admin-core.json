@@ -31,14 +31,19 @@
     "ai": "ИИ",
     "settings": "Настройки"
   },
+  "tabGroups": {
+    "catalog": "Люди и каталог",
+    "reporting": "Отчётность",
+    "system": "Система"
+  },
   "settings": {
     "title": "Настройки",
     "description": "Название организации, параметры отчётности, напоминания и уведомления.",
     "sectionAria": "Раздел настроек",
     "sections": {
       "identity": "Организация",
-      "periods": "Периоды",
-      "reminders": "Напоминания",
+      "periods": "Правила периодов",
+      "reminders": "Часовой пояс",
       "notifications": "Уведомления"
     }
   },

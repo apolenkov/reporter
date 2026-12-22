@@ -43,8 +43,6 @@ describe("AuthErrorPage — query parameters", () => {
     );
     expect(screen.getByRole("heading", { name: "Ошибка входа" })).toBeInTheDocument();
     expect(screen.getByText("Срок действия сессии истёк. Войдите снова.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Вернуться на страницу входа" })).toHaveTextContent(
-      "Вернуться ко входу",
-    );
+    expect(screen.getByRole("link", { name: "Вернуться ко входу" })).toHaveAttribute("href", "/");
   });
 });

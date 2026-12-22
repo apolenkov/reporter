@@ -46,8 +46,11 @@ describe("SettingsTab — Identity sub-tab", () => {
       "true",
     );
 
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Periods" }));
-    expect(screen.getByRole("tab", { name: "Periods" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Period rules" }));
+    expect(screen.getByRole("tab", { name: "Period rules" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(navigation.replace).toHaveBeenCalledWith(
       "/admin?tab=settings&settingsTab=periods&tag=a&tag=b",
       { scroll: false },
@@ -58,15 +61,21 @@ describe("SettingsTab — Identity sub-tab", () => {
     const { rerender } = renderSettings(buildProxy().proxy);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("tab", { name: "Periods" }));
-    expect(screen.getByRole("tab", { name: "Periods" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("tab", { name: "Period rules" }));
+    expect(screen.getByRole("tab", { name: "Period rules" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(navigation.replace).toHaveBeenCalledWith("/admin?tab=settings&settingsTab=periods", {
       scroll: false,
     });
 
     navigation.search = "tab=settings&settingsTab=periods";
     rerender();
-    expect(screen.getByRole("tab", { name: "Periods" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Period rules" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
 
     navigation.search = "tab=settings";
     rerender();
@@ -328,7 +337,7 @@ describe("SettingsTab — Periods sub-tab (new fields)", () => {
     renderSettings(proxy);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /periods/i }));
+    await user.click(screen.getByRole("tab", { name: "Period rules" }));
 
     // periodLengthDays input is present.
     const periodLength = screen.getByLabelText<HTMLInputElement>(/period length/i);
@@ -360,7 +369,7 @@ describe("SettingsTab — Periods sub-tab (new fields)", () => {
     renderSettings(proxy);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /periods/i }));
+    await user.click(screen.getByRole("tab", { name: "Period rules" }));
 
     const checkbox = screen.getByRole<HTMLInputElement>("checkbox", {
       name: /auto-publish after deadline/i,

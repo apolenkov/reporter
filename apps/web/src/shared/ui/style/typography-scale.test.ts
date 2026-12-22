@@ -140,12 +140,7 @@ describe("text roles", () => {
     const controls = SCREEN_FILES.filter((file) => file.endsWith(".tsx")).flatMap((file) =>
       captionSizedControls(file),
     );
-    const captions = [
-      "locale-switcher.tsx",
-      "nav-logout-button.tsx",
-      "role-switcher.tsx",
-      "stage-chip.tsx",
-    ];
+    const captions = ["locale-switcher.tsx", "role-switcher.tsx", "stage-chip.tsx"];
     expect([...new Set(controls)].toSorted()).toEqual(captions);
   });
 

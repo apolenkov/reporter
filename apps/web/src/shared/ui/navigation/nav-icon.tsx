@@ -4,6 +4,7 @@ import {
   FileDown,
   FileText,
   LayoutDashboard,
+  MessageSquare,
   Settings,
   TrendingUp,
 } from "lucide-react";
@@ -11,6 +12,7 @@ import type { JSX } from "react";
 
 import {
   ADMIN_ROUTE,
+  FEEDBACK_ROUTE,
   HEAD_DASHBOARD_ROUTE,
   HEAD_REPORT_ROUTE,
   LEAD_REPORT_ROUTE,
@@ -44,6 +46,8 @@ export function NavIcon({ href }: { readonly href: string }): JSX.Element | null
       return <FileDown {...NAV_ICON_COMMON} />;
     case ADMIN_ROUTE:
       return <Settings {...NAV_ICON_COMMON} />;
+    case FEEDBACK_ROUTE:
+      return <MessageSquare {...NAV_ICON_COMMON} />;
     default:
       return null;
   }

@@ -46,8 +46,10 @@ describe("LocaleSwitcher", () => {
     const en = screen.getByRole("button", { name: "English" });
     expect(ru).toHaveAttribute("aria-pressed", "true");
     expect(en).toHaveAttribute("aria-pressed", "false");
+    expect(group).toHaveClass("h-11");
     for (const button of [ru, en]) {
-      expect(button.className).toContain("h-11");
+      expect(button).toHaveClass("h-full");
+      expect(button).not.toHaveAttribute("aria-label");
     }
     await user.type(screen.getByRole("textbox", { name: "Draft text" }), "Несохранённый ввод");
     en.focus();

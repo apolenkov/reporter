@@ -3,7 +3,7 @@
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
-import type { AdminTab } from "../../../model/admin-tab-dependencies";
+import type { AdminTab, AdminTabGroupId } from "../../../model/admin-tab-dependencies";
 
 export function AdminPageHeading(): JSX.Element {
   const t = useTranslations("adminCore");
@@ -19,6 +19,25 @@ export function AdminTabsNavLabel({ id }: { readonly id: string }): JSX.Element 
   return (
     <span id={id} className="sr-only">
       {t("shell.tabsAria")}
+    </span>
+  );
+}
+
+/** Name of a group of sections, shared by the strip and the compact menu. */
+export function AdminTabGroupLabel({
+  id,
+  group,
+}: {
+  readonly id: string;
+  readonly group: AdminTabGroupId;
+}): JSX.Element {
+  const t = useTranslations("adminCore");
+  return (
+    <span
+      id={id}
+      className="block px-3 pb-1 text-xs font-medium text-[var(--color-muted-foreground)]"
+    >
+      {t(`tabGroups.${group}`)}
     </span>
   );
 }
