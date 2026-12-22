@@ -24,33 +24,41 @@ Moved to [docs/design/color.md](docs/design/color.md).
 
 ### Font stack
 
-The root layout loads Fraunces and Onest through `next/font/google` and
-puts their CSS variables on `<html>`:
-
-- **Display**: `Fraunces` through `--font-display`, with `"Times New Roman",
-serif` fallback. The landing `PulseMark` uses this for the WEEKLY/REPORT
-  wordmark.
-- **UI sans**: `Onest`, then `ui-sans-serif, system-ui,
-sans-serif`, through `--font-sans`.
+- **UI sans**: `Onest`, then `ui-sans-serif, system-ui, sans-serif`, through
+  `--font-sans`. The root layout loads it with Cyrillic and Latin subsets and
+  `body` sets it, so components do not repeat the family.
+- **Display**: `Literata` through the `font-display` class, with
+  `"Times New Roman", serif` fallback. Only the sign-in page loads it, for the
+  wordmark and its two headings. Page titles inside the application use Onest.
 - **Mono**: `"Geist Mono", ui-monospace, monospace` through `--font-mono`.
-  Geist Mono is used only when installed locally; the layout does not load it.
+  Geist Mono is used only when installed locally; no route loads it.
 
-`body` uses `font-sans`, antialiasing, and `tracking-[-0.01em]`. The app
-keeps the hierarchy compact rather than exposing a separate display-size scale:
+`body` uses antialiasing and `tracking-[-0.01em]`.
 
-| Surface              | Current size/weight evidence                                                                          | Usage                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Landing wordmark     | `.pulse-strong`: `clamp(4rem, 9vw + 1rem, 8.5rem)`, weight 560, line-height `.86`, tracking `-.025em` | Report hero focal mark                    |
-| Landing eyebrow      | `.pulse-word`: `clamp(.95rem, 1vw + .5rem, 1.35rem)`, uppercase, `0.22em` tracking                    | WEEKLY label                              |
-| Landing tagline      | `clamp(.9rem, .6vw + .7rem, 1.05rem)`, line-height `1.5`                                              | Rotating supporting copy                  |
-| Page title           | Usually `text-2xl` (`1.5rem`) semibold with tight tracking                                            | Status Report and major shells            |
-| Card/section heading | `text-lg` or `text-base` semibold                                                                     | Cards, accordions, dialogs                |
-| Body                 | `text-sm` (`.875rem`) and `text-base` (`1rem`)                                                        | Controls and report content               |
-| Metadata             | `text-xs` / `text-[11px]` / `text-[10px]`                                                             | Captions, stage labels, identity metadata |
-| Slide display        | Owner title `text-xl` (`1.25rem`); row body `13px`; metadata `10–12px`                                | Slide deck canvas                         |
+### Type scale
 
-The system has intentional compact labels below 14px for metadata and status
-chips; do not use those sizes for body copy or interactive labels.
+`theme.css` keeps the Tailwind sizes from `xs` to `2xl`, adds `compact` and
+removes the larger ones, so a class outside the scale produces no CSS.
+
+| Class          | Size | Use                                                                        |
+| -------------- | ---- | -------------------------------------------------------------------------- |
+| `text-xs`      | 12px | Badges, chips, counters, timestamps, uppercase labels and other captions   |
+| `text-compact` | 13px | Button and link labels in dense rows, field hints, errors, slide rows      |
+| `text-sm`      | 14px | Record text, notes, comments, table cells, form fields and default buttons |
+| `text-base`    | 16px | Card and section headings, larger body text                                |
+| `text-lg`      | 18px | Dialog, tab and table-section headings                                     |
+| `text-xl`      | 20px | Dashboard totals, slide titles and the report overview heading             |
+| `text-2xl`     | 24px | Page titles                                                                |
+
+- Never use an arbitrary size such as `text-[13px]`. 12px is the floor, and body
+  copy or a control label never uses it. The navigation bar and SDLC stage chips
+  keep 12px labels.
+- `tabular-nums` belongs to numeric table columns only. Onest gives a tabular
+  "1" the width of a "0", so a lone "10" in a badge reads as "1 0".
+- The sign-in wordmark is lettering outside the scale: `.pulse-word`
+  `clamp(.95rem, 1vw + .5rem, 1.35rem)` and `.pulse-strong`
+  `clamp(4rem, 9vw + 1rem, 8.5rem)`, weight 560.
+- The print page and PDF keep their own sizes and font stack.
 
 ## 4. Spacing & Layout
 
@@ -78,7 +86,7 @@ for shell sections, and `p-5`/`p-6` (20/24px) for report/card surfaces.
   Under `width < 48rem` (768px), it becomes `--touch-target-min: 44px`.
   Primary mobile controls explicitly use the 44px minimum.
 - Dashboard queue actions use two stable component tokens:
-  `--dashboard-summary-action-w: 5.5rem` for each summary-row action track and
+  `--dashboard-summary-action-w: 6.75rem` for each summary-row action track and
   `--dashboard-detail-action-w: 9.25rem` for each expanded-row action cell.
   Both tiers use `--dashboard-action-h: var(--touch-target-min)` so labels,
   icons, pending copy, and disclosure state never change the outer geometry.
