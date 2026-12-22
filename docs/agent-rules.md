@@ -169,10 +169,10 @@ GitLab to GitHub on 2026-11-19; its history has been in this repository since
 review and the local gates pass, then delete the branch. Local gates and the
 pre-push hook still run and are never bypassed: branch pushes run the
 changed-scope `pnpm check:push`, while `pnpm check:full` is the complete local
-set for `main` pushes and before merge. Pull requests run the
-light [pr-checks.yml](../.github/workflows/pr-checks.yml)
-([ADR 0031](adr/0031-pull-requests-run-a-light-check.md)); CI runs the
-jobs in [ci.yml](../.github/workflows/ci.yml) on manual dispatch
+set for `main` pushes and before merge. The light
+[pr-checks.yml](../.github/workflows/pr-checks.yml)
+([ADR 0031](adr/0031-pull-requests-run-a-light-check.md)) and the
+jobs in [ci.yml](../.github/workflows/ci.yml) run on manual dispatch
 (`gh workflow run ci.yml`) ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)). Tie local checks, independent review and the merged pull request to
 their actual SHA and keep those evidence layers distinct. Report
 what changed, what passed, what remains and the next action in Backlog. Stop only

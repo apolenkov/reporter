@@ -47,7 +47,7 @@ the acceptance authority; no custom replacement gate substitutes for them.
 
 The repository lives on [GitHub](https://github.com/apolenkov/reporter).
 GitHub Actions runs the light [pr-checks.yml](../.github/workflows/pr-checks.yml)
-on every pull request ([ADR 0031](adr/0031-pull-requests-run-a-light-check.md)) and
+([ADR 0031](adr/0031-pull-requests-run-a-light-check.md)) and
 the jobs in [ci.yml](../.github/workflows/ci.yml) on manual
 dispatch (`gh workflow run ci.yml`): checks, coverage, browser acceptance,
 supply-chain checks, and a production build with the release images, which are

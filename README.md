@@ -87,8 +87,8 @@ The scheme follows `prisma/models/report.prisma` and
 
 ## Quality
 
-[Pull request checks](.github/workflows/pr-checks.yml) run on every pull request
-and by hand (`gh workflow run pr-checks.yml`): formatting, naming, structure, the
+[Pull request checks](.github/workflows/pr-checks.yml) start by hand
+(`gh workflow run pr-checks.yml`): formatting, naming, structure, the
 quick tests and type checking in about two minutes.
 [CI](.github/workflows/ci.yml) runs the independent jobs `checks`, `coverage`,
 `browser-e2e`, `supply-chain` and `production-build` on manual dispatch
@@ -116,7 +116,7 @@ to `main` and the pre-merge `pnpm check:full` run the full set.
 | Application build                                               | `pnpm build`                                         | CI `production-build`, locally before handoff                                         |
 | Four release images, not published                              | `pnpm images:build --no-push`                        | CI `production-build`                                                                 |
 | Mutation tests of period transitions, 70% threshold             | `pnpm test:mutation`                                 | By hand, [Stryker config](apps/api/stryker.config.json)                               |
-| Light gate for every pull request                               | [PR checks](.github/workflows/pr-checks.yml)         | Every pull request, manual run (`gh workflow run pr-checks.yml`)                      |
+| Light gate for a pull request                                   | [PR checks](.github/workflows/pr-checks.yml)         | Manual run (`gh workflow run pr-checks.yml`)                                          |
 | Static analysis of JavaScript and TypeScript                    | [CodeQL](.github/workflows/codeql.yml)               | Manual run (`gh workflow run codeql.yml`)                                             |
 | Repository settings and practices                               | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Manual run (`gh workflow run scorecard.yml`)                                          |
 

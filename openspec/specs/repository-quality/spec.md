@@ -133,24 +133,29 @@ every shard.
 - **WHEN** one browser-e2e shard fails
 - **THEN** the other shards still finish and their results stay visible
 
-### Requirement: GitHub Actions gives every pull request a light check
+### Requirement: GitHub Actions offers a light check for a pull request
 
-A workflow SHALL run on pull requests and on manual dispatch. It SHALL check
+A light workflow SHALL start only on manual dispatch. It SHALL check
 formatting, file naming, folder structure, Node.js consistency, repository
 cleanliness, OpenSpec validity, the quick tests and the type checking of every
 project, and SHALL install dependencies from the lock file. It SHALL hold
 read-only repository permissions, SHALL pin every external action by full commit
 SHA and SHALL NOT start databases, browsers or container builds.
 
-#### Scenario: A contributor opens a pull request
+#### Scenario: A maintainer starts the light check
 
-- **WHEN** a pull request is opened or updated
+- **WHEN** the workflow is dispatched for the branch of a pull request
 - **THEN** the format, naming, structure and quick-test job and the type-checking job run
-- **AND** a failure in either job fails the check on the pull request
+- **AND** a failure in either job fails the run
+
+#### Scenario: A pull request is opened or updated
+
+- **WHEN** a pull request is opened or receives a new commit
+- **THEN** no workflow of the repository starts by itself
 
 #### Scenario: A newer run replaces an older one
 
-- **WHEN** a pull request branch receives a new commit while the previous run is still going
+- **WHEN** the workflow is dispatched again for a branch while its previous run is still going
 - **THEN** the previous run is cancelled
 
 ### Requirement: Dependabot proposes weekly dependency updates

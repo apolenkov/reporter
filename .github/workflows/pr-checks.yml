@@ -2,10 +2,9 @@ name: Pull request checks
 
 # A light gate that finishes in about two minutes: formatting, naming,
 # structure, type checking and the quick tests. The full set (coverage,
-# browser acceptance, supply chain, production build) stays in ci.yml and
-# starts by hand.
+# browser acceptance, supply chain, production build) stays in ci.yml. Both
+# start by hand.
 on:
-  pull_request:
   workflow_dispatch:
 
 permissions:

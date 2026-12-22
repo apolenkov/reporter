@@ -60,3 +60,5 @@ it does not replace the deployment read-back that
 **2026-12-16:** The `ci.yml` workflow now runs only on manual dispatch (`workflow_dispatch`); pull requests, pushes to `main` and schedules no longer start it. The `pr-title.yml` workflow still runs on pull requests.
 
 **2026-12-19:** [ADR 0031](0031-pull-requests-run-a-light-check.md) adds the light `pr-checks.yml`, which runs on pull requests; `ci.yml` keeps its manual start.
+
+**2026-12-22:** `pr-checks.yml` starts by hand too; no workflow of this repository starts on a pull request.

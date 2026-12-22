@@ -14,11 +14,11 @@ const workflow = parse(readFileSync(resolve(".github/workflows/pr-checks.yml"), 
   maxAliasCount: 50,
 }) as Workflow;
 
-test("every pull request starts the light checks", () => {
-  assert.ok(Object.hasOwn(workflow.on ?? {}, "pull_request"));
+test("the light checks start only by hand", () => {
+  assert.deepEqual(Object.keys(workflow.on ?? {}), ["workflow_dispatch"]);
 });
 
-test("a new push cancels the stale run of the same pull request only", () => {
+test("a repeated start cancels the stale run of the same branch only", () => {
   assert.match(workflow.concurrency?.group ?? "", /github\.ref/u);
   assert.equal(workflow.concurrency?.["cancel-in-progress"], true);
 });

@@ -1,4 +1,4 @@
-# Pull requests run a light check
+# A light check for pull requests
 
 **Status:** accepted
 **Date:** 2026-12-19
@@ -13,7 +13,7 @@ format, file name, type or quick test reached review unnoticed.
 
 ## Decision
 
-The workflow `pr-checks.yml` runs on pull requests and by hand. It installs from
+The workflow `pr-checks.yml` starts by hand on the branch of a pull request. It installs from
 the lock file and runs two parallel jobs, each in about two minutes: `static`
 (formatting, file naming, folder structure, Node.js consistency, repository
 cleanliness, OpenSpec validation, the cleanliness and push-check tests and the
@@ -30,13 +30,15 @@ and npm packages. Versions that break the pinned toolchain are ignored in
 
 - Run `ci.yml` on every pull request: it needs services, a browser and container
   builds, takes far longer and was moved to manual start for that reason.
-- Keep manual dispatch only: a pull request has no visible check.
+- Start on every push to a pull request: the local hooks already run these
+  checks before a push, so the run repeats them. This was the first form of the
+  decision; it was dropped on 2026-12-22.
 - Run the ESLint and API test suites in the light workflow: they need several
   minutes and a database, so they stay in the local gate and the manual CI.
 
 ## Consequences
 
-Every pull request gets an automatic format, naming, structure, type and
-quick-test result. The light workflow does not replace the local `pnpm check:full`
+One command gives a branch a format, naming, structure, type and quick-test
+result on GitHub; a pull request shows no check until it is started. The light workflow does not replace the local `pnpm check:full`
 or the manual CI before a merge. Dependabot adds a few weekly pull requests that
 a maintainer reviews or closes.
