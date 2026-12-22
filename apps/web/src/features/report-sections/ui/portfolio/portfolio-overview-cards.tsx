@@ -97,7 +97,9 @@ export function LeadOverviewCard({
         {STATUS_ICON[lead.worstStatus]}
       </span>
       <span className="block min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{shortNameFromName(lead.name)}</span>
+        <span className="block break-words text-sm font-medium">
+          {shortNameFromName(lead.name)}
+        </span>
         <span className="block text-xs text-[var(--color-muted-foreground)]">
           {statusLabel(lead.worstStatus, "screen", locale)}
         </span>
@@ -131,7 +133,7 @@ function ProductCardBody({
   const t = useTranslations("headReports");
   return (
     <span className="block min-w-0 flex-1">
-      <span className="block truncate text-sm font-medium">{product.name}</span>
+      <span className="block break-words text-sm font-medium">{product.name}</span>
       <span className="block text-xs text-[var(--color-muted-foreground)]">
         {isEmpty ? t("portfolio.noUpdates") : product.statusLabel}
       </span>

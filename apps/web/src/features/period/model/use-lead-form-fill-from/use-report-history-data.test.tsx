@@ -155,6 +155,18 @@ describe("ReportsPage history streak", () => {
     expect(screen.getByText("Submitted 3 weeks in a row.")).toBeVisible();
   });
 
+  it("ends a lead's streak at a reopened week, even when it is submitted again", async () => {
+    const items = [
+      week(1, "2026-05-18", "2026-05-24"),
+      week(2, "2026-05-11", "2026-05-17"),
+      { ...week(3, "2026-05-04", "2026-05-10"), reopened: true },
+      week(4, "2026-04-27", "2026-05-03"),
+    ];
+    renderHistory("lead", () => Promise.resolve(response({ items, nextCursor: null })));
+
+    expect(await screen.findByText("Submitted 2 weeks in a row.")).toBeVisible();
+  });
+
   it("shows the streak the server counted for compiled history", async () => {
     renderHistory("head", () =>
       Promise.resolve(response({ ...compiledResult(), completedStreak: 6 })),

@@ -115,10 +115,10 @@ export function useHistoryData(role: Role | null): HistoryView {
     return {
       allEntries: mapHistoryEntries(history, new Date(), locale),
       leadStreak: countCompletedWeekStreak(
-        history.map(({ periodStart, periodEnd, sectionStatus }) => ({
+        history.map(({ periodStart, periodEnd, sectionStatus, reopened }) => ({
           periodStart,
           periodEnd,
-          completed: sectionStatus === "submitted",
+          completed: sectionStatus === "submitted" && !reopened,
         })),
       ),
     };

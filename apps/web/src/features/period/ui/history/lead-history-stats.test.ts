@@ -35,6 +35,17 @@ describe("deriveHistoryStats", () => {
     expect(stats).toMatchObject({ submitted: 3, total: 5 });
   });
 
+  it("does not compare a reopened week the lead has resubmitted", () => {
+    const stats = deriveHistoryStats([
+      { ...entry("submitted", "week-20"), reopened: true },
+      entry("submitted", "week-19"),
+    ]);
+
+    expect(stats.latest?.id).toBe("week-19");
+    expect(stats.previous).toBeUndefined();
+    expect(stats.submitted).toBe(2);
+  });
+
   it("has nothing to compare before the first completed week", () => {
     expect(deriveHistoryStats([entry("draft")])).toEqual({
       submitted: 0,

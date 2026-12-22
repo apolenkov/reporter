@@ -32,7 +32,11 @@ function render(element: React.ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return testingRender(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>);
+  return testingRender(element, {
+    wrapper: ({ children }: { readonly children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
 }
 
 function setRole(role: Role | null, name = "Test User"): void {
@@ -177,6 +181,23 @@ describe("NavBar — role-aware visibility", () => {
     const { container } = render(<NavBar />);
     expectActiveLink(container, "/reports/latest");
     expectInactiveLink(container, "/reports");
+  });
+
+  it("keeps Status active when the report controls drop the marker, until the viewer leaves", () => {
+    const report = "/reports/a0000000-0000-4000-8000-000000000001";
+    setRole("viewer");
+    setRoute(report, "source=status&recovery=0");
+    const { container, rerender } = render(<NavBar />);
+    setRoute(report, "mode=slides");
+    rerender(<NavBar />);
+    expectActiveLink(container, "/reports/latest");
+
+    setRoute("/reports");
+    rerender(<NavBar />);
+    setRoute(report);
+    rerender(<NavBar />);
+    expectActiveLink(container, "/reports");
+    expectInactiveLink(container, "/reports/latest");
   });
 
   it("activates History for a viewer who opened a past report from History", () => {

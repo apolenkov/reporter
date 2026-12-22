@@ -290,7 +290,7 @@ describe("PortfolioOverviewTable — scope-adaptive (by lead)", () => {
     );
     const names = screen
       .getAllByRole("button")
-      .map((b) => b.querySelector(".truncate")?.textContent);
+      .map((b) => b.querySelector(".font-medium")?.textContent);
     expect(names).toEqual(["Зорина З.И.", "Андреев А.Р."]);
   });
 

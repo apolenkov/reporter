@@ -13,11 +13,12 @@ export interface HistoryStats {
   readonly previous: HistoryEntry | undefined;
 }
 
-// Drafts and reopened weeks are provisional, so only completed weeks compare.
+// Drafts and reopened weeks are provisional, so only completed weeks compare. A
+// lead who resubmitted a reopened week did submit it, but it is not final yet.
 export function deriveHistoryStats(entries: readonly HistoryEntry[]): HistoryStats {
-  const completed = entries.filter(({ status }) => COMPLETED_WEEK_STATUSES.has(status));
-  const [latest, previous] = completed;
-  return { total: entries.length, submitted: completed.length, latest, previous };
+  const submitted = entries.filter(({ status }) => COMPLETED_WEEK_STATUSES.has(status));
+  const [latest, previous] = submitted.filter(({ reopened }) => reopened !== true);
+  return { total: entries.length, submitted: submitted.length, latest, previous };
 }
 
 export type WeekTone = "blocked" | "at-risk" | "on-track" | "none";

@@ -15,3 +15,4 @@ carry the same name as the menu entry it leads to.
 
 - **WHEN** a viewer activates Status and is redirected to the report
 - **THEN** Status is the highlighted menu entry
+- **AND** it stays highlighted when the viewer changes the view, the scope or the archive switch of that report

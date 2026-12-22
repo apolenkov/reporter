@@ -96,8 +96,8 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
       data-layout-stability="position-width"
     >
       <div className="flex w-full items-center justify-between p-4">
-        <div>
-          <div className="flex items-center gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <GridIcon />
             <span className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
               {heading}

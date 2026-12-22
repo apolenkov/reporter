@@ -165,8 +165,8 @@ function TimelineRow({
   readonly muted?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 items-center justify-between gap-3 text-xs">
-      <span className="shrink-0 text-[var(--color-muted-foreground)]">{label}</span>
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 text-xs">
+      <span className="text-[var(--color-muted-foreground)]">{label}</span>
       <span
         title={title ?? undefined}
         className={
