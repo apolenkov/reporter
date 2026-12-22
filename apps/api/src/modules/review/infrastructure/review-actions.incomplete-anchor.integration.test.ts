@@ -1,6 +1,6 @@
 // Reviewer comments on an unfinished risk, decided from the stored record
-// under the real User → Report locks (openspec: lead-incomplete-record-drafts,
-// task 3R.1). The mocked-transaction counterpart is
+// under the real User → Report locks (openspec: lead-incomplete-record-drafts).
+// The mocked-transaction counterpart is
 // `review-actions.incomplete-anchor.test.ts`.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
