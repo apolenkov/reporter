@@ -77,7 +77,7 @@ export function I18nProvider({
   const [locale, setLocaleState] = useState<AppLocale>(() => resolveLocale(initialLocale));
 
   // Suspends only until the dictionary chunk arrives; during hydration the server HTML stays on screen.
-  const messages = messagesIfLoaded(locale) ?? use(loadMessages(locale));
+  const messages = use(loadMessages(locale));
 
   useEffect(() => {
     document.documentElement.lang = locale;
