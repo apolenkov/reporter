@@ -35,7 +35,7 @@ export function BoardGrid(props: BoardGridProps): JSX.Element {
             />
             {col.items.length === 0 ? (
               <div
-                className="flex items-center justify-center rounded-lg border border-dashed border-[var(--card-surface-border)] bg-[var(--color-surface-empty)] p-3 text-center text-xs text-[var(--color-muted-foreground)]"
+                className="flex items-center justify-center rounded-lg border border-dashed border-[var(--card-surface-border)] bg-[var(--color-surface-empty)] p-3 text-center text-compact text-[var(--color-muted-foreground)]"
                 style={{ minHeight: 150 }}
               >
                 {t("board.noItemsYet")}

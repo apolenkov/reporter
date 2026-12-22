@@ -30,7 +30,7 @@ function itemTitleContent({
       {priorityLabel !== undefined ? (
         <span
           title={priorityLabel}
-          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums leading-none"
+          className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold leading-none"
           style={{
             background: "var(--color-brand-gold)",
             color: "var(--color-foreground)",

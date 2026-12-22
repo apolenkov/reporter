@@ -22,7 +22,7 @@ export function FieldError({
     <span
       id={id}
       role="alert"
-      className="mt-1 block text-xs font-normal text-[var(--color-destructive)]"
+      className="mt-1 block text-compact font-normal text-[var(--color-destructive)]"
     >
       {message}
     </span>

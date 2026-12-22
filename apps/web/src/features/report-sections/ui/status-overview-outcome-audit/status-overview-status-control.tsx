@@ -112,7 +112,7 @@ function RiskStatusReason({
     <p
       id={id}
       data-testid="overview-status-risk-reason"
-      className="px-2 py-1 text-xs text-[var(--color-muted-foreground)] break-words"
+      className="px-2 py-1 text-compact text-[var(--color-muted-foreground)] break-words"
     >
       {t("ctl.rr", { text })}
     </p>
@@ -134,7 +134,7 @@ function StatusLockReason({
     <p
       id={id}
       data-testid="overview-status-lock-reason"
-      className="px-2 py-1 text-xs text-[var(--color-muted-foreground)] break-words"
+      className="px-2 py-1 text-compact text-[var(--color-muted-foreground)] break-words"
     >
       {text}
     </p>

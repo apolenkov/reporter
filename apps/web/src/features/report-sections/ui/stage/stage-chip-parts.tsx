@@ -47,7 +47,7 @@ export function StageChipContent({
         aria-hidden="true"
         data-testid="stage-status-glyph"
         data-status={stage.status}
-        className="ml-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current/25 text-[11px] font-bold lg:h-4 lg:w-4 lg:text-[9px]"
+        className="ml-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current/25 text-xs font-bold lg:h-4 lg:w-4"
       >
         {STATUS_CONFIG[stage.status].icon}
       </span>

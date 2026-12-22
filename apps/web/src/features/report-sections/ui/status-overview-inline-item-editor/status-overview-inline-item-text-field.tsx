@@ -107,7 +107,7 @@ export function InlineRecordTextField({
         className={INLINE_RECORD_CONTROL}
       />
       {error && (
-        <span id={`${id}-${name}`} className="text-xs text-[var(--color-destructive)]">
+        <span id={`${id}-${name}`} className="text-compact text-[var(--color-destructive)]">
           {error}
         </span>
       )}

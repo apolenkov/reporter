@@ -93,7 +93,7 @@ export function ParentPicker({
   return (
     <div>
       <label
-        className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
+        className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]"
         htmlFor={id}
       >
         {label}
@@ -120,7 +120,11 @@ export function ParentPicker({
         )}
       </select>
       {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1 text-compact text-[var(--color-destructive)]"
+        >
           {error}
         </p>
       )}

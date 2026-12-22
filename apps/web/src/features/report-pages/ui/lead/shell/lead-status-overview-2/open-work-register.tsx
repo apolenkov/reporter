@@ -36,28 +36,28 @@ function OpenWorkReason({ item }: { readonly item: OpenWorkRegisterItem }) {
   const historical = item.occurrence.item;
   if (historical.resolution != null) {
     return (
-      <p className="break-words text-xs text-[var(--color-muted-foreground)]">
+      <p className="break-words text-compact text-[var(--color-muted-foreground)]">
         {t("overview.openWork.cancellationReason", { reason: historical.resolution.reason })}
       </p>
     );
   }
   if (item.automaticPauseReason != null) {
     return (
-      <p className="break-words text-xs text-[var(--color-muted-foreground)]">
+      <p className="break-words text-compact text-[var(--color-muted-foreground)]">
         {t("overview.openWork.pauseReason", { reason: item.automaticPauseReason })}
       </p>
     );
   }
   if (historical.workflowStatus === "paused") {
     return (
-      <p className="break-words text-xs text-[var(--color-muted-foreground)]">
+      <p className="break-words text-compact text-[var(--color-muted-foreground)]">
         {t("overview.openWork.pauseReason", { reason: historical.pausedReason ?? "" })}
       </p>
     );
   }
   if (historical.workflowStatus === "postponed") {
     return (
-      <p className="text-xs text-[var(--color-muted-foreground)]">
+      <p className="text-compact text-[var(--color-muted-foreground)]">
         {t("overview.openWork.deferralReasonMissing")}
       </p>
     );
@@ -158,7 +158,7 @@ function OpenWorkRow({
         {progressLabel(item, t)} · {sourceLabel(item, t)} · {item.periodLabel}
       </p>
       {historical.nextStepText ? (
-        <p className="break-words text-xs text-[var(--color-muted-foreground)]">
+        <p className="break-words text-compact text-[var(--color-muted-foreground)]">
           {t("overview.openWork.lastNextStep", { text: historical.nextStepText })}
         </p>
       ) : null}

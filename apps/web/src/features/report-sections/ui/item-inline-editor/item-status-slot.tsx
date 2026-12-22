@@ -16,7 +16,7 @@ function StatusField({ children }: { readonly children: ReactNode }) {
     <div>
       <span
         id="item-status-label"
-        className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
+        className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]"
       >
         {t("sh.ss")}
       </span>
@@ -51,7 +51,7 @@ function CoveredStatusLock() {
   const t = useTranslations("leadOverview");
   return (
     <StatusField>
-      <p className="flex items-start gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-foreground)]">
+      <p className="flex items-start gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-compact text-[var(--color-foreground)]">
         <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         {t("fd.sl")}
       </p>

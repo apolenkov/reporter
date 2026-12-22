@@ -57,10 +57,7 @@ function ItemEditDialogHeading({
   readonly parentName: string;
 }) {
   return (
-    <h2
-      id={id}
-      className="mb-4 font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]"
-    >
+    <h2 id={id} className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">
       {headerVerb}{" "}
       {parentName ? (
         <span className="text-[var(--color-muted-foreground)]">— {parentName}</span>

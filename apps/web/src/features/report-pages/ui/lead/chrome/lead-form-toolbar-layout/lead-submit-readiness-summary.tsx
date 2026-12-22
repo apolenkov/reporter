@@ -56,7 +56,7 @@ function ReadinessHeader({
       <div>
         <h2
           id="lead-submit-readiness-title"
-          className="font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]"
+          className="text-lg font-semibold text-[var(--color-foreground)]"
         >
           {t("readiness.title")}
         </h2>
@@ -74,7 +74,7 @@ function ReadinessHeader({
           <button
             type="button"
             aria-label={t("readiness.submitReport")}
-            className="btn-press inline-flex min-h-10 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-5 py-2 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-press inline-flex min-h-10 max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-5 py-2 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={onSubmit}
             disabled={!readiness.canOpenConfirmation}
             aria-describedby={!readiness.canOpenConfirmation && reason ? reasonId : undefined}

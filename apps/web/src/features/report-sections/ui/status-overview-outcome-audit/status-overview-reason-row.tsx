@@ -142,7 +142,7 @@ export function ReasonRow({
         <ReasonActions busy={busy} onCancel={() => onCancel(reason)} />
       </div>
       {message === null ? null : (
-        <p id={errorId} role="alert" className="text-xs text-[var(--color-destructive)]">
+        <p id={errorId} role="alert" className="text-compact text-[var(--color-destructive)]">
           {message}
         </p>
       )}

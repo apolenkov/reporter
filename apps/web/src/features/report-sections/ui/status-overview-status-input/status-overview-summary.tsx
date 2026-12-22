@@ -60,7 +60,7 @@ function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-1 text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+          className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-1 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
         >
           {expanded ? t("sh.shf") : t("sh.sha", { count: unit.stages.length })}
         </button>

@@ -50,13 +50,13 @@ export function StatusOverviewCommentsView({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 px-2 text-xs text-[var(--color-foreground)]"
+          className="min-h-11 px-2 text-compact text-[var(--color-foreground)]"
         >
           {t("cm.c")}
         </button>
       </div>
       {notice === "unavailable" ? (
-        <p role="status" className="text-xs">
+        <p role="status" className="text-compact">
           {t("cm.u")}
         </p>
       ) : (
@@ -75,7 +75,7 @@ function Messages({ comments }: { readonly comments: CommentsViewProps["comments
   const locale = useAppLocale();
   const formatter = createFormatterFor(locale);
   return comments.length === 0 ? (
-    <p className="text-xs text-[var(--color-muted-foreground)]">{t("cm.n")}</p>
+    <p className="text-compact text-[var(--color-muted-foreground)]">{t("cm.n")}</p>
   ) : (
     <ul aria-label={t("cm.m")} className="flex flex-col gap-1.5">
       {comments.map((comment) => (
@@ -91,7 +91,7 @@ function Messages({ comments }: { readonly comments: CommentsViewProps["comments
               {formatter.dateTime(comment.createdAt, { dateStyle: "medium", timeStyle: "short" })}
             </time>
           </div>
-          <p className="mt-0.5 whitespace-pre-wrap text-xs [overflow-wrap:anywhere]">
+          <p className="mt-0.5 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
             {comment.text}
           </p>
         </li>
@@ -104,7 +104,7 @@ function StaleNotice({ onRefresh }: { readonly onRefresh?: () => void }) {
   const t = useTranslations("leadOverview");
   return (
     <>
-      <p role="alert" className="text-xs">
+      <p role="alert" className="text-compact">
         {t("cm.s")}
       </p>
       {onRefresh && (
@@ -142,7 +142,7 @@ function ReplyComposer({
         if (canSend(composer)) composer.onSend();
       }}
     >
-      <label className="text-xs font-semibold" htmlFor={`${id}-reply`}>
+      <label className="text-compact font-semibold" htmlFor={`${id}-reply`}>
         {t("cm.rt", { itemLabel })}
       </label>
       <textarea

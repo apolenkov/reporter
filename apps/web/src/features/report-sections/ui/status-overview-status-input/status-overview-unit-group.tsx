@@ -96,11 +96,11 @@ function UnitGroupHeader({
     <div className="flex items-center justify-between gap-3 bg-[var(--color-surface-muted)] px-4 py-2">
       <h3
         id={groupId}
-        className="font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]"
+        className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]"
       >
         {label}
       </h3>
-      <span className="text-xs tabular-nums text-[var(--color-muted-foreground)]">{count}</span>
+      <span className="text-xs text-[var(--color-muted-foreground)]">{count}</span>
     </div>
   );
 }

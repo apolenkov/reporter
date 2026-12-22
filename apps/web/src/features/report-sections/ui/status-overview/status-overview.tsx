@@ -40,7 +40,7 @@ function ColumnHeading({
       <p className="mt-0.5 truncate text-xs text-[var(--color-foreground)]">
         {period ?? tc("periodUnavailable")}
       </p>
-      <p className="text-xs text-muted-foreground">{description}</p>
+      <p className="text-compact text-muted-foreground">{description}</p>
     </div>
   );
 }
@@ -99,7 +99,7 @@ function StatusOverviewHeader({
           <p
             role="status"
             aria-live="polite"
-            className="text-xs font-medium text-[var(--color-muted-foreground)]"
+            className="text-compact font-medium text-[var(--color-muted-foreground)]"
           >
             {autosaveStatus}
           </p>
@@ -107,7 +107,7 @@ function StatusOverviewHeader({
         {detailsHref ? (
           <a
             href={detailsHref}
-            className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-3 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+            className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-3 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
           >
             {t("ov.rd")}
           </a>

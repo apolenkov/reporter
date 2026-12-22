@@ -89,7 +89,7 @@ export function InlineEditDetails({
   return (
     <fieldset disabled={disabled} className="min-w-0 border-0 p-0">
       <details>
-        <summary className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-xs font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
+        <summary className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-compact font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
           {t("ii.ed")}
         </summary>
         <div className="space-y-3 pt-2">

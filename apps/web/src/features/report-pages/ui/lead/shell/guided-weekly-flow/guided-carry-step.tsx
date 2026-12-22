@@ -33,7 +33,7 @@ function CarryStepHeader({ onContinue }: { readonly onContinue: () => void }) {
         <h2 className="text-base font-semibold text-[var(--color-foreground)]">
           {t("carry.title")}
         </h2>
-        <p className="text-xs text-[var(--color-muted-foreground)]">{t("carry.hint")}</p>
+        <p className="text-compact text-[var(--color-muted-foreground)]">{t("carry.hint")}</p>
       </div>
       <Button type="button" onClick={onContinue}>
         {t("carry.continue")}

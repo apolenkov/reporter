@@ -121,7 +121,7 @@ function ToolbarSecondaryButton({
   return (
     <button
       type="button"
-      className="btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-1.5 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+      className="btn-press inline-flex h-[var(--toolbar-control-h)] items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-4 py-1.5 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
       onClick={onClick}
       disabled={disabled}
       title={title}
@@ -302,7 +302,7 @@ export function LeadFormHeaderActions({
         <legend className="sr-only">{t("header.actionsLegend")}</legend>
         <HeaderActionToolbar {...header} />
         {header.pendingInput ? (
-          <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+          <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">
             {t("header.pendingInputHint")}
           </p>
         ) : null}

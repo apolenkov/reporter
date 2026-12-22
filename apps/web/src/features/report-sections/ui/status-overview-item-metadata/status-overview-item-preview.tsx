@@ -203,9 +203,9 @@ function RecordLineNotes({ item, line, onRestorePlan }: LineProps) {
   const t = useTranslations("leadOverview");
   return (
     <>
-      {line.dirty && <span className="text-xs text-muted-foreground">{t("mt.ns")}</span>}
+      {line.dirty && <span className="text-compact text-muted-foreground">{t("mt.ns")}</span>}
       {item.source !== "next" && item.workflowStatus === "paused" && item.pausedReason && (
-        <span className="text-xs text-muted-foreground">{item.pausedReason}</span>
+        <span className="text-compact text-muted-foreground">{item.pausedReason}</span>
       )}
       {item.needsConfirmation && <span>{t("mt.ns2")}</span>}
       {item.source !== "next" && (

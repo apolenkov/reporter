@@ -30,7 +30,7 @@ export function ActivityLanesBlock({
 
   return (
     <div className="mt-4 border-t border-dashed border-[var(--card-surface-border)] pt-3">
-      <h3 className="mb-3 font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
+      <h3 className="mb-3 text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
         {t("board.projectActivities")}
       </h3>
       <div
@@ -47,7 +47,7 @@ export function ActivityLanesBlock({
               onAdd={onAdd}
             />
             {lane.items.length === 0 ? (
-              <div className="flex items-center justify-center rounded-lg border border-dashed border-[var(--card-surface-border)] bg-[color-mix(in_srgb,var(--color-card)_60%,transparent)] p-3 text-center text-xs text-[var(--color-muted-foreground)]">
+              <div className="flex items-center justify-center rounded-lg border border-dashed border-[var(--card-surface-border)] bg-[color-mix(in_srgb,var(--color-card)_60%,transparent)] p-3 text-center text-compact text-[var(--color-muted-foreground)]">
                 {t("board.noItemsYet")}
               </div>
             ) : (

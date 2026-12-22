@@ -37,7 +37,7 @@ export function StageStep({
         previewSeverity={previewSeverity}
       />
       {isDeadEnd && (
-        <p role="status" className="text-xs text-[var(--color-destructive)]">
+        <p role="status" className="text-compact text-[var(--color-destructive)]">
           {deadEndNotice}
         </p>
       )}

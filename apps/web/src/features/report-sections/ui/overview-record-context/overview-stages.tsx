@@ -42,7 +42,7 @@ export function StageLegend(): JSX.Element {
     <div
       role="group"
       aria-label={t("rec.sl")}
-      className="flex flex-wrap gap-x-4 gap-y-1 py-2 text-xs text-muted-foreground"
+      className="flex flex-wrap gap-x-4 gap-y-1 py-2 text-compact text-muted-foreground"
     >
       {Object.keys(stages).map((name) => (
         <span key={name} className="inline-flex items-center gap-1">

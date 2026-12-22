@@ -65,7 +65,7 @@ export function LeadReportAssistantForm({
           )}
         </Button>
       </div>
-      <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+      <p className="mt-2 text-compact text-[var(--color-muted-foreground)]">
         {t("assistant.memoryNote")}
       </p>
     </form>

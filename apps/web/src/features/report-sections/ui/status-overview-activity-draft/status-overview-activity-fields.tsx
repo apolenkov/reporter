@@ -152,7 +152,7 @@ export function ActivityTitleField({
 }): ReactElement | null {
   const t = useTranslations("leadOverview");
   return (
-    <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
+    <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
       {t("dr.wt")}
       <input
         type="text"
@@ -186,7 +186,7 @@ export function ActivityDescriptionField({
 }): ReactElement | null {
   const t = useTranslations("leadOverview");
   return (
-    <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
+    <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
       {t("sh.d")}
       <textarea
         name={`activity-description-${activityId}`}
@@ -232,7 +232,7 @@ export function ActivityFieldActions({
         disabled={!dirty || invalid}
         aria-describedby={descriptionId}
         data-testid={`activity-fields-save-${activityId}`}
-        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
+        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
         {t("dr.sv")}
       </button>
@@ -240,7 +240,7 @@ export function ActivityFieldActions({
         type="button"
         onClick={onCancel}
         data-testid={`activity-fields-cancel-${activityId}`}
-        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-xs text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
+        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-compact text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] disabled:opacity-50"
       >
         {tc("actions.cancel")}
       </button>
@@ -248,7 +248,7 @@ export function ActivityFieldActions({
         type="button"
         onClick={onReset}
         data-testid={`activity-fields-reset-${activityId}`}
-        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-xs text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+        className="inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-sm)] px-2 text-compact text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       >
         {t("dr.rs")}
       </button>

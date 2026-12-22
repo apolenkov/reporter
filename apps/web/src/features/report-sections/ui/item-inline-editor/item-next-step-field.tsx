@@ -44,12 +44,12 @@ export function NextStepField({
       fill={false}
       hint={
         <>
-          <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t("fd.nsh")}</p>
+          <p className="mb-1 text-compact text-[var(--color-muted-foreground)]">{t("fd.nsh")}</p>
           {isPaused ? (
             <p
               id={PAUSED_NOTICE_ID}
               role="status"
-              className="mb-1 text-xs text-[var(--color-muted-foreground)]"
+              className="mb-1 text-compact text-[var(--color-muted-foreground)]"
             >
               {t("fd.pc2")}
             </p>

@@ -167,9 +167,7 @@ function LeadSection({
       className="space-y-3 scroll-mt-4 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h2 className="font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-primary)]">
-          {groupDisplayName}
-        </h2>
+        <h2 className="text-sm font-semibold text-[var(--color-primary)]">{groupDisplayName}</h2>
         {verdict}
       </div>
       {children}

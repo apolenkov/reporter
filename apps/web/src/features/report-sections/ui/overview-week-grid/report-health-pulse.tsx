@@ -132,11 +132,11 @@ export function ReportHealthPulseView({
           </summary>
           {open ? (
             <>
-              <p className="text-xs text-[var(--color-muted-foreground)]">
+              <p className="text-compact text-[var(--color-muted-foreground)]">
                 {t("hl.uc", { count: health.total })}
               </p>
               <HealthAttentionList units={attention} onInspect={onInspect} />
-              <p className="my-3 text-xs text-[var(--color-muted-foreground)]">{t("hl.ih")}</p>
+              <p className="my-3 text-compact text-[var(--color-muted-foreground)]">{t("hl.ih")}</p>
             </>
           ) : null}
         </details>
@@ -251,10 +251,10 @@ export function ReportHealthDetail({
       ) : null}
       <HealthStageList unit={unit} />
       {unit.kind === "activity" ? (
-        <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">{t("hl.ai")}</p>
+        <p className="mt-3 text-compact text-[var(--color-muted-foreground)]">{t("hl.ai")}</p>
       ) : null}
       <HealthRiskList risks={unit.risks} />
-      <p className="mt-4 text-xs text-[var(--color-muted-foreground)]">{t("hl.ro")}</p>
+      <p className="mt-4 text-compact text-[var(--color-muted-foreground)]">{t("hl.ro")}</p>
     </section>
   );
 }

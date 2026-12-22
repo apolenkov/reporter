@@ -61,15 +61,15 @@ function ItemOutcomeDetails({ item }: { readonly item: WeeklyReportItem }) {
 export function ItemRecordContent({ item }: { readonly item: WeeklyReportItem }): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
-    <div className="min-w-0 pt-px text-[14.5px] leading-normal text-[var(--color-foreground)]">
+    <div className="min-w-0 pt-px text-sm leading-normal text-[var(--color-foreground)]">
       <p className="[overflow-wrap:anywhere]">{item.text}</p>
       {item.nextStepText ? (
-        <p className="mt-1 text-[13px] text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
+        <p className="mt-1 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
           {t("au.nc", { text: item.nextStepText })}
         </p>
       ) : null}
       {item.resolution ? (
-        <p className="mt-1 text-[13px] text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
+        <p className="mt-1 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
           {t("au.wr", { reason: item.resolution.reason })}
         </p>
       ) : null}
@@ -82,23 +82,23 @@ export function RiskRecordContent({ risk }: { readonly risk: WeeklyReportRisk })
   const t = useTranslations("leadOverview");
   return (
     <div className="min-w-0 pt-px">
-      <div className="text-[14.5px] leading-snug text-[var(--color-foreground)]">
-        {risk.problem}
-      </div>
+      <div className="text-sm leading-snug text-[var(--color-foreground)]">{risk.problem}</div>
       {risk.impact || risk.mitigation ? (
         <div className="mt-1.5 grid grid-cols-1 items-baseline gap-x-2.5 gap-y-1 sm:grid-cols-[84px_minmax(0,1fr)]">
           {risk.impact ? (
             <>
-              <span className="text-xs font-bold text-[var(--color-destructive)]">{t("sh.i")}</span>
-              <span className="text-[13px] leading-snug">{risk.impact}</span>
+              <span className="text-compact font-bold text-[var(--color-destructive)]">
+                {t("sh.i")}
+              </span>
+              <span className="text-compact leading-snug">{risk.impact}</span>
             </>
           ) : null}
           {risk.mitigation ? (
             <>
-              <span className="text-xs font-bold text-[var(--color-muted-foreground)]">
+              <span className="text-compact font-bold text-[var(--color-muted-foreground)]">
                 {t("sh.m")}
               </span>
-              <span className="text-[13px] leading-snug text-[var(--color-brand-accent)]">
+              <span className="text-compact leading-snug text-[var(--color-brand-accent)]">
                 {risk.mitigation}
               </span>
             </>
@@ -115,7 +115,7 @@ export function DecisionRecordContent({
   readonly decision: WeeklyReportDecision;
 }): JSX.Element {
   return (
-    <span className="pt-px text-[14.5px] leading-normal text-[var(--color-foreground)]">
+    <span className="pt-px text-sm leading-normal text-[var(--color-foreground)]">
       {decision.text}
     </span>
   );

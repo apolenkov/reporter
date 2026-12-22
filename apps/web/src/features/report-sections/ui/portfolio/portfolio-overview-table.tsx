@@ -95,14 +95,14 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
         <div>
           <div className="flex items-center gap-3">
             <GridIcon />
-            <span className="font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
+            <span className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
               {heading}
             </span>
-            <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 font-[family-name:var(--font-sans)] text-[13px] font-semibold tabular-nums text-[var(--color-muted-foreground)]">
+            <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-compact font-semibold text-[var(--color-muted-foreground)]">
               {countBadge}
             </span>
           </div>
-          <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">
+          <span className="mt-1 block text-compact text-[var(--color-muted-foreground)]">
             {subtitle}
           </span>
         </div>

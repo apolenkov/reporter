@@ -36,7 +36,7 @@ function ActiveWeekFieldset({
   if (!onWeekChange) return null;
   return (
     <fieldset>
-      <legend className="text-xs font-semibold text-[var(--color-muted-foreground)]">
+      <legend className="text-compact font-semibold text-[var(--color-muted-foreground)]">
         {t("ii.aw")}
       </legend>
       <div role="radiogroup" aria-label={t("ii.aw")} className="mt-1 flex gap-2">
@@ -139,7 +139,7 @@ function InlineEditHint({
   const t = useTranslations("leadOverview");
   return (
     <p
-      className={`text-xs text-[var(--color-muted-foreground)] ${confirmationOnly ? "" : "hidden [@media(hover:hover)_and_(pointer:fine)]:block"}`}
+      className={`text-compact text-[var(--color-muted-foreground)] ${confirmationOnly ? "" : "hidden [@media(hover:hover)_and_(pointer:fine)]:block"}`}
     >
       {inlineEditHint(confirmationOnly, hasAddAnother, t)}
     </p>

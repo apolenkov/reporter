@@ -155,12 +155,12 @@ function OutcomeFields({ state, onChange }: Pick<ComposerProps, "state" | "onCha
         </div>
       ) : null}
       {fields.outcome === "plan_next" ? (
-        <p className="text-xs text-[var(--color-muted-foreground)]">
+        <p className="text-compact text-[var(--color-muted-foreground)]">
           {nextPlanHint(state, locale)}
         </p>
       ) : null}
       {fields.outcome === "wont_do" ? (
-        <p className="text-xs text-[var(--color-muted-foreground)]">
+        <p className="text-compact text-[var(--color-muted-foreground)]">
           {t("overview.plan.reasonRecorded")}
         </p>
       ) : null}

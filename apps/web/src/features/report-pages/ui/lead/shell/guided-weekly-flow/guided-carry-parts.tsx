@@ -148,7 +148,7 @@ export function CarrySelectionToolbar({
               ? t("carry.selectHint")
               : t("carry.selectedOf", { selected: selectedCount, total: eligibleCount })}
           </p>
-          <p className="text-xs text-[var(--color-muted-foreground)]">{t("carry.explain")}</p>
+          <p className="text-compact text-[var(--color-muted-foreground)]">{t("carry.explain")}</p>
         </div>
         <CarryToolbarActions
           eligibleCount={eligibleCount}
@@ -195,14 +195,14 @@ function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate })
         <span>{candidate.periodLabel}</span>
       </p>
       {candidate.pausedReason ? (
-        <p className="break-words text-xs text-[var(--color-muted-foreground)]">
+        <p className="break-words text-compact text-[var(--color-muted-foreground)]">
           {tg("carry.pauseReason", { reason: candidate.pausedReason })}
         </p>
       ) : null}
       {candidate.carryDisabledReason ? (
         <p
           id={`carry-reason-${candidate.stableId}`}
-          className="break-words text-xs text-[var(--color-muted-foreground)]"
+          className="break-words text-compact text-[var(--color-muted-foreground)]"
         >
           {candidate.carryDisabledReason}
         </p>
