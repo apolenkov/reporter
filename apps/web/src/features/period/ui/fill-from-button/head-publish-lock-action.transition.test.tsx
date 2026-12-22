@@ -127,7 +127,7 @@ function makeHarness(queryByInput: (input: unknown) => unknown = reportQueryFixt
     );
   }
 
-  return { Providers, captured };
+  return { Providers, captured, client };
 }
 
 function ConditionalPublishAction({ reportId }: { readonly reportId: string }) {
@@ -188,6 +188,25 @@ async function mapsTransportFailure(): Promise<void> {
   await waitFor(() =>
     expect(screen.getByRole("status")).toHaveTextContent("Failed to publish period"),
   );
+}
+
+async function keepsRefusalWhenReportReloadFails(): Promise<void> {
+  let reportFails = false;
+  const { Providers, captured, client } = makeHarness((input) =>
+    reportFails ? Promise.reject(makeBadRequestError()) : reportQueryFixture(input),
+  );
+  expectDefined(captured["period.publish"]).mutationFn.mockRejectedValue(
+    new Error("publish failed"),
+  );
+  render(<HeadPublishLockAction reportId="report-a" />, { wrapper: Providers });
+  await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("publish failed"));
+
+  reportFails = true;
+  await act(() => client.refetchQueries());
+
+  await waitFor(() => expect(logClientError).toHaveBeenCalled());
+  expect(screen.getByRole("status")).toHaveTextContent("publish failed");
 }
 
 async function exposesQueryRecovery(): Promise<void> {
@@ -255,6 +274,10 @@ describe("HeadPublishLockAction report-key transitions", () => {
     preservesProjectionOnPublishFailure,
   );
   it("maps a transport failure to the publish-specific message", mapsTransportFailure);
+  it(
+    "keeps a refused publish visible when the report reload fails",
+    keepsRefusalWhenReportReloadFails,
+  );
   it("keeps a visible recovery action after the report query fails", exposesQueryRecovery);
   it(
     "requires an explicit retry after a cached terminal report error",

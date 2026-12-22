@@ -27,8 +27,10 @@ function usePublicationFacts(reportId: string): PublishConfirmDialogProps["state
     event: "period.publish_readiness.load_failed",
     procedure: "weeklyReport.get",
   });
+  // Offline, the cache may still hold an earlier open: those counts are unknown,
+  // not ready.
   const isPaused = query.fetchStatus === "paused";
-  const report = query.isFetchedAfterMount || isPaused ? query.data : undefined;
+  const report = query.isFetchedAfterMount ? query.data : undefined;
 
   if (query.isError && !query.isFetching) {
     return { status: "error", onReload: () => void query.refetch() };

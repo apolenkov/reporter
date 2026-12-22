@@ -44,6 +44,8 @@ interface PublishConfirmDialogProps {
   readonly state: PublicationFactsState;
   readonly isPending: boolean;
   readonly failure?: string | undefined;
+  // False once nothing is left to publish: a refusal stays readable, not repeatable.
+  readonly canConfirm?: boolean;
   readonly testId?: string;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
@@ -176,6 +178,7 @@ export function PublishConfirmDialog({
   state,
   isPending,
   failure,
+  canConfirm = true,
   testId,
   onConfirm,
   onCancel,
@@ -205,7 +208,7 @@ export function PublishConfirmDialog({
       pendingLabel={t("confirm.publishPending")}
       isPending={isPending}
       failure={failure}
-      confirmDisabled={facts === null || facts.submitted === 0}
+      confirmDisabled={!canConfirm || facts === null || facts.submitted === 0}
       {...(testId === undefined ? {} : { testId })}
       onClose={onCancel}
       onConfirm={onConfirm}

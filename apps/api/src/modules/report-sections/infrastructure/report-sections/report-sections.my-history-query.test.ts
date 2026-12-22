@@ -9,6 +9,7 @@ import {
   fullProjectStatus,
   fullRisk,
   OWNED_PROJECT,
+  UNOWNED_PROJECT,
 } from "../tests/report-sections-prisma-harness.js";
 import { decodeMyHistoryCursor, queryMyHistoryPage } from "./report-sections.my-history-query.js";
 
@@ -160,6 +161,27 @@ describe("queryMyHistoryPage", () => {
         projectStatuses: [fullProjectStatus({ projectId: OWNED_PROJECT, status: null })],
       }),
     ).toEqual({ green: 0, yellow: 0, red: 0, empty: 1 });
+  });
+
+  it("counts a product known only from a record as one without a status", async () => {
+    const at = new Date("2026-04-14T12:00:00Z");
+    const live = liveRow(sectionId, at, at, {
+      projectStatuses: [fullProjectStatus({ projectId: OWNED_PROJECT, status: "green" })],
+      risks: [
+        fullRisk({
+          projectId: UNOWNED_PROJECT,
+          stageNames: ["Development"],
+          project: { name: "Other Project" },
+        }),
+      ],
+    });
+
+    const { items } = await queryMyHistoryPage(pagedPrisma([live], []), authorId, { limit: 20 });
+
+    expect(items[0]).toMatchObject({
+      productCount: 2,
+      trafficLights: { green: 1, yellow: 0, red: 0, empty: 1 },
+    });
   });
 
   it("flags a live section of a reopened period as reopened", async () => {
