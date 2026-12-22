@@ -121,6 +121,7 @@ function createRepository(
       return Promise.resolve({
         reports: [],
         archiveCount: 0,
+        completedStreak: 0,
         truncated: false,
       });
     },

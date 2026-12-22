@@ -9,6 +9,8 @@ import type {
   TrafficLightStatus,
 } from "@prisma/client";
 
+import { mondayOfWeekUTC } from "../../support/seed-periods/utc-period-dates.js";
+
 export interface SectionRow {
   readonly id: string;
   readonly reportId: string;
@@ -41,13 +43,19 @@ interface ItemUpsertClient {
   readonly item: Pick<PrismaClient["item"], "upsert">;
 }
 
+// The database would stamp a submitted week as created now, after it was sent.
+function creationBefore(submittedAt: Date | null): { createdAt?: Date } {
+  return submittedAt ? { createdAt: mondayOfWeekUTC(submittedAt) } : {};
+}
+
 export async function upsertSection(prisma: PrismaClient, row: SectionRow): Promise<void> {
+  const creation = creationBefore(row.submittedAt);
   await prisma.reportSection.upsert({
     where: {
       reportId_authorId: { reportId: row.reportId, authorId: row.authorId },
     },
-    update: { id: row.id, status: row.status, submittedAt: row.submittedAt },
-    create: row,
+    update: { id: row.id, status: row.status, submittedAt: row.submittedAt, ...creation },
+    create: { ...row, ...creation },
   });
 }
 

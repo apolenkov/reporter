@@ -99,6 +99,7 @@ describe("Period admin screens — Russian locale", () => {
       "ru",
       <HistoryPanel
         entries={[]}
+        streak={0}
         includeArchive={true}
         isLoading={false}
         failure={null}

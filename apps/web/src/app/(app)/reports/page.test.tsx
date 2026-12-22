@@ -81,6 +81,7 @@ interface QueryOptions {
 interface CompiledHistoryData {
   readonly entries: CompiledHistoryEntry[];
   readonly archiveCount: number;
+  readonly completedStreak: number;
   readonly truncated: boolean;
 }
 
@@ -220,6 +221,7 @@ function mockQueries() {
       const freshData = {
         entries: includeArchive ? [currentCompiled, archivedCompiled] : [currentCompiled],
         archiveCount: 1,
+        completedStreak: 1,
         truncated: false,
       };
       if (pendingCompiledArchive === includeArchive) {
@@ -348,7 +350,7 @@ describe("ReportsPage history archive toggle", () => {
     expect(
       screen.getByRole("complementary", { name: "Portfolio History Summary" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Periods completed")).toBeInTheDocument();
+    expect(screen.queryByText(/Weeks submitted/)).not.toBeInTheDocument();
   });
 
   it("renders the published-scoped search for a viewer", () => {

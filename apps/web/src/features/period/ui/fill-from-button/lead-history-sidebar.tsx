@@ -8,17 +8,18 @@ import { deriveHistoryStats, type HistoryStats } from "../history/lead-history-s
 
 interface LeadHistorySidebarProps {
   readonly entries: readonly HistoryEntry[];
+  // Counted over the whole history, not over the entries the filter leaves.
+  readonly streak: number;
   readonly summaryTitle?: string;
   readonly showStatus?: boolean;
   // Head/viewer surfaces use third-person copy for another person's section.
   readonly viewerMode?: boolean;
 }
 
-// Every number is derived from `entries`, so the rail stays a pure
-// presentational fork of the same query result the list renders — no second
-// fetch to keep in sync.
+// The compared weeks come from `entries`, the same result the list renders.
 export function LeadHistorySidebar({
   entries,
+  streak,
   summaryTitle,
   showStatus = true,
   viewerMode = false,
@@ -31,11 +32,27 @@ export function LeadHistorySidebar({
     <aside aria-label={title}>
       <div className="space-y-4">
         <SummaryCard title={title} stats={stats} viewerMode={viewerMode} />
-        {showStatus && <SubmissionStatusCard stats={stats} viewerMode={viewerMode} />}
+        {showStatus && (
+          <SubmissionStatusCard streak={streak} total={stats.total} viewerMode={viewerMode} />
+        )}
       </div>
     </aside>
   );
 }
+
+interface ComparisonRow {
+  readonly key: "blocked" | "atRisk" | "onTrack" | "noStatus" | "risks" | "items";
+  readonly pick: (entry: HistoryEntry) => number;
+}
+
+const COMPARISON_ROWS: readonly ComparisonRow[] = [
+  { key: "blocked", pick: ({ trafficLights }) => trafficLights.red },
+  { key: "atRisk", pick: ({ trafficLights }) => trafficLights.yellow },
+  { key: "onTrack", pick: ({ trafficLights }) => trafficLights.green },
+  { key: "noStatus", pick: ({ trafficLights }) => trafficLights.empty },
+  { key: "risks", pick: ({ riskCount }) => riskCount },
+  { key: "items", pick: ({ itemCount }) => itemCount },
+];
 
 function SummaryCard({
   title,
@@ -47,82 +64,64 @@ function SummaryCard({
   readonly viewerMode: boolean;
 }) {
   const t = useTranslations("leadPeriod");
-  const { submitted, total, completionRate, avgItems, totalRisks, excludedCount } = stats;
+  const { submitted, total, latest, previous } = stats;
   return (
     <SidebarCard title={title}>
-      <StatGrid>
-        <Stat
-          label={
-            viewerMode ? t("historySidebar.periodsCompleted") : t("historySidebar.submissions")
-          }
-          value={`${submitted}/${total}`}
-          accent="primary"
-        />
-        <Stat
-          label={t("historySidebar.completionRate")}
-          value={`${completionRate}%`}
-          accent="primary"
-        />
-        <Stat label={t("historySidebar.avgItems")} value={submitted > 0 ? `${avgItems}` : "—"} />
-        <Stat
-          label={t("historySidebar.totalRisks")}
-          value={`${totalRisks}`}
-          accent={totalRisks > 0 ? "warn" : "muted"}
-        />
-      </StatGrid>
-      {excludedCount > 0 && (
-        <p className="mt-2 text-compact text-[var(--color-muted-foreground)]">
-          {t("historySidebar.excludedWeeks", { count: excludedCount })}
+      {latest ? (
+        <WeekComparison latest={latest} previous={previous} />
+      ) : (
+        <p className="text-compact text-[var(--color-muted-foreground)]">
+          {t("historySidebar.nothingToCompare")}
         </p>
       )}
-      <TrafficLightFooter stats={stats} />
+      {!viewerMode && total > 0 && (
+        <p className="mt-3 text-compact text-[var(--color-muted-foreground)]">
+          {t("historySidebar.submittedOfTotal", { submitted, total })}
+        </p>
+      )}
     </SidebarCard>
   );
 }
 
-// Traffic-light footer — same colors as the row chips so the rail
-// reads as an aggregate of the cards beside it.
-function TrafficLightFooter({ stats }: { readonly stats: HistoryStats }) {
+function WeekComparison({
+  latest,
+  previous,
+}: {
+  readonly latest: HistoryEntry;
+  readonly previous: HistoryEntry | undefined;
+}) {
   const t = useTranslations("leadPeriod");
-  const { totalGreen, totalYellow, totalRed, totalEmpty, submitted } = stats;
+  const rows = COMPARISON_ROWS.map(({ key, pick }) => ({
+    key,
+    now: pick(latest),
+    before: previous && pick(previous),
+  })).filter(({ key, now, before }) => key !== "noStatus" || now > 0 || (before ?? 0) > 0);
   return (
-    <div
-      className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted-foreground)]"
-      aria-label={t("historySidebar.trafficAria", {
-        green: totalGreen,
-        yellow: totalYellow,
-        red: totalRed,
-        empty: totalEmpty,
-        count: submitted,
-      })}
-    >
-      <span className="inline-flex items-center gap-1">
-        <span className="h-2 w-2 rounded-full bg-[var(--color-brand-accent)]" aria-hidden="true" />{" "}
-        {t("historySidebar.onTrack", { count: totalGreen })}
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <span
-          className="h-2 w-2 rounded-full bg-[var(--color-status-dot-at-risk)]"
-          aria-hidden="true"
-        />{" "}
-        {t("historySidebar.atRisk", { count: totalYellow })}
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <span className="h-2 w-2 rounded-full bg-[var(--color-destructive)]" aria-hidden="true" />{" "}
-        {t("historySidebar.blocked", { count: totalRed })}
-      </span>
-      {totalEmpty > 0 && (
-        <span className="inline-flex items-center gap-1">
-          <span
-            className="h-2 w-2 rounded-full bg-[var(--color-muted-foreground)]"
-            aria-hidden="true"
-          />{" "}
-          {t("historySidebar.noStatus", { count: totalEmpty })}
-        </span>
-      )}
-      {/* Denominator is completed periods only (same set as traffic-light sums). */}
-      <span className="ml-auto">{t("historySidebar.across", { count: submitted })}</span>
-    </div>
+    <>
+      <p className="text-compact text-[var(--color-foreground)]">
+        {previous
+          ? t("historySidebar.comparedWeeks", {
+              latest: latest.weekLabel,
+              previous: previous.weekLabel,
+            })
+          : t("historySidebar.onlyWeek", { latest: latest.weekLabel })}
+      </p>
+      <dl className="mt-3 space-y-1.5 text-compact">
+        {rows.map(({ key, now, before }) => (
+          <div key={key} className="flex items-baseline justify-between gap-3">
+            <dt className="text-[var(--color-muted-foreground)]">{t(`historySidebar.${key}`)}</dt>
+            <dd className="text-right">
+              <span className="font-semibold text-[var(--color-foreground)]">{now}</span>
+              {before !== undefined && (
+                <span className="ml-2 text-[var(--color-muted-foreground)]">
+                  {t("historySidebar.before", { count: before })}
+                </span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 
@@ -139,9 +138,9 @@ function StreakLine({
   if (streak >= 2) {
     return (
       <p className="text-compact text-[var(--color-foreground)]">
-        {viewerMode ? t("historySidebar.streakCompleted") : t("historySidebar.streakSubmitted")}{" "}
-        <strong>{streak}</strong>
-        {t("historySidebar.streakWeeksSuffix")}
+        {viewerMode
+          ? t("historySidebar.streakCompleted", { count: streak })
+          : t("historySidebar.streakSubmitted", { count: streak })}
       </p>
     );
   }
@@ -169,22 +168,18 @@ function StreakLine({
 }
 
 function SubmissionStatusCard({
-  stats,
+  streak,
+  total,
   viewerMode,
 }: {
-  readonly stats: HistoryStats;
+  readonly streak: number;
+  readonly total: number;
   readonly viewerMode: boolean;
 }) {
   const t = useTranslations("leadPeriod");
-  const { streak, total, totalRed } = stats;
   return (
     <SidebarCard title={t("historySidebar.submissionStatus")}>
       <StreakLine streak={streak} total={total} viewerMode={viewerMode} />
-      {totalRed > 0 && (
-        <p className="mt-2 text-compact text-[var(--color-muted-foreground)]">
-          {t("historySidebar.blockedTraffic", { count: totalRed })}
-        </p>
-      )}
     </SidebarCard>
   );
 }
@@ -204,37 +199,6 @@ function SidebarCard({
         </span>
       </div>
       {children}
-    </div>
-  );
-}
-
-function StatGrid({ children }: { readonly children: React.ReactNode }) {
-  return <div className="grid grid-cols-2 gap-3">{children}</div>;
-}
-
-function statValueColor(accent: "foreground" | "primary" | "warn" | "muted"): string {
-  if (accent === "primary") return "var(--color-brand-accent)";
-  if (accent === "warn") return "var(--color-status-at-risk-fg)";
-  if (accent === "muted") return "var(--color-muted-foreground)";
-  return "var(--color-foreground)";
-}
-
-function Stat({
-  label,
-  value,
-  accent = "foreground",
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly accent?: "foreground" | "primary" | "warn" | "muted";
-}) {
-  const valueColor = statValueColor(accent);
-  return (
-    <div className="flex h-full flex-col justify-between rounded-md bg-[var(--color-priority-row-bg)] px-3 py-2">
-      <div className="text-lg font-semibold leading-none" style={{ color: valueColor }}>
-        {value}
-      </div>
-      <div className="mt-1 text-xs leading-tight text-[var(--color-muted-foreground)]">{label}</div>
     </div>
   );
 }

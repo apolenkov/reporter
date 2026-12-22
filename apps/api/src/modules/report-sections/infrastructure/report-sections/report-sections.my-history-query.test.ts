@@ -79,6 +79,34 @@ describe("queryMyHistoryPage", () => {
     });
   });
 
+  it("keeps creation, submission and publication in order and invents no date", async () => {
+    const createdAt = new Date("2026-05-04T09:00:00.000Z");
+    const submittedAt = new Date("2026-05-07T15:00:00.000Z");
+    const prisma = pagedPrisma(
+      [liveRow(sectionId, new Date("2026-05-04T00:00:00.000Z"), createdAt, { submittedAt })],
+      [publishedRow(reportId, "2026-04-27T00:00:00.000Z", "2026-05-01T12:00:00.000Z")],
+    );
+
+    const { items } = await queryMyHistoryPage(prisma, authorId, { limit: 20 });
+
+    expect(items.map((item) => [item.createdAt, item.submittedAt])).toEqual([
+      [createdAt, submittedAt],
+      [undefined, items[1]?.submittedAt],
+    ]);
+    // A snapshot has no creation or edit time; the publication must not stand in.
+    expect(items[1]).toMatchObject({
+      publishedAt: new Date("2026-05-01T12:00:00.000Z"),
+      lastEditAt: null,
+    });
+    expect(items[1]?.updatedAt).toBeUndefined();
+    for (const item of items) {
+      const known = [item.createdAt, item.submittedAt, item.publishedAt].flatMap((date) =>
+        date ? [date.getTime()] : [],
+      );
+      expect(known).toEqual(known.toSorted((left, right) => left - right));
+    }
+  });
+
   it.each([
     ["the transaction snapshot contains live rows", "live"],
     ["the transaction snapshot contains published rows", "published"],
