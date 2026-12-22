@@ -4,18 +4,6 @@
     "word": "WEEKLY",
     "strong": "REPORT"
   },
-  "errors": {
-    "title": "Something went wrong",
-    "description": "An unexpected error interrupted this page. Try again to continue.",
-    "tryAgain": "Try again",
-    "boundaryToast": "The page hit an unexpected error.",
-    "boundaryTitle": "We hit an error.",
-    "boundaryDescription": "An unexpected error interrupted this page. Your data is safe.",
-    "sessionTitle": "Could not verify your session.",
-    "sessionDescription": "WeeklyReport could not load your account. Your data is safe.",
-    "retrying": "Retrying…",
-    "updatingAccess": "Updating access…"
-  },
   "notFound": {
     "title": "Page not found",
     "description": "This page does not exist or has been moved.",

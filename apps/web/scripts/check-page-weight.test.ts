@@ -61,8 +61,8 @@ describe("page weight budget", () => {
     ]);
   });
 
-  it("fails a dictionary that ships with the page", () => {
-    expect(measure(build(apart, "static/chunks/ru.js"), ROOM).problems).toEqual([
+  it("fails a dictionary that ships with the page, also under a deployment query", () => {
+    expect(measure(build(apart, "static/chunks/ru.js?dpl=abc"), ROOM).problems).toEqual([
       "static/chunks/ru.js ships with the page",
     ]);
   });

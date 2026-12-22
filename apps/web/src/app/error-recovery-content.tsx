@@ -5,16 +5,19 @@ import { Alert, AlertDescription, AlertTitle } from "@weeklyreport/ui/components
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useEffect } from "react";
 
-import { useTranslations } from "../i18n/provider";
+import type { CrashCopy } from "../i18n/dictionaries/crash-copy";
 
 interface ErrorRecoveryContentProps {
+  readonly copy: CrashCopy;
   readonly error: Error & { digest?: string };
   readonly reset: () => void;
 }
 
-export function ErrorRecoveryContent({ error, reset }: ErrorRecoveryContentProps): JSX.Element {
-  const t = useTranslations("site");
-
+export function ErrorRecoveryContent({
+  copy,
+  error,
+  reset,
+}: ErrorRecoveryContentProps): JSX.Element {
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
@@ -22,11 +25,11 @@ export function ErrorRecoveryContent({ error, reset }: ErrorRecoveryContentProps
   return (
     <div className="flex min-h-svh items-center justify-center p-6">
       <Alert variant="destructive" className="max-w-md">
-        <AlertTitle>{t("errors.title")}</AlertTitle>
+        <AlertTitle>{copy.title}</AlertTitle>
         <AlertDescription>
-          {t("errors.description")}
+          {copy.description}
           <Button type="button" variant="outline" onClick={reset} className="mt-3">
-            {t("errors.tryAgain")}
+            {copy.tryAgain}
           </Button>
         </AlertDescription>
       </Alert>

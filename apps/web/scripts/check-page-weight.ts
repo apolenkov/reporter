@@ -32,6 +32,12 @@ const read = (file: string): string => readFileSync(file, "utf8");
 const gzipKb = (dist: string, chunk: string): number =>
   gzipSync(readFileSync(join(dist, decodeURIComponent(chunk)))).length / BYTES_PER_KB;
 
+/** Next may append a query (`?dpl=…`) to a chunk name; the file on disk has none. */
+const fileName = (chunk: string): string => {
+  const query = chunk.indexOf("?");
+  return query === -1 ? chunk : chunk.slice(0, query);
+};
+
 const sum = (dist: string, chunks: Iterable<string>): number =>
   [...chunks].reduce((total, chunk) => total + gzipKb(dist, chunk), 0);
 
@@ -44,7 +50,7 @@ function routeChunks(text: string): readonly string[] {
   const json = text.slice(text.indexOf('"]={') + '"]='.length).replace(/;\s*$/u, "");
   const manifest = JSON.parse(json) as Manifest;
   return Object.values(manifest.clientModules).flatMap(({ chunks }) =>
-    chunks.filter((chunk) => chunk.endsWith(".js")),
+    chunks.map((chunk) => fileName(chunk)).filter((chunk) => chunk.endsWith(".js")),
   );
 }
 
@@ -56,7 +62,10 @@ function readRoutes(dist: string): ReadonlyMap<string, ReadonlySet<string>> {
       .filter((file) => file.endsWith(ROUTE_MANIFEST))
       .map((file) => [
         `/${file.slice(0, -ROUTE_MANIFEST.length - 1)}`,
-        new Set([...root.rootMainFiles, ...routeChunks(read(join(app, file)))]),
+        new Set([
+          ...root.rootMainFiles.map((chunk) => fileName(chunk)),
+          ...routeChunks(read(join(app, file))),
+        ]),
       ]),
   );
 }
