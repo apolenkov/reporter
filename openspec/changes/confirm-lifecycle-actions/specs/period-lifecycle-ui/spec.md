@@ -68,7 +68,7 @@ only while it is submitted, has an approval of its current version and has no
 current changes request. Missing readiness data MUST be shown as unavailable,
 never as zero. The confirm action MUST be unavailable while the counts load and
 when no section is submitted. The Periods list MUST NOT enable it from counts
-loaded by an earlier open.
+loaded by an earlier open, including while a failed load is repeated.
 
 #### Scenario: A week with gaps is about to be published
 

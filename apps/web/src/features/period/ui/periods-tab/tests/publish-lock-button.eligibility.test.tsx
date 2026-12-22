@@ -14,6 +14,7 @@ function control(
     readonly periodStatus?: "open" | "published";
     readonly failure?: string;
     readonly onPublish?: (onSuccess: () => void) => void;
+    readonly onClearFailure?: () => void;
   } = {},
 ) {
   return (
@@ -26,6 +27,7 @@ function control(
       canPublish={props.canPublish ?? true}
       isPending={props.isPending ?? false}
       failure={props.failure}
+      onClearFailure={props.onClearFailure}
     />
   );
 }
@@ -106,4 +108,15 @@ it("does not promise that reopening a period can be reversed", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Reopen period" }));
 
   expect(screen.getByRole("alertdialog")).not.toHaveTextContent("can be reversed");
+});
+
+it("forgets a refused reopen when its confirmation is closed", async () => {
+  const onClearFailure = vi.fn();
+  render(control({ periodStatus: "published", failure: "Refused", onClearFailure }));
+  await userEvent.click(screen.getByRole("button", { name: "Reopen period" }));
+  onClearFailure.mockClear();
+
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+  expect(onClearFailure).toHaveBeenCalledOnce();
 });
