@@ -37,7 +37,7 @@ function historyEntry(index: number) {
     decisionCount: 0,
     priorityCount: 0,
     productCount: 1,
-    trafficLights: { green: 1, yellow: 0, red: 0 },
+    trafficLights: { green: 1, yellow: 0, red: 0, empty: 0 },
   });
 }
 

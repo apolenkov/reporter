@@ -76,16 +76,20 @@ function StatusBadge({ status }: { readonly status: HistoryEntry["status"] }) {
 }
 
 function describeHealth(lights: HistoryEntry["trafficLights"], t: AppTranslator<"leadPeriod">) {
-  if (lights.green > 0 && lights.yellow === 0 && lights.red === 0) {
-    return t("historyList.allOnTrack");
-  }
+  const productCount = lights.green + lights.yellow + lights.red + lights.empty;
+  if (productCount === 0) return t("historyList.noStatuses");
+  if (lights.green === productCount) return t("historyList.allOnTrack");
   const statusParts = [
     lights.green > 0 ? t("historyList.onTrackCount", { count: lights.green }) : null,
     lights.yellow > 0 ? t("historyList.atRiskCount", { count: lights.yellow }) : null,
     lights.red > 0 ? t("historyList.blockedCount", { count: lights.red }) : null,
+    lights.empty > 0 ? t("historyList.emptyCount", { count: lights.empty }) : null,
   ].filter((part): part is string => part !== null);
 
-  return statusParts.length > 0 ? statusParts.join(", ") : t("historyList.noStatuses");
+  return t("historyList.productStatuses", {
+    count: productCount,
+    statuses: statusParts.join(", "),
+  });
 }
 
 function buildHistorySummary(entry: HistoryEntry, t: AppTranslator<"leadPeriod">) {
@@ -214,6 +218,14 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
           count={entry.trafficLights.red}
           className="bg-[var(--color-destructive)]"
         />
+        {entry.trafficLights.empty > 0 && (
+          <TrafficDot
+            label={t("historyList.emptyStatuses")}
+            short={t("historyList.emptyShort")}
+            count={entry.trafficLights.empty}
+            className="bg-[var(--color-muted-foreground)]"
+          />
+        )}
       </div>
 
       <p className="mt-3 line-clamp-2 text-[13px] leading-5 text-[var(--color-muted-foreground)]">

@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import type { HistoryEntry } from "../../../report-sections";
 import { LeadHistoryList } from "./lead-history-list";
 
@@ -20,7 +21,7 @@ const entry: HistoryEntry = {
   createdAtTitle: "May 15, 2026, 9:00 AM",
   lastEditAt: "2 hours ago",
   lastEditAtTitle: "May 17, 2026, 3:00 PM",
-  trafficLights: { green: 2, yellow: 0, red: 1 },
+  trafficLights: { green: 2, yellow: 0, red: 1, empty: 0 },
   itemCount: 5,
   riskCount: 1,
   decisionCount: 2,
@@ -45,7 +46,7 @@ describe("LeadHistoryList", () => {
     expect(screen.getByText("0 at risk")).toBeVisible();
     expect(screen.getByText("1 blocked")).toBeVisible();
     expect(
-      screen.getByText("2 on track, 1 blocked · 5 items · 1 risk · 2 decisions"),
+      screen.getByText("3 products: 2 on track, 1 blocked · 5 items · 1 risk · 2 decisions"),
     ).toBeInTheDocument();
     expect(screen.getByText("Last edit")).toBeInTheDocument();
     const lastEdit = screen.getByText("2 hours ago");
@@ -53,6 +54,40 @@ describe("LeadHistoryList", () => {
     expect(lastEdit).toHaveAttribute("title", "May 17, 2026, 3:00 PM");
     expect(screen.queryByText("Products")).not.toBeInTheDocument();
     expect(screen.queryByText("Versions")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      { green: 8, yellow: 0, red: 0, empty: 4 },
+      "12 продуктов: 8 в графике, 4 без статуса · 5 позиций · 1 риск · 2 решения",
+    ],
+    [
+      { green: 0, yellow: 1, red: 1, empty: 0 },
+      "2 продукта: 1 под риском, 1 заблокирован · 5 позиций · 1 риск · 2 решения",
+    ],
+    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "Всё в графике · 5 позиций · 1 риск · 2 решения"],
+    [{ green: 0, yellow: 0, red: 0, empty: 0 }, "Нет статусов · 5 позиций · 1 риск · 2 решения"],
+  ])("summarizes the product statuses %o in Russian", (trafficLights, summary) => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <LeadHistoryList entries={[{ ...entry, trafficLights }]} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText(summary)).toBeVisible();
+  });
+
+  it("adds a chip for products without a status only when there are any", () => {
+    const { rerender } = render(<LeadHistoryList entries={[entry]} />);
+    expect(screen.queryByText(/no status/)).not.toBeInTheDocument();
+
+    rerender(
+      <LeadHistoryList
+        entries={[{ ...entry, trafficLights: { green: 8, yellow: 0, red: 0, empty: 4 } }]}
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Products without a status: 4" })).toBeVisible();
+    expect(screen.queryByText(/All on track/)).not.toBeInTheDocument();
   });
 
   it("shows the publication time even when a submission exists", () => {

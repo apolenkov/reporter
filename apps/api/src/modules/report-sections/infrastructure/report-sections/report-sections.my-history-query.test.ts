@@ -147,12 +147,19 @@ describe("queryMyHistoryPage", () => {
       green: 1,
       yellow: 0,
       red: 0,
+      empty: 0,
     });
     expect(await lights({ projectStatuses: greenStatus, risks: [blockedRisk] })).toEqual({
       green: 0,
       yellow: 0,
       red: 1,
+      empty: 0,
     });
+    expect(
+      await lights({
+        projectStatuses: [fullProjectStatus({ projectId: OWNED_PROJECT, status: null })],
+      }),
+    ).toEqual({ green: 0, yellow: 0, red: 0, empty: 1 });
   });
 
   it("flags a live section of a reopened period as reopened", async () => {
