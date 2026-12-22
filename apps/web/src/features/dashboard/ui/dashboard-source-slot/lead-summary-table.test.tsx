@@ -49,6 +49,7 @@ function makeLead(overrides: Partial<LeadInfo> = {}): LeadInfo {
     reviewState: "none",
     reviewLabel: "Not reviewed",
     attentionLabel: "At risk",
+    markedProducts: [],
     actions: {
       canOpen: true,
       canRemind: true,

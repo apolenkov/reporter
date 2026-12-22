@@ -180,12 +180,9 @@ describe("queryMyHistoryPage", () => {
       projectStatuses: [fullProjectStatus({ projectId: OWNED_PROJECT, status: "green" })],
       stageStatuses: [
         {
-          id: "stage-mark",
-          reportSectionId: sectionId,
           projectId: OWNED_PROJECT,
           stageId: STAGE_ID,
           status: "green",
-          createdAt: at,
           updatedAt: at,
         },
       ],

@@ -11,7 +11,7 @@ import type { AppLocale } from "../../../i18n/config";
 import { toIsoDateString } from "../../../shared/lib/format/format-date";
 import { initialsFromName } from "../../../shared/lib/format/user-initials";
 import { countActivityRecords, countProductRecords, productColumnCounts } from "./dashboard-counts";
-import { attentionLabel, type LeadInfo } from "./dashboard-lead-presentation";
+import { attentionLabel, type LeadInfo, type MarkedProduct } from "./dashboard-lead-presentation";
 import { compareLeadPriority, queuePriority } from "./dashboard-lead-priority";
 import { buildDashboardLeadRows } from "./dashboard-lead-rows";
 import {
@@ -29,12 +29,15 @@ interface BuildLeadInfosArgs {
   readonly locale?: AppLocale | undefined;
 }
 
-// Own products marked red or yellow without a risk; no status counts them.
-function markedCount(section: ReportSectionReadModel | undefined): number {
-  if (section === undefined) return 0;
-  return section.projects.filter(
-    (product) => productStatusIn(section, product).unbackedMark !== null,
-  ).length;
+// No status counts these products, so the row names them itself.
+function markedProductsOf(section: ReportSectionReadModel | undefined): readonly MarkedProduct[] {
+  if (section === undefined) return [];
+  return section.projects.flatMap((product) => {
+    const { unbackedMark } = productStatusIn(section, product);
+    return unbackedMark === null
+      ? []
+      : [{ id: product.projectId, name: product.projectName, mark: unbackedMark }];
+  });
 }
 
 function sectionIdentity(
@@ -61,6 +64,7 @@ function leadActions(state: LeadQueueState): LeadInfo["actions"] {
 function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): LeadInfo {
   const state = deriveLeadQueueState(row, context);
   const sectionSubmittedAt = state.section?.submittedAt;
+  const markedProducts = markedProductsOf(state.section);
 
   return {
     id: row.leadId,
@@ -81,7 +85,8 @@ function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): 
     ...sectionIdentity(state.section, state.activity),
     reviews: state.reviews,
     ...state.review,
-    attentionLabel: attentionLabel(state.trafficLights, context.locale, markedCount(state.section)),
+    attentionLabel: attentionLabel(state.trafficLights, context.locale, markedProducts.length),
+    markedProducts,
     reminderRuleId: context.weeklyReport.activeDeadlineReminderRuleId,
     actions: leadActions(state),
     priority: queuePriority(state.review.reviewState, state.canReview, state.isStale, state.status),

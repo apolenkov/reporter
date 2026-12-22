@@ -86,6 +86,12 @@ The shared builder (`buildEscalationsFromReadSections` in `packages/shared/src/s
 - **WHEN** `buildEscalationsFromReadSections` runs
 - **THEN** it emits no `blocked`, `unresolved_risk` or `unbacked_mark` signal
 
+#### Scenario: An answer or snapshot of the earlier rule is read
+
+- **WHEN** a weekly report answer still carries an `at_risk` call-out for a red product
+- **THEN** it reads as a red `unbacked_mark`, unless the same answer has a `blocked` escalation for that product
+- **AND** a snapshot published under the earlier rule reads back with its published red status
+
 #### Scenario: The live and published surfaces stay in parity
 
 - **WHEN** the same sections reach the builder on the live and published-snapshot paths
