@@ -234,14 +234,12 @@ The PDF artifact generation compatibility constraint above also applies.
 GitHub Actions runs the light [pr-checks.yml](../.github/workflows/pr-checks.yml)
 on every pull request ([ADR 0031](adr/0031-pull-requests-run-a-light-check.md)) and
 the jobs in [ci.yml](../.github/workflows/ci.yml) on manual
-dispatch (`gh workflow run ci.yml`): checks, coverage, browser acceptance,
-supply-chain checks, and a production build that builds the four release
-images without pushing them ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
+dispatch (`gh workflow run ci.yml`): coverage, browser acceptance and the four
+release images built without pushing them ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
 GitLab defines only the optional manual `deploy-production` job.
-Run `pnpm check:push` on a branch push for the changed-scope fast set (changed
-files, affected package types and tests, new-commit secret scan, boundaries) and
-`pnpm check:full` before merging or on a push to `main` for the full set:
-format, lint, typecheck, tests, spec validation, dependency audit and secrets.
+`pnpm check:push` runs before every push (static checks, new-commit secret scan,
+tests of what the change reaches). `pnpm check:full` runs once per wave on the
+workstation before the merge.
 The `coverage` job also runs the API integration
 tests against runner-local services. Mutation tests and the standalone
 `pnpm test:integration` run locally on demand with guarded reset and explicit

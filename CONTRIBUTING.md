@@ -42,32 +42,29 @@ Subject ≤ 100 chars. Body is free-form (multi-line line length unrestricted).
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits (plus `merge:` and
   `Merge branch …`), scope from the list; titles take the form `type(scope): subject`;
   CI does not repeat it;
-- pre-push — branch pushes run `pnpm check:push`: Prettier on changed files, cached
-  ESLint on changed script files with `--concurrency off`, Stylelint on changed
-  stylesheets, typecheck for affected packages and their dependents, secret
-  scanning of commits new since `origin/main`, and dependency boundaries.
-  Directly edited packages run related tests only with
+- pre-push — every push runs `pnpm check:push`: the static checks over the whole
+  repository (format, lint, structure, layers, copies, types, OpenSpec), secret
+  scanning of commits new since `origin/main`, and the tests of what the change
+  reaches. Directly edited packages run related tests with
   `vitest run --changed origin/main` from the package directory, plus every test
   of that package that opens files itself, because imports do not show such a
-  dependency; dependent packages keep the complete test suite. Independent steps run in parallel, at
-  most four at a time. The fast set applies only when every changed path is
-  inside a workspace package's `src/**` or is an ordinary document
-  (a package's own `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/**/*.md` not read by
-  checks); everything else, a missing `origin/main`, a push to `main`, or a
-  pushed commit different from the checked `HEAD` uses the full set with a
-  printed reason. A deletion-only push needs no checks. Skipped when `CI` is set
-  or with `WR_SKIP_PUSH_CHECKS=1`.
+  dependency; dependent packages keep the complete test suite. Changes under
+  `scripts/`, `deploy/`, `.github/`, Dockerfiles, lint configuration or a document
+  that checks read add the root tooling tests; `e2e/` and `prisma/` add their own.
+  Independent steps run in parallel, at most four at a time. Without
+  `origin/main` or a working comparison the full set runs; a pushed commit
+  different from the checked `HEAD` is rejected; a deletion-only push needs no
+  checks. Skipped when `CI` is set or with `WR_SKIP_PUSH_CHECKS=1`.
 
 Hooks live in the common git directory and work in every worktree without a separate install.
 
 ## Local quality gate
 
-Before committing, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`,
-`pnpm test`, `pnpm build`, and `pnpm spec:check`. The lint floor is zero warnings.
-
-Before merging, run `pnpm check:full`, the complete local check set: Prisma client
-generation (`db:generate`), `format:check`, `lint`, `layers`, `copies`,
-`typecheck`, `test`, `spec:check`, `audit:dependencies` and `scan:secrets`.
+While working, run the tests next to what you change; the pre-push hook checks
+what the change reaches. Once per wave, before the merge, run `pnpm check:full`
+on the assembled batch: Prisma client generation (`db:generate`), `format:check`,
+`lint`, `layers`, `copies`, `typecheck`, `spec:check`, `audit:dependencies`,
+`scan:secrets`, `test` and `build` ([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)). The lint floor is zero warnings.
 
 ## Pushing and CI
 
@@ -78,23 +75,19 @@ The [pull request checks](.github/workflows/pr-checks.yml) run on every pull
 request and by hand (`gh workflow run pr-checks.yml`). In about two minutes they
 check formatting, file naming, folder structure, Node.js consistency, OpenSpec,
 the quick tests and the types of every project. They do not replace the full
-CI below or `pnpm check:full`. Dependabot proposes weekly, grouped updates of
+gate below. Dependabot proposes weekly, grouped updates of
 workflow actions and npm packages ([config](.github/dependabot.yml)); the
 packages it ignores stay on their line on purpose.
 
-The [CI workflow](.github/workflows/ci.yml) runs independent jobs on manual
-dispatch (`gh workflow run ci.yml`). Checks runs format, lint, type checking,
-and tests. Coverage runs the API and web suites with the configured
-thresholds. Browser e2e runs the browser suite in four shards. Supply chain
-validates OpenSpec, scans for secrets, and audits dependencies. Production
-build runs `pnpm build` and builds the four release images without pushing
-them. Run `pnpm check:full` locally on the assembled batch and merge after review;
-branch pushes run `pnpm check:push` automatically. Dispatch the workflow when
-GitHub-side checks are needed. For UI changes, manually dispatch
-`ci.yml` on the PR branch and confirm that the run's head SHA matches the PR
-head. Before merging, require every job to pass, including all four browser
-shards. Check for skipped or pending tests. Attach the passing run link to
-the PR and repeat the run if the head changes. Use the [deployment guide](docs/gitlab-ci.md) for a
+The [CI workflow](.github/workflows/ci.yml) runs what needs Docker or a
+database, on manual dispatch (`gh workflow run ci.yml --ref <branch>`). Coverage
+runs the API and web suites with the API integration tests and the configured
+thresholds. Browser e2e runs the browser suite in four shards. Production build
+builds the four release images without pushing them. Merge after review, a
+recorded `pnpm check:full` run and a green run of this workflow, both on the pull
+request head: require every job to pass, including all four browser shards,
+check for skipped or pending tests, attach the run link to the PR and repeat both
+if the head changes. Use the [deployment guide](docs/gitlab-ci.md) for a
 GitLab-hosted installation.
 
 Use the [security policy](SECURITY.md) for private vulnerability reports.
