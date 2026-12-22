@@ -47,9 +47,11 @@ describe("type scale", () => {
     expect(cn("text-compact", "text-xs")).toBe("text-xs");
   });
 
-  it("keeps arbitrary sizes out of screens", () => {
+  it("keeps arbitrary sizes and the browser's own small text out of screens", () => {
     expect(
-      filesMatching(/text-\[(?:length:|[\d.]+(?:px|r?em)\])|(?<!--)text-[3-9]xl|fontSize:/u),
+      filesMatching(
+        /text-\[(?:length:|[\d.]+(?:px|r?em)\])|(?<!--)text-[3-9]xl|fontSize:|<small\b/u,
+      ),
     ).toEqual([]);
   });
 

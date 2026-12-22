@@ -33,7 +33,7 @@ function ReopenFilterBar({
   const t = useTranslations("leadRecords");
   const filterLabel = (value: ReopenFilterStatus) => t(FILTER_LABEL_KEYS[value]);
   return (
-    <div className="flex gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] p-1">
+    <div className="flex flex-wrap gap-1 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-1">
       {FILTERS.map((value) => (
         <button
           key={value}

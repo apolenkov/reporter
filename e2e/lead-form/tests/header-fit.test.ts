@@ -9,7 +9,7 @@ import {
 } from "@weeklyreport/shared";
 
 import { E2E_BASE_URL } from "../../setup/base-url.js";
-import { command, findRole, openAsNewVisitor } from "../browser.js";
+import { command, findRole, open, openAsNewVisitor, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { waitClosed, waitScope } from "../helpers.js";
 
@@ -87,6 +87,14 @@ for (const role of ROLES) {
     }
   });
 }
+
+void test("the filters of return requests wrap on the narrowest phone", async () => {
+  await openHome("admin", "ru");
+  await command(["set", "viewport", "320", "800"]);
+  await open("/admin?tab=reopen");
+  await waitText("Отклонены");
+  await expectHeaderFits("return requests, 320px");
+});
 
 void test("the phone menu opens and closes by keyboard and by touch with large text", async () => {
   await command(["set", "viewport", String(PHONE_WIDTH), "800"]);

@@ -107,9 +107,9 @@ export function OverviewWeekGrid({
                   )}
                 </span>
                 {periods?.[column.key] && (
-                  <small className="max-w-full whitespace-normal text-center leading-tight">
+                  <span className="max-w-full whitespace-normal text-center text-xs leading-tight">
                     {periods[column.key]}
-                  </small>
+                  </span>
                 )}
               </TabsTrigger>
             ))}
