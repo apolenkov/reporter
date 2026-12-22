@@ -1,11 +1,17 @@
 import vitest from "@vitest/eslint-plugin";
 import type { Linter } from "eslint";
 
+import { testSyntaxRules } from "../standards/test-syntax.ts";
 import { NAMED_TEST_FILES, TEST_CONTOUR_IGNORES, TEST_SUPPORT_FILES } from "./test-contours.ts";
 
 const reflectRestriction = {
   selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",
   message: "Do not use Reflect.apply; call the function directly or through a typed helper.",
+};
+
+const defaultExportRestriction = {
+  selector: "ExportDefaultDeclaration",
+  message: "Use a named export.",
 };
 
 // Long test scenarios keep setup, actions and assertions together.
@@ -116,6 +122,21 @@ export const overrideConfig: Linter.Config[] = [
       // Expected strings and sorted fixture keys recur across independent assertions.
       "sonarjs/no-alphabetical-sort": "off",
       "sonarjs/no-duplicate-string": "off",
+    },
+  },
+  // Shared test syntax standard: no only, todo or silent skip in any test
+  // directory. Flat config replaces rule options, so the restrictions every
+  // test file already had are repeated.
+  {
+    // e2e also registers tests in helper files such as *.probe.ts.
+    files: [...TEST_CONTOUR_IGNORES, "e2e/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        defaultExportRestriction,
+        reflectRestriction,
+        ...testSyntaxRules,
+      ],
     },
   },
   // Fixture builders mirror the literal input values used by tests.

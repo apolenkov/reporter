@@ -141,27 +141,25 @@ void test("discovery failure in a forbidden subtree leaves planned links and pac
   assert.match(String(result.stderr), /ELOOP/u);
 });
 
-void test(
-  "an unreadable required subtree aborts before removing package bytes",
-  {
-    skip: process.getuid?.() === 0 ? "root cannot establish permission refusal" : false,
-  },
-  async () => {
-    const root = await makeDeployRoot();
-    const forbidden = await makePackage(root, "prisma@fixture", "prisma");
-    const marker = join(forbidden, "node_modules/prisma/marker.txt");
-    await writeFile(marker, "preserve unreadable prestate\n");
-    const unreadable = join(root, "node_modules", "z-unreadable");
-    await mkdir(unreadable);
-    await chmod(unreadable, 0);
-    try {
-      await assert.rejects(readdir(unreadable), { code: "EACCES" });
-      const result = runPrune(root);
-      assert.notEqual(result.status, 0);
-      assert.match(String(result.stderr), /EACCES/u);
-      assert.equal(await readFile(marker, "utf8"), "preserve unreadable prestate\n");
-    } finally {
-      await chmod(unreadable, 0o700);
-    }
-  },
-);
+void test("an unreadable required subtree aborts before removing package bytes", async (t) => {
+  if (process.getuid?.() === 0) {
+    t.skip("root cannot establish permission refusal");
+    return;
+  }
+  const root = await makeDeployRoot();
+  const forbidden = await makePackage(root, "prisma@fixture", "prisma");
+  const marker = join(forbidden, "node_modules/prisma/marker.txt");
+  await writeFile(marker, "preserve unreadable prestate\n");
+  const unreadable = join(root, "node_modules", "z-unreadable");
+  await mkdir(unreadable);
+  await chmod(unreadable, 0);
+  try {
+    await assert.rejects(readdir(unreadable), { code: "EACCES" });
+    const result = runPrune(root);
+    assert.notEqual(result.status, 0);
+    assert.match(String(result.stderr), /EACCES/u);
+    assert.equal(await readFile(marker, "utf8"), "preserve unreadable prestate\n");
+  } finally {
+    await chmod(unreadable, 0o700);
+  }
+});

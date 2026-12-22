@@ -349,3 +349,48 @@ test("repo lint config rejects same-file ReturnType returns and Reflect.apply", 
   expect(ruleIds).toContain("weeklyreport/no-local-return-type");
   expect(ruleIds).toContain("no-restricted-syntax");
 });
+
+const testSyntaxFiles = [
+  "apps/api/src/app.module.test.ts",
+  "apps/web/src/shared/ui/navigation/desktop-nav.test.tsx",
+  "e2e/setup/agent-browser-version.test.ts",
+  "e2e/setup/focus-diagnostic.probe.ts",
+  "packages/shared/src/admin/reminder-policy.schema.test.ts",
+  "prisma/seed.test.ts",
+  "scripts/build-images.test.ts",
+];
+
+test.each(testSyntaxFiles)("ESLint rejects silenced tests in %s", async (file) => {
+  const eslint = new ESLint({ cwd: resolve(import.meta.dirname, "../..") });
+  const config = (await eslint.calculateConfigForFile(file)) as Linter.Config | undefined;
+  const linter = new Linter();
+  const rejected = (code: string) =>
+    linter.verify(code, {
+      languageOptions: { parser: tseslint.parser },
+      rules: { "no-restricted-syntax": config?.rules?.["no-restricted-syntax"] ?? "off" },
+    }).length;
+
+  for (const code of [
+    'test.todo("a");',
+    'it.todo("a");',
+    'test.only("a", () => {});',
+    'test("a", { skip: true }, () => {});',
+    'test("a", { todo: true }, () => {});',
+    'test("a", { only: true }, () => {});',
+    'it("a", { skip: true }, () => {});',
+    'describe("a", { todo: true }, () => {});',
+    'test("a", (t) => { t.skip("reason"); });',
+    // The restrictions test files had before the shared test syntax rules.
+    "export default 1;",
+    "Reflect.apply(run, null, []);",
+  ]) {
+    expect(rejected(code), code).toBeGreaterThan(0);
+  }
+  for (const code of [
+    'test("adds", () => { assert.equal(1 + 1, 2); });',
+    'test("a", { skip: false }, () => {});',
+    'test("a", (t) => { if (!ready) { t.skip("service is unreachable"); return; } });',
+  ]) {
+    expect(rejected(code), code).toBe(0);
+  }
+});
