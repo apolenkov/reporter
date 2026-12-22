@@ -52,7 +52,7 @@ describe("ReportSectionsService — submitSection happy path", () => {
     },
   );
 
-  it("sets traffic light from the explicit owned-stage input", async () => {
+  it("keeps a red stage mark without a risk apart from the product status", async () => {
     const service = new ReportSectionsService(
       createRepository(baseSection),
       NOOP_REPORT_SECTIONS_TELEMETRY,
@@ -72,7 +72,8 @@ describe("ReportSectionsService — submitSection happy path", () => {
       AUTHOR_ID,
     );
 
-    expect(result.projects[0]?.trafficLight).toBe("red");
+    expect(result.projects[0]?.ownedStages[0]?.status).toBe("red");
+    expect(result.projects[0]?.trafficLight).toBe("green");
   });
 
   it("preserves items, risks, decisions from input", async () => {
@@ -359,23 +360,26 @@ describe("ReportSectionsService — unset-stage draft saves", () => {
   });
 });
 
-describe("ReportSectionsService — traffic light all valid statuses", () => {
-  it.each(trafficLightStatusSchema.options)("sets traffic light to %s", async (status) => {
-    const service = new ReportSectionsService(
-      createRepository(baseSection),
-      NOOP_REPORT_SECTIONS_TELEMETRY,
-      createNullLogger(),
-    );
-    const saved = await service.saveDraft(
-      validDraft({
-        projectStatuses: [{ projectId: PROJECT_ID_1, status }],
-      }),
-      AUTHOR_ID,
-    );
-    expect(saved.projects[0]?.trafficLight).toBe(status);
-  });
+describe("ReportSectionsService — product status from its stages", () => {
+  it.each(trafficLightStatusSchema.options)(
+    "a stored product status %s takes no part",
+    async (status) => {
+      const service = new ReportSectionsService(
+        createRepository(baseSection),
+        NOOP_REPORT_SECTIONS_TELEMETRY,
+        createNullLogger(),
+      );
+      const saved = await service.saveDraft(
+        validDraft({
+          projectStatuses: [{ projectId: PROJECT_ID_1, status }],
+        }),
+        AUTHOR_ID,
+      );
+      expect(saved.projects[0]?.trafficLight).toBeNull();
+    },
+  );
 
-  it("sets traffic light to null when status is omitted", async () => {
+  it("a product without a stage mark has no status", async () => {
     const service = new ReportSectionsService(
       createRepository(baseSection),
       NOOP_REPORT_SECTIONS_TELEMETRY,
