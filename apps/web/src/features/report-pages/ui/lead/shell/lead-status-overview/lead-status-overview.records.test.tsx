@@ -161,12 +161,19 @@ function echoRecordRequest(request: LeadFormDraftSaveInput, section: ReportSecti
   });
 }
 
+// The overview renders while its editor is still loading and mounts again once the editor is
+// ready, so a unit is taken only after the ready editor has brought its document actions.
+async function findEditableUnit(parent: string): Promise<HTMLElement> {
+  await screen.findByRole("group", { name: "Document actions" });
+  return screen.getByRole("article", { name: new RegExp(parent) });
+}
+
 async function openUnitRecord(
   user: ReturnType<typeof userEvent.setup>,
   parent: string,
   kind: string,
 ) {
-  const unit = await screen.findByRole("article", { name: new RegExp(parent) });
+  const unit = await findEditableUnit(parent);
   await user.click(
     within(unit).getByRole("button", { name: kind === "decision" ? "+ Decision" : "+ Risk" }),
   );
@@ -187,7 +194,7 @@ it("exposes Impact and Mitigation immediately beneath the header, displays saved
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  const unit = await screen.findByRole("article", { name: /Payments/ });
+  const unit = await findEditableUnit("Payments");
   await user.click(within(unit).getByRole("button", { name: "+ Risk" }));
   const form = await within(unit).findByRole("form", { name: "Add risk to Payments" });
   await user.type(within(form).getByRole("textbox", { name: "Risk" }), "Gateway timeout spike");

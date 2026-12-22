@@ -1,7 +1,7 @@
 {
-  "minLines": 8,
+  "minLines": 9,
   "minTokens": 30,
-  "$comment": "Repeated test assertions dominate clones. The budget covers existing source and fixture duplication.",
+  "$comment": "9 is the shared standard's 8 lines as jscpd 5.3.2 to 5.4.3 counted them: clones of exactly minLines lines were skipped. The budget was set with that count. Repeated test assertions dominate clones. The budget covers existing source and fixture duplication.",
   "threshold": 1.85,
   "ignore": ["**/*.test.ts", "**/*.test.tsx", "**/dist/**", "**/coverage/**"]
 }

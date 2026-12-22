@@ -1,6 +1,6 @@
 import { BlockList, isIP } from "node:net";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { parseE2eRuntimeDatabaseTarget } from "./e2e-destructive-target.js";
@@ -61,8 +61,8 @@ const structuredUrl = fc
   );
 
 describe("API destructive target parser properties", () => {
-  it("never exposes raw or percent-encoded passwords in refusals", () => {
-    fc.assert(
+  it("never exposes raw or percent-encoded passwords in refusals", async () => {
+    await fc.assert(
       fc.property(password, (secret) => {
         const encoded = encodeURIComponent(secret);
         const urls = [
@@ -86,13 +86,13 @@ describe("API destructive target parser properties", () => {
     );
   });
 
-  it("only accepts loopback e2e databases with a positive witness in every run", () => {
+  it("only accepts loopback e2e databases with a positive witness in every run", async () => {
     const loopbackIps = new BlockList();
     loopbackIps.addSubnet("127.0.0.0", 8, "ipv4");
     loopbackIps.addAddress("::1", "ipv6");
     loopbackIps.addSubnet("::ffff:127.0.0.0", 104, "ipv6");
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         loopbackHost,
         fc.oneof(fc.string({ unit: "binary" }), structuredUrl),

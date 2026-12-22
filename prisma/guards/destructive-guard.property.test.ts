@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { parseE2eRuntimeDatabaseTarget } from "./destructive-guard.js";
@@ -57,8 +57,8 @@ const urlParts = fc.record({
 const run = (url: string) => () => parseE2eRuntimeDatabaseTarget(SCRIPT, url);
 
 describe("destructive target parser properties", () => {
-  it("rejects every non-loopback host", () => {
-    fc.assert(
+  it("rejects every non-loopback host", async () => {
+    await fc.assert(
       fc.property(
         scheme,
         nonLoopbackHost,
@@ -73,8 +73,8 @@ describe("destructive target parser properties", () => {
     );
   });
 
-  it("rejects every database name outside the allowed set", () => {
-    fc.assert(
+  it("rejects every database name outside the allowed set", async () => {
+    await fc.assert(
       fc.property(
         urlParts,
         fc.string({ unit: "grapheme-ascii" }).filter((n) => !isAllowed(n)),
@@ -86,7 +86,7 @@ describe("destructive target parser properties", () => {
     );
   });
 
-  it("rejects percent-encoded variants of allowed names", () => {
+  it("rejects percent-encoded variants of allowed names", async () => {
     const encodedVariant = fc
       .tuple(
         fc.constantFrom(...ALLOWED_DATABASES),
@@ -100,7 +100,7 @@ describe("destructive target parser properties", () => {
           .join(""),
       )
       .filter((encoded) => !isAllowed(encoded));
-    fc.assert(
+    await fc.assert(
       fc.property(urlParts, encodedVariant, (parts, database) => {
         expect(run(buildUrl(parts, database))).toThrow(REFUSAL);
       }),
@@ -108,8 +108,8 @@ describe("destructive target parser properties", () => {
     );
   });
 
-  it("accepts exactly the allowed databases on loopback hosts", () => {
-    fc.assert(
+  it("accepts exactly the allowed databases on loopback hosts", async () => {
+    await fc.assert(
       fc.property(
         urlParts,
         fc.oneof(
@@ -147,13 +147,13 @@ describe("destructive target parser properties", () => {
     );
   });
 
-  it("only ever refuses with the guard error on arbitrary input", () => {
+  it("only ever refuses with the guard error on arbitrary input", async () => {
     const arbitraryUrl = fc.oneof(
       fc.string({ unit: "binary" }),
       fc.string({ unit: "grapheme" }).map((tail) => `postgresql://127.0.0.1/${tail}`),
       fc.string({ unit: "grapheme" }).map((tail) => `postgres://${tail}`),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(arbitraryUrl, (url) => {
         try {
           const identity = parseE2eRuntimeDatabaseTarget(SCRIPT, url);
