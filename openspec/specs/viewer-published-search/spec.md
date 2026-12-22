@@ -125,7 +125,7 @@ explicitly rather than rely on the role-agnostic wire schema's `mine` default.
 - **WHEN** the viewer selects that result
 - **THEN** navigation targets `/reports/[reportId]` for the published report that
   contains the match
-- **AND** it never targets the lead (`/lead/report/...`) or admin (`/admin...`)
+- **AND** it never targets the lead (`/reporter/report/...`) or admin (`/admin...`)
   surfaces
 
 #### Scenario: Viewer search produces no cross-group access to audit

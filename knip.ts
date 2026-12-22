@@ -11,7 +11,12 @@ const config: KnipConfig = {
         "eslint-config/*.ts",
         "e2e/**/*.test.ts",
         "e2e/setup/lane/prepare.ts",
-        "prisma/**/*.ts",
+        "prisma/**/*.test.ts",
+        // Dockerfile.api copies the first file; the others start by path as child processes.
+        "prisma/migration.config.ts",
+        "prisma/seeds/fixtures/ui-crawl-state.ts",
+        "prisma/seeds/minimal/seed-minimal.ts",
+        "prisma/seeds/stress/seed-stress-overlay.ts",
         "scripts/**/*.test.ts",
         "scripts/gates/operations/tester-kit-dogfood/tester-kit-env.fixtures.ts",
         "scripts/gates/*.ts",

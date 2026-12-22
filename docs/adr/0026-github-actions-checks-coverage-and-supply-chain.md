@@ -6,8 +6,10 @@
 
 ## Context
 
-[ADR 0025](0025-github-actions-runs-checks.md) brought the standard checks to
-GitHub. Vitest coverage and several supply-chain checks still required a local
+The repository moved from GitLab to GitHub on 2026-11-19, so there is no shared
+runner to protect, and format, lint, typecheck and test run on GitHub.
+`.gitlab-ci.yml` and `.gitlab/` remain only as the deployment pipeline for a
+GitLab-hosted installation. Vitest coverage and several supply-chain checks still required a local
 run. The [repository quality specification](../../openspec/specs/repository-quality/spec.md)
 defines the checks that public contributors should see on GitHub.
 

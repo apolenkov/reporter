@@ -102,3 +102,65 @@ text contains a line of that report and its report ID.
 
 - **WHEN** the renderer is unreachable or the export job fails
 - **THEN** the step fails and the manual CI run is red
+
+### Requirement: GitHub Actions builds the production artifacts without publishing them
+
+A production-build job SHALL compile every workspace with `pnpm build`, using
+the public web build arguments from `deploy/images/web-public.env`, and SHALL
+build the four release images (`api`, `migrate`, `web`, `backup`) with
+`pnpm images:build --no-push`. The job SHALL NOT publish an image or receive
+a registry credential.
+
+#### Scenario: A change breaks the production build
+
+- **WHEN** a change makes `pnpm build` or a release Dockerfile fail
+- **THEN** the production-build job fails
+- **AND** no image leaves the runner
+
+#### Scenario: The production build runs next to the other jobs
+
+- **WHEN** the maintainer dispatches CI manually (`workflow_dispatch`)
+- **THEN** the production-build job runs independently of the checks, coverage, browser-e2e, and supply-chain jobs
+
+### Requirement: GitHub Actions runs the browser acceptance suite in shards
+
+A browser-e2e job SHALL run the browser acceptance suite in four parallel
+shards, each with its own databases, and SHALL upload the application logs of
+every shard.
+
+#### Scenario: A shard fails
+
+- **WHEN** one browser-e2e shard fails
+- **THEN** the other shards still finish and their results stay visible
+
+### Requirement: GitHub Actions gives every pull request a light check
+
+A workflow SHALL run on pull requests and on manual dispatch. It SHALL check
+formatting, file naming, folder structure, Node.js consistency, repository
+cleanliness, OpenSpec validity, the quick tests and the type checking of every
+project, and SHALL install dependencies from the lock file. It SHALL hold
+read-only repository permissions, SHALL pin every external action by full commit
+SHA and SHALL NOT start databases, browsers or container builds.
+
+#### Scenario: A contributor opens a pull request
+
+- **WHEN** a pull request is opened or updated
+- **THEN** the format, naming, structure and quick-test job and the type-checking job run
+- **AND** a failure in either job fails the check on the pull request
+
+#### Scenario: A newer run replaces an older one
+
+- **WHEN** a pull request branch receives a new commit while the previous run is still going
+- **THEN** the previous run is cancelled
+
+### Requirement: Dependabot proposes weekly dependency updates
+
+The repository SHALL configure Dependabot version updates for workflow actions,
+container images and npm packages on a weekly schedule. Minor and patch updates SHALL arrive in
+one grouped pull request per ecosystem. Packages that must stay on their current
+line SHALL be ignored.
+
+#### Scenario: A held-back package publishes a release
+
+- **WHEN** a release of an ignored package is published
+- **THEN** Dependabot opens no pull request for it

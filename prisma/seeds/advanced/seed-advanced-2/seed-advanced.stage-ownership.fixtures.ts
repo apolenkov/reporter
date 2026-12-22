@@ -19,7 +19,7 @@ export function captureUpserts<T>(rows: T[]): {
 
 // The assignment writer reads the table back to learn the effective ownership,
 // so the fake exposes both reads: no pre-existing row, and the captured rows.
-export function captureAssignments(rows: Prisma.StageAssignmentCreateManyInput[]): {
+function captureAssignments(rows: Prisma.StageAssignmentCreateManyInput[]): {
   findUnique: () => Promise<null>;
   findMany: () => Promise<Prisma.StageAssignmentCreateManyInput[]>;
   upsert({
@@ -114,10 +114,10 @@ export const ownedProjects = (
 
 export type StoredRow = Record<string, unknown>;
 
-export const isRow = (value: unknown): value is StoredRow =>
+const isRow = (value: unknown): value is StoredRow =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-export interface ComposedTables {
+interface ComposedTables {
   reportSection: Map<string, StoredRow>;
   stageAssignment: Map<string, StoredRow>;
   projectStatus: Map<string, StoredRow>;

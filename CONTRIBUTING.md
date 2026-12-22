@@ -79,8 +79,8 @@ request and by hand (`gh workflow run pr-checks.yml`). In about two minutes they
 check formatting, file naming, folder structure, Node.js consistency, OpenSpec,
 the quick tests and the types of every project. They do not replace the full
 CI below or `pnpm check:full`. Dependabot proposes weekly, grouped updates of
-workflow actions and npm packages ([config](.github/dependabot.yml)); the
-packages it ignores stay on their line on purpose.
+workflow actions, container images and npm packages
+([config](.github/dependabot.yml)); the versions it ignores are held on purpose.
 
 The [CI workflow](.github/workflows/ci.yml) runs independent jobs on manual
 dispatch (`gh workflow run ci.yml`). Checks runs format, lint, type checking,

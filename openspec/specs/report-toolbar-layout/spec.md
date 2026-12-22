@@ -283,7 +283,7 @@ reference the same reason text through `aria-describedby`.
 
 ### Requirement: Lead preview navigation remains readable on mobile
 
-The outer header at `/lead/report/[reportId]/preview` MUST stack its title and
+The outer header at `/reporter/report/[reportId]/preview` MUST stack its title and
 description above the Back to form link below 640 CSS pixels. The link MUST
 retain one unwrapped label, a minimum height of 44 CSS pixels, and its existing
 form destination. At wider widths, the existing horizontal header MAY remain.

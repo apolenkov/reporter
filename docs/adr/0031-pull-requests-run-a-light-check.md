@@ -22,9 +22,9 @@ permissions and pins every action by full commit SHA. `ci.yml`, `codeql.yml` and
 `scorecard.yml` keep their manual start; the full set still runs through
 `pnpm check:full` and a manual `ci.yml` dispatch before merge.
 
-Dependabot proposes weekly, grouped updates of workflow actions and npm packages.
-Packages held back by the rules in `renovate.json` are ignored, so Dependabot
-does not propose a release that breaks the pinned toolchain.
+Dependabot proposes weekly, grouped updates of workflow actions, container images
+and npm packages. Versions that break the pinned toolchain are ignored in
+`.github/dependabot.yml`, each with its reason.
 
 ## Alternatives
 
@@ -39,5 +39,4 @@ does not propose a release that breaks the pinned toolchain.
 Every pull request gets an automatic format, naming, structure, type and
 quick-test result. The light workflow does not replace the local `pnpm check:full`
 or the manual CI before a merge. Dependabot adds a few weekly pull requests that
-a maintainer reviews or closes; the ignore list in `.github/dependabot.yml` and
-the rules in `renovate.json` must move together.
+a maintainer reviews or closes.

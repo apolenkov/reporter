@@ -110,8 +110,6 @@ make this list appear complete.
 - `openspec/specs/deploy-config-integrity`
 - `openspec/specs/prod-security-hardening`
 
-Dependabot proposes weekly updates of workflow actions and npm packages
-(`.github/dependabot.yml`). Renovate is an operator-triggered local container
-command (`docs/gitlab-ci.md`); there is no scheduled update job in CI. See `renovate.json` and
-[the artifact guide](./artifacts.md); configuring corporate tokens is separate
-from local repository organization.
+Dependabot proposes weekly updates of workflow actions, container images and npm
+packages. The versions it must not cross are listed with their reasons in
+[dependabot.yml](../.github/dependabot.yml).

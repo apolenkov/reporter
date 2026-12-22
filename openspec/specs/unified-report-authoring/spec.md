@@ -9,7 +9,7 @@ lineage, recovery, and progress semantics across report sections.
 
 ### Requirement: Lead Report MUST be a unified authoring surface
 
-`/lead/report/:reportId` MUST support reading, inline item creation and editing,
+`/reporter/report/:reportId` MUST support reading, inline item creation and editing,
 Product stages, Activity status, risks, decisions and completion guidance in
 one Report. The visible Edit mode MUST be removed only once this parity is
 verified. Slides MUST remain a separate presentation. All writes MUST use the

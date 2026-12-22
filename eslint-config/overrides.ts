@@ -184,7 +184,7 @@ export const overrideConfig: Linter.Config[] = [
   {
     files: [
       "apps/web/src/features/report-pages/ui/lead/shell/tests/lead-status-overview.fixtures.tsx",
-      "scripts/gates/eslint-suppressions.test.ts",
+      "scripts/gates/eslint-rules.test.ts",
       "scripts/gates/operations/helm-chart/local-prod-certificate.test.ts",
     ],
     rules: { complexity: "off" },
