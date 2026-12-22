@@ -8,10 +8,11 @@ import { REVIEW_COMMENT_MAX_LENGTH, reviewVerdictInputSchema } from "@weeklyrepo
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { createTranslatorFor } from "../../../i18n/translate";
 import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../test-utils/mock-trpc";
-import { OVER_LIMIT_REASON_ERROR, RequestChangesDialog } from "./request-changes-dialog";
+import { RequestChangesDialog } from "./request-changes-dialog";
 
 const SECTION = "11111111-1111-4111-8111-111111111111";
 
@@ -190,7 +191,9 @@ describe("RequestChangesDialog", () => {
       await user.click(field);
       await user.paste(reason);
       await user.click(submitButton());
-      const error = OVER_LIMIT_REASON_ERROR;
+      const error = createTranslatorFor("en", "leadErrors")("verdict.requestChangesOverLimit", {
+        max: REVIEW_COMMENT_MAX_LENGTH,
+      });
       expect(await screen.findByRole("alert")).toHaveTextContent(error);
       expect(field).toHaveAccessibleDescription(
         `The reporter sees this note on the returned section. ${error} ${REVIEW_COMMENT_MAX_LENGTH + 1} / ${REVIEW_COMMENT_MAX_LENGTH}`,

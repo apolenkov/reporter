@@ -7,7 +7,8 @@ import {
 } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { getPauseReasonError, PAUSE_REASON_REQUIRED_MESSAGE } from "./pause-reason-validation";
+import { createTranslatorFor } from "../../../i18n/translate";
+import { getPauseReasonError } from "./pause-reason-validation";
 
 const PAUSED_ITEM_BASE = {
   projectId: "11111111-1111-4111-8111-111111111111",
@@ -34,6 +35,8 @@ const LENGTH_MESSAGE = `Pause reason must be ${SAFE_TEXT_MAX_LENGTH} characters 
 
 // The prompt mirrors the server write rule exactly: acceptance, null bytes and
 // the length metric must agree, or one prompt value rejects the whole draft.
+const PAUSE_REQUIRED = createTranslatorFor("en", "leadErrors")("validation.pauseRequired");
+
 describe("pause reason parity with the server write schema", () => {
   it.each([
     "blocked upstream",
@@ -50,10 +53,10 @@ describe("pause reason parity with the server write schema", () => {
   });
 
   it.each([
-    ["", PAUSE_REASON_REQUIRED_MESSAGE],
-    [" ".repeat(3), PAUSE_REASON_REQUIRED_MESSAGE],
+    ["", PAUSE_REQUIRED],
+    [" ".repeat(3), PAUSE_REQUIRED],
     // U+FEFF is ECMAScript whitespace: trimming leaves nothing to persist.
-    ["\uFEFF", PAUSE_REASON_REQUIRED_MESSAGE],
+    ["\uFEFF", PAUSE_REQUIRED],
     ["\u200B\u200B", INVISIBLE_TEXT_MESSAGE],
     ["blocked\u0000upstream", NULL_BYTES_MESSAGE],
     ["A".repeat(SAFE_TEXT_MAX_LENGTH + 1), LENGTH_MESSAGE],

@@ -66,37 +66,51 @@ export const HEADER_STATUS_DOT = {
 // completed=success green, planned/paused/postponed=muted.
 export const STATUS_BADGE = {
   blocked: {
-    label: ITEM_STATUS_BADGE.blocked.label,
+    get label() {
+      return ITEM_STATUS_BADGE.blocked.label;
+    },
     bg: CSS.statusBlockedBg,
     fg: CSS.destructive,
   },
   "at-risk": {
-    label: ITEM_STATUS_BADGE["at-risk"].label,
+    get label() {
+      return ITEM_STATUS_BADGE["at-risk"].label;
+    },
     bg: "var(--color-status-at-risk-bg)",
     fg: CSS.statusAtRiskFg,
   },
   "in-progress": {
-    label: ITEM_STATUS_BADGE["in-progress"].label,
+    get label() {
+      return ITEM_STATUS_BADGE["in-progress"].label;
+    },
     bg: "var(--color-status-in-progress-bg)",
     fg: "var(--color-status-in-progress-fg)",
   },
   completed: {
-    label: ITEM_STATUS_BADGE.completed.label,
+    get label() {
+      return ITEM_STATUS_BADGE.completed.label;
+    },
     bg: CSS.success,
     fg: "var(--color-success-foreground)",
   },
   planned: {
-    label: ITEM_STATUS_BADGE.planned.label,
+    get label() {
+      return ITEM_STATUS_BADGE.planned.label;
+    },
     bg: CSS.muted,
     fg: CSS.mutedForeground,
   },
   paused: {
-    label: PAUSED_PROGRESS.label,
+    get label() {
+      return PAUSED_PROGRESS.label;
+    },
     bg: CSS.muted,
     fg: `var(${PAUSED_PROGRESS.foreground})`,
   },
   postponed: {
-    label: ITEM_STATUS_BADGE.postponed.label,
+    get label() {
+      return ITEM_STATUS_BADGE.postponed.label;
+    },
     bg: CSS.muted,
     fg: CSS.mutedForeground,
   },

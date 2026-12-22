@@ -1,0 +1,3 @@
+- [x] Load one dictionary per reader; no translation while a module is imported
+- [x] Check the built output against the budget
+- [ ] Full web tests and production build; budget numbers from that build

@@ -241,6 +241,7 @@ const folderTree: FolderTree = {
           },
         },
         i18n: {
+          dictionaries: {},
           tests: {},
         },
         features: {

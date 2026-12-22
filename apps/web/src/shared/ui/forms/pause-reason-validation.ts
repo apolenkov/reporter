@@ -3,12 +3,6 @@ import { NULL_BYTES_MESSAGE, SAFE_TEXT_MAX_LENGTH, safeText } from "@weeklyrepor
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
 
-/** Required pause reason copy shared by every pause prompt. */
-export const PAUSE_REASON_REQUIRED_MESSAGE = createTranslatorFor(
-  "en",
-  "leadErrors",
-)("validation.pauseRequired");
-
 // Mirrors the server's `pausedReason: safeText()` write rule (section-record
 // schema) on the trimmed value the client persists, so a prompt never hands the
 // autosave a reason the server would reject and drop the whole draft row.

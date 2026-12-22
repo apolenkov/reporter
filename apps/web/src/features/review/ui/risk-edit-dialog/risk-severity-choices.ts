@@ -7,7 +7,9 @@ import type { RiskSeverity } from "../review-acknowledge-bar/risk-edit-dialog-he
 export const SEVERITY_CHOICES: readonly ChipChoice<RiskSeverity>[] = [
   {
     value: "at-risk",
-    label: STATUS_BADGE["at-risk"].label,
+    get label(): string {
+      return STATUS_BADGE["at-risk"].label;
+    },
     icon: CircleAlert,
     bg: "var(--color-status-at-risk-bg)",
     color: "var(--color-status-at-risk-fg)",
@@ -16,7 +18,9 @@ export const SEVERITY_CHOICES: readonly ChipChoice<RiskSeverity>[] = [
   },
   {
     value: "blocked",
-    label: STATUS_BADGE.blocked.label,
+    get label(): string {
+      return STATUS_BADGE.blocked.label;
+    },
     icon: OctagonX,
     bg: "var(--color-status-blocked-bg)",
     color: "var(--color-destructive)",

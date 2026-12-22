@@ -13,7 +13,7 @@ import {
   buildSlideGridModel,
   collectStageNames,
   SHARED_CARD_ID,
-  SHARED_CARD_NAME,
+  sharedCardName,
 } from "./slide-grid-model";
 import type { GridProductCard, GridSubsection } from "./slide-grid-products";
 
@@ -381,7 +381,7 @@ describe("buildSlideGridModel — priority strip", () => {
     expect(model.priorityStrip).toEqual([
       expect.objectContaining({
         productId: SHARED_CARD_ID,
-        productName: SHARED_CARD_NAME,
+        productName: sharedCardName(),
       }),
     ]);
     expect(
@@ -426,7 +426,7 @@ describe("buildSlideGridModel — activity subsections", () => {
       }),
     });
     const shared = cardOf(model, SHARED_CARD_ID);
-    expect(shared.name).toBe(SHARED_CARD_NAME);
+    expect(shared.name).toBe(sharedCardName());
     expect(shared.subsections.some((s) => s.kind === "project")).toBe(true);
   });
 
