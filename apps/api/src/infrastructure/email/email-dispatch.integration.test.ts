@@ -110,7 +110,7 @@ describe("email-dispatch integration", () => {
         if (REQUIRED_INTEGRATION_DEPS) {
           throw new Error("Required integration dependency unavailable: Mailpit");
         }
-        ctx.skip();
+        ctx.skip("Mailpit is unreachable");
         return;
       }
 
@@ -172,7 +172,7 @@ describe("email-dispatch integration", () => {
         if (REQUIRED_INTEGRATION_DEPS) {
           throw new Error("Required integration dependency unavailable: Mailpit");
         }
-        ctx.skip();
+        ctx.skip("Mailpit is unreachable");
         return;
       }
 
