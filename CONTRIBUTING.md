@@ -48,9 +48,9 @@ Subject ≤ 100 chars. Body is free-form (multi-line line length unrestricted).
   reaches. Directly edited packages run related tests with
   `vitest run --changed origin/main` from the package directory, plus every test
   of that package that opens files itself, because imports do not show such a
-  dependency; dependent packages keep the complete test suite. Changes under
-  `scripts/`, `deploy/`, `.github/`, Dockerfiles, lint configuration or a document
-  that checks read add the root tooling tests; `e2e/` and `prisma/` add their own.
+  dependency; dependent packages keep the complete test suite. The root tests
+  (repository scripts, operations, ESLint rules, browser set-up, push checks and
+  Prisma) run on every push, because they read files all over the repository.
   Independent steps run in parallel, at most four at a time. Without
   `origin/main` or a working comparison the full set runs; a pushed commit
   different from the checked `HEAD` is rejected; a deletion-only push needs no

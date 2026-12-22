@@ -21,7 +21,6 @@ include each merge's diff against its first parent.
 - **THEN** the coverage, browser and production build jobs run
 - **AND** a coverage threshold failure fails its job
 - **AND** the coverage job requires all four reports listed for upload to be nonempty
-- **AND** the coverage job requires all four reports listed for upload to be nonempty
 
 ### Requirement: GitHub Actions runs security analysis
 

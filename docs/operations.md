@@ -239,11 +239,11 @@ First the checks that need no services, in a shell without the variables below:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm --filter @weeklyreport/api db:generate
-DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e pnpm check:full
+DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e API_URL=http://127.0.0.1:3472 pnpm check:full
 ```
 
-Then the services, with the images pinned in `deploy/local-dev/deps.yaml`:
+Then the services, with the images pinned in `deploy/local-dev/deps.yaml`. Wait until PostgreSQL answers
+(`docker exec wr-run-postgres pg_isready -U ci`) before the next step:
 
 ```bash
 image() { grep -o "image: $1[^ ]*" deploy/local-dev/deps.yaml | head -1 | cut -c8-; }
@@ -251,7 +251,8 @@ docker run -d --name wr-run-postgres -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci
   -e POSTGRES_DB=weeklyreport_e2e -p 127.0.0.1:55470:5432 "$(image pgvector/pgvector)"
 docker run -d --name wr-run-redis -p 127.0.0.1:56470:6379 "$(image redis)"
 docker run -d --name wr-run-mailpit -p 127.0.0.1:51470:1025 -p 127.0.0.1:58470:8025 "$(image axllent/mailpit)"
-docker run -d --name wr-run-gotenberg -p 127.0.0.1:53470:3000 -e API_TIMEOUT=150s \
+docker run -d --name wr-run-gotenberg -p 127.0.0.1:53470:3000 --add-host=host.docker.internal:host-gateway \
+  -e API_TIMEOUT=150s \
   -e 'CHROMIUM_ALLOW_LIST=^http://host\.docker\.internal:[0-9]+/' -e CHROMIUM_DENY_PRIVATE_IPS=false \
   -e CHROMIUM_DENY_PUBLIC_IPS=true "$(image gotenberg/gotenberg)"
 ```
@@ -267,17 +268,34 @@ node --import tsx prisma/operations/migrate-reset.ts && pnpm db:seed:profile min
 pnpm test:coverage
 ```
 
-Browser scenarios and the PDF export. Export the `env` block of the `browser-e2e` job the same way, with
-`PORT=3472`, `API_URL=http://127.0.0.1:3472`, `GOTENBERG_URL=http://127.0.0.1:53470`, the web address on port
-3470 and random values for the two signing secrets and `AI_PROVIDER_CONFIG_ENCRYPTION_KEY`
-(`openssl rand -hex 32`). Install the pinned browser as the job does, then start each app in its own terminal:
+Browser scenarios and the PDF export need `pdftotext` (`brew install poppler`). Every terminal below needs the same
+variables: export the `env` block of the `browser-e2e` job of `ci.yml` in each, with these values replaced:
+the database, Redis and mail settings from the block above; `PORT=3472`, `API_URL=http://127.0.0.1:3472`,
+`GOTENBERG_URL=http://127.0.0.1:53470`; `FRONTEND_URL`, `APP_BASE_URL` and `E2E_BASE_URL` set to
+`http://127.0.0.1:3470`; `PDF_BASE_URL=http://host.docker.internal:3470`. The two signing secrets and
+`AI_PROVIDER_CONFIG_ENCRYPTION_KEY` take any random value (`openssl rand -hex 32`), the same in every terminal.
+
+First terminal, the API:
 
 ```bash
 node --import tsx prisma/operations/migrate-reset.ts && pnpm db:seed:profile minimal
-(cd apps/api && pnpm exec tsx src/main.ts)
-(cd apps/web && node scripts/run-next.ts dev --webpack --hostname 127.0.0.1 --port 3470)
-pnpm test:e2e
-pnpm test:e2e-pdf
+cd apps/api && pnpm exec tsx src/main.ts
+```
+
+Second terminal, the web app. Under OrbStack the renderer reaches a server on the loopback address; on a Linux engine
+it needs `--hostname 0.0.0.0`, which opens a sign-in without a password to the network.
+
+```bash
+cd apps/web && node scripts/run-next.ts dev --webpack --hostname 127.0.0.1 --port 3470
+```
+
+Third terminal, once both answer:
+
+```bash
+(cd scripts/tools/browser && npm ci --no-audit --no-fund)
+export PATH="$PWD/scripts/tools/browser/node_modules/.bin:$PATH" && agent-browser install
+curl --retry 60 --retry-delay 2 --retry-all-errors -sS -o /dev/null http://127.0.0.1:3470/
+pnpm test:e2e && pnpm test:e2e-pdf
 ```
 
 Last, the release images, and the cleanup:
