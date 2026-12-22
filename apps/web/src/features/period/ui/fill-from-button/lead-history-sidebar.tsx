@@ -84,7 +84,7 @@ function SummaryCard({
 // reads as an aggregate of the cards beside it.
 function TrafficLightFooter({ stats }: { readonly stats: HistoryStats }) {
   const t = useTranslations("leadPeriod");
-  const { totalGreen, totalYellow, totalRed, submitted } = stats;
+  const { totalGreen, totalYellow, totalRed, totalEmpty, submitted } = stats;
   return (
     <div
       className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted-foreground)]"
@@ -92,6 +92,7 @@ function TrafficLightFooter({ stats }: { readonly stats: HistoryStats }) {
         green: totalGreen,
         yellow: totalYellow,
         red: totalRed,
+        empty: totalEmpty,
         count: submitted,
       })}
     >
@@ -110,6 +111,15 @@ function TrafficLightFooter({ stats }: { readonly stats: HistoryStats }) {
         <span className="h-2 w-2 rounded-full bg-[var(--color-destructive)]" aria-hidden="true" />{" "}
         {t("historySidebar.blocked", { count: totalRed })}
       </span>
+      {totalEmpty > 0 && (
+        <span className="inline-flex items-center gap-1">
+          <span
+            className="h-2 w-2 rounded-full bg-[var(--color-muted-foreground)]"
+            aria-hidden="true"
+          />{" "}
+          {t("historySidebar.noStatus", { count: totalEmpty })}
+        </span>
+      )}
       {/* Denominator is completed periods only (same set as traffic-light sums). */}
       <span className="ml-auto">{t("historySidebar.across", { count: submitted })}</span>
     </div>

@@ -13,7 +13,7 @@ const entry = (status: HistoryEntry["status"]): HistoryEntry => ({
   submittedAt: null,
   createdAt: null,
   lastEditAt: null,
-  trafficLights: { green: 1, yellow: 0, red: 0 },
+  trafficLights: { green: 1, yellow: 0, red: 0, empty: 0 },
   itemCount: 4,
   riskCount: 1,
   decisionCount: 0,
@@ -29,5 +29,16 @@ describe("deriveHistoryStats", () => {
     expect(stats.totalGreen).toBe(2);
     expect(stats.avgItems).toBe(4);
     expect(stats.excludedCount).toBe(1);
+  });
+
+  it("sums products without a status over completed weeks only", () => {
+    const withEmpty = (status: HistoryEntry["status"], empty: number): HistoryEntry => ({
+      ...entry(status),
+      trafficLights: { green: 1, yellow: 0, red: 0, empty },
+    });
+
+    expect(deriveHistoryStats([withEmpty("draft", 9), withEmpty("submitted", 2)]).totalEmpty).toBe(
+      2,
+    );
   });
 });

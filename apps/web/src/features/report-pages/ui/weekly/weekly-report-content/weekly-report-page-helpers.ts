@@ -3,16 +3,19 @@ import {
   buildPortfolioProductsFromSnapshotSections,
   type ReportSectionReadModel,
   type ReportSectionStatus,
+  trafficLightToCanonical,
   type WeeklyReportReadModel,
 } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../i18n/translate";
 import { getClientErrorDetails } from "../../../../../shared/lib/errors/client-error-reporting";
+import { statusLabel } from "../../../../../shared/lib/status/status-presentation";
 import {
   mapWeeklyReport,
   mapWeeklyReportLeadGroups,
   reportHasContent,
+  type WeeklyPortfolioProduct,
   type WeeklyProductReport,
 } from "../../../../report-sections";
 
@@ -97,6 +100,30 @@ function sectionHasActivityContent(
 // Shared submitted-only predicate for every surface that narrows with the filter.
 export const isSubmittedSection = (section: { readonly status: ReportSectionStatus }): boolean =>
   section.status === "submitted";
+
+// The overview counts drafts in, the submitted-only Sections view does not. A
+// tile where that changes the status says what submitted sections alone give.
+export function withDraftNotes(
+  portfolio: readonly WeeklyPortfolioProduct[],
+  reportData: WeeklyReportReadModel,
+  locale: AppLocale,
+): WeeklyPortfolioProduct[] {
+  const t = createTranslatorFor(locale, "headReports");
+  const submittedStatuses = new Map(
+    buildPortfolioProductsFromSnapshotSections(
+      reportData.leadSections.filter(isSubmittedSection),
+    ).map(({ productId, worstStatus }) => [productId, trafficLightToCanonical(worstStatus)]),
+  );
+  return portfolio.map((product) => {
+    const status = submittedStatuses.get(product.id);
+    if (!product.hasContent || status === product.status) return product;
+    const draftNote =
+      status === undefined
+        ? t("portfolio.draftsOnly")
+        : t("portfolio.submittedStatus", { status: statusLabel(status, "screen", locale) });
+    return { ...product, draftNote };
+  });
+}
 
 function withActivityLeadGroups(
   sections: readonly ReportSectionReadModel[],

@@ -70,6 +70,51 @@ describe("projectStatusOverview", () => {
     });
     expect(model.units[0]?.columns.nextWeek.items[0]?.statusRiskText).toBeNull();
   });
+  it.each([
+    ["Escalate", "blocked"],
+    ["", "on-track"],
+  ] as const)("lets a risk with mitigation %j color its stage %s", (mitigation, status) => {
+    const section = makeReportSectionFixture({
+      projects: [
+        {
+          projectId: CURRENT_PRODUCT,
+          projectName: "Product",
+          trafficLight: "green",
+          ownedStages: [
+            {
+              stageId: "10000000-0000-4000-8000-0000000000d1",
+              stageName: "Development",
+              sortOrder: 0,
+              status: "green",
+            },
+          ],
+        },
+      ],
+      risks: [
+        {
+          id: "risk-1",
+          projectId: CURRENT_PRODUCT,
+          stageNames: ["Development"],
+          severity: "blocked",
+          risk: "Access unavailable",
+          impact: "Cannot ship",
+          mitigation,
+        },
+      ],
+    });
+    const model = projectStatusOverview({
+      current: {
+        reportId: section.reportId,
+        periodStart: new Date("2026-10-19"),
+        periodEnd: new Date("2026-10-25"),
+        section,
+      },
+      predecessor: { availability: "unavailable", reason: "no_predecessor" },
+    });
+
+    expect(model.units[0]?.stages).toMatchObject([{ name: "Development", status }]);
+    expect(model.units[0]?.status).toBe(status);
+  });
   it("projects products and activities as peers exactly once and appends historical parents", () => {
     const currentSection = makeReportSectionFixture({
       projects: [

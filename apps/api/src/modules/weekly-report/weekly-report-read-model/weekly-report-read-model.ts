@@ -180,9 +180,17 @@ export function buildLiveResult(
 ): WeeklyReportRepositoryResult {
   const { crossGroup, progress, activeDeadlineRuleId } = summary;
   // Statuses come from the floored `leadSections` so a card cannot disagree
-  // with the escalations in this same payload; membership still comes from the
-  // scoped `projects` list, keeping untouched group-owned products present.
-  const portfolioOverview = buildPortfolioOverview(projects, leadSections);
+  // with the escalations in this same payload. The scoped `projects` list keeps
+  // untouched group-owned products present; the already delivered sections add
+  // the products another group owns, so no product of a section goes missing.
+  const groupProducts = buildPortfolioOverview(projects, leadSections);
+  const groupProductIds = new Set(groupProducts.map(({ productId }) => productId));
+  const portfolioOverview = [
+    ...groupProducts,
+    ...buildPortfolioProductsFromSnapshotSections(leadSections).filter(
+      ({ productId }) => !groupProductIds.has(productId),
+    ),
+  ];
 
   // Use the shared escalation builder for both live and published read models.
   const escalations = buildEscalationsFromReadSections(leadSections);

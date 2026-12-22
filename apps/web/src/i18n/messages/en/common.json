@@ -22,7 +22,8 @@
     "atRisk": "At risk",
     "onTrack": "On track",
     "noStatus": "No status",
-    "blockers": "Blockers"
+    "blockers": "Blockers",
+    "redWithoutBlocker": "Flagged red with no blocker record."
   },
   "progress": {
     "planned": "Planned",

@@ -224,7 +224,6 @@ describe("WeeklyReportService — contract tests", () => {
           stageName: "Development",
           authorId,
           leadName: "Lead A",
-          description: "Project Project Alpha is flagged red.",
         },
         {
           type: "unresolved_risk",

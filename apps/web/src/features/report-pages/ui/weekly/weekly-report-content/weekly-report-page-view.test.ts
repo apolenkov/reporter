@@ -317,3 +317,82 @@ describe("buildWeeklyReportPageView — authorId scroll target", () => {
     expect(view.scrollTargetProductId).toBeUndefined();
   });
 });
+
+describe("buildWeeklyReportPageView — draft note of an overview tile", () => {
+  const section = (
+    author: string,
+    status: "draft" | "submitted",
+    trafficLight: "green" | "red",
+  ): NonNullable<WeeklyReportFixture["leadSections"]>[number] => ({
+    reportSectionId: author,
+    authorId: author,
+    status,
+    projects: [{ projectId: PRODUCT_WITH_CONTENT, projectName: "Shared", trafficLight }],
+    items: [
+      {
+        id: author,
+        projectId: PRODUCT_WITH_CONTENT,
+        type: "current",
+        text: "Work",
+        tag: "",
+        workflowStatus: "in_progress",
+        carriedOver: false,
+      },
+    ],
+  });
+  const noteFor = (
+    leadSections: NonNullable<WeeklyReportFixture["leadSections"]>,
+    params: {
+      readonly periodStatus?: "open" | "published";
+      readonly submissionFilter?: "submitted" | "all";
+      readonly locale?: "en" | "ru";
+    } = {},
+  ) =>
+    buildWeeklyReportPageView(
+      baseReport({
+        periodStatus: params.periodStatus ?? "open",
+        periodState: params.periodStatus ?? "open",
+        portfolioOverview: [
+          {
+            productId: PRODUCT_WITH_CONTENT,
+            productName: "Shared",
+            worstStatus: "red",
+            stageCount: 1,
+            leadNames: ["Alice"],
+            leadIds: [AUTHOR_A],
+          },
+        ],
+        leadSections,
+      }),
+      {
+        scope: "product",
+        currentRole: "head",
+        currentUserId: null,
+        focusedAuthorId: null,
+        submissionFilter: params.submissionFilter ?? "submitted",
+        onReviewMutated: vi.fn(),
+        locale: params.locale,
+      },
+    ).portfolio[0]?.draftNote;
+  const draftBlocks = [section(AUTHOR_A, "submitted", "green"), section(SECTION_A, "draft", "red")];
+
+  it("names the submitted-only status when a draft changes it, whatever the filter", () => {
+    expect(noteFor(draftBlocks)).toBe("Submitted sections only: On track");
+    expect(noteFor(draftBlocks, { submissionFilter: "all" })).toBe(
+      "Submitted sections only: On track",
+    );
+    expect(noteFor(draftBlocks, { locale: "ru" })).toBe("По отправленным разделам: В графике");
+  });
+
+  it("says that only drafts report on the product", () => {
+    expect(noteFor([section(AUTHOR_A, "draft", "red")])).toBe("Drafts only");
+    expect(noteFor([section(AUTHOR_A, "draft", "red")], { locale: "ru" })).toBe(
+      "Только в черновиках",
+    );
+  });
+
+  it("adds no note when drafts change nothing or the report is published", () => {
+    expect(noteFor([section(AUTHOR_A, "submitted", "red")])).toBeUndefined();
+    expect(noteFor(draftBlocks, { periodStatus: "published" })).toBeUndefined();
+  });
+});

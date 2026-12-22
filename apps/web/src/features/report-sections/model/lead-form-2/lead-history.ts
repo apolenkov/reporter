@@ -39,7 +39,7 @@ export interface HistoryEntry {
   createdAtTitle?: string | null | undefined;
   lastEditAt: string | null;
   lastEditAtTitle?: string | null | undefined;
-  trafficLights: { green: number; yellow: number; red: number };
+  trafficLights: { green: number; yellow: number; red: number; empty: number };
   itemCount: number;
   riskCount: number;
   decisionCount: number;
@@ -102,7 +102,7 @@ export function mapHistoryEntries(
     lastEditAt: formatHistoryTimestamp(e.lastEditAt ?? e.updatedAt, now, locale),
     lastEditAtTitle:
       (e.lastEditAt ?? e.updatedAt) ? formatDateTime(e.lastEditAt ?? e.updatedAt, locale) : null,
-    trafficLights: e.trafficLights ?? { green: 0, yellow: 0, red: 0 },
+    trafficLights: e.trafficLights ?? { green: 0, yellow: 0, red: 0, empty: 0 },
     itemCount: e.itemCount ?? 0,
     riskCount: e.riskCount ?? 0,
     decisionCount: e.decisionCount ?? 0,

@@ -212,7 +212,7 @@ describe("mapHistoryEntries", () => {
     expect(result[0]?.archived).toBe(false);
     expect(result[0]?.createdAt).toBeNull();
     expect(result[0]?.lastEditAt).toBeNull();
-    expect(result[0]?.trafficLights).toEqual({ green: 0, yellow: 0, red: 0 });
+    expect(result[0]?.trafficLights).toEqual({ green: 0, yellow: 0, red: 0, empty: 0 });
   });
 
   it("maps projected counts, traffic lights, and activity timestamps", () => {
@@ -228,7 +228,7 @@ describe("mapHistoryEntries", () => {
           priorityCount: 3,
           productCount: 3,
           archived: true,
-          trafficLights: { green: 2, yellow: 0, red: 1 },
+          trafficLights: { green: 2, yellow: 0, red: 1, empty: 0 },
         }),
       ],
       now,
@@ -243,7 +243,7 @@ describe("mapHistoryEntries", () => {
       archived: true,
       createdAt: "Apr 18",
       lastEditAt: "1 hour ago",
-      trafficLights: { green: 2, yellow: 0, red: 1 },
+      trafficLights: { green: 2, yellow: 0, red: 1, empty: 0 },
     });
   });
 });
@@ -259,7 +259,7 @@ describe("mapCompiledHistoryEntries", () => {
     archived: false,
     reopened: false,
     publishedByName: "Head User",
-    trafficLights: { green: 2, yellow: 1, red: 0 },
+    trafficLights: { green: 2, yellow: 1, red: 0, empty: 0 },
     itemCount: 3,
     riskCount: 1,
     decisionCount: 2,
@@ -283,7 +283,7 @@ describe("mapCompiledHistoryEntries", () => {
       submissionState: "unavailable",
       submittedAt: null,
       publishedAt: "3 hours ago",
-      trafficLights: { green: 2, yellow: 1, red: 0 },
+      trafficLights: { green: 2, yellow: 1, red: 0, empty: 0 },
       itemCount: 3,
       riskCount: 1,
       decisionCount: 2,

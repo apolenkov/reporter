@@ -263,7 +263,6 @@ const escalationIdentityShape = {
   productName: z.string().min(1),
   authorId: z.uuid(),
   leadName: z.string().min(1),
-  description: z.string(),
 };
 
 /** Describes a head-facing call-out that requires attention. */
@@ -273,6 +272,7 @@ export const escalationSchema = z.discriminatedUnion("type", [
       type: z.literal("blocked"),
       ...escalationIdentityShape,
       stageName: z.string().min(1),
+      description: z.string(),
     })
     .readonly(),
   z
@@ -280,10 +280,12 @@ export const escalationSchema = z.discriminatedUnion("type", [
       type: z.literal("unresolved_risk"),
       ...escalationIdentityShape,
       stageName: z.string().min(1),
+      description: z.string(),
     })
     .readonly(),
   z
     .object({
+      // The product roll-up has no record text; each surface words it.
       type: z.literal("at_risk"),
       ...escalationIdentityShape,
       stageName: z.string().nullable(),
