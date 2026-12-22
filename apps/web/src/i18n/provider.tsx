@@ -26,6 +26,7 @@ import {
   loadMessages,
   messagesIfLoaded,
 } from "./dictionaries/registry";
+import { useRouteTitleLanguage } from "./dictionaries/route-title";
 
 interface I18nContextValue {
   readonly locale: AppLocale;
@@ -78,6 +79,8 @@ export function I18nProvider({
 
   // Suspends only until the dictionary chunk arrives; during hydration the server HTML stays on screen.
   const messages = use(loadMessages(locale));
+
+  useRouteTitleLanguage(locale, messages);
 
   useEffect(() => {
     document.documentElement.lang = locale;

@@ -13,11 +13,12 @@ The web app SHALL send a reader only the dictionary of the language in use, apar
 
 - **WHEN** the reader chooses the other language
 - **THEN** its dictionary is fetched and the page keeps what was typed
+- **AND** the page, its messages and the title of the browser tab are in that language without a reload
 
 ### Requirement: The production build enforces a page weight budget
 
 The web build SHALL fail when a route's client JavaScript or a dictionary exceeds its budget, or when a
-dictionary ships with a page or shares a chunk with the other one.
+dictionary, or any single text of it, ships with a page or shares a chunk with the other one.
 
 #### Scenario: A route outgrows the budget
 

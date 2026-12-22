@@ -215,4 +215,18 @@ describe("moveWithoutEditor", () => {
     expect(store.section.items[0]).toMatchObject({ type: "current" });
     expect(toast.error).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["ru", "Уже запланировано на следующую неделю"],
+    ["en", "Already planned for next week"],
+  ] as const)("confirms a saved next step in the interface language, %s", (locale, text) => {
+    const { args, store } = harness("current");
+    store.section = {
+      ...store.section,
+      items: store.section.items.map((row) => ({ ...row, nextStepText: "Ship the exporter" })),
+    };
+
+    expect(moveWithoutEditor({ ...args(overviewItem("current"), "next"), locale })).toBe(true);
+    expect(toast.success).toHaveBeenLastCalledWith(text);
+  });
 });

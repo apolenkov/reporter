@@ -17,7 +17,7 @@ const ROUTE_MANIFEST = "page_client-reference-manifest.js";
 
 interface Build {
   readonly dist: string;
-  /** Texts found in one dictionary only, per language: one from every file of it. */
+  /** Texts found in one dictionary only, per language, see `dictionaryTexts`. */
   readonly markers: Readonly<Record<string, readonly string[]>>;
 }
 
@@ -70,7 +70,14 @@ function readRoutes(dist: string): ReadonlyMap<string, ReadonlySet<string>> {
   );
 }
 
-/** The chunks that hold a dictionary, by language. */
+/** A bundler escapes a text once or twice, depending on how it writes the JSON module. */
+const withoutEscapes = (code: string): string => code.replaceAll("\\", "");
+
+/** Quotes on both sides, so a text inside a longer one does not count. */
+const holdsLiteral = (code: string, text: string): boolean =>
+  code.includes(text) && ['"', "'", "`"].some((quote) => code.includes(quote + text + quote));
+
+/** The chunks that hold a dictionary or any text of it, by language. */
 function findDictionaries({ dist, markers }: Build): ReadonlyMap<string, readonly string[]> {
   const chunks = readdirSync(join(dist, "static/chunks"), { recursive: true, encoding: "utf8" })
     .filter((file) => file.endsWith(".js"))
@@ -79,8 +86,8 @@ function findDictionaries({ dist, markers }: Build): ReadonlyMap<string, readonl
     Object.entries(markers).map(([locale, texts]) => [
       locale,
       chunks.filter((chunk) => {
-        const code = read(join(dist, chunk));
-        return texts.some((text) => code.includes(text));
+        const code = withoutEscapes(read(join(dist, chunk)));
+        return texts.some((text) => holdsLiteral(code, text));
       }),
     ]),
   );
@@ -125,31 +132,54 @@ export function measure(build: Build, budget: Budget): Weights {
 
 /** Shipped with every page on purpose: the crash screen cannot depend on a dictionary chunk. */
 const CRASH_FILE = "crash.json";
-/** A string a bundler writes as it is, without escapes. */
-const PLAIN_TEXT = /^[^"'\\\n]+$/u;
+/** Words of one language: Cyrillic, or at least two words in Latin letters. */
+const WORDS = {
+  ru: (text: string) => /\p{Script=Cyrillic}/u.test(text),
+  en: (text: string) => text.includes(" ") && (text.match(/[a-z]{2,}/giu) ?? []).length > 1,
+} as const;
+/** English texts that shared validation and server code hold as well, so they do not point at the dictionary. */
+const ALSO_IN_CODE: ReadonlySet<string> = new Set([
+  "Text must not contain null bytes",
+  "Text must contain visible characters",
+  "Section has already been submitted.",
+  "A non-viewer user requires an owning group",
+  "Provider test queued.",
+  "Unknown error",
+  "Report sections",
+]);
 
 const texts = (value: unknown): readonly string[] =>
   typeof value === "string"
     ? [value]
     : Object.values(value as Readonly<Record<string, unknown>>).flatMap((child) => texts(child));
 
-/** The longest plain string of every dictionary file: a part of a dictionary is as wrong in a page as the whole. */
-function markersFor(webRoot: string, locale: string): readonly string[] {
-  const folder = join(webRoot, "src/i18n/messages", locale);
-  return readdirSync(folder)
+const FOLDER = resolve(import.meta.dirname, "../src/i18n/messages");
+const textsOf = (locale: string, file: string): readonly string[] =>
+  texts(JSON.parse(read(join(FOLDER, locale, file))));
+const allTexts = (locale: string): readonly string[] =>
+  readdirSync(join(FOLDER, locale))
     .filter((file) => file.endsWith(".json") && file !== CRASH_FILE)
-    .flatMap((file) =>
-      texts(JSON.parse(read(join(folder, file))) as unknown)
-        .filter((text) => PLAIN_TEXT.test(text))
-        .toSorted((left, right) => right.length - left.length)
-        .slice(0, 1),
-    );
+    .flatMap((file) => textsOf(locale, file));
+
+/**
+ * Every text of a dictionary that a page has no other reason to hold: one leaked key is as wrong as the whole
+ * dictionary, and the bundler can cut a JSON module down to one key.
+ */
+export function dictionaryTexts(locale: "ru" | "en"): readonly string[] {
+  const elsewhere = new Set([
+    ...ALSO_IN_CODE,
+    ...textsOf(locale, CRASH_FILE),
+    ...allTexts(locale === "ru" ? "en" : "ru"),
+  ]);
+  return allTexts(locale)
+    .filter((text) => WORDS[locale](text) && !elsewhere.has(text))
+    .map((text) => withoutEscapes(JSON.stringify(text).slice(1, -1)));
 }
 
 const main = (): void => {
   const webRoot = resolve(import.meta.dirname, "..");
   const dist = resolve(webRoot, process.env.NEXT_DIST_DIR || ".next");
-  const markers = { ru: markersFor(webRoot, "ru"), en: markersFor(webRoot, "en") };
+  const markers = { ru: dictionaryTexts("ru"), en: dictionaryTexts("en") };
   const { routes, dictionaries, problems } = measure({ dist, markers }, BUDGET);
   const heaviest = Math.max(0, ...routes.values());
   const sizes = [...dictionaries].map(([locale, kb]) => `${locale} ${kb.toFixed(1)}`).join(", ");

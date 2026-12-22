@@ -108,7 +108,7 @@ function UserMetadataCell({
 }) {
   return (
     <td
-      className={`${USER_CELL_CLASS} break-words text-[var(--color-muted-foreground)]${fullWidth ? " col-span-2" : ""}`}
+      className={`${USER_CELL_CLASS} break-words text-[var(--color-muted-foreground)]${fullWidth ? " col-span-full" : ""}`}
     >
       <span className="mb-1 block text-xs font-semibold sm:hidden">{label}</span>
       {children}
@@ -127,8 +127,8 @@ function UserRow({
 }: UserRowProps) {
   const t = useTranslations("adminCore");
   return (
-    <tr className="grid grid-cols-2 gap-x-3 border-b border-[var(--color-border)] py-3 last:border-0 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
-      <td className={`${USER_CELL_CLASS} col-span-2 font-medium text-[var(--color-foreground)]`}>
+    <tr className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-3 border-b border-[var(--color-border)] py-3 last:border-0 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
+      <td className={`${USER_CELL_CLASS} col-span-full font-medium text-[var(--color-foreground)]`}>
         <span className="flex flex-wrap items-center gap-2 break-words">
           {shortName(user)}
           {!user.isActive && (
@@ -148,7 +148,7 @@ function UserRow({
       <UserMetadataCell label={t("users.colPosition")} fullWidth>
         {user.position ?? "—"}
       </UserMetadataCell>
-      <td className={`${USER_CELL_CLASS} col-span-2 pt-3 text-right sm:pt-3`}>
+      <td className={`${USER_CELL_CLASS} col-span-full pt-3 text-right sm:pt-3`}>
         <UserRowActions
           user={user}
           deactivatePending={deactivatePending}

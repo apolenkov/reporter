@@ -15,11 +15,6 @@ import type { LeadFormAddSignals } from "../overview-completion-focus/use-lead-f
 import type { LeadFormDialogsQuickAdd } from "./lead-form-dialogs";
 import type { LeadFormEditSectionsActions } from "./lead-form-edit-sections";
 
-// Move on an occurrence whose saved next step already plans the next week only
-// acknowledges that plan; it never replaces the result with its continuation.
-export const nextWeekPlanConfirmedMessage = (): string =>
-  createTranslatorFor("en", "leadHeader")("toasts.alreadyPlanned");
-
 // Declared draft-module seam — not the hook's raw return type.
 export interface LeadFormDraftHandle {
   readonly apply: (patch: DraftPatch) => void;

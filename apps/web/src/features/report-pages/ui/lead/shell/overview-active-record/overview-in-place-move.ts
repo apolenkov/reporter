@@ -10,7 +10,6 @@ import {
   isSavedNextWeekPlan,
   sectionToDraftPayload,
 } from "../../../../../report-sections";
-import { nextWeekPlanConfirmedMessage } from "../../chrome/lead-form-dialogs/lead-form-draft-actions";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
@@ -55,7 +54,7 @@ function acknowledgeSavedNextWeekPlan({
       return;
     }
     ready.draft.apply(patch);
-    toast.success(nextWeekPlanConfirmedMessage());
+    toast.success(createTranslatorFor(locale, "leadHeader")("toasts.alreadyPlanned"));
   });
   return true;
 }

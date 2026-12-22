@@ -1,18 +1,15 @@
 // @vitest-environment node
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { measure } from "./check-page-weight";
+import { dictionaryTexts, measure } from "./check-page-weight";
 
 const ROOM = { routeKb: 100, dictionaryKb: 100 };
-const markers = {
-  ru: ["Отчёты отдела.", "Обновляем права доступа…"],
-  en: ["Department reports.", "Updating access…"],
-};
+const markers = { ru: dictionaryTexts("ru"), en: dictionaryTexts("en") };
 const temporary: string[] = [];
 
 /** A build output with one route that loads the root chunk and the page chunk. */
@@ -35,8 +32,10 @@ function build(chunks: Readonly<Record<string, string>>, pageChunk = "static/chu
   return { dist, markers };
 }
 
-const [ruText = "", ruOtherFile = ""] = markers.ru;
-const [enText = ""] = markers.en;
+const json = (locale: string, name: string) =>
+  readFileSync(join(import.meta.dirname, "../src/i18n/messages", locale, `${name}.json`), "utf8");
+const ruText = `JSON.parse('${json("ru", "nav")}')`;
+const enText = `JSON.parse('${json("en", "nav")}')`;
 const apart = { "static/chunks/ru.js": ruText, "static/chunks/en.js": enText };
 
 describe("page weight budget", () => {
@@ -72,8 +71,14 @@ describe("page weight budget", () => {
     ]);
   });
 
-  it("fails a part of a dictionary in a page chunk of a dynamic route", () => {
-    const leaked = { ...apart, "static/chunks/app/[id]/page.js": ruOtherFile };
+  it.each([
+    ["a short Russian text", 'let t={cancel:"Отмена"}'],
+    [
+      "an English text with escaped quotes",
+      String.raw`JSON.parse('{"a":"Change this user\'s group?"}')`,
+    ],
+  ])("fails %s in a page chunk of a dynamic route", (_, leak) => {
+    const leaked = { ...apart, "static/chunks/app/[id]/page.js": leak };
     expect(measure(build(leaked, "static/chunks/app/%5Bid%5D/page.js"), ROOM).problems).toEqual([
       "static/chunks/app/[id]/page.js ships with the page",
     ]);
