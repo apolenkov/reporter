@@ -86,7 +86,7 @@ function shouldOfferExistingNext(
 
 export function RowOrderNumber({
   index,
-  className = "inline-flex min-h-[var(--touch-target-min)] w-5 shrink-0 select-none items-center justify-end text-right text-xs font-semibold tabular-nums leading-none text-[var(--color-muted-foreground)]",
+  className = "inline-flex min-h-[var(--touch-target-min)] w-5 shrink-0 select-none items-center justify-end text-right text-xs font-semibold leading-none text-[var(--color-muted-foreground)]",
 }: {
   readonly index: number;
   readonly className?: string | undefined;
@@ -219,7 +219,7 @@ function WeekSection({
             <span className="text-xs text-[var(--color-muted-foreground)]">· {periodLabel}</span>
           ) : null}
         </div>
-        <span className="text-xs tabular-nums text-[var(--color-muted-foreground)]">
+        <span className="text-xs text-[var(--color-muted-foreground)]">
           {resolvedEntries.length}
         </span>
       </div>
@@ -240,7 +240,7 @@ function WeekSection({
         </ol>
       )}
       {resolvedEntries.length === 0 && !footer && (
-        <p className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]">
+        <p className="px-4 py-2 text-compact text-[var(--color-muted-foreground)]">
           {emptyWeekText(column.source, t, previousNotice)}
         </p>
       )}

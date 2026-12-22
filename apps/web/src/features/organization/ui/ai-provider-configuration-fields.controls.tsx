@@ -20,7 +20,7 @@ export function Field({
       {label}
       {children}
       {hint && (
-        <span className="mt-1 block text-xs leading-4 font-normal text-[var(--color-muted-foreground)]">
+        <span className="mt-1 block text-compact leading-4 font-normal text-[var(--color-muted-foreground)]">
           {hint}
         </span>
       )}

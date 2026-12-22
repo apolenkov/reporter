@@ -28,7 +28,7 @@ export function ItemRow({
         {index !== undefined ? (
           <RowOrderNumber
             index={index}
-            className="select-none text-xs font-semibold tabular-nums leading-none text-[var(--color-muted-foreground)]"
+            className="select-none text-xs font-semibold leading-none text-[var(--color-muted-foreground)]"
           />
         ) : null}
       </span>
@@ -79,7 +79,7 @@ export function EscalationRow({
       <span className="min-h-[18px]" aria-hidden="true" />
       <Rail tone={tone} />
       <Gutter stage={t("accordion.flagged")} owner="" />
-      <span className="pt-px text-[14.5px] leading-snug text-[var(--color-foreground)]">
+      <span className="pt-px text-sm leading-snug text-[var(--color-foreground)]">
         {description}
       </span>
       <span className="flex justify-start pt-px sm:justify-end">

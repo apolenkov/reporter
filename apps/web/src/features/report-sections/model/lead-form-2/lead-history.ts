@@ -40,6 +40,8 @@ export interface HistoryEntry {
   lastEditAt: string | null;
   lastEditAtTitle?: string | null | undefined;
   trafficLights: { green: number; yellow: number; red: number; empty: number };
+  // Products marked red or yellow without a risk; part of no status count.
+  markedWithoutRiskCount?: number | undefined;
   itemCount: number;
   riskCount: number;
   decisionCount: number;
@@ -103,6 +105,7 @@ export function mapHistoryEntries(
     lastEditAtTitle:
       (e.lastEditAt ?? e.updatedAt) ? formatDateTime(e.lastEditAt ?? e.updatedAt, locale) : null,
     trafficLights: e.trafficLights ?? { green: 0, yellow: 0, red: 0, empty: 0 },
+    markedWithoutRiskCount: e.markedWithoutRiskCount,
     itemCount: e.itemCount ?? 0,
     riskCount: e.riskCount ?? 0,
     decisionCount: e.decisionCount ?? 0,
@@ -137,6 +140,7 @@ export function mapCompiledHistoryEntries(
     lastEditAt: null,
     lastEditAtTitle: null,
     trafficLights: e.trafficLights,
+    markedWithoutRiskCount: e.markedWithoutRiskCount,
     itemCount: e.itemCount,
     riskCount: e.riskCount,
     decisionCount: e.decisionCount,

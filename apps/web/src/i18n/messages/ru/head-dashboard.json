@@ -68,9 +68,7 @@
   },
   "escalations": {
     "title": "Заблокировано и под риском",
-    "issueCount": "{count, plural, one {# проблема} few {# проблемы} many {# проблем} other {# проблем}}",
-    "flaggedRed": "Красная отметка",
-    "flaggedStage": "Отмечено"
+    "issueCount": "{count, plural, one {# проблема} few {# проблемы} many {# проблем} other {# проблем}}"
   },
   "queue": {
     "title": "Сводка за период",

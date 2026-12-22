@@ -41,7 +41,7 @@ function PeriodSearchInput({
         name="periodSearch"
         autoComplete="off"
         type="text"
-        className="w-full max-md:min-h-[var(--touch-target-min)] rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-card)] px-3 py-1.5 pl-8 text-[13px] text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)] focus:outline-none"
+        className="w-full max-md:min-h-[var(--touch-target-min)] rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-card)] px-3 py-1.5 pl-8 text-compact text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:border-[var(--color-brand-accent)] focus:shadow-[0_0_0_3px_var(--color-ring)] focus:outline-none"
         placeholder={t("fillFrom.searchPlaceholder")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -156,12 +156,12 @@ export function FillFromDropdownPanel({
         {pastPeriods.length > 0 && <PeriodSearchInput value={search} onChange={onSearchChange} />}
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {pastPeriods.length === 0 && (
-            <p className="px-2 py-3 text-center text-[13px] text-[var(--color-muted-foreground)]">
+            <p className="px-2 py-3 text-center text-compact text-[var(--color-muted-foreground)]">
               {pastReportsEmptyMessage(archivedHidden, t)}
             </p>
           )}
           {pastPeriods.length > 0 && filteredPeriods.length === 0 && (
-            <p className="px-2 py-3 text-center text-[13px] text-[var(--color-muted-foreground)]">
+            <p className="px-2 py-3 text-center text-compact text-[var(--color-muted-foreground)]">
               {t("fillFrom.noMatch")}
             </p>
           )}

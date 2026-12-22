@@ -82,7 +82,7 @@ function ActivityItem({
         <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
           <RowOrderNumber
             index={index}
-            className="select-none text-xs font-semibold tabular-nums leading-none text-[var(--color-muted-foreground)]"
+            className="select-none text-xs font-semibold leading-none text-[var(--color-muted-foreground)]"
           />
           {item.priorityRank != null ? (
             <span>{t("sh.pr", { rank: item.priorityRank })}</span>
@@ -158,7 +158,7 @@ export function ActivityRecordDetails({
         aria-expanded={expanded}
         aria-controls={id}
         onClick={() => setExpanded(!expanded)}
-        className="min-h-[var(--touch-target-min)] max-w-full rounded-[var(--radius-sm)] text-left text-xs font-medium text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere]"
+        className="min-h-[var(--touch-target-min)] max-w-full rounded-[var(--radius-sm)] text-left text-compact font-medium text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere]"
       >
         {t("ac.c", {
           current: card.currentItems.length,

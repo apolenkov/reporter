@@ -1,4 +1,4 @@
-import { deriveEffectiveProductStatus } from "../../status/effective-product-status.js";
+import { productStatusIn } from "../../status/product-status.js";
 import { aggregateTrafficLight } from "../../status/traffic-light-aggregation.js";
 import type { ReportSectionReadModel } from "../report-sections/record-omission-disclosure/section.schema.js";
 import type { PortfolioProductOverview } from "./report/report.schema.js";
@@ -21,18 +21,6 @@ function computePublishedStageCount(occurrences: readonly ProjectOccurrence[]): 
   return occurrences.reduce((max, { project }) => Math.max(max, project.stageSet.length), 0);
 }
 
-function effectiveProjectStatus({
-  project,
-  section,
-}: ProjectOccurrence): ReturnType<typeof deriveEffectiveProductStatus> {
-  return deriveEffectiveProductStatus({
-    projectId: project.projectId,
-    trafficLight: project.trafficLight,
-    ownedStages: project.ownedStages,
-    risks: section.risks,
-  });
-}
-
 /** Builds the canonical product projection from the supplied section scope. */
 export function buildPortfolioProductsFromSnapshotSections(
   sections: readonly ReportSectionReadModel[],
@@ -44,7 +32,7 @@ export function buildPortfolioProductsFromSnapshotSections(
     const contributions = occurrences.map((occurrence) => ({
       leadId: occurrence.section.authorId,
       leadName: occurrence.section.authorName,
-      status: effectiveProjectStatus(occurrence),
+      status: productStatusIn(occurrence.section, occurrence.project).status,
     }));
     const valuedContributions = contributions.filter(({ status }) => status !== null);
     const statuses = valuedContributions.map(({ status }) => status);

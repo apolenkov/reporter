@@ -20,7 +20,7 @@ export function AuthErrorContent({ reason }: { readonly reason: string }): JSX.E
 
   return (
     <div className="w-full max-w-sm space-y-6 text-center">
-      <p className="font-[family-name:var(--font-sans)] text-sm font-semibold tracking-wide text-[var(--color-brand-accent)]">
+      <p className="text-sm font-semibold tracking-wide text-[var(--color-brand-accent)]">
         {t("brand.name")}
       </p>
       <div
@@ -35,7 +35,7 @@ export function AuthErrorContent({ reason }: { readonly reason: string }): JSX.E
       <p className="text-sm text-[var(--color-muted-foreground)]">{message}</p>
       <Link
         href="/"
-        className="btn-press inline-flex items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-3 font-[family-name:var(--font-sans)] text-sm font-medium text-[var(--color-primary-foreground)] shadow-sm transition-shadow hover:shadow-md"
+        className="btn-press inline-flex items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-3 text-sm font-medium text-[var(--color-primary-foreground)] shadow-sm transition-shadow hover:shadow-md"
         style={{ minHeight: "var(--touch-target-min)" }}
         aria-label={t("authError.returnAria")}
       >

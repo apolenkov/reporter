@@ -39,7 +39,7 @@ function BulkRevokeSection({
         aria-expanded={expanded}
         aria-controls="bulk-actions-panel"
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex min-h-8 items-center gap-1.5 text-xs font-semibold text-[var(--color-muted-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
+        className="flex min-h-8 items-center gap-1.5 text-compact font-semibold text-[var(--color-muted-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
       >
         <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
         {t("actions.bulkTitle")}
@@ -49,7 +49,9 @@ function BulkRevokeSection({
           id="bulk-actions-panel"
           className="mt-3 flex flex-wrap items-center justify-between gap-3"
         >
-          <p className="text-xs text-[var(--color-muted-foreground)]">{t("actions.bulkWarning")}</p>
+          <p className="text-compact text-[var(--color-muted-foreground)]">
+            {t("actions.bulkWarning")}
+          </p>
           <button
             type="button"
             onClick={onOpen}

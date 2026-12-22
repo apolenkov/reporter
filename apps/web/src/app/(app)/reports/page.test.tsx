@@ -140,6 +140,7 @@ const currentCompiled: CompiledHistoryEntry = {
   reopened: false,
   publishedByName: "Head User",
   trafficLights: { green: 2, yellow: 0, red: 0, empty: 0 },
+  markedWithoutRiskCount: 0,
   itemCount: 2,
   riskCount: 0,
   decisionCount: 1,

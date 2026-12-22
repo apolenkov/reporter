@@ -285,13 +285,35 @@ export const escalationSchema = z.discriminatedUnion("type", [
     .readonly(),
   z
     .object({
-      // The product roll-up has no record text; each surface words it.
-      type: z.literal("at_risk"),
+      // A mark without a risk has no record text; each surface words it. It is
+      // disclosed beside the status and counts as neither risk nor blocker.
+      type: z.literal("unbacked_mark"),
       ...escalationIdentityShape,
-      stageName: z.string().nullable(),
+      mark: trafficLightStatusSchema.exclude(["green"]),
     })
     .readonly(),
 ]);
+
+// A server from before the single status rule sent one `at_risk` call-out per red
+// product and did not say whether a risk explained it.
+const formerRedCallOutSchema = z
+  .object({ type: z.literal("at_risk"), ...escalationIdentityShape })
+  .readonly();
+
+// A former red call-out reads as a mark unless a blocker of the same author explains it.
+const escalationListSchema = z
+  .array(z.discriminatedUnion("type", [...escalationSchema.options, formerRedCallOutSchema]))
+  .readonly()
+  .transform((entries): readonly Escalation[] =>
+    entries.flatMap((entry): readonly Escalation[] => {
+      if (entry.type !== "at_risk") return [entry];
+      const isExplained = entries.some(
+        ({ type, productId, authorId }) =>
+          type === "blocked" && productId === entry.productId && authorId === entry.authorId,
+      );
+      return isExplained ? [] : [{ ...entry, type: "unbacked_mark", mark: "red" }];
+    }),
+  );
 
 const publicationReadinessSchema = z
   .strictObject({
@@ -324,7 +346,7 @@ export const weeklyReportReadModelSchema = z
     activeDeadlineReminderRuleId: z.uuid().nullable(),
     portfolioOverview: z.array(portfolioProductOverviewSchema).readonly(),
     leadSections: z.array(reportSectionReadModelSchema).readonly(),
-    escalations: z.array(escalationSchema).readonly(),
+    escalations: escalationListSchema,
     // Incomplete risks and decisions left out of `leadSections`, counted in
     // the caller's authorized scope only.
     recordOmissions: recordOmissionSummarySchema,

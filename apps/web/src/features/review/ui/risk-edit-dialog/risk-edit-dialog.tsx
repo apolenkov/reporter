@@ -56,7 +56,7 @@ function PreCheckedStagesBanner({
   const t = useTranslations("leadRecords");
   const locale = useAppLocale();
   return (
-    <div className="mb-4 rounded-md border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-3 py-2 text-xs">
+    <div className="mb-4 rounded-md border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-3 py-2 text-compact">
       <div className="font-medium text-[var(--color-status-at-risk-fg)]">
         {parentName} →{" "}
         {preCheckedStages
@@ -71,7 +71,7 @@ function PreCheckedStagesBanner({
           )
           .join(" · ")}
       </div>
-      <div className="mt-0.5 text-xs text-[var(--color-status-at-risk-fg)]">
+      <div className="mt-0.5 text-compact text-[var(--color-status-at-risk-fg)]">
         {t("review.riskDialog.preCheckedNote")}
       </div>
     </div>
@@ -170,10 +170,7 @@ function RiskDialogSurface({
       surfaceClassName="mx-4 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-[var(--radius)] bg-[var(--color-popover)] p-4 md:p-6 shadow-2xl"
       ariaLabelledBy={headingId}
     >
-      <h2
-        id={headingId}
-        className="mb-4 font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]"
-      >
+      <h2 id={headingId} className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">
         {dialog.headerVerb}{" "}
         {dialog.parentName ? (
           <span className="text-[var(--color-muted-foreground)]">— {dialog.parentName}</span>

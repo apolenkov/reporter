@@ -15,6 +15,8 @@ export interface KpiData {
   readonly blockedCount: number;
   readonly atRiskCount: number;
   readonly issueProductCount: number;
+  // Products marked red or yellow without a risk; part of no other count.
+  readonly markedProductCount: number;
   // The counts cover draft sections as well as submitted ones.
   readonly includesDrafts: boolean;
   readonly decisionCount: number;
@@ -81,6 +83,8 @@ export function buildKpiData(
     blockedCount,
     atRiskCount,
     issueProductCount: new Set(blockedAtRisk.map(({ productId }) => productId)).size,
+    markedProductCount: weeklyReport.escalations.filter(({ type }) => type === "unbacked_mark")
+      .length,
     includesDrafts: weeklyReport.leadSections.some(({ status }) => status === "draft"),
     decisionCount,
   };

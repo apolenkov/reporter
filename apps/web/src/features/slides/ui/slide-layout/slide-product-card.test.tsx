@@ -36,6 +36,7 @@ function productCard(status: GridProductCard["status"], name: string): GridProdu
     id: name,
     name,
     status,
+    unbackedMark: null,
     noData: false,
     subsections: [],
   };
@@ -238,11 +239,21 @@ describe("SlideProductCard status presentation", () => {
     expect(screen.getByText("Weekly operations")).toBeInTheDocument();
     expect(screen.getByText("Coverage remains staffed")).toBeInTheDocument();
   });
+  it("says under the product name that its red mark has no blocker", () => {
+    render(
+      <SlideProductCard
+        card={{ ...productCard("green", "Alpha"), unbackedMark: "red" }}
+        authorsById={new Map()}
+      />,
+    );
+    expect(screen.getByText("Marked red, no blocker recorded")).toBeVisible();
+  });
   it("collapses an empty cell to one labelled dash line on phones", () => {
     const card: GridProductCard = {
       id: "p1",
       name: "Alpha",
       status: "green",
+      unbackedMark: null,
       noData: false,
       subsections: [
         {

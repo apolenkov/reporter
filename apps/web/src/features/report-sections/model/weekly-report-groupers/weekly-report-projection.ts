@@ -8,6 +8,7 @@ import { reportHasContent } from "../lead-submit-readiness/report-content";
 import {
   buildProductToAuthorMap,
   findNeedsAttention,
+  findUnbackedMark,
   groupDecisionsByProject,
   groupPrioritiesByProject,
 } from "../status-overview-next-step/weekly-report-groupers-decisions";
@@ -106,9 +107,10 @@ export function projectWeeklyProduct(
     initials: initialsFromName(overview.productName),
     name: overview.productName,
     status,
+    ...findUnbackedMark(context.report, overview.productId),
     leads,
   } as const;
-  const attention = findNeedsAttention(context.report, overview.productId, context.locale);
+  const attention = findNeedsAttention(context.report, overview.productId);
   const productBase = {
     ...identity,
     authorIds: context.authorsByProject.get(overview.productId) ?? [],

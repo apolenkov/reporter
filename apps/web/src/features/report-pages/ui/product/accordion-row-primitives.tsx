@@ -21,7 +21,7 @@ export function RankMark({ rank }: { readonly rank: number }): JSX.Element {
   const label = t("accordion.priority", { rank });
   return (
     <span
-      className="mt-0.5 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums leading-none"
+      className="mt-0.5 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold leading-none"
       style={{
         background: "var(--color-brand-gold)",
         color: "var(--color-foreground)",
@@ -44,14 +44,12 @@ export function Gutter({
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-px sm:flex-col sm:items-start sm:gap-x-0">
       {stage ? (
-        <span className="text-[12.5px] font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere]">
+        <span className="text-compact font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere]">
           {stage}
         </span>
       ) : null}
       {owner ? (
-        <span className="text-xs font-medium tabular-nums text-[var(--color-muted-foreground)]">
-          {owner}
-        </span>
+        <span className="text-xs font-medium text-[var(--color-muted-foreground)]">{owner}</span>
       ) : null}
     </span>
   );
@@ -82,12 +80,10 @@ export function SectionHeader({
 }): JSX.Element {
   return (
     <div className="mb-3">
-      <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--color-foreground)]">
+      <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-foreground)]">
         {title}
       </span>
-      <span className="ml-2 text-[12px] font-medium tabular-nums text-[var(--color-muted-foreground)]">
-        {count}
-      </span>
+      <span className="ml-2 text-xs font-medium text-[var(--color-muted-foreground)]">{count}</span>
     </div>
   );
 }

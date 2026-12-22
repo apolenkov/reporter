@@ -11,8 +11,8 @@ const NUMBER_INPUT_CLASS =
   "w-40 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
 const NUMBER_INPUT_ERROR_CLASS = `${NUMBER_INPUT_CLASS} border-[var(--color-destructive)]`;
 const FIELD_LABEL_CLASS = "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
-const FIELD_HINT_CLASS = "mt-1 text-xs text-[var(--color-muted-foreground)]";
-const FIELD_ERROR_CLASS = "mt-1 text-xs text-[var(--color-destructive)]";
+const FIELD_HINT_CLASS = "mt-1 text-compact text-[var(--color-muted-foreground)]";
+const FIELD_ERROR_CLASS = "mt-1 text-compact text-[var(--color-destructive)]";
 const TOGGLE_CARD_CLASS =
   "flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]";
 

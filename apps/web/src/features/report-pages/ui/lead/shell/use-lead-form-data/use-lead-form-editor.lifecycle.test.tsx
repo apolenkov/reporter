@@ -145,7 +145,7 @@ it.each(["head", "admin"] as const)(
         ...makeSection(2),
         projects: makeSection().projects.map((project) => ({
           ...project,
-          trafficLight: "red" as const,
+          ownedStages: project.ownedStages.map((stage) => ({ ...stage, status: "red" as const })),
         })),
       };
       await act(async () => {

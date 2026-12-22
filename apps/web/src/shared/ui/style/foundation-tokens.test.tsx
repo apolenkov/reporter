@@ -1,5 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { render } from "@testing-library/react";
@@ -19,32 +18,19 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import postcss from "postcss";
 import type { ReactNode } from "react";
-import { compile } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 
-const WEB_SRC = path.resolve(import.meta.dirname, "../../..");
-const UI_SRC = path.resolve(WEB_SRC, "../../../packages/ui/src");
-const APP_CSS = path.join(WEB_SRC, "styles/app.css");
-const TAILWIND_CSS = createRequire(import.meta.url).resolve("tailwindcss/index.css");
+import {
+  APP_CSS,
+  compileApp,
+  sources,
+  token,
+  tokens,
+  UI_SRC,
+  WEB_SRC,
+} from "./design-css.test-support";
 
 type Rgb = readonly [number, number, number];
-
-function themeTokens(): ReadonlyMap<string, string> {
-  const tokens = new Map<string, string>();
-  const root = postcss.parse(readFileSync(path.join(UI_SRC, "styles/theme.css"), "utf8"));
-  root.walkDecls(/^--/u, ({ prop, value }) => {
-    if (!tokens.has(prop)) tokens.set(prop, value);
-  });
-  return tokens;
-}
-
-const tokens = themeTokens();
-
-function token(name: string): string {
-  const value = tokens.get(name);
-  if (value === undefined) throw new Error(`Missing theme token ${name}`);
-  return value;
-}
 
 // Translucent tokens are composited over the surface they are painted on.
 function paint(name: string, surface: Rgb): Rgb {
@@ -75,31 +61,6 @@ function contrast(name: string, surfaceName: string): number {
   const surface = paint(surfaceName, [255, 255, 255]);
   const [first, second] = [luminance(paint(name, surface)), luminance(surface)];
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
-}
-
-async function compileApp(classes: string[]): Promise<string> {
-  const compiler = await compile(readFileSync(APP_CSS, "utf8"), {
-    base: path.dirname(APP_CSS),
-    loadStylesheet: (id, base) => {
-      const packaged: Record<string, string> = {
-        tailwindcss: TAILWIND_CSS,
-        "@weeklyreport/ui/styles/globals.css": path.join(UI_SRC, "styles/globals.css"),
-      };
-      const file = packaged[id] ?? path.resolve(base, id);
-      return Promise.resolve({
-        path: file,
-        base: path.dirname(file),
-        content: readFileSync(file, "utf8"),
-      });
-    },
-  });
-  return compiler.build(classes);
-}
-
-function sources(directory: string): string[] {
-  return readdirSync(directory, { recursive: true, encoding: "utf8" })
-    .filter((name) => /\.(?:css|tsx?)$/u.test(name) && !/\.test\.tsx?$/u.test(name))
-    .map((name) => path.join(directory, name));
 }
 
 const SURFACES = [

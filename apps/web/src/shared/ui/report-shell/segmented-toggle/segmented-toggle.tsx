@@ -40,7 +40,7 @@ export function segmentClassName(
   { iconOnly = false, desktopLabels = false }: SegmentOptions = {},
 ): string {
   const shape = segmentShapeClass(iconOnly, desktopLabels);
-  return `inline-flex h-full items-center justify-center gap-1 rounded-[var(--radius-pill)] text-xs font-semibold transition-colors ${MOBILE_TOUCH_TARGET_CLASS} ${
+  return `inline-flex h-full items-center justify-center gap-1 rounded-[var(--radius-pill)] text-compact font-semibold transition-colors ${MOBILE_TOUCH_TARGET_CLASS} ${
     iconOnly ? MOBILE_ICON_TOUCH_TARGET_CLASS : ""
   } ${shape} ${active ? ACTIVE_CLASS : INACTIVE_CLASS}`;
 }

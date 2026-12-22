@@ -46,7 +46,7 @@ export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }): J
   const resolutionListed =
     resolution !== null && events.some((event) => event.id === resolution.eventId);
   return (
-    <details className="text-xs text-[var(--color-muted-foreground)]">
+    <details className="text-compact text-[var(--color-muted-foreground)]">
       <summary className="flex min-h-[var(--touch-target-min)] cursor-pointer items-center rounded-[var(--radius-sm)] px-1 font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
         <span>{t("au.h")}</span>
         {events.length > 0 ? <span>{` · ${String(events.length)}`}</span> : null}

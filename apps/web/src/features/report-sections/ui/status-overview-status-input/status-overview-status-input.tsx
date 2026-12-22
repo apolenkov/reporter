@@ -59,7 +59,7 @@ function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
         </button>
       </div>
       {flow.error ? (
-        <p role="alert" className="text-xs text-[var(--color-destructive)]">
+        <p role="alert" className="text-compact text-[var(--color-destructive)]">
           {flow.error}
         </p>
       ) : null}
@@ -88,7 +88,7 @@ export function StatusInput({
     );
   if (flow.asking === "done") return <CompletionChoice flow={flow} />;
   return flow.error ? (
-    <p role="alert" className="text-xs text-[var(--color-destructive)]">
+    <p role="alert" className="text-compact text-[var(--color-destructive)]">
       {flow.error}
     </p>
   ) : null;

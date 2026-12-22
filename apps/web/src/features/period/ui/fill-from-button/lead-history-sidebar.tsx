@@ -71,7 +71,7 @@ function SummaryCard({
         />
       </StatGrid>
       {excludedCount > 0 && (
-        <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+        <p className="mt-2 text-compact text-[var(--color-muted-foreground)]">
           {t("historySidebar.excludedWeeks", { count: excludedCount })}
         </p>
       )}
@@ -138,7 +138,7 @@ function StreakLine({
   const t = useTranslations("leadPeriod");
   if (streak >= 2) {
     return (
-      <p className="text-[13px] text-[var(--color-foreground)]">
+      <p className="text-compact text-[var(--color-foreground)]">
         {viewerMode ? t("historySidebar.streakCompleted") : t("historySidebar.streakSubmitted")}{" "}
         <strong>{streak}</strong>
         {t("historySidebar.streakWeeksSuffix")}
@@ -147,20 +147,20 @@ function StreakLine({
   }
   if (streak === 1) {
     return (
-      <p className="text-[13px] text-[var(--color-foreground)]">
+      <p className="text-compact text-[var(--color-foreground)]">
         {viewerMode ? t("historySidebar.recentCompleted") : t("historySidebar.recentSubmitted")}
       </p>
     );
   }
   if (total === 0) {
     return (
-      <p className="text-[13px] text-[var(--color-muted-foreground)]">
+      <p className="text-compact text-[var(--color-muted-foreground)]">
         {viewerMode ? t("historySidebar.noHistoryViewer") : t("historySidebar.noHistoryLead")}
       </p>
     );
   }
   return (
-    <p className="text-[13px] text-[var(--color-foreground)]">
+    <p className="text-compact text-[var(--color-foreground)]">
       {viewerMode
         ? t("historySidebar.recentNotCompletedViewer")
         : t("historySidebar.recentNotCompletedLead")}
@@ -181,7 +181,7 @@ function SubmissionStatusCard({
     <SidebarCard title={t("historySidebar.submissionStatus")}>
       <StreakLine streak={streak} total={total} viewerMode={viewerMode} />
       {totalRed > 0 && (
-        <p className="mt-2 text-[12px] text-[var(--color-muted-foreground)]">
+        <p className="mt-2 text-compact text-[var(--color-muted-foreground)]">
           {t("historySidebar.blockedTraffic", { count: totalRed })}
         </p>
       )}
@@ -231,10 +231,7 @@ function Stat({
   const valueColor = statValueColor(accent);
   return (
     <div className="flex h-full flex-col justify-between rounded-md bg-[var(--color-priority-row-bg)] px-3 py-2">
-      <div
-        className="font-[family-name:var(--font-sans)] text-lg font-semibold leading-none tabular-nums"
-        style={{ color: valueColor }}
-      >
+      <div className="text-lg font-semibold leading-none" style={{ color: valueColor }}>
         {value}
       </div>
       <div className="mt-1 text-xs leading-tight text-[var(--color-muted-foreground)]">{label}</div>

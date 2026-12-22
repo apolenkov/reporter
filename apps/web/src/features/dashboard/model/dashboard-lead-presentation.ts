@@ -1,4 +1,4 @@
-import type { DbRole, SectionReviewView } from "@weeklyreport/shared";
+import type { DbRole, SectionReviewView, UnbackedMark } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
@@ -9,6 +9,13 @@ export type ProductStatus = "on-track" | "at-risk" | "blocked";
 export interface TrafficLight {
   readonly status: ProductStatus;
   readonly icon: string;
+}
+
+/** A lead's own product marked red or yellow without a risk. */
+export interface MarkedProduct {
+  readonly id: string;
+  readonly name: string;
+  readonly mark: UnbackedMark;
 }
 
 export interface ReviewPresentation {
@@ -43,6 +50,7 @@ export interface LeadInfo extends ReviewPresentation {
   readonly version?: number;
   readonly reviews: readonly SectionReviewView[];
   readonly attentionLabel: string;
+  readonly markedProducts: readonly MarkedProduct[];
   readonly reminderRuleId: string | null;
   readonly actions: {
     readonly canOpen: boolean;
@@ -77,7 +85,16 @@ export function reviewPresentation(
 export function attentionLabel(
   trafficLights: readonly TrafficLight[],
   locale: AppLocale = "en",
+  markedCount = 0,
 ): string {
+  const tc = createTranslatorFor(locale, "common");
+  const status = worstStatusLabel(trafficLights, locale);
+  return markedCount > 0
+    ? `${status} · ${tc("statuses.markedCount", { count: markedCount })}`
+    : status;
+}
+
+function worstStatusLabel(trafficLights: readonly TrafficLight[], locale: AppLocale): string {
   const tc = createTranslatorFor(locale, "common");
   if (trafficLights.some((light) => light.status === "blocked")) return tc("statuses.blocked");
   if (trafficLights.some((light) => light.status === "at-risk")) return tc("statuses.atRisk");

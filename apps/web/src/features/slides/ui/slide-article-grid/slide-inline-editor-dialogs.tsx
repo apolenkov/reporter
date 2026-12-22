@@ -78,7 +78,7 @@ export function SlideInlineEditorDialogs(props: SlideInlineEditorDialogsProps): 
           role="status"
           aria-live="polite"
           aria-busy="true"
-          className="fixed bottom-4 left-1/2 z-[var(--layer-toast)] -translate-x-1/2 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-xs font-semibold text-[var(--color-foreground)] shadow-lg"
+          className="fixed bottom-4 left-1/2 z-[var(--layer-toast)] -translate-x-1/2 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-compact font-semibold text-[var(--color-foreground)] shadow-lg"
         >
           {t("inlineEdit.savingStatus")}
         </div>

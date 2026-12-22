@@ -35,7 +35,7 @@ function StatusChange({
   if (previous === "empty" || current === "empty" || previous === current) return null;
   const recovered = CANONICAL_STATUS_PRECEDENCE[current] < CANONICAL_STATUS_PRECEDENCE[previous];
   return (
-    <span className="ml-2 text-xs text-muted-foreground">
+    <span className="ml-2 text-compact text-muted-foreground">
       <span aria-hidden="true">{recovered ? "↑" : "↓"}</span>{" "}
       {recovered ? t("trends.recovered") : t("trends.slipped")}
     </span>

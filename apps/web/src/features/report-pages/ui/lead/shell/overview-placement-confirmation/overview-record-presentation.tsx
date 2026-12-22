@@ -197,7 +197,7 @@ function RecordComposer({
           <button
             type="button"
             onClick={record.switchKind}
-            className="text-xs font-medium text-[var(--color-primary)] underline underline-offset-2"
+            className="text-compact font-medium text-[var(--color-primary)] underline underline-offset-2"
           >
             {state.kind === "risk"
               ? t("overview.record.switchToDecision")

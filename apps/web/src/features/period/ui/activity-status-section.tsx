@@ -110,7 +110,7 @@ function StatusPill({
       disabled={disabled}
       onClick={onSelect}
       className={[
-        "inline-flex min-h-[var(--touch-target-min)] md:min-h-[34px] items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex min-h-[var(--touch-target-min)] md:min-h-[34px] items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1 text-compact font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
         isActive
           ? "border-[var(--color-primary)] bg-[var(--color-success)] text-[var(--color-primary)]"
           : "border-[var(--card-surface-border)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] text-[var(--color-muted-foreground)] hover:border-[var(--color-border)] hover:bg-[var(--color-card)]",
@@ -193,7 +193,7 @@ export function ActivityStatusPills({
           // w-0 + min-w-full: the message adopts the pill row's width instead
           // of contributing its own intrinsic width — a long message must
           // never widen this flex cell and shove the pills leftward.
-          className="mt-1 w-0 min-w-full text-right text-xs text-[var(--color-destructive)]"
+          className="mt-1 w-0 min-w-full text-right text-compact text-[var(--color-destructive)]"
         >
           {t("activity.refusal")}
         </p>
@@ -239,7 +239,7 @@ function ActivityCard({
         />
       </div>
       <div className="mt-3 grid gap-2 md:grid-cols-2">
-        <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
+        <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
           {t("activity.weeklyTitle")}
           <input
             type="text"
@@ -251,7 +251,7 @@ function ActivityCard({
             className="mt-1 block w-full rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-2 py-1 text-sm text-[var(--color-foreground)] disabled:opacity-60"
           />
         </label>
-        <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
+        <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
           {t("activity.description")}
           <textarea
             value={card.note ?? ""}
@@ -268,7 +268,7 @@ function ActivityCard({
             disabled={readOnly}
             onClick={() => onTitleChange(card.activityId, null)}
             data-testid={`activity-title-reset-${card.activityId}`}
-            className="justify-self-start rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] px-3 py-1 text-xs font-semibold text-[var(--color-muted-foreground)] hover:border-[var(--color-border)] hover:bg-[var(--color-card)] disabled:opacity-60"
+            className="justify-self-start rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] px-3 py-1 text-compact font-semibold text-[var(--color-muted-foreground)] hover:border-[var(--color-border)] hover:bg-[var(--color-card)] disabled:opacity-60"
           >
             {t("activity.resetTitle")}
           </button>

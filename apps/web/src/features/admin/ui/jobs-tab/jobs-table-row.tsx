@@ -49,14 +49,18 @@ function JobErrorCell({
 
   return (
     <td className="px-4 py-3 text-[var(--color-foreground)]">
-      <div className={isExpanded ? "whitespace-pre-wrap break-words text-xs" : "truncate text-xs"}>
+      <div
+        className={
+          isExpanded ? "whitespace-pre-wrap break-words text-compact" : "truncate text-compact"
+        }
+      >
         {isExpanded ? reason : truncated}
       </div>
       {canExpand && (
         <button
           type="button"
           onClick={() => onToggleExpand(jobId)}
-          className="mt-1 text-xs font-semibold text-[var(--color-brand-accent)] hover:underline"
+          className="mt-1 text-compact font-semibold text-[var(--color-brand-accent)] hover:underline"
           aria-expanded={isExpanded}
           aria-label={
             isExpanded
@@ -107,7 +111,7 @@ export function JobsTableRow({
           type="button"
           onClick={() => onRetry(job.id)}
           disabled={retryDisabled}
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-transparent px-4 py-1.5 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-press inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-transparent px-4 py-1.5 text-compact font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
           aria-label={t("jobs.retryAria", { id: job.id })}
         >
           {isRetrying ? t("jobs.retrying") : common("actions.retry")}
@@ -116,7 +120,7 @@ export function JobsTableRow({
           type="button"
           onClick={() => onRemove(job.id)}
           disabled={removeDisabled}
-          className="ml-2 btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-destructive)] px-3 py-1.5 text-xs font-semibold text-[var(--color-destructive)] disabled:opacity-50"
+          className="ml-2 btn-press inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-destructive)] px-3 py-1.5 text-compact font-semibold text-[var(--color-destructive)] disabled:opacity-50"
           aria-label={t("jobs.removeAria", { id: job.id })}
         >
           {isRemoving ? t("jobs.removing") : common("actions.remove")}

@@ -77,7 +77,7 @@ function ReopenRequestMeta({ request: r }: { readonly request: ReopenRequest }) 
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-[family-name:var(--font-sans)] text-base font-semibold text-[var(--color-foreground)]">
+        <span className="text-base font-semibold text-[var(--color-foreground)]">
           {r.requestedBy.name}
         </span>
         <span className="text-xs text-[var(--color-muted-foreground)]">{r.requestedBy.email}</span>
@@ -144,7 +144,7 @@ function RespondButton({
         type="button"
         disabled={isSaving}
         onClick={onStartRespond}
-        className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-3 py-1.5 text-xs font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
+        className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-transparent px-3 py-1.5 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
       >
         {t("review.reopen.respond")}
       </button>

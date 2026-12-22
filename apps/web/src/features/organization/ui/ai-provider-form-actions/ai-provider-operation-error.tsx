@@ -11,7 +11,7 @@ export function AiProviderOperationError({
   const t = useTranslations("adminAi");
   if (!visible) return null;
   return (
-    <p className="mt-3 text-xs text-red-600" role="alert">
+    <p className="mt-3 text-compact text-red-600" role="alert">
       {message ?? t("operationFailed")}
     </p>
   );

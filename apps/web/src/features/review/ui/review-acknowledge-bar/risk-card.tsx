@@ -127,9 +127,7 @@ function RiskCardHeader({
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <RiskSeverityChip isBlocked={isBlocked} />
-      <span className="font-[family-name:var(--font-sans)] text-sm font-semibold break-words">
-        {riskDisplayName(risk, locale)}
-      </span>
+      <span className="text-sm font-semibold break-words">{riskDisplayName(risk, locale)}</span>
       <RiskCardActions
         risk={risk}
         sectionAuthorName={sectionAuthorName}
@@ -186,7 +184,7 @@ export function RiskCard({
       {!hasCompleteRiskDetails(risk) && (
         <p
           data-testid="risk-unfinished-note"
-          className="mt-2 text-xs font-semibold text-[var(--color-status-at-risk-fg)]"
+          className="mt-2 text-compact font-semibold text-[var(--color-status-at-risk-fg)]"
         >
           {t("review.riskCard.unfinishedNote", {
             label: unfinishedRecordLabel(risk.draftSaveState, locale),
@@ -194,7 +192,7 @@ export function RiskCard({
         </p>
       )}
       {state.needsStage && (
-        <p className="mt-2 text-xs font-semibold text-[var(--color-status-at-risk-fg)]">
+        <p className="mt-2 text-compact font-semibold text-[var(--color-status-at-risk-fg)]">
           {t("review.riskCard.selectStage")}
         </p>
       )}

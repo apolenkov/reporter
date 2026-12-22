@@ -93,7 +93,7 @@ function RowDetails({
     <div
       id={id}
       hidden={!expanded}
-      className="mt-1 space-y-1 border-t border-current/15 pt-1 text-[12px]"
+      className="mt-1 space-y-1 border-t border-current/15 pt-1 text-compact"
     >
       {expanded && (
         <>
@@ -187,7 +187,7 @@ function ItemRow({
         setExpanded(false);
         bodyRef.current?.focus();
       }}
-      className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-x-1.5 rounded-md border px-2 py-1 text-[13px] leading-[1.3] ${TONE_BORDER[row.tone]}`}
+      className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-x-1.5 rounded-md border px-2 py-1 text-compact leading-[1.3] ${TONE_BORDER[row.tone]}`}
     >
       <div data-testid="slide-row-content" className="min-w-0">
         {/* min-h = 2 lines at 13px x 1.3 line-height. */}
@@ -250,7 +250,7 @@ export function SlideCell({
       <span
         role="img"
         aria-label={emptyAria}
-        className="text-[13px] text-[var(--color-muted-foreground)]"
+        className="text-compact text-[var(--color-muted-foreground)]"
       >
         <span aria-hidden="true" className="max-sm:hidden">
           —

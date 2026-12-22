@@ -1,3 +1,7 @@
+import {
+  buildEscalationsFromReadSections,
+  buildPortfolioProductsFromSnapshotSections,
+} from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -168,5 +172,31 @@ describe("published stage ownership integrity", () => {
       })),
     }));
     expect(requirePublishedSnapshot(candidate, reportId).sections).toHaveLength(2);
+  });
+});
+
+describe("a snapshot published under the earlier status rule", () => {
+  it("reads back with its red status and discloses it, whatever call-outs it carries", () => {
+    const stored = sharedStageSnapshot(false);
+    const admitted = requirePublishedSnapshot(
+      {
+        ...stored,
+        escalations: [{ type: "at_risk", productId: projectId, stageName: null }],
+        sections: stored.sections.map((section) => ({
+          ...section,
+          projects: section.projects.map((project) => ({ ...project, trafficLight: "red" })),
+        })),
+      },
+      reportId,
+    );
+
+    expect(
+      buildPortfolioProductsFromSnapshotSections(admitted.sections).map(
+        ({ worstStatus }) => worstStatus,
+      ),
+    ).toEqual(["red"]);
+    expect(buildEscalationsFromReadSections(admitted.sections)).toEqual([
+      expect.objectContaining({ type: "unbacked_mark", productId: projectId, mark: "red" }),
+    ]);
   });
 });

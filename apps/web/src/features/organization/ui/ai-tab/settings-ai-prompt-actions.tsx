@@ -130,7 +130,7 @@ export function PromptActions({
         />
       )}
       {dirty && (
-        <span className="text-xs text-[var(--color-muted-foreground)]">
+        <span className="text-compact text-[var(--color-muted-foreground)]">
           {t("prompts.unsavedHint")}
         </span>
       )}

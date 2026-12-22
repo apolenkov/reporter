@@ -85,7 +85,7 @@ function PeriodOptionRow({
       tabIndex={-1}
       aria-selected={isSelected}
       className={[
-        "flex max-md:min-h-[var(--touch-target-min)] cursor-pointer items-center gap-2 px-3 py-2 text-[13px]",
+        "flex max-md:min-h-[var(--touch-target-min)] cursor-pointer items-center gap-2 px-3 py-2 text-compact",
         isSelected
           ? "font-semibold text-[var(--color-brand-accent)]"
           : "text-[var(--color-foreground)]",

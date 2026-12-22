@@ -1,4 +1,4 @@
-import type { CanonicalStatus } from "@weeklyreport/shared";
+import type { CanonicalStatus, UnbackedMark } from "@weeklyreport/shared";
 import {
   riskSeverityToCanonicalFloor,
   trafficLightToCanonical,
@@ -15,6 +15,7 @@ export interface ReportHealthUnit {
   readonly name: string;
   readonly kind: "product" | "activity";
   readonly status: CanonicalStatus;
+  readonly unbackedMark: UnbackedMark | null;
   readonly stages: readonly {
     readonly name: string;
     readonly status: CanonicalStatus;
@@ -36,6 +37,8 @@ export interface ReportHealthPulse {
   readonly blocked: number;
   readonly atRisk: number;
   readonly missing: number;
+  /** Products marked red or yellow without a risk; part of no other count. */
+  readonly marked: number;
   readonly total: number;
 }
 
@@ -98,6 +101,7 @@ function projectUnit(unit: StatusOverviewUnit, section: StatusOverviewSection): 
     name: unit.name,
     kind: unit.kind,
     status: activityStatus(unit, section, risks),
+    unbackedMark: unit.unbackedMark ?? null,
     stages: unit.stages,
     missingStages: unit.stages
       .filter((stage) => stage.status === "empty")
@@ -140,6 +144,7 @@ export function projectReportHealthPulse(
     blocked: current.filter((unit) => unit.status === "blocked").length,
     atRisk: current.filter((unit) => unit.status === "at-risk").length,
     missing: current.filter(isMissing).length,
+    marked: current.filter((unit) => unit.unbackedMark !== null).length,
     total: current.length,
   };
 }

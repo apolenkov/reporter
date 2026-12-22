@@ -32,6 +32,7 @@ function snapshotWith(recordOmission?: RecordOmission) {
         version: 1,
         status: "submitted" as const,
         submittedAt: new Date("2026-08-24T12:00:00.000Z"),
+        statusesFrozen: true as const,
         late: false,
         projects: [],
         referencedProjects: [],

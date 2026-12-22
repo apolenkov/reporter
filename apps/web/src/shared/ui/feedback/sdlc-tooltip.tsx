@@ -181,7 +181,7 @@ export function SdlcTooltipProvider({ children }: { readonly children: ReactNode
             role="tooltip"
             data-testid="sdlc-tooltip"
             data-placement={state.placement}
-            className={`pointer-events-none fixed z-[var(--layer-tooltip)] -translate-x-1/2 whitespace-pre-line rounded-md bg-[var(--color-tooltip)] px-2 py-1 text-left text-xs font-medium leading-relaxed text-[var(--color-on-dark)] shadow-lg ${state.placement === "above" ? "-translate-y-full" : "translate-y-0"}`}
+            className={`pointer-events-none fixed z-[var(--layer-tooltip)] -translate-x-1/2 whitespace-pre-line rounded-md bg-[var(--color-tooltip)] px-2 py-1 text-left text-compact font-medium leading-relaxed text-[var(--color-on-dark)] shadow-lg ${state.placement === "above" ? "-translate-y-full" : "translate-y-0"}`}
             style={{
               top: state.top,
               left: state.left,

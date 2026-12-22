@@ -76,7 +76,7 @@ function SearchHitContent({ hit }: { readonly hit: SearchHit }) {
       <div className="truncate text-sm font-semibold text-[var(--color-foreground)]">
         {hit.title}
       </div>
-      <div className="line-clamp-2 text-xs text-[var(--color-muted-foreground)]">
+      <div className="line-clamp-2 text-compact text-[var(--color-muted-foreground)]">
         {renderSnippet(hit.snippet)}
       </div>
     </>
@@ -209,7 +209,7 @@ export function SearchResultsDropdown({
         <p
           role="note"
           aria-label={t("search.omissionsAria")}
-          className="border-t border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-muted-foreground)]"
+          className="border-t border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-compact text-[var(--color-muted-foreground)]"
         >
           {omissionNote}
         </p>

@@ -17,7 +17,7 @@ export function ReportBreadcrumb({
   const t = useTranslations("common");
   return (
     <nav aria-label={t("breadcrumb.label")} className="min-w-0">
-      <ol className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">
+      <ol className="flex min-w-0 items-center gap-1.5 text-compact text-[var(--color-muted-foreground)]">
         <li className="shrink-0">
           <Link
             href={reportsHref}

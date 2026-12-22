@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import { RotatingChevron } from "../../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { WeeklyProductReport } from "../../../report-sections";
 import {
@@ -39,7 +40,7 @@ function HeaderIdentity({
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5">
-          <span className="font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.015em] [overflow-wrap:anywhere]">
+          <span className="text-base font-semibold tracking-[-0.015em] [overflow-wrap:anywhere]">
             {report.name}
           </span>
           <span
@@ -54,7 +55,8 @@ function HeaderIdentity({
             {statusLabel}
           </span>
         </span>
-        <span className="text-[12.5px] text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
+        <UnbackedMarkNote mark={report.unbackedMark} />
+        <span className="text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
           {report.leads}
         </span>
       </span>

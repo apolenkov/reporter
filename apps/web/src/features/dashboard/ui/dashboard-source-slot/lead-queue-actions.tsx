@@ -48,7 +48,7 @@ function QueueLink({
     <a
       href={href}
       aria-label={ariaLabel}
-      className={`inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] ${
+      className={`inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] px-3 py-1.5 text-compact font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] ${
         isReview
           ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
           : "bg-[var(--color-card)] text-[var(--color-brand-accent)] hover:bg-[var(--color-success)]"
@@ -87,7 +87,7 @@ export function LeadPrimaryAction({
     );
   }
   return (
-    <span className="text-xs text-[var(--color-muted-foreground)]">{t("queue.readOnly")}</span>
+    <span className="text-compact text-[var(--color-muted-foreground)]">{t("queue.readOnly")}</span>
   );
 }
 
@@ -172,7 +172,7 @@ export function LeadSecondaryActions({
 
   if (!hasSecondaryAction(actions)) {
     return (
-      <span className="text-xs text-[var(--color-muted-foreground)]">
+      <span className="text-compact text-[var(--color-muted-foreground)]">
         {t("queue.noAdditionalActions")}
       </span>
     );

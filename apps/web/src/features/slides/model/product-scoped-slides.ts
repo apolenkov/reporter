@@ -47,6 +47,7 @@ function toProductSlide(
   };
   const model = buildSectionSlideModel(section, {
     recordAttribution: buildSlideRecordAttribution(accumulator.sourceSections),
+    productStatus: { status: accumulator.trafficLight, unbackedMark: accumulator.unbackedMark },
     locale,
   });
   return {

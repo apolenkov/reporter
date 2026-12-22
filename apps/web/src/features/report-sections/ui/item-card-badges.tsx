@@ -57,7 +57,7 @@ export function ItemCardBadges({
       {priorityRank != null && (
         <span
           role="img"
-          className="inline-flex w-fit shrink-0 items-center rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-bold tabular-nums"
+          className="inline-flex w-fit shrink-0 items-center rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-bold"
           style={{
             background: "var(--color-brand-gold)",
             color: "var(--color-foreground)",

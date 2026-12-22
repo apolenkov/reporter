@@ -91,7 +91,7 @@ function SetupWorkflow({
           </span>
           <span className="min-w-0">
             <span className="block text-[var(--color-foreground)]">{label}</span>
-            <span className="block text-xs">{detail}</span>
+            <span className="block text-compact">{detail}</span>
           </span>
         </li>
       ))}

@@ -48,7 +48,7 @@ function GuidedWriteStepBar({
         <h2 className="text-base font-semibold text-[var(--color-foreground)]">
           {t("write.title")}
         </h2>
-        <p className="text-xs text-[var(--color-muted-foreground)]">{t("write.hint")}</p>
+        <p className="text-compact text-[var(--color-muted-foreground)]">{t("write.hint")}</p>
       </div>
       <Button type="button" disabled={disabled} onClick={onContinueToPreview}>
         {t("write.continue")}

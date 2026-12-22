@@ -134,7 +134,7 @@ function DashboardNextPageIssue({
         type="button"
         disabled={isRetrying}
         onClick={onRetry}
-        className="rounded-[var(--radius-pill)] border border-current px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 disabled:opacity-50"
+        className="rounded-[var(--radius-pill)] border border-current px-3 py-1.5 text-compact font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 disabled:opacity-50"
       >
         {isRetrying ? t("reopen.retrying") : tc("actions.retry")}
       </button>

@@ -62,6 +62,37 @@ describe("weeklyReportReadModelSchema", () => {
     ).toBe(true);
   });
 
+  it("reads an answer of the earlier rule: its red call-out is a red mark unless a blocker explains it", () => {
+    const [lead, coLead] = [uuid(), uuid()];
+    const product = (type: string, productId: string, authorId = lead) => ({
+      type,
+      productId,
+      productName: "CRM Platform",
+      stageName: type === "at_risk" ? null : "Development",
+      authorId,
+      leadName: "Alice Lead",
+      description: "Vendor outage",
+    });
+    const [backed, unbacked, shared] = [uuid(), uuid(), uuid()];
+    const { escalations } = weeklyReportReadModelSchema.parse({
+      ...validWeeklyReport(),
+      escalations: [
+        product("blocked", backed),
+        product("at_risk", backed),
+        product("at_risk", unbacked),
+        product("blocked", shared, coLead),
+        product("at_risk", shared),
+      ],
+    });
+
+    expect(escalations).toEqual([
+      expect.objectContaining({ type: "blocked", productId: backed }),
+      expect.objectContaining({ type: "unbacked_mark", productId: unbacked, mark: "red" }),
+      expect.objectContaining({ type: "blocked", productId: shared, authorId: coLead }),
+      expect.objectContaining({ type: "unbacked_mark", productId: shared, authorId: lead }),
+    ]);
+  });
+
   it("requires a stage for blocked and unresolved-risk escalations", () => {
     const report = {
       ...validWeeklyReport(),
@@ -231,13 +262,12 @@ describe("escalationSchema", () => {
     ).toBe(false);
   });
 
-  it("accepts a product-level at-risk escalation without a stage", () => {
-    expect(
-      escalationSchema.safeParse({
-        ...validEscalation({ type: "at_risk" }),
-        stageName: null,
-      }).success,
-    ).toBe(true);
+  it("accepts a red or yellow mark without a risk and no other color", () => {
+    const { stageName: _stage, description: _text, ...product } = validEscalation();
+    const parse = (mark: string) =>
+      escalationSchema.safeParse({ ...product, type: "unbacked_mark", mark }).success;
+
+    expect([parse("red"), parse("yellow"), parse("green")]).toEqual([true, true, false]);
   });
 
   it.each(["blocked", "unresolved_risk"] as const)(

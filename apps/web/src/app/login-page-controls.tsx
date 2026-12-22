@@ -77,7 +77,7 @@ export function PrimaryCta({ authStub, lastRole, ssoHref }: PrimaryCtaProps): JS
   return (
     <a
       href={primaryCtaHref(authStub, lastRole, ssoHref)}
-      className="flex w-full items-center justify-center gap-2.5 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-4 font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-primary-foreground)] transition-[background-color,opacity,transform] hover:bg-[var(--color-primary)] hover:-translate-y-px active:translate-y-0 active:opacity-90"
+      className="flex w-full items-center justify-center gap-2.5 rounded-[var(--radius-pill)] bg-[var(--color-brand-accent)] px-6 py-4 text-base font-semibold tracking-[-0.01em] text-[var(--color-primary-foreground)] transition-[background-color,opacity,transform] hover:bg-[var(--color-primary)] hover:-translate-y-px active:translate-y-0 active:opacity-90"
       style={{
         minHeight: PRIMARY_CTA_MIN_HEIGHT,
         boxShadow: "var(--shadow-primary-cta)",
@@ -130,7 +130,7 @@ export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps): J
   if (lastRole) {
     return (
       <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint">
-        <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">
+        <p className="text-compact leading-snug text-[var(--color-muted-foreground)]">
           {t.rich("login.lastSession", {
             name: lastRole.name,
             role: tCommon(`roles.${lastRole.role}`),
@@ -146,7 +146,7 @@ export function LastRoleCard({ lastRoleLoaded, lastRole }: LastRoleCardProps): J
   }
   return (
     <div className={STUB_CARD_CLASSNAME} data-testid="role-picker">
-      <p className="text-xs leading-snug text-[var(--color-muted-foreground)]">
+      <p className="text-compact leading-snug text-[var(--color-muted-foreground)]">
         {t("login.signInAsHeading")}
       </p>
       <RoleOptionsList />

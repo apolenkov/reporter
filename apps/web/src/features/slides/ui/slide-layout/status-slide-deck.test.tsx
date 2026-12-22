@@ -315,8 +315,8 @@ describe("StatusSlideDeck — by-product grid article", () => {
   });
 
   it("suppresses the on-track chip when no product carries a status", () => {
-    // Stage-less fixtures derive no product status → the chip has no
-    // denominator and must self-suppress rather than show "0 of 0".
+    // Without a product status the chip has no denominator and must
+    // self-suppress rather than show "0 of 0".
     renderDeck(
       makeSection({
         items: [item(), item({ projectId: "p2", text: "portal item" })],

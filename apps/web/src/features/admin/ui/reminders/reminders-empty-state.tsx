@@ -47,7 +47,7 @@ export function RemindersEmptyState({
           <p className="text-sm font-medium text-[var(--color-foreground)]">
             {t("reminders.empty.title")}
           </p>
-          <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+          <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
             {t("reminders.empty.description")}
           </p>
           <button

@@ -48,7 +48,10 @@ export function ReviewVerdictBand({
         </span>
       ) : null}
       {actionable.length === 0 ? (
-        <p role="status" className="px-2.5 py-1.5 text-xs text-[var(--color-muted-foreground)]">
+        <p
+          role="status"
+          className="px-2.5 py-1.5 text-compact text-[var(--color-muted-foreground)]"
+        >
           {t("review.verdict.noSubmitted")}
         </p>
       ) : null}
@@ -63,12 +66,12 @@ export function ReviewVerdictBand({
                 <button
                   type="button"
                   onClick={() => onNavigateSection(section.reportSectionId)}
-                  className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] text-left text-[13px] font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                  className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] text-left text-compact font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
                 >
                   {section.authorName}
                 </button>
               ) : (
-                <span className="truncate text-[13px] font-semibold text-[var(--color-foreground)]">
+                <span className="truncate text-compact font-semibold text-[var(--color-foreground)]">
                   {section.authorName}
                 </span>
               )}

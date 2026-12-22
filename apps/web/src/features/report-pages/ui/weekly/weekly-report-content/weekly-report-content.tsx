@@ -112,7 +112,7 @@ function SectionsToolbar({
   const t = useTranslations("headReports");
   return (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h2 className="font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
+      <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
         {t("content.sectionsTitle")}
       </h2>
       {reviewEnabled ? (

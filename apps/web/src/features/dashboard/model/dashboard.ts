@@ -47,24 +47,22 @@ export type MappedWeeklyDashboard = Pick<MappedDashboard, "kpi" | "blockedAtRisk
 
 export type MappedReviewDashboard = Pick<MappedDashboard, "leads" | "pendingLeads">;
 
+// The list holds recorded risks only. A mark without a risk is a note on the
+// product's card here and a separate number in the KPI card.
 function mapBlockedAtRisk(
   weeklyReport: WeeklyReportReadModel,
   locale: AppLocale,
 ): readonly BlockedAtRiskItem[] {
-  const flaggedRedProducts = new Set(
-    weeklyReport.escalations.filter((e) => e.type === "at_risk").map((e) => e.productId),
+  const marks = new Map(
+    weeklyReport.escalations.flatMap((e) =>
+      e.type === "unbacked_mark" ? [[e.productId, e.mark] as const] : [],
+    ),
   );
-  const stageKeyedProducts = new Set(
-    weeklyReport.escalations
-      .filter((e) => e.type === "blocked" || e.type === "unresolved_risk")
-      .map((e) => e.productId),
-  );
-  return weeklyReport.escalations
-    .filter((e) => e.type !== "at_risk" || !stageKeyedProducts.has(e.productId))
-    .map((e) => ({
-      ...escalationToBlockedItem(e, locale),
-      ...(flaggedRedProducts.has(e.productId) ? { productFlaggedRed: true } : {}),
-    }));
+  return weeklyReport.escalations.flatMap((e) => {
+    if (e.type === "unbacked_mark") return [];
+    const unbackedMark = marks.get(e.productId);
+    return [{ ...escalationToBlockedItem(e, locale), ...(unbackedMark ? { unbackedMark } : {}) }];
+  });
 }
 
 export function mapWeeklyDashboardData({

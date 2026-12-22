@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { requirePublishedSnapshot } from "@weeklyreport/report-persistence";
 import {
+  deriveStageStatus,
   initialsFromName,
   itemWorkflowStatusSchema,
   type PublishedReportSectionReadModel,
@@ -12,7 +13,7 @@ import {
 import type { CrossAuthorSectionRow, CrossAuthorStatusRow } from "../../domain/lead-form-shared";
 import {
   buildCrossAuthorStatusRows,
-  deriveForeignStageStatus,
+  foreignCoveringRisks,
   indexForeignSections,
 } from "./lead-form-cross-author.derive.js";
 import {
@@ -50,15 +51,17 @@ function frozenStageStatus(
   project: PublishedReportSectionReadModel["projects"][number],
   stage: PublishedReportSectionReadModel["projects"][number]["ownedStages"][number],
 ) {
-  return deriveForeignStageStatus(
-    stage.stageName,
-    project.projectId,
-    section.risks.map((risk) => ({
-      projectId: risk.projectId ?? null,
-      severity: riskSeveritySchema.parse(risk.severity),
-      stageNames: [...risk.stageNames],
-    })),
-    stage.status ?? null,
+  return deriveStageStatus(
+    stage.status,
+    foreignCoveringRisks(
+      stage.stageName,
+      project.projectId,
+      section.risks.map((risk) => ({
+        projectId: risk.projectId ?? null,
+        severity: risk.severity,
+        stageNames: [...risk.stageNames],
+      })),
+    ),
   );
 }
 

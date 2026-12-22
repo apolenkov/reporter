@@ -60,7 +60,7 @@ describe("buildCrossAuthorStageMap", () => {
 
   it("trusts the server-derived traffic directly (red → blocked, yellow → at-risk)", () => {
     // The server already risk-derives ca.stages[].status
-    // (deriveForeignStageStatus). The mapper must NOT re-derive it: a server
+    // (deriveStageStatus). The mapper must NOT re-derive it: a server
     // `red` is a covering blocked risk and must stay blocked, not collapse to
     // on-track. Re-deriving here would make the foreign chip green while
     // product health reads red — a self-contradictory screen.

@@ -118,7 +118,7 @@ function PausedReasonNote({ reason }: { readonly reason: string | null | undefin
   if (reason == null || reason.trim().length === 0) return null;
   return (
     <p
-      className="mt-1 line-clamp-2 shrink-0 text-xs italic text-[var(--color-muted-foreground)]"
+      className="mt-1 line-clamp-2 shrink-0 text-compact italic text-[var(--color-muted-foreground)]"
       title={reason}
     >
       {t("ed.pn2", { reason })}

@@ -278,7 +278,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
 
   .overview-edit-cue > span {
     visibility: hidden;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
   }
 
   .overview-record-detail-action {

@@ -33,6 +33,20 @@ describe("PrintProductSection — status label/color pins", () => {
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveStyle({ backgroundColor: color });
   });
+
+  it.each([
+    ["en", "Marked red, no blocker recorded"],
+    ["ru", "Отмечен красным, блокер не указан"],
+  ] as const)("says beside the status that a red mark has no blocker, in %s", (locale, note) => {
+    render(
+      <PrintProductSection
+        report={{ ...makeReport("on-track"), unbackedMark: "red" }}
+        locale={locale}
+      />,
+    );
+
+    expect(screen.getByText(note)).toBeVisible();
+  });
 });
 
 describe("PrintProductSection — needs-attention severity is not invented", () => {

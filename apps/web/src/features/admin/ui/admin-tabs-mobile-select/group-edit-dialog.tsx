@@ -103,7 +103,7 @@ function GroupLeaderField({
         ))}
       </select>
       {headCandidates.length === 0 && (
-        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+        <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">
           {t("groups.noHeadCandidates")}
         </p>
       )}
@@ -134,7 +134,7 @@ function GroupArchivedField({
           <span className="font-medium text-[var(--color-foreground)]">
             {t("groups.fieldArchived")}
           </span>
-          <span className="mt-0.5 block text-xs text-[var(--color-muted-foreground)]">
+          <span className="mt-0.5 block text-compact text-[var(--color-muted-foreground)]">
             {canArchive ? t("groups.archivedHintCan") : t("groups.archivedHintLast")}
           </span>
         </span>
@@ -219,7 +219,7 @@ export function GroupEditDialog(props: GroupEditDialogProps): JSX.Element {
           if (!isSaving && props.canSave) props.onSave();
         }}
       >
-        <h3 className="shrink-0 font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]">
+        <h3 className="shrink-0 text-lg font-semibold text-[var(--color-foreground)]">
           {dialogTitle}
         </h3>
         <GroupFormFields

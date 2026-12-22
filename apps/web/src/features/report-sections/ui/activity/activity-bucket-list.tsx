@@ -58,7 +58,7 @@ function BucketHeading({
     <div className="mb-2 flex items-center gap-2">
       <span
         data-testid={`bucket-label-${bucket}`}
-        className="font-[family-name:var(--font-sans)] text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-foreground)]"
+        className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--color-muted-foreground)]"
       >
         {label}
       </span>

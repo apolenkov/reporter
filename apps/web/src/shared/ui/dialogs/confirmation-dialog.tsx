@@ -70,7 +70,7 @@ function DialogActions({
         type="button"
         onClick={onClose}
         disabled={isPending}
-        className="btn-press inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-muted)] bg-transparent px-4 py-2 font-[family-name:var(--font-sans)] text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-press inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-muted)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {cancelLabel}
       </button>
@@ -80,7 +80,7 @@ function DialogActions({
         onClick={onConfirm}
         disabled={isPending || confirmDisabled}
         aria-busy={isPending || undefined}
-        className={`btn-press inline-flex items-center justify-center gap-2 max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] px-4 py-2 font-[family-name:var(--font-sans)] text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`btn-press inline-flex items-center justify-center gap-2 max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           isDestructive
             ? "bg-[var(--color-destructive)] text-[var(--color-destructive-foreground)] hover:bg-destructive/90"
             : "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
@@ -110,9 +110,7 @@ function ConfirmationBody({ title, description, children, ...actions }: Confirma
   return (
     <>
       <DialogTitle asChild>
-        <h3 className="font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]">
-          {title}
-        </h3>
+        <h3 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h3>
       </DialogTitle>
       <DialogDescription asChild>
         <div className="mt-2 text-sm text-[var(--color-muted-foreground)]">{description}</div>

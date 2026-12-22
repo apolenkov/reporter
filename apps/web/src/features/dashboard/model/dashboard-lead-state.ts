@@ -5,7 +5,7 @@ import type {
   SubmissionDashboardRow,
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
-import { MS_PER_DAY } from "@weeklyreport/shared";
+import { MS_PER_DAY, productStatusIn } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
 import type { LeadStatus } from "../../report-sections";
@@ -54,8 +54,9 @@ export interface LeadQueueState {
 function trafficLightsForLead(
   section: ReportSectionReadModel | undefined,
 ): readonly TrafficLight[] {
-  return (section?.projects ?? [])
-    .map((product) => product.trafficLight)
+  if (section === undefined) return [];
+  return section.projects
+    .map((product) => productStatusIn(section, product).status)
     .filter((status): status is NonNullable<typeof status> => status !== null)
     .map((status) => {
       const presentation = trafficToStageStatus(status);

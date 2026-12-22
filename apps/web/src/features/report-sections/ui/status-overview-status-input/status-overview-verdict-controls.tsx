@@ -57,7 +57,7 @@ function VerdictButtons({
             disabled={busy}
             id={verdict === "done" ? planOutcomeId(item) : undefined}
             data-plan-outcome={verdict === "done" ? "" : undefined}
-            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-xs font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-compact font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => onChoose(verdict)}
           >
             <VerdictIcon verdict={verdict} />
@@ -145,7 +145,7 @@ export function VerdictRail({
     <div className="order-last w-full min-w-0">
       <VerdictButtons item={item} busy={busy} rail={flow.rail} onChoose={flow.choose} />
       {error === null ? null : (
-        <p role="alert" className="text-xs text-[var(--color-destructive)]">
+        <p role="alert" className="text-compact text-[var(--color-destructive)]">
           {error}
         </p>
       )}

@@ -27,14 +27,14 @@ export function BoardColumnHeader({
     <div className="mb-3 flex min-w-0 items-center gap-2">
       {/* The label consumes remaining width; gap-2 keeps minimum separation
           from the fixed-size Add button. */}
-      <div className="min-w-0 flex-1 truncate font-[family-name:var(--font-sans)] text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-foreground)]">
+      <div className="min-w-0 flex-1 truncate text-xs font-bold uppercase tracking-[0.1em] text-[var(--color-muted-foreground)]">
         {col.productName}
       </div>
       {showAdd && (
         <button
           type="button"
           // Mobile keeps the 44px tap-target for a11y; md+ compacts to 28px.
-          className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[28px] flex-shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[color-mix(in_srgb,var(--color-brand-accent)_18%,transparent)] bg-[color-mix(in_srgb,var(--color-brand-accent)_8%,transparent)] px-3 py-1.5 md:px-2.5 md:py-0.5 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:border-[color-mix(in_srgb,var(--color-brand-accent)_28%,transparent)] hover:bg-[var(--color-success)]"
+          className="btn-press inline-flex min-h-[var(--touch-target-min)] md:min-h-[28px] flex-shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[color-mix(in_srgb,var(--color-brand-accent)_18%,transparent)] bg-[color-mix(in_srgb,var(--color-brand-accent)_8%,transparent)] px-3 py-1.5 md:px-2.5 md:py-0.5 text-compact font-semibold text-[var(--color-primary)] transition-colors hover:border-[color-mix(in_srgb,var(--color-brand-accent)_28%,transparent)] hover:bg-[var(--color-success)]"
           onClick={() =>
             onAdd(
               col.parent.kind === "activity"

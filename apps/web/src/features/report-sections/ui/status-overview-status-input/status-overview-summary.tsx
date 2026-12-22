@@ -7,6 +7,7 @@ import {
   statusLabel,
   statusToneClassName,
 } from "../../../../shared/lib/status/status-presentation";
+import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import { healthLocations, type OpenHealthDetail } from "../overview-week-grid/report-health-pulse";
@@ -60,7 +61,7 @@ function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-1 text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+          className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-1 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
         >
           {expanded ? t("sh.shf") : t("sh.sha", { count: unit.stages.length })}
         </button>
@@ -154,6 +155,7 @@ export function StatusOverviewUnitSummary({
       ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <StatusBadge unit={health ? { ...unit, status: health.status } : unit} />
+        <UnbackedMarkNote mark={unit.unbackedMark} />
         {unit.historical ? (
           <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
             {t("sh.hi")}

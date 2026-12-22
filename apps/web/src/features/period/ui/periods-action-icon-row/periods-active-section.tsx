@@ -70,7 +70,7 @@ export function PeriodsActiveSection({
       <header className="flex items-baseline justify-between">
         <h3
           id="periods-active-heading"
-          className="font-[family-name:var(--font-sans)] text-base font-semibold text-[var(--color-foreground)]"
+          className="text-base font-semibold text-[var(--color-foreground)]"
         >
           {t("active.heading")}
         </h3>

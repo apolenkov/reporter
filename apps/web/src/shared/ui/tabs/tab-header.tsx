@@ -31,7 +31,7 @@ export function TabHeader({
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="section-title">{title}</h2>
           {count !== undefined && count !== null ? (
-            <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 font-[family-name:var(--font-sans)] text-[12px] font-semibold tabular-nums text-[var(--color-muted-foreground)]">
+            <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)]">
               {count}
             </span>
           ) : null}
@@ -95,7 +95,9 @@ export function TabSearch({
 /** Small caption shared by labelled header fields. */
 export function FieldCaption({ children }: { readonly children: ReactNode }): JSX.Element {
   return (
-    <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">{children}</span>
+    <span className="text-compact font-semibold text-[var(--color-muted-foreground)]">
+      {children}
+    </span>
   );
 }
 

@@ -99,14 +99,14 @@ function ConfigureRemindersLink() {
     <IfRole
       forRole="admin"
       loadingFallback={
-        <span role="status" className="text-xs text-[var(--color-muted-foreground)]">
+        <span role="status" className="text-compact text-[var(--color-muted-foreground)]">
           {t("alert.checkingSettings")}
         </span>
       }
     >
       <Link
         href={`${ADMIN_ROUTE}?tab=reminders`}
-        className="text-xs font-semibold text-[var(--color-brand-accent)] underline-offset-4 hover:underline"
+        className="text-compact font-semibold text-[var(--color-brand-accent)] underline-offset-4 hover:underline"
       >
         {t("alert.configureReminders")}
       </Link>
@@ -148,7 +148,7 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
         }}
         disabled={dispatchMut.isPending || ruleId === null}
         aria-busy={dispatchMut.isPending}
-        className="btn-press ml-auto inline-flex min-h-[36px] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-3.5 py-1.5 font-[family-name:var(--font-sans)] text-[13px] font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-press ml-auto inline-flex min-h-[36px] items-center rounded-[var(--radius-pill)] border border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)] px-3.5 py-1.5 text-compact font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         title={ruleId ? undefined : t("alert.ruleRequired")}
       >
         {dispatchMut.isPending ? t("alert.requesting") : t("alert.sendReminder")}

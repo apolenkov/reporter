@@ -31,9 +31,7 @@ export function UserEditDialogShell({
       ariaLabel={ariaLabel}
       testId="crud-sheet"
     >
-      <h3 className="pr-10 font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]">
-        {title}
-      </h3>
+      <h3 className="pr-10 text-lg font-semibold text-[var(--color-foreground)]">{title}</h3>
       {children}
       {/* R91: a visible dismiss target besides Cancel and Escape; last in DOM
           order so initial focus still lands on the first field. */}

@@ -29,9 +29,7 @@ function metric(
       {t.rich(`header.${key}`, {
         count,
         num: (chunks) => (
-          <span className="text-sm font-bold tabular-nums text-[var(--color-foreground)]">
-            {chunks}
-          </span>
+          <span className="text-sm font-bold text-[var(--color-foreground)]">{chunks}</span>
         ),
       })}
     </span>

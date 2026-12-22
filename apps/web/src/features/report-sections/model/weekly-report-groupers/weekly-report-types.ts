@@ -4,6 +4,7 @@ import type {
   ItemOutcomeEvent,
   ItemResolution,
   RecordCommentView,
+  UnbackedMark,
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
 
@@ -20,6 +21,8 @@ export interface WeeklyPortfolioProduct {
   statusLabel: string;
   // What submitted sections alone say, when drafts change the shown status.
   draftNote?: string;
+  // An author's red or yellow mark that no risk explains; not a status.
+  unbackedMark?: UnbackedMark;
   leads: string;
   currentWeekCount: number;
   nextWeekCount: number;
@@ -86,7 +89,7 @@ export type ProductAttention =
     };
 
 interface WeeklyProductReportFields {
-  readonly hasOwnRedProductSignal?: boolean;
+  unbackedMark?: UnbackedMark;
   id: string;
   authorIds: string[];
   initials: string;
@@ -108,6 +111,7 @@ export interface LeadOverviewRow {
   id: string;
   name: string;
   worstStatus: WeeklyProductStatus;
+  markedProductIds: readonly string[];
   currentCount: number;
   nextCount: number;
   riskCount: number;

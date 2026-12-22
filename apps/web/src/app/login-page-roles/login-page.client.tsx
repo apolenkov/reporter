@@ -132,14 +132,14 @@ function SignInPanel({
   return (
     <div className="relative flex w-full flex-col items-center justify-center bg-[var(--color-card)] px-6 sm:px-10 lg:w-[480px] lg:flex-none">
       <div className="w-full max-w-[320px] text-center">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-tight tracking-[-0.02em] lg:sr-only">
+        <h1 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] lg:sr-only">
           {t("brand.name")}
         </h1>
-        <p className="mb-8 mt-2 text-[15px] lg:hidden text-[var(--color-muted-foreground)]">
+        <p className="mb-8 mt-2 text-base lg:hidden text-[var(--color-muted-foreground)]">
           {t("login.subtitle")}
         </p>
 
-        <h2 className="mb-5 font-[family-name:var(--font-display)] text-xl font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
+        <h2 className="mb-5 font-display text-xl font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
           {t("login.heading")}
         </h2>
 
@@ -156,7 +156,7 @@ function SignInPanel({
         )}
 
         <div
-          className="mt-6 flex min-h-8 items-start justify-center text-xs leading-4 tracking-[0.02em] text-[var(--color-muted-foreground)]"
+          className="mt-6 flex min-h-8 items-start justify-center text-compact leading-4 tracking-[0.02em] text-[var(--color-muted-foreground)]"
           data-testid="last-role-status"
         >
           <LastRoleStatus lastRole={lastRole} lastRoleLoaded={lastRoleLoaded} />

@@ -47,7 +47,7 @@ export function RecordCommentComposer({
       }}
     >
       <textarea
-        className="min-h-[52px] w-full resize-y rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1.5 text-[12.5px] text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
+        className="min-h-[52px] w-full resize-y rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1.5 text-sm text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)]"
         placeholder={t("review.comments.placeholder")}
         name="review-comment"
         autoComplete="off"
@@ -60,7 +60,7 @@ export function RecordCommentComposer({
           .filter(Boolean)
           .join(" ")}
       />
-      <div className="flex items-start justify-between gap-2 text-xs">
+      <div className="flex items-start justify-between gap-2 text-compact">
         <div className="flex flex-col gap-0.5">
           <p className="text-[var(--color-muted-foreground)]">
             {t("review.comments.upTo", { max: REVIEW_COMMENT_MAX_LENGTH })}
@@ -78,7 +78,7 @@ export function RecordCommentComposer({
       <div className="flex justify-end">
         <button
           type="submit"
-          className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-3 py-1 text-[12px] font-semibold text-[var(--color-primary-foreground)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-press inline-flex items-center max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-3 py-1 text-compact font-semibold text-[var(--color-primary-foreground)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
           disabled={submitDisabled}
           aria-busy={isPending || undefined}
           aria-label={isPending ? undefined : submitLabel}

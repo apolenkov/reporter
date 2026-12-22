@@ -53,7 +53,7 @@ function DashboardHeader({
         <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
           {t("header.title")}
         </h1>
-        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+        <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">
           {weekLabel
             ? t("header.periodOrg", { weekLabel, organizationName })
             : t("header.loadingPeriod")}

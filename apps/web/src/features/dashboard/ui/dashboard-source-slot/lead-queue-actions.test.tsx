@@ -39,6 +39,7 @@ function lead(actions: LeadInfo["actions"]): LeadInfo {
     reviewState: "none",
     reviewLabel: "Not reviewed",
     attentionLabel: "No signal",
+    markedProducts: [],
     actions,
     priority: "active",
   };

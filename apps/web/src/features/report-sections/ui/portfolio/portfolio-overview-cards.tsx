@@ -6,6 +6,7 @@ import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
+import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import type {
   LeadOverviewRow,
   WeeklyPortfolioProduct,
@@ -46,12 +47,12 @@ const PRODUCT_CARD_BASE =
 const PRODUCT_CARD_EMPTY = "cursor-default text-[var(--color-muted-foreground)]";
 const PRODUCT_CARD_INTERACTIVE = "cursor-pointer hover:shadow-[var(--shadow-portfolio-card-hover)]";
 const PRODUCT_CHEVRON_BASE =
-  "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-card)_55%,transparent)] text-[13px] font-semibold text-[var(--color-primary)] shadow-sm transition-opacity";
+  "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-card)_55%,transparent)] text-compact font-semibold text-[var(--color-primary)] shadow-sm transition-opacity";
 // R60: keep the jump affordance visible without hover — a reveal-on-hover-only
 // chevron leaves touch/keyboard users guessing that tiles are actionable.
 const PRODUCT_CHEVRON_REVEAL = "opacity-60 group-hover:opacity-100 group-focus-visible:opacity-100";
 const STATUS_BADGE_CLASS =
-  "flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[9px] font-bold";
+  "flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold";
 
 function statusBadgeStyle(status: WeeklyProductStatus): CSSProperties {
   return {
@@ -79,6 +80,7 @@ export function LeadOverviewCard({
 }): JSX.Element {
   const locale = useAppLocale();
   const t = useTranslations("headReports");
+  const tc = useTranslations("common");
   return (
     <button
       type="button"
@@ -99,6 +101,11 @@ export function LeadOverviewCard({
         <span className="block text-xs text-[var(--color-muted-foreground)]">
           {statusLabel(lead.worstStatus, "screen", locale)}
         </span>
+        {lead.markedProductIds.length > 0 ? (
+          <span className="block text-xs font-medium text-[var(--color-foreground)]">
+            {tc("statuses.markedCount", { count: lead.markedProductIds.length })}
+          </span>
+        ) : null}
         <span className="text-xs text-[var(--color-muted-foreground)]">
           {t("portfolio.cardCounts", {
             current: lead.currentCount,
@@ -128,6 +135,7 @@ function ProductCardBody({
       <span className="block text-xs text-[var(--color-muted-foreground)]">
         {isEmpty ? t("portfolio.noUpdates") : product.statusLabel}
       </span>
+      <UnbackedMarkNote mark={product.unbackedMark} />
       {!isEmpty && product.draftNote ? (
         <span className="block text-xs font-medium text-[var(--color-foreground)]">
           {product.draftNote}

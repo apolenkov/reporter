@@ -126,7 +126,8 @@ describe("sectionToDraftPayload", () => {
       }),
     );
 
-    expect(payload.projectStatuses).toEqual([{ projectId: PROJECT_ID, status: "yellow" }]);
+    // The product status is derived; the stage keeps the author's own mark.
+    expect(payload.projectStatuses).toEqual([{ projectId: PROJECT_ID, status: "green" }]);
     expect(payload.stageStatuses).toEqual([
       {
         projectId: PROJECT_ID,

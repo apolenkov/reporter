@@ -15,7 +15,6 @@ vi.mock("next-intl/server", () => ({
   getLocale: vi.fn(),
 }));
 vi.mock("next/font/google", () => ({
-  Literata: () => ({ variable: "font-literata" }),
   Onest: () => ({ variable: "font-onest" }),
 }));
 // Stub client-only components that would fail in a jsdom render of the
@@ -125,9 +124,9 @@ describe("RootLayout metadata, fonts, and inline-script safety", () => {
     expect(doc.querySelectorAll("script")).toHaveLength(0);
   });
 
-  it("applies self-hosted font variables without Google stylesheet links", async () => {
+  it("applies only the self-hosted interface font without Google stylesheet links", async () => {
     const doc = await renderLayout();
-    expect(doc.documentElement.className.split(" ")).toEqual(["font-literata", "font-onest"]);
+    expect(doc.documentElement.className.split(" ")).toEqual(["font-onest"]);
     expect(doc.querySelector('link[href*="fonts.googleapis.com"]')).toBeNull();
     expect(doc.querySelector('link[href*="fonts.gstatic.com"]')).toBeNull();
   });

@@ -42,7 +42,7 @@ function DefaultTimezoneField({
           </optgroup>
         ))}
       </select>
-      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+      <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">
         {t("reminders.settings.timezoneHint")}
       </p>
     </div>

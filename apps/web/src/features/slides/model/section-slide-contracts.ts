@@ -1,4 +1,9 @@
-import type { DbRole, ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
+import type {
+  DbRole,
+  ReportSectionReadModel,
+  TrafficLightStatus,
+  UnbackedMark,
+} from "@weeklyreport/shared";
 
 import type { SlideGridModel } from "./slide-grid-authors/slide-grid-model";
 
@@ -29,6 +34,8 @@ export interface SlideProduct {
   readonly id: string;
   readonly name: string;
   readonly status: SlideStageStatus;
+  // The section's own mark that no complete risk explains.
+  readonly unbackedMark?: UnbackedMark | null;
   readonly stages: SlideStage[];
   readonly currentItems: string[];
   readonly nextItems: string[];

@@ -100,7 +100,7 @@ export function StageMultiSelect({
       aria-describedby={error ? `${helperId} ${errorId}` : helperId}
       aria-invalid={error ? "true" : "false"}
     >
-      <legend className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]">
+      <legend className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]">
         {t("sh.st")}
       </legend>
       <StageHelperText id={helperId} t={t} />
@@ -113,7 +113,7 @@ export function StageMultiSelect({
         />
       )}
       {error && (
-        <p id={errorId} role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
+        <p id={errorId} role="alert" className="mt-1 text-compact text-[var(--color-destructive)]">
           {error}
         </p>
       )}
@@ -123,7 +123,7 @@ export function StageMultiSelect({
 
 function StageHelperText({ id, t }: { readonly id: string; t: AppTranslator<"leadOverview"> }) {
   return (
-    <p id={id} className="mb-2 text-xs text-[var(--color-muted-foreground)]">
+    <p id={id} className="mb-2 text-compact text-[var(--color-muted-foreground)]">
       {t("ss.h")}
     </p>
   );
@@ -135,7 +135,7 @@ function StageScopeBanner({ text }: { readonly text: string }) {
       data-testid="stage-scope-banner"
       role="status"
       aria-live="polite"
-      className="mb-2 flex w-full items-center gap-2 rounded-md border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-3 py-2 text-xs text-[var(--color-status-at-risk-fg)]"
+      className="mb-2 flex w-full items-center gap-2 rounded-md border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-3 py-2 text-compact text-[var(--color-status-at-risk-fg)]"
     >
       <AlertTriangleIcon />
       <span>{text}</span>
@@ -146,7 +146,7 @@ function StageScopeBanner({ text }: { readonly text: string }) {
 // Saved names the lead can no longer assign: the record keeps them, so they are
 // visible and removable here instead of silently disappearing from the dialog.
 const UNASSIGNED_STAGE_CHIP_CLASS =
-  "inline-flex min-h-[var(--touch-target-min)] max-w-full items-center gap-2 rounded-[var(--radius-pill)] border border-dashed border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-status-at-risk-fg)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
+  "inline-flex min-h-[var(--touch-target-min)] max-w-full items-center gap-2 rounded-[var(--radius-pill)] border border-dashed border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] px-3 py-1 text-compact font-semibold text-[var(--color-status-at-risk-fg)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
 
 function UnassignedStageChips({
   stages,
@@ -201,9 +201,9 @@ function StageChoices({
   }
   if (singleStage) {
     return (
-      <div className="inline-flex min-h-[34px] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] px-3 py-1 text-xs font-semibold text-[var(--color-muted-foreground)]">
+      <div className="inline-flex min-h-[34px] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] px-3 py-1 text-compact font-semibold text-[var(--color-muted-foreground)]">
         {stageDisplayName(singleStage, locale)}
-        <span className="ml-2 text-xs font-medium">{t("ss.aa")}</span>
+        <span className="ml-2 text-compact font-medium">{t("ss.aa")}</span>
       </div>
     );
   }
@@ -217,7 +217,7 @@ function StageChoices({
 }
 
 const STAGE_CHOICE_CLASS =
-  "inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] border px-3 py-1 text-xs font-semibold transition-colors";
+  "inline-flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] border px-3 py-1 text-compact font-semibold transition-colors";
 const STAGE_CHOICE_CHECKED_CLASS =
   "border-[var(--color-brand-accent)] bg-[var(--color-success)] text-[var(--color-primary)]";
 const STAGE_CHOICE_UNCHECKED_CLASS =

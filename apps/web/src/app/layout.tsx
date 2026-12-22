@@ -1,7 +1,7 @@
 import "../styles/app.css";
 
 import type { Metadata } from "next";
-import { Literata, Onest } from "next/font/google";
+import { Onest } from "next/font/google";
 import { getLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
@@ -19,13 +19,6 @@ type RootLayoutProps = Readonly<{
   children: ReactNode;
 }>;
 
-// Literata is a warm serif with Cyrillic and Latin subsets; Fraunces ships
-// latin/latin-ext/vietnamese only, so Russian headings would fall back.
-const literata = Literata({
-  display: "swap",
-  subsets: ["cyrillic", "latin"],
-  variable: "--font-literata",
-});
 const onest = Onest({
   display: "swap",
   subsets: ["cyrillic", "latin"],
@@ -48,11 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: RootLayoutProps): Promise<JSX.Element> {
   const locale = resolveLocale(await getLocale());
   return (
-    <html
-      lang={locale}
-      suppressHydrationWarning
-      className={`${literata.variable} ${onest.variable}`}
-    >
+    <html lang={locale} suppressHydrationWarning className={onest.variable}>
       <body className="min-h-svh bg-background font-sans antialiased tracking-[-0.01em]">
         <I18nProvider initialLocale={locale}>
           <SkipToContentLink />

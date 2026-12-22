@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatRelativePast } from "../../../../shared/lib/format/format-date";
+import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import type { LeadInfo } from "../../model/dashboard";
 import { LeadSecondaryActions } from "./lead-queue-actions";
 
@@ -32,7 +33,7 @@ function LeadCountGrid({ lead }: { readonly lead: LeadInfo }) {
           <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
             {t(field.key)}
           </dt>
-          <dd className="mt-1 text-sm font-semibold tabular-nums text-[var(--color-foreground)]">
+          <dd className="mt-1 text-sm font-semibold text-[var(--color-foreground)]">
             {field.get(lead)}
           </dd>
         </div>
@@ -77,6 +78,26 @@ function LeadQueueFacts({ lead }: { readonly lead: LeadInfo }) {
   );
 }
 
+function MarkedProductList({ products }: { readonly products: LeadInfo["markedProducts"] }) {
+  const tc = useTranslations("common");
+  if (products.length === 0) return null;
+  return (
+    <ul
+      aria-label={tc("statuses.markedCount", { count: products.length })}
+      className="mt-4 grid gap-2 text-sm sm:grid-cols-2"
+    >
+      {products.map(({ id, name, mark }) => (
+        <li key={id} className="min-w-0">
+          <span className="block break-words font-medium text-[var(--color-foreground)]">
+            {name}
+          </span>
+          <UnbackedMarkNote mark={mark} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function LeadQueueDetail({
   lead,
   reportId,
@@ -92,6 +113,7 @@ export function LeadQueueDetail({
     <div id={detailId} className="border-t border-[var(--color-border)] px-3 py-4 sm:px-4">
       <LeadCountGrid lead={lead} />
       <LeadQueueFacts lead={lead} />
+      <MarkedProductList products={lead.markedProducts} />
 
       <div className="mt-4">
         <LeadSecondaryActions lead={lead} reportId={reportId} onMutated={onMutated} />

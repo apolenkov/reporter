@@ -4,14 +4,14 @@ import type {
   RiskSeverity,
   TrafficLightStatus,
 } from "@weeklyreport/shared";
-import { shortNameFromName, STAGE_NAMES } from "@weeklyreport/shared";
+import { deriveStageStatus, shortNameFromName, STAGE_NAMES } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import {
   formatPeriodRangeWithYear,
   formatWeekLabel,
 } from "../../../../shared/lib/format/format-date";
-import { deriveEffectiveStageStatus } from "../../../../shared/lib/status/stage-status";
+import { hasCompleteRiskDetails } from "../alarms/risk-completeness";
 import { riskCoversStage } from "../stage-ownership/stage-tags";
 import { trafficToStageStatus } from "../status-overview-next-step/traffic-light";
 import type { Product, ReportPeriod, StageAssignment } from "../status-overview-next-step/types";
@@ -45,6 +45,8 @@ interface OwnedStageInput {
 interface StageRisk {
   stageNames?: readonly string[] | undefined;
   severity: RiskSeverity;
+  impact: string | null;
+  mitigation: string | null;
 }
 
 // Preserve raw empty for untouched stages; only covered stages derive a risk
@@ -55,15 +57,16 @@ function deriveOwnedStageRow(
   ownerLabel: string,
   risks: readonly StageRisk[],
 ): LeadStageAssignment {
-  const explicit = trafficToStageStatus(ownedStage.status ?? null);
   return {
     stageName,
     status:
-      explicit === "empty"
+      ownedStage.status == null
         ? "empty"
-        : deriveEffectiveStageStatus(
-            explicit,
-            risks.filter((r) => riskCoversStage(r, stageName)),
+        : trafficToStageStatus(
+            deriveStageStatus(
+              ownedStage.status,
+              risks.filter((r) => hasCompleteRiskDetails(r) && riskCoversStage(r, stageName)),
+            ),
           ),
     ownership: "mine" as const,
     // Stage owner labels render the short form (surname + initials); the full name

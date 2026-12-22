@@ -70,7 +70,7 @@ type RiskProseColumnProps = Pick<
 function RiskProseColumn(props: RiskProseColumnProps) {
   const t = useTranslations("leadRecords");
   const detailsLaterHint = (
-    <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">
+    <p className="mb-1 text-compact text-[var(--color-muted-foreground)]">
       {t("review.riskDialog.detailsLaterHint")}
     </p>
   );
@@ -192,7 +192,7 @@ function SeverityChoice({
       >
         {t("review.riskDialog.severity")}
       </span>
-      <p id={hintId} className="mb-1 text-xs text-[var(--color-muted-foreground)]">
+      <p id={hintId} className="mb-1 text-compact text-[var(--color-muted-foreground)]">
         <strong>{t("review.riskCard.atRisk")}</strong>
         {t("review.riskDialog.severityHintAtRisk")}
         <strong>{t("review.riskCard.blocked")}</strong>

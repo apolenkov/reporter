@@ -1,6 +1,5 @@
 import {
   aggregateTrafficLight,
-  asTrafficLight as asTraffic,
   canonicalToTrafficLight,
   isCompleteRisk,
   type RiskSeverity,
@@ -8,15 +7,7 @@ import {
   type TrafficLightStatus,
 } from "@weeklyreport/shared";
 
-export { deriveEffectiveProductStatus } from "@weeklyreport/shared";
-
 type TrafficLight = TrafficLightStatus;
-
-export function aggregateStageTraffic(
-  stages: readonly { status?: string | null | undefined }[],
-): TrafficLight | null {
-  return aggregateTrafficLight(stages.map((stage) => asTraffic(stage.status)));
-}
 
 // Preserve the existing persistence export while shared owns normalization.
 export { asTrafficLight as asTraffic } from "@weeklyreport/shared";

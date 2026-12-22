@@ -124,8 +124,16 @@ export function AccordionSections({
   readonly showNeedsAttention: boolean;
 }): JSX.Element {
   const t = useTranslations("headReports");
+  const isEmpty =
+    !showNeedsAttention &&
+    [report.currentWeek, report.nextWeek, report.risks, report.decisions].every(
+      (records) => records.length === 0,
+    );
   return (
     <div className="space-y-5 border-t border-[var(--color-border-subtle)] px-5 pb-5 pt-4">
+      {isEmpty && (
+        <p className="text-sm text-[var(--color-muted-foreground)]">{t("portfolio.noUpdates")}</p>
+      )}
       {report.currentWeek.length > 0 && (
         <ItemsSection
           title={t("accordion.currentWeek")}

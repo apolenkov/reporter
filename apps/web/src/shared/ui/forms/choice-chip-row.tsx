@@ -48,7 +48,7 @@ export function ChoiceChipRow<T extends string>({
             key={c.value}
             type="button"
             onClick={() => onSelect(c.value)}
-            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-pill)] px-3 py-1 text-xs font-semibold transition-[background-color,border-color,color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none"
+            className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-pill)] px-3 py-1 text-compact font-semibold transition-[background-color,border-color,color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none"
             style={{
               background: selected ? c.bg : "transparent",
               color: selected ? c.color : "var(--color-foreground)",

@@ -119,12 +119,12 @@ export function TimelineEntryLane({
             />
           )}
           {pasteStatus ? (
-            <p role="status" className="mt-1 text-xs font-medium text-[var(--color-primary)]">
+            <p role="status" className="mt-1 text-compact font-medium text-[var(--color-primary)]">
               {pasteStatus}
             </p>
           ) : null}
           {needsCurrentItem && (
-            <p id={requiredHintId} className="mt-1.5 text-xs text-muted-foreground">
+            <p id={requiredHintId} className="mt-1.5 text-compact text-muted-foreground">
               {t("en.rh", { name: unit.name })}
             </p>
           )}
@@ -167,7 +167,7 @@ export function StatusOverviewTimelineFooter({
         {!hidePreviousColumn && <div data-overview-create-lane="previous" />}
         <div
           data-overview-create-lane="current"
-          className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]"
+          className="px-4 py-2 text-compact text-[var(--color-muted-foreground)]"
         >
           {unit.columns.currentWeek.items.length === 0 &&
             unit.columns.priorCommitments.items.length === 0 &&
@@ -175,7 +175,7 @@ export function StatusOverviewTimelineFooter({
         </div>
         <div
           data-overview-create-lane="next"
-          className="px-4 py-2 text-xs text-[var(--color-muted-foreground)]"
+          className="px-4 py-2 text-compact text-[var(--color-muted-foreground)]"
         >
           {unit.columns.nextWeek.items.length === 0 && t("ln.nt")}
         </div>

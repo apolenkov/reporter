@@ -260,6 +260,7 @@ describe("mapCompiledHistoryEntries", () => {
     reopened: false,
     publishedByName: "Head User",
     trafficLights: { green: 2, yellow: 1, red: 0, empty: 0 },
+    markedWithoutRiskCount: 0,
     itemCount: 3,
     riskCount: 1,
     decisionCount: 2,

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service";
 import {
   buildCrossAuthorStatusRows,
-  deriveForeignStageStatus,
+  foreignCoveringRisks,
   indexForeignSections,
 } from "./lead-form-cross-author.derive";
 import { fetchForeignContentSections } from "./lead-form-cross-author.fetch";
@@ -134,111 +134,26 @@ describe("published cross-author frozen projections", () => {
   });
 });
 
-describe("deriveForeignStageStatus", () => {
+describe("foreignCoveringRisks", () => {
   const dev = "Development";
+  const risk = { projectId: PROJECT_1, severity: "blocked", stageNames: [dev] };
 
-  it("returns red when a blocked risk names the stage", () => {
-    expect(
-      deriveForeignStageStatus(
-        dev,
-        PROJECT_1,
-        [{ projectId: PROJECT_1, severity: "blocked", stageNames: [dev] }],
-        null,
-      ),
-    ).toBe("red");
+  it("selects the risks that name the stage of the product", () => {
+    const atRisk = { ...risk, severity: "at-risk" };
+    expect(foreignCoveringRisks(dev, PROJECT_1, [risk, atRisk])).toEqual([risk, atRisk]);
   });
 
-  it("returns yellow for any non-blocked covering severity", () => {
-    expect(
-      deriveForeignStageStatus(
-        dev,
-        PROJECT_1,
-        [{ projectId: PROJECT_1, severity: "at-risk", stageNames: [dev] }],
-        "green",
-      ),
-    ).toBe("yellow");
+  it.each([
+    ["an empty stage set", { ...risk, stageNames: [] }],
+    ["another stage", { ...risk, stageNames: ["Testing"] }],
+    ["another product", { ...risk, projectId: PROJECT_2 }],
+  ])("leaves out a risk with %s", (_reason, other) => {
+    expect(foreignCoveringRisks(dev, PROJECT_1, [other])).toEqual([]);
   });
 
-  it("does not treat an empty product stage set as a wildcard", () => {
-    expect(
-      deriveForeignStageStatus(
-        dev,
-        PROJECT_1,
-        [{ projectId: PROJECT_1, severity: "blocked", stageNames: [] }],
-        "green",
-      ),
-    ).toBe("green");
-  });
-
-  it("blocked wins over at-risk within the named stage set", () => {
-    expect(
-      deriveForeignStageStatus(
-        dev,
-        PROJECT_1,
-        [
-          { projectId: PROJECT_1, severity: "at-risk", stageNames: [dev] },
-          { projectId: PROJECT_1, severity: "blocked", stageNames: [dev] },
-        ],
-        null,
-      ),
-    ).toBe("red");
-  });
-
-  it("ignores a risk whose projectId does not match", () => {
-    expect(
-      deriveForeignStageStatus(
-        dev,
-        PROJECT_1,
-        [{ projectId: PROJECT_2, severity: "blocked", stageNames: [dev] }],
-        "green",
-      ),
-    ).toBe("green");
-  });
-
-  it("ignores a named risk that does not exactly name this stage", () => {
-    expect(
-      deriveForeignStageStatus(
-        dev,
-        PROJECT_1,
-        [
-          {
-            projectId: PROJECT_1,
-            severity: "blocked",
-            stageNames: ["Testing"],
-          },
-        ],
-        null,
-      ),
-    ).toBeNull();
-  });
-
-  it("matches the canonical Development stage name", () => {
-    expect(
-      deriveForeignStageStatus(
-        dev,
-        PROJECT_1,
-        [{ projectId: PROJECT_1, severity: "blocked", stageNames: [dev] }],
-        null,
-      ),
-    ).toBe("red");
-  });
-
-  it("collapses a persisted non-null status to green when no risk covers", () => {
-    expect(deriveForeignStageStatus(dev, PROJECT_1, [], "red")).toBe("green");
-  });
-
-  it("stays null when persisted is null and no risk covers", () => {
-    expect(deriveForeignStageStatus(dev, PROJECT_1, [], null)).toBeNull();
-  });
-
-  it("rejects an unknown covering severity instead of classifying it as at-risk", () => {
+  it("rejects an unknown severity instead of classifying it as at-risk", () => {
     expect(() =>
-      deriveForeignStageStatus(
-        dev,
-        PROJECT_1,
-        [{ projectId: PROJECT_1, severity: "unknown", stageNames: [dev] }],
-        null,
-      ),
+      foreignCoveringRisks(dev, PROJECT_1, [{ ...risk, severity: "unknown" }]),
     ).toThrow();
   });
 });

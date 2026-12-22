@@ -44,14 +44,14 @@ function HeaderLabel({
     <div className="flex items-center gap-3">
       <AlertIcon />
       <span
-        className={`font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] ${
+        className={`text-base font-semibold tracking-[-0.01em] ${
           hasItems ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
         }`}
       >
         {t("escalations.title")}
       </span>
       <span
-        className={`inline-flex items-center rounded-[var(--radius-pill)] px-2.5 py-0.5 font-[family-name:var(--font-sans)] text-[13px] font-semibold tabular-nums ${
+        className={`inline-flex items-center rounded-[var(--radius-pill)] px-2.5 py-0.5 text-compact font-semibold ${
           hasItems
             ? "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]"
             : "bg-[var(--color-muted)] text-[var(--color-muted-foreground)]"

@@ -100,7 +100,7 @@ function LeadRowToggle({
           : t("queue.detailsFor", { name: leadName })
       }
       onClick={onToggle}
-      className={`inline-flex h-[var(--dashboard-action-h)] items-center justify-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-2 text-xs font-semibold text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] ${QUEUE_ACTION_CELL_CLASS}`}
+      className={`inline-flex h-[var(--dashboard-action-h)] items-center justify-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-2 text-compact font-semibold text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] ${QUEUE_ACTION_CELL_CLASS}`}
     >
       {expanded ? t("queue.less") : t("queue.details")}
       <ChevronDown
@@ -136,10 +136,10 @@ function LeadQueueRowSummary({
       <LeadIdentity lead={lead} />
       <LeadStateBadges lead={lead} />
       <div className={QUEUE_META_CLASS}>
-        <span className="min-w-0 text-xs text-[var(--color-muted-foreground)] max-lg:after:ml-2 max-lg:after:content-['·']">
+        <span className="min-w-0 text-compact text-[var(--color-muted-foreground)] max-lg:after:ml-2 max-lg:after:content-['·']">
           {lead.isStale ? t("queue.freshnessWithAttention", { freshness }) : freshness}
         </span>
-        <span className="min-w-0 text-xs font-medium text-[var(--color-foreground)]">
+        <span className="min-w-0 text-compact font-medium text-[var(--color-foreground)]">
           {contentSummary(lead, locale)}
         </span>
       </div>
@@ -221,7 +221,7 @@ function LeadCountBadge({
   return (
     <span
       title={outOfScope ? t("queue.countScopeTitle", { listed, total }) : undefined}
-      className="rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-[var(--color-muted-foreground)]"
+      className="rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-compact font-semibold text-[var(--color-muted-foreground)]"
     >
       {outOfScope
         ? t("queue.countOfTotal", { listed, total })
@@ -243,13 +243,15 @@ export function LeadSummaryTable({
         <div className="flex flex-wrap items-center gap-2">
           <h2
             id="lead-summary-heading"
-            className="font-[family-name:var(--font-sans)] text-base font-semibold text-[var(--color-foreground)]"
+            className="text-base font-semibold text-[var(--color-foreground)]"
           >
             {t("queue.title")}
           </h2>
           <LeadCountBadge listed={leads.length} expected={expectedLeads} />
         </div>
-        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">{t("queue.subtitle")}</p>
+        <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">
+          {t("queue.subtitle")}
+        </p>
       </header>
 
       {leads.length === 0 ? (

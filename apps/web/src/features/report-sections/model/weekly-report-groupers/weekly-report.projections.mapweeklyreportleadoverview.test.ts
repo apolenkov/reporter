@@ -75,6 +75,7 @@ describe("mapWeeklyReportLeadOverview", () => {
       id: "L1",
       name: "Lead One",
       worstStatus: "blocked", // worst-of on-track + blocked
+      markedProductIds: [],
       currentCount: 3, // 2 + 1
       nextCount: 1, // 1 + 0
       riskCount: 1, // 0 + 1

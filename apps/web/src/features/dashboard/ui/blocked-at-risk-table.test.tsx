@@ -139,7 +139,7 @@ describe("BlockedAtRiskTable — grouping by product", () => {
     expect(screen.queryByText("1 issues")).toBeNull();
   });
 
-  it("keeps a red product header when its remaining concrete row is at risk", () => {
+  it("keeps the header at the risk's severity and notes a red mark beside it", () => {
     const item = oneItem[0];
     if (!item) throw new Error("expected blocked fixture");
     render(
@@ -148,7 +148,7 @@ describe("BlockedAtRiskTable — grouping by product", () => {
           {
             ...item,
             severity: "at-risk",
-            productFlaggedRed: true,
+            unbackedMark: "red",
           },
         ]}
       />,
@@ -156,8 +156,8 @@ describe("BlockedAtRiskTable — grouping by product", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
 
-    expect(screen.getByText("At risk")).toBeVisible();
-    expect(screen.getByTestId("product-header-status")).toHaveTextContent("Flagged red");
+    expect(screen.getByTestId("product-header-status")).toHaveTextContent("At risk");
+    expect(screen.getByText("Marked red, no blocker recorded")).toBeVisible();
     expect(screen.queryByText("Blocked")).toBeNull();
   });
 

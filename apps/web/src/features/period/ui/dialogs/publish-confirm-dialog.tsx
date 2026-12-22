@@ -70,9 +70,7 @@ function ReadinessRow({
   return (
     <div className="flex items-baseline justify-between gap-4 py-1">
       <dt>{label}</dt>
-      <dd className="shrink-0 font-semibold tabular-nums text-[var(--color-foreground)]">
-        {children}
-      </dd>
+      <dd className="shrink-0 font-semibold text-[var(--color-foreground)]">{children}</dd>
     </div>
   );
 }
