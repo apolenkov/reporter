@@ -154,7 +154,7 @@ describe("LeadFormPrismaRepository (integration)", () => {
   describe("getCrossAuthors — foreign stage status is risk-derived", () => {
     it("persisted red with no covering risk collapses to green (on-track base)", async () => {
       // Co-lead has a persisted red traffic on Testing but no covering risk.
-      // deriveForeignStageStatus must return 'green' (touched, no risk → green),
+      // deriveStageStatus must return 'green' (touched, no risk → green),
       // which buildCrossAuthorStageMap maps to 'on-track'.
       await seedCoLead(testData.report.id, { persistedTestingStatus: "red" });
 

@@ -85,7 +85,7 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
     ? t("portfolio.countReporters", { count })
     : t("portfolio.countProducts", { count });
   const marked = isLead
-    ? leads.reduce((sum, lead) => sum + lead.markedCount, 0)
+    ? new Set(leads.flatMap((lead) => lead.markedProductIds)).size
     : products.filter((product) => product.unbackedMark !== undefined).length;
   const subtitle = isLead ? t("portfolio.subtitleLead") : t("portfolio.subtitleProduct");
 

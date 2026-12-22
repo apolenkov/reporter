@@ -111,7 +111,7 @@ export interface LeadOverviewRow {
   id: string;
   name: string;
   worstStatus: WeeklyProductStatus;
-  markedCount: number;
+  markedProductIds: readonly string[];
   currentCount: number;
   nextCount: number;
   riskCount: number;

@@ -202,11 +202,15 @@ describe("ArchivePrismaRepository (integration)", () => {
         stageId: stage.id,
       },
     });
-    await prisma.projectStatus.create({
+    await prisma.risk.create({
       data: {
         reportSectionId: testData.section.id,
         projectId: testData.project.id,
-        status: "yellow",
+        risk: "Vendor delay",
+        impact: "Release delay",
+        mitigation: "Second vendor",
+        severity: "at-risk",
+        stageNames: ["Development"],
       },
     });
 
@@ -308,11 +312,15 @@ describe("ArchivePrismaRepository (integration)", () => {
         stageId: stage.id,
       },
     });
-    await prisma.projectStatus.create({
+    await prisma.risk.create({
       data: {
         reportSectionId: testData.section.id,
         projectId: testData.project.id,
-        status: "yellow",
+        risk: "Vendor delay",
+        impact: "Release delay",
+        mitigation: "Second vendor",
+        severity: "at-risk",
+        stageNames: ["Development"],
       },
     });
     const item = await prisma.item.create({

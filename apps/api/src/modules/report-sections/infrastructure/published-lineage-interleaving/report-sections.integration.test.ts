@@ -237,7 +237,8 @@ describe("ReportSectionsPrismaRepository (integration)", () => {
         status: "yellow",
       }),
     ]);
-    expect(project.trafficLight).toBe("yellow");
+    // The mark is kept as entered; without a risk it raises no alarm.
+    expect(project.trafficLight).toBe("green");
   });
 
   it("saveSection persists stageNames on Item, Risk and Decision", async () => {

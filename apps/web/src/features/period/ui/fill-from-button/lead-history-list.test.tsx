@@ -84,7 +84,7 @@ describe("LeadHistoryList", () => {
       </I18nProvider>,
     );
 
-    expect(screen.getByText(/ · Отмечены без риска: 2 · /)).toBeVisible();
+    expect(screen.getByText(/ · Продуктов с отметкой без риска: 2 · /)).toBeVisible();
   });
 
   it("adds a chip for products without a status only when there are any", () => {

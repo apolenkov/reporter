@@ -25,7 +25,7 @@
     "blockers": "Blockers",
     "markedRed": "Marked red, no blocker recorded",
     "markedYellow": "Marked yellow, no risk recorded",
-    "markedCount": "Marked without a risk: {count}"
+    "markedCount": "Products marked without a risk: {count}"
   },
   "progress": {
     "planned": "Planned",

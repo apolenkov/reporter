@@ -253,7 +253,9 @@ export function mapWeeklyReportLeadOverview(
       id: group.id,
       name: group.name,
       worstStatus: worstProductStatus(group.products),
-      markedCount: group.products.filter((p) => p.unbackedMark !== undefined).length,
+      markedProductIds: group.products
+        .filter((p) => p.unbackedMark !== undefined)
+        .map(({ id }) => id),
       currentCount: sumOver(group.products, (p) => p.currentWeek.length),
       nextCount: sumOver(group.products, (p) => p.nextWeek.length),
       riskCount: sumOver(group.products, (p) => p.risks.length),

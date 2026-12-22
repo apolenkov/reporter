@@ -48,7 +48,7 @@ describe("Report sections portfolio overview Russian locale", () => {
               id: "l1",
               name: "Иван Петров",
               worstStatus: "at-risk",
-              markedCount: 0,
+              markedProductIds: [],
               currentCount: 3,
               nextCount: 2,
               riskCount: 1,

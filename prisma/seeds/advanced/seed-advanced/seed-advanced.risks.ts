@@ -105,7 +105,7 @@ const RISK_ROWS: readonly RiskRow[] = [
     severity: SEVERITY_AT_RISK,
   },
   // Olga's Testing stage carries no explicit stageStatus, so
-  // deriveEffectiveStageStatus shows its chip at-risk from this risk alone.
+  // deriveStageStatus shows its chip at-risk from this risk alone.
   {
     id: riskId(RISK_SEQ.testingEnvironment),
     stableId: riskId(RISK_SEQ.testingEnvironment),

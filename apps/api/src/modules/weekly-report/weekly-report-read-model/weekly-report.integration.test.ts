@@ -86,7 +86,7 @@ describe("WeeklyReportService with Prisma (integration)", () => {
     expect(expectDefined(result.leadSections[0]).status).toBe("submitted");
   });
 
-  it("aggregates the persisted worst product status across leads", async () => {
+  it("aggregates the worst product status across leads", async () => {
     const data = await seedSubmittedReport();
     await prisma.user.create({
       data: {
@@ -113,11 +113,15 @@ describe("WeeklyReportService with Prisma (integration)", () => {
         stageId: secondStageId,
       },
     });
-    await prisma.projectStatus.create({
+    await prisma.risk.create({
       data: {
         reportSectionId: section.id,
         projectId: data.project.id,
-        status: "red",
+        risk: "Vendor outage",
+        impact: "Release delay",
+        mitigation: "Failover",
+        severity: "blocked",
+        stageNames: ["QA"],
       },
     });
 

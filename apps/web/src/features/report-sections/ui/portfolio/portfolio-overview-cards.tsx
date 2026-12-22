@@ -101,9 +101,9 @@ export function LeadOverviewCard({
         <span className="block text-xs text-[var(--color-muted-foreground)]">
           {statusLabel(lead.worstStatus, "screen", locale)}
         </span>
-        {lead.markedCount > 0 ? (
+        {lead.markedProductIds.length > 0 ? (
           <span className="block text-xs font-medium text-[var(--color-foreground)]">
-            {tc("statuses.markedCount", { count: lead.markedCount })}
+            {tc("statuses.markedCount", { count: lead.markedProductIds.length })}
           </span>
         ) : null}
         <span className="text-xs text-[var(--color-muted-foreground)]">

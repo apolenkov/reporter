@@ -52,7 +52,7 @@ describe("ReportHealthPulseView", () => {
     );
     const summary = screen.getByText("1 of 3 blocked · 0 of 3 at risk · 1 of 3 missing status");
     expect(summary).toBeVisible();
-    expect(screen.getByText(/Marked without a risk: 2/)).toBeVisible();
+    expect(screen.getByText(/Products marked without a risk: 2/)).toBeVisible();
     const details = summary.closest("details");
     expect(details).not.toHaveAttribute("open");
     expect(screen.queryByRole("button", { name: "Inspect health for Billing" })).toBeNull();

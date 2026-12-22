@@ -123,7 +123,9 @@ describe("KpiCards — a11y regression", () => {
   it("states marks without a risk as their own number, also to a screen reader", () => {
     render(<KpiCards data={{ ...baseData, markedProductCount: 2 }} />);
 
-    expect(screen.getByText("Marked without a risk: 2")).toBeVisible();
-    expect(screen.getByRole("region", { name: /Marked without a risk: 2$/ })).toBeVisible();
+    expect(screen.getByText("Products marked without a risk: 2")).toBeVisible();
+    expect(
+      screen.getByRole("region", { name: /Products marked without a risk: 2$/ }),
+    ).toBeVisible();
   });
 });

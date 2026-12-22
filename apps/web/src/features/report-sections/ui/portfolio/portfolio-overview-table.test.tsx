@@ -142,19 +142,25 @@ describe("PortfolioOverviewTable — marks without a risk", () => {
     expect(screen.getByRole("button", { name: /Product Alpha/ })).toHaveTextContent(
       "On trackMarked red, no blocker recorded",
     );
-    expect(screen.getByText("Marked without a risk: 1")).toBeVisible();
+    expect(screen.getByText("Products marked without a risk: 1")).toBeVisible();
   });
 
-  it("counts them on a reporter's card in the view by reporter", () => {
+  it("counts a co-owned product once in the total by reporter", () => {
     render(
       <PortfolioOverviewTable
         scope="lead"
-        leads={[makeLeadRow({ markedCount: 2 })]}
+        leads={[
+          makeLeadRow({ markedProductIds: ["p1", "p2"] }),
+          makeLeadRow({ id: "lead-2", name: "Bob", markedProductIds: ["p2"] }),
+        ]}
         onNavigate={NOOP_NAVIGATE}
       />,
     );
 
-    expect(screen.getByRole("button")).toHaveTextContent("Marked without a risk: 2");
+    const [first, second] = screen.getAllByRole("button");
+    expect(first).toHaveTextContent("Products marked without a risk: 2");
+    expect(second).toHaveTextContent("Products marked without a risk: 1");
+    expect(screen.getAllByText("Products marked without a risk: 2")).toHaveLength(2);
   });
 });
 
@@ -164,7 +170,7 @@ function makeLeadRow(overrides?: Partial<LeadOverviewRow>): LeadOverviewRow {
     id: "L1",
     name: "Lead One",
     worstStatus: "on-track",
-    markedCount: 0,
+    markedProductIds: [],
     currentCount: 2,
     nextCount: 1,
     riskCount: 0,
