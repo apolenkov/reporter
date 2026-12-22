@@ -11,10 +11,12 @@ const realm = globalThis as { weeklyreportDictionaries?: unknown };
 
 /** Server code: the only places that may hold both languages. */
 const BOTH_LANGUAGES = [
+  "app/auth/error/page.tsx",
   "app/layout.tsx",
   "app/not-found.tsx",
   "app/print/[reportId]/page.tsx",
   "i18n/request.ts",
+  "shared/server/organization/page-metadata.ts",
 ];
 
 const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(

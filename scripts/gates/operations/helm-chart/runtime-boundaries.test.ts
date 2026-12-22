@@ -106,7 +106,10 @@ const assertNativeWebRootEnvironment = (
     scripts.dev,
     "node scripts/run-next.ts dev --webpack --hostname 127.0.0.1 --port 3000",
   );
-  assert.equal(scripts.build, "node scripts/run-next.ts build --webpack");
+  assert.equal(
+    scripts.build,
+    "node scripts/run-next.ts build --webpack && node scripts/check-page-weight.ts",
+  );
   assert.match(environmentExample, /^PORT=3002$/mu);
   assert.match(environmentExample, /^API_URL=http:\/\/localhost:3002$/mu);
 };
