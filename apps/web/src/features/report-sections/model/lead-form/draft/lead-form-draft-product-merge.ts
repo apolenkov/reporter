@@ -1,5 +1,5 @@
 import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/shared";
-import { aggregateTrafficLight } from "@weeklyreport/shared";
+import { deriveProductStatus } from "@weeklyreport/shared";
 
 import { stageStatusToTraffic } from "../../status-overview-next-step/traffic-light";
 import type { Product } from "../../status-overview-next-step/types";
@@ -31,7 +31,7 @@ export function mergeProductDraft(
       ...project,
       ownedStages,
       trafficLight: ownedStages.some((stage, index) => stage !== project.ownedStages[index])
-        ? aggregateTrafficLight(ownedStages.map((stage) => stage.status))
+        ? deriveProductStatus({ ...project, ownedStages }, section.risks).status
         : project.trafficLight,
     };
   });

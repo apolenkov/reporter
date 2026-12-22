@@ -2,6 +2,7 @@ import type { CSSProperties, JSX } from "react";
 
 import type { WeeklyProductReport } from "../../../features/report-sections";
 import type { AppLocale } from "../../../i18n/config";
+import { unbackedMarkText } from "../../../shared/lib/format/unbacked-mark";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import {
   CurrentWeekRecords,
@@ -79,6 +80,11 @@ function PrintProductHeader({ report, locale = "en" }: PrintProductSectionProps)
       >
         {statusLabel(report.status, "print", locale)}
       </span>
+      {report.unbackedMark ? (
+        <span style={{ fontSize: "10px", fontWeight: 600, overflowWrap: "anywhere" }}>
+          {unbackedMarkText(report.unbackedMark, locale)}
+        </span>
+      ) : null}
       <span
         style={{
           minWidth: 0,

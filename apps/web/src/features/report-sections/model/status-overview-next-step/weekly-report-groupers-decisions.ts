@@ -1,12 +1,12 @@
 import type {
   Escalation,
   ReportSectionReadModel,
+  UnbackedMark,
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { escalationText } from "../../../../shared/lib/format/escalation-text";
 import { initialsFromName } from "../weekly-report-groupers/weekly-report-groupers";
 import type {
   ProductAttention,
@@ -134,35 +134,37 @@ export function buildProductToAuthorMap(
   );
 }
 
-// Highest-severity escalation targeting the product, surfaced as the
-// needsAttention banner. Builder order is severity-first only within one
-// section, so rank explicitly across sections.
-const ESCALATION_SEVERITY_RANK: Record<Escalation["type"], number> = {
-  blocked: 0,
-  at_risk: 1,
-  unresolved_risk: 2,
-};
+type RecordedEscalation = Exclude<Escalation, { readonly type: "unbacked_mark" }>;
 
-// The red roll-up exists only for a red product, so its row reads Blocked, as
-// the product header does.
-export function attentionFrom(
-  escalation: Escalation | undefined,
-  locale: AppLocale,
+// Highest-severity recorded risk of the product, surfaced as the needsAttention
+// banner. Builder order is severity-first only within one section, so rank
+// explicitly across sections. A mark without a risk is a note beside the
+// status, never an entry of Risks & Blockers.
+export function findNeedsAttention(
+  api: Pick<WeeklyReportReadModel, "escalations">,
+  productId: string,
+  authorId?: string,
 ): ProductAttention {
+  const recorded = api.escalations.filter(
+    (candidate): candidate is RecordedEscalation =>
+      candidate.type !== "unbacked_mark" &&
+      candidate.productId === productId &&
+      (authorId === undefined || candidate.authorId === authorId),
+  );
+  const escalation = recorded.find(({ type }) => type === "blocked") ?? recorded[0];
   if (!escalation) return {};
   return {
-    needsAttention: escalationText(escalation, locale),
-    needsAttentionSeverity: escalation.type === "unresolved_risk" ? "at-risk" : "blocked",
+    needsAttention: escalation.description,
+    needsAttentionSeverity: escalation.type === "blocked" ? "blocked" : "at-risk",
   };
 }
 
-export function findNeedsAttention(
-  api: WeeklyReportReadModel,
+export function findUnbackedMark(
+  api: Pick<WeeklyReportReadModel, "escalations">,
   productId: string,
-  locale: AppLocale,
-): ProductAttention {
-  const escalation = api.escalations
-    .filter((candidate) => candidate.productId === productId)
-    .sort((a, b) => ESCALATION_SEVERITY_RANK[a.type] - ESCALATION_SEVERITY_RANK[b.type])[0];
-  return attentionFrom(escalation, locale);
+): { readonly unbackedMark?: UnbackedMark } {
+  const signal = api.escalations.find(
+    (candidate) => candidate.type === "unbacked_mark" && candidate.productId === productId,
+  );
+  return signal?.type === "unbacked_mark" ? { unbackedMark: signal.mark } : {};
 }

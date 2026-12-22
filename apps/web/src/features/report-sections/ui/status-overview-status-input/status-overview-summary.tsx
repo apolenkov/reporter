@@ -7,6 +7,7 @@ import {
   statusLabel,
   statusToneClassName,
 } from "../../../../shared/lib/status/status-presentation";
+import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import { healthLocations, type OpenHealthDetail } from "../overview-week-grid/report-health-pulse";
@@ -154,6 +155,7 @@ export function StatusOverviewUnitSummary({
       ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <StatusBadge unit={health ? { ...unit, status: health.status } : unit} />
+        <UnbackedMarkNote mark={unit.unbackedMark} />
         {unit.historical ? (
           <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
             {t("sh.hi")}

@@ -1,9 +1,9 @@
 import type { JSX } from "react";
 
-import type { AppLocale } from "../../../i18n/config";
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
+import { useAppLocale } from "../../../i18n/provider";
 import { initialsFromName } from "../../../shared/lib/format/user-initials";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
+import { UnbackedMarkNote } from "../../../shared/ui/feedback/slide-status-badge";
 import { Rail } from "../../../shared/ui/report-shell/rail";
 import type { BlockedAtRiskItem, ProductGroup } from "../model/dashboard-escalations";
 import { keyIssues } from "../model/dashboard-escalations";
@@ -47,23 +47,7 @@ const ROW_GRID = "grid grid-cols-[3px_minmax(0,116px)_minmax(0,1fr)_auto] items-
 // A product's worst severity drives its avatar + header dot: blocked if any of
 // its issues is blocked, otherwise at-risk.
 function groupSeverity(group: ProductGroup): Severity {
-  return group.items.some((item) => item.severity === "blocked" || item.productFlaggedRed)
-    ? "blocked"
-    : "at-risk";
-}
-
-// A red header with no blocked row comes from the product-level flag alone;
-// naming that source keeps the header from contradicting its at-risk rows.
-function headerLabel(
-  group: ProductGroup,
-  severity: Severity,
-  locale: AppLocale,
-  t: AppTranslator<"headDashboard">,
-): string {
-  const hasBlockedRow = group.items.some((item) => item.severity === "blocked");
-  return severity === "blocked" && !hasBlockedRow
-    ? t("escalations.flaggedRed")
-    : statusLabel(severity, "screen", locale);
+  return group.items.some((item) => item.severity === "blocked") ? "blocked" : "at-risk";
 }
 
 // Distinct assignees in first-appearance order for the header sub-line.
@@ -102,7 +86,6 @@ function IssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
 
 export function ProductCard({ group }: { readonly group: ProductGroup }): JSX.Element {
   const locale = useAppLocale();
-  const t = useTranslations("headDashboard");
   const severity = groupSeverity(group);
   const tone = SEVERITY_TONE[severity];
   const avatar = AVATAR_CONFIG[severity];
@@ -134,12 +117,13 @@ export function ProductCard({ group }: { readonly group: ProductGroup }): JSX.El
                 style={{ background: tone }}
                 aria-hidden="true"
               />
-              {headerLabel(group, severity, locale, t)}
+              {statusLabel(severity, "screen", locale)}
             </span>
           </div>
           <span className="truncate text-compact text-[var(--color-muted-foreground)]">
             {assigneeLine(group)}
           </span>
+          <UnbackedMarkNote mark={group.items[0]?.unbackedMark} />
         </div>
       </div>
       <div className="space-y-1 border-t border-[var(--color-border-subtle)] px-4 py-3">

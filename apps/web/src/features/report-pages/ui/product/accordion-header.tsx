@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import { RotatingChevron } from "../../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import type { WeeklyProductReport } from "../../../report-sections";
 import {
@@ -54,6 +55,7 @@ function HeaderIdentity({
             {statusLabel}
           </span>
         </span>
+        <UnbackedMarkNote mark={report.unbackedMark} />
         <span className="text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
           {report.leads}
         </span>

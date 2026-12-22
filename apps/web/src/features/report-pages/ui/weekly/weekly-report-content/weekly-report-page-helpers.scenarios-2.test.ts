@@ -13,7 +13,13 @@ import {
   SECTION_A,
 } from "./weekly-report-page-helpers.test-support";
 
-describe.each(["product", "lead"] as const)("own red draft count in %s scope", (scope) => {
+const STAGE = {
+  stageId: "88888888-8888-4888-8888-888888888888",
+  stageName: "Development",
+  sortOrder: 1,
+};
+
+describe.each(["product", "lead"] as const)("own marked draft count in %s scope", (scope) => {
   it.each([
     { order: "submitted-first", draftRed: true, expected: 1 },
     { order: "draft-first", draftRed: true, expected: 1 },
@@ -32,8 +38,9 @@ describe.each(["product", "lead"] as const)("own red draft count in %s scope", (
         projects: [
           {
             projectId: PRODUCT_A,
-            projectName: "Shared red",
-            trafficLight: "red" as const,
+            projectName: "Shared marked",
+            trafficLight: "green" as const,
+            ownedStages: [{ ...STAGE, status: "red" as const }],
           },
         ],
         items: [],
@@ -50,8 +57,9 @@ describe.each(["product", "lead"] as const)("own red draft count in %s scope", (
         projects: [
           {
             projectId: PRODUCT_A,
-            projectName: "Shared red",
-            trafficLight: draftRed ? ("red" as const) : ("green" as const),
+            projectName: "Shared marked",
+            trafficLight: "green" as const,
+            ownedStages: [{ ...STAGE, status: draftRed ? ("red" as const) : ("green" as const) }],
           },
         ],
       };

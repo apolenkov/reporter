@@ -107,10 +107,7 @@ export type {
 export { projectStatusOverview } from "./model/status-overview-next-step/status-overview";
 export type { PlanVerdict } from "./model/status-overview-next-step/status-overview-verdict";
 export { planVerdictWrite } from "./model/status-overview-next-step/status-overview-verdict";
-export {
-  stageStatusToTraffic,
-  trafficToStageStatus,
-} from "./model/status-overview-next-step/traffic-light";
+export { trafficToStageStatus } from "./model/status-overview-next-step/traffic-light";
 export type {
   DecisionEntry,
   KanbanItem,

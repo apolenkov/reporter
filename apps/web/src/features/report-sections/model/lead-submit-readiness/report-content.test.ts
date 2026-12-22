@@ -27,6 +27,7 @@ describe("reportHasContent — content-detection contract", () => {
     ["risks", { risks: [{}] }],
     ["decisions", { decisions: [{}] }],
     ["priorities", { priorities: [{}] }],
+    ["unbackedMark", { unbackedMark: "yellow" }],
   ] as const)("returns true when only the %s field carries content", (_field, overrides) => {
     expect(reportHasContent(makeSummary({ ...overrides }))).toBe(true);
   });

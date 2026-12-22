@@ -1,4 +1,4 @@
-import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import type { ReportSectionReadModel, UnbackedMark } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
@@ -30,6 +30,7 @@ export interface GridProductCard {
   readonly id: string;
   readonly name: string;
   readonly status: SlideTrafficStatus;
+  readonly unbackedMark: UnbackedMark | null;
   // True when the product has neither updates nor a derived status this period.
   readonly noData: boolean;
   readonly subsections: readonly GridSubsection[];
@@ -123,6 +124,7 @@ interface DeriveProductCardsInput {
   readonly realProducts: ReportSectionReadModel["projects"];
   readonly subsectionsByProduct: ReadonlyMap<string, readonly GridSubsection[]>;
   readonly productStatuses: ReadonlyMap<string, SlideTrafficStatus>;
+  readonly productMarks?: ReadonlyMap<string, UnbackedMark | null> | undefined;
   readonly sharedCardId: string;
   readonly sharedCardName: string;
 }
@@ -150,6 +152,7 @@ export function deriveProductCards(input: DeriveProductCardsInput): ProductCards
       id,
       name,
       status,
+      unbackedMark: input.productMarks?.get(id) ?? null,
       // A product or activity status is a current-period signal even without updates.
       noData:
         status === null &&

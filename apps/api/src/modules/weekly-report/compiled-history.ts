@@ -2,6 +2,7 @@ import {
   type AssembledReport,
   buildPortfolioProductsFromSnapshotSections,
   type CompiledHistoryEntry,
+  productStatusIn,
 } from "@weeklyreport/shared";
 
 // Display sentinel when publisher is missing from the read model.
@@ -13,6 +14,16 @@ export interface CompiledHistoryReportRow {
   readonly archived: boolean;
   readonly reopened: boolean;
   readonly snapshot: AssembledReport;
+}
+
+function countMarkedProducts(sections: AssembledReport["sections"]): number {
+  return new Set(
+    sections.flatMap((section) =>
+      section.projects
+        .filter((project) => productStatusIn(section, project).unbackedMark !== null)
+        .map(({ projectId }) => projectId),
+    ),
+  ).size;
 }
 
 function foldReportEntry(report: CompiledHistoryReportRow): CompiledHistoryEntry {
@@ -47,6 +58,7 @@ function foldReportEntry(report: CompiledHistoryReportRow): CompiledHistoryEntry
           ({ worstStatus }) => worstStatus !== null,
         ).length,
     },
+    markedWithoutRiskCount: countMarkedProducts(snapshot.sections),
     itemCount: items.length,
     riskCount: risks.length,
     decisionCount: decisions.length,

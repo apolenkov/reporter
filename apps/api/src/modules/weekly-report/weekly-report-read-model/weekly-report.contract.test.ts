@@ -218,12 +218,12 @@ describe("WeeklyReportService — contract tests", () => {
           description: "Blocked by external dependency",
         },
         {
-          type: "at_risk",
+          type: "unbacked_mark",
           productId: projectId,
           productName: "Project Alpha",
-          stageName: "Development",
           authorId,
           leadName: "Lead A",
+          mark: "red",
         },
         {
           type: "unresolved_risk",
@@ -246,7 +246,7 @@ describe("WeeklyReportService — contract tests", () => {
     expect(result.escalations).toHaveLength(3);
     expect(result.escalations.map((e) => e.type)).toEqual([
       "blocked",
-      "at_risk",
+      "unbacked_mark",
       "unresolved_risk",
     ]);
   });

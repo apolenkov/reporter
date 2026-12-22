@@ -81,23 +81,24 @@ describe("PublicationPrismaRepository (integration)", () => {
         },
       ],
     });
-    await prisma.projectStatus.createMany({
+    await prisma.stageStatus.create({
+      data: {
+        reportSectionId: testData.section.id,
+        projectId: testData.project.id,
+        stageId: stage.id,
+        status: "green",
+      },
+    });
+    const risk = {
+      reportSectionId: sectionB.id,
+      risk: "Vendor outage",
+      impact: "Release delay",
+      mitigation: "Failover",
+    };
+    await prisma.risk.createMany({
       data: [
-        {
-          reportSectionId: testData.section.id,
-          projectId: testData.project.id,
-          status: "green",
-        },
-        {
-          reportSectionId: sectionB.id,
-          projectId: projectB.id,
-          status: "yellow",
-        },
-        {
-          reportSectionId: sectionB.id,
-          projectId: testData.project.id,
-          status: "red",
-        },
+        { ...risk, projectId: projectB.id, severity: "at-risk", stageNames: ["Development"] },
+        { ...risk, projectId: testData.project.id, severity: "blocked", stageNames: ["Support"] },
       ],
     });
     const headSession: UserSession = {

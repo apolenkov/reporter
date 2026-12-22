@@ -291,12 +291,13 @@ describe("mapWeeklyReportLeadGroups (by-lead slice)", () => {
       ],
       escalations: [
         {
-          type: "at_risk",
+          type: "blocked",
           productId: PROJECT_A,
           productName: sharedProductName,
-          stageName: null,
+          stageName: "Development",
           authorId: AUTHOR_A,
           leadName: sharedAuthorName,
+          description: "First product attention",
         },
         {
           type: "unresolved_risk",
@@ -312,7 +313,7 @@ describe("mapWeeklyReportLeadGroups (by-lead slice)", () => {
 
     const groups = mapWeeklyReportLeadGroups(report);
     expect(groups.find((group) => group.id === AUTHOR_A)?.products[0]?.needsAttention).toBe(
-      "Flagged red with no blocker record.",
+      "First product attention",
     );
     expect(groups.find((group) => group.id === AUTHOR_B)?.products[0]?.needsAttention).toBe(
       "Second product attention",

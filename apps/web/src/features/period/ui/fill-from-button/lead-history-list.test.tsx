@@ -77,6 +77,16 @@ describe("LeadHistoryList", () => {
     expect(screen.getByText(summary)).toBeVisible();
   });
 
+  it("counts marks without a risk apart from the statuses, in the reader's language", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <LeadHistoryList entries={[{ ...entry, markedWithoutRiskCount: 2 }]} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText(/ · Продуктов с отметкой без риска: 2 · /)).toBeVisible();
+  });
+
   it("adds a chip for products without a status only when there are any", () => {
     const { rerender } = render(<LeadHistoryList entries={[entry]} />);
     expect(screen.queryByText(/no status/)).not.toBeInTheDocument();

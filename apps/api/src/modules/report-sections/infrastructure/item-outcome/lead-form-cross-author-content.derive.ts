@@ -1,5 +1,6 @@
 import {
   type DbRole,
+  deriveStageStatus,
   isCompleteDecision,
   isCompleteRisk,
   itemWorkflowStatusSchema,
@@ -8,10 +9,7 @@ import {
 
 import type { CrossAuthorSectionRow } from "../../domain/lead-form-shared";
 import { indexNonNullStageStatuses } from "../lead-form/non-null-stage-status-index.derive.js";
-import {
-  deriveForeignStageStatus,
-  type StageTrafficStatus,
-} from "./lead-form-cross-author.derive.js";
+import { foreignCoveringRisks, type StageTrafficStatus } from "./lead-form-cross-author.derive.js";
 
 // A co-owner's stage assignment on a shared, non-archived product.
 interface CrossAuthorStageAssignment {
@@ -152,11 +150,9 @@ export function buildCrossAuthorContentRows(
     const stages = authorEntry.stageAssignments.map((sa) => ({
       projectId: sa.projectId,
       stageName: sa.stageName,
-      status: deriveForeignStageStatus(
-        sa.stageName,
-        sa.projectId,
-        risks,
-        persistedStatus.get(`${sa.projectId}::${sa.stageId}`) ?? null,
+      status: deriveStageStatus(
+        persistedStatus.get(`${sa.projectId}::${sa.stageId}`),
+        foreignCoveringRisks(sa.stageName, sa.projectId, risks),
       ),
     }));
 

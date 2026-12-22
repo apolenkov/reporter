@@ -1,7 +1,7 @@
 import {
-  aggregateTrafficLight,
   type AuthorReportSectionReadModel,
   authorReportSectionReadModelSchema,
+  deriveProductStatus,
   type IncompleteDraftSaveInput,
   type ReportSectionStatus,
   type SubmitSectionInput,
@@ -45,23 +45,21 @@ function applyStageStatuses(
   };
 }
 
-// Concrete owned-stage statuses aggregate into the project light. The client's
-// per-project status is the fallback when no owned stage has a status.
-function withAggregatedTrafficLight(
+// The stored product status is what the status rule gives for the merged stages
+// and risks. The client's per-project status counts only for a product without
+// own stages, so it cannot carry an alarm past the removal of its risk.
+function withDerivedTrafficLight(
   project: SectionProject,
-  projectStatuses: SectionWritePayload["projectStatuses"],
+  input: Pick<SectionWritePayload, "projectStatuses" | "risks">,
 ): SectionProject {
-  const ownedStageStatuses = project.ownedStages.map((stage): TrafficLightStatus | null =>
-    stage.status === "red" || stage.status === "yellow" || stage.status === "green"
-      ? stage.status
-      : null,
-  );
-  const trafficLight =
-    aggregateTrafficLight(ownedStageStatuses) ??
-    projectStatuses.find((status) => status.projectId === project.projectId)?.status ??
-    null;
-
-  return { ...project, trafficLight };
+  const sent = input.projectStatuses.find((status) => status.projectId === project.projectId);
+  return {
+    ...project,
+    trafficLight: deriveProductStatus(
+      { ...project, trafficLight: sent?.status ?? null },
+      input.risks,
+    ).status,
+  };
 }
 
 // The merged model is the author's: a draft may carry risks and decisions with
@@ -96,7 +94,7 @@ export function mergeSection(
     submittedAt: nextStatus === "submitted" ? now : section.submittedAt,
     projects: section.projects
       .map((project) => applyStageStatuses(project, stageStatusByKey))
-      .map((project) => withAggregatedTrafficLight(project, input.projectStatuses)),
+      .map((project) => withDerivedTrafficLight(project, input)),
     items: input.items.map(withStageNames),
     risks: input.risks.map(withStageNames),
     decisions: input.decisions.map((decision) => ({

@@ -1,4 +1,4 @@
-import { deriveEffectiveProductStatus } from "../../status/effective-product-status.js";
+import { productStatusIn } from "../../status/product-status.js";
 import type { ReportSectionReadModel } from "../report-sections/record-omission-disclosure/section.schema.js";
 import type { Escalation } from "./report/report.schema.js";
 
@@ -42,79 +42,52 @@ function riskEscalations(
   });
 }
 
-interface FlaggedRedRollUp {
-  readonly escalations: readonly Escalation[];
-  readonly seenProjectIds: ReadonlySet<string>;
-}
-
-function flaggedRedRollUp(
-  section: ReportSectionReadModel,
-  seenProjectIds: ReadonlySet<string>,
-): FlaggedRedRollUp {
-  return section.projects.reduce<FlaggedRedRollUp>(
-    (acc, project) => {
-      if (
-        deriveEffectiveProductStatus({
-          projectId: project.projectId,
-          trafficLight: project.trafficLight,
-          ownedStages: project.ownedStages,
-          risks: section.risks,
-        }) !== "red" ||
-        acc.seenProjectIds.has(project.projectId)
-      ) {
-        return acc;
-      }
-      return {
-        escalations: [
-          ...acc.escalations,
-          {
-            type: "at_risk",
-            productId: project.projectId,
-            productName: project.projectName,
-            stageName: null,
-            authorId: section.authorId,
-            leadName: section.authorName,
-          },
-        ],
-        seenProjectIds: new Set([...acc.seenProjectIds, project.projectId]),
-      };
-    },
-    { escalations: [], seenProjectIds },
+// A mark concerns the product, not one record or one lead: co-owners who mark
+// the same product give one signal with the worst color. It names the first
+// lead whose section carries that color.
+function unbackedMarks(sections: readonly ReportSectionReadModel[]): Escalation[] {
+  const marks = sections.flatMap((section) =>
+    section.projects.flatMap((project) => {
+      const { unbackedMark } = productStatusIn(section, project);
+      return unbackedMark === null ? [] : [{ section, project, mark: unbackedMark }];
+    }),
   );
+  return [...Map.groupBy(marks, ({ project }) => project.projectId).values()].flatMap((group) => {
+    const worst = group.find(({ mark }) => mark === "red") ?? group[0];
+    if (!worst) return [];
+    const { section, project, mark } = worst;
+    return [
+      {
+        type: "unbacked_mark",
+        productId: project.projectId,
+        productName: project.projectName,
+        authorId: section.authorId,
+        leadName: section.authorName,
+        mark,
+      },
+    ];
+  });
 }
 
 /**
  * Builds the canonical escalation projection for report sections in input
- * order, including one effective-red signal per owned product ID.
+ * order: one entry per product risk, then one signal per product that an
+ * author marked red or yellow without a risk.
  */
 export function buildEscalationsFromReadSections(
   sections: readonly ReportSectionReadModel[],
 ): Escalation[] {
-  const rolledUp = sections.reduce<FlaggedRedRollUp>(
-    (acc, section) => {
-      const productNames = productNamesFor(section);
-      const flaggedRed = flaggedRedRollUp(section, acc.seenProjectIds);
-      return {
-        escalations: [
-          ...acc.escalations,
-          ...riskEscalations(
-            section,
-            productNames,
-            "blocked",
-            (severity) => severity === "blocked",
-          ),
-          ...flaggedRed.escalations,
-          ...riskEscalations(
-            section,
-            productNames,
-            "unresolved_risk",
-            (severity) => severity !== "blocked",
-          ),
-        ],
-        seenProjectIds: flaggedRed.seenProjectIds,
-      };
-    },
-    { escalations: [], seenProjectIds: new Set<string>() },
-  );
-  return [...rolledUp.escalations];
+  const recorded = sections.flatMap((section) => {
+    const productNames = productNamesFor(section);
+    return [
+      ...riskEscalations(section, productNames, "blocked", (severity) => severity === "blocked"),
+      ...riskEscalations(
+        section,
+        productNames,
+        "unresolved_risk",
+        (severity) => severity !== "blocked",
+      ),
+    ];
+  });
+  return [...recorded, ...unbackedMarks(sections)];
 }

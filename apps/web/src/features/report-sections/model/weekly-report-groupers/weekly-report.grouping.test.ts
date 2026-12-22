@@ -437,16 +437,13 @@ describe("mapWeeklyReport — grouping, severity & escalation", () => {
     expect(crm?.statusLabel).toBe("Blocked");
   });
 
-  it.each([
-    ["en", "Flagged red with no blocker record."],
-    ["ru", "Продукт отмечен красным, запись о блокере не добавлена."],
-  ] as const)("words a red product without a blocker in %s", (locale, text) => {
+  it("notes a mark without a risk beside the status, not in Risks & Blockers", () => {
     const report = baseReport({
       portfolioOverview: [
         {
           productId: PROJECT_A,
           productName: "CRM",
-          worstStatus: "yellow",
+          worstStatus: "green",
           stageCount: 7,
           leadNames: ["Тимлид 1"],
           leadIds: ["695cfa6a-0dd8-50a5-84e5-06c474e139fd"],
@@ -454,20 +451,21 @@ describe("mapWeeklyReport — grouping, severity & escalation", () => {
       ],
       escalations: [
         {
-          type: "at_risk",
+          type: "unbacked_mark",
           productId: PROJECT_A,
           productName: "CRM",
-          stageName: "Dev",
           authorId: AUTHOR_A,
           leadName: "Тимлид 1",
+          mark: "red",
         },
       ],
     });
 
-    const result = mapWeeklyReport(report, locale);
+    const result = mapWeeklyReport(report);
     const crmReport = result.products.find((p) => p.id === PROJECT_A);
-    expect(crmReport?.needsAttention).toBe(text);
-    expect(crmReport?.needsAttentionSeverity).toBe("blocked");
+    expect(crmReport).toMatchObject({ status: "on-track", unbackedMark: "red" });
+    expect(crmReport).not.toHaveProperty("needsAttention");
+    expect(result.portfolio.find((p) => p.id === PROJECT_A)?.unbackedMark).toBe("red");
   });
 
   it("prefers the highest-severity escalation across sections", () => {
@@ -484,12 +482,13 @@ describe("mapWeeklyReport — grouping, severity & escalation", () => {
       ],
       escalations: [
         {
-          type: "at_risk",
+          type: "unresolved_risk",
           productId: PROJECT_A,
           productName: "CRM",
           stageName: "Dev",
           authorId: AUTHOR_A,
           leadName: "Тимлид 1",
+          description: "At risk only.",
         },
         {
           type: "blocked",

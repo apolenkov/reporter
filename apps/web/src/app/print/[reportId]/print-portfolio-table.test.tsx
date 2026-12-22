@@ -33,6 +33,14 @@ describe("PrintPortfolioTable — status label/color pins", () => {
     expect(badge).toHaveStyle({ backgroundColor: color });
   });
 
+  it("says under the status that a yellow mark has no risk", () => {
+    render(
+      <PrintPortfolioTable products={[{ ...makeProduct("on-track"), unbackedMark: "yellow" }]} />,
+    );
+
+    expect(screen.getByText("Marked yellow, no risk recorded")).toBeVisible();
+  });
+
   it("keeps a 200-character product name inside the fixed-width print table", () => {
     const product = { ...makeProduct("on-track"), name: "P".repeat(200) };
     const { container } = render(<PrintPortfolioTable products={[product]} />);

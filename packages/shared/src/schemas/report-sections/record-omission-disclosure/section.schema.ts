@@ -181,6 +181,9 @@ export const reportSectionReadModelObjectSchema = z.object({
   groupId: z.uuid().nullable().optional(),
   groupName: z.string().min(1).nullable().optional(),
   canReview: z.boolean().optional(),
+  // Set on sections frozen by a publication: their product statuses are shown
+  // as published, never derived again.
+  statusesFrozen: z.boolean().optional(),
 });
 
 /** Describes the complete section state returned to report clients. */
@@ -218,6 +221,8 @@ export const publishedReportSectionReadModelSchema = reportSectionReadModelObjec
   .extend({
     groupId: z.uuid(),
     groupName: z.string().min(1),
+    // Snapshots stored before this marker existed are frozen all the same.
+    statusesFrozen: z.literal(true).default(true),
     projects: z.array(publishedProjectReadModelSchema).readonly(),
     items: z.array(publishedItemReadModelSchema).readonly(),
     risks: z.array(publishedRiskReadModelSchema).readonly(),
@@ -265,6 +270,7 @@ export const sharedPublishedReportSectionReadModelSchema = sharedReportSectionRe
   .extend({
     groupId: z.uuid(),
     groupName: z.string().min(1),
+    statusesFrozen: z.literal(true).default(true),
     projects: z.array(publishedProjectReadModelSchema).readonly(),
     items: z.array(sharedPublishedItemReadModelSchema).readonly(),
     risks: z.array(sharedPublishedRiskReadModelSchema).readonly(),

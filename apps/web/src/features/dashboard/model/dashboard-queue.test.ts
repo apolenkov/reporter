@@ -56,8 +56,8 @@ describe("dashboard risk KPI", () => {
         },
         {
           ...common,
-          type: "at_risk" as const,
-          stageName: null,
+          type: "unbacked_mark" as const,
+          mark: "red" as const,
         },
       ],
     };
@@ -67,6 +67,7 @@ describe("dashboard risk KPI", () => {
     expect(blockedAtRisk).toHaveLength(2);
     expect([kpi.blockedCount, kpi.atRiskCount]).toEqual([1, 1]);
     expect(kpi.issueProductCount).toBe(1);
+    expect(kpi.markedProductCount).toBe(1);
   });
 
   it.each([
@@ -85,7 +86,7 @@ describe("dashboard risk KPI", () => {
 });
 
 describe("dashboard lead queue", () => {
-  it("suppresses a red roll-up only for its exact product id", () => {
+  it("notes a mark on the card of its exact product and lists no mark by itself", () => {
     const firstProductId = "50000000-0000-4000-8000-000000000001";
     const secondProductId = "50000000-0000-4000-8000-000000000002";
     const sharedProductName = "Platform";
@@ -102,18 +103,18 @@ describe("dashboard lead queue", () => {
           description: "Concrete first-product blocker",
         },
         {
-          type: "at_risk" as const,
+          type: "unbacked_mark" as const,
+          mark: "red" as const,
           productId: firstProductId,
           productName: sharedProductName,
-          stageName: null,
           authorId: queueLeadId(1),
           leadName: "Alex Lead",
         },
         {
-          type: "at_risk" as const,
+          type: "unbacked_mark" as const,
+          mark: "yellow" as const,
           productId: secondProductId,
           productName: sharedProductName,
-          stageName: null,
           authorId: queueLeadId(2),
           leadName: "Alex Lead",
         },
@@ -122,11 +123,11 @@ describe("dashboard lead queue", () => {
 
     expect(
       mapWeeklyDashboardData({ weeklyReport }).blockedAtRisk.map(
-        ({ productId, stage, severity, productFlaggedRed, description }) => ({
+        ({ productId, stage, severity, unbackedMark, description }) => ({
           productId,
           stage,
           severity,
-          productFlaggedRed,
+          unbackedMark,
           description,
         }),
       ),
@@ -135,15 +136,8 @@ describe("dashboard lead queue", () => {
         productId: firstProductId,
         stage: "Development",
         severity: "blocked",
-        productFlaggedRed: true,
+        unbackedMark: "red",
         description: "Concrete first-product blocker",
-      },
-      {
-        productId: secondProductId,
-        stage: "Flagged",
-        severity: "at-risk",
-        productFlaggedRed: true,
-        description: "Flagged red with no blocker record.",
       },
     ]);
   });

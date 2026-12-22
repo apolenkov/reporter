@@ -104,7 +104,7 @@ describe("ArchivePrismaRepository (integration)", () => {
       ],
     });
 
-    // Group A: owned stage + a green ProjectStatus, no covering risk → green.
+    // Group A: an owned stage marked green, no covering risk → green.
     await prisma.stageAssignment.create({
       data: {
         userId: testData.lead.id,
@@ -112,10 +112,11 @@ describe("ArchivePrismaRepository (integration)", () => {
         stageId: stageAId,
       },
     });
-    await prisma.projectStatus.create({
+    await prisma.stageStatus.create({
       data: {
         reportSectionId: testData.section.id,
         projectId: testData.project.id,
+        stageId: stageAId,
         status: "green",
       },
     });

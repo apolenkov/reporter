@@ -1,9 +1,7 @@
-import type { Escalation } from "@weeklyreport/shared";
+import type { Escalation, UnbackedMark } from "@weeklyreport/shared";
 import { shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
-import { createTranslatorFor } from "../../../i18n/translate";
-import { escalationText } from "../../../shared/lib/format/escalation-text";
 import { stageDisplayName } from "../../../shared/lib/format/stage-label";
 
 // Presentation row for one escalation. Product and author identities remain
@@ -12,7 +10,8 @@ export interface BlockedAtRiskItem {
   readonly productId: string;
   readonly authorId: string;
   readonly severity: "blocked" | "at-risk";
-  readonly productFlaggedRed?: boolean;
+  // The product's own mark that no risk explains; a note, not a severity.
+  readonly unbackedMark?: UnbackedMark;
   readonly product: string;
   readonly stage: string;
   readonly assignee: string;
@@ -33,37 +32,14 @@ export function groupByProduct(items: readonly BlockedAtRiskItem[]): readonly Pr
 }
 
 export function escalationToBlockedItem(
-  escalation: Escalation,
+  escalation: Exclude<Escalation, { readonly type: "unbacked_mark" }>,
   locale: AppLocale = "en",
 ): BlockedAtRiskItem {
-  if (escalation.type === "blocked") {
-    return {
-      productId: escalation.productId,
-      authorId: escalation.authorId,
-      severity: "blocked",
-      product: escalation.productName,
-      stage: stageDisplayName(escalation.stageName, locale),
-      assignee: shortNameFromName(escalation.leadName),
-      description: escalation.description,
-    };
-  }
-  if (escalation.type === "at_risk") {
-    const flaggedStage = createTranslatorFor(locale, "headDashboard")("escalations.flaggedStage");
-    return {
-      productId: escalation.productId,
-      authorId: escalation.authorId,
-      severity: "at-risk",
-      product: escalation.productName,
-      stage: escalation.stageName ? stageDisplayName(escalation.stageName, locale) : flaggedStage,
-      assignee: shortNameFromName(escalation.leadName),
-      description: escalationText(escalation, locale),
-    };
-  }
-  // unresolved_risk: surface as at-risk in the dashboard.
   return {
     productId: escalation.productId,
     authorId: escalation.authorId,
-    severity: "at-risk",
+    // unresolved_risk surfaces as at-risk in the dashboard.
+    severity: escalation.type === "blocked" ? "blocked" : "at-risk",
     product: escalation.productName,
     stage: stageDisplayName(escalation.stageName, locale),
     assignee: shortNameFromName(escalation.leadName),

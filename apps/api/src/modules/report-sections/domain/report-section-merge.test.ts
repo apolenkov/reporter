@@ -59,7 +59,7 @@ const baseInput: DraftSaveInput = {
 // Injected at the boundary; the pure seam must never read the wall clock.
 const NOW = new Date("2026-05-29T12:00:00.000Z");
 
-describe("mergeSection traffic-light aggregation", () => {
+describe("mergeSection stored product status", () => {
   const greenSection: ReportSectionReadModel = {
     ...section,
     projects: [
@@ -81,39 +81,57 @@ describe("mergeSection traffic-light aggregation", () => {
     ],
   };
 
-  it("aggregates an already-derived red stage status into the project", () => {
+  it("takes a red stage mark without a risk as on track, whatever the client sends", () => {
     const merged = mergeSection(
       section,
       {
         ...baseInput,
-        projectStatuses: [{ projectId: PROJECT_ID, status: "green" }],
-        stageStatuses: [
-          {
-            projectId: PROJECT_ID,
-            stageId: STAGE_ID,
-            status: "red",
-          },
-        ],
+        projectStatuses: [{ projectId: PROJECT_ID, status: "red" }],
+        stageStatuses: [{ projectId: PROJECT_ID, stageId: STAGE_ID, status: "red" }],
       },
       "draft",
       NOW,
     );
 
-    expect(merged.projects[0]?.trafficLight).toBe("red");
+    expect(merged.projects[0]?.trafficLight).toBe("green");
+    expect(merged.projects[0]?.ownedStages[0]?.status).toBe("red");
   });
 
-  it("retains the project-status fallback when no stage status exists", () => {
-    const merged = mergeSection(
-      section,
-      {
-        ...baseInput,
-        projectStatuses: [{ projectId: PROJECT_ID, status: "yellow" }],
-      },
+  it("does not leave a product red after its blocker is removed", () => {
+    const blocker = {
+      projectId: PROJECT_ID,
+      risk: "Vendor outage",
+      impact: "Release stops",
+      mitigation: "Escalate",
+      severity: "blocked" as const,
+      stageNames: ["Development" as const],
+    };
+    const blocked = mergeSection(greenSection, { ...baseInput, risks: [blocker] }, "draft", NOW);
+    expect(blocked.projects[0]?.trafficLight).toBe("red");
+
+    const resolved = mergeSection(
+      blocked,
+      { ...baseInput, projectStatuses: [{ projectId: PROJECT_ID, status: "red" }] },
       "draft",
       NOW,
     );
+    expect(resolved.projects[0]?.trafficLight).toBe("green");
+  });
 
-    expect(merged.projects[0]?.trafficLight).toBe("yellow");
+  it("keeps the client's status only for a product without own stages", () => {
+    const input: DraftSaveInput = {
+      ...baseInput,
+      projectStatuses: [{ projectId: PROJECT_ID, status: "yellow" }],
+    };
+    const withoutStages: ReportSectionReadModel = {
+      ...section,
+      projects: section.projects.map((project) => ({ ...project, ownedStages: [] })),
+    };
+
+    expect(mergeSection(section, input, "draft", NOW).projects[0]?.trafficLight).toBeNull();
+    expect(mergeSection(withoutStages, input, "draft", NOW).projects[0]?.trafficLight).toBe(
+      "yellow",
+    );
   });
 
   it("keeps the persisted stage status when an entry omits status (never clears)", () => {

@@ -1,8 +1,8 @@
 // Maps weeklyReport.get into aggregate and per-lead presentation slices.
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
 import {
-  buildEscalationsFromReadSections,
   CANONICAL_STATUS_PRECEDENCE,
+  productStatusIn,
   shortNameFromName,
   worstCanonicalStatus,
 } from "@weeklyreport/shared";
@@ -17,7 +17,7 @@ import { compareBySeverityThenName } from "../../../../shared/lib/status/status-
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { reportHasContent } from "../lead-submit-readiness/report-content";
 import {
-  attentionFrom,
+  findNeedsAttention,
   groupDecisionsByProject,
   groupPrioritiesByProject,
 } from "../status-overview-next-step/weekly-report-groupers-decisions";
@@ -99,7 +99,8 @@ export function mapWeeklyReport(
 
 type LeadSection = WeeklyReportReadModel["leadSections"][number];
 type LeadProject = LeadSection["projects"][number];
-type LeadProductCandidate = Pick<LeadProject, "projectId" | "projectName" | "trafficLight">;
+type LeadProductCandidate = Pick<LeadProject, "projectId" | "projectName" | "trafficLight"> &
+  Partial<Pick<LeadProject, "ownedStages">>;
 
 function leadProductCandidates(
   section: LeadSection,
@@ -149,26 +150,20 @@ function buildLeadProductReport({
   section,
   proj,
   records,
-  signals,
+  escalations,
   locale,
 }: {
   readonly section: LeadSection;
   readonly proj: LeadProductCandidate;
   readonly records: LeadProductRecords;
-  readonly signals: {
-    readonly escalations: WeeklyReportReadModel["escalations"];
-    readonly hasOwnRedProductSignal: boolean;
-  };
+  readonly escalations: WeeklyReportReadModel["escalations"];
   readonly locale: AppLocale;
 }): WeeklyProductReport {
-  const status = trafficToProductStatus(proj.trafficLight);
-  const attention = signals.escalations.find(
-    (escalation) =>
-      escalation.productId === proj.projectId && escalation.authorId === section.authorId,
-  );
+  const own = productStatusIn(section, proj);
+  const status = trafficToProductStatus(own.status);
 
   return {
-    ...(signals.hasOwnRedProductSignal ? { hasOwnRedProductSignal: true } : {}),
+    ...(own.unbackedMark === null ? {} : { unbackedMark: own.unbackedMark }),
     id: proj.projectId,
     authorIds: [section.authorId],
     initials: initialsFromName(proj.projectName),
@@ -176,7 +171,7 @@ function buildLeadProductReport({
     status,
     statusLabel: statusLabel(status, "screen", locale),
     leads: shortNameFromName(section.authorName),
-    ...attentionFrom(attention, locale),
+    ...findNeedsAttention({ escalations }, proj.projectId, section.authorId),
     currentWeek: records.items.current,
     nextWeek: records.items.next,
     risks: records.risks,
@@ -197,11 +192,6 @@ export function mapWeeklyReportLeadGroups(
   return api.leadSections
     .map((section) => {
       const single = [section];
-      const ownRedProducts = new Set(
-        buildEscalationsFromReadSections(single)
-          .filter((row) => row.type === "at_risk")
-          .map((row) => row.productId),
-      );
       const itemsByProject = groupItemsByProject(single, locale);
       const risksByProject = groupRisksByProject(single, projectNames, locale);
       const decisionsByProject = groupDecisionsByProject(single, projectNames, locale);
@@ -225,10 +215,7 @@ export function mapWeeklyReportLeadGroups(
               decisions: decisionsByProject.get(proj.projectId) ?? [],
               priorities: prioritiesByProject.get(proj.projectId) ?? [],
             },
-            signals: {
-              escalations: api.escalations,
-              hasOwnRedProductSignal: ownRedProducts.has(proj.projectId),
-            },
+            escalations: api.escalations,
             locale,
           }),
         )
@@ -266,6 +253,9 @@ export function mapWeeklyReportLeadOverview(
       id: group.id,
       name: group.name,
       worstStatus: worstProductStatus(group.products),
+      markedProductIds: group.products
+        .filter((p) => p.unbackedMark !== undefined)
+        .map(({ id }) => id),
       currentCount: sumOver(group.products, (p) => p.currentWeek.length),
       nextCount: sumOver(group.products, (p) => p.nextWeek.length),
       riskCount: sumOver(group.products, (p) => p.risks.length),

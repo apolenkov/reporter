@@ -68,7 +68,7 @@ export const CROSS_AUTHOR_ROWS: readonly AssignmentRow[] = [
     projectId: PRODUCT_PAYMENT_GATEWAY,
   },
   // Olga owns Testing + DevOps on the Payment gateway with no stageStatus, so
-  // deriveEffectiveStageStatus lets risk/item severity drive the chip color.
+  // deriveStageStatus lets risk/item severity drive the chip color.
   {
     id: "a0000000-0000-4000-8000-00000000ca05",
     userId: LEAD_OLGA_ID,

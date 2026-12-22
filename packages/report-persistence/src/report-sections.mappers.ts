@@ -1,6 +1,7 @@
 import {
   type AuthorReportSectionReadModel,
   authorReportSectionReadModelSchema,
+  deriveProductStatus,
   type ReportSectionReadModel,
   reportSectionReadModelSchema,
   type RiskSeverity,
@@ -15,10 +16,8 @@ import {
 } from "./mappers/report-sections.record-views.js";
 import type { PrismaReportSectionWithRelations as SectionRow } from "./report-sections.include.js";
 import {
-  aggregateStageTraffic,
   asTraffic,
   deriveActivityStatus,
-  deriveEffectiveProductStatus,
 } from "./report-sections/report-sections.status-derivation.js";
 
 type StageAssignmentRow = SectionRow["author"]["stageAssignments"][number];
@@ -33,9 +32,8 @@ type OwnedProjects = ReadonlyMap<string, AuthorProjectGroup>;
 // Lookups shared by every project view, resolved once per section.
 interface ProjectViewContext {
   readonly stageStatusByKey: ReadonlyMap<string, string | null>;
-  readonly projectStatusByProjectId: ReadonlyMap<string, string | null>;
-  // Keep the section risk set here; deriveEffectiveProductStatus owns the
-  // projectId filter when deriving each product's effective status.
+  // Keep the section risk set here; deriveProductStatus owns the projectId
+  // filter when deriving each product's status.
   readonly sectionRisks: SectionRisks;
 }
 
@@ -124,26 +122,24 @@ function resolveOwnerGroupId(project: StageAssignmentRow["project"]): string | n
 function toProjectView(group: AuthorProjectGroup, ctx: ProjectViewContext) {
   const { project } = group;
   const ownedStages = toOwnedStages(group, ctx);
-  const rawTrafficLight =
-    aggregateStageTraffic(ownedStages) ?? ctx.projectStatusByProjectId.get(project.id) ?? null;
   return {
     projectId: project.id,
     projectName: project.name,
-    // Own covering risks floor empty owned stages (not raw trafficLight).
-    trafficLight: deriveEffectiveProductStatus({
-      projectId: project.id,
-      trafficLight: asTraffic(rawTrafficLight),
-      ownedStages,
+    // The stored product status takes no part: every listed product has own
+    // stages, and an earlier blocker must not outlive its risk.
+    trafficLight: deriveProductStatus(
+      { projectId: project.id, trafficLight: null, ownedStages },
       // The DB column is a plain String (Risk_severity_check CHECK backs
       // the two-value vocabulary); narrow the Prisma-typed string here.
-      risks: ctx.sectionRisks.map((r) => ({
+      ctx.sectionRisks.map((r) => ({
         projectId: r.projectId,
+        risk: r.risk,
         severity: r.severity as RiskSeverity,
         impact: r.impact,
         mitigation: r.mitigation,
         stageNames: r.stageNames,
       })),
-    }),
+    ).status,
     ownedStages,
     stageSet: toStageSet(project),
     // Freeze the explicit product owner so a published-snapshot read can
@@ -156,9 +152,6 @@ function toProjectViews(row: SectionRow, owned: OwnedProjects) {
   const ctx: ProjectViewContext = {
     stageStatusByKey: new Map(
       row.stageStatuses.map((ss) => [`${ss.projectId}::${ss.stageId}`, ss.status] as const),
-    ),
-    projectStatusByProjectId: new Map(
-      row.projectStatuses.map((ps) => [ps.projectId, ps.status] as const),
     ),
     sectionRisks: row.risks,
   };

@@ -8,7 +8,9 @@ import {
   isCompleteDecision,
   isCompleteRisk,
   type MyHistoryResult,
+  productStatusIn,
   type PublishedReportSectionReadModel,
+  type ReportSectionReadModel,
   summarizeRecordOmissions,
 } from "@weeklyreport/shared";
 import { z } from "zod";
@@ -105,10 +107,17 @@ function publishedKeysetWhere(cursor: HistoryCursor | undefined): Prisma.ReportW
   };
 }
 
-function productLights(
-  projects: PublishedReportSectionReadModel["projects"],
-): MyHistorySectionRow["productLights"] {
-  return projects.map(({ projectId, trafficLight }) => ({ projectId, status: trafficLight }));
+function productSignals(
+  section: ReportSectionReadModel,
+): Pick<MyHistorySectionRow, "productLights" | "markedWithoutRiskCount"> {
+  const products = section.projects.map((project) => ({
+    projectId: project.projectId,
+    ...productStatusIn(section, project),
+  }));
+  return {
+    productLights: products.map(({ projectId, status }) => ({ projectId, status })),
+    markedWithoutRiskCount: products.filter(({ unbackedMark }) => unbackedMark !== null).length,
+  };
 }
 
 function publishedStageStatusRows(
@@ -171,7 +180,7 @@ function publishedHistoryRows(
         status: project.trafficLight,
         updatedAt: timestamp,
       })),
-      productLights: productLights(section.projects),
+      ...productSignals(section),
       stageStatuses: section.projects.flatMap((project) =>
         publishedStageStatusRows(project, timestamp),
       ),
@@ -256,7 +265,7 @@ async function queryMyHistoryPageInTransaction(
         ...row.report,
         reopened: row.report.periodStatus === "reopened",
       },
-      productLights: productLights(mapPrismaToReportSection(row).projects),
+      ...productSignals(mapPrismaToReportSection(row)),
       cursorId: row.id,
       cursorSource: "live" as const,
     })),

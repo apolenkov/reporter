@@ -1,5 +1,10 @@
-import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { aggregateTrafficLight, shortNameFromName } from "@weeklyreport/shared";
+import type { ReportSectionReadModel, UnbackedMark } from "@weeklyreport/shared";
+import {
+  aggregateTrafficLight,
+  productStatusIn,
+  shortNameFromName,
+  worstUnbackedMark,
+} from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import {
@@ -20,7 +25,9 @@ type ProductMap = ReadonlyMap<string, ProductAccumulator>;
 export interface ProductAccumulator {
   readonly projectId: string;
   readonly projectName: string;
+  // Each source section's own status and mark, folded to the worst.
   readonly trafficLight: SlideStageStatus;
+  readonly unbackedMark: UnbackedMark | null;
   readonly ownedStages: ReadonlyMap<string, OwnedStage>;
   readonly items: readonly SectionItem[];
   readonly risks: readonly SectionRisk[];
@@ -40,6 +47,7 @@ function createAccumulator(projectId: string, projectName: string): ProductAccum
     projectId,
     projectName,
     trafficLight: null,
+    unbackedMark: null,
     ownedStages: new Map(),
     items: [],
     risks: [],
@@ -115,11 +123,13 @@ function addProject(
   project: ReportSectionReadModel["projects"][number],
   section: ReportSectionReadModel,
 ): ProductMap {
+  const own = productStatusIn(section, project);
   return updateProduct(products, project.projectId, project.projectName, (accumulator) =>
     registerContribution(
       {
         ...accumulator,
-        trafficLight: aggregateTrafficLight([accumulator.trafficLight, project.trafficLight]),
+        trafficLight: aggregateTrafficLight([accumulator.trafficLight, own.status]),
+        unbackedMark: worstUnbackedMark([accumulator.unbackedMark, own.unbackedMark]),
         ownedStages: mergeOwnedStages(accumulator.ownedStages, project.ownedStages),
       },
       section,
