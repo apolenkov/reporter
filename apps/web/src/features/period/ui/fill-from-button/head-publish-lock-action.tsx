@@ -70,7 +70,10 @@ export function HeadPublishLockAction({
   const mutations = usePeriodReportMutations();
 
   if (!canMutatePeriod) return null;
-  if (weeklyQ.isError) {
+  // A failed reload must not take away the dialog of a publish or reopen that
+  // still waits for its answer or shows a refusal.
+  const hasOpenOutcome = mutations.isPublishOrReopenPending || mutations.failure !== undefined;
+  if (weeklyQ.isError && !(weeklyQ.data && hasOpenOutcome)) {
     return (
       <PublishStatusLoadError
         isRetrying={weeklyQ.isFetching}

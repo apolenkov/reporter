@@ -44,7 +44,10 @@ export interface MyHistorySectionRow {
   }[];
   // Effective light per product as the report shows it (covering-risk floor
   // applied); the card totals must agree with the report, not the raw rows.
-  readonly productLights: readonly (TrafficLightStatus | null)[];
+  readonly productLights: readonly {
+    readonly projectId: string;
+    readonly status: TrafficLightStatus | null;
+  }[];
   readonly stageStatuses: readonly {
     readonly projectId: string;
     readonly updatedAt: Date;
@@ -55,21 +58,19 @@ export interface MyHistorySectionRow {
   readonly retainedDrafts?: RetainedDraftCounts;
 }
 
+// A product named only by a record carries no light, so `empty` is what the
+// other three leave of the product count and the four always add up to it.
 function countTrafficLights(s: MyHistorySectionRow): NonNullable<MyHistoryEntry["trafficLights"]> {
-  return s.productLights.reduce(
-    (acc, light) => ({
-      green: acc.green + (light === "green" ? 1 : 0),
-      yellow: acc.yellow + (light === "yellow" ? 1 : 0),
-      red: acc.red + (light === "red" ? 1 : 0),
-      empty: acc.empty + (light === null ? 1 : 0),
-    }),
-    { green: 0, yellow: 0, red: 0, empty: 0 },
-  );
+  const count = (light: TrafficLightStatus) =>
+    s.productLights.filter(({ status }) => status === light).length;
+  const lit = { green: count("green"), yellow: count("yellow"), red: count("red") };
+  return { ...lit, empty: countDistinctProducts(s) - lit.green - lit.yellow - lit.red };
 }
 
 // Activity-parented rows carry null product FK — no product-id count.
 function countDistinctProducts(s: MyHistorySectionRow): number {
   return new Set([
+    ...s.productLights.map((row) => row.projectId),
     ...s.projectStatuses.map((row) => row.projectId),
     ...s.stageStatuses.map((row) => row.projectId),
     ...s.items.flatMap((row) => (row.projectId ? [row.projectId] : [])),

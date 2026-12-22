@@ -67,7 +67,8 @@ their group. A section counts as approved
 only while it is submitted, has an approval of its current version and has no
 current changes request. Missing readiness data MUST be shown as unavailable,
 never as zero. The confirm action MUST be unavailable while the counts load and
-when no section is submitted.
+when no section is submitted. The Periods list MUST NOT enable it from counts
+loaded by an earlier open.
 
 #### Scenario: A week with gaps is about to be published
 
@@ -100,6 +101,13 @@ when no section is submitted.
 - **WHEN** the report read fails after an admin opens the publish confirmation
 - **THEN** the dialog says that the counts could not be loaded and offers to load them again
 - **AND** no publish mutation can be sent from it
+
+#### Scenario: The Periods list is offline
+
+- **GIVEN** an admin opened and closed the confirmation, and then the connection was lost
+- **WHEN** the admin opens the confirmation again
+- **THEN** the dialog says that the counts could not be loaded
+- **AND** the confirm action is unavailable
 
 ### Requirement: Period lifecycle confirmations wait for the server
 

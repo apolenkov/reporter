@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -57,6 +58,23 @@ describe("PeriodsTab: confirmations", () => {
     await waitFor(() => expect(dialog).toHaveTextContent("Submitted3 of 6"));
     expect(dialog).toHaveTextContent("Approved1 of 3");
     expect(dialog).toHaveTextContent("Reopen requests2");
+  });
+
+  it("does not publish from the counts of an earlier open while offline", async () => {
+    onTestFinished(() => onlineManager.setOnline(true));
+    renderTab();
+    const trigger = await screen.findByTestId(`action-publish-${openRow.id}`);
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled(),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    act(() => onlineManager.setOnline(false));
+    await userEvent.click(trigger);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Readiness could not be loaded.");
+    expect(screen.getByRole("button", { name: "Publish anyway" })).toBeDisabled();
   });
 
   it("does not publish without readiness and loads it again on request", async () => {

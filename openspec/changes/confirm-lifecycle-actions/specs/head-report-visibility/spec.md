@@ -2,7 +2,7 @@
 
 ### Requirement: Publish confirmation expires with eligibility
 
-An open publish confirmation that has not been sent MUST expire when submission eligibility becomes false, and keyboard focus MUST return to the publish control. That control MUST stay focusable while publication is not eligible, MUST expose `aria-disabled="true"` and MUST NOT open the confirmation. Restoring eligibility MUST NOT reopen confirmation without a fresh activation. The existing confirmation guard MUST remain. After the head confirms, the confirmation MUST stay open until the server answers; losing eligibility while that request is in flight MUST NOT close it or send a second request.
+An open publish confirmation that has not been sent MUST expire when submission eligibility becomes false, and keyboard focus MUST return to the publish control. That control MUST stay focusable while publication is not eligible, MUST expose `aria-disabled="true"` and MUST NOT open the confirmation. Restoring eligibility MUST NOT reopen confirmation without a fresh activation. The existing confirmation guard MUST remain. After the head confirms, the confirmation MUST stay open until the server answers; losing eligibility or a publication by someone else while that request is in flight MUST NOT close it or send a second request. A refusal MUST stay readable until the head closes the confirmation, and Retry MUST be unavailable when nothing is left to publish.
 
 #### Scenario: Submission eligibility is lost and restored
 
@@ -24,3 +24,10 @@ An open publish confirmation that has not been sent MUST expire when submission 
 - **WHEN** the submitted count removes eligibility
 - **THEN** the confirmation stays open with its pending state until the answer
 - **AND** exactly one publish request was sent
+
+#### Scenario: Someone else published before the answer
+
+- **GIVEN** the head confirmed and the server has not answered
+- **WHEN** the report becomes published by someone else and the head's request is refused
+- **THEN** the confirmation stays open with the reason and an unavailable Retry
+- **AND** closing it moves focus to the reopen control
