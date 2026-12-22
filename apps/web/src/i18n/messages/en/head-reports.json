@@ -83,6 +83,7 @@
     "cardCounts": "{current} current · {next} next · {risks, plural, one {# risk} other {# risks}}",
     "noUpdates": "No updates",
     "unassigned": "Unassigned",
+    "otherGroupStatus": "{status} · another group's product",
     "unknown": "Unknown",
     "submissionSummary": "{submitted}/{total} submitted",
     "riskSummaryText": "{risk} — Impact: {impact} — Mitigation: {mitigation}"

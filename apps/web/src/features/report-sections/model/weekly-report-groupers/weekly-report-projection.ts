@@ -42,6 +42,7 @@ export interface WeeklyReportProjectionContext {
   readonly decisionsByProject: ReadonlyMap<string, WeeklyReportDecision[]>;
   readonly prioritiesByProject: ReadonlyMap<string, WeeklyReportPriority[]>;
   readonly authorsByProject: ReadonlyMap<string, string[]>;
+  readonly otherGroupProductIds: ReadonlySet<string>;
 }
 
 export interface ProjectedWeeklyProduct {
@@ -62,7 +63,26 @@ export function buildWeeklyReportProjectionContext(
     decisionsByProject: groupDecisionsByProject(report.leadSections, projectNames, locale),
     prioritiesByProject: groupPrioritiesByProject(report.leadSections),
     authorsByProject: buildProductToAuthorMap(report.leadSections),
+    otherGroupProductIds: findOtherGroupProducts(report.leadSections),
   };
+}
+
+// Products whose owner is a group other than the group of every section that
+// reports on them. A product or section without a known group is not labeled.
+function findOtherGroupProducts(
+  sections: WeeklyReportReadModel["leadSections"],
+): ReadonlySet<string> {
+  const occurrences = sections.flatMap(({ groupId, projects }) =>
+    projects.map(({ projectId, ownerGroupId }) => ({
+      projectId,
+      isOtherGroup: ownerGroupId !== null && groupId != null && ownerGroupId !== groupId,
+    })),
+  );
+  return new Set(
+    [...Map.groupBy(occurrences, ({ projectId }) => projectId)].flatMap(([projectId, group]) =>
+      group.every(({ isOtherGroup }) => isOtherGroup) ? [projectId] : [],
+    ),
+  );
 }
 
 function attentionProperties(report: WeeklyReportReadModel, productId: string): ProductAttention {
@@ -121,11 +141,14 @@ export function projectWeeklyProduct(
           needsAttention: attention.needsAttention,
           needsAttentionSeverity: attention.needsAttentionSeverity,
         };
+  const portfolioLabel = statusLabelFor(status, overview.leadNames, context.locale);
   return {
     portfolio: {
       ...identity,
       hasContent: reportHasContent(product),
-      statusLabel: statusLabelFor(status, overview.leadNames, context.locale),
+      statusLabel: context.otherGroupProductIds.has(overview.productId)
+        ? t("portfolio.otherGroupStatus", { status: portfolioLabel })
+        : portfolioLabel,
       currentWeekCount: items.current.length,
       nextWeekCount: items.next.length,
       riskCount: risks.length,
