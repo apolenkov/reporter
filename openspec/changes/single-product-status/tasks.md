@@ -18,3 +18,4 @@
 
 - [ ] 4.1 Root gates and `openspec validate single-product-status --strict`.
 - [ ] 4.2 Browser check at 320, 390, 768 and 1440 with axe on synthetic data.
+- [x] 4.3 The former and the new rule compared on synthetic data only: two stages, every mark, no risk, one at-risk or blocked risk on one or both stages, complete or not. With the stored status equal to the worst mark, 50 of 112 cases change; none becomes more alarming, 41 carry the note about a mark without a risk, and in 9 a red mark is covered by an at-risk risk. No production data was read.

@@ -220,6 +220,7 @@ describe("RecordTextareaField over the limit", () => {
       />,
     );
     expect(screen.getByLabelText("Note")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByText(/1 over the limit/)).toBeInTheDocument();
+    // An error message is never at the 12px step.
+    expect(screen.getByText(/1 over the limit/)).toHaveClass("text-compact");
   });
 });
