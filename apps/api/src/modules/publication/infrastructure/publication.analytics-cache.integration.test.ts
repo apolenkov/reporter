@@ -72,6 +72,15 @@ describe("PublicationService analytics invalidation (integration)", () => {
         status: "green",
       },
     });
+    // Only a marked stage gives the product a status.
+    await prisma.stageStatus.create({
+      data: {
+        reportSectionId: data.section.id,
+        projectId: data.project.id,
+        stageId: stage.id,
+        status: "green",
+      },
+    });
     const cache = createCache();
     const analyticsRepository = new AnalyticsPrismaRepository(prisma as never);
     const compute = vi.spyOn(analyticsRepository, "trafficLightHistory");

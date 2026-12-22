@@ -70,6 +70,15 @@ describe("WeeklyReportService with Prisma (integration)", () => {
         status: "green",
       },
     });
+    // Only a marked stage gives the product a status.
+    await prisma.stageStatus.create({
+      data: {
+        reportSectionId: data.section.id,
+        projectId: data.project.id,
+        stageId,
+        status: "green",
+      },
+    });
     return data;
   }
 
