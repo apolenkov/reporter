@@ -107,7 +107,7 @@ const PAGES: Readonly<Record<Role, readonly string[]>> = {
   lead: ["/reporter/report", "/reports"],
   viewer: ["/reports/latest", "/reports"],
 };
-const PAGE_READY = `${HEADER_READY} && Boolean(document.querySelector('main h1')) && !document.querySelector('main [role=status][aria-label]')`;
+const PAGE_READY = `${HEADER_READY} && Boolean(document.querySelector('main')?.textContent.trim()) && !document.querySelector('main [class*=animate-pulse]')`;
 
 for (const role of ROLES) {
   void test(`no page of the ${role} role scrolls sideways in either language`, async () => {
