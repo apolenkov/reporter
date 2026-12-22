@@ -162,7 +162,7 @@ describe("real Git changed files and selection", () => {
     }
   });
 
-  test("package configs mark their packages and specifications run no tests, through real Git", () => {
+  test("package configs mark their packages and specifications mark no package, through real Git", () => {
     const { root } = createRepo();
     try {
       git(root, ["checkout", "-q", "-b", "config-paths"]);

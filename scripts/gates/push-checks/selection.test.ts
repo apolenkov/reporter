@@ -4,7 +4,6 @@ import { describe, expect, test } from "vitest";
 
 import {
   affectedPackagesFor,
-  PROTECTED_DOCUMENTS,
   type PushPlan,
   type SelectionInput,
   selectPushPlan,
@@ -92,15 +91,24 @@ const testIds = (changedFiles: readonly string[]): readonly string[] =>
     .steps.filter((step) => step.id.startsWith("test:") && step.skipReason === undefined)
     .map((step) => step.id);
 
-const TOOLING = [
+const ROOT_TESTS = [
   "test:cleanliness",
   "test:operations",
-  "test:eslint-suppressions",
+  "test:eslint-rules",
+  "test:e2e-setup",
   "test:push-checks",
+  "test:prisma",
 ];
 
+const scripts = (): Readonly<Record<string, string>> =>
+  (
+    JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")) as {
+      readonly scripts: Readonly<Record<string, string>>;
+    }
+  ).scripts;
+
 describe("affected-scope push selection", () => {
-  test("web src changes run the static checks, the secret scan and related web tests only", () => {
+  test("web src changes run the static checks, the secret scan, the root tests and related web tests", () => {
     const plan = fastPlan(selectPushPlan(changedInput(["apps/web/src/app/auth/error/page.tsx"])));
     expect(plan.affectedPackages).toEqual(["@weeklyreport/web"]);
     expect(plan.directPackages).toEqual(["@weeklyreport/web"]);
@@ -110,6 +118,7 @@ describe("affected-scope push selection", () => {
       "secrets:commits",
       "test:changed:@weeklyreport/web",
       "test:dependents",
+      ...ROOT_TESTS,
     ]);
     expect(plan.steps.find((step) => step.id === "secrets:commits")?.args).toEqual([
       "scripts/gates/secret-scan.ts",
@@ -174,36 +183,30 @@ describe("affected-scope push selection", () => {
     expect(plan.steps.some((step) => step.id === "test:changed:@weeklyreport/shared")).toBe(true);
   });
 
+  // Root tests read files all over the repository, so no change may skip them.
   test.each([
-    "openspec/changes/example/tasks.md",
     "openspec/specs/ci-merge-gate/spec.md",
     "docs/sdlc.md",
-    "REVIEW.md",
-    "pnpm-lock.yaml",
     "package.json",
-  ])("%s runs no tests on push; the full run covers it", (path) => {
-    expect(testIds([path])).toEqual([]);
-  });
-
-  test.each([
-    "scripts/gates/secret-scan.ts",
-    "deploy/helm/weeklyreport/values.yaml",
-    "Dockerfile.web",
-  ])("%s runs the root tooling tests", (path) => {
-    expect(testIds([path])).toEqual(TOOLING);
-  });
-
-  test("every document read by checks runs the root tooling tests", () => {
-    for (const path of PROTECTED_DOCUMENTS) expect(testIds([path])).toEqual(TOOLING);
-  });
-
-  test("end-to-end set-up and database files run their own tests", () => {
-    expect(testIds(["e2e/setup/lane/prepare.ts"])).toEqual(["test:e2e-setup"]);
-    expect(testIds(["prisma/schema.prisma"])).toEqual(["test:prisma"]);
+    ".gitlab-ci.yml",
+    "turbo.json",
+    "prisma/schema.prisma",
+  ])("%s runs the root tests and no package tests", (path) => {
+    expect(testIds([path])).toEqual(ROOT_TESTS);
   });
 
   test("a package file outside src runs that package's tests", () => {
-    expect(testIds(["apps/web/next.config.ts"])).toEqual(["test:changed:@weeklyreport/web"]);
+    expect(testIds(["apps/web/next.config.ts"])).toEqual([
+      "test:changed:@weeklyreport/web",
+      ...ROOT_TESTS,
+    ]);
+  });
+
+  test("every step run through pnpm by name is a script of the repository", () => {
+    const steps = [...FULL_CHECK_STEPS, ...fastPlan(selectPushPlan(changedInput([]))).steps];
+    const named = steps.filter((step) => step.command === "pnpm" && step.args.length === 1);
+    const known = scripts();
+    expect(named.map((step) => step.args[0] ?? "").filter((name) => !(name in known))).toEqual([]);
   });
 
   test("tests that open files run for any change of their package", () => {
@@ -299,16 +302,12 @@ describe("single full check composition", () => {
   });
 
   test("package scripts share the runner and keep the lint guardrails", () => {
-    const manifest = JSON.parse(
-      readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
-    ) as { readonly scripts: Readonly<Record<string, string>> };
-    expect(manifest.scripts["check:push"]).toBe(
-      "node --import tsx scripts/gates/push-checks/check-push.ts",
-    );
-    expect(manifest.scripts["check:full"]).toBe(
+    const known = scripts();
+    expect(known["check:push"]).toBe("node --import tsx scripts/gates/push-checks/check-push.ts");
+    expect(known["check:full"]).toBe(
       "node --import tsx scripts/gates/push-checks/check-push.ts --full",
     );
-    const eslint = manifest.scripts["lint:eslint"] ?? "";
+    const eslint = known["lint:eslint"] ?? "";
     expect(eslint).toContain(`NODE_OPTIONS=${ESLINT_NODE_OPTIONS}`);
     expect(eslint).toContain("--concurrency off");
     expect(eslint).toContain("--cache");

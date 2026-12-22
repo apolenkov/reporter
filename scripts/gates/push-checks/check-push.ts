@@ -170,7 +170,7 @@ const main = async (): Promise<void> => {
     const direct = plan.directPackages.join(", ") || "none";
     const dependent = plan.dependentPackages.join(", ") || "none";
     console.log(
-      `check:push: affected-scope checks, the full set runs in CI; changed files: ${changedCount}; direct packages: ${direct}; dependent packages: ${dependent}`,
+      `check:push: affected-scope checks, the full run happens once per wave; changed files: ${changedCount}; direct packages: ${direct}; dependent packages: ${dependent}`,
     );
   }
   const steps = plan.kind === "full" ? FULL_CHECK_STEPS : plan.steps;

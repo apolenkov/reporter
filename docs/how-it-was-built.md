@@ -22,7 +22,8 @@ project:
 - [ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md) runs
   the checks, coverage and supply-chain jobs on GitHub Actions and keeps
   `.gitlab-ci.yml` only as the deployment pipeline for a GitLab-hosted
-  installation.
+  installation; [ADR 0032](adr/0032-each-check-runs-in-one-place.md) later moved
+  the checks to the workstation and left these jobs as a backup.
 - [ADR 0020](adr/0020-mvp-shares-one-disposable-database.md) makes the MVP
   share one disposable database, which is why destructive scripts guard the
   exact target.

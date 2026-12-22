@@ -8,8 +8,9 @@ Define the checks, security workflows, contributor guidance and documentation th
 
 ### Requirement: GitHub Actions runs the repository quality gates
 
-CI SHALL enforce the configured API and web coverage thresholds and upload the
-coverage reports. Format, lint, type checking, OpenSpec validation, the secret
+The GitHub workflow is a manual backup of the workstation run. It SHALL enforce
+the configured API and web coverage thresholds and upload the coverage reports.
+Format, lint, type checking, OpenSpec validation, the secret
 scan and the dependency audit run on the workstation (`pnpm check:full`), and CI
 SHALL NOT repeat them. The local history scan SHALL traverse all parents and
 include each merge's diff against its first parent.
@@ -105,22 +106,20 @@ text contains a line of that report and its report ID.
 
 ### Requirement: GitHub Actions builds the production artifacts without publishing them
 
-A production-build job SHALL compile every workspace with `pnpm build`, using
-the public web build arguments from `deploy/images/web-public.env`, and SHALL
-build the four release images (`api`, `migrate`, `web`, `backup`) with
+A production-build job SHALL build the four release images (`api`, `migrate`, `web`, `backup`) with
 `pnpm images:build --no-push`. The job SHALL NOT publish an image or receive
 a registry credential.
 
 #### Scenario: A change breaks the production build
 
-- **WHEN** a change makes `pnpm build` or a release Dockerfile fail
+- **WHEN** a change makes a release Dockerfile fail
 - **THEN** the production-build job fails
 - **AND** no image leaves the runner
 
 #### Scenario: The production build runs next to the other jobs
 
 - **WHEN** the maintainer dispatches CI manually (`workflow_dispatch`)
-- **THEN** the production-build job runs independently of the checks, coverage, browser-e2e, and supply-chain jobs
+- **THEN** the production-build job runs independently of the coverage and browser-e2e jobs
 
 ### Requirement: GitHub Actions runs the browser acceptance suite in shards
 

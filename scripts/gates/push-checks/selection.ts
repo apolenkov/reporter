@@ -1,6 +1,6 @@
 // What a push checks on this machine: a secret scan, linters, types, specifications and the tests of the affected
-// packages. The full set (`check:full`) runs once per wave on this machine; GitHub CI only runs what needs Docker or
-// a database.
+// packages. The full run (`check:full`, integration tests, browser, images) happens once per wave on this
+// machine; GitHub CI is a manual backup.
 import { type CheckStep, PUSH_STATIC_STEPS } from "./steps.ts";
 
 export interface WorkspacePackage {
@@ -33,18 +33,6 @@ export interface FastPlan {
 }
 
 export type PushPlan = FullPlan | FastPlan;
-
-export const PROTECTED_DOCUMENTS: readonly string[] = [
-  "README.md",
-  "docs/gitlab-ci.md",
-  "docs/onboarding.md",
-  "docs/onboarding-database.md",
-  "docs/onboarding-environment.md",
-  "docs/onboarding-openspec.md",
-  "docs/operations-backups.md",
-  "docs/operations-migrations.md",
-  "docs/operations.md",
-];
 
 const SECRETS_ID = "secrets:commits";
 const DEPENDENT_TESTS_ID = "test:dependents";
@@ -135,41 +123,27 @@ const dependentTestStep = (dependentPackages: readonly string[]): CheckStep =>
     dependentPackages.length === 0 ? "no dependent packages" : undefined,
   );
 
-interface RootSuite {
-  readonly ids: readonly string[];
-  readonly reads: (path: string) => boolean;
-}
-
-const startsWithAny = (path: string, prefixes: readonly string[]): boolean =>
-  prefixes.some((prefix) => path.startsWith(prefix));
-
-/** Root tests belong to no package; each runs when a change reaches what it reads. */
-const ROOT_SUITES: readonly RootSuite[] = [
-  {
-    ids: ["test:cleanliness", "test:operations", "test:eslint-suppressions", "test:push-checks"],
-    reads: (path) =>
-      PROTECTED_DOCUMENTS.includes(path) ||
-      startsWithAny(path, ["scripts/", "deploy/", ".github/", "Dockerfile", "eslint", "lefthook"]),
-  },
-  { ids: ["test:e2e-setup"], reads: (path) => path.startsWith("e2e/") },
+/**
+ * Root tests belong to no package and read files all over the repository, sources included, so every push runs them.
+ * A list of the files they read would go stale without anyone noticing.
+ */
+const ROOT_TESTS: readonly string[] = [
+  "test:cleanliness",
+  "test:operations",
+  "test:eslint-rules",
+  "test:e2e-setup",
+  "test:push-checks",
 ];
 
-const rootTestSteps = (changedFiles: readonly string[]): readonly CheckStep[] =>
-  ROOT_SUITES.filter(({ reads }) => changedFiles.some((path) => reads(path))).flatMap(({ ids }) =>
-    ids.map((id) => ({ id, command: "pnpm", args: [id], phase: 3 })),
-  );
-
-const prismaTestSteps = (changedFiles: readonly string[]): readonly CheckStep[] =>
-  changedFiles.some((path) => startsWithAny(path, ["prisma/", "vitest.prisma"]))
-    ? [
-        {
-          id: "test:prisma",
-          command: "pnpm",
-          args: ["exec", "vitest", "run", "--config", "vitest.prisma.config.ts"],
-          phase: 3,
-        },
-      ]
-    : [];
+const rootTestSteps: readonly CheckStep[] = [
+  ...ROOT_TESTS.map((id) => ({ id, command: "pnpm", args: [id], phase: 3 })),
+  {
+    id: "test:prisma",
+    command: "pnpm",
+    args: ["exec", "vitest", "run", "--config", "vitest.prisma.config.ts"],
+    phase: 3,
+  },
+];
 
 const SECRETS_STEP: CheckStep = {
   id: SECRETS_ID,
@@ -198,8 +172,7 @@ export const selectPushPlan = (input: SelectionInput): PushPlan => {
       ...directTestSteps(direct),
       ...fileReadingTestSteps(direct),
       dependentTestStep(dependentPackages),
-      ...rootTestSteps(input.changedFiles),
-      ...prismaTestSteps(input.changedFiles),
+      ...rootTestSteps,
     ],
   };
 };

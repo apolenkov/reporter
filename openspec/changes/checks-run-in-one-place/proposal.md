@@ -6,12 +6,12 @@ Most pushes ran the full set on the workstation and `ci.yml` ran the same checks
 
 - `check:push`: static checks, a secret scan of the new commits, tests of what the change reaches.
 - `check:full` (now with the build) runs once per wave on the workstation before the merge.
-- `ci.yml` keeps coverage with integration tests, the browser suite and the release images.
+- Integration tests, browser scenarios and images run on the workstation too; `ci.yml` is a manual backup.
 - `pr-checks.yml` is deleted with its requirement.
 
 ## Out of scope
 
-Running integration tests on the workstation without Docker.
+Running integration tests in `check:push` without Docker.
 
 ## Impact
 
