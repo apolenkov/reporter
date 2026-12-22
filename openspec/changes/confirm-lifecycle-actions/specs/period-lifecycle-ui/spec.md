@@ -61,7 +61,9 @@ submitted sections out of expected ones, approved sections out of submitted
 ones, pending section return requests, and unfinished records left out of the
 publication. For a live report read by a head or admin, `weeklyReport.get` MUST
 return `publicationReadiness` with the approved and pending-request totals
-across every group, without names, texts or groups. A section counts as approved
+across every group, without names, texts or groups. The dialog MUST label the
+counts as covering every group, because a head's own request queue covers only
+their group. A section counts as approved
 only while it is submitted, has an approval of its current version and has no
 current changes request. Missing readiness data MUST be shown as unavailable,
 never as zero. The confirm action MUST be unavailable while the counts load and
@@ -72,6 +74,7 @@ when no section is submitted.
 - **GIVEN** 5 of 10 sections are submitted, none is approved and one return request is pending
 - **WHEN** a head opens the confirmation on the report page or an admin opens it in the Periods list
 - **THEN** both dialogs show 5 of 10 submitted, 0 of 5 approved and 1 return request
+- **AND** the counts are labelled as covering every group
 - **AND** the confirm action is labelled "Publish anyway"
 
 #### Scenario: Everything is submitted and approved

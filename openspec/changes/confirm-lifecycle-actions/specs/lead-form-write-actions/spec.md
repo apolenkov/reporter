@@ -1,3 +1,27 @@
+## MODIFIED Requirements
+
+### Requirement: Revoke failure copy uses the shared mutation formatter
+
+A failed revoke mutation MUST format its error through the shared mutation
+error formatter with the action-specific "Revoke failed" fallback: recognized
+bare transport or raw validation messages MUST be replaced by the action
+copy, while curated domain or conflict messages MUST pass through unchanged.
+The formatted reason MUST be shown in the revoke confirmation and MUST NOT also
+appear as a toast. The activation guard, success copy and invalidation behavior
+MUST remain as specified.
+
+#### Scenario: A recognized transport failure reaches the revoke handler
+
+- **WHEN** the current activation's revoke rejects with a bare transport error
+- **THEN** the revoke confirmation names the action's failure copy
+- **AND** the raw transport message is not shown
+
+#### Scenario: A curated domain failure reaches the revoke handler
+
+- **WHEN** the current activation's revoke rejects with a curated domain or
+  conflict message
+- **THEN** that message is shown unchanged
+
 ## ADDED Requirements
 
 ### Requirement: The lead form revoke confirmation waits for its own activation
