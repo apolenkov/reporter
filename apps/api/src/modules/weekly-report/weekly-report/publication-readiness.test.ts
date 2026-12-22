@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 import { countPublicationReadiness } from "./publication-readiness.js";
 
 const REPORT_ID = "a1111111-1111-4111-8111-111111111111";

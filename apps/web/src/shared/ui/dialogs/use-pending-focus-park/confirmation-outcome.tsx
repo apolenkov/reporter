@@ -3,8 +3,8 @@
 import { CircleAlert } from "lucide-react";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../i18n/provider";
-import { useIsOnline } from "../../lib/query/use-is-online";
+import { useTranslations } from "../../../../i18n/provider";
+import { useIsOnline } from "../../../lib/query/use-is-online";
 
 interface ConfirmationPhase {
   readonly isPending: boolean;

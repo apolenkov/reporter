@@ -10,8 +10,11 @@ import { LoaderCircle } from "lucide-react";
 import { type JSX, type RefObject, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import { ConfirmationOutcome, useConfirmLabel } from "./confirmation-outcome";
 import { usePortalTarget } from "./document-body-portal";
+import {
+  ConfirmationOutcome,
+  useConfirmLabel,
+} from "./use-pending-focus-park/confirmation-outcome";
 import { usePendingFocusPark } from "./use-pending-focus-park/use-pending-focus-park";
 
 interface ConfirmDeleteDialogProps {

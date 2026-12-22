@@ -15,7 +15,7 @@ import { editableReminderReportWhere } from "../reminders/index.js";
 import { mapPrismaToReportSection } from "../report-sections/index.js";
 import { isDesignatedReviewer } from "../review/index.js";
 import { computeCrossGroupSignal } from "./cross-group-signal.js";
-import { countPublicationReadiness } from "./publication-readiness.js";
+import { countPublicationReadiness } from "./weekly-report/publication-readiness.js";
 import type {
   WeeklyReportRepositoryResult,
   WeeklyReportScopeSession,

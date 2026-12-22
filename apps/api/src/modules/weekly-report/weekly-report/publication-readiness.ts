@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import type { PublicationReadiness } from "@weeklyreport/shared";
 
-import type { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
+import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
 
 // A publication freezes every group's sections, so the role that publishes is
 // told how many of them are approved and how many leads still ask for a return:

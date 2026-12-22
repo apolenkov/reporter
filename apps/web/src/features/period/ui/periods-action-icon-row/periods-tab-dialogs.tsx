@@ -13,9 +13,9 @@ import {
 } from "../../../../shared/lib/format/format-date";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import type { PeriodMutations } from "../../model/use-lead-form-fill-from/use-period-mutations";
+import { ArchivePeriodDialog } from "../dialogs/archive-period-dialog";
+import { PeriodPublishDialog } from "../dialogs/period-publish-dialog";
 import type { PeriodDialogState } from "../dialogs/use-period-dialog-state";
-import { ArchivePeriodDialog } from "./archive-period-dialog";
-import { PeriodPublishDialog } from "./period-publish-dialog";
 import { CreatePeriodDialog } from "./periods-tab-dialog";
 
 interface PeriodsTabDialogsProps {

@@ -7,7 +7,7 @@ import type { ComponentProps, JSX } from "react";
 import { useAppLocale } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
-import { publicationFacts, PublishConfirmDialog } from "../periods-tab/publish-confirm-dialog";
+import { publicationFacts, PublishConfirmDialog } from "./publish-confirm-dialog";
 
 type PublishConfirmDialogProps = ComponentProps<typeof PublishConfirmDialog>;
 

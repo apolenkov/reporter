@@ -23,8 +23,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";
-import { makeWeeklyReportData } from "../tests/weekly-report-page-harness";
 import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
+import { makeWeeklyReportData } from "./weekly-report-page-harness";
 
 async function confirmPublish() {
   await userEvent.click(await screen.findByRole("button", { name: "Publish & lock" }));

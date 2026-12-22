@@ -5,8 +5,8 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
-import { ConfirmationDialog } from "./confirmation-dialog";
+import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
+import { ConfirmationDialog } from "../confirmation-dialog";
 
 interface Phase {
   readonly isPending?: boolean;

@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { PublishConfirmDialog } from "../publish-confirm-dialog";
+import { PublishConfirmDialog } from "./publish-confirm-dialog";
 
 type State = ComponentProps<typeof PublishConfirmDialog>["state"];
 

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { createTranslatorFor } from "../translate";
+import { createTranslatorFor } from "./translate";
 
 it.each(["ru", "en"] as const)("%s dialogs promise no letter or notification", (locale) => {
   const period = createTranslatorFor(locale, "leadPeriod");
