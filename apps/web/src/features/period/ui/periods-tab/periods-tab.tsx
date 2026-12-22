@@ -140,7 +140,12 @@ function PeriodsTabHeader({
   );
 }
 
-export function PeriodsTab(): JSX.Element {
+interface PeriodsTabProps {
+  /** The organization's zone: deadlines are entered and shown on its clock. */
+  readonly timeZone: string;
+}
+
+export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
   const [showArchive, setShowArchive] = useState(false);
   const [search, setSearch] = useState("");
   const dialogs = usePeriodDialogState();
@@ -172,6 +177,7 @@ export function PeriodsTab(): JSX.Element {
         isLoading={activeQuery.isLoading}
         isError={activeQuery.isError}
         rows={activeRows}
+        timeZone={timeZone}
         {...rowActions}
       />
 
@@ -191,10 +197,11 @@ export function PeriodsTab(): JSX.Element {
           },
         }}
         rows={filteredArchiveRows}
+        timeZone={timeZone}
         {...rowActions}
       />
 
-      <PeriodsTabDialogs dialogs={dialogs} mutations={mutations} />
+      <PeriodsTabDialogs dialogs={dialogs} mutations={mutations} timeZone={timeZone} />
     </div>
   );
 }

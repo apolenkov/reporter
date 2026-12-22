@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { expectDefined } from "../../test-utils/expect-defined.js";
 import { type EmailRenderInput, type RenderedEmail, renderEmail } from "./render-template";
 
-const renderEnglish = (input: EmailRenderInput): Promise<RenderedEmail> => renderEmail(input, "en");
+const MOSCOW = "Europe/Moscow";
+const renderEnglish = (input: EmailRenderInput): Promise<RenderedEmail> =>
+  renderEmail(input, { locale: "en", timeZone: MOSCOW });
+const renderRussian = (input: EmailRenderInput, timeZone = MOSCOW): Promise<RenderedEmail> =>
+  renderEmail(input, { locale: "ru", timeZone });
 
 // A brand snapshot travels with every email payload. The renderer reads
 // it; the BullMQ enqueue path snapshots it from `OrganizationService.getPublic()`.
@@ -20,7 +24,7 @@ const baseProps = {
   organization,
 };
 
-const formattedDeadline = "April 20, 2026 at 3:00 PM UTC";
+const formattedDeadline = "Mon, Apr 20, 6:00 PM MSK";
 
 describe('renderEmail — kind="deadline"', () => {
   it("renders non-empty html containing the lead name and section link", async () => {
@@ -38,7 +42,7 @@ describe('renderEmail — kind="deadline"', () => {
     expect(out.text).toBeTruthy();
     expect(out.text).toContain("Hi Lead Alpha");
     expect(out.text).toContain("http://localhost:3000/lead/report?reportId=abc-123");
-    expect(out.text).toContain("2026-04-13 → 2026-04-19");
+    expect(out.text).toMatch(/April 13\s*–\s*19, 2026/u);
     expect(out.text).toContain(formattedDeadline);
   });
 
@@ -46,7 +50,7 @@ describe('renderEmail — kind="deadline"', () => {
     const out = await renderEnglish({ kind: "deadline", props: baseProps });
 
     expect(out.subject).toMatch(/^\[Demo\]/);
-    expect(out.subject).toContain("2026-04-13");
+    expect(out.subject).toContain("April 13");
     expect(`${out.subject}\n${out.html}\n${out.text}`).not.toMatch(/24\s*(?:h|hours?)/i);
     expect(out.html).toContain(formattedDeadline);
     expect(out.text).toContain(formattedDeadline);
@@ -100,7 +104,7 @@ describe('renderEmail — kind="escalation"', () => {
     expect(out.html).toContain("Lead Beta");
     expect(out.html).toContain("Lead Gamma");
     expect(out.html).toContain("Department Head");
-    expect(out.html).toContain("2026-04-19");
+    expect(out.html).toContain("April 19, 2026");
   });
 
   it("plaintext mirrors the html digest with all lead names", async () => {
@@ -123,7 +127,7 @@ describe('renderEmail — kind="escalation"', () => {
 
     expect(out.subject).toMatch(/^\[Demo\]/);
     expect(out.subject).toContain("3 late report sections");
-    expect(out.subject).toContain("2026-04-19");
+    expect(out.subject).toContain("April 19, 2026");
   });
 
   it('subject pluralisation: 1 lead drops the trailing "s"', async () => {
@@ -196,14 +200,20 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
         headName: hostile,
         cycleDate: hostile,
         reportPeriod: hostile,
-        lateLeads: [{ leadName: hostile, sectionTitle: hostile, deadlineIso: hostile }],
+        lateLeads: [
+          {
+            leadName: hostile,
+            sectionTitle: hostile,
+            deadlineIso: "2026-04-20T15:00:00.000Z",
+          },
+        ],
         organization: evilOrg,
       },
     });
 
     // <title>, preview and heading cycleDate, headName, reportPeriod, leadName,
-    // sectionTitle, deadlineIso, shortName, fullName
-    expectEscaped(out.html, 10);
+    // sectionTitle, shortName, fullName
+    expectEscaped(out.html, 9);
   });
 
   it("leaves the plaintext part unescaped", async () => {
@@ -237,14 +247,14 @@ describe("renderEmail — section link scheme", () => {
   });
 });
 
-describe("renderEmail — Russian by default", () => {
+describe("renderEmail — Russian", () => {
   const lead = {
     leadName: "Анна",
     sectionTitle: "Платформа",
     deadlineIso: "2026-04-19T15:00:00.000Z",
   };
   const digest = (count: number) =>
-    renderEmail({
+    renderRussian({
       kind: "escalation",
       props: {
         headName: "Ирина",
@@ -256,17 +266,38 @@ describe("renderEmail — Russian by default", () => {
     });
 
   it("writes the reminder in Russian with the exact deadline", async () => {
-    const out = await renderEmail({ kind: "deadline", props: baseProps });
+    const out = await renderRussian({ kind: "deadline", props: baseProps });
 
-    expect(out.subject).toBe(
-      "[Demo] Напоминание: срок сдачи раздела отчёта за 2026-04-13 → 2026-04-19",
-    );
+    expect(out.subject).toBe("[Demo] Напоминание: срок сдачи раздела отчёта за 13–19 апреля 2026");
     expect(out.html).toContain('<html lang="ru">');
     expect(out.html).toContain("Открыть мой раздел");
     expect(out.text).toContain("Здравствуйте, Lead Alpha!");
-    expect(out.text).toContain("20 апреля 2026");
-    expect(out.text).toContain("UTC");
+    expect(out.text).toContain("нужно сдать до пн, 20 апр., 18:00 МСК.");
     expect(`${out.subject}${out.text}`).not.toMatch(/reminder|deadline|section\b(?!=)/iu);
+  });
+
+  it("writes the digest day and every deadline as the reminder does", async () => {
+    const out = await digest(1);
+
+    expect(out.subject).toContain("(19 апреля 2026)");
+    expect(out.text).toContain("за 13–19 апреля 2026:");
+    expect(out.text).toContain("Анна — Платформа (срок вс, 19 апр., 18:00 МСК)");
+    expect(out.html).toContain("(срок вс, 19 апр., 18:00 МСК)");
+    expect(`${out.html}${out.text}`).not.toContain("2026-04");
+  });
+
+  it("follows the organization's day and year across midnight", async () => {
+    const newYear = {
+      ...baseProps,
+      reportPeriod: "2026-12-28 → 2027-01-03",
+      deadlineIso: "2026-12-31T21:30:00.000Z",
+    };
+    const moscow = await renderRussian({ kind: "deadline", props: newYear });
+    const utc = await renderRussian({ kind: "deadline", props: newYear }, "UTC");
+
+    expect(moscow.text).toMatch(/28 декабря 2026\s*–\s*3 января 2027/u);
+    expect(moscow.text).toContain("пт, 1 янв., 00:30 МСК");
+    expect(utc.text).toContain("чт, 31 дек., 21:30 UTC");
   });
 
   it.each([

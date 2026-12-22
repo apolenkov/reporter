@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { type AppLocale, DEFAULT_LOCALE, EMAIL_REMINDER_QUEUE_NAME } from "@weeklyreport/shared";
+import { DEFAULT_LOCALE, EMAIL_REMINDER_QUEUE_NAME } from "@weeklyreport/shared";
 import { type Job, type WorkerOptions } from "bullmq";
 import { ClsService } from "nestjs-cls";
 
@@ -8,11 +8,7 @@ import { errorMessage } from "../../../lib/dev-auth-fence/error-message.js";
 import type { AppLogger } from "../../../lib/logger/logger.js";
 import { SnapshotAdminService } from "../../../modules/admin/index.js";
 import { renderEmail } from "../../../modules/email/index.js";
-import type {
-  DeadlineQueueData,
-  EscalationQueueData,
-  ReminderQueueJobEnvelope,
-} from "../../../modules/reminders/index.js";
+import type { ReminderQueueJobEnvelope } from "../../../modules/reminders/index.js";
 import { parseReminderQueueJobData, RemindersService } from "../../../modules/reminders/index.js";
 import { ENV_CONFIG } from "../../config/config.module.js";
 import type { EnvConfig } from "../../config/env.schema";
@@ -25,8 +21,21 @@ import {
 } from "../terminal-job-removal/worker-observability.js";
 export type EmailReminderJobData = ReminderQueueJobEnvelope;
 
-// null means "use the SMTP_FROM env default".
-type FromOverride = string | null;
+// Picks the renderer's fields out of the validated queue envelope.
+function emailInput(data: EmailReminderJobData): Parameters<typeof renderEmail>[0] {
+  if (data.kind === "deadline") {
+    const { leadName, reportPeriod, deadlineIso, sectionUrl, organization } = data;
+    return {
+      kind: "deadline",
+      props: { leadName, reportPeriod, deadlineIso, sectionUrl, organization },
+    };
+  }
+  const { headName, cycleDate, reportPeriod, lateLeads, organization } = data;
+  return {
+    kind: "escalation",
+    props: { headName, cycleDate, reportPeriod, lateLeads, organization },
+  };
+}
 
 // BullMQ discovers this worker through Nest injection, not a direct call.
 @Injectable()
@@ -131,56 +140,13 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
   };
 
   private async dispatchEmail(data: EmailReminderJobData): Promise<void> {
-    const fromOverride = (await this.snapshotAdminService.getSettings()).notificationFromEmail;
-
-    if (data.kind === "deadline") {
-      await this.sendDeadlineReminder(data, fromOverride);
-    } else {
-      await this.sendEscalationReminder(data, fromOverride);
-    }
-  }
-
-  private emailLocale(): AppLocale {
-    return this.env.EMAIL_LOCALE ?? DEFAULT_LOCALE;
-  }
-
-  private async sendDeadlineReminder(
-    data: DeadlineQueueData,
-    fromOverride: FromOverride,
-  ): Promise<void> {
-    const rendered = await renderEmail(
-      {
-        kind: "deadline",
-        props: {
-          leadName: data.leadName,
-          reportPeriod: data.reportPeriod,
-          deadlineIso: data.deadlineIso,
-          sectionUrl: data.sectionUrl,
-          organization: data.organization,
-        },
-      },
-      this.emailLocale(),
-    );
-    await this.emailService.sendMailMultipart(data.recipientEmail, rendered, fromOverride);
-  }
-
-  private async sendEscalationReminder(
-    data: EscalationQueueData,
-    fromOverride: FromOverride,
-  ): Promise<void> {
-    const rendered = await renderEmail(
-      {
-        kind: "escalation",
-        props: {
-          headName: data.headName,
-          cycleDate: data.cycleDate,
-          reportPeriod: data.reportPeriod,
-          lateLeads: data.lateLeads,
-          organization: data.organization,
-        },
-      },
-      this.emailLocale(),
-    );
-    await this.emailService.sendMailMultipart(data.recipientEmail, rendered, fromOverride);
+    const { notificationFromEmail, defaultTimezone } =
+      await this.snapshotAdminService.getSettings();
+    const options = {
+      locale: this.env.EMAIL_LOCALE ?? DEFAULT_LOCALE,
+      timeZone: defaultTimezone,
+    };
+    const rendered = await renderEmail(emailInput(data), options);
+    await this.emailService.sendMailMultipart(data.recipientEmail, rendered, notificationFromEmail);
   }
 }

@@ -53,9 +53,26 @@ export class WeeklyReportPrismaRepository implements WeeklyReportRepository {
     session: UserSession,
   ): Promise<WeeklyReportRepositoryResult | null> {
     return this.prisma.$transaction(
-      (tx) => this.getWeeklyReportInTransaction(reportId, session, tx),
+      async (tx) => {
+        const result = await this.getWeeklyReportInTransaction(reportId, session, tx);
+        return result && this.withOrganizationTimeZone(result, tx);
+      },
       { isolationLevel: "RepeatableRead" },
     );
+  }
+
+  private async withOrganizationTimeZone(
+    result: WeeklyReportRepositoryResult,
+    db: Prisma.TransactionClient,
+  ): Promise<WeeklyReportRepositoryResult> {
+    const settings = await db.appSettings.findUniqueOrThrow({
+      where: { id: "singleton" },
+      select: { defaultTimezone: true },
+    });
+    return {
+      ...result,
+      readModel: { ...result.readModel, organizationTimeZone: settings.defaultTimezone },
+    };
   }
 
   private async getWeeklyReportInTransaction(

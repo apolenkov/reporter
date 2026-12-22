@@ -1,11 +1,14 @@
 "use client";
 
-import type { PeriodListItem, PeriodState } from "@weeklyreport/shared";
+import {
+  formatOrganizationMoment,
+  type PeriodListItem,
+  type PeriodState,
+} from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import {
-  formatDateWithYear,
   formatPeriodRangeWithYear,
   formatWeekLabel,
 } from "../../../../shared/lib/format/format-date";
@@ -14,6 +17,8 @@ import { ActionIconRow, type PeriodActionHandlers } from "./periods-action-icon-
 export interface PeriodTableProps extends PeriodActionHandlers {
   readonly rows: readonly PeriodListItem[];
   readonly testIdPrefix: "active" | "archive";
+  /** Deadlines are shown on the organization's clock. */
+  readonly timeZone: string;
 }
 
 function PeriodTableHeaderRow() {
@@ -38,7 +43,12 @@ function PeriodTableHeaderRow() {
   );
 }
 
-export function PeriodTable({ rows, testIdPrefix, ...actions }: PeriodTableProps): JSX.Element {
+export function PeriodTable({
+  rows,
+  testIdPrefix,
+  timeZone,
+  ...actions
+}: PeriodTableProps): JSX.Element {
   return (
     <div
       className="overflow-x-auto rounded-[var(--radius)] border border-[var(--color-border)]"
@@ -50,7 +60,13 @@ export function PeriodTable({ rows, testIdPrefix, ...actions }: PeriodTableProps
         </thead>
         <tbody className="block sm:table-row-group">
           {rows.map((row) => (
-            <PeriodRow key={row.id} row={row} testIdPrefix={testIdPrefix} {...actions} />
+            <PeriodRow
+              key={row.id}
+              row={row}
+              testIdPrefix={testIdPrefix}
+              timeZone={timeZone}
+              {...actions}
+            />
           ))}
         </tbody>
       </table>
@@ -86,11 +102,11 @@ function PeriodStateCell({ row }: { readonly row: PeriodListItem }) {
 function PeriodRow({
   row,
   testIdPrefix,
+  timeZone,
   ...actions
 }: {
   readonly row: PeriodListItem;
-  readonly testIdPrefix: "active" | "archive";
-} & Omit<PeriodTableProps, "rows" | "testIdPrefix">) {
+} & Omit<PeriodTableProps, "rows">) {
   const t = useTranslations("adminPeriod");
   const locale = useAppLocale();
   return (
@@ -116,7 +132,9 @@ function PeriodRow({
       </td>
       <td className="col-span-2 min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3">
         <span className="mb-1 block text-xs font-semibold sm:hidden">{t("table.colDeadline")}</span>
-        {row.deadline === null ? t("table.noDeadline") : formatDateWithYear(row.deadline, locale)}
+        {row.deadline === null
+          ? t("table.noDeadline")
+          : formatOrganizationMoment(row.deadline, timeZone, locale)}
       </td>
       <td className="col-span-2 min-w-0 px-3 pb-1 pt-3 text-left sm:px-4 sm:py-3 sm:text-right">
         <ActionIconRow row={row} {...actions} />

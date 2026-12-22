@@ -43,7 +43,8 @@ export const ADMIN_TAB_QUERY_DEPENDENCIES = {
   // The activity list is its own query; the snapshot supplies the groups,
   // leads, and products the tab picks from.
   activities: { snapshot: true, settings: false },
-  periods: { snapshot: false, settings: false },
+  // Settings carry the time zone deadlines are entered and shown in.
+  periods: { snapshot: false, settings: true },
   reminders: { snapshot: true, settings: true },
   reopen: { snapshot: false, settings: false },
   jobs: { snapshot: false, settings: false },

@@ -1,13 +1,14 @@
 "use client";
 
+import { formatOrganizationMoment } from "@weeklyreport/shared";
 import { type JSX, useId } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { formatDateTime } from "../../../../shared/lib/format/format-date";
 import type { AdminReminderExecutionView } from "../../model/admin-types/admin-types";
 
 interface ReminderExecutionListProps {
   readonly executions: readonly AdminReminderExecutionView[];
+  readonly timeZone: string;
 }
 
 const STATUS_KEYS = {
@@ -32,14 +33,20 @@ function statusClass(status: AdminReminderExecutionView["status"]): string {
 
 const HEAD_CELL_CLASS = "px-3 py-3 font-semibold text-[var(--color-foreground)]";
 
-function ExecutionRow({ execution }: { readonly execution: AdminReminderExecutionView }) {
+function ExecutionRow({
+  execution,
+  timeZone,
+}: {
+  readonly execution: AdminReminderExecutionView;
+  readonly timeZone: string;
+}) {
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
   return (
     <tr data-testid={`reminder-execution-${execution.id}`}>
       <td className="px-3 py-3 text-[var(--color-foreground)]">{execution.recipientEmail}</td>
       <td className="whitespace-nowrap px-3 py-3 text-[var(--color-muted-foreground)]">
-        {formatDateTime(execution.scheduledFor, locale)}
+        {formatOrganizationMoment(execution.scheduledFor, timeZone, locale)}
       </td>
       <td className="px-3 py-3">
         <span
@@ -49,7 +56,7 @@ function ExecutionRow({ execution }: { readonly execution: AdminReminderExecutio
         </span>
       </td>
       <td className="whitespace-nowrap px-3 py-3 text-[var(--color-muted-foreground)]">
-        {execution.sentAt ? formatDateTime(execution.sentAt, locale) : "—"}
+        {execution.sentAt ? formatOrganizationMoment(execution.sentAt, timeZone, locale) : "—"}
       </td>
       <td
         className={`max-w-[18rem] px-3 py-3 ${execution.errorMessage ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"}`}
@@ -60,7 +67,10 @@ function ExecutionRow({ execution }: { readonly execution: AdminReminderExecutio
   );
 }
 
-export function ReminderExecutionList({ executions }: ReminderExecutionListProps): JSX.Element {
+export function ReminderExecutionList({
+  executions,
+  timeZone,
+}: ReminderExecutionListProps): JSX.Element {
   const t = useTranslations("adminOps");
   const scrollHintId = useId();
   return (
@@ -127,7 +137,7 @@ export function ReminderExecutionList({ executions }: ReminderExecutionListProps
               </thead>
               <tbody className="divide-y divide-[var(--color-border)]">
                 {executions.map((execution) => (
-                  <ExecutionRow key={execution.id} execution={execution} />
+                  <ExecutionRow key={execution.id} execution={execution} timeZone={timeZone} />
                 ))}
               </tbody>
             </table>

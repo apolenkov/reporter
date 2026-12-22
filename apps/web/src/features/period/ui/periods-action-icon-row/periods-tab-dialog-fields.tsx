@@ -1,10 +1,15 @@
 "use client";
 
-import { MAX_WEEK_LABEL_LENGTH } from "@weeklyreport/shared";
+import {
+  formatOrganizationMoment,
+  fromOrganizationWallClock,
+  MAX_WEEK_LABEL_LENGTH,
+  organizationZoneLabel,
+} from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 
 interface CreatePeriodFieldsProps {
   readonly envelopeFrozen: boolean;
@@ -19,6 +24,7 @@ interface CreatePeriodFieldsProps {
   readonly onDeadlineChange: (value: string) => void;
   readonly deadlineError: string | null;
   readonly deadlineClearHint: string | null;
+  readonly timeZone: string;
   readonly weekLabel: string;
   readonly onWeekLabelChange: (value: string) => void;
 }
@@ -188,15 +194,25 @@ function DeadlineField({
   onDeadlineChange,
   deadlineError,
   deadlineClearHint,
+  timeZone,
 }: Pick<
   CreatePeriodFieldsProps,
-  "envelopeFrozen" | "deadline" | "onDeadlineChange" | "deadlineError" | "deadlineClearHint"
+  | "envelopeFrozen"
+  | "deadline"
+  | "onDeadlineChange"
+  | "deadlineError"
+  | "deadlineClearHint"
+  | "timeZone"
 >) {
   const t = useTranslations("adminPeriod");
+  const locale = useAppLocale();
+  const entered = fromOrganizationWallClock(deadline, timeZone);
+  const hasMoment = !Number.isNaN(entered.getTime());
+  const zone = organizationZoneLabel(timeZone, hasMoment ? entered : new Date(), locale);
   return (
     <div>
       <FieldLabel htmlFor="period-deadline">
-        {t("dialog.deadlineUtc")} <OptionalHint />
+        {t("dialog.deadline", { zone })} <OptionalHint />
       </FieldLabel>
       <input
         id="period-deadline"
@@ -215,7 +231,11 @@ function DeadlineField({
         id="period-deadline-timeframe-hint"
         className="mt-1 text-compact text-[var(--color-muted-foreground)]"
       >
-        {t("dialog.deadlineUtcHint")}
+        {hasMoment
+          ? t("dialog.deadlineReadback", {
+              deadline: formatOrganizationMoment(entered, timeZone, locale),
+            })
+          : t("dialog.deadlineZoneHint", { zone })}
       </p>
       {deadlineError && (
         <FieldError

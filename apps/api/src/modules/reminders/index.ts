@@ -15,9 +15,5 @@ export {
   RemindersService,
 } from "./reminders-2/reminders.service.js";
 export { editableReminderReportWhere } from "./reminders-editable-report/reminders-editable-report.prisma.js";
-export type {
-  DeadlineQueueData,
-  EscalationQueueData,
-  ReminderQueueJobEnvelope,
-} from "./reminders-editable-report/reminders-queue-payload.js";
+export type { ReminderQueueJobEnvelope } from "./reminders-editable-report/reminders-queue-payload.js";
 export { parseReminderQueueJobData } from "./reminders-editable-report/reminders-queue-payload.js";

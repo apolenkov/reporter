@@ -214,7 +214,7 @@ describe("RemindersTab — plain-language cards", () => {
     const row = screen.getByTestId(`policy-row-${policyDeadline.id}`);
     expect(row).toHaveTextContent("24 hours before deadline");
     expect(row).toHaveTextContent("Notifies reporters who still owe a report");
-    expect(row).toHaveTextContent("Next send: May 7, 2099, then every period");
+    expect(row).toHaveTextContent(/Next send: Thu, May 7, 1:00\sPM MSK, then every period/u);
     expect(row).not.toHaveTextContent("T-24h");
     expect(row).not.toHaveTextContent("lead-with-draft");
 
@@ -245,7 +245,7 @@ describe("RemindersTab — plain-language cards", () => {
       vi.setSystemTime(new Date("2099-05-07T09:59:00.000Z"));
       renderTab();
       const row = screen.getByTestId(`policy-row-${policyDeadline.id}`);
-      expect(row).toHaveTextContent("Next send: May 7, 2099");
+      expect(row).toHaveTextContent("Next send: Thu, May 7,");
 
       vi.setSystemTime(new Date("2099-05-07T10:01:00.000Z"));
       fireEvent.change(screen.getByLabelText(/Search reminders/i), {
@@ -412,8 +412,8 @@ describe("RemindersTab — plain-language cards", () => {
       },
     });
     const row = screen.getByTestId(`policy-row-${policyDeadline.id}`);
-    expect(row).toHaveTextContent("Next send: Mar 2, 2098, then every period");
-    expect(row).not.toHaveTextContent("2099");
+    expect(row).toHaveTextContent(/Next send: Sun, Mar 2, 1:00\sPM MSK, then every period/u);
+    expect(row).not.toHaveTextContent("May 7");
   });
 });
 

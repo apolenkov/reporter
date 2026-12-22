@@ -18,6 +18,7 @@ describe("PeriodTable responsive rows", () => {
       <PeriodTable
         rows={[row]}
         testIdPrefix="active"
+        timeZone="Europe/Moscow"
         onEdit={onEdit}
         onPublish={onPublish}
         onReopen={vi.fn()}
@@ -34,6 +35,7 @@ describe("PeriodTable responsive rows", () => {
     expect(within(record).getByText("State")).toHaveClass("sm:hidden");
     expect(within(record).getByText("Progress")).toHaveClass("sm:hidden");
     expect(within(record).getByText("Deadline")).toHaveClass("sm:hidden");
+    expect(record).toHaveTextContent(/Sat, May 9, 9:00\sPM MSK/u);
     expect(screen.getByTestId(`periods-row-${row.id}-progress`)).toHaveTextContent("3/6");
     expect(screen.getByTestId(`periods-row-${row.id}-reopened-badge`)).toHaveClass("text-xs");
     expect(screen.getByTestId(`action-delete-${row.id}`)).toBeDisabled();
@@ -49,6 +51,7 @@ describe("PeriodTable responsive rows", () => {
       <PeriodTable
         rows={[row]}
         testIdPrefix="active"
+        timeZone="Europe/Moscow"
         onEdit={vi.fn()}
         onPublish={vi.fn()}
         onReopen={vi.fn()}

@@ -32,7 +32,7 @@ interface EmailCopy {
     readonly heading: (cycleDate: string) => string;
     readonly greeting: (headName: string) => string;
     readonly body: (props: EscalationCopyProps) => string;
-    readonly item: (deadlineIso: string) => string;
+    readonly item: (deadline: string) => string;
     readonly subject: (props: EscalationCopyProps) => string;
   };
 }
@@ -71,7 +71,7 @@ const ru: EmailCopy = {
       count === 1
         ? `Этот лид ещё не сдал свой раздел еженедельного отчёта за ${reportPeriod}:`
         : `Эти лиды ещё не сдали свои разделы еженедельного отчёта за ${reportPeriod}:`,
-    item: (deadlineIso) => `срок ${deadlineIso}`,
+    item: (deadline) => `срок ${deadline}`,
     subject: ({ count, cycleDate }) => `Нужно ваше внимание: ${ruSections(count)} (${cycleDate})`,
   },
 };
@@ -96,7 +96,7 @@ const en: EmailCopy = {
       count === 1
         ? `The following lead has not submitted their section of the ${reportPeriod} weekly report:`
         : `The following leads have not submitted their section of the ${reportPeriod} weekly report:`,
-    item: (deadlineIso) => `deadline ${deadlineIso}`,
+    item: (deadline) => `deadline ${deadline}`,
     subject: ({ count, cycleDate }) =>
       `Action required: ${count} late report section${count === 1 ? "" : "s"} (${cycleDate})`,
   },

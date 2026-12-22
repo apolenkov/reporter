@@ -44,6 +44,20 @@ function SettingsContent(props: AdminPanelContentProps) {
   );
 }
 
+function PeriodsContent(props: AdminPanelContentProps) {
+  const t = useTranslations("adminCore");
+  if (props.settingsError) {
+    return (
+      <AdminQueryIssue description={t("shell.loadSettingsError")} onRetry={props.retrySettings} />
+    );
+  }
+  return props.settings ? (
+    <PeriodsTab timeZone={props.settings.defaultTimezone} />
+  ) : (
+    <AdminTabSkeleton variant="table" />
+  );
+}
+
 function groupRulesByPolicyId(
   rules: readonly AdminReminderView[],
 ): Readonly<Record<string, readonly AdminReminderView[]>> {
@@ -121,7 +135,7 @@ export function AdminPanelContent(props: AdminPanelContentProps): JSX.Element {
     case "reminders":
       return <RemindersContent {...props} />;
     case "periods":
-      return <PeriodsTab />;
+      return <PeriodsContent {...props} />;
     case "reopen":
       return <ReopenTab />;
     case "jobs":

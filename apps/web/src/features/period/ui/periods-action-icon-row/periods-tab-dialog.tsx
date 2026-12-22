@@ -1,6 +1,10 @@
 "use client";
 
-import type { PeriodListItem } from "@weeklyreport/shared";
+import {
+  fromOrganizationWallClock,
+  type PeriodListItem,
+  toOrganizationWallClock,
+} from "@weeklyreport/shared";
 import type { RefObject } from "react";
 import { type JSX, useRef, useState } from "react";
 
@@ -10,7 +14,7 @@ import { useDialogFocus } from "../../../../shared/hooks/dialogs/use-dialog-focu
 import { toIsoDateString } from "../../../../shared/lib/format/format-date";
 import { PeriodDialogActions, PeriodDialogSurface } from "./periods-tab-dialog-chrome";
 import { CreatePeriodFields } from "./periods-tab-dialog-fields";
-import { computeDeadlineError, dateTimeInputValue, nextMonday } from "./periods-tab-dialog-helpers";
+import { computeDeadlineError, nextMonday } from "./periods-tab-dialog-helpers";
 
 // `deadline` and `weekLabel` are nullable so edit-mode can clear an existing
 // value with an explicit `null` — a period without a deadline is legal and
@@ -59,6 +63,7 @@ interface PeriodFieldSetters {
 // otherwise. The lazy-init form (`useState(() => …)`) keeps both branches cheap.
 function usePeriodDialogForm(
   editedPeriod: PeriodListItem | undefined,
+  timeZone: string,
   onCancel: () => void,
 ): {
   readonly values: PeriodFieldValues;
@@ -72,7 +77,9 @@ function usePeriodDialogForm(
     editedPeriod ? toIsoDateString(editedPeriod.periodEnd) : "",
   );
   const [deadline, setDeadline] = useState(() =>
-    editedPeriod && editedPeriod.deadline !== null ? dateTimeInputValue(editedPeriod.deadline) : "",
+    editedPeriod && editedPeriod.deadline !== null
+      ? toOrganizationWallClock(editedPeriod.deadline, timeZone)
+      : "",
   );
   const [weekLabel, setWeekLabel] = useState(editedPeriod?.weekLabel ?? "");
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -91,8 +98,12 @@ function usePeriodDialogForm(
 
 // Empty means "clear this value" while editing and "let the server derive the
 // default" while creating.
-function resolveDeadlineForSubmit(deadline: string, isEdit: boolean): Date | null | undefined {
-  if (deadline !== "") return new Date(`${deadline}:00.000Z`);
+function resolveDeadlineForSubmit(
+  deadline: string,
+  timeZone: string,
+  isEdit: boolean,
+): Date | null | undefined {
+  if (deadline !== "") return fromOrganizationWallClock(deadline, timeZone);
   return isEdit ? null : undefined;
 }
 
@@ -102,11 +113,15 @@ function resolveWeekLabelForSubmit(weekLabel: string, isEdit: boolean): string |
   return isEdit ? null : undefined;
 }
 
-function buildCreatePeriodValues(values: PeriodFieldValues, isEdit: boolean): CreatePeriodValues {
+function buildCreatePeriodValues(
+  values: PeriodFieldValues,
+  timeZone: string,
+  isEdit: boolean,
+): CreatePeriodValues {
   return {
     periodStart: new Date(`${values.periodStart}T00:00:00.000Z`),
     periodEnd: values.periodEnd ? new Date(`${values.periodEnd}T23:59:59.999Z`) : undefined,
-    deadline: resolveDeadlineForSubmit(values.deadline, isEdit),
+    deadline: resolveDeadlineForSubmit(values.deadline, timeZone, isEdit),
     weekLabel: resolveWeekLabelForSubmit(values.weekLabel, isEdit),
   };
 }
@@ -137,12 +152,14 @@ function derivePeriodDialogValidation({
   values,
   isEdit,
   isPending,
+  timeZone,
   locale,
   t,
 }: {
   readonly values: PeriodFieldValues;
   readonly isEdit: boolean;
   readonly isPending: boolean;
+  readonly timeZone: string;
   readonly locale: AppLocale;
   readonly t: AppTranslator<"adminPeriod">;
 }): {
@@ -161,6 +178,7 @@ function derivePeriodDialogValidation({
     deadline: values.deadline,
     periodStart: values.periodStart,
     periodEnd: values.periodEnd,
+    timeZone,
     locale,
   });
   const periodEndError = computePeriodEndError(values, isEdit, t);
@@ -184,6 +202,8 @@ interface CreatePeriodDialogProps {
   // opens as «Edit period» prefilled from `initialValues` (the row being edited).
   readonly mode: "create" | "edit";
   readonly initialValues?: PeriodListItem;
+  /** The deadline is entered on the organization's clock. */
+  readonly timeZone: string;
   readonly onCancel: () => void;
   readonly onSubmit: (values: CreatePeriodValues) => void;
   readonly isPending: boolean;
@@ -192,6 +212,7 @@ interface CreatePeriodDialogProps {
 export function CreatePeriodDialog({
   mode,
   initialValues,
+  timeZone,
   onCancel,
   onSubmit,
   isPending,
@@ -208,11 +229,16 @@ export function CreatePeriodDialog({
   // click, and the Cancel button are all suppressed so a submit can't be
   // abandoned mid-flight.
   const guardedCancel = isPending ? () => undefined : onCancel;
-  const { values, setters, surfaceRef } = usePeriodDialogForm(editedPeriod, guardedCancel);
+  const { values, setters, surfaceRef } = usePeriodDialogForm(
+    editedPeriod,
+    timeZone,
+    guardedCancel,
+  );
   const validation = derivePeriodDialogValidation({
     values,
     isEdit,
     isPending,
+    timeZone,
     locale,
     t,
   });
@@ -228,7 +254,7 @@ export function CreatePeriodDialog({
             deadline: editedPeriod.deadline,
             weekLabel: resolveWeekLabelForSubmit(values.weekLabel, true),
           }
-        : buildCreatePeriodValues(values, isEdit),
+        : buildCreatePeriodValues(values, timeZone, isEdit),
     );
   }
 
@@ -254,6 +280,7 @@ export function CreatePeriodDialog({
           onDeadlineChange={setters.setDeadline}
           deadlineError={validation.deadlineError}
           deadlineClearHint={validation.deadlineClearHint}
+          timeZone={timeZone}
           weekLabel={values.weekLabel}
           onWeekLabelChange={setters.setWeekLabel}
         />

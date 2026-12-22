@@ -20,6 +20,7 @@ interface PolicyRowProps {
   readonly isBusy: boolean;
   // Injected so the next-send line is deterministic in tests.
   readonly now: Date;
+  readonly timeZone: string;
   readonly onToggleActive: () => void;
   readonly onEdit: () => void;
   readonly onRemove: () => void;
@@ -148,6 +149,7 @@ export function PolicyRow({
   derivedRules,
   isBusy,
   now,
+  timeZone,
   onToggleActive,
   onEdit,
   onRemove,
@@ -155,7 +157,7 @@ export function PolicyRow({
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
   const timing = formatPolicyTiming(policy, locale);
-  const next = policy.active ? nextSendDate(derivedRules, now, locale) : null;
+  const next = policy.active ? nextSendDate(derivedRules, now, timeZone, locale) : null;
   const nextSendLine = next
     ? t("reminders.row.nextSend", { date: next })
     : t("reminders.row.noUpcoming");

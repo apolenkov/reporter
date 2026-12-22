@@ -1,9 +1,8 @@
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
-import { HOURS_PER_DAY, MS_PER_HOUR } from "@weeklyreport/shared";
+import { formatOrganizationMoment, HOURS_PER_DAY, MS_PER_HOUR } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
-import { formatTimestampShort } from "../../../shared/lib/format/format-date";
 import type { BlockedAtRiskItem } from "./dashboard-escalations";
 
 export interface KpiData {
@@ -72,7 +71,13 @@ export function buildKpiData(
   // A cleared deadline is an explicit state, not a countdown of zero.
   const deadlineLabel = deadlineLabelFor(isEditablePeriod, weeklyReport.deadline, now, locale);
   const deadlineTime =
-    weeklyReport.deadline === null ? "—" : formatTimestampShort(weeklyReport.deadline, locale);
+    weeklyReport.deadline === null
+      ? "—"
+      : formatOrganizationMoment(
+          weeklyReport.deadline,
+          weeklyReport.organizationTimeZone ?? "UTC",
+          locale,
+        );
 
   return {
     submitted,
