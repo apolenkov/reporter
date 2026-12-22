@@ -1,8 +1,8 @@
 import vitest from "@vitest/eslint-plugin";
 import type { Linter } from "eslint";
 
+import { testSyntaxPlugin } from "./rules/test-syntax.ts";
 import { NAMED_TEST_FILES, TEST_CONTOUR_IGNORES, TEST_SUPPORT_FILES } from "./test-contours.ts";
-import { testSyntaxPlugin } from "./test-syntax.ts";
 
 const reflectRestriction = {
   selector: "CallExpression[callee.object.name='Reflect'][callee.property.name='apply']",

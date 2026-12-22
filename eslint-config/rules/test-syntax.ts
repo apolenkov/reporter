@@ -1,6 +1,6 @@
 import type { ESLint, Rule } from "eslint";
 
-import { testSyntaxRules } from "../standards/test-syntax.ts";
+import { testSyntaxRules } from "../../standards/test-syntax.ts";
 
 // Banned test patterns: the shared list of standards/test-syntax.ts (only, todo, silent or
 // unconditional skips, tests registered under if or a ternary) plus a walk over vitest chains of

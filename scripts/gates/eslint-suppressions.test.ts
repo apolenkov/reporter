@@ -11,7 +11,7 @@ import { expect, test } from "vitest";
 
 import { maxParamsRule } from "../../eslint-config/max-params.ts";
 import { noLocalReturnTypeRule } from "../../eslint-config/no-local-return-type.ts";
-import { testSyntaxPlugin } from "../../eslint-config/test-syntax.ts";
+import { testSyntaxPlugin } from "../../eslint-config/rules/test-syntax.ts";
 
 const maxParamsRuleId = "weeklyreport/max-params";
 

@@ -532,7 +532,9 @@ const folderTree: FolderTree = {
       "running-app-target": {},
     },
   },
-  "eslint-config": {},
+  "eslint-config": {
+    rules: {},
+  },
   packages: {
     "report-persistence": {
       src: {
