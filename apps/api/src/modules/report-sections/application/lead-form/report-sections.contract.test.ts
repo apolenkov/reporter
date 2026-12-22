@@ -19,6 +19,8 @@ import {
 } from "./report-sections.contract.fixtures.js";
 import { NOOP_REPORT_SECTIONS_TELEMETRY } from "./report-sections-telemetry.port.js";
 
+const DEV_STAGE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
 describe("ReportSectionsService — getActiveSection", () => {
   it("returns section when found", async () => {
     const service = new ReportSectionsService(
@@ -78,7 +80,7 @@ describe("ReportSectionsService — getActiveSection", () => {
 });
 
 describe("ReportSectionsService — saveDraft happy path", () => {
-  it("updates traffic light status", async () => {
+  it("keeps a stage mark without a risk apart from the status", async () => {
     const service = new ReportSectionsService(
       createRepository(baseSection),
       NOOP_REPORT_SECTIONS_TELEMETRY,
@@ -87,11 +89,13 @@ describe("ReportSectionsService — saveDraft happy path", () => {
     const saved = await service.saveDraft(
       validDraft({
         projectStatuses: [{ projectId: PROJECT_ID_1, status: "yellow" }],
+        stageStatuses: [{ projectId: PROJECT_ID_1, stageId: DEV_STAGE, status: "yellow" }],
       }),
       AUTHOR_ID,
     );
 
-    expect(saved.projects[0]?.trafficLight).toBe("yellow");
+    expect(saved.projects[0]?.ownedStages[0]?.status).toBe("yellow");
+    expect(saved.projects[0]?.trafficLight).toBe("green");
   });
 
   it("updates items list", async () => {
@@ -388,7 +392,7 @@ describe("ReportSectionsService — multi-project", () => {
         // projects so the Development-staged items pass the ownership guard.
         ownedStages: [
           {
-            stageId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            stageId: DEV_STAGE,
             stageName: "Development",
             sortOrder: 0,
           },
@@ -433,7 +437,7 @@ describe("ReportSectionsService — multi-project", () => {
     ],
   };
 
-  it("saveDraft updates traffic lights for multiple projects", async () => {
+  it("saveDraft derives the status of each project from its own stages", async () => {
     const service = new ReportSectionsService(
       createRepository(multiProjectSection),
       NOOP_REPORT_SECTIONS_TELEMETRY,
@@ -444,7 +448,7 @@ describe("ReportSectionsService — multi-project", () => {
         reportSectionId: SECTION_ID,
         version: 1,
         status: "draft",
-        stageStatuses: [],
+        stageStatuses: [{ projectId: PROJECT_ID_1, stageId: DEV_STAGE, status: "green" }],
         activityStatuses: [],
         projectStatuses: [
           { projectId: PROJECT_ID_1, status: "green" },
@@ -458,7 +462,8 @@ describe("ReportSectionsService — multi-project", () => {
     );
 
     expect(saved.projects[0]?.trafficLight).toBe("green");
-    expect(saved.projects[1]?.trafficLight).toBe("yellow");
+    // No stage of the second project is marked, so it has no status.
+    expect(saved.projects[1]?.trafficLight).toBeNull();
   });
 
   it("submit requires traffic light for EVERY project", async () => {
@@ -541,7 +546,7 @@ describe("ReportSectionsService — multi-project", () => {
         stageStatuses: [
           {
             projectId: PROJECT_ID_1,
-            stageId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            stageId: DEV_STAGE,
             status: "green",
           },
           {
@@ -564,7 +569,8 @@ describe("ReportSectionsService — multi-project", () => {
 
     expect(result.status).toBe("submitted");
     expect(result.projects[0]?.trafficLight).toBe("green");
-    expect(result.projects[1]?.trafficLight).toBe("red");
+    expect(result.projects[1]?.ownedStages[0]?.status).toBe("red");
+    expect(result.projects[1]?.trafficLight).toBe("green");
   });
 });
 

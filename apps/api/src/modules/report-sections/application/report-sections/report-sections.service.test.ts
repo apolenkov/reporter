@@ -41,7 +41,13 @@ describe("ReportSectionsService", () => {
         reportSectionId: baseSection.reportSectionId,
         version: 1,
         status: "draft",
-        stageStatuses: [],
+        stageStatuses: [
+          {
+            projectId: expectDefined(baseSection.projects[0]).projectId,
+            stageId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            status: "yellow",
+          },
+        ],
         activityStatuses: [],
         projectStatuses: [
           {
@@ -58,7 +64,7 @@ describe("ReportSectionsService", () => {
 
     expect(saved.status).toBe("draft");
     expect(saved.submittedAt).toBeNull();
-    expect(saved.projects[0]?.trafficLight).toBe("yellow");
+    expect(saved.projects[0]?.ownedStages[0]?.status).toBe("yellow");
   });
 
   it("rejects saveDraft for another user section when actor is supplied", async () => {
@@ -293,7 +299,13 @@ describe("ReportSectionsService", () => {
           reportSectionId: baseSection.reportSectionId,
           version: 1,
           status: "draft",
-          stageStatuses: [],
+          stageStatuses: [
+            {
+              projectId: expectDefined(baseSection.projects[0]).projectId,
+              stageId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              status: "green",
+            },
+          ],
           activityStatuses: [],
           projectStatuses: [
             {
@@ -330,7 +342,13 @@ describe("ReportSectionsService", () => {
           reportSectionId: baseSection.reportSectionId,
           version: 1,
           status: "draft",
-          stageStatuses: [],
+          stageStatuses: [
+            {
+              projectId: expectDefined(baseSection.projects[0]).projectId,
+              stageId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              status: "green",
+            },
+          ],
           activityStatuses: [],
           projectStatuses: [
             {

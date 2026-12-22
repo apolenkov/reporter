@@ -323,7 +323,7 @@ describe("mapPrismaToReportSection — own-risk product floor", () => {
     );
   });
 
-  it("never lowers: a real red ProjectStatus survives a milder own risk", () => {
+  it("a stored red ProjectStatus does not outlive its risk: only the open risk counts", () => {
     const section = mapRow(
       baseRow({
         projectStatuses: [fullProjectStatus({ projectId: OWNED_PROJECT, status: "red" })],
@@ -331,7 +331,9 @@ describe("mapPrismaToReportSection — own-risk product floor", () => {
       }),
     );
 
-    expect(section.projects.find((p) => p.projectId === OWNED_PROJECT)?.trafficLight).toBe("red");
+    expect(section.projects.find((p) => p.projectId === OWNED_PROJECT)?.trafficLight).toBe(
+      "yellow",
+    );
   });
 
   // A risk on a stage the author does NOT own never floors the product (the
@@ -347,8 +349,8 @@ describe("mapPrismaToReportSection — own-risk product floor", () => {
     );
 
     const project = section.projects.find((p) => p.projectId === OWNED_PROJECT);
-    // Health is unchanged — the vacant Testing stage never drove the light.
-    expect(project?.trafficLight).toBe("green");
+    // The own stage is unmarked and the vacant Testing stage drives nothing.
+    expect(project?.trafficLight).toBeNull();
     // The covering risk is still listed (explains any severity without a chip).
     expect(section.risks.map((r) => r.risk)).toContain("Own covering risk");
   });
