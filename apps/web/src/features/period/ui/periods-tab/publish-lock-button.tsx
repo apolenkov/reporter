@@ -110,7 +110,10 @@ function ReopenPeriodControl({
         isPending={isPending}
         failure={failure}
         onConfirm={() => onReopen(() => setShowReopenDialog(false))}
-        onCancel={() => setShowReopenDialog(false)}
+        onCancel={() => {
+          setShowReopenDialog(false);
+          onClearFailure?.();
+        }}
       />
     </>
   );

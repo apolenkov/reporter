@@ -9,7 +9,7 @@ vi.mock("sonner", () => ({
 }));
 
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";
-import { openRow, publishedFresh, renderTab } from "../periods-tab.test-harness";
+import { openReport, openRow, publishedFresh, renderTab } from "../periods-tab.test-harness";
 
 describe("PeriodsTab: confirmations", () => {
   beforeEach(() => {
@@ -74,6 +74,31 @@ describe("PeriodsTab: confirmations", () => {
     await userEvent.click(trigger);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Readiness could not be loaded.");
+    expect(screen.getByRole("button", { name: "Publish anyway" })).toBeDisabled();
+  });
+
+  it("does not publish from earlier counts while a failed load is repeated", async () => {
+    let answer: "ready" | "error" | "never" = "ready";
+    renderTab({
+      report: () => {
+        if (answer === "error") throw new Error("load failed");
+        return answer === "never" ? new Promise(() => undefined) : openReport;
+      },
+    });
+    const trigger = await screen.findByTestId(`action-publish-${openRow.id}`);
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled(),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    answer = "error";
+    await userEvent.click(trigger);
+    const reload = await screen.findByRole("button", { name: "Load again" });
+    answer = "never";
+    await userEvent.click(reload);
+
+    await waitFor(() => expect(reload).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Publish anyway" })).toBeDisabled();
   });
 
