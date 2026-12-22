@@ -9,7 +9,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { measure } from "./check-page-weight";
 
 const ROOM = { routeKb: 100, dictionaryKb: 100 };
-const markers = { ru: "Отчёты отдела.", en: "Department reports." };
+const markers = {
+  ru: ["Отчёты отдела.", "Обновляем права доступа…"],
+  en: ["Department reports.", "Updating access…"],
+};
 const temporary: string[] = [];
 
 /** A build output with one route that loads the root chunk and the page chunk. */
@@ -32,7 +35,9 @@ function build(chunks: Readonly<Record<string, string>>, pageChunk = "static/chu
   return { dist, markers };
 }
 
-const apart = { "static/chunks/ru.js": markers.ru, "static/chunks/en.js": markers.en };
+const [ruText = "", ruOtherFile = ""] = markers.ru;
+const [enText = ""] = markers.en;
+const apart = { "static/chunks/ru.js": ruText, "static/chunks/en.js": enText };
 
 describe("page weight budget", () => {
   afterEach(() => {
@@ -55,7 +60,7 @@ describe("page weight budget", () => {
   });
 
   it("fails both languages in one chunk", () => {
-    const both = { "static/chunks/i18n.js": `${markers.ru} ${markers.en}` };
+    const both = { "static/chunks/i18n.js": `${ruText} ${enText}` };
     expect(measure(build(both), ROOM).problems).toEqual([
       "static/chunks/i18n.js holds both dictionaries",
     ]);
@@ -64,6 +69,13 @@ describe("page weight budget", () => {
   it("fails a dictionary that ships with the page, also under a deployment query", () => {
     expect(measure(build(apart, "static/chunks/ru.js?dpl=abc"), ROOM).problems).toEqual([
       "static/chunks/ru.js ships with the page",
+    ]);
+  });
+
+  it("fails a part of a dictionary in a page chunk of a dynamic route", () => {
+    const leaked = { ...apart, "static/chunks/app/[id]/page.js": ruOtherFile };
+    expect(measure(build(leaked, "static/chunks/app/%5Bid%5D/page.js"), ROOM).problems).toEqual([
+      "static/chunks/app/[id]/page.js ships with the page",
     ]);
   });
 

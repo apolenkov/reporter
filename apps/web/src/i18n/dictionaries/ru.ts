@@ -5,6 +5,7 @@ import ruAdminOps from "../messages/ru/admin-ops.json";
 import ruAdminOrg from "../messages/ru/admin-org.json";
 import ruAdminPeriod from "../messages/ru/admin-period.json";
 import ruCommon from "../messages/ru/common.json";
+import ruCrash from "../messages/ru/crash.json";
 import ruErrors from "../messages/ru/errors.json";
 import ruGuided from "../messages/ru/guided.json";
 import ruHeadDashboard from "../messages/ru/head-dashboard.json";
@@ -41,7 +42,7 @@ export const messages = {
   headDashboard: ruHeadDashboard,
   headReports: ruHeadReports,
   headFeedback: ruHeadFeedback,
-  site: { ...ruSite, errors: ruErrors },
+  site: { ...ruSite, errors: { ...ruErrors, ...ruCrash } },
   sitePrint: ruSitePrint,
   siteSlides: ruSiteSlides,
 } as const;

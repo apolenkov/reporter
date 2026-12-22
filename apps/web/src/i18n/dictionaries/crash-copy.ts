@@ -1,7 +1,8 @@
 // The crash screen's own words, bundled with it: a failed dictionary load is one of the things it has to report.
+// Both languages ship with every page, so this file holds these three lines and nothing else.
 import type { AppLocale } from "../config";
-import en from "../messages/en/errors.json";
-import ru from "../messages/ru/errors.json";
+import en from "../messages/en/crash.json";
+import ru from "../messages/ru/crash.json";
 
 export interface CrashCopy {
   readonly title: string;

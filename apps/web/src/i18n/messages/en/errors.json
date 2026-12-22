@@ -1,7 +1,4 @@
 {
-  "title": "Something went wrong",
-  "description": "An unexpected error interrupted this page. Try again to continue.",
-  "tryAgain": "Try again",
   "boundaryToast": "The page hit an unexpected error.",
   "boundaryTitle": "We hit an error.",
   "boundaryDescription": "An unexpected error interrupted this page. Your data is safe.",
