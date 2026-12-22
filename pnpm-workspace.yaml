@@ -77,9 +77,14 @@ overrides:
   "brace-expansion@>=4 <6": ">=5.0.12 <6"
   # prisma@7.10.0 pins mysql2 exactly at 3.15.3, which carries open advisories
   # (GHSA-rgwj-5xj2-c3m3 and a second <3.22.0 finding); floor at the patched
-  # line, cap below the next major. mysql2 is prisma's internal MySQL driver
-  # and is never exercised by this PostgreSQL-only product.
-  mysql2: ">=3.24.5 <4"
+  # line, cap below the next major. GHSA-f763-mv98-7rv9 (high) affects mysql2
+  # <=3.24.6 under NO_BACKSLASH_ESCAPES, so the floor is the patched 3.25.0.
+  # mysql2 is prisma's internal MySQL driver and is never exercised by this
+  # PostgreSQL-only product.
+  mysql2: ">=3.25.0 <4"
+  # GHSA-wp8c-jm64-5g84 (high): parse5 <8.1.1 low-surrogate DoS; eslint-plugin-unicorn
+  # and jsdom both resolve it in the same major, so floor at the patched release.
+  parse5: ">=8.1.1 <9"
   fast-uri: ">=4.2.3 <5"
   # @nestjs/platform-express 12.2.0 (the current release) pins multer 2.4.0
   # exactly, which carries GHSA-q7qp-rjg7-q26m; the patched 2.5.0 belongs to the
