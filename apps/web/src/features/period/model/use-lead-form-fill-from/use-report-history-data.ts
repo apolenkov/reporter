@@ -1,7 +1,11 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { CompiledHistoryResult, Role } from "@weeklyreport/shared";
+import {
+  type CompiledHistoryResult,
+  countCompletedWeekStreak,
+  type Role,
+} from "@weeklyreport/shared";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAppLocale } from "../../../../i18n/provider";
@@ -21,6 +25,8 @@ export interface HistoryView {
   readonly isLead: boolean;
   readonly entries: readonly HistoryEntry[];
   readonly archiveCount: number;
+  // Completed calendar weeks in a row, archived ones included.
+  readonly streak: number;
   readonly truncated: boolean;
   readonly isLoading: boolean;
   readonly failure: {
@@ -104,9 +110,18 @@ export function useHistoryData(role: Role | null): HistoryView {
   } = useHistoryQueryState(role);
   const locale = useAppLocale();
 
-  const allEntries = useMemo(() => {
+  const { allEntries, leadStreak } = useMemo(() => {
     const history = isLead ? (historyQ.data?.pages.flatMap((page) => page.items) ?? []) : [];
-    return mapHistoryEntries(history, new Date(), locale);
+    return {
+      allEntries: mapHistoryEntries(history, new Date(), locale),
+      leadStreak: countCompletedWeekStreak(
+        history.map(({ periodStart, periodEnd, sectionStatus }) => ({
+          periodStart,
+          periodEnd,
+          completed: sectionStatus === "submitted",
+        })),
+      ),
+    };
   }, [historyQ.data?.pages, isLead, locale]);
 
   // Personal archive filtering applies locally. Compiled rows follow the server
@@ -139,6 +154,7 @@ export function useHistoryData(role: Role | null): HistoryView {
     archiveCount: isLead
       ? allEntries.filter((entry) => entry.archived).length
       : (compiledData?.archiveCount ?? 0),
+    streak: isLead ? leadStreak : (compiledData?.completedStreak ?? 0),
     truncated: compiledData?.truncated === true,
     failure,
     isLoading: historyIsLoading(isLead, usesCompiledHistory, historyQ, compiledHistoryQ),

@@ -248,6 +248,7 @@ async function seedLeadSection(
       reportId: REPORT_ACTIVE,
       authorId: lead.id,
       status: lead.status,
+      createdAt: ACTIVE_MONDAY,
       submittedAt:
         lead.status === ReportSectionStatus.submitted
           ? plusDaysUTC(ACTIVE_MONDAY, SUBMIT_DAY_OFFSET)

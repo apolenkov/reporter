@@ -32,6 +32,8 @@ interface HistoryCursor {
 type HistoryCandidate = MyHistorySectionRow & {
   readonly cursorSource: "live" | "published";
   readonly cursorId: string;
+  // Creation of a live section, publication of a published week.
+  readonly cursorEventAt: Date;
 };
 
 function encodeCursor(value: HistoryCursor): string {
@@ -150,8 +152,8 @@ function publishedHistoryRows(
       id: section.reportSectionId,
       status: section.status,
       submittedAt: section.submittedAt,
-      createdAt: timestamp,
-      updatedAt: timestamp,
+      createdAt: null,
+      updatedAt: null,
       report: {
         id: snapshot.reportId,
         periodStart: snapshot.periodStart,
@@ -189,6 +191,7 @@ function publishedHistoryRows(
       // Published rows are ordered by the owning report id in SQL; keep
       // that same coordinate for the merged keyset (section ids differ).
       cursorId: report.id,
+      cursorEventAt: timestamp,
       cursorSource: "published" as const,
     }));
   });
@@ -267,13 +270,14 @@ async function queryMyHistoryPageInTransaction(
       },
       ...productSignals(mapPrismaToReportSection(row)),
       cursorId: row.id,
+      cursorEventAt: row.createdAt,
       cursorSource: "live" as const,
     })),
     ...publishedHistoryRows(publishedReports, authorId),
   ].sort(
     (left, right) =>
       right.report.periodStart.getTime() - left.report.periodStart.getTime() ||
-      right.createdAt.getTime() - left.createdAt.getTime() ||
+      right.cursorEventAt.getTime() - left.cursorEventAt.getTime() ||
       (right.cursorSource === "published" ? 1 : 0) - (left.cursorSource === "published" ? 1 : 0) ||
       right.cursorId.localeCompare(left.cursorId),
   );
@@ -287,7 +291,7 @@ async function queryMyHistoryPageInTransaction(
       hasMore && last
         ? encodeCursor({
             periodStart: last.report.periodStart,
-            eventAt: last.createdAt,
+            eventAt: last.cursorEventAt,
             source: last.cursorSource,
             id: last.cursorId,
           })

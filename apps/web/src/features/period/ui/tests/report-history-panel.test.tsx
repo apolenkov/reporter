@@ -24,6 +24,7 @@ describe("HistoryPanel desktop empty composition", () => {
     render(
       <HistoryPanel
         entries={[] satisfies readonly HistoryEntry[]}
+        streak={0}
         includeArchive={false}
         isLoading={false}
         failure={null}
@@ -56,6 +57,7 @@ describe("HistoryPanel compiled-history window", () => {
       render(
         <HistoryPanel
           entries={[]}
+          streak={0}
           includeArchive
           isLoading={false}
           failure={null}

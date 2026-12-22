@@ -15,6 +15,7 @@ import {
   type ExtraReportSeed,
   LAST_DAY_OF_WEEK_OFFSET,
   plusDaysUTC,
+  PREV_MONDAY,
   PREV_SUBMIT_AT,
 } from "./seed-simple/seed-simple.period.js";
 import { requireAssignment } from "./seed-simple/seed-simple.sections.js";
@@ -77,6 +78,7 @@ async function seedPublishedSection(
       reportId: REPORT_PUBLISHED,
       authorId: lead.id,
       status: ReportSectionStatus.submitted,
+      createdAt: PREV_MONDAY,
       submittedAt: PREV_SUBMIT_AT,
     },
   });

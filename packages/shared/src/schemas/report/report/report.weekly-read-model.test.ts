@@ -32,9 +32,10 @@ const validWeeklyReport = () => ({
 
 describe("compiledHistoryResultSchema", () => {
   it("rejects a missing truncation flag instead of silently promising completeness", () => {
-    expect(compiledHistoryResultSchema.safeParse({ entries: [], archiveCount: 0 }).success).toBe(
-      false,
-    );
+    expect(
+      compiledHistoryResultSchema.safeParse({ entries: [], archiveCount: 0, completedStreak: 0 })
+        .success,
+    ).toBe(false);
   });
 
   it("requires a non-negative archive count", () => {
@@ -42,6 +43,7 @@ describe("compiledHistoryResultSchema", () => {
       compiledHistoryResultSchema.parse({
         entries: [],
         archiveCount: 4,
+        completedStreak: 0,
         truncated: false,
       }).archiveCount,
     ).toBe(4);

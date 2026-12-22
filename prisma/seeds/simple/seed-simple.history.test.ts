@@ -1,7 +1,12 @@
 import { type PrismaClient, ReportStatus } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 
-import { archiveHistoryRowIds, historyRowId } from "./seed-simple.history.js";
+import {
+  archiveHistoryRowIds,
+  historyRowId,
+  seedArchivedHistory,
+  seedPublishedWeekSections,
+} from "./seed-simple.history.js";
 import { LEADS } from "./seed-simple.leads.js";
 import { EXTRA_REPORTS } from "./seed-simple/seed-simple.period.js";
 import {
@@ -47,6 +52,41 @@ const captureActiveRecordIdentities = async () => {
   await seedActiveSections(prisma);
   return { items, risks, decisions };
 };
+
+interface SeededSection {
+  readonly createdAt?: Date;
+  readonly submittedAt: Date | null;
+}
+
+describe("simple section dates", () => {
+  it("creates every section before it is submitted", async () => {
+    const sections: SeededSection[] = [];
+    const written = () => Promise.resolve({ count: 0 });
+    const model = { create: written, createMany: written };
+    const prisma = {
+      reportSection: {
+        create: ({ data }: { readonly data: SeededSection }) => {
+          sections.push(data);
+          return Promise.resolve(data);
+        },
+      },
+      projectStatus: model,
+      stageStatus: model,
+      item: model,
+      risk: model,
+      decision: model,
+    } as unknown as PrismaClient;
+
+    await seedActiveSections(prisma);
+    await seedPublishedWeekSections(prisma);
+    await seedArchivedHistory(prisma);
+
+    const submitted = sections.filter(({ submittedAt }) => submittedAt !== null);
+    expect(submitted.length).toBeGreaterThan(LEADS.length);
+    for (const { createdAt, submittedAt } of submitted)
+      expect(createdAt?.getTime()).toBeLessThanOrEqual(submittedAt?.getTime() ?? 0);
+  });
+});
 
 describe("simple active record identity", () => {
   it("keeps kind, lead, and ordinal identities stable and unique", () => {

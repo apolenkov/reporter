@@ -117,6 +117,8 @@ export const compiledHistoryResultSchema = z
   .object({
     entries: z.array(compiledHistoryEntrySchema).readonly(),
     archiveCount: z.number().int().min(0),
+    // Counted over every authorized period, whatever the archive filter shows.
+    completedStreak: z.number().int().min(0),
     truncated: z.boolean(),
   })
   .readonly();
@@ -136,6 +138,7 @@ export const myHistoryEntrySchema = z
     reopened: z.boolean().optional(),
     submittedAt: z.coerce.date().nullable(),
     publishedAt: z.coerce.date().nullable(),
+    // Absent for a published week: its snapshot keeps no creation or edit time.
     createdAt: z.coerce.date().optional(),
     updatedAt: z.coerce.date().optional(),
     lastEditAt: z.coerce.date().nullable().optional(),

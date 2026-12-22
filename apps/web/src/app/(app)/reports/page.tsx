@@ -25,6 +25,7 @@ export default function ReportsPage(): JSX.Element {
 
   const {
     entries,
+    streak,
     archiveCount,
     truncated,
     isLoading,
@@ -56,6 +57,7 @@ export default function ReportsPage(): JSX.Element {
 
           <HistoryPanel
             entries={entries}
+            streak={streak}
             truncated={truncated}
             includeArchive={includeArchive}
             isLoading={isSessionLoading || isLoading}

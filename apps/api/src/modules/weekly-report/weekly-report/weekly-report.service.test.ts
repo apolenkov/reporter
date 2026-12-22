@@ -161,7 +161,7 @@ function createRepository(
     getCurrentEditableIdForSession: vi.fn(() => Promise.resolve(currentEditableId)),
     getLatestPublishedNonArchivedId: vi.fn(() => Promise.resolve(null)),
     getCompiledHistory: vi.fn(() =>
-      Promise.resolve({ reports: [], archiveCount: 0, truncated: false }),
+      Promise.resolve({ reports: [], archiveCount: 0, completedStreak: 0, truncated: false }),
     ),
     getVisibleReportId: vi.fn(() => Promise.resolve(currentEditableId)),
     getLatestPublishedVisibleId: vi.fn(() => Promise.resolve(latestPublishedVisibleId)),
@@ -220,6 +220,8 @@ describe("compiled history immutable snapshots", () => {
     const report = {
       id: reportId,
       archived: false,
+      periodStart: new Date("2026-05-18"),
+      periodEnd: new Date("2026-05-24"),
       periodStatus,
       publishedSnapshot: JSON.parse(JSON.stringify(historySnapshot())) as never,
       sections: [{ id: historySectionId }, { id: reopenedSectionId }],
@@ -283,6 +285,7 @@ describe("compiled history immutable snapshots", () => {
     expect(result).toEqual({
       reports: [],
       archiveCount: 101,
+      completedStreak: 0,
       truncated: false,
     });
     const query = fixture.findMany.mock.calls[0]?.[0] as Prisma.ReportFindManyArgs | undefined;
@@ -291,6 +294,31 @@ describe("compiled history immutable snapshots", () => {
       periodStatus: "published",
     });
   });
+
+  it.each([true, false])(
+    "counts the streak by the calendar with archived weeks, includeArchive=%s",
+    async (includeArchive) => {
+      const fixture = queryFixture("published");
+      const period = (start: string, end: string, periodStatus = "published") => ({
+        periodStart: new Date(start),
+        periodEnd: new Date(end),
+        periodStatus,
+      });
+      fixture.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([
+        period("2026-05-18", "2026-05-24"),
+        period("2026-05-11", "2026-05-17"),
+        // The week of May 4 has no published report.
+        period("2026-04-27", "2026-05-03"),
+      ]);
+
+      const result = await queryCompiledHistory(fixture.prisma, session("head"), includeArchive);
+
+      expect(result.completedStreak).toBe(2);
+      const query = fixture.findMany.mock.calls[1]?.[0] as Prisma.ReportFindManyArgs | undefined;
+      expect(query?.where).not.toHaveProperty("archived");
+      expect(query?.take).toBe(100);
+    },
+  );
 
   it("ignores a new live section while the report is reopened", async () => {
     const fixture = queryFixture("reopened");
@@ -357,6 +385,7 @@ describe("WeeklyReportService", () => {
     vi.spyOn(repository, "getCompiledHistory").mockResolvedValue({
       reports: [],
       archiveCount: 101,
+      completedStreak: 7,
       truncated: true,
     });
     const service = new WeeklyReportService(repository, createNullLogger());
@@ -364,6 +393,7 @@ describe("WeeklyReportService", () => {
     await expect(service.compiledHistory(session("admin"), true)).resolves.toEqual({
       entries: [],
       archiveCount: 101,
+      completedStreak: 7,
       truncated: true,
     });
   });

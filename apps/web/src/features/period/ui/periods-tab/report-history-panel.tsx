@@ -14,6 +14,7 @@ const HISTORY_INITIAL_VISIBLE = 10;
 
 interface HistoryPanelProps {
   readonly entries: readonly HistoryEntry[];
+  readonly streak: number;
   readonly includeArchive: boolean;
   readonly isLoading: boolean;
   readonly failure: HistoryView["failure"];
@@ -60,6 +61,7 @@ function ShowAllButton({
 
 export function HistoryPanel({
   entries,
+  streak,
   includeArchive,
   isLoading,
   failure,
@@ -121,6 +123,7 @@ export function HistoryPanel({
         <div className="space-y-4">
           <LeadHistorySidebar
             entries={entries}
+            streak={streak}
             summaryTitle={summaryTitle}
             showStatus
             viewerMode={!isLead}

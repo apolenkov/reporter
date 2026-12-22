@@ -13,8 +13,9 @@ export interface MyHistorySectionRow {
   readonly id: string;
   readonly status: ReportSectionStatus;
   readonly submittedAt: Date | null;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
+  // Null for a published week: its snapshot keeps neither time.
+  readonly createdAt: Date | null;
+  readonly updatedAt: Date | null;
   readonly report: {
     readonly id: string;
     readonly periodStart: Date;
@@ -80,10 +81,11 @@ function countDistinctProducts(s: MyHistorySectionRow): number {
   ]).size;
 }
 
-// Newest touch across the section and the persisted child subsets loaded here.
-function resolveLastEditAt(s: MyHistorySectionRow): Date {
+// Newest touch across the section and the persisted child subsets loaded here;
+// unknown when the section itself has no edit time.
+function resolveLastEditAt(s: MyHistorySectionRow): Date | null {
+  if (s.updatedAt === null) return null;
   return [
-    s.updatedAt,
     ...s.items.map((row) => row.updatedAt),
     ...s.risks.map((row) => row.updatedAt),
     ...s.decisions.map((row) => row.updatedAt),
@@ -104,8 +106,8 @@ function toHistoryEntry(s: MyHistorySectionRow) {
     reopened: s.report.reopened,
     submittedAt: s.submittedAt,
     publishedAt: s.report.publishedAt,
-    createdAt: s.createdAt,
-    updatedAt: s.updatedAt,
+    createdAt: s.createdAt ?? undefined,
+    updatedAt: s.updatedAt ?? undefined,
     lastEditAt: resolveLastEditAt(s),
     itemCount: s.items.length,
     riskCount: s.risks.length,

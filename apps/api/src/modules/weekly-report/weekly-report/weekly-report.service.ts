@@ -60,6 +60,7 @@ export interface WeeklyReportRepository {
   ): Promise<{
     readonly reports: readonly CompiledHistoryReportRow[];
     readonly archiveCount: number;
+    readonly completedStreak: number;
     readonly truncated: boolean;
   }>;
   // Confirms or rejects this exact id only — it must NOT fall back to
@@ -134,13 +135,12 @@ export class WeeklyReportService {
     session: WeeklyReportScopeSession,
     includeArchive: boolean,
   ): Promise<CompiledHistoryResult> {
-    const { reports, archiveCount, truncated } = await this.repository.getCompiledHistory(
-      session,
-      includeArchive,
-    );
+    const { reports, archiveCount, completedStreak, truncated } =
+      await this.repository.getCompiledHistory(session, includeArchive);
     return compiledHistoryResultSchema.parse({
       entries: buildCompiledHistoryEntries(reports),
       archiveCount,
+      completedStreak,
       truncated,
     });
   }

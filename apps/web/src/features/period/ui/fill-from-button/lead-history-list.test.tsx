@@ -39,11 +39,10 @@ describe("LeadHistoryList", () => {
     );
     expect(screen.getByText("Week 20, May 11-17, 2026")).toBeInTheDocument();
     expect(screen.getByLabelText("On track statuses: 2")).toBeInTheDocument();
-    expect(screen.getByLabelText("At risk statuses: 0")).toBeInTheDocument();
+    expect(screen.queryByLabelText("At risk statuses: 0")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Blocked statuses: 1")).toBeInTheDocument();
     // Status counts stay readable without color vision.
     expect(screen.getByText("2 on track")).toBeVisible();
-    expect(screen.getByText("0 at risk")).toBeVisible();
     expect(screen.getByText("1 blocked")).toBeVisible();
     expect(
       screen.getByText("3 products: 2 on track, 1 blocked · 5 items · 1 risk · 2 decisions"),
@@ -54,6 +53,23 @@ describe("LeadHistoryList", () => {
     expect(lastEdit).toHaveAttribute("title", "May 17, 2026, 3:00 PM");
     expect(screen.queryByText("Products")).not.toBeInTheDocument();
     expect(screen.queryByText("Versions")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ green: 2, yellow: 1, red: 1, empty: 0 }, "var(--color-destructive)"],
+    [{ green: 2, yellow: 1, red: 0, empty: 0 }, "var(--color-status-dot-at-risk)"],
+    [{ green: 2, yellow: 0, red: 0, empty: 0 }, "var(--color-brand-accent)"],
+    [{ green: 2, yellow: 0, red: 0, empty: 1 }, "var(--color-border)"],
+  ])("colors the card edge by the worst status of %o", (trafficLights, color) => {
+    render(<LeadHistoryList entries={[{ ...entry, status: "submitted", trafficLights }]} />);
+
+    expect(screen.getByRole("link").style.borderLeft).toBe(`3px solid ${color}`);
+  });
+
+  it("keeps the edge of a draft neutral", () => {
+    render(<LeadHistoryList entries={[entry]} />);
+
+    expect(screen.getByRole("link").style.borderLeft).toBe("3px solid var(--color-border)");
   });
 
   it.each([
@@ -138,12 +154,12 @@ describe("LeadHistoryList", () => {
     expect(screen.queryByText("Not submitted")).not.toBeInTheDocument();
   });
 
-  it("exposes each traffic dot in the a11y tree as an image with its count label", () => {
+  it("exposes each non-zero traffic dot as an image with its count label", () => {
     render(<LeadHistoryList entries={[entry]} />);
 
-    const dots = screen.getAllByRole("img");
-    expect(dots).toHaveLength(3);
-    for (const name of ["On track statuses: 2", "At risk statuses: 0", "Blocked statuses: 1"]) {
+    // The fixture has no product at risk, so that dot is absent.
+    expect(screen.getAllByRole("img")).toHaveLength(2);
+    for (const name of ["On track statuses: 2", "Blocked statuses: 1"]) {
       expect(screen.getByRole("img", { name })).toBeInTheDocument();
     }
   });
