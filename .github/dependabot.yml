@@ -33,10 +33,14 @@ updates:
     open-pull-requests-limit: 2
     commit-message:
       prefix: "build(deps)"
+    # Major updates of an image stay separate and are reviewed one by one.
     groups:
       images:
         patterns:
           - "*"
+        update-types:
+          - minor
+          - patch
     ignore:
       # pg_dump 17 and later writes transaction_timeout, which the PostgreSQL 15
       # target does not know; 16 passes the backup and restore round trip.
@@ -80,10 +84,11 @@ updates:
       - dependency-name: "@xmldom/xmldom"
         versions:
           - ">=0.9.0"
-      # Old minimatch needs the function export of brace-expansion 1.
+      # The graph holds 1.x for old minimatch and 5.x for the rest, so only a
+      # step to another major is unsafe; patches of both lines still arrive.
       - dependency-name: brace-expansion
-        versions:
-          - ">=2"
+        update-types:
+          - version-update:semver-major
       # typescript-eslint supports TypeScript below 6.1.
       - dependency-name: typescript
         update-types:

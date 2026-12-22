@@ -10,6 +10,34 @@ import { testSyntaxPlugin } from "../../eslint-config/rules/test-syntax.ts";
 
 const maxParamsRuleId = "weeklyreport/max-params";
 
+test("the size budgets apply to production code, lint rules and test setup", async () => {
+  const eslint = new ESLint({ cwd: resolve(import.meta.dirname, "../..") });
+  const rulesOf = async (file: string) =>
+    ((await eslint.calculateConfigForFile(file)) as Linter.Config | undefined)?.rules;
+  const severity = (rule: Linter.RuleEntry | undefined) => (Array.isArray(rule) ? rule[0] : rule);
+
+  const production = await rulesOf(
+    "apps/api/src/modules/reminders/reminders-2/reminders.service.ts",
+  );
+  expect(production?.["max-lines-per-function"]).toEqual([
+    2,
+    { max: 80, skipBlankLines: true, skipComments: true },
+  ]);
+  expect(production?.[maxParamsRuleId]).toEqual([2, 4]);
+  expect(production?.["max-depth"]).toEqual([2, 3]);
+  expect(severity(production?.["max-params"])).toBe(0);
+
+  for (const [file, lengthSeverity] of [
+    ["eslint-config/core.ts", 2],
+    ["scripts/gates/eslint-rules.test.ts", 0],
+    ["apps/api/src/test-utils/test-env/test-env.setup.ts", 2],
+  ] as const) {
+    const rules = await rulesOf(file);
+    expect(rules?.[maxParamsRuleId], file).toEqual([2, 4]);
+    expect(severity(rules?.["max-lines-per-function"]), file).toBe(lengthSeverity);
+  }
+});
+
 test("max-params preserves native boundaries and exempts only imported Nest DI", () => {
   const linter = new Linter();
   const lint = (source: string, ruleId: string) =>

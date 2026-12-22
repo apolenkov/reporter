@@ -17,6 +17,9 @@ const onboarding = readDocs(
 const readme = read("README.md");
 const localEnvironment = read(".env.example");
 const integrationEnvironment = read(".env.test.example");
+const dashboardProviders = "deploy/helm/weeklyreport/observability/grafana/provisioning/dashboards";
+const operationalDashboardProvider = read(`${dashboardProviders}/weeklyreport.yml`);
+const productDashboardProvider = read(`${dashboardProviders}/product-telemetry.yml`);
 const localDependencies = read("deploy/local-dev/deps.yaml");
 const localBootstrap = read("prisma/operations/bootstrap-local.ts");
 const apiBootstrap = read("apps/api/src/bootstrap/api-bootstrap.ts");
@@ -144,6 +147,27 @@ test("native Web root environment preserves explicit shell precedence", () => {
 test("native Web uses the standard NODE_ENV for each Next command", () => {
   assert.equal(mergeNextEnvironment("NODE_ENV=development\n", {}, "build").NODE_ENV, "production");
   assert.equal(mergeNextEnvironment("NODE_ENV=production\n", {}, "dev").NODE_ENV, "development");
+});
+
+test("the native API sends mail to the local Mailpit", () => {
+  assert.match(localDependencies, /name: mailpit\n/);
+  assert.match(localEnvironment, /^SMTP_HOST=localhost$/m);
+  assert.match(localEnvironment, /^SMTP_PORT=1025$/m);
+});
+
+test("Grafana providers own non-overlapping dashboard roots", () => {
+  assert.match(
+    operationalDashboardProvider,
+    /path: \/var\/lib\/grafana\/dashboards\/weeklyreport\/operations/,
+  );
+  assert.match(
+    productDashboardProvider,
+    /path: \/var\/lib\/grafana\/dashboards\/weeklyreport\/product/,
+  );
+  assert.doesNotMatch(
+    operationalDashboardProvider + productDashboardProvider,
+    /path: \/var\/lib\/grafana\/dashboards\/weeklyreport\s*$/m,
+  );
 });
 
 test("the edge keeps the metrics endpoint internal", () => {
