@@ -18,12 +18,13 @@ export function PopoverContent({
   return (
     <Primitive.Portal>
       <Primitive.Content
+        data-slot="popover-content"
         align="start"
         side="bottom"
         sideOffset={4}
         collisionPadding={8}
         className={cn(
-          "z-(--layer-popover) max-w-[calc(100vw-1rem)] rounded-lg border bg-popover p-3 text-popover-foreground shadow-md",
+          "z-(--layer-popover) max-w-[calc(100vw-1rem)] origin-(--radix-popover-content-transform-origin) rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md outline-none animate-layer-in",
           className,
         )}
         {...props}

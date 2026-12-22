@@ -5,9 +5,9 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import type * as React from "react";
 
 const ITEM_LAYOUT =
-  "relative flex cursor-default items-center gap-2 rounded-sm py-1.5 text-sm outline-hidden select-none";
+  "relative flex cursor-default items-center gap-2 rounded-sm py-1.5 text-sm select-none focus-visible:-outline-offset-2";
 const ITEM_STATE =
-  "focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-(--opacity-disabled)";
 const ITEM_ICONS =
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 const ITEM_PADDING = "px-2 data-[inset]:pl-8";

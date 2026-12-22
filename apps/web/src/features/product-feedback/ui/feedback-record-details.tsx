@@ -38,7 +38,7 @@ export function FeedbackRecordDetails({
       {renderedContext ? <ContextBlock context={renderedContext} /> : null}
       <section aria-label={t("details.threadAria")} className="mt-4 space-y-3">
         <h2 className="text-sm font-semibold">{t("details.conversation")}</h2>
-        <div className="rounded-lg bg-[var(--color-surface)] p-3 text-sm">
+        <div className="rounded-lg bg-[var(--color-surface-muted)] p-3 text-sm">
           <p className="font-medium">{t("details.originalBy", { author: item.authorName })}</p>
           <p className="mt-1 whitespace-pre-wrap">{item.message}</p>
         </div>

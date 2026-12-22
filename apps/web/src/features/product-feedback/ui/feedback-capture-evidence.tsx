@@ -67,7 +67,7 @@ function CaptureScreenshot({ item }: { readonly item: FeedbackCaptureItem }) {
   const region = item.screenshotRegion;
   const dimensions = captureDimensions(item.viewport);
   return (
-    <div className="relative overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+    <div className="relative overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]">
       <Image
         alt={t("evidence.screenshotAlt")}
         className="block h-auto w-full"

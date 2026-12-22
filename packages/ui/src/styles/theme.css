@@ -56,7 +56,10 @@
   --color-highlight-shadow: rgb(0 117 74 / 16%);
   --color-border: #ccd4c8;
   --color-border-warm: #ece8e2;
-  --color-ring: rgb(0 98 65 / 30%);
+
+  /* Focus ring and field boundary keep 3:1 on every light surface above. */
+  --color-ring: #006241;
+  --color-input: #748071;
   --color-border-subtle: rgb(0 0 0 / 8%);
   --color-border-strong: rgb(0 0 0 / 20%);
   --color-border-accent-hover: rgb(0 117 74 / 30%);
@@ -71,6 +74,9 @@
   --color-card-foreground: rgb(0 0 0 / 87%);
   --color-popover: #fff;
   --color-popover-foreground: rgb(0 0 0 / 87%);
+
+  /* Opaque match of the foreground on white, so content never shows through. */
+  --color-tooltip: #212121;
   --color-primary: #006241;
   --color-primary-foreground: #fff;
   --color-secondary: #e2e6df;
@@ -98,7 +104,7 @@
   --shadow-stage-empty-hover: 0 0 0 2px rgb(0 117 74 / 20%);
   --shadow-slide-card-selected: 0 0 0 2px rgb(0 117 74 / 13%);
   --shadow-brand-mark: 0 0 0 1px rgb(0 98 65 / 8%);
-  --shadow-focus-destructive: 0 0 0 3px rgb(200 32 20 / 15%);
+  --shadow-focus-destructive: 0 0 0 3px var(--color-destructive);
 
   /* The toolbar band stays translucent so it reads as chrome, not a card. */
   --toolbar-band-gradient: linear-gradient(
@@ -107,18 +113,33 @@
     rgb(255 255 255 / 78%) 100%
   );
   --radius: 0.75rem;
+  --radius-xs: 0.25rem;
   --radius-sm: 0.5rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
   --radius-pill: 3.125rem;
+  --opacity-disabled: 50%;
+  --layer-sticky: 20;
   --layer-overlay: 50;
+
+  /* Page-level popovers stay below dialogs: a record popover opens its own
+     confirmation, which must cover it. */
   --layer-popover: 50;
 
   /* Modal dialogs stack above popovers and the slide deck's sticky chrome. */
   --layer-dialog: 100;
 
+  /* Menus and tooltips close before a dialog opens but are also used inside one. */
+  --layer-menu: 110;
+  --layer-tooltip: 120;
+
   /* Toasts remain visible when a dialog or Sheet reports an outcome. */
-  --layer-toast: 110;
+  --layer-toast: 130;
+  --animate-overlay-in: overlay-in 200ms ease-out;
+  --animate-layer-in: layer-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-in: sheet-in 300ms cubic-bezier(0.16, 1, 0.3, 1);
   --dropdown-menu-min-width: 8rem;
   --touch-target-min: 44px;
   --color-status-dot-at-risk: #d4a017;
@@ -128,11 +149,33 @@
   --slide-canvas-max-w: 100%;
   --slide-canvas-min-w: 900px;
   --slide-canvas-min-h: 360px;
+
+  @keyframes overlay-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes layer-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+
+  /* Each Sheet side sets the offset it slides in from. */
+  @keyframes sheet-in {
+    from {
+      transform: translate(var(--sheet-enter-x, 0), var(--sheet-enter-y, 0));
+    }
+  }
 }
 
 /* Pastel author colors avoid semantic status hues. Plain :root preserves
    JS-only variable references that Tailwind cannot discover statically. */
 :root {
+  color-scheme: light;
+
   --slide-author-0: #d6e5dc;
   --slide-author-1: #d8e4f0;
   --slide-author-2: #e4dcee;

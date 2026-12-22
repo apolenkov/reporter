@@ -444,7 +444,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
 @media (width < 48rem) {
   .overview-submit {
     position: fixed;
-    z-index: var(--layer-sticky, 20);
+    z-index: var(--layer-sticky);
     right: 1rem;
     bottom: max(0.75rem, env(safe-area-inset-bottom));
     min-height: 44px;
@@ -454,5 +454,14 @@ body:has([data-slot="dialog-content"][data-state="open"])
   .lead-completion-scrollport:has(.overview-submit) {
     padding-bottom: 4.5rem;
     scroll-padding-bottom: 4.5rem;
+  }
+}
+
+/* Outside the layers so it also reaches controls whose utilities remove the
+   outline: a ring drawn as a shadow disappears when colors are forced. */
+@media (forced-colors: active) {
+  :focus-visible:not(#main-content) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }
