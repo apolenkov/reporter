@@ -11,6 +11,7 @@ import { expect, test } from "vitest";
 
 import { maxParamsRule } from "../../eslint-config/max-params.ts";
 import { noLocalReturnTypeRule } from "../../eslint-config/no-local-return-type.ts";
+import { testSyntaxPlugin } from "../../eslint-config/test-syntax.ts";
 
 const maxParamsRuleId = "weeklyreport/max-params";
 
@@ -360,6 +361,42 @@ const testSyntaxFiles = [
   "scripts/build-images.test.ts",
 ];
 
+const body = "() => { expect(1).toBe(1); }";
+const disabledTests = [
+  'test.todo("a");',
+  'it.todo("a");',
+  `test.only("a", ${body});`,
+  `it.skip("a", ${body});`,
+  `describe.skip("a", ${body});`,
+  `test("a", { skip: true }, ${body});`,
+  `test("a", { todo: true }, ${body});`,
+  `test("a", { only: true }, ${body});`,
+  `describe("a", { todo: true }, ${body});`,
+  `it.concurrent.only("a", ${body});`,
+  'it.concurrent.todo("a");',
+  `it.concurrent("a", { skip: true }, ${body});`,
+  `it.each([1])("a %s", { skip: true }, ${body});`,
+  `it.for([1])("a %s", { todo: true }, ${body});`,
+  `it.skipIf(false)("a", { todo: true }, ${body});`,
+  `it.skipIf(false).concurrent.each([1])("a %s", { skip: true }, ${body});`,
+  `test.describe.only("a", ${body});`,
+  'test("a", (t) => { t.skip("reason"); });',
+  `if (ready) it("a", ${body});`,
+  `if (ready) it.concurrent("a", ${body});`,
+  `if (ready) it.each([1])("a %s", ${body});`,
+  `ready ? it.skipIf(false)("a", ${body}) : null;`,
+  `ready && it("a", ${body});`,
+  `if (ready) test.describe.serial("a", ${body});`,
+];
+const runningTests = [
+  `test("adds", ${body});`,
+  `test("a", { skip: false }, ${body});`,
+  `it.skipIf(process.platform === "win32")("a", ${body});`,
+  'test("a", (t) => { if (!ready) { t.skip("service is unreachable"); return; } });',
+  'test("a", () => { if (ready) test.info(); });',
+  'test("a", () => { expect(/a/.test("a") && ready).toBe(true); });',
+];
+
 test.each(testSyntaxFiles)("ESLint rejects silenced tests in %s", async (file) => {
   const eslint = new ESLint({ cwd: resolve(import.meta.dirname, "../..") });
   const config = (await eslint.calculateConfigForFile(file)) as Linter.Config | undefined;
@@ -367,30 +404,25 @@ test.each(testSyntaxFiles)("ESLint rejects silenced tests in %s", async (file) =
   const rejected = (code: string) =>
     linter.verify(code, {
       languageOptions: { parser: tseslint.parser },
-      rules: { "no-restricted-syntax": config?.rules?.["no-restricted-syntax"] ?? "off" },
+      plugins: { "test-syntax": testSyntaxPlugin },
+      rules: { "test-syntax/banned": config?.rules?.["test-syntax/banned"] ?? "off" },
     }).length;
 
-  for (const code of [
-    'test.todo("a");',
-    'it.todo("a");',
-    'test.only("a", () => {});',
-    'test("a", { skip: true }, () => {});',
-    'test("a", { todo: true }, () => {});',
-    'test("a", { only: true }, () => {});',
-    'it("a", { skip: true }, () => {});',
-    'describe("a", { todo: true }, () => {});',
-    'test("a", (t) => { t.skip("reason"); });',
-    // The restrictions test files had before the shared test syntax rules.
-    "export default 1;",
-    "Reflect.apply(run, null, []);",
-  ]) {
+  for (const code of disabledTests) {
     expect(rejected(code), code).toBeGreaterThan(0);
   }
-  for (const code of [
-    'test("adds", () => { assert.equal(1 + 1, 2); });',
-    'test("a", { skip: false }, () => {});',
-    'test("a", (t) => { if (!ready) { t.skip("service is unreachable"); return; } });',
-  ]) {
+  for (const code of runningTests) {
     expect(rejected(code), code).toBe(0);
   }
+});
+
+test("test files keep the restrictions of their layer next to the test syntax ban", async () => {
+  const eslint = new ESLint({ cwd: resolve(import.meta.dirname, "../..") });
+  const rulesOf = async (file: string) =>
+    ((await eslint.calculateConfigForFile(file)) as Linter.Config | undefined)?.rules;
+
+  const helper = await rulesOf("packages/shared/src/test-utils.ts");
+  expect(JSON.stringify(helper?.["no-restricted-syntax"])).toContain("kind='let'");
+  const testFile = await rulesOf("apps/api/src/app.module.test.ts");
+  expect(JSON.stringify(testFile?.["no-restricted-syntax"])).toContain("Reflect");
 });
