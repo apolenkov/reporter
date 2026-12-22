@@ -1,5 +1,5 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { deriveStageStatus, productStatusIn, trafficLightToCanonical } from "@weeklyreport/shared";
+import { productStatusIn, stageStatusIn, trafficLightToCanonical } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
@@ -35,7 +35,7 @@ function projectStages(
     );
     return {
       name: stage.stageName,
-      status: trafficLightToCanonical(deriveStageStatus(stage.status, coveringRisks)),
+      status: trafficLightToCanonical(stageStatusIn(stage, coveringRisks)),
     };
   });
 }

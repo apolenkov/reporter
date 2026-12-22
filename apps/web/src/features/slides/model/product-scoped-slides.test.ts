@@ -42,6 +42,36 @@ describe("buildProductScopedSlides", () => {
     expect(product.products).toHaveLength(2);
   });
 
+  it("keeps the worst published status of a stage two authors share", () => {
+    const authorSection = (id: string, frozenStatus: "green" | "red") =>
+      makeSection({
+        reportSectionId: `sec-${id}`,
+        authorId: `lead-${id}`,
+        projects: [
+          {
+            projectId: "p1",
+            projectName: "Portal",
+            trafficLight: "green",
+            ownedStages: [
+              {
+                stageId: "s1",
+                stageName: "Development",
+                sortOrder: 1,
+                status: "green",
+                frozenStatus,
+              },
+            ],
+          },
+        ],
+      });
+    const [slide] = buildProductScopedSlides([
+      authorSection("1", "green"),
+      authorSection("2", "red"),
+    ]);
+
+    expect(slide?.productSlides[0]?.stages.map(({ status }) => status)).toEqual(["red"]);
+  });
+
   it("places activity-linked rows on the activity's home product", () => {
     const slides = buildProductScopedSlides([
       makeSection({

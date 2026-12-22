@@ -18,6 +18,34 @@ const section = (over: ReportSectionFixture = {}): ReportSectionReadModel =>
     ...over,
   });
 
+describe("buildSectionProductProjection — published stages", () => {
+  it("shows the stage status of the publication and derives one that was not stored", () => {
+    const stage = {
+      stageId: "s1",
+      stageName: "Development",
+      sortOrder: 1,
+      status: "green",
+    } as const;
+    const { productSlides } = buildSectionProductProjection(
+      section({
+        projects: [
+          {
+            projectId: "p1",
+            projectName: "Alpha",
+            trafficLight: null,
+            ownedStages: [
+              { ...stage, frozenStatus: "red" },
+              { ...stage, stageId: "s2", stageName: "Testing", sortOrder: 2 },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(productSlides[0]?.stages.map(({ status }) => status)).toEqual(["red", "green"]);
+  });
+});
+
 describe("buildSectionProductProjection — cross-product slide", () => {
   it("omits the cross-product slide when nothing references a null/unowned project", () => {
     const projection = buildSectionProductProjection(

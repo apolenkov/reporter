@@ -10,7 +10,12 @@ import {
 } from "@weeklyreport/shared/test-utils";
 import { describe, expect, it } from "vitest";
 
-import { computePortfolioOverviewFromReadSections } from "../published-report-snapshot.js";
+import {
+  buildAssembledReportFromPrismaRow,
+  computePortfolioOverviewFromReadSections,
+  toPublishedSnapshotJson,
+} from "../published-report-snapshot.js";
+import { requirePublishedSnapshot } from "../published-snapshot.js";
 import { mapPrismaToReportSection } from "../report-sections.mappers.js";
 
 type Row = Parameters<typeof mapPrismaToReportSection>[0];
@@ -67,6 +72,43 @@ const row = {
 } as unknown as Row;
 
 const expected = Object.fromEntries(STATUS_RULE_CASES.map(({ name, status }) => [name, status]));
+
+describe("stage statuses of a publication", () => {
+  it("stores the answer of the rule beside the author's mark", () => {
+    const report = buildAssembledReportFromPrismaRow({
+      id: source.reportId,
+      periodStart: new Date("2026-05-04T00:00:00Z"),
+      periodEnd: new Date("2026-05-10T00:00:00Z"),
+      deadline: null,
+      status: "published",
+      publishedAt: new Date("2026-05-10T00:00:00Z"),
+      publishedById: null,
+      publishedBy: null,
+      sections: [
+        {
+          ...row,
+          author: {
+            ...row.author,
+            reportingGroupId: GROUP_ID,
+            reportingGroup: { id: GROUP_ID, name: "Group" },
+          },
+        },
+      ],
+    } as unknown as Parameters<typeof buildAssembledReportFromPrismaRow>[0]);
+    const [section] = requirePublishedSnapshot(toPublishedSnapshotJson(report)).sections;
+
+    expect(
+      Object.fromEntries(
+        (section?.projects ?? []).map(({ projectName, ownedStages }) => [
+          projectName,
+          [ownedStages[0]?.status, ownedStages[0]?.frozenStatus],
+        ]),
+      ),
+    ).toEqual(
+      Object.fromEntries(STATUS_RULE_CASES.map(({ name, mark, status }) => [name, [mark, status]])),
+    );
+  });
+});
 
 describe("one product status on the server", () => {
   it("maps stored rows to the statuses of the rule", () => {

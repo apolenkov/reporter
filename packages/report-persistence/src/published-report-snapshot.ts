@@ -1,15 +1,18 @@
 import type { Prisma } from "@prisma/client";
 import type { TrafficLightStatus } from "@weeklyreport/shared";
 import {
+  alarmingRisks,
   type AssembledReport,
   assembledReportSchema,
   buildPortfolioProductsFromSnapshotSections,
+  deriveStageStatus,
   type PortfolioOverview,
   type PublishedReportSectionReadModel,
   publishedReportSectionReadModelSchema,
   publishedReportSnapshotSchema,
   type RecordOmission,
   type ReportSectionReadModel,
+  riskCoversStage,
 } from "@weeklyreport/shared";
 
 import { toRecordOmission } from "./mappers/report-sections.record-omission.js";
@@ -46,6 +49,25 @@ type SnapshotReportRow = Prisma.ReportGetPayload<{
   include: typeof reportFullIncludeForSnapshot;
 }>;
 
+// Readers of a published week see the stage statuses of its publication, so the
+// answer of today's rule is stored next to the author's mark.
+function freezeStageStatuses(
+  project: ReportSectionReadModel["projects"][number],
+  risks: ReportSectionReadModel["risks"],
+): ReportSectionReadModel["projects"][number] {
+  const alarming = alarmingRisks(project.projectId, risks);
+  return {
+    ...project,
+    ownedStages: project.ownedStages.map((stage) => ({
+      ...stage,
+      frozenStatus: deriveStageStatus(
+        stage.status,
+        alarming.filter((risk) => riskCoversStage(risk, stage.stageName)),
+      ),
+    })),
+  };
+}
+
 function freezeSectionOwnership(
   row: SnapshotReportRow["sections"][number],
 ): PublishedReportSectionReadModel {
@@ -61,6 +83,7 @@ function freezeSectionOwnership(
 
   return publishedReportSectionReadModelSchema.parse({
     ...section,
+    projects: section.projects.map((project) => freezeStageStatuses(project, section.risks)),
     // Reviewer reasons are for the owning lead only; never freeze them.
     reviews: section.reviews.map(({ comment: _comment, ...review }) => review),
     activities: section.activities.map((activity) => ({
