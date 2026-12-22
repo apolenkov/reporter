@@ -53,7 +53,7 @@ export default defineConfig({
   test: {
     exclude: [...configDefaults.exclude, ".worktrees/**", ".claude/worktrees/**", "**/.next/**"],
     maxWorkers: 2,
-    // Snapshot folders use the kebab-case name "snapshots" (TASK-1389 naming standard).
+    // Snapshot folders use the kebab-case name "snapshots".
     resolveSnapshotPath: (testPath, extension) =>
       join(dirname(testPath), "snapshots", `${basename(testPath)}${extension}`),
     // Keep GitHub annotations without letting every Vitest invocation append
