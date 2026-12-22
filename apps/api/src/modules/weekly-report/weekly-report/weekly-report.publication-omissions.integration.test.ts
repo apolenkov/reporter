@@ -11,6 +11,7 @@ import {
   cleanDatabase,
   createTestPrisma,
   disconnectTestPrisma,
+  seedAppSettings,
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { WeeklyReportPrismaRepository } from "./weekly-report.prisma-repository";
 
@@ -50,6 +51,7 @@ describe("weekly report publication omission totals (integration)", () => {
 
   beforeEach(async () => {
     await cleanDatabase();
+    await seedAppSettings(prisma);
     await prisma.reportingGroup.createMany({
       data: [
         { id: GROUP_A, name: "Group A" },

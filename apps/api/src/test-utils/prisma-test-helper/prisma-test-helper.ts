@@ -225,7 +225,8 @@ export interface SeedTestData {
   section: Prisma.ReportSectionGetPayload<object>;
 }
 
-export async function seedTestData(prisma: PrismaClient): Promise<SeedTestData> {
+/** Restores the settings row that the init migration creates and `cleanDatabase` removes. */
+export async function seedAppSettings(prisma: PrismaClient): Promise<void> {
   await prisma.appSettings.upsert({
     where: { id: "singleton" },
     update: {},
@@ -235,6 +236,10 @@ export async function seedTestData(prisma: PrismaClient): Promise<SeedTestData> 
       allowLateSubmissions: true,
     },
   });
+}
+
+export async function seedTestData(prisma: PrismaClient): Promise<SeedTestData> {
+  await seedAppSettings(prisma);
 
   const group = await prisma.reportingGroup.create({
     data: {
