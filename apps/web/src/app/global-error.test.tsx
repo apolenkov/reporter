@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { Component, type JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -55,6 +56,67 @@ describe("GlobalError — global-error.tsx", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reset).toHaveBeenCalledOnce();
     expect(vi.mocked(Sentry.captureException)).toHaveBeenCalledWith(error);
+  });
+
+  it("opens the page on retry after the dictionary failed to load", async () => {
+    const registries = globalThis as { weeklyreportDictionaries?: unknown };
+    const registered = registries.weeklyreportDictionaries;
+    registries.weeklyreportDictionaries = undefined;
+    vi.resetModules();
+    let attempts = 0;
+    vi.doMock("../i18n/dictionaries/en", () => ({
+      get messages() {
+        attempts += 1;
+        if (attempts === 1) throw new Error("offline");
+        return {};
+      },
+    }));
+    const { I18nProvider } = await import("../i18n/provider");
+    const { default: Screen } = await import("./global-error");
+    /** The global error boundary of the App Router in small. */
+    class Boundary extends Component<{ readonly children: JSX.Element }, { error: Error | null }> {
+      static getDerivedStateFromError(error: Error): { error: Error } {
+        return { error };
+      }
+
+      override state: { error: Error | null } = { error: null };
+
+      override render(): JSX.Element {
+        const { error } = this.state;
+        const reset = (): void => this.setState({ error: null });
+        return error === null ? this.props.children : <Screen error={error} reset={reset} />;
+      }
+    }
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    // The provider suspends, so both steps need an awaited act scope.
+    await act(() => {
+      render(
+        <Boundary>
+          <I18nProvider initialLocale="en">
+            <html lang="en">
+              <body>
+                <p>page opened</p>
+              </body>
+            </html>
+          </I18nProvider>
+        </Boundary>,
+        { container: document },
+      );
+      return Promise.resolve();
+    });
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    await act(() => {
+      fireEvent.click(retry);
+      return Promise.resolve();
+    });
+
+    expect(await screen.findByText("page opened")).toBeInTheDocument();
+    expect(attempts).toBe(2);
+    expect(logged.mock.calls.flat().map(String).join(" ")).not.toContain("use()");
+    logged.mockRestore();
+    vi.doUnmock("../i18n/dictionaries/en");
+    registries.weeklyreportDictionaries = registered;
   });
 
   it.each(["ru", ""])("renders Russian for the locale cookie «%s»", (value) => {

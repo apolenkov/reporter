@@ -28,6 +28,10 @@ const registry = realmRegistry();
 
 export function registerMessages(locale: AppLocale, messages: Messages): void {
   registry.loaded.set(locale, messages);
+  // Marked as fulfilled, so React's `use` answers at once. The provider must call `use` on every render: a render
+  // that skips it after suspending is an error in React.
+  const known = registry.pending.get(locale) ?? Promise.resolve(messages);
+  registry.pending.set(locale, Object.assign(known, { status: "fulfilled", value: messages }));
 }
 
 export function messagesIfLoaded(locale: AppLocale): Messages | undefined {
