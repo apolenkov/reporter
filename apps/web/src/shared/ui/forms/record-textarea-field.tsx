@@ -34,7 +34,7 @@ interface RecordTextareaFieldProps {
 
 function FieldErrorMessage({ id, error }: { readonly id: string; readonly error: string }) {
   return (
-    <p id={id} role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
+    <p id={id} role="alert" className="mt-1 text-compact text-[var(--color-destructive)]">
       {error}
     </p>
   );
@@ -105,7 +105,7 @@ export function RecordTextareaField({
   return (
     <div className={fill ? "flex flex-1 flex-col" : undefined}>
       <label
-        className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
+        className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]"
         htmlFor={id}
       >
         {label}

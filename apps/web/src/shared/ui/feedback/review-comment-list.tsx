@@ -36,13 +36,13 @@ export function ReviewCommentList({
               {comment.reviewerName ?? t("shared.feedback.reviewer")}
             </span>
             <span className="flex shrink-0 items-center gap-2">
-              <span className="text-xs tabular-nums text-[var(--color-muted-foreground)]">
+              <span className="text-xs text-[var(--color-muted-foreground)]">
                 {formatCommentDate(comment.createdAt, locale)}
               </span>
               {renderAction?.(comment)}
             </span>
           </div>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-[12.5px] leading-snug text-[var(--color-foreground)] [overflow-wrap:anywhere]">
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-snug text-[var(--color-foreground)] [overflow-wrap:anywhere]">
             {comment.text}
           </p>
         </li>
