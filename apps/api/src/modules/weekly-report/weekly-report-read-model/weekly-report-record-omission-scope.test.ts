@@ -1,5 +1,5 @@
 // Whose unfinished-record totals a published weekly report discloses
-// (openspec: lead-incomplete-record-drafts, task 4.3): only the totals frozen
+// (openspec: lead-incomplete-record-drafts): only the totals frozen
 // with the sections the reader's group scope admits. A Product another group's
 // section merely references, a wider progress denominator or a missing grant
 // never widens them.

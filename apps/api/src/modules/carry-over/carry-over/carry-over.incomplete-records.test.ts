@@ -1,6 +1,6 @@
 // Carry-over never continues a decision its author has not finished, and never
 // touches the private drafts already in the target (openspec:
-// lead-incomplete-record-drafts, task 4.7). The source is read as any reader
+// lead-incomplete-record-drafts). The source is read as any reader
 // but the author sees it, so an unfinished decision is not there to carry.
 import type { Prisma } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";

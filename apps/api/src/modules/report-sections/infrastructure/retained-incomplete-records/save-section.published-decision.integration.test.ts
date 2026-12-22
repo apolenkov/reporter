@@ -1,6 +1,6 @@
 // A decision that a publication froze keeps its Impact and its place through
 // reopen and republish; a decision no publication holds may still be left
-// unfinished (openspec: lead-incomplete-record-drafts, task 3.6).
+// unfinished (openspec: lead-incomplete-record-drafts).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service";

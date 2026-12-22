@@ -1,5 +1,5 @@
 // How many unfinished risks and decisions an analytics reader is told a period
-// leaves out (openspec: lead-incomplete-record-drafts, task 4.6). The totals
+// leaves out (openspec: lead-incomplete-record-drafts). The totals
 // follow the same snapshot, readable sections, lead and Product as the facts.
 import type { RecordOmission, UserSession } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";

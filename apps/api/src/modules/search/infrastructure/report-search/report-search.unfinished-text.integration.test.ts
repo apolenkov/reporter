@@ -1,5 +1,5 @@
 // What the assistant is ever given to read or embed (openspec:
-// lead-incomplete-record-drafts, task 4.5): an unfinished risk or decision
+// lead-incomplete-record-drafts): an unfinished risk or decision
 // never enters a live occurrence, so its text cannot reach a candidate, an
 // embedding input, a prompt or a citation.
 import type { SearchPlan } from "@weeklyreport/shared";

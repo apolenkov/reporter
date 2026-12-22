@@ -117,7 +117,7 @@ function createService(repository: CarryOverRepository): CarryOverService {
   return new CarryOverService(repository, createNullLogger());
 }
 
-describe("CarryOverService — D2 failing example (define-carry-participants)", () => {
+describe("CarryOverService — D2 failing example", () => {
   it("carries Beta's unfinished items and unresolved decisions when Alpha has an empty carry-over and a submitted target section", async () => {
     const betaItemLineage = crypto.randomUUID();
     const betaDecisionLineage = crypto.randomUUID();
