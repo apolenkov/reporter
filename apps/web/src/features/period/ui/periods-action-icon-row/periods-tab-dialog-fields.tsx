@@ -91,7 +91,7 @@ function FieldError({
       id={id}
       role="alert"
       data-testid={testId}
-      className="mt-1 text-xs text-[var(--color-destructive)]"
+      className="mt-1 text-compact text-[var(--color-destructive)]"
     >
       {message}
     </p>
@@ -213,7 +213,7 @@ function DeadlineField({
       />
       <p
         id="period-deadline-timeframe-hint"
-        className="mt-1 text-xs text-[var(--color-muted-foreground)]"
+        className="mt-1 text-compact text-[var(--color-muted-foreground)]"
       >
         {t("dialog.deadlineUtcHint")}
       </p>
@@ -228,7 +228,7 @@ function DeadlineField({
         <p
           id="period-deadline-hint"
           data-testid="periods-deadline-hint"
-          className="mt-1 text-xs text-[var(--color-muted-foreground)]"
+          className="mt-1 text-compact text-[var(--color-muted-foreground)]"
         >
           {deadlineClearHint}
         </p>

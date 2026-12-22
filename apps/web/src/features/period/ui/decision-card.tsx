@@ -111,7 +111,7 @@ export function DecisionCard(props: DecisionCardProps): JSX.Element {
       {decision.impact.trim().length === 0 && (
         <p
           data-testid="decision-unfinished-note"
-          className="mt-2 text-xs font-semibold text-[var(--color-status-at-risk-fg)]"
+          className="mt-2 text-compact font-semibold text-[var(--color-status-at-risk-fg)]"
         >
           {t("decision.unfinishedNote", {
             label: unfinishedRecordLabel(decision.draftSaveState, locale),

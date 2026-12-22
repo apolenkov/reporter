@@ -86,7 +86,9 @@ function DecisionTextField({
       characterLimit={SAFE_TEXT_MAX_LENGTH}
       fill={false}
       hint={
-        <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t("decision.hint")}</p>
+        <p className="mb-1 text-compact text-[var(--color-muted-foreground)]">
+          {t("decision.hint")}
+        </p>
       }
     />
   );
@@ -102,7 +104,7 @@ function DecisionDeadlineField({
   return (
     <div>
       <label
-        className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
+        className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]"
         htmlFor="dec-deadline"
       >
         {t("decision.deadline")}
@@ -121,7 +123,7 @@ function DecisionDeadlineField({
         <p
           id="dec-deadline-warning"
           role="status"
-          className="mt-1 text-xs text-[var(--color-muted-foreground)]"
+          className="mt-1 text-compact text-[var(--color-muted-foreground)]"
         >
           {t("decision.deadlinePast")}
         </p>
@@ -145,7 +147,9 @@ function DecisionProseColumn({
 }: DecisionProseColumnProps) {
   const t = useTranslations("leadPeriod");
   const impactLaterHint = (
-    <p className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t("decision.impactLater")}</p>
+    <p className="mb-1 text-compact text-[var(--color-muted-foreground)]">
+      {t("decision.impactLater")}
+    </p>
   );
   return (
     <div className="flex flex-1 flex-col gap-4">

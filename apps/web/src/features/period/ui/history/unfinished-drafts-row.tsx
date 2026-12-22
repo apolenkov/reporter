@@ -25,7 +25,7 @@ export function UnfinishedDraftsRow({
     return (
       <button
         type="button"
-        className="mt-1.5 inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 self-start rounded-[var(--radius-pill)] px-2 text-[13px] font-semibold text-[var(--color-brand-accent)] underline-offset-2 hover:underline sm:min-h-8"
+        className="mt-1.5 inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 self-start rounded-[var(--radius-pill)] px-2 text-compact font-semibold text-[var(--color-brand-accent)] underline-offset-2 hover:underline sm:min-h-8"
         aria-label={t("retainedDrafts.keptAria", { count: kept, period: periodLabel })}
         onClick={() =>
           onView({
@@ -43,7 +43,7 @@ export function UnfinishedDraftsRow({
     (entry.publishedOmissions?.risks ?? 0) + (entry.publishedOmissions?.decisions ?? 0);
   if (omitted === 0) return null;
   return (
-    <p className="mt-1.5 px-2 text-[13px] text-[var(--color-muted-foreground)]">
+    <p className="mt-1.5 px-2 text-compact text-[var(--color-muted-foreground)]">
       {t("retainedDrafts.publishedWithout", { count: omitted })}
     </p>
   );

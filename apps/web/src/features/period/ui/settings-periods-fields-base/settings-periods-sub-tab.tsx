@@ -199,7 +199,7 @@ export function PeriodsSubTab({
 
       {hasInvalidField && (
         <p
-          className="text-xs text-[var(--color-destructive)]"
+          className="text-compact text-[var(--color-destructive)]"
           data-testid="period-policy-invalid-hint"
         >
           {t("settings.fixInvalidHint")}

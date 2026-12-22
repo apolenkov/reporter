@@ -14,8 +14,8 @@ const REOPEN_WINDOW_FIELD_ID = "reopen-window-hours";
 const FIELD_INPUT_CLASS =
   "w-40 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
 const FIELD_LABEL_CLASS = "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
-const FIELD_HINT_CLASS = "mt-1 text-xs text-[var(--color-muted-foreground)]";
-const FIELD_ERROR_CLASS = "mt-1 text-xs text-[var(--color-destructive)]";
+const FIELD_HINT_CLASS = "mt-1 text-compact text-[var(--color-muted-foreground)]";
+const FIELD_ERROR_CLASS = "mt-1 text-compact text-[var(--color-destructive)]";
 
 interface DraftFieldProps {
   readonly draft: AppSettings;

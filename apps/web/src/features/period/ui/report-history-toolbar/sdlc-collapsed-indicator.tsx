@@ -37,7 +37,7 @@ export function CollapsedStagesIndicator({
           type="button"
           data-testid="collapsed-stages-indicator"
           aria-label={t("collapsedStages.aria", { stages: reveal.join(", ") })}
-          className="col-span-full inline-flex min-h-[var(--touch-target-min)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-dashed px-3 text-[12px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1 lg:col-auto lg:min-h-0 lg:w-auto"
+          className="col-span-full inline-flex min-h-[var(--touch-target-min)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-dashed px-3 text-compact font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-1 lg:col-auto lg:min-h-0 lg:w-auto"
           style={{
             height: STAGE_CHIP_BOX_HEIGHT,
             borderColor: colors.border,

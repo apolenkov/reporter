@@ -39,7 +39,7 @@ interface SdlcProductCardProps {
 function ProductHeading({ product }: { readonly product: Product }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <h3 className="font-[family-name:var(--font-sans)] text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
+      <h3 className="text-base font-semibold tracking-[-0.01em] text-[var(--color-primary)]">
         {product.name}
       </h3>
       {product.riskSummary && (
@@ -199,7 +199,7 @@ export function SdlcProductCard({
       {/* Stages row: products with no owned stage still render health above
       and a brief note instead of an empty grid. */}
       {view.showNoOwnStagesNote ? (
-        <p className="pb-1 text-[13px] italic text-[var(--color-muted-foreground)]">
+        <p className="pb-1 text-compact italic text-[var(--color-muted-foreground)]">
           {t("pipeline.noOwnStages")}
         </p>
       ) : (

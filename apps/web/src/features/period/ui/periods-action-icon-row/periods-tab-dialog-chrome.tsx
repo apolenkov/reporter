@@ -30,9 +30,7 @@ export function PeriodDialogSurface({
       testId="periods-create-dialog"
       mode={mode}
     >
-      <h3 className="font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]">
-        {title}
-      </h3>
+      <h3 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h3>
       <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{description}</p>
       {children}
     </DialogSurface>

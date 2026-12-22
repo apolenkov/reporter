@@ -86,10 +86,7 @@ function PauseReasonPreview({ preview }: { readonly preview: string }) {
   const t = useTranslations("leadPeriod");
   return (
     <>
-      <h3
-        id="pause-reason-title"
-        className="font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]"
-      >
+      <h3 id="pause-reason-title" className="text-lg font-semibold text-[var(--color-foreground)]">
         {t("pause.title")}
       </h3>
 

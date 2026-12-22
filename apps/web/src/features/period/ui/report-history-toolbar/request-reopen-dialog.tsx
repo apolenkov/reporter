@@ -150,7 +150,7 @@ function ReopenReasonField({
         />
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-xs text-[var(--color-destructive)]">
+        <p role="alert" className="mt-2 text-compact text-[var(--color-destructive)]">
           {error}
         </p>
       )}
@@ -193,10 +193,7 @@ function ReopenDialogHeader({ headingId }: { readonly headingId: string }) {
   const t = useTranslations("leadPeriod");
   return (
     <>
-      <h2
-        id={headingId}
-        className="font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]"
-      >
+      <h2 id={headingId} className="text-lg font-semibold text-[var(--color-foreground)]">
         {t("requestReopen.title")}
       </h2>
       <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
@@ -209,7 +206,7 @@ function ReopenDialogHeader({ headingId }: { readonly headingId: string }) {
 function ReopenDialogFootnote() {
   const t = useTranslations("leadPeriod");
   return (
-    <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+    <p className="mt-3 text-compact text-[var(--color-muted-foreground)]">
       {t("requestReopen.footnote")}
     </p>
   );

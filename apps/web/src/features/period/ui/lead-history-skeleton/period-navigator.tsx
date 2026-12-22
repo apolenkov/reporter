@@ -69,7 +69,7 @@ function PeriodNavArrowButton({
         </span>
       )}
       {isPrev && <ChevronLeft />}
-      <span className="hidden text-xs font-medium md:inline">
+      <span className="hidden text-compact font-medium md:inline">
         {isPrev ? t("nav.previous") : t("nav.next")}
       </span>
       {!isPrev && <ChevronRight />}
@@ -111,7 +111,7 @@ function PeriodSelectTrigger({
         aria-expanded={open}
         aria-controls={listboxId}
         aria-activedescendant={open && hasOptions ? `${optionIdPrefix}${activeIdx}` : undefined}
-        className="flex h-[var(--toolbar-control-h)] w-full cursor-pointer items-center gap-1.5 truncate rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-2 pr-7 text-left text-[13px] font-semibold text-[var(--color-foreground)] max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
+        className="flex h-[var(--toolbar-control-h)] w-full cursor-pointer items-center gap-1.5 truncate rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-2 pr-7 text-left text-compact font-semibold text-[var(--color-foreground)] max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
         onClick={toggleOpen}
         onKeyDown={handleTriggerKeyDown}
       >

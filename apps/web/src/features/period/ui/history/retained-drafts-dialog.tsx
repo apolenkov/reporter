@@ -133,7 +133,7 @@ function DraftRow({ draft }: { readonly draft: DraftText }) {
         <p className="text-xs font-semibold text-[var(--color-muted-foreground)]">{kindLabel}</p>
         <p className="mt-0.5 text-sm break-words text-[var(--color-foreground)]">{draft.text}</p>
         {draft.details.length > 0 && (
-          <dl className="mt-1.5 space-y-0.5 text-[13px] text-[var(--color-muted-foreground)]">
+          <dl className="mt-1.5 space-y-0.5 text-compact text-[var(--color-muted-foreground)]">
             {draft.details.map(([label, value]) => (
               <div key={label} className="flex gap-1.5">
                 <dt className="shrink-0">{t(`retainedDrafts.${label}` as const)}:</dt>
@@ -180,7 +180,7 @@ function AvailableBody({ drafts }: { readonly drafts: AvailableDrafts }) {
           <DraftRow key={draft.key} draft={draft} />
         ))}
       </ul>
-      <p className="text-[13px] text-[var(--color-muted-foreground)]">
+      <p className="text-compact text-[var(--color-muted-foreground)]">
         {t("retainedDrafts.guide")}
       </p>
     </>

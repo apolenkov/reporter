@@ -231,7 +231,7 @@ function ProgressBadge({
       : t("table.progressAll", { total });
   return (
     <span
-      className="inline-flex items-center rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold tabular-nums"
+      className="inline-flex items-center rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold"
       style={{ backgroundColor: c.bg, color: c.text }}
       data-testid={`periods-row-${rowId}-progress`}
       data-progress-tone={tone}
