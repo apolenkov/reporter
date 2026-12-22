@@ -87,7 +87,7 @@ export function OverviewWeekGrid({
         {narrow && (
           <TabsList
             aria-label={t("gr.rw")}
-            className="overview-week-tabs mb-3 min-h-14 w-full rounded-[var(--radius)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-1"
+            className="overview-week-tabs mb-3 min-h-14 w-full group-data-[orientation=horizontal]/tabs:h-auto rounded-[var(--radius)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-1"
           >
             {visibleColumns.map((column) => (
               <TabsTrigger
@@ -96,7 +96,7 @@ export function OverviewWeekGrid({
                 data-overview-week-tab={column.source}
                 id={id + column.source}
                 aria-controls={id}
-                className="min-h-11 min-w-0 flex-col gap-0 rounded-[var(--radius-sm)] data-[state=active]:bg-[var(--color-card)] data-[state=active]:shadow-xs"
+                className="h-auto min-h-11 min-w-0 flex-col gap-0 self-stretch rounded-[var(--radius-sm)] data-[state=active]:bg-[var(--color-card)] data-[state=active]:shadow-xs"
               >
                 <span className="max-w-full whitespace-normal text-center leading-tight">
                   {tc(column.tabKey)}
