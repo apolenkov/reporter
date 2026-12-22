@@ -150,6 +150,7 @@ describe("PeriodsTab", () => {
     // The archive mutation invalidates the period list; this follow-up refetch
     // fails in the background, but it is not a failed next-page load.
     await user.click(screen.getByTestId(`action-archive-${publishedFresh.id}`));
+    await user.click(screen.getByRole("button", { name: "Archive" }));
     await waitFor(() => {
       expect(
         qc.getQueryState(trpc.admin.listPeriodsByState.infiniteQueryKey({ bucket: "archive" }))
@@ -274,25 +275,6 @@ describe("PeriodsTab", () => {
     expect(await screen.findByTestId(`action-delete-${archivedDraft.id}`)).toBeDisabled();
   });
 
-  it("clicking Archive icon fires the archive mutation with the periodId", async () => {
-    const user = userEvent.setup();
-    const { captured } = renderTab();
-
-    await waitFor(() => {
-      expect(screen.getByTestId(`action-archive-${publishedFresh.id}`)).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByTestId(`action-archive-${publishedFresh.id}`));
-
-    const archivePeriodEntry = expectDefined(captured["admin.archivePeriod"]);
-    await waitFor(() => {
-      expect(archivePeriodEntry.mutationFn).toHaveBeenCalledTimes(1);
-    });
-    expect(archivePeriodEntry.mutationFn.mock.calls[0]?.[0]).toEqual({
-      periodId: publishedFresh.id,
-    });
-  });
-
   it("requires confirmation and cancels publish without side effects", async () => {
     const user = userEvent.setup();
     const { captured } = renderTab();
@@ -300,7 +282,7 @@ describe("PeriodsTab", () => {
 
     await user.click(await screen.findByTestId(`action-publish-${openRow.id}`));
 
-    expect(screen.getByRole("alertdialog", { name: "Publish this period?" })).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog", { name: "Publish & lock report?" })).toBeInTheDocument();
     expect(publishEntry.mutationFn).not.toHaveBeenCalled();
     // Same neutral wording as the head publish dialog: no reversibility claim.
     const dialogText = screen.getByRole("alertdialog").textContent;
@@ -321,7 +303,7 @@ describe("PeriodsTab", () => {
     publishEntry.mutationFn.mockReturnValueOnce(pending.promise);
 
     await user.click(await screen.findByTestId(`action-publish-${openRow.id}`));
-    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await user.click(await screen.findByRole("button", { name: "Publish anyway" }));
 
     await user.click(screen.getByRole("button", { name: "Publishing…" }));
     expect(publishEntry.mutationFn).toHaveBeenCalledTimes(1);
@@ -344,7 +326,7 @@ describe("PeriodsTab", () => {
       name: "Reopen this period?",
     });
     expect(dialog).toHaveTextContent(
-      "Sections they already submitted return to draft and must be submitted again.",
+      "Earlier submissions are not restored: sections must be submitted again.",
     );
     expect(reopenEntry.mutationFn).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();

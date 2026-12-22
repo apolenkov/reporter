@@ -3,160 +3,132 @@
 import type { PeriodListItem } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
 import {
   formatPeriodRangeWithYear,
   formatWeekLabel,
+  joinPeriodLabel,
 } from "../../../../shared/lib/format/format-date";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
-import type { CreatePeriodValues } from "./periods-tab-dialog";
+import type { PeriodMutations } from "../../model/use-lead-form-fill-from/use-period-mutations";
+import type { PeriodDialogState } from "../dialogs/use-period-dialog-state";
+import { ArchivePeriodDialog } from "./archive-period-dialog";
+import { PeriodPublishDialog } from "./period-publish-dialog";
 import { CreatePeriodDialog } from "./periods-tab-dialog";
 
 interface PeriodsTabDialogsProps {
-  readonly showCreate: boolean;
-  readonly onCancelCreate: () => void;
-  readonly onSubmitCreate: (values: CreatePeriodValues) => void;
-  readonly createIsPending: boolean;
-  readonly editingRow: PeriodListItem | null;
-  readonly onCancelEdit: () => void;
-  readonly onSubmitEdit: (values: CreatePeriodValues) => void;
-  readonly editIsPending: boolean;
-  readonly publishConfirm: PeriodListItem | null;
-  readonly publishIsPending: boolean;
-  readonly onClosePublish: () => void;
-  readonly onConfirmPublish: () => void;
-  readonly reopenConfirm: PeriodListItem | null;
-  readonly reopenIsPending: boolean;
-  readonly onCloseReopen: () => void;
-  readonly onConfirmReopen: () => void;
-  readonly deleteConfirm: PeriodListItem | null;
-  readonly deleteIsPending: boolean;
-  readonly onCloseDelete: () => void;
-  readonly onConfirmDelete: () => void;
+  readonly dialogs: PeriodDialogState;
+  readonly mutations: PeriodMutations;
 }
 
-type PeriodConfirmDialogsProps = Pick<
-  PeriodsTabDialogsProps,
-  | "publishConfirm"
-  | "publishIsPending"
-  | "onClosePublish"
-  | "onConfirmPublish"
-  | "reopenConfirm"
-  | "reopenIsPending"
-  | "onCloseReopen"
-  | "onConfirmReopen"
-  | "deleteConfirm"
-  | "deleteIsPending"
-  | "onCloseDelete"
-  | "onConfirmDelete"
->;
+function periodNames(row: PeriodListItem, locale: AppLocale) {
+  return {
+    label: row.weekLabel ?? formatWeekLabel(row.periodStart, locale),
+    range: formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale),
+  };
+}
 
-function PeriodConfirmDialogs({
-  publishConfirm,
-  publishIsPending,
-  onClosePublish,
-  onConfirmPublish,
-  reopenConfirm,
-  reopenIsPending,
-  onCloseReopen,
-  onConfirmReopen,
-  deleteConfirm,
-  deleteIsPending,
-  onCloseDelete,
-  onConfirmDelete,
-}: PeriodConfirmDialogsProps) {
-  const t = useTranslations("adminPeriod");
-  const tCommon = useTranslations("common");
+function PeriodPublishConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
+  const t = useTranslations("leadPeriod");
   const locale = useAppLocale();
+  const row = dialogs.publishConfirm;
+  if (!row) return null;
+  const { label, range } = periodNames(row, locale);
   return (
-    <>
-      {publishConfirm && (
-        <ConfirmationDialog
-          open={true}
-          title={t("confirm.publishTitle")}
-          description={t("confirm.publishDescription", {
-            label: publishConfirm.weekLabel ?? formatWeekLabel(publishConfirm.periodStart, locale),
-            range: formatPeriodRangeWithYear(
-              publishConfirm.periodStart,
-              publishConfirm.periodEnd,
-              locale,
-            ),
-          })}
-          confirmLabel={publishIsPending ? t("confirm.publishPending") : t("confirm.publishLabel")}
-          testId="periods-publish-dialog"
-          isPending={publishIsPending}
-          onClose={onClosePublish}
-          onConfirm={onConfirmPublish}
-        />
-      )}
-
-      {reopenConfirm && (
-        <ConfirmationDialog
-          open={true}
-          title={t("confirm.reopenTitle")}
-          description={t("confirm.reopenDescription")}
-          confirmLabel={reopenIsPending ? t("confirm.reopenPending") : t("confirm.reopenLabel")}
-          testId="periods-reopen-dialog"
-          isPending={reopenIsPending}
-          onClose={onCloseReopen}
-          onConfirm={onConfirmReopen}
-        />
-      )}
-
-      {deleteConfirm && (
-        <ConfirmationDialog
-          open={true}
-          title={t("confirm.deleteTitle")}
-          description={t("confirm.deleteDescription", {
-            label: deleteConfirm.weekLabel ?? formatWeekLabel(deleteConfirm.periodStart, locale),
-            range: formatPeriodRangeWithYear(
-              deleteConfirm.periodStart,
-              deleteConfirm.periodEnd,
-              locale,
-            ),
-          })}
-          confirmLabel={deleteIsPending ? t("confirm.deletePending") : tCommon("actions.delete")}
-          variant="destructive"
-          testId="periods-delete-dialog"
-          isPending={deleteIsPending}
-          onClose={onCloseDelete}
-          onConfirm={onConfirmDelete}
-        />
-      )}
-    </>
+    <PeriodPublishDialog
+      row={row}
+      periodLabel={joinPeriodLabel(label, range, locale)}
+      isPending={mutations.publishMut.isPending}
+      failure={mutationFailure(mutations.publishMut.error, t("errors.publishFailed"))}
+      onCancel={dialogs.closePublish}
+      onConfirm={() => mutations.publishMut.mutate({ reportId: row.id })}
+    />
   );
 }
 
-export function PeriodsTabDialogs({
-  showCreate,
-  onCancelCreate,
-  onSubmitCreate,
-  createIsPending,
-  editingRow,
-  onCancelEdit,
-  onSubmitEdit,
-  editIsPending,
-  publishConfirm,
-  publishIsPending,
-  onClosePublish,
-  onConfirmPublish,
-  reopenConfirm,
-  reopenIsPending,
-  onCloseReopen,
-  onConfirmReopen,
-  deleteConfirm,
-  deleteIsPending,
-  onCloseDelete,
-  onConfirmDelete,
-}: PeriodsTabDialogsProps): JSX.Element {
+function PeriodReopenConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
+  const t = useTranslations("adminPeriod");
+  const tPeriod = useTranslations("leadPeriod");
+  const row = dialogs.reopenConfirm;
+  if (!row) return null;
+  return (
+    <ConfirmationDialog
+      open={true}
+      title={t("confirm.reopenTitle")}
+      description={t("confirm.reopenDescription")}
+      confirmLabel={t("confirm.reopenLabel")}
+      pendingLabel={t("confirm.reopenPending")}
+      testId="periods-reopen-dialog"
+      isPending={mutations.reopenMut.isPending}
+      failure={mutationFailure(mutations.reopenMut.error, tPeriod("errors.reopenFailedPeriod"))}
+      onClose={dialogs.closeReopen}
+      onConfirm={() => mutations.reopenMut.mutate({ reportId: row.id })}
+    />
+  );
+}
+
+function PeriodArchiveConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
+  const t = useTranslations("headReports");
+  const locale = useAppLocale();
+  const row = dialogs.archiveConfirm;
+  if (!row) return null;
+  const { label, range } = periodNames(row, locale);
+  return (
+    <ArchivePeriodDialog
+      open
+      periodLabel={joinPeriodLabel(label, range, locale)}
+      isPending={mutations.archiveMut.isPending}
+      failure={mutationFailure(mutations.archiveMut.error, t("shell.archiveFailedToast"))}
+      onCancel={dialogs.closeArchive}
+      onConfirm={() => mutations.archiveMut.mutate({ periodId: row.id })}
+    />
+  );
+}
+
+function PeriodDeleteConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
+  const t = useTranslations("adminPeriod");
+  const tCommon = useTranslations("common");
+  const locale = useAppLocale();
+  const row = dialogs.deleteConfirm;
+  if (!row) return null;
+  return (
+    <ConfirmationDialog
+      open={true}
+      title={t("confirm.deleteTitle")}
+      description={t("confirm.deleteDescription", periodNames(row, locale))}
+      confirmLabel={tCommon("actions.delete")}
+      pendingLabel={t("confirm.deletePending")}
+      variant="destructive"
+      testId="periods-delete-dialog"
+      isPending={mutations.deleteMut.isPending}
+      onClose={dialogs.closeDelete}
+      onConfirm={() => mutations.deleteMut.mutate({ reportId: row.id })}
+    />
+  );
+}
+
+export function PeriodsTabDialogs({ dialogs, mutations }: PeriodsTabDialogsProps): JSX.Element {
+  const { createMut, updateMut } = mutations;
+  const { editingRow } = dialogs;
   return (
     <>
-      {showCreate && (
+      {dialogs.showCreate && (
         <CreatePeriodDialog
           mode="create"
-          onCancel={onCancelCreate}
-          onSubmit={onSubmitCreate}
-          isPending={createIsPending}
+          onCancel={dialogs.closeCreate}
+          // Create mode never emits `null` for weekLabel, but TS cannot see that
+          // through the dialog's mode discriminator — narrow it back here.
+          onSubmit={(values) =>
+            createMut.mutate({
+              periodStart: values.periodStart,
+              periodEnd: values.periodEnd,
+              deadline: values.deadline,
+              weekLabel: values.weekLabel ?? undefined,
+            })
+          }
+          isPending={createMut.isPending}
         />
       )}
 
@@ -164,26 +136,16 @@ export function PeriodsTabDialogs({
         <CreatePeriodDialog
           mode="edit"
           initialValues={editingRow}
-          onCancel={onCancelEdit}
-          onSubmit={onSubmitEdit}
-          isPending={editIsPending}
+          onCancel={dialogs.closeEdit}
+          onSubmit={(values) => updateMut.mutate({ reportId: editingRow.id, ...values })}
+          isPending={updateMut.isPending}
         />
       )}
 
-      <PeriodConfirmDialogs
-        publishConfirm={publishConfirm}
-        publishIsPending={publishIsPending}
-        onClosePublish={onClosePublish}
-        onConfirmPublish={onConfirmPublish}
-        reopenConfirm={reopenConfirm}
-        reopenIsPending={reopenIsPending}
-        onCloseReopen={onCloseReopen}
-        onConfirmReopen={onConfirmReopen}
-        deleteConfirm={deleteConfirm}
-        deleteIsPending={deleteIsPending}
-        onCloseDelete={onCloseDelete}
-        onConfirmDelete={onConfirmDelete}
-      />
+      <PeriodPublishConfirm dialogs={dialogs} mutations={mutations} />
+      <PeriodReopenConfirm dialogs={dialogs} mutations={mutations} />
+      <PeriodArchiveConfirm dialogs={dialogs} mutations={mutations} />
+      <PeriodDeleteConfirm dialogs={dialogs} mutations={mutations} />
     </>
   );
 }

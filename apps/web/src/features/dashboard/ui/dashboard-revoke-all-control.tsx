@@ -10,7 +10,10 @@ interface DashboardRevokeAllControlProps {
   readonly pending: boolean;
   readonly report?: WeeklyReportReadModel | undefined;
   readonly submittedCount: number;
-  readonly onRevokeAll: (reportId: string) => void;
+  // Reason of the last refused revoke, shown in the open confirmation.
+  readonly failure?: string | undefined;
+  readonly onRevokeAll: (reportId: string, onSuccess: () => void) => void;
+  readonly onClearFailure?: (() => void) | undefined;
 }
 
 function BulkRevokeSection({
@@ -66,30 +69,36 @@ export function DashboardRevokeAllControl({
   pending,
   report,
   submittedCount,
+  failure,
   onRevokeAll,
+  onClearFailure,
 }: DashboardRevokeAllControlProps): JSX.Element | null {
   const t = useTranslations("headDashboard");
   const [open, setOpen] = useState(false);
   const canRevoke = Boolean(report && report.periodStatus !== "published" && submittedCount > 0);
-  if (!canRevoke || !report) return null;
+  // A sent request keeps its confirmation even when a refetch empties the list.
+  if (!report || !(canRevoke || pending)) return null;
 
   return (
     <>
       <BulkRevokeSection
         pending={pending}
         submittedCount={submittedCount}
-        onOpen={() => setOpen(true)}
+        onOpen={() => {
+          onClearFailure?.();
+          setOpen(true);
+        }}
       />
       <ConfirmationDialog
         open={open}
         onClose={() => setOpen(false)}
-        onConfirm={() => {
-          setOpen(false);
-          onRevokeAll(report.reportId);
-        }}
+        onConfirm={() => onRevokeAll(report.reportId, () => setOpen(false))}
         title={t("actions.revokeAllDialogTitle")}
         description={t("actions.revokeAllDialogDescription", { count: submittedCount })}
         confirmLabel={t("actions.revokeAllConfirm", { count: submittedCount })}
+        pendingLabel={t("actions.revoking")}
+        isPending={pending}
+        failure={failure}
         variant="destructive"
       />
     </>

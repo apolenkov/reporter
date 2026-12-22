@@ -155,7 +155,7 @@
     "revokeAllDialogDescription": "Отозвать отправки у {count, plural, one {# лида} few {# лидов} many {# лидов} other {# лидов}}? Их формы вернутся в черновик.",
     "revokeAllConfirm": "Отозвать {count, plural, one {# отправку} few {# отправки} many {# отправок} other {# отправок}}",
     "revokeAllSuccess": "Отозвано: {count, plural, one {# отправка} few {# отправки} many {# отправок} other {# отправок}}.",
-    "revokeAllFailed": "Не удалось отозвать все отправки: {message}",
+    "revokeAllFailed": "Не удалось отозвать все отправки",
     "loadDashboardFailed": "Не удалось загрузить панель руководителя",
     "loadStatusReportFailed": "Не удалось загрузить отчёт о статусе",
     "loadFreshnessFailed": "Не удалось загрузить данные об актуальности"

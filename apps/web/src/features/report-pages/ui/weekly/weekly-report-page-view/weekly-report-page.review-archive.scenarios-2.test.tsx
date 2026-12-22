@@ -140,11 +140,13 @@ describe("WeeklyReportPage — Archive / Restore wiring — 5", () => {
     );
 
     await userEvent.click(await screen.findByRole("button", { name: ARCHIVE_BUTTON }));
+    await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
+    // The open confirmation hides the page behind it from assistive technology.
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /reopen period/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /reopen period/i, hidden: true })).toBeDisabled();
     });
     // The archive control itself keeps its progress state under the same guard.
-    expect(screen.getByRole("button", { name: ARCHIVE_BUTTON })).toBeDisabled();
+    expect(screen.getByRole("button", { name: ARCHIVE_BUTTON, hidden: true })).toBeDisabled();
   });
 });

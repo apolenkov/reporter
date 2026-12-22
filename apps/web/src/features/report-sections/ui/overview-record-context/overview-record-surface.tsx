@@ -1,10 +1,10 @@
-import { AlertDialog } from "@weeklyreport/ui/components/ui/alert-dialog";
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { PopoverContent } from "@weeklyreport/ui/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { type JSX, type ReactNode, type RefObject, useSyncExternalStore } from "react";
 
-import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { useTranslations } from "../../../../i18n/provider";
+import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
+import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { cssLengthToPx } from "../css-length";
 import type { PanelProps } from "./overview-record-context";
 const query = "(max-width: 760px), (pointer: coarse)";
@@ -169,18 +169,6 @@ function leaveOnTab(
 
 export type PanelConfirmKind = "discard" | "delete" | null;
 
-function confirmTitle(
-  confirm: PanelConfirmKind,
-  step: boolean,
-  t: AppTranslator<"leadOverview">,
-): string {
-  if (confirm === "delete") {
-    if (step) return t("rec.dn");
-    return t("rec.de");
-  }
-  return t("rec.dt");
-}
-
 export function PanelConfirm({
   confirm,
   setConfirm,
@@ -188,63 +176,41 @@ export function PanelConfirm({
   editor,
   step,
   field,
-  actionRow,
-  returnToDelete,
 }: Pick<PanelProps, "item" | "editor"> & {
-  readonly returnToDelete: RefObject<boolean>;
   readonly confirm: PanelConfirmKind;
   readonly setConfirm: (value: null) => void;
   readonly step: boolean;
   readonly field: RefObject<HTMLTextAreaElement | null>;
-  readonly actionRow: RefObject<HTMLDivElement | null>;
 }): JSX.Element {
   const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
+  const tRecords = useTranslations("leadRecords");
+  const close = () => setConfirm(null);
   return (
-    <AlertDialog.Root open={!!confirm}>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-(--layer-overlay) bg-overlay" />
-        <AlertDialog.Content
-          aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-(--layer-dialog) -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-card p-4 shadow-lg"
-          onEscapeKeyDown={(event) => {
-            event.preventDefault();
-            setConfirm(null);
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (returnToDelete.current) {
-              const deleteLabel = tc("actions.delete");
-              const buttons = actionRow.current?.querySelectorAll<HTMLElement>("button") ?? [];
-              const deleteButton = [...buttons].find(
-                (button) => button.getAttribute("aria-label") === deleteLabel,
-              );
-              deleteButton?.focus();
-            } else {
-              field.current?.focus();
-            }
-          }}
-        >
-          <AlertDialog.Title>{confirmTitle(confirm, step, t)}</AlertDialog.Title>
-          {confirm === "delete" && <AlertDialog.Description>{item.text}</AlertDialog.Description>}
-          <AlertDialog.Cancel asChild>
-            <Button variant="ghost" onClick={() => setConfirm(null)}>
-              {confirm === "delete" ? tc("actions.cancel") : t("sh.ke")}
-            </Button>
-          </AlertDialog.Cancel>
-          <AlertDialog.Action asChild>
-            <Button
-              onClick={() => {
-                if (confirm === "delete") editor.remove?.(step);
-                else (editor.discard ?? editor.close)();
-                setConfirm(null);
-              }}
-            >
-              {confirm === "delete" ? tc("actions.delete") : t("sh.ds")}
-            </Button>
-          </AlertDialog.Action>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+    <>
+      <ConfirmDeleteDialog
+        open={confirm === "delete"}
+        title={step ? t("rec.dn") : t("rec.de")}
+        preview={item.text}
+        onConfirm={() => {
+          editor.remove?.(step);
+          close();
+        }}
+        onCancel={close}
+      />
+      <ConfirmationDialog
+        open={confirm === "discard"}
+        title={t("rec.dt")}
+        description={tRecords("shared.dialogs.discardDescription")}
+        confirmLabel={t("sh.ds")}
+        cancelLabel={t("sh.ke")}
+        variant="destructive"
+        restoreFocusRef={field}
+        onConfirm={() => {
+          (editor.discard ?? editor.close)();
+          close();
+        }}
+        onClose={close}
+      />
+    </>
   );
 }

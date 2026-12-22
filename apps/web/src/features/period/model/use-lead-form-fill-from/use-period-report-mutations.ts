@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { toastMutationError } from "../../../../shared/lib/errors/mutation-error-message";
+import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
 import { invalidatePeriodLifecycle } from "../../../../shared/lib/query/cache-keys";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 
@@ -10,9 +10,13 @@ interface PeriodReportMutations {
   readonly publish: (reportId: string, onSuccess: () => void) => void;
   readonly reopen: (reportId: string, onSuccess: () => void) => void;
   readonly isPublishOrReopenPending: boolean;
+  // Reason of the last refused publish or reopen; the open dialog shows it.
+  readonly failure: string | undefined;
+  readonly clearFailure: () => void;
 }
 
-// Shared publish/reopen actions used by period controls and report pages.
+// Shared publish/reopen actions used by period controls and report pages. A
+// failure is state rather than a toast, because the confirmation stays open.
 export function usePeriodReportMutations(): PeriodReportMutations {
   const t = useTranslations("leadPeriod");
   const trpc = useTRPC();
@@ -24,7 +28,6 @@ export function usePeriodReportMutations(): PeriodReportMutations {
         invalidatePeriodLifecycle(qc, trpc);
         toast.success(t("errors.periodPublishedLocked"));
       },
-      onError: toastMutationError(t("errors.publishFailed")),
     }),
   );
 
@@ -34,7 +37,6 @@ export function usePeriodReportMutations(): PeriodReportMutations {
         invalidatePeriodLifecycle(qc, trpc);
         toast.success(t("errors.periodReopened"));
       },
-      onError: toastMutationError(t("errors.reopenFailedPeriod")),
     }),
   );
 
@@ -42,5 +44,12 @@ export function usePeriodReportMutations(): PeriodReportMutations {
     publish: (reportId, onSuccess) => publishMut.mutate({ reportId }, { onSuccess }),
     reopen: (reportId, onSuccess) => reopenMut.mutate({ reportId }, { onSuccess }),
     isPublishOrReopenPending: publishMut.isPending || reopenMut.isPending,
+    failure:
+      mutationFailure(publishMut.error, t("errors.publishFailed")) ??
+      mutationFailure(reopenMut.error, t("errors.reopenFailedPeriod")),
+    clearFailure: () => {
+      publishMut.reset();
+      reopenMut.reset();
+    },
   };
 }

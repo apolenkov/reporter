@@ -48,10 +48,21 @@ vi.mock("../../../report-sections", () => ({
 }));
 
 vi.mock("../periods-tab/publish-lock-button", () => ({
-  PublishLockButton: ({ canPublish }: { readonly canPublish: boolean }) => (
-    <button type="button" disabled={!canPublish}>
-      {canPublish ? "Publish & lock" : "Nothing to publish"}
-    </button>
+  PublishLockButton: ({
+    canPublish,
+    failure,
+    onPublish,
+  }: {
+    readonly canPublish: boolean;
+    readonly failure?: string;
+    readonly onPublish: (onSuccess: () => void) => void;
+  }) => (
+    <>
+      <button type="button" disabled={!canPublish} onClick={() => onPublish(() => undefined)}>
+        {canPublish ? "Publish & lock" : "Nothing to publish"}
+      </button>
+      <output>{failure}</output>
+    </>
   ),
 }));
 
@@ -156,32 +167,27 @@ async function invalidatesAfterPublishSuccess(): Promise<void> {
   expect(invalidatePeriodLifecycle).toHaveBeenCalledTimes(1);
 }
 
-async function preservesProjectionOnPublishFailure(): Promise<void> {
+async function publishFailsWith(error: Error): Promise<void> {
   const { Providers, captured } = makeHarness();
+  expectDefined(captured["period.publish"]).mutationFn.mockRejectedValue(error);
   render(<HeadPublishLockAction reportId="report-a" />, {
     wrapper: Providers,
   });
-  await screen.findByRole("button", { name: /publish & lock/i });
-  const onError = expectDefined(captured["period.publish"]).lastOptions.onError as
-    ((error: Error) => void) | undefined;
-  act(() => {
-    expectDefined(onError)(new Error("publish failed"));
-  });
+  await userEvent.click(await screen.findByRole("button", { name: /publish & lock/i }));
+}
+
+async function preservesProjectionOnPublishFailure(): Promise<void> {
+  await publishFailsWith(new Error("publish failed"));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("publish failed"));
   expect(invalidatePeriodLifecycle).not.toHaveBeenCalled();
+  expect(toast.error).not.toHaveBeenCalled();
 }
 
 async function mapsTransportFailure(): Promise<void> {
-  const { Providers, captured } = makeHarness();
-  render(<HeadPublishLockAction reportId="report-a" />, {
-    wrapper: Providers,
-  });
-  await screen.findByRole("button", { name: /publish & lock/i });
-  const onError = expectDefined(captured["period.publish"]).lastOptions.onError as
-    ((error: Error) => void) | undefined;
-  act(() => {
-    expectDefined(onError)(new TypeError("Failed to fetch"));
-  });
-  expect(toast.error).toHaveBeenCalledWith("Failed to publish period");
+  await publishFailsWith(new TypeError("Failed to fetch"));
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Failed to publish period"),
+  );
 }
 
 async function exposesQueryRecovery(): Promise<void> {

@@ -155,7 +155,7 @@
     "revokeAllDialogDescription": "Revoke all {count, plural, one {# submitted reporter} other {# submitted reporters}}? Their forms return to Draft status.",
     "revokeAllConfirm": "Revoke {count, plural, one {# submission} other {# submissions}}",
     "revokeAllSuccess": "{count, plural, one {# submission} other {# submissions}} revoked.",
-    "revokeAllFailed": "Revoke all failed: {message}",
+    "revokeAllFailed": "Failed to revoke all submissions",
     "loadDashboardFailed": "Failed to load dashboard",
     "loadStatusReportFailed": "Failed to load status report",
     "loadFreshnessFailed": "Failed to load dashboard freshness"
