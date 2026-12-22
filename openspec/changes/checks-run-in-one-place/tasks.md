@@ -1,3 +1,3 @@
 - [x] Scope the push checks and add the build to the full set
 - [x] Remove the duplicated jobs and step from ci.yml, update the descriptions
-- [ ] First wave: `check:full` on the workstation and a `ci.yml` run on the same commit
+- [ ] First wave: the full run on the workstation

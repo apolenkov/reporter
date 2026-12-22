@@ -46,14 +46,13 @@ the acceptance authority; no custom replacement gate substitutes for them.
 ## Current hosting and CI boundary
 
 The repository lives on [GitHub](https://github.com/apolenkov/reporter).
-GitHub Actions runs
-the jobs in [ci.yml](../.github/workflows/ci.yml) on manual
-dispatch (`gh workflow run ci.yml`): coverage, browser acceptance and the
-release images, which are not pushed. Separate manual workflows run CodeQL (`gh workflow run codeql.yml`)
+Checks run on the workstation;
+[ci.yml](../.github/workflows/ci.yml) is a backup on manual dispatch and is not
+started. Separate manual workflows run CodeQL (`gh workflow run codeql.yml`)
 and Scorecard (`gh workflow run scorecard.yml`)
 ([ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md),
 [ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
-Lefthook runs `pnpm check:push` on every push: static checks, a scan of the new commits for secrets and the tests the change reaches. The full set is `pnpm check:full` on the workstation, once per wave before the merge; `ci.yml` runs what needs Docker or a database ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)). The production build in CI does not
+Lefthook runs `pnpm check:push` on every push: static checks, a scan of the new commits for secrets and the tests the change reaches. The full set is `pnpm check:full` on the workstation, once per wave before the merge, followed by [the rest of the full run](operations.md#full-run-before-a-merge) ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)). A production build there does not
 replace the deployment read-back. See [the deployment guide](gitlab-ci.md) for a GitLab installation. Repository files
 do not prove that `main` is protected or that any platform security setting is
 enabled. Those external settings are **unverified** until an authorized

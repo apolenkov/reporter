@@ -229,16 +229,71 @@ later writes. Prepare and verify that dump with
 [Manual and pre-deploy backup](operations-backups.md#manual-and-pre-deploy-backup) before the release.
 The PDF artifact generation compatibility constraint above also applies.
 
+## Full run before a merge
+
+Once per wave, on the assembled commit, on the workstation (macOS with OrbStack or any Docker engine). The
+containers are disposable and use their own names and ports, so running local dependencies stay untouched. Remove
+them afterwards, and stop the engine if it was not running before.
+
+First the checks that need no services, in a shell without the variables below:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter @weeklyreport/api db:generate
+DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e pnpm check:full
+```
+
+Then the services, with the images pinned in `deploy/local-dev/deps.yaml`:
+
+```bash
+image() { grep -o "image: $1[^ ]*" deploy/local-dev/deps.yaml | head -1 | cut -c8-; }
+docker run -d --name wr-run-postgres -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci \
+  -e POSTGRES_DB=weeklyreport_e2e -p 127.0.0.1:55470:5432 "$(image pgvector/pgvector)"
+docker run -d --name wr-run-redis -p 127.0.0.1:56470:6379 "$(image redis)"
+docker run -d --name wr-run-mailpit -p 127.0.0.1:51470:1025 -p 127.0.0.1:58470:8025 "$(image axllent/mailpit)"
+docker run -d --name wr-run-gotenberg -p 127.0.0.1:53470:3000 -e API_TIMEOUT=150s \
+  -e 'CHROMIUM_ALLOW_LIST=^http://host\.docker\.internal:[0-9]+/' -e CHROMIUM_DENY_PRIVATE_IPS=false \
+  -e CHROMIUM_DENY_PUBLIC_IPS=true "$(image gotenberg/gotenberg)"
+```
+
+Integration tests with races and the coverage thresholds. Take every other variable from the `env` block of the
+`coverage` job in `.github/workflows/ci.yml` and replace its ports with the ones above:
+
+```bash
+export DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e E2E_DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e
+export NODE_ENV=test REDIS_HOST=127.0.0.1 REDIS_PORT=56470 REDIS_DB=15 SMTP_HOST=127.0.0.1 SMTP_PORT=51470
+export MAILPIT_API_URL=http://127.0.0.1:58470 PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'
+node --import tsx prisma/operations/migrate-reset.ts && pnpm db:seed:profile minimal
+pnpm test:coverage
+```
+
+Browser scenarios and the PDF export. Export the `env` block of the `browser-e2e` job the same way, with
+`PORT=3472`, `API_URL=http://127.0.0.1:3472`, `GOTENBERG_URL=http://127.0.0.1:53470`, the web address on port
+3470 and random values for the two signing secrets and `AI_PROVIDER_CONFIG_ENCRYPTION_KEY`
+(`openssl rand -hex 32`). Install the pinned browser as the job does, then start each app in its own terminal:
+
+```bash
+node --import tsx prisma/operations/migrate-reset.ts && pnpm db:seed:profile minimal
+(cd apps/api && pnpm exec tsx src/main.ts)
+(cd apps/web && node scripts/run-next.ts dev --webpack --hostname 127.0.0.1 --port 3470)
+pnpm test:e2e
+pnpm test:e2e-pdf
+```
+
+Last, the release images, and the cleanup:
+
+```bash
+pnpm images:build --no-push
+docker rm -f wr-run-postgres wr-run-redis wr-run-mailpit wr-run-gotenberg
+```
+
 ## CI
 
-GitHub Actions runs
-the jobs in [ci.yml](../.github/workflows/ci.yml) on manual
-dispatch (`gh workflow run ci.yml`): coverage, browser acceptance and the four
-release images built without pushing them ([ADR 0027](adr/0027-github-actions-builds-production-artifacts-without-publishing.md)).
+Checks run on the workstation; GitHub checks are not started. [ci.yml](../.github/workflows/ci.yml) stays as a
+manual backup of the full run ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
 GitLab defines only the optional manual `deploy-production` job.
 `pnpm check:push` runs before every push (static checks, new-commit secret scan,
-tests of what the change reaches). `pnpm check:full` runs once per wave on the
-workstation before the merge.
+tests of what the change reaches).
 The `coverage` job also runs the API integration
 tests against runner-local services. Mutation tests and the standalone
 `pnpm test:integration` run locally on demand with guarded reset and explicit

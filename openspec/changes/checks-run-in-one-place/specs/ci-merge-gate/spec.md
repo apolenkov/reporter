@@ -3,8 +3,8 @@
 ### Requirement: Each check runs in one place
 
 A push SHALL run the static checks, a secret scan of the new commits and the tests of what the change reaches. The
-full set SHALL run on the workstation before a merge, and GitHub CI SHALL run only what needs Docker or a database.
-A merge SHALL require both on the head commit. This supersedes the push-selection text of the GitLab CI requirement.
+full run, including what needs Docker or a database, SHALL happen on the workstation before a merge. GitHub CI is a
+manual backup. A merge SHALL require the full run on the head commit.
 
 #### Scenario: A branch changes a specification and one web file
 
@@ -15,4 +15,4 @@ A merge SHALL require both on the head commit. This supersedes the push-selectio
 #### Scenario: A wave is ready to merge
 
 - **WHEN** the assembled commit is proposed for `main`
-- **THEN** a `check:full` run on the workstation and a green `ci.yml` run exist for it
+- **THEN** a recorded full run on the workstation exists for it

@@ -64,7 +64,11 @@ While working, run the tests next to what you change; the pre-push hook checks
 what the change reaches. Once per wave, before the merge, run `pnpm check:full`
 on the assembled batch: Prisma client generation (`db:generate`), `format:check`,
 `lint`, `layers`, `copies`, `typecheck`, `spec:check`, `audit:dependencies`,
-`scan:secrets`, `test` and `build` ([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)). The lint floor is zero warnings.
+`scan:secrets`, `test` and `build`. The same full run then covers the
+integration tests, the browser scenarios and the release images with disposable
+containers: [the commands](docs/operations.md#full-run-before-a-merge)
+([ADR 0032](docs/adr/0032-each-check-runs-in-one-place.md)). The lint floor is
+zero warnings.
 
 ## Pushing and CI
 
@@ -75,16 +79,10 @@ Dependabot proposes weekly, grouped updates of
 workflow actions, container images and npm packages
 ([config](.github/dependabot.yml)); the versions it ignores are held on purpose.
 
-The [CI workflow](.github/workflows/ci.yml) runs what needs Docker or a
-database, on manual dispatch (`gh workflow run ci.yml --ref <branch>`). Coverage
-runs the API and web suites with the API integration tests and the configured
-thresholds. Browser e2e runs the browser suite in four shards. Production build
-builds the four release images without pushing them. Merge after review, a
-recorded `pnpm check:full` run and a green run of this workflow, both on the pull
-request head: require every job to pass, including all four browser shards,
-check for skipped or pending tests, attach the run link to the PR and repeat both
-if the head changes. Use the [deployment guide](docs/gitlab-ci.md) for a
-GitLab-hosted installation.
+Merge after review and a recorded full run on the pull request head; repeat it
+if the head changes. The [CI workflow](.github/workflows/ci.yml) is a backup of
+that run on manual dispatch and is not started. Use the
+[deployment guide](docs/gitlab-ci.md) for a GitLab-hosted installation.
 
 Use the [security policy](SECURITY.md) for private vulnerability reports.
 

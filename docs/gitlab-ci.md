@@ -1,7 +1,7 @@
 # Optional GitLab deployment
 
 The public repository runs checks on [GitHub Actions](adr/0026-github-actions-checks-coverage-and-supply-chain.md)
-on manual dispatch (`gh workflow run ci.yml`: what needs Docker or a database). The GitLab pipeline below is for a GitLab-hosted installation. Set the release
+only as a manual backup; the checks run on the workstation. The GitLab pipeline below is for a GitLab-hosted installation. Set the release
 registry and deployment variables for that installation before use.
 
 Owner decision 2026-10-20, confirmed 2026-10-21: checks run locally;
@@ -13,19 +13,19 @@ do not create pipelines.
 
 ## Job destinations
 
-| Former job        | Where it runs now                                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| node-toolchain    | Removed CI-only artifact transport; local Node from `.nvmrc`, pnpm from `package.json`; Dockerfiles still own image toolchains.                                                 |
-| quality           | GitHub Actions and Lefthook pre-push: `pnpm check:push` fast branch set and `pnpm check:full` complete set for `main` and before merge. Commitlint remains the commit-msg hook. |
-| dependency-scan   | `pnpm audit:dependencies` in GitHub Actions and the full `pnpm check:full`. An endpoint failure blocks verification.                                                            |
-| secret-scan       | `pnpm scan:secrets` in GitHub Actions and the full `pnpm check:full`; `pnpm check:push` scans new commits on branch pushes. Install Gitleaks before pushing.                    |
-| mutation-period   | `pnpm test:mutation` on demand; existing serial Stryker pilot and threshold unchanged.                                                                                          |
-| coverage          | `pnpm test:coverage` in GitHub Actions and on demand.                                                                                                                           |
-| api-integration   | `pnpm test:coverage` runs combined API unit/integration coverage once then Web coverage; `pnpm test:integration` offers integration-only checks.                                |
-| migrate-reset     | `pnpm db:migrate:reset` on demand: guarded reset followed by explicit full seed.                                                                                                |
-| production-build  | No GitLab job. GitHub Actions builds the four images without pushing; `pnpm build` runs in `pnpm check:full` and stays acceptance evidence.                                     |
-| build-images      | Local workstation (Mac with OrbStack): `pnpm images:build` builds and pushes `api`, `migrate`, `web`, `backup` tagged with commit SHA.                                          |
-| deploy-production | GitLab, conditional manual production deployment; verifies image existence in registry before mutating the cluster.                                                             |
+| Former job        | Where it runs now                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| node-toolchain    | Removed CI-only artifact transport; local Node from `.nvmrc`, pnpm from `package.json`; Dockerfiles still own image toolchains.                  |
+| quality           | Workstation: `pnpm check:push` before every push, `pnpm check:full` once per wave before the merge. Commitlint remains the commit-msg hook.      |
+| dependency-scan   | `pnpm audit:dependencies` inside `pnpm check:full`. An endpoint failure blocks verification.                                                     |
+| secret-scan       | `pnpm scan:secrets` inside `pnpm check:full`; `pnpm check:push` scans new commits. Install Gitleaks before pushing.                              |
+| mutation-period   | `pnpm test:mutation` on demand; existing serial Stryker pilot and threshold unchanged.                                                           |
+| coverage          | `pnpm test:coverage` in the full run on the workstation; the GitHub job is a backup.                                                             |
+| api-integration   | `pnpm test:coverage` runs combined API unit/integration coverage once then Web coverage; `pnpm test:integration` offers integration-only checks. |
+| migrate-reset     | `pnpm db:migrate:reset` on demand: guarded reset followed by explicit full seed.                                                                 |
+| production-build  | No GitLab job. `pnpm build` runs in `pnpm check:full`, `pnpm images:build --no-push` in the full run.                                            |
+| build-images      | Local workstation (Mac with OrbStack): `pnpm images:build` builds and pushes `api`, `migrate`, `web`, `backup` tagged with commit SHA.           |
+| deploy-production | GitLab, conditional manual production deployment; verifies image existence in registry before mutating the cluster.                              |
 
 ## Local verification
 

@@ -71,9 +71,8 @@ context size. See `Dockerfile.api`, `Dockerfile.web` and `turbo.json`.
 | Manual Helm deployment                | GitLab CI `deploy-production`, consumes pre-pushed images | Cluster deployment history             |
 
 Operators run `pnpm images:build` on their workstations and push images to the
-registry before deployment. GitHub Actions runs the light check and the full public
-repository checks on manual dispatch.
-The coverage job uploads LCOV and JSON summaries to the workflow run.
+registry before deployment. Checks run on the workstation; the manual GitHub workflow
+is a backup, and its coverage job uploads LCOV and JSON summaries to the run.
 Record the exact tested SHA with each check result. For a GitLab-hosted
 installation, see [GitLab deployment](gitlab-ci.md).
 

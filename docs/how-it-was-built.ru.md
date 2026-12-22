@@ -21,7 +21,8 @@
 - [ADR 0026](adr/0026-github-actions-checks-coverage-and-supply-chain.md):
   проверки, покрытие и цепочка поставки идут в GitHub Actions, а
   `.gitlab-ci.yml` остался только конвейером развертывания для установки на
-  GitLab.
+  GitLab. [ADR 0032](adr/0032-each-check-runs-in-one-place.md) позже перенёс
+  проверки на рабочую машину и оставил эти задания запасными.
 - [ADR 0020](adr/0020-mvp-shares-one-disposable-database.md): MVP
   использует одну одноразовую базу, поэтому разрушающие скрипты охраняют
   точную цель.
