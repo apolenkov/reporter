@@ -55,17 +55,20 @@ function PolicyToggle({
       data-testid={`toggle-${policy.id}`}
       disabled={isBusy}
       onClick={onToggleActive}
-      className="btn-press mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-      style={{
-        backgroundColor: policy.active ? "var(--color-success)" : "var(--color-muted)",
-      }}
+      // The pseudo-element extends the 36x20 track to a 44px target.
+      className={`btn-press relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 p-0.5 transition-colors before:absolute before:-inset-x-1.5 before:-inset-y-3.5 disabled:cursor-not-allowed disabled:opacity-50 ${
+        policy.active
+          ? "border-[var(--color-brand-accent)] bg-[var(--color-brand-accent)]"
+          : "border-[var(--color-input)] bg-[var(--color-card)]"
+      }`}
     >
       <span
         aria-hidden="true"
-        className="h-4 w-4 rounded-full bg-[var(--color-card)] shadow-sm transition-transform"
-        style={{
-          transform: policy.active ? "translateX(16px)" : "translateX(0)",
-        }}
+        className={`size-3 rounded-full transition-transform motion-reduce:transition-none ${
+          policy.active
+            ? "translate-x-4 bg-[var(--color-card)]"
+            : "translate-x-0 bg-[var(--color-input)]"
+        }`}
       />
     </button>
   );
