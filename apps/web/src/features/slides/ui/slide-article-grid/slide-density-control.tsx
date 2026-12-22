@@ -16,7 +16,7 @@ export function SlideDensityControl({
 }): JSX.Element {
   const t = useTranslations("siteSlides");
   return (
-    <div className="inline-flex items-center gap-1.5">
+    <div className="inline-flex max-w-full flex-wrap items-center gap-1.5">
       {/* Muted caption nests this second segmented group in the toolbar —
           next to the view-mode pill it otherwise reads as a peer toggle. */}
       <span className="text-compact font-medium text-[var(--color-muted-foreground)]">

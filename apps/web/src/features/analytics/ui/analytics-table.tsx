@@ -6,7 +6,9 @@ import { useTranslations } from "../../../i18n/provider";
 // Every Trends table shares one fixed grid: a sticky name column and equal
 // data columns. Below `sm` the table keeps its minimum width and scrolls.
 const TABLE_CLASS = [
-  "w-full table-fixed border-collapse text-sm tabular-nums",
+  "w-full table-fixed border-collapse text-sm",
+  // Dates in the headings are text: a tabular "1" reads as "1 4".
+  "[&_td]:tabular-nums",
   "[--analytics-first-col:11rem] sm:[--analytics-first-col:16rem]",
   "[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]",
   "[&_tr]:border-b [&_tr]:border-[var(--color-border)]",

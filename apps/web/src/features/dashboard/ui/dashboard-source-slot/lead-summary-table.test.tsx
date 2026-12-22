@@ -147,7 +147,7 @@ describe("LeadSummaryTable action queue", () => {
       name: "Details for Alice Lead",
     });
     const actionLine = toggle.parentElement;
-    expect(actionLine).toHaveClass("flex", "max-lg:col-span-2", "lg:contents");
+    expect(actionLine).toHaveClass("flex", "flex-wrap", "max-lg:w-full", "lg:contents");
     expect(actionLine).toContainElement(
       within(leadRow("Alice Lead")).getByRole("button", { name: "Open" }),
     );

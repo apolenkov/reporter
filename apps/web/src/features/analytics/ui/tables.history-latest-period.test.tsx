@@ -343,7 +343,7 @@ describe("Trends table layout", () => {
       />,
     );
     const table = screen.getByRole("table");
-    expect(table).toHaveClass("table-fixed", "tabular-nums");
+    expect(table).toHaveClass("table-fixed", "[&_td]:tabular-nums");
     expect(table.className).toContain("[&_tr]:border-[var(--color-border)]");
     expect(table.querySelectorAll("col")).toHaveLength(6);
     expect(screen.getByRole("columnheader", { name: "Risk change" })).toHaveClass("text-right");
