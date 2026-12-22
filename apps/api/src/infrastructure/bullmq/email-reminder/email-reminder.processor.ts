@@ -30,10 +30,10 @@ function emailInput(data: EmailReminderJobData): Parameters<typeof renderEmail>[
       props: { leadName, reportPeriod, deadlineIso, sectionUrl, organization },
     };
   }
-  const { headName, cycleDate, reportPeriod, lateLeads, organization } = data;
+  const { headName, reportPeriod, lateLeads, organization } = data;
   return {
     kind: "escalation",
-    props: { headName, cycleDate, reportPeriod, lateLeads, organization },
+    props: { headName, reportPeriod, lateLeads, organization },
   };
 }
 

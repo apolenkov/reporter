@@ -12,7 +12,6 @@ interface DeadlineCopyProps {
 interface EscalationCopyProps {
   readonly headName: string;
   readonly reportPeriod: string;
-  readonly cycleDate: string;
   readonly count: number;
 }
 
@@ -29,7 +28,7 @@ interface EmailCopy {
   };
   readonly escalation: {
     readonly title: (props: EscalationCopyProps) => string;
-    readonly heading: (cycleDate: string) => string;
+    readonly heading: (reportPeriod: string) => string;
     readonly greeting: (headName: string) => string;
     readonly body: (props: EscalationCopyProps) => string;
     readonly item: (deadline: string) => string;
@@ -64,15 +63,16 @@ const ru: EmailCopy = {
     subject: (reportPeriod) => `Напоминание: срок сдачи раздела отчёта за ${reportPeriod}`,
   },
   escalation: {
-    title: ({ count, cycleDate }) => `${ruSections(count)} на ${cycleDate}`,
-    heading: (cycleDate) => `Несданные разделы на ${cycleDate}`,
+    title: ({ count, reportPeriod }) => `${ruSections(count)} отчёта за ${reportPeriod}`,
+    heading: (reportPeriod) => `Несданные разделы отчёта за ${reportPeriod}`,
     greeting: (headName) => `Здравствуйте, ${headName}!`,
     body: ({ count, reportPeriod }) =>
       count === 1
         ? `Этот лид ещё не сдал свой раздел еженедельного отчёта за ${reportPeriod}:`
         : `Эти лиды ещё не сдали свои разделы еженедельного отчёта за ${reportPeriod}:`,
     item: (deadline) => `срок ${deadline}`,
-    subject: ({ count, cycleDate }) => `Нужно ваше внимание: ${ruSections(count)} (${cycleDate})`,
+    subject: ({ count, reportPeriod }) =>
+      `Нужно ваше внимание: ${ruSections(count)} отчёта за ${reportPeriod}`,
   },
 };
 
@@ -89,16 +89,16 @@ const en: EmailCopy = {
     subject: (reportPeriod) => `Reminder: ${reportPeriod} report section deadline`,
   },
   escalation: {
-    title: ({ count, cycleDate }) => `${count} late report section(s) on ${cycleDate}`,
-    heading: (cycleDate) => `Late draft sections — ${cycleDate}`,
+    title: ({ count, reportPeriod }) => `${count} late section(s) of the ${reportPeriod} report`,
+    heading: (reportPeriod) => `Late draft sections of the ${reportPeriod} report`,
     greeting: (headName) => `Hello ${headName},`,
     body: ({ count, reportPeriod }) =>
       count === 1
         ? `The following lead has not submitted their section of the ${reportPeriod} weekly report:`
         : `The following leads have not submitted their section of the ${reportPeriod} weekly report:`,
     item: (deadline) => `deadline ${deadline}`,
-    subject: ({ count, cycleDate }) =>
-      `Action required: ${count} late report section${count === 1 ? "" : "s"} (${cycleDate})`,
+    subject: ({ count, reportPeriod }) =>
+      `Action required: ${count} late section${count === 1 ? "" : "s"} of the ${reportPeriod} report`,
   },
 };
 

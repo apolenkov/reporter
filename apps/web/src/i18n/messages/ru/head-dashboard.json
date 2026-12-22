@@ -29,7 +29,7 @@
     }
   },
   "kpi": {
-    "submissions": "Отправки",
+    "submissions": "Отчёты лидов",
     "submissionsAria": "Отправки: {submitted} из {total}, ожидают: {pendingCount}",
     "submissionsTitle": "Отправили отчёт на этой неделе: {submitted} из {total} ({percent}%)",
     "pendingBadge": "ожидают: {count}",

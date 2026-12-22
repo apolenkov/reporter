@@ -8,7 +8,8 @@ product set. A card MUST say that everything is on track only when at least one
 product is on track and no product is at risk, blocked or without a status.
 Otherwise its summary MUST name the number of products and the count of each
 non-empty status, including products without a status. The summary rail MUST
-disclose products without a status when there are any.
+disclose products without a status when there are any, and every row of its week
+comparison MUST name what it counts: products, risk records or work records.
 
 #### Scenario: A third of the products has no status
 

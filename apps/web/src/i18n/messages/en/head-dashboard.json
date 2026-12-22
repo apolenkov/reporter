@@ -29,7 +29,7 @@
     }
   },
   "kpi": {
-    "submissions": "Submissions",
+    "submissions": "Lead reports",
     "submissionsAria": "Submissions: {submitted} of {total}, {pendingCount} pending",
     "submissionsTitle": "{submitted} of {total} reporters submitted this week ({percent}%)",
     "pendingBadge": "{count} pending",

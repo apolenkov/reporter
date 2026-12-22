@@ -426,7 +426,6 @@ describe("EmailReminderProcessor.processJob", () => {
         kind: "escalation",
         props: {
           headName: escalationJobData.headName,
-          cycleDate: escalationJobData.cycleDate,
           reportPeriod: escalationJobData.reportPeriod,
           lateLeads: escalationJobData.lateLeads,
           organization: escalationJobData.organization,
@@ -495,7 +494,7 @@ describe("EmailReminderProcessor.processJob", () => {
     expect(escalationEmail.sendMailMultipart).toHaveBeenCalledWith(
       escalationJobData.recipientEmail,
       expect.objectContaining({
-        subject: "[Acme] Action required: 1 late report section (April 14, 2026)",
+        subject: "[Acme] Action required: 1 late section of the 2026-04-07 – 2026-04-13 report",
         html: expect.stringContaining('<html lang="en">') as unknown,
         text: expect.stringContaining("Hello Head Person,") as unknown,
       }),

@@ -9,7 +9,7 @@ layout shift.
 
 Consumer surfaces: `TaglineCycler` in
 `apps/web/src/features/landing/ui/tagline-cycler.tsx`,
-`LANDING_TAGLINES` constant in
+`LANDING_TAGLINE_KEYS` constant in
 `apps/web/src/features/landing/ui/landing-page.constants.ts`.
 
 ## Requirements

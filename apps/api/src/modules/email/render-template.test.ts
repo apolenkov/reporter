@@ -72,7 +72,6 @@ describe('renderEmail — kind="deadline"', () => {
 describe('renderEmail — kind="escalation"', () => {
   const escalationProps = {
     headName: "Department Head",
-    cycleDate: "2026-04-19",
     reportPeriod: "2026-04-13 → 2026-04-19",
     organization,
     lateLeads: [
@@ -104,7 +103,7 @@ describe('renderEmail — kind="escalation"', () => {
     expect(out.html).toContain("Lead Beta");
     expect(out.html).toContain("Lead Gamma");
     expect(out.html).toContain("Department Head");
-    expect(out.html).toContain("April 19, 2026");
+    expect(out.html).toMatch(/Late draft sections of the April 13\s*–\s*19, 2026 report/u);
   });
 
   it("plaintext mirrors the html digest with all lead names", async () => {
@@ -119,15 +118,14 @@ describe('renderEmail — kind="escalation"', () => {
     expect(out.text).toContain("Department Head");
   });
 
-  it("subject reports the late-lead count and cycle date", async () => {
+  it("subject reports the late-lead count and the reported week", async () => {
     const out = await renderEnglish({
       kind: "escalation",
       props: escalationProps,
     });
 
     expect(out.subject).toMatch(/^\[Demo\]/);
-    expect(out.subject).toContain("3 late report sections");
-    expect(out.subject).toContain("April 19, 2026");
+    expect(out.subject).toMatch(/3 late sections of the April 13\s*–\s*19, 2026 report$/u);
   });
 
   it('subject pluralisation: 1 lead drops the trailing "s"', async () => {
@@ -139,8 +137,8 @@ describe('renderEmail — kind="escalation"', () => {
       },
     });
 
-    expect(out.subject).toContain("1 late report section ");
-    expect(out.subject).not.toContain("1 late report sections");
+    expect(out.subject).toContain("1 late section ");
+    expect(out.subject).not.toContain("1 late sections");
   });
 
   it("keeps late leads in input order and uses the singular phrasing for one", async () => {
@@ -198,7 +196,6 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
       kind: "escalation",
       props: {
         headName: hostile,
-        cycleDate: hostile,
         reportPeriod: hostile,
         lateLeads: [
           {
@@ -211,7 +208,7 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
       },
     });
 
-    // <title>, preview and heading cycleDate, headName, reportPeriod, leadName,
+    // reportPeriod in <title>, preview, heading and body, headName, leadName,
     // sectionTitle, shortName, fullName
     expectEscaped(out.html, 9);
   });
@@ -221,7 +218,6 @@ describe("renderEmail — HTML escaping of interpolated values", () => {
       kind: "escalation",
       props: {
         headName: "A & B",
-        cycleDate: "2026-04-19",
         reportPeriod: "P",
         lateLeads: [{ leadName: "L", sectionTitle: "S", deadlineIso: "2026-04-19" }],
         organization,
@@ -258,7 +254,6 @@ describe("renderEmail — Russian", () => {
       kind: "escalation",
       props: {
         headName: "Ирина",
-        cycleDate: "2026-04-19",
         reportPeriod: "2026-04-13 → 2026-04-19",
         lateLeads: Array.from({ length: count }, () => lead),
         organization,
@@ -276,10 +271,10 @@ describe("renderEmail — Russian", () => {
     expect(`${out.subject}${out.text}`).not.toMatch(/reminder|deadline|section\b(?!=)/iu);
   });
 
-  it("writes the digest day and every deadline as the reminder does", async () => {
+  it("names the reported week and writes every deadline as the reminder does", async () => {
     const out = await digest(1);
 
-    expect(out.subject).toContain("(19 апреля 2026)");
+    expect(out.subject).toContain("1 несданный раздел отчёта за 13–19 апреля 2026");
     expect(out.text).toContain("за 13–19 апреля 2026:");
     expect(out.text).toContain("Анна — Платформа (срок вс, 19 апр., 18:00 МСК)");
     expect(out.html).toContain("(срок вс, 19 апр., 18:00 МСК)");

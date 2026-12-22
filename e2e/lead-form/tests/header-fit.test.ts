@@ -88,6 +88,43 @@ for (const role of ROLES) {
   });
 }
 
+const ADMIN_TABS = [
+  "users",
+  "groups",
+  "products",
+  "activities",
+  "periods",
+  "reminders",
+  "reopen",
+  "jobs",
+  "actions",
+  "ai",
+  "settings",
+];
+const PAGES: Readonly<Record<Role, readonly string[]>> = {
+  admin: [...ADMIN_TABS.map((tab) => `/admin?tab=${tab}`), "/feedback", "/pdf-exports"],
+  head: ["/head/dashboard", "/head/report", "/reports", "/reports/trends"],
+  lead: ["/reporter/report", "/reports"],
+  viewer: ["/reports/latest", "/reports"],
+};
+const PAGE_READY = `${HEADER_READY} && Boolean(document.querySelector('main h1')) && !document.querySelector('main [role=status][aria-label]')`;
+
+for (const role of ROLES) {
+  void test(`no page of the ${role} role scrolls sideways in either language`, async () => {
+    for (const locale of LOCALES) {
+      await openHome(role, locale);
+      for (const page of PAGES[role]) {
+        await open(page);
+        await command(["wait", "--fn", PAGE_READY]);
+        for (const width of [320, 390, 640, 768, 1024]) {
+          await command(["set", "viewport", String(width), "900"]);
+          await expectHeaderFits(`${locale}, ${page}, ${width}px`);
+        }
+      }
+    }
+  });
+}
+
 void test("the filters of return requests wrap on the narrowest phone", async () => {
   await openHome("admin", "ru");
   await command(["set", "viewport", "320", "800"]);

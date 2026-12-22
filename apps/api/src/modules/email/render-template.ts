@@ -13,7 +13,6 @@ interface DeadlineEmailProps {
 // Per-head late-leads digest; opt-out / timing / dedupe live on the scheduler path.
 interface EscalationEmailProps {
   headName: string;
-  cycleDate: string; // YYYY-MM-DD UTC
   reportPeriod: string; // e.g. "2026-04-13 → 2026-04-19"
   lateLeads: readonly {
     readonly leadName: string;
@@ -135,20 +134,19 @@ function renderDeadline(props: DeadlineEmailProps, options: EmailRenderOptions):
 function renderEscalation(props: EscalationEmailProps, options: EmailRenderOptions): RenderedEmail {
   const { headName, organization } = props;
   const { locale } = options;
-  const cycleDate = formatDays(props.cycleDate, locale);
   const reportPeriod = formatDays(props.reportPeriod, locale);
   const lateLeads = props.lateLeads.map((lead) => ({
     ...lead,
     deadline: formatDeadline(lead.deadlineIso, options),
   }));
   const copy = EMAIL_COPY[locale].escalation;
-  const copyProps = { headName, cycleDate, reportPeriod, count: lateLeads.length };
+  const copyProps = { headName, reportPeriod, count: lateLeads.length };
   const body = copy.body(copyProps);
   const html = page(
     locale,
     copy.title(copyProps),
     [
-      `<h1 style="font-size:1.25rem;color:#101828">${escapeHtml(copy.heading(cycleDate))}</h1>`,
+      `<h1 style="font-size:1.25rem;color:#101828">${escapeHtml(copy.heading(reportPeriod))}</h1>`,
       `<p style="color:#364153">${escapeHtml(copy.greeting(headName))}</p>`,
       `<p style="color:#364153">${escapeHtml(body)}</p>`,
       `<ul style="color:#1e2939">${lateLeads

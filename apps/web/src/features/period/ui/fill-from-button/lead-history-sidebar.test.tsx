@@ -50,11 +50,11 @@ describe("LeadHistorySidebar week comparison", () => {
     render(<LeadHistorySidebar entries={[latest, previous, older]} streak={3} />);
 
     expect(screen.getByText("Week 22 compared with Week 21")).toBeVisible();
-    expect(valueOf("Blocked")).toHaveTextContent("3was 1");
-    expect(valueOf("At risk")).toHaveTextContent("1was 0");
-    expect(valueOf("On track")).toHaveTextContent("6was 8");
-    expect(valueOf("Risks")).toHaveTextContent("4was 2");
-    expect(valueOf("Items")).toHaveTextContent("13was 11");
+    expect(valueOf("Products blocked")).toHaveTextContent("3was 1");
+    expect(valueOf("Products at risk")).toHaveTextContent("1was 0");
+    expect(valueOf("Products on track")).toHaveTextContent("6was 8");
+    expect(valueOf("Risk records")).toHaveTextContent("4was 2");
+    expect(valueOf("Work records")).toHaveTextContent("13was 11");
     expect(screen.getByText("Weeks submitted: 3 of 3")).toBeVisible();
   });
 
@@ -70,16 +70,16 @@ describe("LeadHistorySidebar week comparison", () => {
     render(<LeadHistorySidebar entries={[latest]} streak={1} />);
 
     expect(screen.getByText("Week 22: no earlier completed week in the list")).toBeVisible();
-    expect(valueOf("Blocked")).toHaveTextContent(/^3$/);
+    expect(valueOf("Products blocked")).toHaveTextContent(/^3$/);
   });
 
   it("names products without a status when either week has any", () => {
     const { rerender } = render(<LeadHistorySidebar entries={[latest, previous]} streak={2} />);
-    expect(screen.queryByText("Without a status")).not.toBeInTheDocument();
+    expect(screen.queryByText("Products without a status")).not.toBeInTheDocument();
 
     const unmarked = { ...previous, trafficLights: { ...previous.trafficLights, empty: 2 } };
     rerender(<LeadHistorySidebar entries={[latest, unmarked]} streak={2} />);
-    expect(valueOf("Without a status")).toHaveTextContent("0was 2");
+    expect(valueOf("Products without a status")).toHaveTextContent("0was 2");
   });
 
   it("gives a reader of published weeks no submission ratio", () => {

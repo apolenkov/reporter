@@ -34,8 +34,14 @@ interface ForeignStageMarks {
 }
 
 function frozenCrossAuthorSnapshot(
-  foreign: { readonly projectId?: string; readonly stage?: ForeignStageMarks } = {},
+  foreign: {
+    readonly projectId?: string;
+    readonly groupId?: string;
+    readonly stage?: ForeignStageMarks;
+  } = {},
 ) {
+  const groupOf = (authorId: string) =>
+    (authorId === AUTHOR_B ? foreign.groupId : undefined) ?? "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   const section = (authorId: string, projectId: string) => ({
     reportSectionId: `${authorId.slice(0, 8)}-0000-4000-8000-000000000001`,
     reportId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -60,7 +66,7 @@ function frozenCrossAuthorSnapshot(
           { stageId: STAGE_DEV, stageName: "Dev", sortOrder: 1 },
           { stageId: STAGE_TEST, stageName: "Test", sortOrder: 2 },
         ],
-        ownerGroupId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        ownerGroupId: groupOf(authorId),
       },
     ],
     referencedProjects: [],
@@ -69,7 +75,7 @@ function frozenCrossAuthorSnapshot(
     decisions: [],
     activities: [],
     reviews: [],
-    groupId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    groupId: groupOf(authorId),
     groupName: "Frozen group",
   });
   return requirePublishedSnapshot({
@@ -145,6 +151,19 @@ describe("published stage statuses of a co-author", () => {
       coOwnsShared: false,
       rows: [],
     });
+  });
+
+  it("stay hidden from a lead of another group with a product of its own", () => {
+    const snapshot = frozenCrossAuthorSnapshot({
+      projectId: PROJECT_2,
+      groupId: "99999999-9999-4999-8999-999999999999",
+      stage: { status: "green", frozenStatus: "red" },
+    });
+
+    expect(getPublishedCrossAuthors(snapshot, AUTHOR_A)).toEqual([]);
+    expect(getPublishedCrossAuthorContent(snapshot, AUTHOR_A).rows).toEqual([]);
+    expect(getPublishedCrossAuthors(snapshot, AUTHOR_B)).toEqual([]);
+    expect(getPublishedCrossAuthorContent(snapshot, AUTHOR_B).rows).toEqual([]);
   });
 
   it("stay hidden from a user without a section in the publication", () => {
