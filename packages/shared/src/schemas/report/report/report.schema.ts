@@ -285,10 +285,11 @@ export const escalationSchema = z.discriminatedUnion("type", [
     .readonly(),
   z
     .object({
-      // The product roll-up has no record text; each surface words it.
-      type: z.literal("at_risk"),
+      // A mark without a risk has no record text; each surface words it. It is
+      // disclosed beside the status and counts as neither risk nor blocker.
+      type: z.literal("unbacked_mark"),
       ...escalationIdentityShape,
-      stageName: z.string().nullable(),
+      mark: trafficLightStatusSchema.exclude(["green"]),
     })
     .readonly(),
 ]);

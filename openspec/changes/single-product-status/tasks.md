@@ -4,15 +4,15 @@
 
 ## 2. Tests first
 
-- [ ] 2.1 One data set gives one answer on the server read models and on every web surface.
-- [ ] 2.2 Incomplete risk, status left behind by a removed risk, foreign group.
-- [ ] 2.3 A published week keeps its frozen statuses.
+- [x] 2.1 One data set gives one answer on the server read models and on every web surface.
+- [x] 2.2 Incomplete risk, status left behind by a removed risk, foreign group.
+- [x] 2.3 A published week keeps its frozen statuses.
 
 ## 3. Implementation
 
-- [ ] 3.1 One derivation in `packages/shared`; the two previous functions and the server copy are gone.
-- [ ] 3.2 Published sections are read as frozen.
-- [ ] 3.3 The unbacked mark as a note and a separate number on every surface.
+- [x] 3.1 One derivation in `packages/shared`; the two previous functions and the server copy are gone.
+- [x] 3.2 Published sections are read as frozen.
+- [x] 3.3 The unbacked mark as a note and a separate number on every surface.
 
 ## 4. Acceptance
 

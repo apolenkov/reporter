@@ -46,7 +46,7 @@ describe("applyRiskSeverityFloor — characterization grid", () => {
   ];
 
   it.each(explicitStatuses)(
-    "no covering risk: explicit=%s collapses per deriveEffectiveStageStatus",
+    "no covering risk: explicit=%s collapses per deriveStageStatus",
     (status) => {
       const result = applyRiskSeverityFloor([makeProduct(status)], []);
       const expected = status === "empty" ? "empty" : "on-track";

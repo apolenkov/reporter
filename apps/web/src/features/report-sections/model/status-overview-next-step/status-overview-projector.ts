@@ -1,10 +1,9 @@
-import type { CanonicalStatus, ReportSectionReadModel } from "@weeklyreport/shared";
-import { trafficLightToCanonical, worstCanonicalStatus } from "@weeklyreport/shared";
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import { deriveStageStatus, productStatusIn, trafficLightToCanonical } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
-import { deriveEffectiveStageStatus } from "../../../../shared/lib/status/stage-status";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { hasCompleteRiskDetails } from "../alarms/risk-completeness";
 import {
@@ -22,14 +21,11 @@ import type {
 type SectionProject = ReportSectionReadModel["projects"][number];
 type SectionActivity = ReportSectionReadModel["activities"][number];
 
-function projectStatus(
+function projectStages(
   section: StatusOverviewSection,
   project: SectionProject,
-): {
-  readonly status: CanonicalStatus;
-  readonly stages: StatusOverviewStage[];
-} {
-  const stages = project.ownedStages.map((stage) => {
+): readonly StatusOverviewStage[] {
+  return project.ownedStages.map((stage) => {
     const coveringRisks = section.risks.filter(
       (risk) =>
         risk.projectId === project.projectId &&
@@ -39,16 +35,9 @@ function projectStatus(
     );
     return {
       name: stage.stageName,
-      status: deriveEffectiveStageStatus(trafficLightToCanonical(stage.status), coveringRisks),
+      status: trafficLightToCanonical(deriveStageStatus(stage.status, coveringRisks)),
     };
   });
-  return {
-    status:
-      stages.length > 0
-        ? worstCanonicalStatus(stages.map((stage) => stage.status))
-        : trafficLightToCanonical(project.trafficLight),
-    stages,
-  };
 }
 
 function collectParentIds(
@@ -101,17 +90,22 @@ function buildProductPresentation(
   current: StatusOverviewSection,
   previous: StatusOverviewSection | null,
   t: ReturnType<typeof createTranslatorFor>,
-): Pick<StatusOverviewUnit, "name" | "historical" | "status" | "stages" | "linkedProducts"> {
+): Pick<
+  StatusOverviewUnit,
+  "name" | "historical" | "status" | "unbackedMark" | "stages" | "linkedProducts"
+> {
   const currentProject = current.projects.find((entry) => entry.projectId === id);
   const previousProject = previous?.projects.find((entry) => entry.projectId === id);
   const project = currentProject ?? previousProject;
   const source = currentProject ? current : previous;
-  const projected = project && source ? projectStatus(source, project) : null;
+  const { status, unbackedMark } =
+    project && source ? productStatusIn(source, project) : { status: null, unbackedMark: null };
   return {
     name: productName(id, previous ? [current, previous] : [current], t),
     historical: currentProject == null,
-    status: projected?.status ?? "empty",
-    stages: projected?.stages ?? [],
+    status: trafficLightToCanonical(status),
+    unbackedMark,
+    stages: project && source ? projectStages(source, project) : [],
     linkedProducts: [],
   };
 }

@@ -92,8 +92,14 @@ function describeHealth(lights: HistoryEntry["trafficLights"], t: AppTranslator<
   });
 }
 
-function buildHistorySummary(entry: HistoryEntry, t: AppTranslator<"leadPeriod">) {
+function buildHistorySummary(
+  entry: HistoryEntry,
+  t: AppTranslator<"leadPeriod">,
+  tc: AppTranslator<"common">,
+) {
+  const marked = entry.markedWithoutRiskCount ?? 0;
   const scopeParts = [
+    marked > 0 ? tc("statuses.markedCount", { count: marked }) : null,
     entry.itemCount > 0 ? t("historyList.countItem", { count: entry.itemCount }) : null,
     entry.riskCount > 0 ? t("historyList.countRisk", { count: entry.riskCount }) : null,
     entry.decisionCount > 0 ? t("historyList.countDecision", { count: entry.decisionCount }) : null,
@@ -175,6 +181,7 @@ function HistoryTimeline({ entry }: { readonly entry: HistoryEntry }) {
 
 function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
   const t = useTranslations("leadPeriod");
+  const tc = useTranslations("common");
   const locale = useAppLocale();
   return (
     <Link
@@ -229,7 +236,7 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
       </div>
 
       <p className="mt-3 line-clamp-3 text-[13px] leading-5 text-[var(--color-muted-foreground)]">
-        {buildHistorySummary(entry, t)}
+        {buildHistorySummary(entry, t, tc)}
       </p>
 
       <HistoryTimeline entry={entry} />

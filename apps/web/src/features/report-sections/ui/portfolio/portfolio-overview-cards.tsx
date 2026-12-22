@@ -6,6 +6,7 @@ import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
+import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import type {
   LeadOverviewRow,
   WeeklyPortfolioProduct,
@@ -79,6 +80,7 @@ export function LeadOverviewCard({
 }): JSX.Element {
   const locale = useAppLocale();
   const t = useTranslations("headReports");
+  const tc = useTranslations("common");
   return (
     <button
       type="button"
@@ -99,6 +101,11 @@ export function LeadOverviewCard({
         <span className="block text-xs text-[var(--color-muted-foreground)]">
           {statusLabel(lead.worstStatus, "screen", locale)}
         </span>
+        {lead.markedCount > 0 ? (
+          <span className="block text-xs font-medium text-[var(--color-foreground)]">
+            {tc("statuses.markedCount", { count: lead.markedCount })}
+          </span>
+        ) : null}
         <span className="text-xs text-[var(--color-muted-foreground)]">
           {t("portfolio.cardCounts", {
             current: lead.currentCount,
@@ -128,6 +135,7 @@ function ProductCardBody({
       <span className="block text-xs text-[var(--color-muted-foreground)]">
         {isEmpty ? t("portfolio.noUpdates") : product.statusLabel}
       </span>
+      <UnbackedMarkNote mark={product.unbackedMark} />
       {!isEmpty && product.draftNote ? (
         <span className="block text-xs font-medium text-[var(--color-foreground)]">
           {product.draftNote}

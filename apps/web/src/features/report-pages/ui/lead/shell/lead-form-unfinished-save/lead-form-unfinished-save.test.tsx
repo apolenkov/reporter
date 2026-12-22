@@ -56,6 +56,11 @@ function savedSection(input: LeadFormDraftSaveInput): ReportSectionReadModel {
       trafficLight:
         parsed.projectStatuses.find((status) => status.projectId === project.projectId)?.status ??
         project.trafficLight,
+      ownedStages: project.ownedStages.map((stage) => ({
+        ...stage,
+        status:
+          parsed.stageStatuses.find((status) => status.stageId === stage.stageId)?.status ?? null,
+      })),
     })),
     risks: parsed.risks.map((r) => ({
       ...r,
@@ -304,7 +309,7 @@ describe("unfinished cards through the real editor save owner", () => {
         ...makeSection(3),
         projects: makeSection().projects.map((project) => ({
           ...project,
-          trafficLight: "red",
+          ownedStages: project.ownedStages.map((stage) => ({ ...stage, status: "red" as const })),
         })),
       };
       if (order === "before") {
@@ -316,7 +321,7 @@ describe("unfinished cards through the real editor save owner", () => {
       expectNotes("Save failed, unfinished");
       expect(screen.getByText("Latest risk input")).toBeVisible();
       expect(screen.getByText("Latest decision input")).toBeVisible();
-      expect(h.ready().draft.section.projects[0]?.trafficLight).toBe("red");
+      expect(h.ready().draft.section.projects[0]?.ownedStages[0]?.status).toBe("red");
       expect(h.requests).toHaveLength(1);
       await updateEditor(() => {
         void h.ready().draft.save();

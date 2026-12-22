@@ -1,5 +1,11 @@
-import type { TrafficLightStatus } from "@weeklyreport/shared";
-import { initialsFromName, riskSeveritySchema, shortNameFromName } from "@weeklyreport/shared";
+import type { RiskSeverity, TrafficLightStatus } from "@weeklyreport/shared";
+import {
+  deriveStageStatus,
+  initialsFromName,
+  riskCoversStage,
+  riskSeveritySchema,
+  shortNameFromName,
+} from "@weeklyreport/shared";
 
 import type { CrossAuthorStatusRow } from "../../domain/lead-form-shared";
 import { indexNonNullStageStatuses } from "../lead-form/non-null-stage-status-index.derive.js";
@@ -16,24 +22,17 @@ interface ForeignRisk {
   readonly stageNames: string[];
 }
 
-// Mirrors the web stage derivation: only covering risks colour the stage.
-export function deriveForeignStageStatus(
+// Selects a co-author's complete risks that cover one stage. The DB column is
+// a plain String (Risk_severity_check CHECK backs the two-value vocabulary);
+// reject an unknown severity instead of silently classifying it as at-risk.
+export function foreignCoveringRisks(
   stageName: string,
   projectId: string,
   risks: readonly ForeignRisk[],
-  persisted: StageTrafficStatus,
-): StageTrafficStatus {
-  // The DB column is a plain String (Risk_severity_check CHECK backs the
-  // two-value vocabulary); reject an unknown severity instead of silently
-  // classifying it as at-risk.
-  const covering = risks
+): readonly { readonly severity: RiskSeverity }[] {
+  return risks
     .map((r) => ({ ...r, severity: riskSeveritySchema.parse(r.severity) }))
-    .filter((r) => r.projectId === projectId && r.stageNames.includes(stageName));
-  if (covering.some((r) => r.severity === "blocked")) return "red";
-  if (covering.length > 0) return "yellow";
-  // No covering risk: the stage is on-track if it was touched at all,
-  // otherwise empty. The persisted traffic value itself never colours.
-  return persisted === null ? null : "green";
+    .filter((r) => r.projectId === projectId && riskCoversStage(r, stageName));
 }
 
 interface ForeignStatusSection {
@@ -83,11 +82,9 @@ export function buildCrossAuthorStatusRows(
     .filter((row) => !row.project.archived)
     .map((row) => {
       const persisted = statusMap.get(`${row.user.id}::${row.projectId}::${row.stageId}`) ?? null;
-      const status = deriveForeignStageStatus(
-        row.stage.name,
-        row.projectId,
-        risksByAuthor.get(row.user.id) ?? [],
+      const status = deriveStageStatus(
         persisted,
+        foreignCoveringRisks(row.stage.name, row.projectId, risksByAuthor.get(row.user.id) ?? []),
       );
       return { row, stageEntry: { stageName: row.stage.name, status } };
     });

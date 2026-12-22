@@ -76,4 +76,22 @@ describe("AccordionHeader button content phrasing conformance (C5025)", () => {
     const divDescendants = button.querySelectorAll("div");
     expect(divDescendants).toHaveLength(0);
   });
+
+  it.each([
+    ["red", "Marked red, no blocker recorded"],
+    ["yellow", "Marked yellow, no risk recorded"],
+  ] as const)("says beside the status that a %s mark has no risk", (unbackedMark, note) => {
+    render(
+      <AccordionHeader
+        report={makeReport({ unbackedMark })}
+        hasContent={true}
+        expanded={false}
+        onToggle={vi.fn()}
+        toggleId="test-toggle-id"
+        panelId="test-panel-id"
+      />,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent(`On track${note}`);
+  });
 });

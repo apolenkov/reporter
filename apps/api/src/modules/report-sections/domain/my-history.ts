@@ -45,6 +45,7 @@ export interface MyHistorySectionRow {
   // Effective light per product as the report shows it (covering-risk floor
   // applied); the card totals must agree with the report, not the raw rows.
   readonly productLights: readonly (TrafficLightStatus | null)[];
+  readonly markedWithoutRiskCount: number;
   readonly stageStatuses: readonly {
     readonly projectId: string;
     readonly updatedAt: Date;
@@ -111,6 +112,7 @@ function toHistoryEntry(s: MyHistorySectionRow) {
     priorityCount: s.items.filter((i) => i.priorityRank != null).length,
     productCount: countDistinctProducts(s),
     trafficLights: countTrafficLights(s),
+    markedWithoutRiskCount: s.markedWithoutRiskCount,
     publishedOmissions: s.publishedOmissions,
     retainedDrafts: s.retainedDrafts,
   };

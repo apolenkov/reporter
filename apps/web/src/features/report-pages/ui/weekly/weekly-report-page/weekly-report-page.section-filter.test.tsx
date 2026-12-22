@@ -229,10 +229,6 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
       expect(escalations).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            type: "at_risk",
-            leadName: "Alice",
-          }),
-          expect.objectContaining({
             type: "blocked",
             description: "Submitted release blocker",
           }),

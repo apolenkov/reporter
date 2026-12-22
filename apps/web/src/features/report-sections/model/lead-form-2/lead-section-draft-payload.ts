@@ -1,6 +1,7 @@
 import {
   hasVisibleText,
   type IncompleteDraftSavePayload,
+  productStatusIn,
   type ReportSectionReadModel,
   type TrafficLightStatus,
 } from "@weeklyreport/shared";
@@ -87,7 +88,7 @@ export function sectionToDraftPayload(section: ReportSectionReadModel): DraftSav
     status: "draft",
     projectStatuses: section.projects.map((p) => ({
       projectId: p.projectId,
-      status: p.trafficLight ?? undefined,
+      status: productStatusIn(section, p).status ?? undefined,
     })),
     stageStatuses: section.projects.flatMap((p) =>
       p.ownedStages.map((stage) => ({

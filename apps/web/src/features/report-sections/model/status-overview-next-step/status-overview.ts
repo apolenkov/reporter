@@ -5,6 +5,7 @@ import type {
   LeadStatusOverviewOutput,
   RecordCommentView,
   ReportSectionReadModel,
+  UnbackedMark,
 } from "@weeklyreport/shared";
 import { MS_PER_WEEK } from "@weeklyreport/shared";
 
@@ -19,7 +20,7 @@ import type { PriorVerdictState } from "./status-overview-verdict";
 
 export type StatusOverviewSection = Pick<
   ReportSectionReadModel,
-  "projects" | "referencedProjects" | "activities" | "items" | "risks"
+  "projects" | "referencedProjects" | "activities" | "items" | "risks" | "statusesFrozen"
 > &
   Partial<Pick<ReportSectionReadModel, "decisions">>;
 
@@ -122,6 +123,8 @@ export interface StatusOverviewUnit {
   readonly name: string;
   readonly historical: boolean;
   readonly status: CanonicalStatus;
+  /** Products only: an own mark that no complete risk explains. */
+  readonly unbackedMark?: UnbackedMark | null;
   readonly stages: readonly StatusOverviewStage[];
   readonly linkedProducts: readonly string[];
   readonly records?: readonly {

@@ -3,7 +3,7 @@ import { shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import type { CrossAuthorContentRow } from "../../../report-sections";
-import type { SectionSlideModel } from "../section-slide-contracts";
+import type { SectionSlideModel, SlideProduct } from "../section-slide-contracts";
 import { applyForeignProductHealth } from "../section-slide-foreign";
 import { buildSlideGridModel } from "../slide-grid-authors/slide-grid-model";
 import type { SlideRecordAttribution } from "../slide-record-attribution/slide-record-attribution";
@@ -12,6 +12,8 @@ import { buildSectionSlideHealth } from "./section-slide-readiness";
 
 interface BuildSectionSlideOptions {
   readonly recordAttribution?: SlideRecordAttribution | undefined;
+  // Product-scope slides: the status already folded from the source sections.
+  readonly productStatus?: Pick<SlideProduct, "status" | "unbackedMark">;
   readonly foreign?: readonly CrossAuthorContentRow[];
   readonly foreignHealth?: Parameters<typeof applyForeignProductHealth>[1];
   readonly showOwnerBadges?: boolean;
@@ -23,7 +25,7 @@ export function buildSectionSlideModel(
   options?: BuildSectionSlideOptions,
 ): SectionSlideModel {
   const locale = options?.locale ?? "en";
-  const projection = buildSectionProductProjection(section, locale);
+  const projection = buildSectionProductProjection(section, locale, options?.productStatus);
   const productSlides =
     options?.foreignHealth === undefined || options.foreignHealth.length === 0
       ? projection.productSlides
@@ -57,6 +59,9 @@ export function buildSectionSlideModel(
       section,
       recordAttribution: options?.recordAttribution,
       productStatuses: new Map(productSlides.map((product) => [product.id, product.status])),
+      productMarks: new Map(
+        productSlides.map((product) => [product.id, product.unbackedMark ?? null]),
+      ),
       locale,
       ...(options?.foreign === undefined ? {} : { foreign: options.foreign }),
       ...(options?.showOwnerBadges === undefined

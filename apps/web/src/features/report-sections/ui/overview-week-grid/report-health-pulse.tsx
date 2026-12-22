@@ -4,7 +4,10 @@ import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { stageDisplayList, stageDisplayName } from "../../../../shared/lib/format/stage-label";
-import { SlideStatusBadge } from "../../../../shared/ui/feedback/slide-status-badge";
+import {
+  SlideStatusBadge,
+  UnbackedMarkNote,
+} from "../../../../shared/ui/feedback/slide-status-badge";
 import type {
   ReportHealthPulse,
   ReportHealthUnit,
@@ -35,7 +38,18 @@ function healthyLabel(total: number, locale: AppLocale): string {
   return createTranslatorFor(locale, "leadOverview")("hl.h", { count: total });
 }
 
-function HealthyLine({ total }: { readonly total: number }) {
+function MarkedCount({ count }: { readonly count: number }) {
+  const t = useTranslations("common");
+  if (count === 0) return null;
+  return (
+    <span className="text-[var(--color-muted-foreground)]">
+      {" · "}
+      {t("statuses.markedCount", { count })}
+    </span>
+  );
+}
+
+function HealthyLine({ total, marked }: { readonly total: number; readonly marked: number }) {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   return (
@@ -43,6 +57,7 @@ function HealthyLine({ total }: { readonly total: number }) {
       <span className="font-semibold text-[var(--color-foreground)]">{t("hl.rh")}</span>
       {" · "}
       {healthyLabel(total, locale)}
+      <MarkedCount count={marked} />
     </p>
   );
 }
@@ -109,7 +124,7 @@ export function ReportHealthPulseView({
       className="mb-5 min-w-0 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)] px-4 md:mb-7"
     >
       {attention.length === 0 ? (
-        <HealthyLine total={health.total} />
+        <HealthyLine total={health.total} marked={health.marked} />
       ) : (
         <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
           <summary
@@ -129,6 +144,7 @@ export function ReportHealthPulseView({
                 total: health.total,
               })}
             </span>
+            <MarkedCount count={health.marked} />
           </summary>
           {open ? (
             <>
@@ -236,6 +252,7 @@ export function ReportHealthDetail({
           <h4 className="break-words font-semibold">{t("hl.dh", { name: unit.name })}</h4>
           <div className="mt-2">
             <SlideStatusBadge status={unit.status} labelVariant="screen" />
+            <UnbackedMarkNote mark={unit.unbackedMark} />
           </div>
         </div>
         <button

@@ -77,7 +77,16 @@ export function reviewPresentation(
 export function attentionLabel(
   trafficLights: readonly TrafficLight[],
   locale: AppLocale = "en",
+  markedCount = 0,
 ): string {
+  const tc = createTranslatorFor(locale, "common");
+  const status = worstStatusLabel(trafficLights, locale);
+  return markedCount > 0
+    ? `${status} · ${tc("statuses.markedCount", { count: markedCount })}`
+    : status;
+}
+
+function worstStatusLabel(trafficLights: readonly TrafficLight[], locale: AppLocale): string {
   const tc = createTranslatorFor(locale, "common");
   if (trafficLights.some((light) => light.status === "blocked")) return tc("statuses.blocked");
   if (trafficLights.some((light) => light.status === "at-risk")) return tc("statuses.atRisk");

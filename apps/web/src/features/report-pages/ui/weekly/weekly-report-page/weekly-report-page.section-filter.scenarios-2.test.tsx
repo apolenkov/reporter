@@ -48,6 +48,11 @@ import {
   submittedSection,
   TWO_PRODUCT_OVERVIEW,
 } from "./weekly-report-page.section-filter.test-support";
+const markedHeaders = () =>
+  screen
+    .getAllByText("Marked red, no blocker recorded")
+    .filter((note) => note.closest("[data-product-accordion-toggle]") !== null);
+
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 1", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -113,7 +118,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
   }
   it.each(["product", "lead"] as const)(
-    "re-derives a co-owned red signal from the submitted section in %s scope",
+    "re-derives a co-owned mark signal from the submitted section in %s scope",
     async (scope) => {
       const draft = {
         ...draftSection(),
@@ -121,7 +126,15 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
           {
             projectId: PRODUCT_ID_A,
             projectName: "Product Alpha",
-            trafficLight: "red" as const,
+            trafficLight: "green" as const,
+            ownedStages: [
+              {
+                stageId: "77777777-7777-4777-8777-777777777771",
+                stageName: "Development",
+                sortOrder: 1,
+                status: "red" as const,
+              },
+            ],
           },
         ],
         items: [
@@ -143,7 +156,15 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
           {
             projectId: PRODUCT_ID_A,
             projectName: "Product Alpha",
-            trafficLight: "red" as const,
+            trafficLight: "green" as const,
+            ownedStages: [
+              {
+                stageId: "77777777-7777-4777-8777-777777777771",
+                stageName: "Development",
+                sortOrder: 1,
+                status: "red" as const,
+              },
+            ],
           },
         ],
       } satisfies ReportSectionFixture;
@@ -152,7 +173,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
           {
             productId: PRODUCT_ID_A,
             productName: "Product Alpha",
-            worstStatus: "red",
+            worstStatus: "green",
             stageCount: 1,
             leadNames: ["Bob", "Alice"],
             leadIds: [AUTHOR_ID_B, AUTHOR_ID_A],
@@ -162,7 +183,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
         escalations: [],
       });
       const escalations = buildEscalationsFromReadSections(fullReport.leadSections);
-      expect(escalations.filter(({ type }) => type === "at_risk")).toEqual([
+      expect(escalations.filter(({ type }) => type === "unbacked_mark")).toEqual([
         expect.objectContaining({ leadName: "Bob" }),
       ]);
 
@@ -171,7 +192,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
       await waitForReadyPage();
 
       expect(screen.queryByText("Draft co-owner work")).not.toBeInTheDocument();
-      expect(screen.getByText("Flagged red with no blocker record.")).toBeInTheDocument();
+      expect(markedHeaders()).toHaveLength(1);
 
       await userEvent.click(
         within(screen.getByRole("group", { name: "Section filter" })).getByRole("button", {
@@ -180,7 +201,8 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
       );
 
       expect(screen.getByText("Draft co-owner work")).toBeInTheDocument();
-      expect(screen.getAllByText("Flagged red with no blocker record.")).toHaveLength(1);
+      // By lead, each co-owner's own section carries its own mark.
+      expect(markedHeaders()).toHaveLength(scope === "lead" ? 2 : 1);
     },
   );
 });

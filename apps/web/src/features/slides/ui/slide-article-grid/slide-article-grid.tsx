@@ -4,6 +4,7 @@ import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusDotClassName, statusLabel } from "../../../../shared/lib/status/status-presentation";
+import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
 import { columnsRowCount } from "../../model/slide-grid-authors/slide-grid-cells";
 import type {
   GridAuthor,
@@ -219,6 +220,7 @@ export function SlideProductCard({
           {card.name}
         </span>
       </h3>
+      <UnbackedMarkNote mark={card.unbackedMark} />
       {card.subsections.map((subsection) => (
         <SubsectionRow
           key={subsection.id}

@@ -160,7 +160,6 @@ describe("WeeklyReportService with Prisma (integration)", () => {
           type: "blocked",
           description: "Deployment is blocked",
         }),
-        expect.objectContaining({ type: "at_risk" }),
       ]),
     );
   });

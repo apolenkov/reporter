@@ -73,6 +73,13 @@ describe("StatusOverview", () => {
     ).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("says in the product header that a yellow mark has no risk", () => {
+    const [unit] = model.units;
+    if (!unit) throw new Error("Expected one unit");
+    render(<StatusOverview model={{ ...model, units: [{ ...unit, unbackedMark: "yellow" }] }} />);
+    expect(screen.getByText("Marked yellow, no risk recorded")).toBeVisible();
+  });
+
   it("names only the unplanned Current item as unplanned, without a badge", () => {
     render(<StatusOverview model={model} />);
     expect(screen.queryByText("Unplanned")).toBeNull();
@@ -383,6 +390,7 @@ describe("StatusOverview", () => {
       name: "Payments",
       kind: "product",
       status: "blocked",
+      unbackedMark: null,
       historical: false,
       stages: [
         { name: "Delivery", status: "blocked" },
@@ -440,6 +448,7 @@ describe("StatusOverview", () => {
       name: "Payments platform with a deliberately long reporting name",
       kind: "product",
       status: "blocked",
+      unbackedMark: null,
       historical: false,
       stages,
       missingStages: ["Design"],
@@ -462,6 +471,7 @@ describe("StatusOverview", () => {
           blocked: 1,
           atRisk: 0,
           missing: 1,
+          marked: 0,
           total: 1,
         }}
       />,
@@ -506,6 +516,7 @@ describe("StatusOverview", () => {
           blocked: 0,
           atRisk: 0,
           missing: 0,
+          marked: 0,
           total: 1,
         }}
       />,
@@ -516,7 +527,7 @@ describe("StatusOverview", () => {
     render(
       <StatusOverview
         model={{ ...productModel, units: [] }}
-        health={{ units: [], blocked: 0, atRisk: 0, missing: 0, total: 0 }}
+        health={{ units: [], blocked: 0, atRisk: 0, missing: 0, marked: 0, total: 0 }}
       />,
     );
     expect(screen.getByText(/No current reporting units\./)).toBeVisible();

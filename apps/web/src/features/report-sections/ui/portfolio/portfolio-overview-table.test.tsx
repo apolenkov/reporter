@@ -130,12 +130,41 @@ describe("PortfolioOverviewTable — a11y regression", () => {
   });
 });
 
+describe("PortfolioOverviewTable — marks without a risk", () => {
+  it("notes the mark on its tile and gives the total its own number", () => {
+    render(
+      <PortfolioOverviewTable
+        products={[makeProduct({ unbackedMark: "red" }), makeProduct({ id: "p2", name: "Beta" })]}
+        onNavigate={NOOP_NAVIGATE}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /Product Alpha/ })).toHaveTextContent(
+      "On trackMarked red, no blocker recorded",
+    );
+    expect(screen.getByText("Marked without a risk: 1")).toBeVisible();
+  });
+
+  it("counts them on a reporter's card in the view by reporter", () => {
+    render(
+      <PortfolioOverviewTable
+        scope="lead"
+        leads={[makeLeadRow({ markedCount: 2 })]}
+        onNavigate={NOOP_NAVIGATE}
+      />,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent("Marked without a risk: 2");
+  });
+});
+
 // The overview band follows the report scope (by-product vs by-lead).
 function makeLeadRow(overrides?: Partial<LeadOverviewRow>): LeadOverviewRow {
   return {
     id: "L1",
     name: "Lead One",
     worstStatus: "on-track",
+    markedCount: 0,
     currentCount: 2,
     nextCount: 1,
     riskCount: 0,

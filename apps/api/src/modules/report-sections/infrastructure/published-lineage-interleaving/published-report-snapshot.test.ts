@@ -56,6 +56,17 @@ function makeCoOwnedProductSections(): ReportSectionReadModel[] {
           stageSet: CO_OWNED_STAGE_SET,
         },
       ],
+      risks: [
+        {
+          id: "66666666-6666-4666-8666-666666666666",
+          projectId: OWNED_PRODUCT,
+          risk: "Vendor outage",
+          impact: "High",
+          mitigation: "Failover",
+          severity: "blocked",
+          stageNames: [SECOND_STAGE.stageName],
+        },
+      ],
     }),
   ];
 }
@@ -139,15 +150,15 @@ describe("published portfolio display membership", () => {
       {
         productId: OWNED_PRODUCT,
         productName: "CRM Portal",
-        worstStatus: "yellow",
+        worstStatus: "green",
         stageCount: 1,
         leadIds: [SECOND_AUTHOR_ID],
         leadNames: ["Bob Lead"],
       },
     ]);
     expect(computePortfolioOverviewFromReadSections(sections).totals).toEqual({
-      green: 0,
-      yellow: 1,
+      green: 1,
+      yellow: 0,
       red: 0,
     });
   });
@@ -217,8 +228,7 @@ describe("buildEscalationsFromReadSections", () => {
       }),
     ]);
 
-    expect(escalations[0]?.type).toBe("blocked");
-    expect(escalations[0]?.stageName).toBe("Development");
+    expect(escalations[0]).toMatchObject({ type: "blocked", stageName: "Development" });
   });
 
   it("a blocked-severity risk yields ONE escalation, never also unresolved_risk", () => {
@@ -289,17 +299,24 @@ describe("buildEscalationsFromReadSections", () => {
   });
 });
 
-// Co-owned red products appear once per co-owner section; dedupe to ONE at_risk
+// A co-owned product marked red gives one mark signal, not one per co-owner
 // per projectId. Per-record blocked/unresolved_risk stay untouched.
-describe("buildEscalationsFromReadSections — flagged-red dedupe", () => {
+describe("buildEscalationsFromReadSections — one mark signal per product", () => {
   const SECOND_SECTION_ID = "3b334e9c-d5c3-484d-9b8c-26fdd63206d8";
 
   function coOwnedRedSections(): ReportSectionReadModel[] {
     const redProject = {
       projectId: OWNED_PRODUCT,
       projectName: "CRM Portal",
-      trafficLight: "red" as const,
-      ownedStages: [],
+      trafficLight: "green" as const,
+      ownedStages: [
+        {
+          stageId: "55555555-5555-4555-8555-555555555555",
+          stageName: "Design",
+          sortOrder: 1,
+          status: "red" as const,
+        },
+      ],
     };
     return [
       makeSection({
@@ -355,22 +372,22 @@ describe("buildEscalationsFromReadSections — flagged-red dedupe", () => {
     ];
   }
 
-  it("collapses a co-owned flagged-red product to a single at_risk escalation", () => {
-    const atRisk = buildEscalationsFromReadSections(coOwnedRedSections()).filter(
-      (e) => e.type === "at_risk",
+  it("collapses a co-owned product marked red to a single mark signal", () => {
+    const marks = buildEscalationsFromReadSections(coOwnedRedSections()).filter(
+      (e) => e.type === "unbacked_mark",
     );
 
-    expect(atRisk).toHaveLength(1);
-    expect(atRisk[0]).toMatchObject({ productName: "CRM Portal" });
-    // leadName is non-nullable and deterministically the first contributor.
-    expect(atRisk[0]?.leadName).toBe("Alice Lead");
+    // leadName is deterministically the first contributor.
+    expect(marks).toMatchObject([
+      { productName: "CRM Portal", leadName: "Alice Lead", mark: "red" },
+    ]);
   });
 
   it("does not dedupe per-record blocked or unresolved risks", () => {
     const escalations = buildEscalationsFromReadSections(coOwnedRedSections());
 
     // Each lead's own blocked-severity risk and at-risk risk stays a distinct
-    // row — only the product-level flagged-red signal collapses.
+    // row — only the product-level mark signal collapses.
     expect(escalations.filter((e) => e.type === "blocked").map((e) => e.description)).toEqual([
       "Alice blocker",
       "Bob blocker",
@@ -380,13 +397,13 @@ describe("buildEscalationsFromReadSections — flagged-red dedupe", () => {
     ).toEqual(["Alice risk", "Bob risk"]);
   });
 
-  it("emits one flagged-red per product on each independent call", () => {
+  it("emits one mark signal per product on each independent call", () => {
     // A second invocation on the same read model must yield the same single
     // escalation, with no leaked dedupe state across calls.
     const first = buildEscalationsFromReadSections(coOwnedRedSections());
     const second = buildEscalationsFromReadSections(coOwnedRedSections());
 
-    expect(first.filter((e) => e.type === "at_risk")).toHaveLength(1);
+    expect(first.filter((e) => e.type === "unbacked_mark")).toHaveLength(1);
     expect(second).toEqual(first);
   });
 });

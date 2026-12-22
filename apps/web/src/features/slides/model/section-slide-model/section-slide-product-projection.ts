@@ -1,14 +1,9 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { aggregateTrafficLight } from "@weeklyreport/shared";
+import { deriveStageStatus, productStatusIn } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
-import { deriveEffectiveStageStatus } from "../../../../shared/lib/status/stage-status";
-import {
-  riskCoversStage,
-  stageStatusToTraffic,
-  trafficToStageStatus,
-} from "../../../report-sections";
-import type { SlideProduct, SlideStage, SlideStageStatus } from "../section-slide-contracts";
+import { riskCoversStage } from "../../../report-sections";
+import type { SlideProduct, SlideStage } from "../section-slide-contracts";
 import { buildCrossProductSlide, itemDisplayText } from "../section-slide-cross-product";
 import { nonEmpty, unique } from "../section-slide-model-helpers";
 
@@ -58,17 +53,6 @@ function decisionTexts(
     .map((decision) => decision.text.trim());
 }
 
-function floorSlideStageStatus(
-  status: SlideStageStatus,
-  projectRisks: readonly ReportSectionReadModel["risks"][number][],
-  stageName: string,
-): SlideStageStatus {
-  const covering = projectRisks.filter(
-    (risk) => nonEmpty(risk.risk) && riskCoversStage(risk, stageName),
-  );
-  return stageStatusToTraffic(deriveEffectiveStageStatus(trafficToStageStatus(status), covering));
-}
-
 function priorityRanks(
   section: ReportSectionReadModel,
   projectId: string,
@@ -88,7 +72,7 @@ function recordSlices(
   section: ReportSectionReadModel,
   projectId: string,
   locale: AppLocale,
-): Omit<SlideProduct, "id" | "name" | "status" | "stages"> {
+): Omit<SlideProduct, "id" | "name" | "status" | "unbackedMark" | "stages"> {
   return {
     currentItems: itemTexts(
       section,
@@ -115,19 +99,25 @@ function buildProductSlide(
   section: ReportSectionReadModel,
   project: SectionProject,
   locale: AppLocale,
+  known: Pick<SlideProduct, "status" | "unbackedMark"> | undefined,
 ): SlideProduct {
-  const projectRisks = section.risks.filter((risk) => risk.projectId === project.projectId);
+  const projectRisks = section.risks.filter(
+    (risk) => risk.projectId === project.projectId && nonEmpty(risk.risk),
+  );
   const stages: SlideStage[] = [...project.ownedStages]
     .sort((left, right) => left.sortOrder - right.sortOrder)
     .map((stage) => ({
       id: stage.stageId,
       name: stage.stageName,
-      status: floorSlideStageStatus(stage.status ?? null, projectRisks, stage.stageName),
+      status: deriveStageStatus(
+        stage.status,
+        projectRisks.filter((risk) => riskCoversStage(risk, stage.stageName)),
+      ),
     }));
   return {
     id: project.projectId,
     name: project.projectName,
-    status: aggregateTrafficLight(stages.map((stage) => stage.status)),
+    ...(known ?? productStatusIn(section, project)),
     stages,
     ...recordSlices(section, project.projectId, locale),
   };
@@ -149,6 +139,7 @@ function buildSectionRecordSummary(
 export function buildSectionProductProjection(
   section: ReportSectionReadModel,
   locale: AppLocale = "en",
+  productStatus?: Pick<SlideProduct, "status" | "unbackedMark">,
 ): SectionProductProjection {
   const projectRows = section.projects.filter(
     (project, index, rows) =>
@@ -156,7 +147,9 @@ export function buildSectionProductProjection(
   );
   const projectIds = new Set(projectRows.map((project) => project.projectId));
   const crossProduct = buildCrossProductSlide(section, projectIds, locale);
-  const productSlides = projectRows.map((project) => buildProductSlide(section, project, locale));
+  const productSlides = projectRows.map((project) =>
+    buildProductSlide(section, project, locale, productStatus),
+  );
   return {
     ...buildSectionRecordSummary(section, locale),
     products: unique(projectRows.map((project) => project.projectName)),

@@ -73,6 +73,7 @@ function PortfolioOverviewGrid({
 
 export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.Element {
   const t = useTranslations("headReports");
+  const tc = useTranslations("common");
   const isLead = props.scope === "lead";
   // Both row kinds arrive in display order from the mapper.
   const products = isLead ? [] : props.products;
@@ -83,6 +84,9 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
   const countBadge = isLead
     ? t("portfolio.countReporters", { count })
     : t("portfolio.countProducts", { count });
+  const marked = isLead
+    ? leads.reduce((sum, lead) => sum + lead.markedCount, 0)
+    : products.filter((product) => product.unbackedMark !== undefined).length;
   const subtitle = isLead ? t("portfolio.subtitleLead") : t("portfolio.subtitleProduct");
 
   return (
@@ -105,6 +109,11 @@ export function PortfolioOverviewTable(props: PortfolioOverviewTableProps): JSX.
           <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">
             {subtitle}
           </span>
+          {marked > 0 ? (
+            <span className="mt-0.5 block text-xs font-medium text-[var(--color-foreground)]">
+              {tc("statuses.markedCount", { count: marked })}
+            </span>
+          ) : null}
         </div>
       </div>
 

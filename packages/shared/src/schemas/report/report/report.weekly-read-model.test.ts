@@ -231,13 +231,12 @@ describe("escalationSchema", () => {
     ).toBe(false);
   });
 
-  it("accepts a product-level at-risk escalation without a stage", () => {
-    expect(
-      escalationSchema.safeParse({
-        ...validEscalation({ type: "at_risk" }),
-        stageName: null,
-      }).success,
-    ).toBe(true);
+  it("accepts a red or yellow mark without a risk and no other color", () => {
+    const { stageName: _stage, description: _text, ...product } = validEscalation();
+    const parse = (mark: string) =>
+      escalationSchema.safeParse({ ...product, type: "unbacked_mark", mark }).success;
+
+    expect([parse("red"), parse("yellow"), parse("green")]).toEqual([true, true, false]);
   });
 
   it.each(["blocked", "unresolved_risk"] as const)(

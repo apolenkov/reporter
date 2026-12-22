@@ -1,6 +1,11 @@
-import { deriveEffectiveStageStatus } from "../../../../shared/lib/status/stage-status";
+import { deriveStageStatus } from "@weeklyreport/shared";
+
 import { hasCompleteRiskDetails } from "../alarms/risk-completeness";
 import { riskCoversStage } from "../stage-ownership/stage-tags";
+import {
+  stageStatusToTraffic,
+  trafficToStageStatus,
+} from "../status-overview-next-step/traffic-light";
 import type { Product, RiskEntry } from "../status-overview-next-step/types";
 
 // Non-empty complete risks whose selected stages cover this stage. A risk
@@ -30,7 +35,9 @@ export function applyRiskSeverityFloor(
     stages: product.stages.map((stage) => {
       if (stage.ownership !== "mine") return stage;
       const covering = coveringRisksForStage(risks, product.id, stage.stageName);
-      const floored = deriveEffectiveStageStatus(stage.status, covering);
+      const floored = trafficToStageStatus(
+        deriveStageStatus(stageStatusToTraffic(stage.status), covering),
+      );
       return floored === stage.status ? stage : { ...stage, status: floored };
     }),
   }));

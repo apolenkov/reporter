@@ -57,13 +57,13 @@ export const makeSection = (over: ReportSectionFixture = {}): ReportSectionReadM
       {
         projectId: "p1",
         projectName: "Core Product",
-        trafficLight: "green",
+        trafficLight: null,
         ownedStages: [],
       },
       {
         projectId: "p2",
         projectName: "Data Portal",
-        trafficLight: "yellow",
+        trafficLight: null,
         ownedStages: [],
       },
     ],

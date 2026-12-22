@@ -23,7 +23,9 @@
     "onTrack": "On track",
     "noStatus": "No status",
     "blockers": "Blockers",
-    "redWithoutBlocker": "Flagged red with no blocker record."
+    "markedRed": "Marked red, no blocker recorded",
+    "markedYellow": "Marked yellow, no risk recorded",
+    "markedCount": "Marked without a risk: {count}"
   },
   "progress": {
     "planned": "Planned",

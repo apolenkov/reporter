@@ -16,12 +16,14 @@ describe("StatusOverview", () => {
       blocked: 1,
       atRisk: 0,
       missing: 0,
+      marked: 0,
       units: [
         {
           key: "activity:activity-1",
           name: "Incident duty",
           kind: "activity",
           status: "blocked",
+          unbackedMark: null,
           historical: false,
           stages: [],
           missingStages: [],

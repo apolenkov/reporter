@@ -227,7 +227,7 @@ describe("section slide utilities", () => {
 
   it("collapses a persisted red stage with no covering risk to green, and a red stage with an at-risk-only risk to yellow", () => {
     // The slide derives status from risks via the shared
-    // deriveEffectiveStageStatus, exactly like the card — so it collapses an
+    // deriveStageStatus, exactly like the card — so it collapses an
     // unbacked persisted severity DOWN instead of only flooring up. Build is
     // persisted green here so the at-risk risk floors it to yellow; Discovery is
     // persisted yellow with no covering risk so it collapses to green.

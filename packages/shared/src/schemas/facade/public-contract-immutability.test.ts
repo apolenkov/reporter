@@ -95,6 +95,7 @@ describe("public contract immutability", () => {
       reopened: false,
       publishedByName: "Head",
       trafficLights: { green: 1, yellow: 0, red: 0, empty: 0 },
+      markedWithoutRiskCount: 0,
       itemCount: 1,
       riskCount: 0,
       decisionCount: 0,

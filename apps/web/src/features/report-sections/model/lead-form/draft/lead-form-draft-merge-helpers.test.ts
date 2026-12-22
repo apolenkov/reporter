@@ -274,7 +274,8 @@ describe("lead form draft merge helpers", () => {
       status: "yellow",
     });
 
-    expect(productResult.projects[0]?.trafficLight).toBe("red");
+    // The at-risk risk of the fixture gives the product status, not the red mark.
+    expect(productResult.projects[0]?.trafficLight).toBe("yellow");
     expect(productResult.projects[0]?.ownedStages).toEqual([
       expect.objectContaining({ stageName: "Development", status: "red" }),
       expect.objectContaining({ stageName: "Testing", status: "green" }),
@@ -309,7 +310,7 @@ describe("lead form draft merge helpers", () => {
 });
 
 describe("unrelated product status merge", () => {
-  it("preserves an all-null owned-stage fallback while another product changes, but explicit clear remains null", () => {
+  it("sends no status for a product without marks, whatever was stored before", () => {
     const fixture = makeDraftMergeSection();
     const first = fixture.projects[0];
     if (!first) throw new Error("fixture product missing");
@@ -349,7 +350,7 @@ describe("unrelated product status merge", () => {
     const merged = mergeProductDraft(section, changed);
     expect(merged.projects[0]?.trafficLight).toBe("yellow");
     expect(sectionToDraftPayload(merged).projectStatuses).toEqual([
-      { projectId: PROJECT_ID, status: "yellow" },
+      { projectId: PROJECT_ID, status: undefined },
       { projectId: secondId, status: undefined },
     ]);
     expect(merged.projects[1]?.trafficLight).toBeNull();

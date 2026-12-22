@@ -9,6 +9,7 @@ import {
   fullProjectStatus,
   fullRisk,
   OWNED_PROJECT,
+  STAGE_ID,
 } from "../tests/report-sections-prisma-harness.js";
 import { decodeMyHistoryCursor, queryMyHistoryPage } from "./report-sections.my-history-query.js";
 
@@ -115,9 +116,21 @@ describe("queryMyHistoryPage", () => {
     expect(transactionOptions).toEqual({ isolationLevel: "RepeatableRead" });
   });
 
-  it("counts a live product's traffic light after the covering-risk floor, as the report does", async () => {
+  it("counts a live product by the status rule, as the report does", async () => {
     const at = new Date("2026-04-14T12:00:00Z");
-    const greenStatus = [fullProjectStatus({ projectId: OWNED_PROJECT, status: "green" })];
+    // The stored product status is red throughout: an earlier blocker left it.
+    const stored = [fullProjectStatus({ projectId: OWNED_PROJECT, status: "red" })];
+    const marked = (status: "green" | "red") => [
+      {
+        id: "stage-mark",
+        reportSectionId: sectionId,
+        projectId: OWNED_PROJECT,
+        stageId: STAGE_ID,
+        status,
+        createdAt: at,
+        updatedAt: at,
+      },
+    ];
     const blockedRisk = fullRisk({
       projectId: OWNED_PROJECT,
       severity: "blocked",
@@ -134,32 +147,30 @@ describe("queryMyHistoryPage", () => {
           Promise.resolve(operation(client)),
       } as never;
     };
-    const lights = async (overrides: Partial<FabricatedRow>) => {
+    const entryOf = async (overrides: Partial<FabricatedRow>) => {
       const result = await queryMyHistoryPage(
-        prismaFor([liveRow(sectionId, at, at, overrides)]),
+        prismaFor([liveRow(sectionId, at, at, { projectStatuses: stored, ...overrides })]),
         authorId,
         { limit: 20 },
       );
-      return result.items[0]?.trafficLights;
+      const entry = result.items[0];
+      return { lights: entry?.trafficLights, marked: entry?.markedWithoutRiskCount };
     };
 
-    expect(await lights({ projectStatuses: greenStatus })).toEqual({
-      green: 1,
-      yellow: 0,
-      red: 0,
-      empty: 0,
+    const none = { green: 0, yellow: 0, red: 0, empty: 0 };
+    expect(await entryOf({ stageStatuses: marked("green") })).toEqual({
+      lights: { ...none, green: 1 },
+      marked: 0,
     });
-    expect(await lights({ projectStatuses: greenStatus, risks: [blockedRisk] })).toEqual({
-      green: 0,
-      yellow: 0,
-      red: 1,
-      empty: 0,
+    expect(await entryOf({ stageStatuses: marked("red") })).toEqual({
+      lights: { ...none, green: 1 },
+      marked: 1,
     });
-    expect(
-      await lights({
-        projectStatuses: [fullProjectStatus({ projectId: OWNED_PROJECT, status: null })],
-      }),
-    ).toEqual({ green: 0, yellow: 0, red: 0, empty: 1 });
+    expect(await entryOf({ stageStatuses: marked("green"), risks: [blockedRisk] })).toEqual({
+      lights: { ...none, red: 1 },
+      marked: 0,
+    });
+    expect(await entryOf({})).toEqual({ lights: { ...none, empty: 1 }, marked: 0 });
   });
 
   it("flags a live section of a reopened period as reopened", async () => {

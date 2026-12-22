@@ -85,6 +85,8 @@ const historyTotalsSchema = z.object({
       empty: z.number().int().min(0),
     })
     .readonly(),
+  // Products marked red or yellow without a risk; part of no status count.
+  markedWithoutRiskCount: z.number().int().min(0),
   itemCount: z.number().int().min(0),
   riskCount: z.number().int().min(0),
   decisionCount: z.number().int().min(0),

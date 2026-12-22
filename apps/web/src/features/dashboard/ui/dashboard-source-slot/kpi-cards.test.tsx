@@ -19,6 +19,7 @@ const baseData: KpiData = {
   blockedCount: 2,
   atRiskCount: 1,
   issueProductCount: 2,
+  markedProductCount: 0,
   includesDrafts: true,
   decisionCount: 4,
 };
@@ -117,5 +118,12 @@ describe("KpiCards — a11y regression", () => {
     expect(ring.style.background).toContain("0% 0%");
     expect(ring.style.background).not.toContain("NaN");
     expect(container.textContent).not.toContain("NaN");
+  });
+
+  it("states marks without a risk as their own number, also to a screen reader", () => {
+    render(<KpiCards data={{ ...baseData, markedProductCount: 2 }} />);
+
+    expect(screen.getByText("Marked without a risk: 2")).toBeVisible();
+    expect(screen.getByRole("region", { name: /Marked without a risk: 2$/ })).toBeVisible();
   });
 });

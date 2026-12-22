@@ -141,7 +141,7 @@ describe("buildPortfolioProductsFromSnapshotSections — own-risk floor", () => 
     expect(products[0]?.worstStatus).toBe("yellow");
   });
 
-  it("1.4 keeps red when a stage is already red and the own risk is milder", () => {
+  it("1.4 follows the milder own risk when the stage is marked red", () => {
     const products = buildPortfolioProductsFromSnapshotSections([
       makeSection({
         projects: [
@@ -173,7 +173,7 @@ describe("buildPortfolioProductsFromSnapshotSections — own-risk floor", () => 
       }),
     ]);
 
-    expect(products[0]?.worstStatus).toBe("red");
+    expect(products[0]?.worstStatus).toBe("yellow");
   });
 
   it("1.5 scopes a blocked own risk to its own product only", () => {
@@ -224,15 +224,14 @@ describe("buildPortfolioProductsFromSnapshotSections — own-risk floor", () => 
     const productA = products.find((p) => p.productId === OWNED_PRODUCT);
     const productB = products.find((p) => p.productId === SECOND_PRODUCT);
     expect(productA?.worstStatus).toBe("red");
-    expect(productB?.worstStatus).toBe("green");
+    expect(productB?.worstStatus).toBeNull();
   });
 });
 
-// Once the risk floor turns an owned stage red, `buildEscalationsFromReadSections`
-// fires an `at_risk` "flagged red" escalation off the effective status, alongside
-// the per-risk `blocked` escalation. Pin both so the pair stays deliberate.
-describe("buildEscalationsFromReadSections — own-risk floor side effect", () => {
-  it("emits at_risk + blocked for a blocked own risk on the owned stage", () => {
+// A status raised by a recorded risk is already explained: only the risk
+// escalates, with no second signal for the product.
+describe("buildEscalationsFromReadSections — a status its risk explains", () => {
+  it("emits only blocked for a blocked own risk on the owned stage", () => {
     const escalations = buildEscalationsFromReadSections([
       makeSection({
         projects: [
@@ -264,16 +263,10 @@ describe("buildEscalationsFromReadSections — own-risk floor side effect", () =
       }),
     ]);
 
-    expect(escalations.filter((e) => e.type === "at_risk")).toMatchObject([
-      { productName: "CRM Portal", stageName: null },
-    ]);
-    // Blocked-severity risk escalates as `blocked`.
-    expect(escalations.filter((e) => e.type === "blocked")).toMatchObject([
-      { productName: "CRM Portal" },
-    ]);
+    expect(escalations).toMatchObject([{ type: "blocked", productName: "CRM Portal" }]);
   });
 
-  it("does NOT fire at_risk when the product has no owned stages", () => {
+  it("gives no mark signal when the product has no owned stages", () => {
     const escalations = buildEscalationsFromReadSections([
       makeSection({
         risks: [
@@ -290,7 +283,7 @@ describe("buildEscalationsFromReadSections — own-risk floor side effect", () =
       }),
     ]);
 
-    expect(escalations.filter((e) => e.type === "at_risk")).toHaveLength(0);
+    expect(escalations.filter((e) => e.type === "unbacked_mark")).toHaveLength(0);
   });
 });
 

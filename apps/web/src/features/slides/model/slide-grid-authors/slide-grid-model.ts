@@ -1,4 +1,4 @@
-import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import type { ReportSectionReadModel, UnbackedMark } from "@weeklyreport/shared";
 import { aggregateTrafficLight } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
@@ -56,6 +56,7 @@ export interface SlideGridInput {
   readonly section: ReportSectionReadModel;
   // Optional server/model-computed risk floors for product statuses.
   readonly productStatuses?: ReadonlyMap<string, SlideTrafficStatus>;
+  readonly productMarks?: ReadonlyMap<string, UnbackedMark | null>;
   // Everyone-mode rows retain co-owner identity; they are never anonymized.
   readonly foreign?: readonly CrossAuthorContentRow[];
   // Mine already names the selected owner in the slide header.
@@ -182,6 +183,7 @@ export function buildSlideGridModel(input: SlideGridInput): SlideGridModel {
     realProducts,
     subsectionsByProduct,
     productStatuses,
+    productMarks: input.productMarks,
     sharedCardId: SHARED_CARD_ID,
     sharedCardName: resolvedSharedCardName,
   });

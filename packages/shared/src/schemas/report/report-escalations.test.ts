@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { statusRuleProductId, statusRuleSection } from "../../test-utils.js";
 import { reportSectionReadModelSchema } from "../report-sections/record-omission-disclosure/section.schema.js";
 import { buildEscalationsFromReadSections } from "./report-escalations.js";
 
@@ -79,11 +80,6 @@ describe("buildEscalationsFromReadSections", () => {
         description: "First blocker",
       }),
       expect.objectContaining({
-        type: "at_risk",
-        productId: FIRST_PRODUCT_ID,
-        authorId: FIRST_AUTHOR_ID,
-      }),
-      expect.objectContaining({
         type: "unresolved_risk",
         productId: SECOND_PRODUCT_ID,
         authorId: SECOND_AUTHOR_ID,
@@ -92,23 +88,7 @@ describe("buildEscalationsFromReadSections", () => {
     ]);
   });
 
-  it("leaves the wording of a red product roll-up to the reading surface", () => {
-    const rollUp = buildEscalationsFromReadSections([
-      section({
-        reportSectionId: FIRST_SECTION_ID,
-        authorId: FIRST_AUTHOR_ID,
-        projectId: FIRST_PRODUCT_ID,
-        trafficLight: "red",
-        risk: "First blocker",
-        severity: "blocked",
-      }),
-    ]).find(({ type }) => type === "at_risk");
-
-    expect(rollUp).toBeDefined();
-    expect(rollUp).not.toHaveProperty("description");
-  });
-
-  it("deduplicates a shared red product while retaining each lead's blocker", () => {
+  it("retains each lead's blocker of a shared red product", () => {
     const sections = [
       section({
         reportSectionId: FIRST_SECTION_ID,
@@ -139,11 +119,6 @@ describe("buildEscalationsFromReadSections", () => {
         description: "First blocker",
       }),
       expect.objectContaining({
-        type: "at_risk",
-        productId: FIRST_PRODUCT_ID,
-        authorId: FIRST_AUTHOR_ID,
-      }),
-      expect.objectContaining({
         type: "blocked",
         productId: FIRST_PRODUCT_ID,
         authorId: SECOND_AUTHOR_ID,
@@ -151,5 +126,42 @@ describe("buildEscalationsFromReadSections", () => {
       }),
     ]);
     expect(sections).toEqual(before);
+  });
+
+  it("gives one signal per product marked without a risk, after the recorded risks", () => {
+    const own = statusRuleSection();
+    const marksOf = (sections: readonly (typeof own)[]) =>
+      buildEscalationsFromReadSections(sections).filter(({ type }) => type === "unbacked_mark");
+    const coOwner = {
+      ...own,
+      reportSectionId: SECOND_SECTION_ID,
+      authorId: SECOND_AUTHOR_ID,
+      risks: [],
+      projects: own.projects.slice(1, 2).map((project) => ({
+        ...project,
+        ownedStages: project.ownedStages.map((stage) => ({ ...stage, status: "red" as const })),
+      })),
+    };
+
+    expect(marksOf([own])).toEqual([
+      expect.objectContaining({ productId: statusRuleProductId(0), mark: "red" }),
+      expect.objectContaining({ productId: statusRuleProductId(1), mark: "yellow" }),
+    ]);
+    expect(marksOf([own, coOwner])).toEqual([
+      expect.objectContaining({ productId: statusRuleProductId(0), mark: "red" }),
+      expect.objectContaining({
+        productId: statusRuleProductId(1),
+        mark: "red",
+        authorId: SECOND_AUTHOR_ID,
+      }),
+    ]);
+    expect(buildEscalationsFromReadSections([own]).map(({ type }) => type)).toEqual([
+      "blocked",
+      "blocked",
+      "blocked",
+      "unresolved_risk",
+      "unbacked_mark",
+      "unbacked_mark",
+    ]);
   });
 });

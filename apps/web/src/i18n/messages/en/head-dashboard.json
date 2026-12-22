@@ -68,9 +68,7 @@
   },
   "escalations": {
     "title": "Blocked & At Risk",
-    "issueCount": "{count, plural, one {# issue} other {# issues}}",
-    "flaggedRed": "Flagged red",
-    "flaggedStage": "Flagged"
+    "issueCount": "{count, plural, one {# issue} other {# issues}}"
   },
   "queue": {
     "title": "Period Summary",

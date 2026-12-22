@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { WeeklyPortfolioProduct } from "../../../features/report-sections";
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
+import { unbackedMarkText } from "../../../shared/lib/format/unbacked-mark";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import {
   BORDER_LIGHT,
@@ -82,6 +83,11 @@ function PrintPortfolioRow({
         >
           {statusLabel(product.status, "print", locale)}
         </span>
+        {product.unbackedMark ? (
+          <span style={{ display: "block", marginTop: "2px", fontSize: "9px" }}>
+            {unbackedMarkText(product.unbackedMark, locale)}
+          </span>
+        ) : null}
       </td>
       <td
         style={{

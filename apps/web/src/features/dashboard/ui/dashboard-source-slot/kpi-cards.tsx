@@ -109,11 +109,21 @@ function RisksCard({
 }: {
   readonly data: Pick<
     KpiData,
-    "blockedCount" | "atRiskCount" | "issueProductCount" | "includesDrafts" | "decisionCount"
+    | "blockedCount"
+    | "atRiskCount"
+    | "issueProductCount"
+    | "markedProductCount"
+    | "includesDrafts"
+    | "decisionCount"
   >;
 }) {
   const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
   const { blockedCount, atRiskCount, issueProductCount, includesDrafts, decisionCount } = data;
+  const marked =
+    data.markedProductCount > 0
+      ? tc("statuses.markedCount", { count: data.markedProductCount })
+      : null;
   const scope = t(includesDrafts ? "kpi.issueScopeWithDrafts" : "kpi.issueScope", {
     issues: blockedCount + atRiskCount,
     products: issueProductCount,
@@ -122,12 +132,17 @@ function RisksCard({
     <section
       className={RISKS_CARD_CLASS}
       style={{ borderLeft: "3px solid var(--color-destructive)" }}
-      aria-label={t("kpi.risksAria", {
-        blocked: blockedCount,
-        atRisk: atRiskCount,
-        decisions: decisionCount,
-        scope,
-      })}
+      aria-label={[
+        t("kpi.risksAria", {
+          blocked: blockedCount,
+          atRisk: atRiskCount,
+          decisions: decisionCount,
+          scope,
+        }),
+        marked,
+      ]
+        .filter(Boolean)
+        .join(". ")}
     >
       <div className="min-w-0">
         <p className={KPI_CAPTION_CLASS}>{t("kpi.risksAndBlockers")}</p>
@@ -149,6 +164,9 @@ function RisksCard({
           />
         </div>
         <p className="mt-0.5 text-xs text-[var(--color-muted-foreground)]">{scope}</p>
+        {marked ? (
+          <p className="mt-0.5 text-xs font-medium text-[var(--color-foreground)]">{marked}</p>
+        ) : null}
       </div>
     </section>
   );

@@ -5,7 +5,7 @@ import type {
   SubmissionDashboardRow,
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
-import { shortNameFromName } from "@weeklyreport/shared";
+import { productStatusIn, shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
 import { toIsoDateString } from "../../../shared/lib/format/format-date";
@@ -27,6 +27,14 @@ interface BuildLeadInfosArgs {
   readonly now: Date;
   readonly currentUserId?: string | undefined;
   readonly locale?: AppLocale | undefined;
+}
+
+// Own products marked red or yellow without a risk; no status counts them.
+function markedCount(section: ReportSectionReadModel | undefined): number {
+  if (section === undefined) return 0;
+  return section.projects.filter(
+    (product) => productStatusIn(section, product).unbackedMark !== null,
+  ).length;
 }
 
 function sectionIdentity(
@@ -73,7 +81,7 @@ function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): 
     ...sectionIdentity(state.section, state.activity),
     reviews: state.reviews,
     ...state.review,
-    attentionLabel: attentionLabel(state.trafficLights, context.locale),
+    attentionLabel: attentionLabel(state.trafficLights, context.locale, markedCount(state.section)),
     reminderRuleId: context.weeklyReport.activeDeadlineReminderRuleId,
     actions: leadActions(state),
     priority: queuePriority(state.review.reviewState, state.canReview, state.isStale, state.status),

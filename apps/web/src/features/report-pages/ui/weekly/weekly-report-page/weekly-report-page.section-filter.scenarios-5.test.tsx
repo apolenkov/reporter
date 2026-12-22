@@ -46,9 +46,9 @@ import {
   draftSection,
   submittedSection,
 } from "./weekly-report-page.section-filter.test-support";
-describe("WeeklyReportPage — red-only draft co-owner delivery — 1", () => {
+describe("WeeklyReportPage — mark-only draft co-owner delivery — 1", () => {
   it.each(["submitted-first", "draft-first"] as const)(
-    "reveals draft own red panel without copying global attention, %s",
+    "reveals each author's own marked panel, %s",
     async (order) => {
       const submitted = {
         ...submittedSection(),
@@ -56,7 +56,15 @@ describe("WeeklyReportPage — red-only draft co-owner delivery — 1", () => {
           {
             projectId: PRODUCT_ID_A,
             projectName: "Shared red product",
-            trafficLight: "red" as const,
+            trafficLight: "green" as const,
+            ownedStages: [
+              {
+                stageId: "77777777-7777-4777-8777-777777777771",
+                stageName: "Development",
+                sortOrder: 1,
+                status: "red" as const,
+              },
+            ],
           },
         ],
       };
@@ -67,7 +75,15 @@ describe("WeeklyReportPage — red-only draft co-owner delivery — 1", () => {
           {
             projectId: PRODUCT_ID_A,
             projectName: "Shared red product",
-            trafficLight: "red" as const,
+            trafficLight: "green" as const,
+            ownedStages: [
+              {
+                stageId: "77777777-7777-4777-8777-777777777771",
+                stageName: "Development",
+                sortOrder: 1,
+                status: "red" as const,
+              },
+            ],
           },
         ],
       };
@@ -76,7 +92,7 @@ describe("WeeklyReportPage — red-only draft co-owner delivery — 1", () => {
         portfolioOverview: [],
       });
       const escalations = buildEscalationsFromReadSections(data.leadSections);
-      expect(escalations.filter((row) => row.type === "at_risk")).toHaveLength(1);
+      expect(escalations.filter((row) => row.type === "unbacked_mark")).toHaveLength(1);
       renderWeeklyReportPage(
         weeklyReportReadModelSchema.parse({
           ...data,
@@ -102,15 +118,11 @@ describe("WeeklyReportPage — red-only draft co-owner delivery — 1", () => {
       await userEvent
         .setup()
         .click(within(alice).getByRole("button", { name: /shared red product/i }));
-      expect(screen.getAllByText("Flagged red with no blocker record.")).toHaveLength(1);
-      const representative = order === "submitted-first" ? alice : bob;
-      const other = order === "submitted-first" ? bob : alice;
-      expect(
-        within(representative).getByText("Flagged red with no blocker record."),
-      ).toBeInTheDocument();
-      expect(
-        within(other).queryByText("Flagged red with no blocker record."),
-      ).not.toBeInTheDocument();
+      // Each author's own mark is noted once in that author's own panel.
+      for (const panel of [alice, bob]) {
+        expect(within(panel).getAllByText("Marked red, no blocker recorded")).toHaveLength(1);
+      }
+      expect(within(bob).getByText("No updates")).toBeInTheDocument();
     },
   );
 });
