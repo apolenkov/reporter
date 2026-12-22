@@ -18,7 +18,8 @@ The web app SHALL send a reader only the dictionary of the language in use, apar
 ### Requirement: The production build enforces a page weight budget
 
 The web build SHALL fail when a route's client JavaScript or a dictionary exceeds its budget, or when a
-dictionary, or any single text of it, ships with a page or shares a chunk with the other one.
+dictionary, or any single text of two or more words from it, ships with a page or shares a chunk with the
+other one. A one-word text MAY stay undetected, because code legitimately contains such words.
 
 #### Scenario: A route outgrows the budget
 

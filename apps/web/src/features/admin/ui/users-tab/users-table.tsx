@@ -127,7 +127,7 @@ function UserRow({
 }: UserRowProps) {
   const t = useTranslations("adminCore");
   return (
-    <tr className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-3 border-b border-[var(--color-border)] py-3 last:border-0 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
+    <tr className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,40%)),1fr))] gap-x-3 border-b border-[var(--color-border)] py-3 last:border-0 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
       <td className={`${USER_CELL_CLASS} col-span-full font-medium text-[var(--color-foreground)]`}>
         <span className="flex flex-wrap items-center gap-2 break-words">
           {shortName(user)}
