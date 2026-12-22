@@ -86,6 +86,9 @@ overrides:
   # and jsdom both resolve it in the same major, so floor at the patched release.
   parse5: ">=8.1.1 <9"
   fast-uri: ">=4.2.3 <5"
+  # GHSA-mc5p-3gj7-h877 (high): es-toolkit 1.26.0-1.53.0. Reached only through
+  # commitlint, which stays on the same major; floor at the patched release.
+  es-toolkit: ">=1.53.1 <2"
   # @nestjs/platform-express 12.2.0 (the current release) pins multer 2.4.0
   # exactly, which carries GHSA-q7qp-rjg7-q26m; the patched 2.5.0 belongs to the
   # same major. Temporarily, until the platform adapter ships a fixed pin, floor
