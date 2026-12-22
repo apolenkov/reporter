@@ -235,7 +235,7 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
         )}
       </div>
 
-      <p className="mt-3 line-clamp-3 text-[13px] leading-5 text-[var(--color-muted-foreground)]">
+      <p className="mt-3 line-clamp-4 text-[13px] leading-5 text-[var(--color-muted-foreground)]">
         {buildHistorySummary(entry, t, tc)}
       </p>
 
