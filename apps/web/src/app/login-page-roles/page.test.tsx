@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../shared/server/organization/get-org-public", () => ({
@@ -6,6 +7,10 @@ vi.mock("../../shared/server/organization/get-org-public", () => ({
 
 vi.mock("./login-page.client", () => ({
   LoginPageClient: vi.fn(() => null),
+}));
+
+vi.mock("next/font/google", () => ({
+  Literata: () => ({ variable: "font-literata" }),
 }));
 
 import { getOrgPublic } from "../../shared/server/organization/get-org-public";
@@ -20,10 +25,14 @@ describe("LoginPage server boundary", () => {
     };
     vi.mocked(getOrgPublic).mockResolvedValue(organization);
 
-    const element = await LoginPage();
+    const { className, children } = (await LoginPage()).props as {
+      readonly className: string;
+      readonly children: JSX.Element;
+    };
 
     expect(getOrgPublic).toHaveBeenCalledOnce();
-    expect(element.type).toBe(LoginPageClient);
-    expect(element.props).toEqual({ initialOrg: organization });
+    expect(className).toContain("font-literata");
+    expect(children.type).toBe(LoginPageClient);
+    expect(children.props).toEqual({ initialOrg: organization });
   });
 });

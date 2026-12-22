@@ -8,7 +8,7 @@ import { useTranslations } from "../../../i18n/provider";
 export function PulseMark(): JSX.Element {
   const t = useTranslations("site");
   return (
-    <div className="pulse-mark" role="img" aria-label={t("brand.name")}>
+    <div className="pulse-mark font-display" role="img" aria-label={t("brand.name")}>
       <span className="pulse-word" aria-hidden="true">
         {t("brand.word")}
       </span>

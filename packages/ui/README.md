@@ -8,7 +8,7 @@ properties; it is not a separate OKLCH theme package.
 
 - `src/styles/globals.css` imports `src/styles/theme.css` and
   `src/styles/utilities.css`.
-- `theme.css` owns the `@theme` palette, font stacks, radii, layers, entrance
+- `theme.css` owns the `@theme` palette, font stacks, type scale, radii, layers, entrance
   animations, control dimensions, card-surface recipes, and slide constants.
 - `utilities.css` owns the default border color, the field boundary, the focus
   outline and shared `.card-surface`, skeleton, scale, press,
@@ -45,6 +45,10 @@ Tokens are named CSS variables such as `--color-background`, `--color-card`,
 generic `--color-surface`. Use `--color-surface-muted`, `--color-surface-hover`, or
 `--color-surface-empty` according to semantic role. The product currently ships
 one light palette; use `--color-on-dark` only for text on deep brand surfaces.
+
+Text sizes are `text-xs`, `text-compact` (13px), `text-sm`, `text-base`,
+`text-lg`, `text-xl` and `text-2xl`; other sizes produce no CSS. A new step also
+needs an entry in `src/lib/utils.ts`, or `cn` treats it as a text color.
 
 ## Usage
 

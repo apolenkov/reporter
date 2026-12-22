@@ -1,5 +1,8 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// Without this, the 13px theme step looks like a text color and drops the real one.
+const twMerge = extendTailwindMerge({ extend: { theme: { text: ["compact"] } } });
 
 /** Merges class names with last-conflicting Tailwind utility precedence. */
 export function cn(...inputs: ClassValue[]): string {

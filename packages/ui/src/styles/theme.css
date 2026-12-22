@@ -1,7 +1,23 @@
-@theme {
+/* The sign-in page sets the Literata variable below :root, so the utility must
+   name that variable itself. */
+@theme inline {
   --font-display: var(--font-literata), "Times New Roman", serif;
+}
+
+@theme {
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  /* The type scale is Tailwind's xs to 2xl plus one 13px step. A size class
+     outside it produces no CSS. */
+  --text-compact: 0.8125rem;
+  --text-3xl: initial;
+  --text-4xl: initial;
+  --text-5xl: initial;
+  --text-6xl: initial;
+  --text-7xl: initial;
+  --text-8xl: initial;
+  --text-9xl: initial;
   --color-background: #eef1ec;
   --color-foreground: rgb(0 0 0 / 87%);
   --color-muted: #e2e6df;
@@ -16,7 +32,7 @@
   --color-toggle-active: #3f4a44;
   --toolbar-control-h: 2rem;
   --dashboard-action-h: var(--touch-target-min);
-  --dashboard-summary-action-w: 5.5rem;
+  --dashboard-summary-action-w: 6.75rem;
   --dashboard-detail-action-w: 9.25rem;
   --color-skeleton: #d8ddd4;
   --color-success: #d8ece4;
