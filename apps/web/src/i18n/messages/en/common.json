@@ -23,8 +23,8 @@
     "onTrack": "On track",
     "noStatus": "No status",
     "blockers": "Blockers",
-    "markedRed": "Marked red, no blocker recorded",
-    "markedYellow": "Marked yellow, no risk recorded",
+    "markedRed": "Has a red mark without a blocker",
+    "markedYellow": "Has a yellow mark without a risk",
     "markedCount": "Products marked without a risk: {count}"
   },
   "progress": {

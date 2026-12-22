@@ -78,8 +78,8 @@ describe("AccordionHeader button content phrasing conformance (C5025)", () => {
   });
 
   it.each([
-    ["red", "Marked red, no blocker recorded"],
-    ["yellow", "Marked yellow, no risk recorded"],
+    ["red", "Has a red mark without a blocker"],
+    ["yellow", "Has a yellow mark without a risk"],
   ] as const)("says beside the status that a %s mark has no risk", (unbackedMark, note) => {
     render(
       <AccordionHeader

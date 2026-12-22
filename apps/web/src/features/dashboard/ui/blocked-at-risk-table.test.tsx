@@ -157,7 +157,7 @@ describe("BlockedAtRiskTable — grouping by product", () => {
     fireEvent.click(screen.getByRole("button", { name: /blocked & at risk/i }));
 
     expect(screen.getByTestId("product-header-status")).toHaveTextContent("At risk");
-    expect(screen.getByText("Marked red, no blocker recorded")).toBeVisible();
+    expect(screen.getByText("Has a red mark without a blocker")).toBeVisible();
     expect(screen.queryByText("Blocked")).toBeNull();
   });
 
