@@ -66,19 +66,17 @@ pnpm test           # unit-тесты workspace + Prisma, cleanliness и operati
 pnpm build          # production-сборка
 pnpm format         # Prettier по всему дереву
 pnpm spec:check     # строгая проверка всех спецификаций OpenSpec
-pnpm check:push     # быстрый набор по изменённому относительно origin/main
-pnpm check:full     # полный локальный набор перед слиянием и для main
+pnpm check:push     # перед отправкой: статика, секреты, тесты затронутого
+pnpm check:full     # весь набор, один раз на волну перед слиянием
 ```
 
-Перед поставкой один и тот же tree должен пройти:
-`pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` и
-`pnpm spec:check`. Перед слиянием в `main` запускайте `pnpm check:full`: он
-выполняет полный набор (`db:generate`, `format:check`, `lint`, `layers`,
-`copies`, `typecheck`, `test`, `spec:check`, `audit:dependencies`,
-`scan:secrets`). Отправка ветки запускает `pnpm check:push` — быстрый набор по
-изменённому относительно `origin/main`; если изменены lock-файл, конфигурация,
-схема БД или сами проверки либо нет `origin/main`, он печатает причину и
-запускает `pnpm check:full`.
+Перед отправкой Lefthook запускает `pnpm check:push`: статические проверки всего
+репозитория, поиск секретов в новых коммитах и тесты того, что задевает
+изменение. Без сравнения с `origin/main` он запускает весь набор. Один раз на
+волну перед слиянием запускайте `pnpm check:full`: он добавляет все тесты,
+сборку, поиск секретов по истории и аудит зависимостей. В GitHub CI
+(`gh workflow run ci.yml --ref <ветка>`) идёт только то, чему нужны Docker или
+база ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
 
 Корневой `pnpm test` запускает unit-тесты workspace, Prisma-тесты и проверки
 repository cleanliness и operations. Интеграционные тесты API с базой данных в

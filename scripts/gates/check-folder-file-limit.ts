@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// Structure rule from TASK-1389: a folder keeps at most 12 direct TypeScript
+// Structure rule: a folder keeps at most 12 direct TypeScript
 // source files. The folder tree itself is described by project-structure.config.ts;
 // this small gate covers the per-folder limit that the plugin cannot express.
 const MAX_FILES = 12;

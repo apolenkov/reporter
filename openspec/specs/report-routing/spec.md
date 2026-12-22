@@ -7,7 +7,7 @@ every report page carries a stable, bookmarkable path-segment identifier so
 that links, deep-links, and browser history resolve to the correct report.
 
 Consumer surfaces: Next.js routes
-`apps/web/src/app/(app)/lead/report/[reportId]/page.tsx` and
+`apps/web/src/app/(app)/reporter/report/[reportId]/page.tsx` and
 `apps/web/src/app/(app)/head/report/[reportId]/page.tsx`.
 
 ## Requirements

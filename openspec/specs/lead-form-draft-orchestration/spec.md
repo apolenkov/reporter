@@ -8,7 +8,7 @@ Coordinate lead draft state and optimistic-lock versions through one tested hook
 
 ### Requirement: Lead form draft orchestration is isolated behind a tested hook
 
-The lead report form at `/lead/report/[reportId]` MUST keep its server-section
+The lead report form at `/reporter/report/[reportId]` MUST keep its server-section
 draft mirror, stable draft payload, autosave baseline, stale-version conflict
 handler, and optimistic-lock version owner behind a feature-local hook. The
 hook MUST use the existing `sectionToDraftPayload` and `useLeadFormAutosave`
@@ -119,7 +119,7 @@ edits saved.
 
 ### Requirement: Transient editing actions are bound to one report generation
 
-The `/lead/report` editor MUST key quick-add state, loaded context, and modal save callbacks by the current report and section identity. A callback captured for one generation MUST NOT read from or write to another generation.
+The `/reporter/report` editor MUST key quick-add state, loaded context, and modal save callbacks by the current report and section identity. A callback captured for one generation MUST NOT read from or write to another generation.
 
 #### Scenario: Navigation occurs with a quick-add modal open
 

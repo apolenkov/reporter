@@ -139,7 +139,7 @@ the populated draft products of every seeded lead whose edit form is populated.
 
 #### Scenario: Finance lead opens a populated draft preview
 
-- **WHEN** the `full` profile is seeded and the Finance lead opens `/lead/report/:reportId/preview` for the active report
+- **WHEN** the `full` profile is seeded and the Finance lead opens `/reporter/report/:reportId/preview` for the active report
 - **THEN** the preview shows that lead's populated draft products and records
 - **AND** it does not show the no-submissions empty state
 

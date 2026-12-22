@@ -185,22 +185,7 @@ Prisma-клиента, формат, линтеры, слои, копии, ти�
   переменные — ошибка.
 - **Prettier** (`prettier.config.ts`) — форматирование всего (TS/JS/JSON/CSS/YAML/
   Markdown); `pnpm format:check` проверяет результат.
-- **stylelint** (`.stylelintrc.json`) — линт CSS.
-
-Единственный унаследованный список исключений —
-[`eslint-suppressions.json`](../eslint-suppressions.json), только для правил
-`max-lines-per-function` и `max-params`. Его разрешено только сокращать:
-не добавляйте записи или правила и не увеличивайте счётчики. После исправления
-нарушений удалите ненужные исключения, отформатируйте список и повторите проверку:
-
-```bash
-pnpm lint:eslint --prune-suppressions
-pnpm exec prettier --write eslint-suppressions.json
-pnpm lint:eslint
-```
-
-Обычный `pnpm lint:eslint` завершается с ошибкой, если в списке остались ненужные
-исключения.
+- **stylelint** (`.stylelintrc.yml`) — линт CSS.
 
 Правила, о которые легко споткнуться:
 

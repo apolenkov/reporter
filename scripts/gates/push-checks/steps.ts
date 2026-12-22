@@ -32,6 +32,12 @@ export const DB_GENERATE_STEP: CheckStep = {
   phase: 1,
 };
 
+// Named once: the full list and the push list both use them.
+const AUDIT = "audit:dependencies";
+const HISTORY_SCAN = "scan:secrets";
+const TEST = "test";
+const BUILD = "build";
+
 const fullStep = (id: string, script: string): CheckStep => ({
   id,
   command: "pnpm",
@@ -54,8 +60,15 @@ export const FULL_CHECK_STEPS: readonly CheckStep[] = [
   fullStep("copies", "copies"),
   fullStep("typecheck", "typecheck"),
   fullStep("spec:check", "spec:check"),
-  fullStep("audit:dependencies", "audit:dependencies"),
-  fullStep("scan:secrets", "scan:secrets"),
+  fullStep(AUDIT, AUDIT),
+  fullStep(HISTORY_SCAN, HISTORY_SCAN),
   // Tests create temporary source probes, so they run after the read-only checks.
-  { ...fullStep("test", "test"), phase: 3 },
+  { ...fullStep(TEST, TEST), phase: 3 },
+  { ...fullStep(BUILD, BUILD), phase: 4 },
 ];
+
+// A push leaves these to the one full run of a wave: the whole test suite, the build, the history scan and the audit.
+const FULL_RUN_ONLY: ReadonlySet<string> = new Set([AUDIT, HISTORY_SCAN, TEST, BUILD]);
+export const PUSH_STATIC_STEPS: readonly CheckStep[] = FULL_CHECK_STEPS.filter(
+  (step) => !FULL_RUN_ONLY.has(step.id),
+);

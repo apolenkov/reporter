@@ -1,7 +1,7 @@
 # Optional GitLab deployment
 
 The public repository runs checks on [GitHub Actions](adr/0026-github-actions-checks-coverage-and-supply-chain.md)
-on every pull request (light checks) and on manual dispatch (`gh workflow run ci.yml`, full set). The GitLab pipeline below is for a GitLab-hosted installation. Set the release
+on manual dispatch (`gh workflow run ci.yml`: what needs Docker or a database). The GitLab pipeline below is for a GitLab-hosted installation. Set the release
 registry and deployment variables for that installation before use.
 
 Owner decision 2026-10-20, confirmed 2026-10-21: checks run locally;
@@ -23,8 +23,7 @@ do not create pipelines.
 | coverage          | `pnpm test:coverage` in GitHub Actions and on demand.                                                                                                                           |
 | api-integration   | `pnpm test:coverage` runs combined API unit/integration coverage once then Web coverage; `pnpm test:integration` offers integration-only checks.                                |
 | migrate-reset     | `pnpm db:migrate:reset` on demand: guarded reset followed by explicit full seed.                                                                                                |
-| production-build  | No GitLab job. GitHub Actions runs `pnpm build` and builds the four images without pushing; `pnpm build` stays acceptance evidence.                                             |
-| renovate          | Operator-triggered local container command below; no scheduled update job in CI.                                                                                                |
+| production-build  | No GitLab job. GitHub Actions builds the four images without pushing; `pnpm build` runs in `pnpm check:full` and stays acceptance evidence.                                     |
 | build-images      | Local workstation (Mac with OrbStack): `pnpm images:build` builds and pushes `api`, `migrate`, `web`, `backup` tagged with commit SHA.                                          |
 | deploy-production | GitLab, conditional manual production deployment; verifies image existence in registry before mutating the cluster.                                                             |
 
@@ -79,21 +78,6 @@ Coverage thresholds and Vitest JSON reporting remain intact. Use
 JSON; native coverage summaries remain under each app's coverage directory.
 GitHub Actions uploads LCOV and JSON summaries from the coverage job. For a
 local run, preserve logs, coverage reports, and the source SHA.
-
-Renovate remains configured by `renovate.json`. With operator-provided
-RENOVATE_TOKEN in the environment (never print it), run the former pinned image:
-
-```sh
-docker run --rm -e RENOVATE_TOKEN -e RENOVATE_PLATFORM=gitlab \
-  -e RENOVATE_ENDPOINT=https://gitlab.example.com/api/v4 \
-  -e RENOVATE_ONBOARDING=false \
-  -v "$PWD/renovate.json:/usr/src/app/renovate.json:ro" \
-  renovate/renovate:44.155.2@sha256:93e8dc64410276bb44854b4f6fce2306f8fe24c87301d558a920381130b30851 \
-  example/weeklyreport
-```
-
-This creates external dependency MRs and is an explicit operator action, never
-a pre-push side effect. No GitLab project setting or schedule is changed here.
 
 ## Build and deployment
 

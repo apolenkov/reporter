@@ -8,7 +8,7 @@ Preserve lead draft merge, record identity, quick-add, and blocker-routing behav
 
 ### Requirement: Lead form draft merges are isolated behind a tested boundary
 
-The lead report form at `/lead/report/[reportId]` MUST keep presentation-to-draft
+The lead report form at `/reporter/report/[reportId]` MUST keep presentation-to-draft
 edit commands for product status, activity status, items, risks, decisions, item
 move actions, blocker routing, and quick-add item saves behind a feature-local
 draft-merge boundary. The boundary MUST NOT introduce new API procedures,

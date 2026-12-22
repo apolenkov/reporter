@@ -32,11 +32,11 @@ Products.
 
 ### Requirement: Lead report MUST expose an addressable compact Overview
 
-The `/lead/report/:reportId` route MUST expose addressable Report and Slides views, defaulting to Report Overview. Report MUST retain canonical document/context controls and one unit-header Add item action per eligible unit. Additional contextual create controls MUST reuse the same handlers, not another persistence path. Removing Edit mode MUST preserve `unified-report-authoring` parity.
+The `/reporter/report/:reportId` route MUST expose addressable Report and Slides views, defaulting to Report Overview. Report MUST retain canonical document/context controls and one unit-header Add item action per eligible unit. Additional contextual create controls MUST reuse the same handlers, not another persistence path. Removing Edit mode MUST preserve `unified-report-authoring` parity.
 
 #### Scenario: A lead opens a report without a mode
 
-- **WHEN** an authenticated lead opens `/lead/report/:reportId`
+- **WHEN** an authenticated lead opens `/reporter/report/:reportId`
 - **THEN** Report is selected with the compact Overview projection
 - **AND** Slides remains directly reachable without a modal
 
@@ -48,7 +48,7 @@ The `/lead/report/:reportId` route MUST expose addressable Report and Slides vie
 
 #### Scenario: An editable lead opens the default route
 
-- **WHEN** the lead opens `/lead/report/:reportId` without a mode query
+- **WHEN** the lead opens `/reporter/report/:reportId` without a mode query
 - **THEN** Report retains report identity, autosave, Fill from, Retry after autosave error, Submit, period navigation, visibility, mode controls, and the eligible unit-header Add item action
 - **AND** all actions use canonical editor eligibility and handlers
 

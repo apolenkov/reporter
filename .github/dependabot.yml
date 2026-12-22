@@ -16,9 +16,43 @@ updates:
         patterns:
           - "*"
 
+  # Dockerfiles and the manifests of the local and tester stands. Dependabot
+  # does not read the image lists in the Helm values, ci.yml and .gitlab-ci.yml:
+  # deployment-images.test.ts holds the reviewed set, so update them by hand in
+  # the same pull request.
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /deploy/postgres
+      - /deploy/local-dev
+      - /deploy/local-prod
+      - /deploy/tester-kit
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "build(deps)"
+    # Major updates of an image stay separate and are reviewed one by one.
+    groups:
+      images:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # pg_dump 17 and later writes transaction_timeout, which the PostgreSQL 15
+      # target does not know; 16 passes the backup and restore round trip.
+      - dependency-name: postgres
+        versions:
+          - ">=17"
+      # Existing data needs PostgreSQL 15 on Bookworm (collation 2.36). Update
+      # this tag by hand.
+      - dependency-name: pgvector/pgvector
+
   # One grouped pull request for minor and patch updates; major updates stay
-  # separate. The ignored packages are held back on purpose: newer releases
-  # break the pinned toolchain (see the rules in renovate.json).
+  # separate. The ignored packages are held back on purpose.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -28,17 +62,34 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
+      # sdk-node pins the core packages exactly, so the stable and experimental
+      # packages move together, major versions included.
+      opentelemetry:
+        patterns:
+          - "@opentelemetry/*"
       minor-and-patch:
         update-types:
           - minor
           - patch
     ignore:
+      # 1.14.1 and later warn about requirements over 500 characters, and the
+      # strict spec:check fails. Lift after the long requirements are split.
       - dependency-name: "@fission-ai/openspec"
+      # Compare the removeJob script with the accepted 6.5.3 before an update.
       - dependency-name: bullmq
+      # 30.1.3 breaks the web tests that read CSS custom properties through
+      # toHaveStyle.
       - dependency-name: jsdom
+      # node-saml calls the parser with an errorHandler object, which 0.9 rejects.
       - dependency-name: "@xmldom/xmldom"
         versions:
           - ">=0.9.0"
+      # The graph holds 1.x for old minimatch and 5.x for the rest, so only a
+      # step to another major is unsafe; patches of both lines still arrive.
+      - dependency-name: brace-expansion
+        update-types:
+          - version-update:semver-major
+      # typescript-eslint supports TypeScript below 6.1.
       - dependency-name: typescript
         update-types:
           - version-update:semver-major

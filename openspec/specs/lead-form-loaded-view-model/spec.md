@@ -8,7 +8,7 @@ Derive the loaded lead-form view, cross-author visibility, activity alarms, and 
 
 ### Requirement: Lead form loaded view model is isolated behind a tested boundary
 
-The lead report form at `/lead/report/[reportId]` MUST keep loaded
+The lead report form at `/reporter/report/[reportId]` MUST keep loaded
 presentation derivations for display products, activity cards, item rows, risk
 rows, decision rows, periods, lock sets, and read-only affordances behind a
 feature-local loaded-view-model boundary. The boundary MUST NOT introduce new

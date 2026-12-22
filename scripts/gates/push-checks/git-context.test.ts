@@ -79,8 +79,6 @@ const createRepo = (): { readonly root: string; readonly base: string } => {
 const planFor = (changedFiles: readonly string[]) =>
   selectPushPlan({
     changedFiles,
-    existingFiles: changedFiles,
-    targetIsMain: false,
     originMainAvailable: true,
     packages,
   });
@@ -139,7 +137,7 @@ describe("real Git changed files and selection", () => {
     }
   });
 
-  test("a renamed configuration file still forces the full set", () => {
+  test("a renamed configuration file marks its package and the ones that depend on it", () => {
     const { root } = createRepo();
     try {
       git(root, ["checkout", "-q", "-b", "rename-config"]);
@@ -155,16 +153,16 @@ describe("real Git changed files and selection", () => {
         "packages/shared/tsconfig.json",
       ]);
       const plan = planFor(changed.files);
-      expect(plan.kind).toBe("full");
-      if (plan.kind !== "full") return;
-      expect(plan.reason).toContain("packages/shared/tsconfig.json");
-      expect(plan.reason).toContain("packages/shared/tsconfig.build.json");
+      expect(plan.kind).toBe("fast");
+      if (plan.kind !== "fast") return;
+      expect(plan.directPackages).toEqual(["@weeklyreport/shared"]);
+      expect(plan.dependentPackages).toContain("@weeklyreport/web");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  test("package configs and OpenSpec specs force the full set through real Git", () => {
+  test("package configs mark their packages and specifications run no tests, through real Git", () => {
     const { root } = createRepo();
     try {
       git(root, ["checkout", "-q", "-b", "config-paths"]);
@@ -182,9 +180,9 @@ describe("real Git changed files and selection", () => {
       const changed = readChangedFiles(root, "origin/main");
       expect([...changed.files].sort()).toEqual([...paths].sort());
       const plan = planFor(changed.files);
-      expect(plan.kind).toBe("full");
-      if (plan.kind !== "full") return;
-      for (const path of paths) expect(plan.reason).toContain(path);
+      expect(plan.kind).toBe("fast");
+      if (plan.kind !== "fast") return;
+      expect(plan.directPackages).toEqual(["@weeklyreport/api", "@weeklyreport/web"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -242,12 +240,10 @@ describe("real Git changed files and selection", () => {
 
       const mainPlan = selectPushPlan({
         changedFiles: [],
-        existingFiles: [],
-        targetIsMain: true,
         originMainAvailable: true,
         packages,
       });
-      expect(mainPlan).toEqual({ kind: "full", reason: "push targets main" });
+      expect(mainPlan.kind).toBe("fast");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
