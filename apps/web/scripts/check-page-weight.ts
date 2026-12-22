@@ -9,16 +9,16 @@ interface Budget {
   readonly dictionaryKb: number;
 }
 
-// Set on 22.12.2026 from a build that still had both dictionaries in every page: heaviest route 918 KB.
-const BUDGET: Budget = { routeKb: 920, dictionaryKb: 60 };
+// Set on 22.12.2026 from a build with one language per page: heaviest route 851 KB, dictionaries 50 and 38 KB.
+const BUDGET: Budget = { routeKb: 900, dictionaryKb: 55 };
 
 const BYTES_PER_KB = 1024;
 const ROUTE_MANIFEST = "page_client-reference-manifest.js";
 
 interface Build {
   readonly dist: string;
-  /** A text found in one dictionary only, per language. */
-  readonly markers: Readonly<Record<string, string>>;
+  /** Texts found in one dictionary only, per language: one from every file of it. */
+  readonly markers: Readonly<Record<string, readonly string[]>>;
 }
 
 interface Weights {
@@ -30,12 +30,12 @@ interface Weights {
 const read = (file: string): string => readFileSync(file, "utf8");
 
 const gzipKb = (dist: string, chunk: string): number =>
-  gzipSync(readFileSync(join(dist, decodeURIComponent(chunk)))).length / BYTES_PER_KB;
+  gzipSync(readFileSync(join(dist, chunk))).length / BYTES_PER_KB;
 
-/** Next may append a query (`?dpl=…`) to a chunk name; the file on disk has none. */
+/** A manifest name is URL-encoded (`%5Bid%5D`) and may carry a query (`?dpl=…`); the file on disk has neither. */
 const fileName = (chunk: string): string => {
   const query = chunk.indexOf("?");
-  return query === -1 ? chunk : chunk.slice(0, query);
+  return decodeURIComponent(query === -1 ? chunk : chunk.slice(0, query));
 };
 
 const sum = (dist: string, chunks: Iterable<string>): number =>
@@ -76,9 +76,12 @@ function findDictionaries({ dist, markers }: Build): ReadonlyMap<string, readonl
     .filter((file) => file.endsWith(".js"))
     .map((file) => `static/chunks/${file}`);
   return new Map(
-    Object.entries(markers).map(([locale, marker]) => [
+    Object.entries(markers).map(([locale, texts]) => [
       locale,
-      chunks.filter((chunk) => read(join(dist, chunk)).includes(marker)),
+      chunks.filter((chunk) => {
+        const code = read(join(dist, chunk));
+        return texts.some((text) => code.includes(text));
+      }),
     ]),
   );
 }
@@ -120,15 +123,33 @@ export function measure(build: Build, budget: Budget): Weights {
   return { routes, dictionaries, problems };
 }
 
-function marker(webRoot: string, locale: string): string {
-  const file = join(webRoot, "src/i18n/messages", locale, "common.json");
-  return (JSON.parse(read(file)) as { metadata: { description: string } }).metadata.description;
+/** Shipped with every page on purpose: the crash screen cannot depend on a dictionary chunk. */
+const CRASH_FILE = "crash.json";
+/** A string a bundler writes as it is, without escapes. */
+const PLAIN_TEXT = /^[^"'\\\n]+$/u;
+
+const texts = (value: unknown): readonly string[] =>
+  typeof value === "string"
+    ? [value]
+    : Object.values(value as Readonly<Record<string, unknown>>).flatMap((child) => texts(child));
+
+/** The longest plain string of every dictionary file: a part of a dictionary is as wrong in a page as the whole. */
+function markersFor(webRoot: string, locale: string): readonly string[] {
+  const folder = join(webRoot, "src/i18n/messages", locale);
+  return readdirSync(folder)
+    .filter((file) => file.endsWith(".json") && file !== CRASH_FILE)
+    .flatMap((file) =>
+      texts(JSON.parse(read(join(folder, file))) as unknown)
+        .filter((text) => PLAIN_TEXT.test(text))
+        .toSorted((left, right) => right.length - left.length)
+        .slice(0, 1),
+    );
 }
 
 const main = (): void => {
   const webRoot = resolve(import.meta.dirname, "..");
   const dist = resolve(webRoot, process.env.NEXT_DIST_DIR || ".next");
-  const markers = { ru: marker(webRoot, "ru"), en: marker(webRoot, "en") };
+  const markers = { ru: markersFor(webRoot, "ru"), en: markersFor(webRoot, "en") };
   const { routes, dictionaries, problems } = measure({ dist, markers }, BUDGET);
   const heaviest = Math.max(0, ...routes.values());
   const sizes = [...dictionaries].map(([locale, kb]) => `${locale} ${kb.toFixed(1)}`).join(", ");

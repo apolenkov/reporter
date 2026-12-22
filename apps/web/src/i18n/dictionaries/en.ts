@@ -5,6 +5,7 @@ import enAdminOps from "../messages/en/admin-ops.json";
 import enAdminOrg from "../messages/en/admin-org.json";
 import enAdminPeriod from "../messages/en/admin-period.json";
 import enCommon from "../messages/en/common.json";
+import enCrash from "../messages/en/crash.json";
 import enErrors from "../messages/en/errors.json";
 import enGuided from "../messages/en/guided.json";
 import enHeadDashboard from "../messages/en/head-dashboard.json";
@@ -46,7 +47,7 @@ export const messages: MessageShape<Messages> = {
   headDashboard: enHeadDashboard,
   headReports: enHeadReports,
   headFeedback: enHeadFeedback,
-  site: { ...enSite, errors: enErrors },
+  site: { ...enSite, errors: { ...enErrors, ...enCrash } },
   sitePrint: enSitePrint,
   siteSlides: enSiteSlides,
 };
