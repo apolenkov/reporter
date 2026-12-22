@@ -10,73 +10,6 @@ all section-write races.
 
 ## Requirements
 
-### Requirement: Draft saves gate on canonical period status
-
-`saveDraft` MUST decide editability from the section's canonical `periodStatus`,
-never from the companion `Report.status` column. It MUST reject the write when
-`periodStatus === "published"` and MUST allow it when the period is `"open"` or
-`"reopened"` AND the report is not archived. The existing
-`section.status === "submitted"` read-only rejection MUST remain in force, so an
-individual submitted section stays locked even on an editable period.
-
-Archiving does NOT change `periodStatus`, so a gate reading that column alone
-admits an archive that commits between the service-level precheck and the write
-transaction. Every write gate MUST therefore evaluate the same predicate as
-`isEditablePeriod` (`review-authz.ts`): not archived, and status `"open"` or
-`"reopened"`. This binds every in-transaction `FOR UPDATE` gate in
-provisioning, save, fill, review, revoke, and reopen-request paths. Those paths
-MUST call one shared parent-report lock helper rather than copy lifecycle SQL or
-predicates.
-
-A gate that reads no row at all is a different case: the row it locks was
-deleted inside the same window — the parent `Report` for the save gate, the
-section-joined row for `fill-from` and the verdict gate. Each MUST separate that
-from the period-state rejection and raise a not-found-class error, which the
-tRPC mapper surfaces as `NOT_FOUND`. `saveDraft` and `submitSection` raise
-`ReportSectionNotFoundError`; a period-state constraint stays
-`ReportSectionDomainError("SECTION_ALREADY_SUBMITTED")` → `BAD_REQUEST`. A save
-whose SECTION (not report) vanished is caught downstream by the version
-compare-and-set and stays `SectionVersionConflictError` → `CONFLICT`.
-
-#### Scenario: An archive committing inside the write window rejects the save
-
-- **WHEN** an admin archives a report after `saveDraft`'s service-level
-  precheck has passed and before its write transaction takes the row lock, so
-  the locked row reads `periodStatus: "open"` with `archived: true`
-- **THEN** the in-transaction gate rejects the write before any child row is
-  deleted, and the caller sees the published-period constraint error rather
-  than a partially rewritten section
-
-#### Scenario: A report deleted inside the write window is NOT_FOUND
-
-- **WHEN** the report is deleted after `saveDraft`'s service-level precheck has
-  passed and before its write transaction takes the row lock, so the locking
-  read returns no gate row at all
-- **THEN** the write is rejected before any child row is deleted with
-  `ReportSectionNotFoundError`, which the tRPC error mapper turns into
-  `NOT_FOUND` — not the `SECTION_ALREADY_SUBMITTED` period-state constraint,
-  which would tell the client a live report is published
-
-#### Scenario: Reopened period accepts a draft save
-
-- **WHEN** a lead autosaves a draft on a section whose report `periodStatus` is
-  `"reopened"` (its companion `Report.status` column still reads `"published"`
-  because the reopen transition leaves the companion publication fields unchanged)
-- **THEN** `saveDraft` persists the draft and does not throw
-  `SECTION_ALREADY_SUBMITTED`
-
-#### Scenario: Published period rejects a draft save
-
-- **WHEN** a lead attempts a draft save on a section whose report `periodStatus`
-  is `"published"`
-- **THEN** `saveDraft` rejects with `SECTION_ALREADY_SUBMITTED` and writes nothing
-
-#### Scenario: Open period accepts a draft save
-
-- **WHEN** a lead autosaves a draft on a section whose report `periodStatus` is
-  `"open"`
-- **THEN** `saveDraft` persists the draft
-
 ### Requirement: Submit rejects writes on a published period
 
 `submitSection` MUST reject the write when the section's report is archived or
@@ -86,6 +19,8 @@ and the destructive `saveSection` delete-recreate. The locked transaction gate
 MUST independently apply the same predicate so a lifecycle change between the
 precheck and mutation still fails closed. The already-submitted rejection stays
 where it is (`validateSubmitInput`) and is NOT duplicated into this gate.
+
+Under the report lock and section-version compare-and-set, `submitSection` MUST validate the authoritative resulting risk and decision collection, including persisted incomplete rows omitted by replacement, before child clearing. It MUST reject incomplete rows with actionable field guidance without committing any change to the section, version or children; a provisional transactional version increment MUST roll back on rejection. Explicit identity-targeted deletion is allowed; mere omission, including by old clients, MUST reject the write without committed mutation. Existing authorization, ownership, identity, lineage and other validation remain in force.
 
 #### Scenario: Draft section of a published period cannot be submitted
 
@@ -109,6 +44,21 @@ where it is (`validateSubmitInput`) and is NOT duplicated into this gate.
   and whose `periodStatus` is `"open"` or `"reopened"`
 - **THEN** `submitSection` proceeds through the existing validation and persists
   the submitted section
+
+#### Scenario: Persisted incomplete row is omitted by an old client
+
+- **WHEN** an old client submits a replacement omitting a persisted incomplete risk or decision without explicit deletion
+- **THEN** submission rejects the request without committed mutation and cannot submit an incomplete authoritative collection
+
+#### Scenario: Explicit deletion precedes strict submission
+
+- **WHEN** an authorized author explicitly deletes an incomplete record by identity under the current section version and all remaining submission requirements are satisfied
+- **THEN** submission can proceed without deleting unrelated records or comments
+
+#### Scenario: Incomplete resulting collection fails atomically
+
+- **WHEN** a current-version submission leaves an incomplete risk or decision in the authoritative resulting collection
+- **THEN** submission returns actionable missing-field guidance and changes no section, version or child rows
 
 ### Requirement: Both write paths read one shared period-status lookup
 

@@ -51,6 +51,8 @@ This index maps every durable capability to one canonical home. Product capabili
 - [pdf-export-state-integrity](./pdf-export-state-integrity/spec.md) — Defines how terminal queue states, completion persistence and artifact publication stay consistent, immutable and fail closed for every PDF export row. `[roles: Lead, Head, Viewer, Admin]`
 - [pdf-export-recovery-generations](./pdf-export-recovery-generations/spec.md) — Defines the monotonic export generation, quarantine of aged pending exports and the Head-only retry and recovery listing that depend on it. `[roles: Lead, Head, Viewer, Admin]`
 - [pdf-export-client-status](./pdf-export-client-status/spec.md) — Defines how the export button recovers from status-query errors, keeps polling to a terminal result, survives a control remount and opens no blank tab. `[roles: Lead, Head, Viewer, Admin]`
+- [pdf-export-locale](./pdf-export-locale/spec.md) — PDF exports render in the requester's chosen locale across job persistence, queue payload, retries and UI fallback. `[roles: Lead, Head, Viewer, Admin]`
+- [pdf-export-omission-disclosure](./pdf-export-omission-disclosure/spec.md) — Printed publications disclose scoped incomplete-record omissions without private text and keep legacy snapshots unknown. `[roles: Lead, Head, Viewer, Admin]`
 - [trends-query-window](./trends-query-window/spec.md) — Trends derives its date window from the current date and shows an explicit empty state when no results exist. `[roles: Head, Admin]`
 - [trends-chart-semantics](./trends-chart-semantics/spec.md) — Trends shows history, lead submissions and comparison as accessible tables with status badges, full period dates and keyboard-scrollable regions. `[roles: Head, Admin]`
 - [search-input-accessible-name](./search-input-accessible-name/spec.md) — The shared search control names itself after its scope, so assistive technology says what is searched. `[roles: Lead, Head, Viewer, Admin]`
@@ -60,6 +62,8 @@ This index maps every durable capability to one canonical home. Product capabili
 #### Prepare
 
 - [carry-over-automation](./carry-over-automation/spec.md) — Unfinished prior-period work carries into the next period through one race-safe automatic write. `[roles: Lead]`
+- [carry-over-participants](./carry-over-participants/spec.md) — Carry-over participants are selected before lineage deduplication, zero-participant runs anchor on draft targets and write-transaction invariants stay preserved. `[roles: Lead]`
+- [carry-over-race-outcome](./carry-over-race-outcome/spec.md) — Automatic carry-over treats a publish race as an expected outcome without retrying. `[roles: Lead]`
 - [lead-form-data-loading](./lead-form-data-loading/spec.md) — One tested hook owns lead-form queries, enablement, visibility gating, cache purges, and redirects. `[roles: Lead]`
 - [reporter-fast-entry](./reporter-fast-entry/spec.md) — A Reporter lands on the current report with the first empty This week line focused and the units that need work expanded. `[roles: Lead]`
 
@@ -71,6 +75,8 @@ This index maps every durable capability to one canonical home. Product capabili
 - [weekly-activity-presentation](./weekly-activity-presentation/spec.md) — A lead describes an Activity for a report week without changing the shared catalogue or another report's published presentation. `[roles: Lead]`
 - [lead-dialog-lifecycle](./lead-dialog-lifecycle/spec.md) — Editable lead sections share one dialog lifecycle so view transitions cannot reopen or strand editors. `[roles: Lead]`
 - [lead-form-cross-author-scope](./lead-form-cross-author-scope/spec.md) — The cross-author lens never reveals more than the curated Everyone scope. `[roles: Lead]`
+- [lead-incomplete-record-drafts](./lead-incomplete-record-drafts/spec.md) — Incomplete risks and decisions are captured durably while publication, review and recovery stay complete-only and truthful. `[roles: Lead]`
+- [lead-retained-incomplete-records](./lead-retained-incomplete-records/spec.md) — Entitled authors recover retained incomplete records without changing published history or bypassing access rules. `[roles: Lead]`
 - [lead-form-draft-merges](./lead-form-draft-merges/spec.md) — Draft merges preserve record identity, quick-add behavior, and blocker routing behind one tested boundary. `[roles: Lead]`
 - [lead-form-draft-orchestration](./lead-form-draft-orchestration/spec.md) — Draft state and optimistic-lock versions stay current, with stale conflicts refetched and explained. `[roles: Lead]`
 - [lead-form-overview-activation](./lead-form-overview-activation/spec.md) — Defines how Overview acknowledgements, asynchronous writes and lineage responses stay bound to the section activation and report that issued them. `[roles: Lead]`
@@ -97,11 +103,13 @@ This index maps every durable capability to one canonical home. Product capabili
 - [item-progress-lifecycle](./item-progress-lifecycle/spec.md) — One stored item progress vocabulary governs pause reasons and inline Overview status resolution across week placements. `[roles: Lead, Head]`
 - [risk-stage-integrity](./risk-stage-integrity/spec.md) — Product-parented risks and report records carry concrete stages; activity-parented records carry none. `[roles: Lead, Head]`
 - [status-risk-unification](./status-risk-unification/spec.md) — Risk rows are the source of at-risk and blocked stage state, completeness floors, item alarms, and product escalation. `[roles: Lead, Head]`
+- [risk-entry-stage-rules](./risk-entry-stage-rules/spec.md) — Covering risks force stage-chip severity floors and the risk-entry dialog does not default its stage multi-select to all stages. `[roles: Lead, Head]`
 
 #### Submit
 
 - [lead-completion-guidance](./lead-completion-guidance/spec.md) — A compact end-of-form summary explains whether submission is possible, what to fix, and which unset statuses will become On Track. `[roles: Lead]`
 - [report-section-write-gates](./report-section-write-gates/spec.md) — Save, submit, and revoke writers decide editability from canonical period and archive state and reject concurrent closure. `[roles: Lead]`
+- [incomplete-record-write-gates](./incomplete-record-write-gates/spec.md) — Draft saves gate on canonical period status, incomplete replacement deletion requires explicit intent and published decisions retain complete content. `[roles: Lead]`
 
 #### Consume/Search
 

@@ -88,6 +88,8 @@ explicit id MUST be rejected, so the live read cannot probe arbitrary periods. A
 viewer with no group access MUST see nothing (zero-row scope), never another group's
 content.
 
+The read-only Head and viewer report surfaces MUST exclude incomplete risks and decisions before deriving statuses and aggregates, including when Show all displays unsubmitted sections. They MUST display an omission notice scoped to the sections shown and authorized, separate from pending-section counts. Published notices use frozen metadata; legacy snapshots without it keep an unknown state rather than zero and show no notice, because incomplete records could not be stored before the metadata existed. No inaccessible section’s omissions or draft text are disclosed.
+
 #### Scenario: Viewer sees a submitted section in the current open period
 
 - **GIVEN** a lead in the viewer's group has submitted a section in the current
@@ -168,6 +170,24 @@ content.
   lands on the now-published snapshot at `?source=status&recovery=1`
 - **AND** a further `NOT_FOUND` carrying `recovery=1`, or any `NOT_FOUND` without
   `source=status`, shows the terminal notice without redirecting (no loop)
+
+#### Scenario: Show all includes a section but excludes incomplete records
+
+- **GIVEN** an authorized unsubmitted section contains a complete decision and an incomplete blocked risk
+- **WHEN** a viewer chooses Show all on the live report
+- **THEN** the complete decision remains visible and the incomplete risk and its status floor are absent
+- **AND** a separate scoped omission notice warns the report may be incomplete
+
+#### Scenario: Notice does not disclose other groups
+
+- **GIVEN** only an inaccessible group has incomplete records
+- **WHEN** the viewer reads the report
+- **THEN** neither its draft text nor its omission count or existence is exposed
+
+#### Scenario: Published legacy omission state
+
+- **WHEN** a viewer reads a legacy snapshot without omission metadata
+- **THEN** the omission state is unknown, not zero, the snapshot is unchanged and no omission notice is shown
 
 ### Requirement: The viewer's period navigator reflects the addressed period, not the newest
 

@@ -120,6 +120,8 @@ When the same Product is stage-owned in any section, owned Product metadata
 SHALL take precedence and the builder SHALL preserve its existing health,
 stage-union, lead-attribution, deduplication, and totals behavior.
 
+Only complete risk and decision records enter frozen display membership and portfolio derivation; incomplete records are removed before risk floors and aggregates. Referenced Product membership and complete records in unsubmitted sections otherwise retain their existing semantics.
+
 #### Scenario: Referenced-only records survive Product and PDF projection
 
 - **GIVEN** a frozen section has no stage-owned Product but names a Product in
@@ -136,6 +138,13 @@ stage-union, lead-attribution, deduplication, and totals behavior.
 - **WHEN** the published portfolio is built
 - **THEN** the Product appears exactly once using the owned Product name
 - **AND** only owned occurrences contribute health, stages, and lead attribution
+
+#### Scenario: Incomplete risk cannot floor a portfolio
+
+- **GIVEN** an unsubmitted frozen section has a complete referenced-Product decision and an incomplete blocked risk
+- **WHEN** the publication projection is constructed
+- **THEN** the complete decision and referenced Product remain visible
+- **AND** the incomplete risk is absent before status and portfolio totals are computed
 
 ### Requirement: Lineage lookup validates each snapshot version once
 

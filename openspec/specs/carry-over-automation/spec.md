@@ -15,7 +15,7 @@ A lead's eligible unfinished prior-period work MUST be carried forward into a ne
 3. If no explicit commitment exists, a Current `in_progress` item continues once as a Current `in_progress` target occurrence. It is marked carried and unconfirmed, so rollover does not count it as a new weekly result.
 4. Remaining unstarted `planned` work does not become an active target occurrence and MUST be projected in the target period's Paused work register as automatically paused with a system reason that it was not scheduled for the new week.
 
-Every created Item MUST preserve `stableId`, parent, stages, tag, and priority; clear `nextStepText`; set `carriedOver: true`; and clear `pausedReason` because paused work is excluded. Items and unresolved decisions MUST have their Product or Activity attached to the target section. An unresolved decision (no `resolvedAt`) is cloned with `resolvedAt: null`.
+Every created Item MUST preserve `stableId`, parent, stages, tag, and priority; clear `nextStepText`; set `carriedOver: true`; and clear `pausedReason` because paused work is excluded. Items and unresolved decisions MUST have their Product or Activity attached to the target section. A complete unresolved decision (no `resolvedAt`) is cloned with `resolvedAt: null`. An incomplete decision MUST NOT carry from a live source or a published snapshot; its author retains scoped recovery under `lead-retained-incomplete-records`.
 
 The write-integrity guard MUST hold: carry-over writes only into an exact editable lifecycle tuple (`status: 'draft'`, `periodState: 'open'`, `periodStatus: 'open'`, or `status: 'published'`, `periodState: 'open'`, `periodStatus: 'reopened'`, with `archived: false`) and MUST NOT overwrite a submitted target section. Carry-over MUST be idempotent: re-establishing the same section MUST NOT duplicate rows, including duplicate eligible source occurrences with one `stableId`; the existing per-section lineage key and source/target execution dedupe remain authoritative. The automatic path records `CarryOverExecution` and `CarryOverRecord` rows.
 
@@ -105,7 +105,7 @@ For a published source, eligible content MUST come from the immutable published 
 
 ### Requirement: Carried work stays unconfirmed until the lead acts on it
 
-A Current occurrence with `carriedOver: true` awaits lead confirmation. It MUST remain visible and MUST block submit completion (`UNCONFIRMED_CARRIED_ITEM`); submit MUST NOT silently clear the marker. Explicit confirmation, editing, or an explicit terminal outcome MUST clear the marker through the authorized write path (an outcome clears it in the same transaction as the outcome and its audit event). Moving an occurrence to Next MUST clear the marker because that move is an explicit author plan, so the occurrence stays eligible for a later carry-over. Resolved decisions (`resolvedAt` set) MUST NOT carry.
+A Current occurrence with `carriedOver: true` awaits lead confirmation. It MUST remain visible and MUST block submit completion (`UNCONFIRMED_CARRIED_ITEM`); submit MUST NOT silently clear the marker. Explicit confirmation, editing, or an explicit terminal outcome MUST clear the marker through the authorized write path (an outcome clears it in the same transaction as the outcome and its audit event). Moving an occurrence to Next MUST clear the marker because that move is an explicit author plan, so the occurrence stays eligible for a later carry-over. Resolved decisions (`resolvedAt` set) and incomplete decisions MUST NOT carry.
 
 #### Scenario: Unconfirmed carried work reaches submit
 
@@ -133,7 +133,21 @@ A Current occurrence with `carriedOver: true` awaits lead confirmation. It MUST 
 #### Scenario: resolved decisions do not carry
 
 - **WHEN** the authoritative predecessor contains both resolved and unresolved decisions
-- **THEN** only unresolved decisions are created in the editable target with `resolvedAt: null`
+- **THEN** only complete unresolved decisions are created in the editable target with `resolvedAt: null`
+
+#### Scenario: incomplete decision is excluded from a live source
+
+- **GIVEN** a live source contains an incomplete decision and a complete unresolved decision with an eligible target parent
+- **WHEN** carry-over runs and is replayed
+- **THEN** the complete decision carries once and the incomplete decision is not carried or reported as carried
+- **AND** the author retains the incomplete source draft for authorized recovery
+
+#### Scenario: published source excludes the retained draft
+
+- **GIVEN** a published snapshot contains a complete unresolved decision and omits an incomplete decision retained privately by its author
+- **WHEN** carry-over uses that snapshot
+- **THEN** the complete decision remains eligible under existing rules and the retained draft is not carried
+- **AND** omission disclosure does not claim that the omitted draft was carried or that no incomplete record was omitted
 
 ### Requirement: Automatic carry-over has no manual banner
 
