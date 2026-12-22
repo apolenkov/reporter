@@ -1,8 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 
-import { screen, waitFor } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
@@ -125,6 +126,39 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith("Failed to publish period");
     });
+  });
+
+  it("holds an offline publish without a dialog or an explanation, then sends it once", async () => {
+    onTestFinished(() => onlineManager.setOnline(true));
+    const { captured } = renderWeeklyReportPage(makeWeeklyReportData("open"));
+    const publishMutation = expectDefined(captured["period.publish"]);
+    publishMutation.mutationFn.mockResolvedValue(undefined);
+    const trigger = await screen.findByRole("button", { name: /publish & lock/i });
+    act(() => onlineManager.setOnline(false));
+
+    await userEvent.click(trigger);
+    await confirmDialog(/publish & lock report/i);
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(trigger).toBeDisabled();
+    expect(screen.queryByText(/offline|connection/i)).not.toBeInTheDocument();
+    expect(publishMutation.mutationFn).not.toHaveBeenCalled();
+
+    act(() => onlineManager.setOnline(true));
+    await waitFor(() => expect(publishMutation.mutationFn).toHaveBeenCalledOnce());
+  });
+
+  it("archives a published report from the first click, without a confirmation", async () => {
+    const { captured } = renderWeeklyReportPage(makeWeeklyReportData("published"));
+    const archive = expectDefined(captured["archive.archiveReport"]);
+    archive.mutationFn.mockResolvedValue(undefined);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Move this report to the archive" }),
+    );
+
+    await waitFor(() => expect(archive.mutationFn).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("fires reopen with reportId when the period is published", async () => {
