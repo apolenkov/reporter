@@ -62,7 +62,7 @@ export const archivedRow = makeRow({
   archived: true,
 });
 
-const openReport = {
+export const openReport = {
   ...makeWeeklyReportFixture({
     reportId: openRow.id,
     submissionCount: 3,

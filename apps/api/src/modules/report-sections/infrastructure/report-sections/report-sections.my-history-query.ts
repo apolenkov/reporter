@@ -110,9 +110,12 @@ function publishedKeysetWhere(cursor: HistoryCursor | undefined): Prisma.ReportW
 function productSignals(
   section: ReportSectionReadModel,
 ): Pick<MyHistorySectionRow, "productLights" | "markedWithoutRiskCount"> {
-  const products = section.projects.map((project) => productStatusIn(section, project));
+  const products = section.projects.map((project) => ({
+    projectId: project.projectId,
+    ...productStatusIn(section, project),
+  }));
   return {
-    productLights: products.map(({ status }) => status),
+    productLights: products.map(({ projectId, status }) => ({ projectId, status })),
     markedWithoutRiskCount: products.filter(({ unbackedMark }) => unbackedMark !== null).length,
   };
 }

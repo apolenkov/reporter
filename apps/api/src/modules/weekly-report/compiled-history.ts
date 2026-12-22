@@ -48,12 +48,15 @@ function foldReportEntry(report: CompiledHistoryReportRow): CompiledHistoryEntry
     archived: report.archived,
     reopened: report.reopened,
     publishedByName: snapshot.publishedByName ?? UNKNOWN_PUBLISHER_NAME,
-    // The frozen totals count the same products but skip those without a status.
+    // The frozen totals skip products without a status, including those only a
+    // record names.
     trafficLights: {
       ...snapshot.portfolioOverview.totals,
-      empty: buildPortfolioProductsFromSnapshotSections(snapshot.sections).filter(
-        ({ worstStatus }) => worstStatus === null,
-      ).length,
+      empty:
+        productIds.size -
+        buildPortfolioProductsFromSnapshotSections(snapshot.sections).filter(
+          ({ worstStatus }) => worstStatus !== null,
+        ).length,
     },
     markedWithoutRiskCount: countMarkedProducts(snapshot.sections),
     itemCount: items.length,
