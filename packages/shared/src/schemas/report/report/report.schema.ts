@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { publicationReadinessSchema } from "../../period/publication-readiness.schema.js";
 import {
   periodStateSchema,
   periodStatusSchema,
@@ -14,7 +15,6 @@ import {
   publishedReportSectionReadModelSchema,
   reportSectionReadModelSchema,
 } from "../../report-sections/record-omission-disclosure/section.schema.js";
-import { publicationReadinessSchema } from "./publication-readiness.schema.js";
 
 /**
  * Live lead-section activity row; `lastEditAt` is derived from child records.
