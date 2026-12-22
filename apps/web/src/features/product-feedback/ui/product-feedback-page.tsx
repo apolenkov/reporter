@@ -94,7 +94,7 @@ function FeedbackScopeNote({ inbox }: { readonly inbox: Inbox }) {
     return null;
   }
   return (
-    <p className="mb-3 text-xs text-[var(--color-muted-foreground)]">
+    <p className="mb-3 text-compact text-[var(--color-muted-foreground)]">
       {t("page.scopeNote", { loaded: inbox.loadedCount, total: inbox.total })}
     </p>
   );

@@ -13,7 +13,7 @@ import { useTranslations } from "../../../i18n/provider";
 import { usePdfExportJob } from "./use-pdf-export-job";
 
 const EXPORT_BUTTON_CLASS =
-  "btn-press inline-flex h-[var(--toolbar-control-h)] shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border px-3 lg:w-[var(--toolbar-control-h)] lg:px-0 font-[family-name:var(--font-sans)] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed";
+  "btn-press inline-flex h-[var(--toolbar-control-h)] shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border px-3 lg:w-[var(--toolbar-control-h)] lg:px-0 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 disabled:cursor-not-allowed";
 const DISABLED_TRIGGER_CLASS =
   "inline-flex shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1";
 const FALLBACK_LINK_CLASS =
@@ -137,7 +137,7 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
           <span
             aria-hidden="true"
             data-testid="export-pdf-disabled-caption"
-            className="text-xs text-[var(--color-muted-foreground)] lg:hidden"
+            className="text-compact text-[var(--color-muted-foreground)] lg:hidden"
           >
             {disabledCaption}
           </span>

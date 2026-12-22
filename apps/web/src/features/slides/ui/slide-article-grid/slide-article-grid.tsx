@@ -200,7 +200,7 @@ export function SlideProductCard({
         className="flex flex-col items-start gap-1 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] px-4 py-2.5 text-sm text-[var(--color-muted-foreground)] sm:flex-row sm:items-center sm:gap-2"
       >
         <span className="min-w-0 break-words font-medium sm:truncate">{card.name}</span>
-        <span className="text-xs">{t("empty.noStatusForPeriod")}</span>
+        <span className="text-compact">{t("empty.noStatusForPeriod")}</span>
       </div>
     );
   }
@@ -212,7 +212,7 @@ export function SlideProductCard({
       aria-label={card.name}
       className={`space-y-2.5 rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-4 py-3 ${stripe}`}
     >
-      <h3 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-[var(--color-foreground)]">
+      <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold text-[var(--color-foreground)]">
         {card.status == null ? null : <ProductStatusMark status={card.status} />}
         {card.status == null ? null : " "}
         <span className="min-w-0 break-words" title={card.name}>

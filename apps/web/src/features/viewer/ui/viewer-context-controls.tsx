@@ -39,7 +39,7 @@ function ViewerPeriodHistory({
   if (historyError) {
     return (
       <span
-        className="text-xs font-medium text-[var(--color-destructive)]"
+        className="text-compact font-medium text-[var(--color-destructive)]"
         role="alert"
         data-testid="viewer-history-error"
       >
@@ -81,7 +81,7 @@ export function ViewerContextControls({
         urlBuilder={urlBuilder}
       />
       {historyTruncated && (
-        <span role="status" className="min-w-0 text-xs text-[var(--color-muted-foreground)]">
+        <span role="status" className="min-w-0 text-compact text-[var(--color-muted-foreground)]">
           {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
         </span>
       )}
