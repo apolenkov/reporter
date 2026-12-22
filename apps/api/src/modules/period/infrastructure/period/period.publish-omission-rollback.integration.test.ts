@@ -1,6 +1,6 @@
 // A freeze that fails part-way leaves the published snapshot and its frozen
 // omission totals exactly as the last successful publication wrote them
-// (openspec: lead-incomplete-record-drafts, task 4.2).
+// (openspec: lead-incomplete-record-drafts).
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service";

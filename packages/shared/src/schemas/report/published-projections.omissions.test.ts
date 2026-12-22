@@ -1,5 +1,5 @@
 // The frozen section scope row carries how many unfinished risks and decisions
-// its section left out (openspec: lead-incomplete-record-drafts, task 4.2).
+// its section left out (openspec: lead-incomplete-record-drafts).
 import { describe, expect, it } from "vitest";
 
 import type { RecordOmission } from "../report-sections/record-omission-disclosure/record-omission.schema.js";
