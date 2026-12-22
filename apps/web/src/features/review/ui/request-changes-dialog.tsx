@@ -53,7 +53,7 @@ interface ReasonFeedbackProps {
 function ReasonFeedback({ hintId, counterId, errorId, reasonLength, error }: ReasonFeedbackProps) {
   const t = useTranslations("leadRecords");
   return (
-    <div className="text-xs">
+    <div className="text-compact">
       <div className="flex items-start justify-between gap-2">
         <p id={hintId} className="text-[var(--color-muted-foreground)]">
           {t("review.requestChanges.hint")}

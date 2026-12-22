@@ -110,14 +110,14 @@ function AcknowledgementRoster({
   const t = useTranslations("leadRecords");
   if (rosterUnavailable) {
     return (
-      <span className="text-xs text-[var(--color-destructive)]" role="alert">
+      <span className="text-compact text-[var(--color-destructive)]" role="alert">
         {t("review.acknowledge.couldNotLoad")}
       </span>
     );
   }
   if (isHeadOrAdmin && acks.length > 0) {
     return (
-      <span className="text-xs text-[var(--color-muted-foreground)]">
+      <span className="text-compact text-[var(--color-muted-foreground)]">
         {t("review.acknowledge.seenBy", {
           names: acks.map((ack) => ack.userName ?? "—").join(", "),
         })}
@@ -150,7 +150,7 @@ function AcknowledgeGroupControl({
     <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
-        className="btn-press inline-flex items-center gap-1.5 max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-3 py-1 text-[12px] font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-60"
+        className="btn-press inline-flex items-center gap-1.5 max-md:min-h-[var(--touch-target-min)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-transparent px-3 py-1 text-compact font-semibold text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] disabled:cursor-not-allowed disabled:opacity-60"
         onClick={() => ackMut.mutate({ reportId, groupId: group.groupId })}
         disabled={ackMut.isPending || acknowledged || rosterUnavailable || rosterLoading}
         aria-pressed={rosterLoading ? undefined : acknowledged}

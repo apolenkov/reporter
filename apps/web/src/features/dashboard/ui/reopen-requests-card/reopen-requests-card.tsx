@@ -127,7 +127,7 @@ function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
   const t = useTranslations("headDashboard");
   return (
     <header className="mb-3 flex items-center justify-between">
-      <h2 className="font-[family-name:var(--font-sans)] text-base font-semibold text-[var(--color-foreground)]">
+      <h2 className="text-base font-semibold text-[var(--color-foreground)]">
         {t("reopen.title")}
       </h2>
       <span className="rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-2 py-0.5 text-xs font-bold text-[var(--color-status-at-risk-fg)]">

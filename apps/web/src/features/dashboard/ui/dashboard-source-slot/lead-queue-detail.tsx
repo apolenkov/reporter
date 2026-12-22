@@ -32,7 +32,7 @@ function LeadCountGrid({ lead }: { readonly lead: LeadInfo }) {
           <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
             {t(field.key)}
           </dt>
-          <dd className="mt-1 text-sm font-semibold tabular-nums text-[var(--color-foreground)]">
+          <dd className="mt-1 text-sm font-semibold text-[var(--color-foreground)]">
             {field.get(lead)}
           </dd>
         </div>

@@ -92,7 +92,7 @@ export function LeadReviewFeedback({
               name: review.reviewerName ?? t("review.leadFeedback.theReviewer"),
             })}
           </span>
-          <p className="min-w-0 whitespace-pre-wrap break-words text-[13px] font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere]">
+          <p className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere]">
             {review.comment}
           </p>
         </div>

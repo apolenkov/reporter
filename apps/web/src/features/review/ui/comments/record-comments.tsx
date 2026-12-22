@@ -67,7 +67,7 @@ function RecordCommentThread({
           canDelete(comment) ? (
             <button
               type="button"
-              className="inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] text-xs font-semibold text-[var(--color-destructive)] underline-offset-2 hover:underline disabled:opacity-50"
+              className="inline-flex items-center justify-center max-md:min-h-[var(--touch-target-min)] max-md:min-w-[var(--touch-target-min)] text-compact font-semibold text-[var(--color-destructive)] underline-offset-2 hover:underline disabled:opacity-50"
               onClick={() => onDelete(comment.id)}
               disabled={isDeletePending}
               aria-busy={isDeletePending || undefined}

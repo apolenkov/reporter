@@ -78,14 +78,14 @@ function IssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
     <div className={ROW_GRID} data-blocked-row={item.severity}>
       <Rail tone={SEVERITY_TONE[item.severity]} />
       <span className="flex min-w-0 flex-col gap-0.5 pt-px">
-        <span className="truncate text-[12.5px] font-semibold text-[var(--color-foreground)]">
+        <span className="truncate text-compact font-semibold text-[var(--color-foreground)]">
           {item.stage}
         </span>
         <span className="truncate text-xs font-medium text-[var(--color-muted-foreground)]">
           {item.assignee}
         </span>
       </span>
-      <span className="pt-px text-[14px] leading-snug text-[var(--color-foreground)]">
+      <span className="pt-px text-sm leading-snug text-[var(--color-foreground)]">
         {item.description}
       </span>
       <span className="flex justify-end pt-px">
@@ -118,7 +118,7 @@ export function ProductCard({ group }: { readonly group: ProductGroup }): JSX.El
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <h3 className="truncate font-[family-name:var(--font-sans)] text-[15px] font-semibold tracking-[-0.015em] text-[var(--color-foreground)]">
+            <h3 className="truncate text-base font-semibold tracking-[-0.015em] text-[var(--color-foreground)]">
               {group.product}
             </h3>
             <span
@@ -137,7 +137,7 @@ export function ProductCard({ group }: { readonly group: ProductGroup }): JSX.El
               {headerLabel(group, severity, locale, t)}
             </span>
           </div>
-          <span className="truncate text-[12.5px] text-[var(--color-muted-foreground)]">
+          <span className="truncate text-compact text-[var(--color-muted-foreground)]">
             {assigneeLine(group)}
           </span>
         </div>

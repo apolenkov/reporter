@@ -41,7 +41,7 @@ function SubmissionsCard({
         title={t("kpi.submissionsTitle", { submitted, total, percent: submissionPercent })}
       >
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-card)]">
-          <span className="font-[family-name:var(--font-sans)] text-xs font-bold leading-none text-[var(--color-primary)]">
+          <span className="text-xs font-bold leading-none text-[var(--color-primary)]">
             {submitted}/{total}
           </span>
         </div>
@@ -75,10 +75,10 @@ function DeadlineCard({
       <div className="min-w-0">
         <p className={KPI_CAPTION_CLASS}>{t("kpi.deadline")}</p>
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-[family-name:var(--font-sans)] text-xl font-bold leading-none text-[var(--color-foreground)]">
+          <span className="text-xl font-bold leading-none text-[var(--color-foreground)]">
             {deadlineLabel}
           </span>
-          <span className="text-[13px] text-[var(--color-muted-foreground)]">{deadlineTime}</span>
+          <span className="text-compact text-[var(--color-muted-foreground)]">{deadlineTime}</span>
         </div>
       </div>
     </section>
