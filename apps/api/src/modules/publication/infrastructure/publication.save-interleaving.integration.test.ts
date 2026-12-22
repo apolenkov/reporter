@@ -1,5 +1,5 @@
 // Automatic publication against a concurrent section save, on real
-// PostgreSQL (openspec: lead-incomplete-record-drafts, task 4.1). A save that
+// PostgreSQL (openspec: lead-incomplete-record-drafts). A save that
 // commits after the publisher read the graph aborts that publication; the
 // retry freezes the saved state, content and omission totals alike. A
 // publisher that already won closes the save.

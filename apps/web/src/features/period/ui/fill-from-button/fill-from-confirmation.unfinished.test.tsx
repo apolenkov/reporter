@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Fill From says which of the source week's records it leaves behind
-// (openspec: lead-incomplete-record-drafts, task 5.5).
+// (openspec: lead-incomplete-record-drafts).
 import "@testing-library/jest-dom/vitest";
 
 import { fireEvent, render, screen } from "@testing-library/react";

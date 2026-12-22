@@ -1,5 +1,5 @@
 // A PDF prints the unfinished-record totals frozen with the publication its job
-// was requested against (openspec: lead-incomplete-record-drafts, task 4.8):
+// was requested against (openspec: lead-incomplete-record-drafts):
 // the job keeps the requester's scoped snapshot, so a later publication, a
 // wider scope or a live read never changes what the document says.
 import type { PdfExportJob, RecordOmission, UserSession } from "@weeklyreport/shared";
