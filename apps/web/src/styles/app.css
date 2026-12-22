@@ -126,7 +126,9 @@
         color-mix(in srgb, var(--color-brand-accent) 5%, transparent),
         transparent 18%,
         color-mix(in srgb, var(--color-brand-green) 3%, transparent) 36%,
-        transparent 62%
+        transparent 62%,
+        transparent 80%,
+        color-mix(in srgb, var(--color-brand-accent) 5%, transparent)
       ),
       linear-gradient(
         180deg,

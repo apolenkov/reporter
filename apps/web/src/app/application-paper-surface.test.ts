@@ -32,6 +32,19 @@ describe("desktop application paper surface", () => {
     expect(paperCss).toContain("color-mix(in srgb, var(--color-brand-gold)");
   });
 
+  it("closes the conic gradient on its starting color so no hard diagonal shows", () => {
+    const paperCss = cssBlockAt(appCss, "@media (width >= 64rem)");
+    const conic = paperCss.slice(paperCss.indexOf("conic-gradient("));
+    const stops = conic
+      .slice(0, conic.indexOf("\n      ),"))
+      .split("\n")
+      .slice(2)
+      .map((line) => line.trim().replace(/,$/u, ""));
+
+    expect(stops[0]).toContain("var(--color-brand-accent) 5%");
+    expect(stops.at(-1)).toBe(stops[0]);
+  });
+
   it("keeps the decorative surface free of semantic or animated content", () => {
     const paperStart = appCss.indexOf(".operational-paper-shell");
     // Keep the assertion scoped to the surface rules. Global keyframes below
