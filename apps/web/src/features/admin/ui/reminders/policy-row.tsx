@@ -26,7 +26,7 @@ interface PolicyRowProps {
 }
 
 const ACTION_BASE =
-  "btn-press inline-flex min-h-[34px] items-center rounded-[var(--radius-pill)] border bg-[var(--color-card)] px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "btn-press inline-flex min-h-[34px] items-center rounded-[var(--radius-pill)] border bg-[var(--color-card)] px-3 text-compact font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 const EDIT_ACTION_CLASS = `${ACTION_BASE} border-[var(--color-border)] text-[var(--color-foreground)] hover:bg-[var(--color-surface-empty)]`;
 
@@ -97,7 +97,7 @@ function PolicySummary({
       <p className="text-sm text-[var(--color-muted-foreground)]">
         {describeRecipient(policy.audience, locale)}
       </p>
-      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">{nextSendLine}</p>
+      <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">{nextSendLine}</p>
     </div>
   );
 }

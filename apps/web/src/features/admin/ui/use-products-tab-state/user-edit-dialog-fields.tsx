@@ -63,7 +63,11 @@ function TextField({
         className={CONTROL_CLASS}
       />
       {error ? (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1 text-compact text-[var(--color-destructive)]"
+        >
           {error}
         </p>
       ) : null}
@@ -186,7 +190,7 @@ function RoleField({
         <option value="viewer">{common("roles.viewer")}</option>
       </select>
       {roleLocked && (
-        <p id="user-role-hint" className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+        <p id="user-role-hint" className="mt-1 text-compact text-[var(--color-muted-foreground)]">
           {t("users.selfRoleHint")}
         </p>
       )}

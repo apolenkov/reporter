@@ -92,7 +92,7 @@ function OffsetAmountInput({
       {error !== null && (
         <p
           id="policy-offset-minutes-error"
-          className="text-xs text-[var(--color-destructive)]"
+          className="text-compact text-[var(--color-destructive)]"
           role="alert"
         >
           {error}

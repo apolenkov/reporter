@@ -63,9 +63,7 @@ export function ActivityEditDialog({
           if (!isSaving && canSave) onSave();
         }}
       >
-        <h3 className="font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]">
-          {dialogTitle}
-        </h3>
+        <h3 className="text-lg font-semibold text-[var(--color-foreground)]">{dialogTitle}</h3>
         <fieldset disabled={isSaving} className="contents">
           <ActivityFormFields
             form={form}

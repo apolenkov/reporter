@@ -31,7 +31,7 @@ function UserCell({
   return (
     <td className="px-4 py-3">
       <div
-        className={`break-words text-xs text-[var(--color-foreground)]${userName ? " font-medium" : " font-mono"}`}
+        className={`break-words text-compact text-[var(--color-foreground)]${userName ? " font-medium" : " font-mono"}`}
         title={row.userId}
       >
         {userName ?? truncate(row.userId, MAX_USER_ID_LENGTH)}
@@ -46,7 +46,10 @@ function UserCell({
 function ProcedureCell({ row }: { readonly row: AdminActionLogEvent }) {
   return (
     <td className="px-4 py-3">
-      <div className="text-xs font-semibold text-[var(--color-foreground)]" title={row.procedure}>
+      <div
+        className="text-compact font-semibold text-[var(--color-foreground)]"
+        title={row.procedure}
+      >
         {humanizeProcedure(row.procedure)}
       </div>
       {row.targetId ? (
@@ -76,7 +79,7 @@ function StatusCell({ row }: { readonly row: AdminActionLogEvent }) {
       </span>
       {row.reason ? (
         <div
-          className="mt-1 max-w-[240px] truncate text-xs text-[var(--color-muted-foreground)]"
+          className="mt-1 max-w-[240px] truncate text-compact text-[var(--color-muted-foreground)]"
           title={row.reason}
         >
           {row.reason}
@@ -128,7 +131,7 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
             type="button"
             aria-label={t("actionLog.copyDetailsAria")}
             onClick={() => void copyDetails()}
-            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] md:min-h-8"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] md:min-h-8"
           >
             <Copy aria-hidden="true" className="size-3.5" />
             {t("actionLog.copy")}
@@ -137,7 +140,7 @@ function ActionLogDetails({ row }: { readonly row: AdminActionLogEvent }) {
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            className="min-w-20 text-xs text-[var(--color-muted-foreground)]"
+            className="min-w-20 text-compact text-[var(--color-muted-foreground)]"
           >
             {copyStatusMessage(copyResult, t)}
           </span>
@@ -201,7 +204,7 @@ export function ActionLogRow({
             data-reveal-independence="source-bound-row-local"
             aria-label={expanded ? t("actionLog.hideDetailsAria") : t("actionLog.showDetailsAria")}
             onClick={() => setExpanded((current) => !current)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-xs font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] md:min-h-8"
+            className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] md:min-h-8"
           >
             {t("actionLog.detailsButton")}
             <ChevronDown

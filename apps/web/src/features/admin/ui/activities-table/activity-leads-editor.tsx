@@ -7,7 +7,7 @@ import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { useActivityLeads } from "../products-tab/use-activity-leads";
 
-const HINT_CLASS = "block text-xs text-[var(--color-muted-foreground)]";
+const HINT_CLASS = "block text-compact text-[var(--color-muted-foreground)]";
 
 interface LeadToggleRowProps {
   readonly lead: AdminUserView;
@@ -94,11 +94,11 @@ export function ActivityLeadsEditor({
       <legend className="px-1 text-sm font-medium text-[var(--color-foreground)]">
         {t("activities.leadsLegend")}
       </legend>
-      <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">
+      <p className="mb-2 text-compact text-[var(--color-muted-foreground)]">
         {t("activities.leadsDescription")}
       </p>
       {state.visibleLeads.length === 0 ? (
-        <div className="py-1 text-xs text-[var(--color-muted-foreground)]">
+        <div className="py-1 text-compact text-[var(--color-muted-foreground)]">
           {t("activities.leadsEmpty")}
         </div>
       ) : (

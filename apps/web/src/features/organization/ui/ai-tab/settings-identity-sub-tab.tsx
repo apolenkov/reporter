@@ -42,7 +42,7 @@ function OrgIdentityField({
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"
       />
-      <div className="mt-1 flex items-center justify-between text-xs">
+      <div className="mt-1 flex items-center justify-between text-compact">
         <span className="text-[var(--color-muted-foreground)]">{hint}</span>
         <span
           className={

@@ -58,7 +58,7 @@ function PolicyFormActions({
       {!validityValid && validityReason && (
         <span
           data-testid="policy-validity-hint"
-          className="text-xs text-[var(--color-destructive)]"
+          className="text-compact text-[var(--color-destructive)]"
         >
           {validityReason}
         </span>

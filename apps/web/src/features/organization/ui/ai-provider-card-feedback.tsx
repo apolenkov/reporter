@@ -41,7 +41,7 @@ export function AiProviderCardFeedback({
     <>
       {capabilityResult && (
         <div
-          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-xs sm:text-sm"
+          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-compact sm:text-sm"
           data-testid="ai-capability-results"
           aria-label={t("feedback.resultsAria")}
         >

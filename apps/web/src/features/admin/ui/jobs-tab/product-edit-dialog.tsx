@@ -113,7 +113,7 @@ function LeadOwnerField({
         ))}
       </select>
       <p
-        className="mt-1.5 text-xs text-[var(--color-muted-foreground)]"
+        className="mt-1.5 text-compact text-[var(--color-muted-foreground)]"
         data-testid="lead-product-count"
       >
         {t("products.leadProductCount", { count: leadProductCount, max: MAX_PRODUCTS_PER_LEAD })}
@@ -122,7 +122,7 @@ function LeadOwnerField({
         <p
           role="note"
           data-testid="lead-product-overcap"
-          className="mt-1 text-xs font-medium text-[var(--color-status-at-risk-fg)]"
+          className="mt-1 text-compact font-medium text-[var(--color-status-at-risk-fg)]"
         >
           {t("products.leadProductOvercap", { max: MAX_PRODUCTS_PER_LEAD })}
         </p>
@@ -207,7 +207,7 @@ export function ProductEditDialog({
           if (!isSaving && canSave) onSave();
         }}
       >
-        <h3 className="shrink-0 font-[family-name:var(--font-sans)] text-lg font-semibold text-[var(--color-foreground)]">
+        <h3 className="shrink-0 text-lg font-semibold text-[var(--color-foreground)]">
           {dialogTitle}
         </h3>
         <ProductFormFields

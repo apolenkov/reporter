@@ -47,7 +47,7 @@ export function CorrelationCell({ value }: { readonly value: string }): JSX.Elem
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="btn-press inline-flex min-h-7 items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-2.5 text-xs font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+          className="btn-press inline-flex min-h-7 items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-2.5 text-compact font-semibold text-[var(--color-muted-foreground)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
           aria-label={t("actionLog.copyReferenceAria", { value })}
         >
           {copied ? (

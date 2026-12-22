@@ -27,7 +27,7 @@ export function PromptEditor({
         <h4 className="text-sm font-semibold text-[var(--color-foreground)]">
           {t("prompts.sectionTitle")}
         </h4>
-        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+        <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">
           {t("prompts.sectionDescription")}
         </p>
       </div>
@@ -91,7 +91,7 @@ export function PromptHistory({
         <h4 className="text-sm font-semibold text-[var(--color-foreground)]">
           {t("prompts.historyTitle")}
         </h4>
-        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+        <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">
           {t("prompts.historyDescription")}
         </p>
       </div>
@@ -147,7 +147,7 @@ function PromptDiff({
 
   return (
     <div
-      className="rounded bg-[var(--color-surface-hover)] p-3 text-xs text-[var(--color-muted-foreground)]"
+      className="rounded bg-[var(--color-surface-hover)] p-3 text-compact text-[var(--color-muted-foreground)]"
       data-testid="ai-prompt-diff"
     >
       {dirty && t("prompts.diffUnsavedPrefix")}

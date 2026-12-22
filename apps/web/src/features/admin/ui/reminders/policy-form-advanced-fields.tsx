@@ -68,7 +68,7 @@ function ValidFromField({ form, onChange }: PolicyFieldProps) {
 function ForeverToggle({ form, onChange }: PolicyFieldProps) {
   const t = useTranslations("adminOps");
   return (
-    <label className="inline-flex items-center gap-1 text-xs text-[var(--color-muted-foreground)]">
+    <label className="inline-flex items-center gap-1 text-compact text-[var(--color-muted-foreground)]">
       <input
         type="checkbox"
         name="reminder-no-end-date"
@@ -95,7 +95,7 @@ function ValidUntilField({ form, onChange }: PolicyFieldProps) {
       <div className="mb-1 flex items-center justify-between gap-2">
         <label
           htmlFor="policy-valid-until"
-          className="text-xs font-semibold text-[var(--color-muted-foreground)]"
+          className="text-compact font-semibold text-[var(--color-muted-foreground)]"
         >
           {t("reminders.form.validUntilLabel")}
         </label>
@@ -127,7 +127,7 @@ export function PolicyFormAdvancedFields({ form, onChange }: PolicyFieldProps): 
       data-testid="reminder-advanced"
       className="mt-4 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)]"
     >
-      <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-[var(--color-muted-foreground)]">
+      <summary className="cursor-pointer px-3 py-2 text-compact font-semibold text-[var(--color-muted-foreground)]">
         {t("reminders.form.advanced")}
       </summary>
       <div className="grid gap-4 border-t border-[var(--color-border)] p-3 md:grid-cols-2">

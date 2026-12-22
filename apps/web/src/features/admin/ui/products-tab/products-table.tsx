@@ -47,7 +47,7 @@ export function ProductsTable({
     <>
       <div className="space-y-3" data-testid="products-table">
         {countsError && (
-          <p className="text-xs text-[var(--color-destructive)]" role="alert">
+          <p className="text-compact text-[var(--color-destructive)]" role="alert">
             {t("products.countsError")}
           </p>
         )}
@@ -113,7 +113,7 @@ function ArchivedProductList({
             type="button"
             onClick={() => onRestore(product)}
             disabled={isSaving}
-            className="btn-press inline-flex min-h-[34px] max-md:min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-xs font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-press inline-flex min-h-[34px] max-md:min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-3 text-compact font-semibold text-[var(--color-brand-accent)] transition-colors hover:border-[var(--color-border-accent-hover)] hover:bg-[var(--color-success)] disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={t("products.restoreAria", { name: product.name })}
           >
             {t("products.restore")}

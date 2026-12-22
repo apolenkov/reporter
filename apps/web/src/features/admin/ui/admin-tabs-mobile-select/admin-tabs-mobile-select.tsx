@@ -118,7 +118,7 @@ export function AdminTabsMobileSelect({ activeTab }: Props): JSX.Element {
     <>
       <label
         htmlFor="admin-tab-select"
-        className="block text-xs font-medium text-[var(--color-muted-foreground)] lg:hidden"
+        className="block text-compact font-medium text-[var(--color-muted-foreground)] lg:hidden"
       >
         {t("shell.mobileTabLabel")}
       </label>

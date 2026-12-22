@@ -40,7 +40,7 @@ function NotificationFromEmailField({
       {!isValid && (
         <p
           id="notification-from-email-error"
-          className="mt-1 text-xs text-[var(--color-destructive)]"
+          className="mt-1 text-compact text-[var(--color-destructive)]"
           role="alert"
         >
           {t("notifications.fromEmailInvalid")}

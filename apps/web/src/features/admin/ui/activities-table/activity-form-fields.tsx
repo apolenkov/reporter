@@ -9,7 +9,7 @@ import type { AdminGroupView, AdminProductView } from "../../model/admin-types/a
 const FIELD_LABEL_CLASS = "mb-1 block text-sm font-medium text-[var(--color-foreground)]";
 const FIELD_CONTROL_CLASS =
   "w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] focus:border-[var(--color-brand-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]";
-const HINT_CLASS = "mt-1.5 text-xs text-[var(--color-muted-foreground)]";
+const HINT_CLASS = "mt-1.5 text-compact text-[var(--color-muted-foreground)]";
 
 function ActivityNameField({
   value,
@@ -107,7 +107,7 @@ function LinkedProductsField({
       <legend className={FIELD_LABEL_CLASS}>{t("activities.fieldLinkedProducts")}</legend>
       <p className={`mb-1 ${HINT_CLASS}`}>{t("activities.linkedProductsHint")}</p>
       {products.length === 0 ? (
-        <p className="text-xs text-[var(--color-muted-foreground)]">
+        <p className="text-compact text-[var(--color-muted-foreground)]">
           {t("activities.noActiveProducts")}
         </p>
       ) : (

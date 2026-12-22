@@ -6,7 +6,7 @@ import { useTranslations } from "../../../../i18n/provider";
 import type { AdminProductView } from "../../model/admin-types/admin-types";
 import { type OwningGroup, useGroupProducts } from "../products-tab/use-group-products";
 
-const HINT_CLASS = "block text-xs text-[var(--color-muted-foreground)]";
+const HINT_CLASS = "block text-compact text-[var(--color-muted-foreground)]";
 const PRODUCTS_LOAD_ERROR_KEY = "groups.productsLoadError" as const;
 
 // Product name plus the reason its checkbox is disabled, if any. The hints
@@ -35,7 +35,7 @@ function ProductRowLabel({
           {lockedHint && <span className="block">{lockedHint}</span>}
           {lockedHint && (attachedError || ownershipLoading || ownershipError) && " "}
           {attachedError && (
-            <span className="block text-xs text-[var(--color-destructive)]">
+            <span className="block text-compact text-[var(--color-destructive)]">
               {t(PRODUCTS_LOAD_ERROR_KEY)}
             </span>
           )}
@@ -43,7 +43,7 @@ function ProductRowLabel({
           {ownershipLoading && <span className="block">{t("groups.productsChecking")}</span>}
           {ownershipLoading && ownershipError && " "}
           {ownershipError && (
-            <span className="block text-xs text-[var(--color-destructive)]">
+            <span className="block text-compact text-[var(--color-destructive)]">
               {t("groups.productsOwnershipError")}
             </span>
           )}
@@ -186,7 +186,7 @@ function GroupProductsContent({
   if (state.attachedLoading) {
     return (
       <div
-        className="py-1 text-xs text-[var(--color-muted-foreground)]"
+        className="py-1 text-compact text-[var(--color-muted-foreground)]"
         data-testid="group-products-loading"
         role="status"
         aria-busy="true"
@@ -199,7 +199,7 @@ function GroupProductsContent({
   if (state.attachedError && state.visibleProducts.length === 0) {
     return (
       <div
-        className="py-1 text-xs text-[var(--color-destructive)]"
+        className="py-1 text-compact text-[var(--color-destructive)]"
         role="alert"
         aria-label={t(PRODUCTS_LOAD_ERROR_KEY)}
       >
@@ -209,7 +209,7 @@ function GroupProductsContent({
   }
   if (state.visibleProducts.length === 0) {
     return (
-      <div className="py-1 text-xs text-[var(--color-muted-foreground)]">
+      <div className="py-1 text-compact text-[var(--color-muted-foreground)]">
         {t("groups.productsEmpty")}
       </div>
     );
@@ -247,7 +247,7 @@ export function GroupProductsEditor({
       <legend className="px-1 text-sm font-medium text-[var(--color-foreground)]">
         {t("groups.productsLegend")}
       </legend>
-      <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">
+      <p className="mb-2 text-compact text-[var(--color-muted-foreground)]">
         {t("groups.productsDescription")}
       </p>
       <GroupProductsContent groupId={groupId} state={state} />
