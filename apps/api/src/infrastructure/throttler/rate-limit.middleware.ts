@@ -2,7 +2,7 @@ import { inspect } from "node:util";
 
 import { MS_PER_SECOND } from "@weeklyreport/shared";
 import type { RequestHandler } from "express";
-import rateLimit, { ipKeyGenerator, type Options, type Store } from "express-rate-limit";
+import { ipKeyGenerator, type Options, rateLimit, type Store } from "express-rate-limit";
 import { Redis } from "ioredis";
 import { type RedisReply, RedisStore } from "rate-limit-redis";
 
