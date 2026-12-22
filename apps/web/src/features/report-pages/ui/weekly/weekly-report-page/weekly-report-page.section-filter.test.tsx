@@ -231,7 +231,6 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
           expect.objectContaining({
             type: "at_risk",
             leadName: "Alice",
-            description: "Project Product Alpha is flagged red.",
           }),
           expect.objectContaining({
             type: "blocked",

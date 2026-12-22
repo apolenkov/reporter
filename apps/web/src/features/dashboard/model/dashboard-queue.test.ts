@@ -58,7 +58,6 @@ describe("dashboard risk KPI", () => {
           ...common,
           type: "at_risk" as const,
           stageName: null,
-          description: "roll-up",
         },
       ],
     };
@@ -94,7 +93,6 @@ describe("dashboard lead queue", () => {
           stageName: null,
           authorId: queueLeadId(1),
           leadName: "Alex Lead",
-          description: "Red roll-up for first product",
         },
         {
           type: "at_risk" as const,
@@ -103,7 +101,6 @@ describe("dashboard lead queue", () => {
           stageName: null,
           authorId: queueLeadId(2),
           leadName: "Alex Lead",
-          description: "Red roll-up for second product",
         },
       ],
     };
@@ -131,7 +128,7 @@ describe("dashboard lead queue", () => {
         stage: "Flagged",
         severity: "at-risk",
         productFlaggedRed: true,
-        description: "Red roll-up for second product",
+        description: "Flagged red with no blocker record.",
       },
     ]);
   });

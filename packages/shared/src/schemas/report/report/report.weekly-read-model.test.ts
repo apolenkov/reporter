@@ -241,6 +241,15 @@ describe("escalationSchema", () => {
   });
 
   it.each(["blocked", "unresolved_risk"] as const)(
+    "rejects a %s escalation without the text of its record",
+    (type) => {
+      expect(
+        escalationSchema.safeParse(validEscalation({ type, description: undefined })).success,
+      ).toBe(false);
+    },
+  );
+
+  it.each(["blocked", "unresolved_risk"] as const)(
     "rejects a %s escalation without a stage",
     (type) => {
       expect(

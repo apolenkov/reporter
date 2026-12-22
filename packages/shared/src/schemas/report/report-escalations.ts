@@ -74,7 +74,6 @@ function flaggedRedRollUp(
             stageName: null,
             authorId: section.authorId,
             leadName: section.authorName,
-            description: `Project ${project.projectName} is flagged red.`,
           },
         ],
         seenProjectIds: new Set([...acc.seenProjectIds, project.projectId]),

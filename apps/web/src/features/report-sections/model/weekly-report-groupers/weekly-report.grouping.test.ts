@@ -437,7 +437,10 @@ describe("mapWeeklyReport — grouping, severity & escalation", () => {
     expect(crm?.statusLabel).toBe("Blocked");
   });
 
-  it("attaches needsAttention from matching escalation", () => {
+  it.each([
+    ["en", "Flagged red with no blocker record."],
+    ["ru", "Продукт отмечен красным, запись о блокере не добавлена."],
+  ] as const)("words a red product without a blocker in %s", (locale, text) => {
     const report = baseReport({
       portfolioOverview: [
         {
@@ -457,15 +460,14 @@ describe("mapWeeklyReport — grouping, severity & escalation", () => {
           stageName: "Dev",
           authorId: AUTHOR_A,
           leadName: "Тимлид 1",
-          description: "OAuth slow due to vendor.",
         },
       ],
     });
 
-    const result = mapWeeklyReport(report);
+    const result = mapWeeklyReport(report, locale);
     const crmReport = result.products.find((p) => p.id === PROJECT_A);
-    expect(crmReport?.needsAttention).toBe("OAuth slow due to vendor.");
-    expect(crmReport?.needsAttentionSeverity).toBe("at-risk");
+    expect(crmReport?.needsAttention).toBe(text);
+    expect(crmReport?.needsAttentionSeverity).toBe("blocked");
   });
 
   it("prefers the highest-severity escalation across sections", () => {
@@ -488,7 +490,6 @@ describe("mapWeeklyReport — grouping, severity & escalation", () => {
           stageName: "Dev",
           authorId: AUTHOR_A,
           leadName: "Тимлид 1",
-          description: "Lower severity first.",
         },
         {
           type: "blocked",

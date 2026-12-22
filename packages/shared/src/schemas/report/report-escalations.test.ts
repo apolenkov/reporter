@@ -92,6 +92,22 @@ describe("buildEscalationsFromReadSections", () => {
     ]);
   });
 
+  it("leaves the wording of a red product roll-up to the reading surface", () => {
+    const rollUp = buildEscalationsFromReadSections([
+      section({
+        reportSectionId: FIRST_SECTION_ID,
+        authorId: FIRST_AUTHOR_ID,
+        projectId: FIRST_PRODUCT_ID,
+        trafficLight: "red",
+        risk: "First blocker",
+        severity: "blocked",
+      }),
+    ]).find(({ type }) => type === "at_risk");
+
+    expect(rollUp).toBeDefined();
+    expect(rollUp).not.toHaveProperty("description");
+  });
+
   it("deduplicates a shared red product while retaining each lead's blocker", () => {
     const sections = [
       section({

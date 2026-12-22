@@ -20,7 +20,6 @@ import {
   trafficToProductStatus,
 } from "./weekly-report-groupers";
 import type {
-  ProductAttention,
   WeeklyPortfolioProduct,
   WeeklyProductReport,
   WeeklyReportDecision,
@@ -85,17 +84,6 @@ function findOtherGroupProducts(
   );
 }
 
-function attentionProperties(report: WeeklyReportReadModel, productId: string): ProductAttention {
-  const attention = findNeedsAttention(report, productId);
-  const needsAttention = attention.needsAttention;
-  const needsAttentionSeverity = attention.needsAttentionSeverity;
-  // The pair travels together: text without a severity would be an invented
-  // callout, so an incomplete find resolves to the absent branch instead.
-  return needsAttention === undefined || needsAttentionSeverity === undefined
-    ? {}
-    : { needsAttention, needsAttentionSeverity };
-}
-
 export function projectWeeklyProduct(
   overview: PortfolioProductOverview,
   context: WeeklyReportProjectionContext,
@@ -120,7 +108,7 @@ export function projectWeeklyProduct(
     status,
     leads,
   } as const;
-  const attention = attentionProperties(context.report, overview.productId);
+  const attention = findNeedsAttention(context.report, overview.productId, context.locale);
   const productBase = {
     ...identity,
     authorIds: context.authorsByProject.get(overview.productId) ?? [],
