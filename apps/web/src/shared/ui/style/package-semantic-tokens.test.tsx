@@ -45,12 +45,12 @@ describe("package semantic tokens", () => {
     expect(contrast).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("uses the destructive foreground and focus contracts", () => {
+  it("uses the destructive foreground and the shared focus outline", () => {
     render(<Button data-testid="button" variant="destructive" />);
 
     const element = screen.getByTestId("button");
     expect(element).toHaveClass("text-destructive-foreground");
-    expect(element).toHaveClass("focus-visible:ring-destructive/20");
+    expect(element.className).not.toMatch(/outline-none|outline-hidden|ring-/u);
     expect(element).not.toHaveClass("text-white");
   });
 

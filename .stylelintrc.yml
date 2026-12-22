@@ -10,7 +10,3 @@ overrides:
   - files: ["apps/web/src/styles/app.css", "packages/ui/src/styles/theme.css"]
     rules:
       at-rule-no-unknown: [true, { ignoreAtRules: [source, theme] }]
-  # The gradient wordmark needs prefixed background clipping on older WebKit.
-  - files: ["apps/web/src/styles/pulse.css"]
-    rules:
-      property-no-vendor-prefix: [true, { ignoreProperties: ["-webkit-background-clip"] }]

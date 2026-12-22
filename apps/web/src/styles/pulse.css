@@ -55,10 +55,6 @@
   font-variation-settings:
     "opsz" 144,
     "wght" 560;
-  background: linear-gradient(180deg, #fff 0%, #fff 60%, rgb(255 255 255 / 92%) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 /* ───── Tagline under PulseMark (cycling with fade) ───── */
