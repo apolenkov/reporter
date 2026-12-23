@@ -2,13 +2,18 @@
 
 ### Requirement: The sign-in page says that the session ended
 
-When the sign-in page is opened with a return address after a session has ended, it MUST
-say that the session ended, in the language of the interface. It MUST say so when the
-address carries `reason=session-ended`, and also when this browser was signed in and
-nobody has pressed sign-out since. `session-ended` MUST be the only accepted value of
-`reason`; any other value MUST be ignored. A browser that was never signed in, and one
-whose person signed out, MUST NOT be told that a session ended. Typed report text MUST NOT
-be stored or restored for this.
+When the sign-in page is opened with a return address, it MUST say that the session ended,
+in the language of the interface, in two cases: the address carries
+`reason=session-ended`; or this browser was signed in, nobody has pressed sign-out since,
+and the session check has answered that there is no session. With the developer sign-in,
+which answers with a session also without a cookie, any answer of the check counts.
+`session-ended` MUST be the only accepted value of `reason`; any other value MUST be
+ignored.
+
+Without `reason=session-ended` in the address the page MUST NOT say that a session ended to
+a browser that was never signed in or whose person signed out, before the session check
+answers, after it has failed, or while the session is alive. Typed report text MUST NOT be
+stored or restored for this.
 
 #### Scenario: A page is reloaded after the session has ended
 
@@ -20,6 +25,16 @@ be stored or restored for this.
 - **WHEN** a request is answered with 401 on an open page
 - **THEN** the sign-in page opens with `reason=session-ended` and says that the session ended
 
+#### Scenario: A signed-in person opens the sign-in address again
+
+- **WHEN** a person with a live session opens the sign-in page with a return address and no reason
+- **THEN** the sign-in page names no ended session
+
+#### Scenario: The session check gives no answer
+
+- **WHEN** the session check is still running or has failed and the address has no reason
+- **THEN** the sign-in page names no ended session
+
 #### Scenario: A first visit
 
 - **WHEN** a browser that was never signed in asks for a protected page
@@ -29,6 +44,12 @@ be stored or restored for this.
 
 - **WHEN** a person presses sign-out and later asks for a protected page
 - **THEN** the sign-in page names no ended session
+
+#### Scenario: Another tab after sign-out
+
+- **WHEN** a person signs out in one tab and a request of a page open in another tab is refused
+- **THEN** that tab opens the sign-in page with `reason=session-ended` and says that the session
+  ended, because its own request was refused
 
 ### Requirement: Sign-in leads back to the requested page
 

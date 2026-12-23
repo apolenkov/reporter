@@ -118,11 +118,17 @@ export function PrimaryCta({
   );
 }
 
+interface ReturnNoticeProps {
+  readonly reason: string | null;
+  /** The session check has answered that nobody is signed in. */
+  readonly signedOut: boolean;
+}
+
 // Says why the reader is here instead of the page they asked for.
-export function ReturnNotice({ reason }: { readonly reason: string | null }): JSX.Element {
+export function ReturnNotice({ reason, signedOut }: ReturnNoticeProps): JSX.Element {
   const t = useTranslations("site");
   const signedInBefore = useWasSignedIn();
-  const sessionEnded = reason === SESSION_ENDED_REASON || signedInBefore;
+  const sessionEnded = reason === SESSION_ENDED_REASON || (signedInBefore && signedOut);
   return (
     <p role="status" className="mb-5 text-sm text-foreground">
       {sessionEnded ? t("login.sessionEnded") : t("login.returnAfterSignIn")}

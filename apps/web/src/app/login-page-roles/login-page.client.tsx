@@ -242,6 +242,8 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
   const stayOnLanding = getScalarSearchParam(searchParams, "stay") === "1";
   const requestedPath = sanitizeNext(getScalarSearchParam(searchParams, "next"), "") || null;
   const reason = getScalarSearchParam(searchParams, "reason");
+  // The developer sign-in answers with a session also without a cookie, so any answer counts there.
+  const signedOut = sessionQ.isSuccess && (AUTH_STUB || sessionRole === undefined);
 
   const { lastRole, lastRoleLoaded } = useLastRoleHint();
   useSessionRedirect({
@@ -266,7 +268,9 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
         lastRoleLoaded={lastRoleLoaded}
         ssoHref={ssoHref}
         returnPath={requestedPath}
-        notice={requestedPath === null ? null : <ReturnNotice reason={reason} />}
+        notice={
+          requestedPath === null ? null : <ReturnNotice reason={reason} signedOut={signedOut} />
+        }
         sessionProblem={
           sessionQ.isError ? (
             <SessionCheckError
